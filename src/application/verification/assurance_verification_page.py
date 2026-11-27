@@ -9,7 +9,8 @@ their messages, each the same sentence per rule. Both transports now answer the 
 * **Counts describe the collection**, never the page: `valid` and the three counts are what a gate
   reads, and a page must not change them.
 * **A message is stated once.** A finding names its message by key, and the page carries
-  `messages`, each key's text, for the keys it uses (`response_shaping.text_keys`).
+  `messages`, each key's text, for the keys it uses (`response_shaping.state_once`, keyed over the
+  whole collection by `text_keys`).
 * **The order is total**: severity (errors first), rule, subject, message, and — for findings that
   agree on all four — their position among those twins, so a cursor neither skips nor repeats one.
 """
@@ -21,7 +22,7 @@ from dataclasses import dataclass
 from src.application.assurance.exposure import AssuranceExposurePolicy
 from src.application.assurance.fmea_architecture import ArchitectureBasis
 from src.application.assurance.ports import ConfidentialAssuranceStore
-from src.application.response_shaping import page_body, text_keys
+from src.application.response_shaping import page_body, state_once, text_keys
 from src.application.verification.assurance_issues import AssuranceIssue, AssuranceVerificationResult
 from src.application.verification.assurance_verifier import verify_store
 from src.domain.assurance.obligation_citation import ReferenceProvisions
@@ -75,14 +76,16 @@ def verification_page(result: AssuranceVerificationResult, page: PageRequest) ->
     ranked = _ranked(result.issues)
     keys = text_keys((r.issue.code, r.issue.message) for r in ranked)
     cut = page_after(ranked, key=_position, limit=page.limit, cursor=page.cursor)
-    items = [
-        {
-            "severity": r.issue.severity, "code": r.issue.code,
-            "message_key": keys[(r.issue.code, r.issue.message)], "node_id": r.issue.node_id,
-            "witness": list(r.issue.witness), "subject_name": r.issue.subject_name,
-        }
-        for r in cut.items
-    ]
+    messages, items = state_once(
+        [
+            {
+                "severity": r.issue.severity, "code": r.issue.code, "message": r.issue.message,
+                "node_id": r.issue.node_id, "witness": list(r.issue.witness), "subject_name": r.issue.subject_name,
+            }
+            for r in cut.items
+        ],
+        family="code", field="message", keys=keys,
+    )
     return {
         "valid": result.valid,
         "error_count": len(result.errors),
@@ -90,5 +93,5 @@ def verification_page(result: AssuranceVerificationResult, page: PageRequest) ->
         "info_count": len(result.informational),
         **page_body(cut),
         "items": items,
-        "messages": {keys[(r.issue.code, r.issue.message)]: r.issue.message for r in cut.items},
+        "messages": messages,
     }

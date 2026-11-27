@@ -137,8 +137,10 @@ def test_an_issue_matches_the_issue_the_producer_serialises() -> None:
     declared = _fields(AssuranceVerificationIssue)
     issues = [keys for keys in _dict_literals(_VERIFIER, "verification_page") if "severity" in keys]
     assert len(issues) == 1, "expected one issue literal in verification_page"
-    assert issues[0] == declared, (
-        f"producer emits {sorted(issues[0])}, contract declares {sorted(declared)}"
+    # `state_once` states the message once per page and leaves `message_key` in its place.
+    emitted = frozenset("message_key" if key == "message" else key for key in issues[0])
+    assert emitted == declared, (
+        f"producer emits {sorted(emitted)}, contract declares {sorted(declared)}"
     )
 
 

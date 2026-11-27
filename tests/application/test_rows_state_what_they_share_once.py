@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from src.application.response_shaping import EVERY_ROW, hoist_common, hoisted_page_body, state_once
+from src.application.response_shaping import EVERY_ROW, hoist_common, hoisted_page_body, state_once, text_keys
 from src.domain.paging import Page
 from tools.mcp._answers import rows_of
 
@@ -36,7 +36,7 @@ def test_the_reader_puts_what_was_hoisted_back_on_each_row() -> None:
     assert rows_of(body) == rows
 
 
-def test_a_message_every_finding_of_a_code_repeats_is_stated_once() -> None:
+def test_each_message_is_stated_once_and_named_by_key() -> None:
     """R.12 — a verifier's message is a template per code; a page stated it on every finding."""
     findings = [
         {"code": "E1", "message": "missing name", "location": "a"},
@@ -44,10 +44,22 @@ def test_a_message_every_finding_of_a_code_repeats_is_stated_once() -> None:
         {"code": "W2", "message": "one of a kind", "location": "c"},
         {"code": "E3", "message": "x is wrong", "location": "d"},
         {"code": "E3", "message": "y is wrong", "location": "e"},
+        {"code": "I4", "location": "f"},
     ]
 
-    table, slimmed = state_once(findings, key="code", field="message")
+    table, slimmed = state_once(findings, family="code", field="message")
 
-    assert table == {"E1": "missing name"}
-    assert [("message" in finding) for finding in slimmed] == [False, False, True, True, True]
-    assert [table.get(f["code"], f.get("message")) for f in slimmed] == [f["message"] for f in findings]
+    assert table == {"E1": "missing name", "W2": "one of a kind", "E3": "x is wrong", "E3.2": "y is wrong"}
+    assert all("message" not in finding for finding in slimmed)
+    assert [table.get(str(f.get("message_key"))) for f in slimmed] == [f.get("message") for f in findings]
+
+
+def test_a_page_keys_its_messages_as_the_whole_collection_does() -> None:
+    """Keyed over the collection, the second text of a code keeps its key on a page without the first."""
+    collection = [("E3", "x is wrong"), ("E3", "y is wrong")]
+    page = [{"code": "E3", "message": "y is wrong"}]
+
+    table, slimmed = state_once(page, family="code", field="message", keys=text_keys(collection))
+
+    assert table == {"E3.2": "y is wrong"}
+    assert slimmed == [{"code": "E3", "message_key": "E3.2"}]
