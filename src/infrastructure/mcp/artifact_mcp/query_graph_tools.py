@@ -12,6 +12,7 @@ from src.infrastructure.mcp.artifact_mcp.context import (
     resolve_repo_roots,
     roots_key,
 )
+from src.infrastructure.mcp.artifact_mcp.record_projection import project_artifact_record
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
 
 
@@ -68,7 +69,6 @@ def register_query_graph_tools(mcp: MCPServer) -> None:
             conn_type=conn_type,
         )
 
-        fields_set = set(fields) if fields else None
         out: list[dict[str, object]] = []
         for c in conns:
             d = repo.read_artifact(c.artifact_id, mode="summary")
@@ -79,9 +79,7 @@ def register_query_graph_tools(mcp: MCPServer) -> None:
                     d["source_name"] = src_summary.name
                 if tgt_summary is not None:
                     d["target_name"] = tgt_summary.name
-                if fields_set:
-                    d = {k: v for k, v in d.items() if k in fields_set}
-                out.append(d)
+                out.append(project_artifact_record(d, fields))
         return out
 
     @mcp.tool(

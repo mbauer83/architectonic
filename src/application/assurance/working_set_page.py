@@ -11,10 +11,9 @@ beside it would count records the reader may not see. `analysis_working_set` fil
 module paginates what it returned — so the cursor walks the visible population and the counts
 describe it.
 
-Paging is the house convention: ``{"items": [...], "next_cursor": null}`` with an offset-encoded
-cursor, as at `diagrams.py` and `_entity_display_search.py`. Ordering is deterministic and total —
-authored before referenced, then by node id — because a cursor over an unstable order silently skips
-and repeats rows.
+Paging is the house convention, `src.application.paging`: a key cursor over an order that is
+deterministic and total — authored before referenced, then by node id — because a cursor over an
+unstable order silently skips and repeats rows.
 """
 
 from __future__ import annotations
@@ -25,10 +24,7 @@ from typing import Any, Literal
 from src.application.assurance.exposure import AssuranceExposurePolicy
 from src.application.assurance.ports import ConfidentialAssuranceStore
 from src.application.assurance.working_set import analysis_working_set
-
-#: The house defaults. A maximum exists so one request cannot ask the store for everything.
-DEFAULT_LIMIT = 50
-MAX_LIMIT = 200
+from src.application.paging import SortKey, page_after
 
 Relationship = Literal["authored", "referenced"]
 
@@ -56,21 +52,9 @@ class WorkingSetPage:
     referenced_total: int
 
 
-def effective_limit(requested: int | None) -> int:
-    """The page size, clamped. A request for none or for absurdly many gets a sane page."""
-    if requested is None:
-        return DEFAULT_LIMIT
-    return max(1, min(requested, MAX_LIMIT))
-
-
-def _offset(cursor: str | None) -> int:
-    """The cursor's offset. An unreadable cursor starts at the beginning rather than failing.
-
-    A cursor is an opaque continuation token the server issued; a client that hands back something
-    else has no page to resume, and refusing would turn a stale bookmark into an error the user
-    cannot act on.
-    """
-    return int(cursor) if cursor and cursor.isdigit() else 0
+def _position(item: WorkingSetItem) -> SortKey:
+    """Authored first, then by node id: total, because node ids are unique."""
+    return ("0" if item.relationship == "authored" else "1", str(item.node.get("node_id", "")))
 
 
 def analysis_working_set_page(
@@ -98,9 +82,7 @@ def analysis_working_set_page(
         )
         for node in working_set.nodes
     ]
-    # Deterministic and total: authored first, then by node id. A cursor over an order that ties
-    # would skip and repeat rows between pages, invisibly.
-    items.sort(key=lambda item: (item.relationship != "authored", str(item.node.get("node_id", ""))))
+    items.sort(key=_position)
 
     authored_total = sum(1 for item in items if item.relationship == "authored")
     referenced_total = len(items) - authored_total
@@ -108,13 +90,10 @@ def analysis_working_set_page(
     if relationship is not None:
         items = [item for item in items if item.relationship == relationship]
 
-    size = effective_limit(limit)
-    start = _offset(cursor)
-    page = items[start : start + size]
-    next_cursor = str(start + size) if start + size < len(items) else None
+    page = page_after(items, key=_position, limit=limit, cursor=cursor)
     return WorkingSetPage(
-        items=page,
-        next_cursor=next_cursor,
+        items=list(page.items),
+        next_cursor=page.next_cursor,
         authored_total=authored_total,
         referenced_total=referenced_total,
     )

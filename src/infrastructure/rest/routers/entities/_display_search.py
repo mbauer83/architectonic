@@ -1,7 +1,8 @@
 """Entity-display search — the picker's single backend (WU-A1, decision D-1).
 
-Filters (domain/entity-type) via the shared `EntityFilter` predicate; cursor-paginated with a
-stable sort key so pages never skip or duplicate an entity.
+Filters (domain/entity-type) via the shared `EntityFilter` predicate. Paged through
+`src.application.paging`: the unfiltered list by a total sort key, so pages never skip or duplicate an
+entity; a text search by rank, because a relevance order has no key of its own.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from typing import Any
 from fastapi import HTTPException
 
 from src.application.entity_type_predicates import is_internal_entity_type
+from src.application.paging import SortKey, page_after, page_of_ranking, ranking_depth
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.ontology_representation.artifact_types import EntityRecord
 from src.infrastructure.picture_reading.picture_context import entity_display_item
@@ -60,35 +62,33 @@ def entity_display_search_impl(
     ontology = catalogs.ontology
     accepted_types = accepted_entity_types(diagram_type, catalogs, viewpoint=viewpoint)
     entity_filter = EntityFilter.from_params(domains=domains, entity_types=entity_types, keywords=keywords)
-    offset = int(cursor) if cursor and cursor.isdigit() else 0
 
     if not q.strip():
         ordered_domains = ontology.domain_order()
-        candidates = [
-            rec
-            for rec in repo.list_entities()
-            if entity_filter.matches(rec, ontology=ontology, accepted_entity_types=accepted_types)
-        ]
-        candidates.sort(
-            key=lambda rec: (
-                rec.host_diagram_id is not None,
-                ordered_domains.index(rec.domain) if rec.domain in ordered_domains else 99,
-                rec.name,
-                rec.artifact_id,
-            )
+
+        def position(rec: EntityRecord) -> SortKey:
+            domain_rank = ordered_domains.index(rec.domain) if rec.domain in ordered_domains else 99
+            return ("1" if rec.host_diagram_id is not None else "0", f"{domain_rank:03d}", rec.name, rec.artifact_id)
+
+        candidates = sorted(
+            (
+                rec
+                for rec in repo.list_entities()
+                if entity_filter.matches(rec, ontology=ontology, accepted_entity_types=accepted_types)
+            ),
+            key=position,
         )
-        page = candidates[offset : offset + limit]
-        next_cursor = str(offset + limit) if offset + limit < len(candidates) else None
+        page = page_after(candidates, key=position, limit=limit, cursor=cursor)
         return EntityDisplaySearchResult(
-            items=[entity_display_item(rec, catalogs) for rec in page],
-            next_cursor=next_cursor,
+            items=[entity_display_item(rec, catalogs) for rec in page.items],
+            next_cursor=page.next_cursor,
         )
 
     selected_types_raw = entity_filter.entity_types & accepted_types if (
         entity_filter.entity_types and accepted_types is not None
     ) else (entity_filter.entity_types or accepted_types)
     selected_types: set[str] | None = set(selected_types_raw) if selected_types_raw else None
-    search_limit = offset + limit
+    search_limit = ranking_depth(limit, cursor)
     hits = repo.search_artifacts(
         q,
         limit=search_limit,
@@ -125,6 +125,5 @@ def entity_display_search_impl(
     # Model entities always rank above diagram-owned constructs (stable within each
     # partition, so relevance order is preserved on both sides of the divider).
     items = [i for i in items if not i["diagram_internal"]] + [i for i in items if i["diagram_internal"]]
-    page = items[offset : offset + limit]
-    next_cursor = str(offset + limit) if offset + limit < len(items) else None
-    return EntityDisplaySearchResult(items=page, next_cursor=next_cursor)
+    ranked = page_of_ranking(items, limit=limit, cursor=cursor)
+    return EntityDisplaySearchResult(items=list(ranked.items), next_cursor=ranked.next_cursor)

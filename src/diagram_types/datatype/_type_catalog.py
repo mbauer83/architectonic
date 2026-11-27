@@ -13,6 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from src.application.paging import SortKey, page_after
 from src.diagram_types.datatype._classifier_kinds import PRIMITIVE_KIND, classifier_kind_of
 
 
@@ -68,16 +69,20 @@ def query_datatype_types(
             scope=entity_scope,
             host_diagram_id=e.host_diagram_id or "",
         ))
-    classifiers.sort(key=lambda c: (0 if c.scope == "enterprise" else 1, c.label.lower()))
-    offset = int(cursor) if cursor and cursor.isdigit() else 0
-    page = classifiers[offset : offset + limit]
-    next_cursor = str(offset + limit) if offset + limit < len(classifiers) else None
+    classifiers.sort(key=_position)
+    page = page_after(classifiers, key=_position, limit=limit, cursor=cursor)
     return TypeCatalogResult(
         generation=generation,
         primitives=_primitive_vocabulary(primitive_names, classifiers),
-        classifiers=page,
-        next_cursor=next_cursor,
+        classifiers=list(page.items),
+        next_cursor=page.next_cursor,
     )
+
+
+def _position(classifier: ClassifierInfo) -> SortKey:
+    """Enterprise before engagement, then by label; the id breaks a tie between two equal labels,
+    which a cursor over the label alone would skip."""
+    return ("0" if classifier.scope == "enterprise" else "1", classifier.label.lower(), classifier.type_id)
 
 
 def _primitive_vocabulary(

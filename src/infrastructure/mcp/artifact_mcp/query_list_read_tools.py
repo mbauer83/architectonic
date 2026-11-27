@@ -18,9 +18,8 @@ from src.infrastructure.mcp.artifact_mcp.context import (
     resolve_repo_roots,
     roots_key,
 )
+from src.infrastructure.mcp.artifact_mcp.record_projection import project_artifact_record
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
-
-_FIELD_ALIASES = {"id": "artifact_id"}
 
 
 def _validate_group_scope(
@@ -36,13 +35,6 @@ def _validate_group_scope(
             f"group filter requires a single-family include_record_types; "
             f"got {sorted(selected)}. Pass one of: entities, connections, diagrams, documents."
         )
-
-
-def _project(record: dict[str, object], fields: list[str] | None) -> dict[str, object]:
-    if not fields:
-        return record
-    resolved = [_FIELD_ALIASES.get(f, f) for f in fields]
-    return {field: record[field] for field in resolved if field in record}
 
 
 def _include_flags(
@@ -132,7 +124,7 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
             # A summary is built from one record and cannot know what is proposed against it, so the
             # standing is added where the repository is in scope rather than inside the summary.
             d[BASELINE_STANDING] = standing_of(standing_subject_by_id(repo, s.artifact_id)).to_mapping()
-            out.append(_project(d, fields))
+            out.append(project_artifact_record(d, fields))
         return out
 
     @mcp.tool(

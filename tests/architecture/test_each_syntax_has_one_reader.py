@@ -85,6 +85,16 @@ class SyntaxReader:
     #: display to count as stating the syntax's values — and so their order. For a syntax that is a
     #: ranked vocabulary, whose second reader is a table of the values rather than a search for one.
     enumeration_probe: re.Pattern[str] | None = None
+    #: For a syntax that arrives as a request argument rather than in a file — a continuation token,
+    #: a list of fields — the argument's name. A function taking a parameter of that name, annotated
+    #: as `argument_annotation` says a request's optional argument is, reads it when it hands the
+    #: argument to one of `argument_read_by`, iterates over it, or asks whether something is `in` it:
+    #: the three ways the replaced readings each took it apart. Passing it on to the owner is none of
+    #: these. The annotation is what tells the request's argument from the many other things called
+    #: `fields`: a change's stated fields, a payload's constant keys, a store's required columns.
+    argument_name: re.Pattern[str] | None = None
+    argument_annotation: re.Pattern[str] | None = None
+    argument_read_by: frozenset[str] = frozenset()
     #: Modules that legitimately read it anyway, each because of something this rule cannot see.
     exempt: frozenset[Path] = field(default_factory=frozenset)
 
@@ -230,7 +240,56 @@ _TLP_LEVEL = re.compile(r"\ATLP:[A-Z]+\Z")
 #: http heads, which every web link shares.)
 _REMOTE_URL_HEAD = re.compile(r"\A(?:git@|(?:git\+)?ssh://)\Z")
 
+#: A paging request's continuation token, by the name every route and tool takes it under.
+_CURSOR_ARGUMENT = re.compile(r"\Acursor\Z")
+_CURSOR_ANNOTATION = re.compile(r"\Astr \| None\Z")
+#: What turning a token back into a position takes: a number out of an offset, or the key out of a
+#: key token. Each of the four offset readings this row replaced was `int(cursor)` after
+#: `cursor.isdigit()`.
+_READS_A_TOKEN = frozenset({"int", "isdigit", "isdecimal", "b64decode", "urlsafe_b64decode", "loads"})
+
+#: A projection request's list of fields, by the name every tool takes it under.
+_FIELDS_ARGUMENT = re.compile(r"\Afields(_set)?\Z")
+_FIELDS_ANNOTATION = re.compile(r"\A(list|Sequence)\[str\] \| None\Z")
+#: What filtering a record by the list takes, beyond iterating over it or testing membership.
+_READS_A_FIELD_LIST = frozenset({"set", "frozenset", "sorted", "list", "tuple"})
+
 SYNTAX_READERS: tuple[SyntaxReader, ...] = (
+    SyntaxReader(
+        syntax="a paging cursor — the continuation token a page answers with and the next request hands back",
+        owners=(Path("src/application/paging.py"),),
+        instead=(
+            "`src.application.paging`: `page_after` to cut a page of a collection in a total key order, "
+            "`page_of_ranking` and `ranking_depth` for a relevance-ranked list, `effective_limit` for the "
+            "page size; a route or tool passes `cursor` through and answers `next_cursor` from the `Page`"
+        ),
+        incident=(
+            "four hand-written offset cursors — the analysis working set, the datatype type catalogue and "
+            "both halves of the entity picker's search — each spelled `int(cursor)` after "
+            "`cursor.isdigit()` and `str(offset + limit)`. An offset skips an item when one before it is "
+            "deleted between two pages and serves one twice when one is inserted, and the picker's text "
+            "search asked for exactly as many hits as it had served plus a page, so it never had a next page"
+        ),
+        argument_name=_CURSOR_ARGUMENT,
+        argument_annotation=_CURSOR_ANNOTATION,
+        argument_read_by=_READS_A_TOKEN,
+    ),
+    SyntaxReader(
+        syntax="a `fields=` projection — which keys of a record a caller asked for, and their aliases",
+        owners=(Path("src/application/response_shaping.py"),),
+        instead=(
+            "`src.application.response_shaping.project`, handing in the surface's aliases; for an "
+            "artifact record, `src.infrastructure.mcp.artifact_mcp.record_projection.project_artifact_record`"
+        ),
+        incident=(
+            "the list and search tools each carried the same `_project` and its own copy of the `id` alias, "
+            "and the connection read filtered by a set of the names with no alias at all, so `fields=['id']` "
+            "projected an artifact id on two reads and nothing on the third"
+        ),
+        argument_name=_FIELDS_ARGUMENT,
+        argument_annotation=_FIELDS_ANNOTATION,
+        argument_read_by=_READS_A_FIELD_LIST,
+    ),
     SyntaxReader(
         syntax="the stored candidate architecture document",
         owners=(Path("src/application/change_sets/candidate_recorded_form.py"),),
@@ -927,6 +986,50 @@ def _enumerations(path: Path, probe: re.Pattern[str]) -> list[str]:
     return sorted(found)
 
 
+def _named(node: ast.expr, name: re.Pattern[str]) -> bool:
+    return isinstance(node, ast.Name) and bool(name.search(node.id))
+
+
+def _takes_the_argument(function: ast.FunctionDef | ast.AsyncFunctionDef, name: re.Pattern[str],
+                        annotation: re.Pattern[str]) -> bool:
+    parameters = [*function.args.posonlyargs, *function.args.args, *function.args.kwonlyargs]
+    return any(
+        name.search(parameter.arg) and parameter.annotation is not None
+        and annotation.search(ast.unparse(parameter.annotation))
+        for parameter in parameters
+    )
+
+
+def _argument_readings(
+    path: Path, name: re.Pattern[str], annotation: re.Pattern[str], read_by: frozenset[str],
+) -> list[str]:
+    """Where a function taking the request argument takes it apart: hands it to a reading call,
+    iterates it, or tests membership in it."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    found: set[str] = set()
+    for function in ast.walk(tree):
+        if not isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef):
+            continue
+        if not _takes_the_argument(function, name, annotation):
+            continue
+        for node in ast.walk(function):
+            match node:
+                case ast.Call(func=func, args=args) if _called_name(node) in read_by:
+                    receiver = func.value if isinstance(func, ast.Attribute) else None
+                    if any(_named(argument, name) for argument in args) or (
+                        receiver is not None and _named(receiver, name)
+                    ):
+                        found.add(f"{function.name}: {_called_name(node)}(…)")
+                case ast.comprehension(iter=iterated) | ast.For(iter=iterated) if _named(iterated, name):
+                    found.add(f"{function.name}: iterates it")
+                case ast.Compare(ops=ops, comparators=comparators) if any(
+                    isinstance(op, ast.In | ast.NotIn) and _named(right, name)
+                    for op, right in zip(ops, comparators, strict=True)
+                ):
+                    found.add(f"{function.name}: tests membership in it")
+    return sorted(found)
+
+
 def _second_readers(reader: SyntaxReader) -> dict[str, list[str]]:
     offenders: dict[str, list[str]] = {}
     for path in python_sources(SRC, TOOLS):
@@ -944,6 +1047,10 @@ def _second_readers(reader: SyntaxReader) -> dict[str, list[str]]:
             )
         if reader.enumeration_probe is not None:
             found += _enumerations(path, reader.enumeration_probe)
+        if reader.argument_name is not None and reader.argument_annotation is not None:
+            found += _argument_readings(
+                path, reader.argument_name, reader.argument_annotation, reader.argument_read_by,
+            )
         if found:
             offenders[str(relative)] = found
     return offenders
@@ -971,7 +1078,10 @@ def test_every_row_carries_the_incident_that_earned_it(reader: SyntaxReader) -> 
     """A rule with no recorded cost is one the next reader argues with rather than obeys."""
     assert len(reader.incident) > 80, (reader.syntax, reader.incident)
     assert (
-        reader.reserved_names or reader.literal_probe is not None or reader.enumeration_probe is not None
+        reader.reserved_names
+        or reader.literal_probe is not None
+        or reader.enumeration_probe is not None
+        or reader.argument_name is not None
     ), reader.syntax
     # A namespace-less reserved name matches anything spelled the same anywhere.
     assert bool(reader.reserved_names) == bool(reader.reserved_module), reader.syntax
@@ -1080,6 +1190,76 @@ class TestTheDetectorsCatchWhatTheyClaim:
         ]
 
         assert bool(decisions) is decides, source
+
+    @pytest.mark.parametrize(
+        ("source", "decides"),
+        [
+            pytest.param(
+                "def f(cursor: str | None):\n    return int(cursor) if cursor and cursor.isdigit() else 0",
+                True, id="offset-cursor",
+            ),
+            pytest.param(
+                "def f(cursor: str | None = None):\n    return json.loads(base64.urlsafe_b64decode(cursor))",
+                True, id="key-cursor",
+            ),
+            pytest.param(
+                "def f(cursor: str | None):\n    return page_after(items, key=k, cursor=cursor)",
+                False, id="handing-it-on",
+            ),
+            pytest.param(
+                "def f(cursor: Any):\n    return cursor.execute(sql).fetchall()", False, id="a-database-cursor",
+            ),
+            pytest.param("def f(cursor: float):\n    return int(cursor)", False, id="a-layout-cursor"),
+        ],
+    )
+    def test_a_cursor_reading_is_recognised_and_passing_one_on_is_not(
+        self, source: str, decides: bool, tmp_path: Path,
+    ) -> None:
+        """The first is the reading four modules carried, verbatim."""
+        module = tmp_path / "snippet.py"
+        module.write_text(source, encoding="utf-8")
+
+        assert bool(
+            _argument_readings(module, _CURSOR_ARGUMENT, _CURSOR_ANNOTATION, _READS_A_TOKEN)
+        ) is decides, source
+
+    @pytest.mark.parametrize(
+        ("source", "decides"),
+        [
+            pytest.param(
+                "def f(record: dict, fields: list[str] | None):\n    return [ALIASES.get(f, f) for f in fields]",
+                True, id="list-and-search",
+            ),
+            pytest.param(
+                "def f(fields: list[str] | None = None):\n    fields_set = set(fields) if fields else None",
+                True, id="connections",
+            ),
+            pytest.param(
+                "def f(d: dict, fields: list[str] | None = None):\n"
+                "    fields_set = fields\n    return {k: v for k, v in d.items() if k in fields_set}",
+                True, id="filtering",
+            ),
+            pytest.param(
+                "def f(fields: list[str] | None = None):\n    out.append(project_artifact_record(d, fields))",
+                False, id="handing-it-on",
+            ),
+            pytest.param(
+                "def f(item: dict, fields: tuple[str, ...]):\n"
+                "    return {k: v for k, v in item.items() if k not in fields}",
+                False, id="a-payloads-constant-keys",
+            ),
+        ],
+    )
+    def test_a_field_list_reading_is_recognised_and_passing_one_on_is_not(
+        self, source: str, decides: bool, tmp_path: Path,
+    ) -> None:
+        """The first three are the readings the shared projector replaced, verbatim."""
+        module = tmp_path / "snippet.py"
+        module.write_text(source, encoding="utf-8")
+
+        assert bool(
+            _argument_readings(module, _FIELDS_ARGUMENT, _FIELDS_ANNOTATION, _READS_A_FIELD_LIST)
+        ) is decides, source
 
     @pytest.mark.parametrize(
         "innocent",
