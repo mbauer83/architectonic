@@ -173,6 +173,7 @@ _ASSURANCE_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
         "Failure modes",
         (
             "assurance_fmea_matrix",
+            "assurance_fmea_factors",
             "assurance_set_fmea_factor",
         ),
     ),

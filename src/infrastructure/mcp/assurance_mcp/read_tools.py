@@ -127,11 +127,12 @@ def register_read_tools(server: MCPServer) -> None:
         name="assurance_read_node",
         description=(
             "Read a single assurance entity by node_id. Returns all attributes and content. "
-            "For a failure-mode it also returns factor_report: each factor's effective value, "
-            "whether it is derived or asserted, and the basis_digest that a judgement must be "
-            "recorded against — pass that digest to assurance_set_fmea_factor, which is the only "
-            "way an assertion applies. Plus the action priority, whether an occurrence is being "
-            "asked for at all, and the single next action that would advance the row."
+            "For a failure-mode it also returns factor_report, the same answer as "
+            "assurance_fmea_factors: each factor's effective value, whether it is derived or "
+            "asserted, and the basis_digest that a judgement must be recorded against — pass that "
+            "digest to assurance_set_fmea_factor, which is the only way an assertion applies. Plus "
+            "the action priority, whether an occurrence is being asked for at all, the single next "
+            "action that would advance the row, and its placement in the matrix."
         ),
         annotations=READ_ONLY,
     )
@@ -155,15 +156,19 @@ def register_read_tools(server: MCPServer) -> None:
         # agent working through MCP has no other read of the matrix, so without this the write
         # tool cannot be used at all.
         if str(dict(outcome.value).get("node_type") or "") == FAILURE_MODE_NODE_TYPE:
-            from src.application.assurance.fmea_lens import factor_report  # noqa: PLC0415
+            from src.application.assurance.fmea_failure_mode_read import (  # noqa: PLC0415
+                FailureModeFactors,
+                failure_mode_factors,
+            )
             from src.infrastructure.assurance.architecture_basis import (  # noqa: PLC0415
                 current_architecture_basis,
             )
 
-            visible, _ = policy.filter_nodes(ctx.store.list_nodes())
-            payload["factor_report"] = factor_report(
-                node_id, store=ctx.store, policy=policy, nodes=visible,
-                basis=current_architecture_basis(),
+            report = failure_mode_factors(
+                node_id, store=ctx.store, policy=policy, read_basis=current_architecture_basis,
+            )
+            payload["factor_report"] = (
+                report.payload() if isinstance(report, FailureModeFactors) else None
             )
         return payload
 

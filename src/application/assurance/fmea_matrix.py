@@ -10,12 +10,15 @@ assemblies of one projection is how that happened, so there is one here and both
 analysis produced. Everything else is read in full, because a failure mode's hazards belong to the
 analysis that produced *them*, and filtering the traversal would report every matrix as incomplete.
 
-**Two renderings of one grid.** The full row is what a recording surface needs: every factor with
-its basis and digest, and the drafted occurrence rationale. That draft is one line per fact the
-architecture graph holds about the element and is repeated on each of its recorded cells, so for a
-well-connected component it dominates the answer by orders of magnitude. The summary row answers
-the question the grid exists for — what has been examined, what is left, what is worst — and names
-the node to read for the rest.
+**Two renderings of one grid.** The full row is what a recording surface needs: every failure mode
+in every cell with its factors, basis and digest. The drafted occurrence rationale is not on the
+cells: it depends only on the element and the concern class, so it is stated once per pair in the
+answer's evidence table and the cells name it by key. The summary row answers the question the grid
+exists for — what has been examined, what is left, what is worst — and names the failure modes to
+read for the rest.
+
+**Paged by row.** The grid grows with the analysis, and a single answer of every row crossed the
+transport's event limit at fifty rows. A page is cut by element id, so it is stable across writes.
 """
 
 from __future__ import annotations
@@ -25,30 +28,51 @@ from dataclasses import dataclass
 
 from src.application.assurance.exposure import AssuranceExposurePolicy, Visible
 from src.application.assurance.fmea_architecture import ArchitectureBasis
-from src.application.assurance.fmea_rows import FAILURE_MODE, matrix_rows
+from src.application.assurance.fmea_cells import NEXT_ACTIONS
+from src.application.assurance.fmea_rows import FAILURE_MODE, candidates, matrix_grid
 from src.application.assurance.ports import ConfidentialAssuranceStore
+from src.application.paging import page_after
 from src.domain.assurance.fmea_factors import FactorAssessment
 
 FMEA_METHOD = "FMEA"
 
-#: What a summary cell keeps: where it stands and what would advance it. `node_id` is the handle to
-#: everything left out — reading that node returns its factors and the digests to record against.
+#: What a summary cell keeps: where it stands and what would advance it. `node_ids` are the handles
+#: to everything left out — `assurance_fmea_factors` on one returns its factors and the digests to
+#: record against. The next action is named by key: the same four sentences recur on every row, so
+#: the summary states them once in `next_actions`.
 SUMMARY_CELL_FIELDS: tuple[str, ...] = (
     "guideword",
     "state",
-    "node_id",
+    "node_ids",
     "action_priority",
     "occurrence_is_requested",
-    "next_action",
+    "next_action_key",
 )
+
+#: What an untouched summary cell keeps. It has no failure mode, so no node, no band and no
+#: occurrence question; stating `[]`, `indeterminate` and `false` on every unexamined cell would be
+#: the same three constants on most of the grid.
+UNTOUCHED_SUMMARY_FIELDS: tuple[str, ...] = ("guideword", "state", "next_action_key")
 
 
 @dataclass(frozen=True)
 class AnalysisMatrix:
-    """The rows of one FMEA analysis, in the full shape `matrix_rows` produces."""
+    """One page of the rows of one FMEA analysis, in the full shape `matrix_grid` produces.
+
+    `evidence` is the table the page's failure modes cite by key, holding only what this page cites.
+    `total` counts every row the analysis has, not the page.
+    """
 
     analysis_id: str
     rows: tuple[Mapping[str, object], ...]
+    evidence: Mapping[str, Mapping[str, object]]
+    next_cursor: str | None
+    total: int
+
+    @property
+    def next_actions(self) -> dict[str, str]:
+        """The sentence behind each next-action key the page's cells name, and no other."""
+        return next_actions_cited(self.rows)
 
 
 @dataclass(frozen=True)
@@ -69,18 +93,31 @@ class MatrixMethodMismatch:
 MatrixOutcome = AnalysisMatrix | MatrixAnalysisNotFound | MatrixMethodMismatch
 
 
+@dataclass(frozen=True)
+class MatrixPageRequest:
+    """Which rows a caller wants: optionally one element's, and at most `limit` after `cursor`."""
+
+    only_elements: frozenset[str] | None = None
+    limit: int | None = None
+    cursor: str | None = None
+
+
 def matrix_of_analysis(
     analysis_id: str,
     *,
     store: ConfidentialAssuranceStore,
     policy: AssuranceExposurePolicy,
     read_basis: Callable[[], ArchitectureBasis],
-    only_elements: frozenset[str] | None = None,
+    page: MatrixPageRequest = MatrixPageRequest(),
 ) -> MatrixOutcome:
-    """Assemble the matrix of `analysis_id`, or say why there is none.
+    """Assemble one page of the matrix of `analysis_id`, or say why there is none.
 
     Exposure-filtered before anything is assembled, so a withheld node cannot influence a count or a
     priority a caller can see. The caller has already established that the store is open.
+
+    Paged by element before anything is derived: the candidates are cheap to list, and only the
+    page's rows pay for factors and evidence. Rows are in element-id order, which is total, so the
+    cursor neither skips nor repeats a row when the analysis changes between two pages.
 
     `read_basis` is called only once the analysis is known to have a matrix: the architecture graph
     is assembled per request and never cached, and a refusal should not pay for one.
@@ -98,26 +135,49 @@ def matrix_of_analysis(
         if str(node.get("node_type", "")) != FAILURE_MODE
         or str(node.get("analysis_id") or "") == analysis_id
     ]
+    arch_refs = store.list_arch_refs()
+    offered = [
+        candidate.element_id for candidate in candidates(nodes=scoped, arch_refs=arch_refs)
+        if page.only_elements is None or candidate.element_id in page.only_elements
+    ]
+    paged = page_after(offered, key=lambda element: (element,), limit=page.limit, cursor=page.cursor)
     failure_mode_ids = [
         str(node["node_id"]) for node in scoped if str(node.get("node_type", "")) == FAILURE_MODE
     ]
     stored = store.read_fmea_assessments(failure_mode_ids)
-    rows = matrix_rows(
+    grid = matrix_grid(
         nodes=scoped,
         edges=policy.filter_edges(store.list_edges(), visible_ids),
-        arch_refs=store.list_arch_refs(),
+        arch_refs=arch_refs,
         assessments={
             node_id: [FactorAssessment.from_row(row) for row in revisions]
             for node_id, revisions in stored.items()
         },
         basis=read_basis(),
-        only_elements=only_elements,
+        only_elements=frozenset(paged.items),
     )
-    return AnalysisMatrix(analysis_id=analysis_id, rows=tuple(rows))
+    return AnalysisMatrix(
+        analysis_id=analysis_id,
+        rows=grid.rows,
+        evidence=grid.evidence.payload(),
+        next_cursor=paged.next_cursor,
+        total=paged.total,
+    )
+
+
+def next_actions_cited(rows: Sequence[Mapping[str, object]]) -> dict[str, str]:
+    """`NEXT_ACTIONS` narrowed to the keys these rows' cells and failure modes name, in its own order."""
+    cited = {
+        str(item.get("next_action_key") or "")
+        for row in rows
+        for cell in _cells_of(row)
+        for item in (cell, *_failure_modes_of(cell))
+    }
+    return {key: sentence for key, sentence in NEXT_ACTIONS.items() if key in cited}
 
 
 def summary_rows(rows: Sequence[Mapping[str, object]]) -> list[dict[str, object]]:
-    """Each row with its cells reduced to `SUMMARY_CELL_FIELDS`; the row's own figures are kept.
+    """Each row with its cells reduced to their standing; the row's own figures are kept.
 
     A projection of the full rows rather than a second assembly, so the two renderings cannot
     disagree about a state, a count or a band.
@@ -131,5 +191,14 @@ def _cells_of(row: Mapping[str, object]) -> Sequence[Mapping[str, object]]:
     return cells
 
 
+def _failure_modes_of(cell: Mapping[str, object]) -> Sequence[Mapping[str, object]]:
+    failure_modes = cell.get("failure_modes", ())
+    assert isinstance(failure_modes, Sequence)
+    return failure_modes
+
+
 def _summary_cell(cell: Mapping[str, object]) -> dict[str, object]:
-    return {name: cell[name] for name in SUMMARY_CELL_FIELDS}
+    failure_modes = _failure_modes_of(cell)
+    projected = {**cell, "node_ids": [str(fm["node_id"]) for fm in failure_modes]}
+    kept = SUMMARY_CELL_FIELDS if failure_modes else UNTOUCHED_SUMMARY_FIELDS
+    return {name: projected[name] for name in kept}

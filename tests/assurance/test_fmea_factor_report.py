@@ -18,7 +18,7 @@ from typing import Any
 import pytest
 
 from src.application.assurance.exposure import AssuranceExposurePolicy
-from src.application.assurance.fmea_lens import factor_report
+from src.application.assurance.fmea_failure_mode_read import FailureModeFactors, failure_mode_factors
 
 pytest.importorskip("sqlcipher3", reason="sqlcipher3 not installed")
 
@@ -71,18 +71,16 @@ def _report(store: Any, node_id: str, *, assembled: bool = True) -> dict[str, ob
     assembled basis that cites nothing about this element publishes a digest a judgement can be held
     against, while a basis nobody could read publishes `UNGROUNDED_BASIS` and the write refuses it.
     Staged the second way, every test below would have been recording judgements that could never
-    apply — which is the state `factor_report`'s own docstring calls undecidable for good.
+    apply — the state `FailureModeCell.basis_digests` calls undecidable for good.
     """
     from src.application.assurance.fmea_architecture import ArchitectureBasis
 
-    policy = AssuranceExposurePolicy("TLP:RED", True)
-    visible, _ = policy.filter_nodes(store.list_nodes())
-    found = factor_report(
-        node_id, store=store, policy=policy, nodes=visible,
-        basis=ArchitectureBasis(assembled=assembled),
+    found = failure_mode_factors(
+        node_id, store=store, policy=AssuranceExposurePolicy("TLP:RED", True),
+        read_basis=lambda: ArchitectureBasis(assembled=assembled),
     )
-    assert found is not None
-    return found
+    assert isinstance(found, FailureModeFactors)
+    return found.payload()
 
 
 
@@ -202,17 +200,21 @@ class TestRecordingAgainstThePublishedDigestApplies:
         assert after["occurrence"]["basis"] == "absent"
 
 
-class TestAnUnboundFailureModeHasNoRow:
-    def test_no_report_without_an_element(self, store: Any) -> None:
-        """A failure mode names the thing that fails; unbound, there is no row to report on."""
+class TestAnUnboundFailureModeHasNoRowButHasFactors:
+    def test_it_reports_its_factors_and_says_it_is_unbound(self, store: Any) -> None:
+        """A failure mode names the thing that fails; unbound, there is no row to place it in. Its
+        severity and detectability still derive from the assurance graph, and a judgement about it
+        still needs a digest, so the report states the factors and why no grid shows it."""
         node_id = str(store.create_node(
             "failure-mode", "Unbound", failure_type="no-function",
             analysis_id=store._fixture_analysis,  # noqa: SLF001
         ))
-        policy = AssuranceExposurePolicy("TLP:RED", True)
-        visible, _ = policy.filter_nodes(store.list_nodes())
 
-        assert factor_report(node_id, store=store, policy=policy, nodes=visible) is None
+        report = _report(store, node_id)
+
+        assert report["placement"] == "unbound"
+        assert report["element_id"] is None
+        assert report["occurrence_evidence"] is None
 
 
 class _NullArchive:

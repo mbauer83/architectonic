@@ -24,7 +24,7 @@ from src.application.assurance.fmea_architecture import (
     read_architecture_basis,
 )
 from src.application.assurance.fmea_occurrence_evidence import ElementSecurityBasis
-from src.application.assurance.fmea_rows import candidates, matrix_rows
+from src.application.assurance.fmea_rows import candidates, matrix_grid, matrix_rows
 from src.application.verification.assurance_verifier import verify_store
 from src.domain.artifact_id import canonical_entity_key
 from src.domain.assurance.failure_modes import FAILURE_GUIDEWORD_SLUGS
@@ -238,12 +238,14 @@ class TestTheGraphDoesNotProduceRows:
         controller = str(unlocked_store.create_node("control-structure-node", "Element"))
         unlocked_store.register_arch_ref(controller, ELEMENT, "binds-to")
 
-        rows = matrix_rows(
+        grid = matrix_grid(
             nodes=unlocked_store.list_nodes(), edges=unlocked_store.list_edges(),
             arch_refs=unlocked_store.list_arch_refs(), assessments={}, basis=_basis(),
         )
-        row = next(r for r in rows if r["element_id"] == ELEMENT_KEY)
-        drafts = [str(cell["occurrence_rationale_draft"]) for cell in row["cells"]]
+        drafts = [
+            str(entry["rationale_draft"]) for entry in grid.evidence.payload().values()
+            if entry["element_id"] == ELEMENT_KEY
+        ]
 
         assert any(f"accesses {DATA_KEY}, classified Confidential" in draft for draft in drafts)
 
@@ -267,8 +269,10 @@ def _occurrence_digest(unlocked_store: Any, node_id: str, *, security: dict[str,
         security=security,
     )
     row = next(r for r in rows if r["element_id"] == ELEMENT_KEY)
-    cell = next(c for c in row["cells"] if c["node_id"] == node_id)
-    return str(dict(dict(cell["factors"])["occurrence"])["basis_digest"])
+    failure_mode = next(
+        fm for cell in row["cells"] for fm in cell["failure_modes"] if fm["node_id"] == node_id
+    )
+    return str(dict(dict(failure_mode["factors"])["occurrence"])["basis_digest"])
 
 
 class TestASecuritySnapshotMovingRetiresOnlySecurityJudgements:

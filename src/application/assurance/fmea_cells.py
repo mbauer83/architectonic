@@ -14,16 +14,16 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
-from src.application.assurance.fmea_architecture import ArchitectureBasis
 from src.application.assurance.fmea_derivation import derive_factors
-from src.application.assurance.fmea_occurrence_evidence import (
-    ElementSecurityBasis,
-    OccurrenceEvidence,
-    occurrence_evidence,
-)
+from src.application.assurance.fmea_evidence_table import EvidenceTable, KeyedEvidence
 from src.application.assurance.node_attributes import attribute
 from src.domain.assurance.failure_modes import NOT_CREDIBLE, RECORDED, UNTOUCHED
-from src.domain.assurance.fmea_action_priority import INDETERMINATE, action_priority, occurrence_is_decisive
+from src.domain.assurance.fmea_action_priority import (
+    INDETERMINATE,
+    action_priority,
+    occurrence_is_decisive,
+    worst_band,
+)
 from src.domain.assurance.fmea_factors import (
     DETECTABILITY,
     FMEA_FACTORS,
@@ -47,13 +47,17 @@ NO_DISMISSAL: Mapping[str, str] = {"by": "", "reason": ""}
 
 
 @dataclass(frozen=True)
-class Cell:
-    """One (element, guideword) pair."""
+class FailureModeCell:
+    """One failure mode in its cell: its own state, factors and next action.
 
-    element_id: str
-    guideword: str
+    Separate from the cell because a cell is an (element, guideword) pair and more than one failure
+    mode can be written against one pair. Holding a single failure mode, the cell kept whichever was
+    placed last and dropped the rest from the grid — and from every read that found a failure mode's
+    factors by finding its cell.
+    """
+
+    node_id: str
     state: str
-    node_id: str | None = None
     factors: Mapping[str, EffectiveFactor] = field(default_factory=dict)
     basis_digests: Mapping[str, str] = field(default_factory=dict)
     """Per factor, the digest of the model inputs its derived value came from. Published because a
@@ -62,97 +66,122 @@ class Cell:
     a digest that never matched is retained but never applies, which for occurrence (asserted-only,
     with no derived value to fall back to) means the row stays undecidable however carefully it was
     judged."""
-    occurrence_rationale_draft: str = ""
-    """What the model already knows about this element, for a rationale someone is about to write.
-    Facts only — nothing here proposes a rank."""
+    evidence: KeyedEvidence | None = None
+    """What the model already knows about the element, by reference into the answer's evidence
+    table. None for a dismissed failure mode, which asks for no occurrence, and for one bound to no
+    element, about which the model knows nothing."""
     action_priority: str = INDETERMINATE
     occurrence_is_requested: bool = False
     """False where occurrence cannot change the band, so the field is not rendered at all."""
-    next_action: str = ""
+    next_action_key: str = ""
+    """A key of `NEXT_ACTIONS`, or "" when nothing would advance it."""
     dismissal: Mapping[str, str] = field(default_factory=lambda: dict(NO_DISMISSAL))
 
+    @property
+    def next_action(self) -> str:
+        return NEXT_ACTIONS.get(self.next_action_key, "")
 
 
-def next_action(cell_state: str, factors: Mapping[str, EffectiveFactor], priority: str) -> str:
-    """The one thing that would advance this row, in the analyst's words.
+@dataclass(frozen=True)
+class Cell:
+    """One (element, guideword) pair, and every failure mode written against it."""
+
+    element_id: str
+    guideword: str
+    failure_modes: tuple[FailureModeCell, ...] = ()
+
+    @property
+    def state(self) -> str:
+        """Untouched with none; recorded when any failure mode is; not credible when all are dismissed."""
+        if not self.failure_modes:
+            return UNTOUCHED
+        return RECORDED if any(fm.state == RECORDED for fm in self.failure_modes) else NOT_CREDIBLE
+
+    @property
+    def action_priority(self) -> str:
+        """The most urgent band among its recorded failure modes, by the same rule a row rolls up by."""
+        return worst_band([fm.action_priority for fm in self.failure_modes if fm.state == RECORDED]) or INDETERMINATE
+
+    @property
+    def occurrence_is_requested(self) -> bool:
+        return any(fm.occurrence_is_requested for fm in self.failure_modes)
+
+    @property
+    def next_action_key(self) -> str:
+        """`examine` when untouched, or the first of its failure modes' own next actions that says anything."""
+        if not self.failure_modes:
+            return next_action_key(UNTOUCHED, {}, INDETERMINATE)
+        return next((fm.next_action_key for fm in self.failure_modes if fm.next_action_key), "")
+
+
+#: The things that advance a cell, by key. A key, because the grid states the same few sentences on
+#: hundreds of cells: a rendering that must stay small names the key and states the table once.
+NEXT_ACTIONS: Mapping[str, str] = {
+    "examine": "Examine this guideword: record a failure mode, or dismiss it as not credible.",
+    "link-effect": "Link an effect to a hazard, so severity can be derived.",
+    "add-detection": "Nothing detects this failure — add a detection control, or accept the worst band.",
+    "record-occurrence": "Record an occurrence with a rationale; the band cannot be decided without it.",
+}
+
+
+def next_action_key(cell_state: str, factors: Mapping[str, EffectiveFactor], priority: str) -> str:
+    """The one thing that would advance this row, as a key of `NEXT_ACTIONS`; "" when nothing would.
 
     Generated from the same conditions the verifier reports, so a reader never has to map a finding
     code back to a row. One source, two renderings.
     """
     if cell_state == UNTOUCHED:
-        return "Examine this guideword: record a failure mode, or dismiss it as not credible."
+        return "examine"
     if cell_state == NOT_CREDIBLE:
         return ""
     if factors.get(SEVERITY) is not None and factors[SEVERITY].value is None:
-        return "Link an effect to a hazard, so severity can be derived."
+        return "link-effect"
     if factors.get(DETECTABILITY) is not None and factors[DETECTABILITY].value == "very-low":
-        return "Nothing detects this failure — add a detection control, or accept the worst band."
+        return "add-detection"
     if priority == INDETERMINATE and factors.get(OCCURRENCE) is not None and factors[OCCURRENCE].value is None:
-        return "Record an occurrence with a rationale; the band cannot be decided without it."
+        return "record-occurrence"
     return ""
 
 
-def _occurrence_evidence_for(
-    element_id: str,
+def concern_class_of(node: Mapping[str, object]) -> str:
+    """The failure mode's concern class, which decides whether security signals are evidence."""
+    return str(attribute(node, "concern_class") or node.get("concern_class") or "")
+
+
+def failure_mode_cell(
+    element_id: str | None,
     node: Mapping[str, object],
-    *,
-    basis: ArchitectureBasis,
-    security: ElementSecurityBasis,
-) -> OccurrenceEvidence:
-    """What the model can already tell whoever is about to judge this cell's occurrence.
-
-    Assembled per cell rather than per element because the concern class is a property of the
-    failure mode, and it decides whether security signals belong in the rationale at all.
-    """
-    return occurrence_evidence(
-        element_id,
-        concern_class=str(attribute(node, "concern_class") or node.get("concern_class") or ""),
-        edges=basis.edges,
-        connections=basis.connections,
-        entities=basis.entities,
-        vulnerability_ids=security.vulnerability_ids,
-        sbom_anchored=bool(security.vulnerability_ids),
-        security_basis_snapshot_id=security.snapshot_id,
-    )
-
-
-def cell_for(
-    element_id: str,
-    guideword: str,
-    node: Mapping[str, object] | None,
     *,
     nodes: Sequence[Mapping[str, object]],
     edges: Sequence[Mapping[str, object]],
     assessments: Mapping[str, Sequence[FactorAssessment]],
-    basis: ArchitectureBasis = ArchitectureBasis(),
-    security: ElementSecurityBasis = ElementSecurityBasis(),
-) -> Cell:
-    if node is None:
-        return Cell(
-            element_id=element_id,
-            guideword=guideword,
-            state=UNTOUCHED,
-            next_action=next_action(UNTOUCHED, {}, INDETERMINATE),
-        )
+    evidence: EvidenceTable,
+) -> FailureModeCell:
+    """What one failure mode reports: the one derivation both the grid and the per-failure-mode read use.
+
+    `element_id` is None for a failure mode bound to no element. Its occurrence basis is then the
+    empty citation list — the model was read and says nothing about an element that is not named —
+    rather than a fact about an element invented for it.
+    """
     node_id = str(node["node_id"])
     state = str(attribute(node, "assessment_state") or RECORDED)
     if state == NOT_CREDIBLE:
-        return Cell(
-            element_id=element_id,
-            guideword=guideword,
-            state=NOT_CREDIBLE,
+        return FailureModeCell(
             node_id=node_id,
+            state=NOT_CREDIBLE,
             dismissal={
                 "by": str(attribute(node, "dismissed_by") or ""),
                 "reason": str(attribute(node, "dismissal_rationale") or ""),
             },
         )
-    evidence = _occurrence_evidence_for(element_id, node, basis=basis, security=security)
+    cited = None if element_id is None else evidence.evidence_for(element_id, concern_class_of(node))
     derived = derive_factors(
         # None, not the assembled-and-empty tuple, where the architecture graph could not be read:
         # a cell must not offer a digest that would retire the judgement recorded against it.
         node_id, nodes=nodes, edges=edges,
-        occurrence_basis=evidence.basis if basis.assembled else None,
+        occurrence_basis=(
+            None if not evidence.basis.assembled else cited.evidence.basis if cited else ()
+        ),
     )
     rows = list(assessments.get(node_id, ()))
     derived_values = {
@@ -182,42 +211,76 @@ def cell_for(
         or detectability_value is None
         or occurrence_is_decisive(severity_value, detectability_value)
     )
-    return Cell(
-        element_id=element_id,
-        guideword=guideword,
-        state=RECORDED,
+    return FailureModeCell(
         node_id=node_id,
+        state=RECORDED,
         factors=factors,
         basis_digests=dict(derived.digests),
-        occurrence_rationale_draft=evidence.rationale_draft(),
+        evidence=cited,
         action_priority=priority,
         occurrence_is_requested=requested,
-        next_action=next_action(RECORDED, factors, priority),
+        next_action_key=next_action_key(RECORDED, factors, priority),
     )
 
 
+def cell_for(
+    element_id: str,
+    guideword: str,
+    placed: Sequence[Mapping[str, object]],
+    *,
+    nodes: Sequence[Mapping[str, object]],
+    edges: Sequence[Mapping[str, object]],
+    assessments: Mapping[str, Sequence[FactorAssessment]],
+    evidence: EvidenceTable,
+) -> Cell:
+    """The cell at (element, guideword), holding every failure mode placed there, in id order."""
+    return Cell(
+        element_id=element_id,
+        guideword=guideword,
+        failure_modes=tuple(
+            failure_mode_cell(
+                element_id, node, nodes=nodes, edges=edges, assessments=assessments, evidence=evidence,
+            )
+            for node in sorted(placed, key=lambda n: str(n["node_id"]))
+        ),
+    )
+
 
 def cell_payload(cell: Cell) -> dict[str, object]:
+    """A cell as the full grid states it: its own standing, and each failure mode in it.
+
+    Next actions are named by key ("" for none): the grid states the same few sentences on hundreds of
+    cells, so an answer carries them once, in `NEXT_ACTIONS` order, beside the rows.
+    """
     return {
         "guideword": cell.guideword,
         "state": cell.state,
-        "node_id": cell.node_id,
         "action_priority": cell.action_priority,
         "occurrence_is_requested": cell.occurrence_is_requested,
-        # Facts, never a value: the drafted rationale is what the model already knows, offered to
-        # whoever is about to judge. Nothing here suggests a rank.
-        "occurrence_rationale_draft": cell.occurrence_rationale_draft,
-        "next_action": cell.next_action,
-        "dismissal": dict(cell.dismissal),
+        "next_action_key": cell.next_action_key,
+        "failure_modes": [failure_mode_payload(fm) for fm in cell.failure_modes],
+    }
+
+
+def failure_mode_payload(fm: FailureModeCell) -> dict[str, object]:
+    """One failure mode's standing. Its evidence is named by key, and stated once in the answer's table."""
+    return {
+        "node_id": fm.node_id,
+        "state": fm.state,
+        "action_priority": fm.action_priority,
+        "occurrence_is_requested": fm.occurrence_is_requested,
+        "next_action_key": fm.next_action_key,
+        "dismissal": dict(fm.dismissal),
+        "evidence_key": fm.evidence.key if fm.evidence else None,
         "factors": {
             name: {
                 "value": factor.value,
                 "basis": factor.basis,
-                "basis_digest": cell.basis_digests.get(name, ""),
+                "basis_digest": fm.basis_digests.get(name, ""),
                 "assessment": _assessment_payload(factor.assessment),
                 "superseded": _assessment_payload(factor.superseded_assessment),
             }
-            for name, factor in cell.factors.items()
+            for name, factor in fm.factors.items()
         },
     }
 

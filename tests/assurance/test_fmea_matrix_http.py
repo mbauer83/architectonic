@@ -17,6 +17,7 @@ from starlette.testclient import TestClient
 
 from src.domain.assurance.fmea_factors import OCCURRENCE_SCALE
 from tests.support.api_app import build_api_app
+from tests.support.fmea_grown_store import grow, sibling_basis
 
 pytest.importorskip("sqlcipher3", reason="sqlcipher3 not installed")
 
@@ -100,3 +101,48 @@ class TestTheMatrixEnvelope:
         detail = resp.json()["detail"]
         assert detail["code"] == "analysis_method_mismatch"
         assert detail["details"]["expected_method"] == "FMEA"
+
+
+class TestTheMatrixIsPaged:
+    """The same page as the MCP tool: rows in element-id order, `limit` honoured, `next_cursor` walked."""
+
+    def _page(self, store: Any, analysis_id: str, **query: object) -> dict[str, Any]:
+        from src.infrastructure.rest.routers.assurance import _fmea_routes
+
+        with (
+            patch(_CTX_PATH, return_value=_Context(store)),
+            patch.object(_fmea_routes, "current_architecture_basis", sibling_basis),
+        ):
+            response = _client(store).get(_matrix_route(analysis_id), params=query)
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert isinstance(body, dict)
+        return body
+
+    def test_walking_the_cursor_visits_every_row_exactly_once(self, unlocked_store: Any) -> None:
+        grown = grow(unlocked_store, rows=12)
+        seen: list[str] = []
+        query: dict[str, object] = {"limit": 5}
+        while True:
+            body = self._page(unlocked_store, grown.analysis_id, **query)
+            assert len(body["rows"]) <= 5
+            assert body["total"] == 12
+            seen.extend(row["element_id"] for row in body["rows"])
+            if body["next_cursor"] is None:
+                break
+            query = {"limit": 5, "cursor": body["next_cursor"]}
+
+        assert seen == sorted(grown.elements)
+
+    def test_the_evidence_a_page_cites_is_on_that_page(self, unlocked_store: Any) -> None:
+        grown = grow(unlocked_store, rows=4)
+        body = self._page(unlocked_store, grown.analysis_id, limit=2)
+        cited = {
+            fm["evidence_key"]
+            for row in body["rows"] for cell in row["cells"] for fm in cell["failure_modes"]
+        }
+
+        assert cited == set(body["evidence"])
+        assert {body["evidence"][key]["element_id"] for key in cited} == {
+            row["element_id"] for row in body["rows"]
+        }

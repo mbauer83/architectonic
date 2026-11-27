@@ -41,12 +41,19 @@ def _row_for(
     nodes: Sequence[Mapping[str, object]],
     basis: ArchitectureBasis = ArchitectureBasis(),
 ) -> dict[str, object] | None:
-    """The matrix row for one element, or None when it is not a candidate.
+    """The element's row across every analysis, or None when it is not a candidate.
 
-    Shared by both projections below so the derivation runs one way. The scoping matters: a page
-    asking about one component must not pay to derive every element's factors, nor to read every
-    judgement in the store.
+    Deliberately not scoped to one analysis: an entity page asks whether anything about this element
+    needs attention, wherever it was analysed. That is safe now that a cell lists every failure mode
+    placed on it — when a cell held one, a failure mode of one analysis displaced another's here and
+    the roll-up under-counted. A single failure mode's factors are not read from this row any more
+    (`fmea_failure_mode_read`), because a row is the wrong place to look for one failure mode.
+
+    Scoped to the element, because a page asking about one component must not pay to derive every
+    element's factors, nor to read every judgement in the store. Exposure-filtered here, so a
+    withheld failure mode cannot move a band or a count the page shows.
     """
+    nodes, _withheld = policy.filter_nodes([dict(node) for node in nodes])
     arch_refs = list(store.list_arch_refs())
     # The GUI navigates by the full slugged id; the store keys on the stable one. Compared raw,
     # an element's own entity page reports no failure modes while the matrix shows several.
@@ -101,52 +108,4 @@ def failure_mode_summary(
         "high_count": rolled.high_count,
         "unanswered_cells": rolled.unanswered_cells,
         "nominated_by": list(rolled.nominated_by),
-    }
-
-
-def factor_report(
-    failure_mode_id: str,
-    *,
-    store: ConfidentialAssuranceStore,
-    policy: AssuranceExposurePolicy,
-    nodes: Sequence[Mapping[str, object]],
-    basis: ArchitectureBasis = ArchitectureBasis(),
-) -> dict[str, object] | None:
-    """One failure mode's factors, each with the basis digest a judgement must be recorded against.
-
-    Exists because recording a factor is impossible without it. A judgement applies only while the
-    digest of the model inputs it was made against still matches, and the digest is computed, not
-    chosen — so a caller has to be able to read it. Occurrence is the case that makes this a blocker
-    rather than an inconvenience: it is asserted-only, with no derived value to fall back on, so a
-    judgement filed against a digest that never matched leaves the row undecidable for good.
-
-    Built by scoping the matrix to this failure mode's own element and picking its cell, so there is
-    one derivation path rather than a second implementation of the same arithmetic.
-    """
-    element = next(
-        (
-            canonical_entity_key(str(ref["arch_artifact_id"]))
-            for ref in store.list_arch_refs(assurance_node_id=failure_mode_id)
-            if str(ref.get("ref_type")) == "binds-to"
-        ),
-        None,
-    )
-    if element is None:
-        return None
-    summary_row = _row_for(element, store=store, policy=policy, nodes=nodes, basis=basis)
-    if summary_row is None:
-        return None
-    cells = summary_row["cells"]
-    assert isinstance(cells, list)
-    cell = next((c for c in cells if c.get("node_id") == failure_mode_id), None)
-    if cell is None:
-        return None
-    return {
-        "failure_mode_id": failure_mode_id,
-        "element_id": element,
-        "guideword": cell["guideword"],
-        "action_priority": cell["action_priority"],
-        "occurrence_is_requested": cell["occurrence_is_requested"],
-        "next_action": cell["next_action"],
-        "factors": cell["factors"],
     }

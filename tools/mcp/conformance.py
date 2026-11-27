@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import argparse
 import sys
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -63,6 +63,8 @@ class Seed:
     #: A failure-mode matrix is a projection of one FMEA analysis, so the tool cannot be called
     #: without one.
     fmea_analysis_id: str | None = None
+    #: A failure mode, whose factors are read on their own rather than out of a matrix cell.
+    failure_mode_id: str | None = None
     diagram_id: str | None = None
     document_id: str | None = None
     scratchpad_id: str | None = None
@@ -131,6 +133,11 @@ READ_CALLS: tuple[ToolCall, ...] = (
         "assurance_fmea_matrix",
         lambda s: {"analysis_id": s.fmea_analysis_id},
         ("fmea_analysis_id",),
+    ),
+    ToolCall(
+        "assurance_fmea_factors",
+        lambda s: {"node_id": s.failure_mode_id},
+        ("failure_mode_id",),
     ),
     ToolCall("assurance_stpa_complete"),
     ToolCall("assurance_cast_complete"),
@@ -217,6 +224,9 @@ async def _discover_assurance_seed(session: Any, base: Seed) -> Seed:
     analyses = _decoded(_text_of(await session.call_tool("assurance_list_analyses", {"method": "FMEA"})))
     listed = analyses.get("analyses") if isinstance(analyses, Mapping) else None
     fmea = [row for row in listed or [] if isinstance(row, Mapping)]
+    failure_modes = _rows_of(_decoded(_text_of(
+        await session.call_tool("assurance_list_nodes", {"node_type": "failure-mode"}),
+    )))
     # The security reads are anchored on an *architecture* entity, not an assurance node.
     return Seed(
         entity_id=base.entity_id,
@@ -224,6 +234,7 @@ async def _discover_assurance_seed(session: Any, base: Seed) -> Seed:
         assurance_node_id=node_id,
         anchor_entity_id=base.entity_id,
         fmea_analysis_id=fmea[0].get("analysis_id") if fmea else None,
+        failure_mode_id=failure_modes[0].get("node_id") if failure_modes else None,
         diagram_id=base.diagram_id,
         document_id=base.document_id,
         scratchpad_id=base.scratchpad_id,
@@ -415,11 +426,15 @@ async def _fmea_basis_digest(url: str, workspace: Any) -> str:
 
     A read before a write, across two mounts, because that is the product's own workflow: a judgement
     is pinned to the picture of the model it was made against, and the only honest source of that
-    picture is the matrix. Composing a digest here would file a judgement against a basis that never
+    picture is the product. Composing a digest here would file a judgement against a basis that never
     existed, and `record_factor_assessment` would rightly refuse it — the refusal arriving inside a
     200, which is the shape this whole exercise keeps finding.
 
-    Raises when the matrix cannot answer. The first version returned "" so the write step would fail
+    Read from `assurance_fmea_factors`, one failure mode, rather than from the matrix. The matrix in
+    full carried every cell's drafted rationale, and on a store ten times the fixture's size the
+    answer for one digest exceeded the transport's event limit and the walk died in the read.
+
+    Raises when the read cannot answer. The first version returned "" so the write step would fail
     naming `basis_digest` instead — but the assurance mount refuses with a bare `{"error": …}`, a shape
     `_answers.refusal` did not recognise at the time, so the refused write reported itself green. Both
     halves are fixed; this one raises because the walk cannot ask its question without an answer here,
@@ -435,56 +450,34 @@ async def _fmea_basis_digest(url: str, workspace: Any) -> str:
         async with ClientSession(reader, writer) as session:
             await session.initialize()
             result = await session.call_tool(
-                "assurance_fmea_matrix",
-                # `full`: the digest is a factor's, and the default summary carries no factors.
-                {"analysis_id": workspace.assurance.analysis, "mode": "full"},
+                "assurance_fmea_factors",
+                {"node_id": failure_mode},
                 read_timeout_seconds=write_walk.CALL_TIMEOUT_SECONDS,
             )
     # YAML, not JSON: `decoded` says why, and it takes the text rather than the result object.
     payload = decoded(text_of(result))
     factor = write_walk.ASSURANCE_FMEA_FACTOR
-    digest = _digest_for(payload, failure_mode, factor)
+    digest = _digest_for(payload, factor)
     if not digest:
         raise RuntimeError(
-            f"the FMEA matrix reported no {factor!r} basis digest for {failure_mode}, so "
-            f"`assurance_set_fmea_factor` has nothing to pin its judgement to. Matrix answer: "
+            f"`assurance_fmea_factors` reported no {factor!r} basis digest for {failure_mode}, so "
+            f"`assurance_set_fmea_factor` has nothing to pin its judgement to. Answer: "
             f"{str(payload)[:600]}"
         )
     return digest
 
 
-def _digest_for(payload: object, node_id: str, factor: str) -> str:
-    """One factor's basis digest for one failure mode, from a matrix answer.
+def _digest_for(payload: object, factor: str) -> str:
+    """One factor's basis digest, from a failure mode's factor answer, or "" where it has none.
 
-    Searched for rather than indexed: the matrix is a grid whose shape is the analysis's, so the cell
-    holding this node is wherever the model puts it, and a positional read would be an assertion about
-    content this walk does not own.
-
-    The digest lives at `factors[<factor>].basis_digest`, per `fmea_cells.cell_payload` — *not* in a
-    top-level `basis_digests` map, which is how the `Cell` dataclass carries it internally. Reading the
+    The digest lives at `factors[<factor>].basis_digest`, per `fmea_cells.failure_mode_payload` — *not*
+    in a top-level `basis_digests` map, which is how the dataclass carries it internally. Reading the
     internal shape found nothing, and the resulting empty digest was refused by the write.
     """
-    for cell in _cells(payload):
-        if str(cell.get("node_id") or "") != node_id:
-            continue
-        factors = cell.get("factors")
-        entry = factors.get(factor) if isinstance(factors, Mapping) else None
-        value = entry.get("basis_digest") if isinstance(entry, Mapping) else None
-        if isinstance(value, str) and value:
-            return value
-    return ""
-
-
-def _cells(payload: object) -> Iterator[Mapping[str, Any]]:
-    """Every mapping in a matrix answer that looks like a cell, however the grid is nested."""
-    if isinstance(payload, Mapping):
-        if "node_id" in payload and "factors" in payload:
-            yield payload
-        for value in payload.values():
-            yield from _cells(value)
-    elif isinstance(payload, list):
-        for item in payload:
-            yield from _cells(item)
+    factors = payload.get("factors") if isinstance(payload, Mapping) else None
+    entry = factors.get(factor) if isinstance(factors, Mapping) else None
+    value = entry.get("basis_digest") if isinstance(entry, Mapping) else None
+    return value if isinstance(value, str) else ""
 
 
 def _print_report(report: Report) -> int:
