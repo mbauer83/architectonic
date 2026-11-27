@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-import os
 import subprocess
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+
+from src.application.git_process_environment import git_process_environment
 
 
 def run_git(
@@ -21,5 +22,5 @@ def run_git(
         text=True,
         check=False,
         timeout=timeout,
-        env=dict(env) if env is not None else os.environ.copy(),
+        env=git_process_environment(env),
     )

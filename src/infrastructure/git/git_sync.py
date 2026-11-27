@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
+from src.application.git_process_environment import git_process_environment
 from src.infrastructure.git._git_command import UNCOMMITTED_CONTENT_QUERY, raise_a_refusal
 from src.infrastructure.git.fetch_attempts import (
     FetchAttempts,
@@ -27,6 +28,7 @@ from src.infrastructure.git.fetch_attempts import (
     FetchOutcome,
     report_attempt,
 )
+from src.infrastructure.git.held_credentials import CleartextRemoteRefused, refuse_a_cleartext_remote
 
 if TYPE_CHECKING:
     from src.application.mutation_authorization import SyncHealthReason
@@ -134,8 +136,14 @@ class GitSyncManager:
             report_attempt(repo, deferred)
             return deferred
 
+        try:
+            await asyncio.to_thread(refuse_a_cleartext_remote, repo)
+        except CleartextRemoteRefused as refused:
+            outcome = self._fetch_attempts.failed(repo, str(refused))
+            report_attempt(repo, outcome)
+            return outcome
         rc, _, err = await self._git(repo, "fetch", "origin", timeout=_FETCH_TIMEOUT_S)
-        outcome: FetchOutcome = (
+        outcome = (
             self._fetch_attempts.succeeded(repo)
             if rc == 0
             else self._fetch_attempts.failed(repo, err.strip() or "unknown error")
@@ -147,6 +155,7 @@ class GitSyncManager:
         """A command that reads `origin` (a pull), on the event loop; a refusal for want of a credential is
         raised as `GitCredentialsRequired`, as the synchronous runner raises it (`_git_command.ask_origin`).
         The background fetch does not come through here: a failing fetch is deferred, not raised."""
+        await asyncio.to_thread(refuse_a_cleartext_remote, repo)
         rc, out, err = await self._git(repo, *args, timeout=timeout)
         await asyncio.to_thread(raise_a_refusal, repo, pushing=False, returncode=rc, stderr=err)
         return rc, out, err
@@ -160,7 +169,7 @@ class GitSyncManager:
             cwd=repo,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
-            env=git_environment(),
+            env=git_process_environment(git_environment()),
         )
         try:
             out, err = await asyncio.wait_for(proc.communicate(), timeout=timeout)

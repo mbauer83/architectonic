@@ -23,6 +23,7 @@ from src.infrastructure.git.git_askpass import build_git_env, create_askpass_scr
 from src.infrastructure.git.git_auth import (
     GitCredentials,
     RemoteProtocol,
+    cleartext_remotes,
     protocol_of_url,
     remote_urls,
     verify_credentials,
@@ -68,6 +69,29 @@ def git_environment() -> dict[str, str] | None:
     the process environment."""
     with _lock:
         return _environment
+
+
+class CleartextRemoteRefused(RuntimeError):
+    """A remote reached over plain `http://` was not contacted, because this process holds a git credential."""
+
+    def __init__(self, remote_url: str) -> None:
+        self.remote_url = remote_url
+        super().__init__(
+            f"The remote {remote_url} is reached over plain http, and this backend holds a git credential. "
+            "It was not contacted: the credential would cross the network unencrypted. Use an https:// or "
+            "ssh remote."
+        )
+
+
+def refuse_a_cleartext_remote(repo: Path) -> None:
+    """Raise `CleartextRemoteRefused` where `repo` is fetched or pushed over `http://` while a credential is
+    held. A workspace that holds none — public remotes, a local agent — is left to reach what it names."""
+    credentials = held()
+    if credentials is None or not (credentials.has_https or credentials.has_ssh):
+        return
+    insecure = cleartext_remotes(remote_urls(repo).all)
+    if insecure:
+        raise CleartextRemoteRefused(insecure[0])
 
 
 def release() -> None:

@@ -24,6 +24,7 @@ from typing import TypedDict
 
 import yaml
 
+from src.application.git_process_environment import git_process_environment
 from src.application.repo_path_helpers import all_model_roots
 from src.config.repo_paths import MODEL, PROJECTS
 from src.config.settings import (
@@ -60,7 +61,7 @@ def _run_git(
         capture_output=True,
         text=True,
         timeout=120,
-        env=env,
+        env=git_process_environment(env),
     )
 
 

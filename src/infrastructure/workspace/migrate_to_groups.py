@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.application.document_links import MARKDOWN_LINK_RE, is_external_or_anchor_href
+from src.application.git_process_environment import git_process_environment
 from src.application.group_registry import _new_group_id, registry_to_yaml, write_groups_schema
 from src.config.repo_paths import ARCH_REPO, DIAGRAM_CATALOG, DIAGRAMS, DOCS, MODEL, RENDERED
 from src.domain.repository.groups import UNCATEGORIZED, GroupEntry, GroupRegistry
@@ -41,7 +42,7 @@ def _is_migrated(repo_root: Path) -> bool:
 
 
 def _run_git(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, env=git_process_environment())
 
 
 def _git_mv(src: Path, dst: Path, cwd: Path) -> None:

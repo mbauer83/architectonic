@@ -131,6 +131,9 @@ def raise_a_refusal(repo: Path, *, pushing: bool, returncode: int, stderr: str) 
 def _reaching_origin(
     repo: Path, args: tuple[str, ...], *, pushing: bool, timeout: float, environment: Mapping[str, str] | None,
 ) -> tuple[int, str, str]:
+    from src.infrastructure.git.held_credentials import refuse_a_cleartext_remote  # noqa: PLC0415
+
+    refuse_a_cleartext_remote(repo)
     if environment is None:
         rc, out, err = run_repo_git(repo, *args, timeout=timeout)
     else:

@@ -13,6 +13,8 @@ import tempfile
 from pathlib import Path
 from typing import Protocol
 
+from src.application.git_process_environment import git_process_environment
+
 
 class GitCredentials(Protocol):
     """What the helper's environment is built from; `git_auth.GitCredentials` is the one that exists."""
@@ -74,7 +76,7 @@ def create_askpass_script() -> Path:
 
 def build_git_env(credentials: GitCredentials, askpass: Path) -> dict[str, str]:
     """Return a git subprocess environment with askpass wired for SSH and HTTPS."""
-    env = os.environ.copy()
+    env = git_process_environment()
     env["SSH_ASKPASS"] = str(askpass)
     env["SSH_ASKPASS_REQUIRE"] = "force"
     env["GIT_ASKPASS"] = str(askpass)

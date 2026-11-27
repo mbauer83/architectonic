@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit, urlunsplit
 
+from src.application.git_process_environment import git_process_environment
 from src.config.secret_files import secret_from_environment
 from src.infrastructure.git.git_askpass import (
     DEFAULT_TOKEN_USERNAME,
@@ -122,7 +123,10 @@ def remote_urls(repo_path: Path) -> RemoteUrls:
 
 
 def _git_remote_lines(repo_path: Path, query: tuple[str, ...]) -> list[str]:
-    result = subprocess.run(["git", "remote", *query], cwd=repo_path, capture_output=True, text=True, timeout=5)
+    result = subprocess.run(
+        ["git", "remote", *query], cwd=repo_path, capture_output=True, text=True, timeout=5,
+        env=git_process_environment(),
+    )
     return [line.strip() for line in result.stdout.splitlines() if line.strip()] if result.returncode == 0 else []
 
 
@@ -164,10 +168,22 @@ def read_remote_url(url: str) -> RemoteUrl | None:
     return RemoteUrl(url, "ssh", host.lower(), path)
 
 
+def cleartext_remotes(urls: Iterable[str]) -> tuple[str, ...]:
+    """The remotes in *urls* reached over plain `http://`, each without its userinfo: what a credential
+    would cross the network unencrypted to."""
+    return tuple(redacted_url(url) for url in urls if "://" in url and urlsplit(url).scheme.lower() == "http")
+
+
 def credential_origins(urls: Iterable[str]) -> frozenset[str]:
     """The `scheme://host[:port]` of each URL-form remote in *urls* that takes an HTTPS credential —
-    what git names in its credential prompt, so the askpass helper can compare the two."""
-    found = (urlsplit(url) for url in urls if "://" in url and protocol_of_url(url) == "https")
+    what git names in its credential prompt, so the askpass helper can compare the two.
+
+    Never a plain-`http://` origin: the helper answers only the origins listed here, and a credential
+    answered to one would be sent in clear."""
+    found = (
+        urlsplit(url) for url in urls
+        if "://" in url and protocol_of_url(url) == "https" and urlsplit(url).scheme.lower() == "https"
+    )
     return frozenset(
         f"{parts.scheme}://{parts.hostname}" + (f":{parts.port}" if parts.port else "")
         for parts in found
@@ -238,7 +254,7 @@ def _probe_url_needs_credential(url: str, cwd: Path) -> bool:
             cwd=cwd,
             capture_output=True,
             env={
-                **os.environ,
+                **git_process_environment(),
                 "SSH_ASKPASS": _NO_ASKPASS,
                 "SSH_ASKPASS_REQUIRE": "force",
                 "GIT_ASKPASS": _NO_ASKPASS,
@@ -357,7 +373,7 @@ def _auth_rejection(target: Path, url: str, env: dict[str, str]) -> str | None:
             ["git", "ls-remote", "--quiet", "--exit-code", url, "HEAD"],
             cwd=target,
             capture_output=True,
-            env=env,
+            env=git_process_environment(env),
             timeout=15,
         )
     except (subprocess.TimeoutExpired, OSError):

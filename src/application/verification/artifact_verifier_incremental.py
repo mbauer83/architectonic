@@ -7,6 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from src.application.git_process_environment import git_process_environment
 from src.application.verification._verifier_inventory import FileInventory
 from src.application.verification.artifact_verifier_syntax import find_plantuml_jar
 from src.application.verification.artifact_verifier_types import (
@@ -279,6 +280,7 @@ def git_head(repo_path: Path) -> str | None:
             capture_output=True,
             text=True,
             timeout=3,
+            env=git_process_environment(),
         )
     except (OSError, subprocess.TimeoutExpired):
         return None
