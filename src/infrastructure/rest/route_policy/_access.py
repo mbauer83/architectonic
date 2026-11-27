@@ -15,6 +15,8 @@ _LOGIN_BODY_BYTES = 8 * 1024
 #: A token request names a few engagements and spaces.
 _TOKEN_BODY_BYTES = 64 * 1024
 _GRANT = ("subject_kind", "subject_id", "role")
+#: A deployment's own policies are a page or two of text.
+_POLICY_BODY_BYTES = 256 * 1024
 
 ACCESS_ROWS: tuple[RouteRow, ...] = (
     RouteRow("GET", "/api/access/me", "singleton", "access_read_state", TYPED, gate="public", response=ITEM),
@@ -64,6 +66,11 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
     ),
     RouteRow("GET", "/admin/api/access/decisions", "collection", "access_list_decisions", TYPED, response=PAGE),
     RouteRow("GET", "/admin/api/access/read-counts", "collection", "access_list_read_counts", TYPED, response=PAGE),
+    RouteRow("GET", "/admin/api/access/policy-set", "singleton", "access_read_policy_set", TYPED, response=ITEM),
+    RouteRow(
+        "PUT", "/admin/api/access/policy-set", "singleton", "access_replace_policy_set", TYPED,
+        mutation_domain="identity", max_body_bytes=_POLICY_BODY_BYTES,
+    ),
     RouteRow(
         "GET", "/admin/api/access/accounts/{account_id}/grants", "subresource", "access_list_account_grants",
         TYPED, identity_parameters=("account_id",), response=ITEM,

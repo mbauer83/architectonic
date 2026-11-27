@@ -30,14 +30,16 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
+from src.application.access import policy_model as m
 from src.application.access.authorization import PolicyAnswer, PrincipalFacts
 from src.domain.identity.principal import ImplicitCredential, Principal, PrincipalId, TokenCredential
+from src.domain.operation_resource import RepositoryResource, ResourceReference
 
 MaskAction = Literal["read", "write"]
 MASK_ACTIONS: tuple[MaskAction, ...] = ("read", "write")
 
 #: The enterprise repository's name as a cell names it; an engagement is named by its own.
-ENTERPRISE = "enterprise"
+ENTERPRISE = m.ENTERPRISE
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -59,6 +61,15 @@ def grid_cells(engagement: str | None, spaces: Iterable[str], kinds: Sequence[st
     if engagement is not None:
         cells += [Cell(engagement, space, kind) for space in sorted(set(spaces)) for kind in kinds]
     return tuple(cells)
+
+
+def cell_of(reference: ResourceReference, engagement: str | None) -> Cell | None:
+    """The cell a request about `reference` is decided as, or None where it is not about a collection —
+    the same reading `policy_model.resource_entities` gives the engine."""
+    if not isinstance(reference, RepositoryResource) or reference.kind is None:
+        return None
+    repository = ENTERPRISE if reference.scope == "enterprise" else (engagement or "")
+    return Cell(repository, reference.space_id, reference.kind)
 
 
 @dataclass(frozen=True, slots=True)

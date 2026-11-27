@@ -12,6 +12,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
 
+from src.application.access.activation import ActivePolicySet, PolicyEngine
 from src.application.access.authorization import PolicyAnswer, PrincipalFacts
 from src.application.access.default_policies import READER, WRITER
 from src.application.access.grants import Grant
@@ -23,7 +24,7 @@ from src.domain.clock import frozen_now
 from src.domain.identity.grant_scope import GrantScope
 from src.domain.identity.principal import Principal, PrincipalId, SessionCredential, TokenCredential
 from src.domain.identity.token_scope import TokenScope
-from src.infrastructure.identity.runtime import AccessRuntime, PolicyEngine, with_the_policy_engine
+from src.infrastructure.identity.runtime import AccessRuntime, with_the_policy_engine
 from tests.support.access_fixtures import ENGAGEMENT, serving_accounts
 from tests.support.identity_fixtures import NOW, account
 
@@ -39,6 +40,7 @@ class _Counting:
         self._engine = engine
         self._during = during
         self.grids = 0
+        self.activation = engine.activation
         self.activation_id = engine.activation_id
         self.answer = engine.answer
 
@@ -54,7 +56,7 @@ class _Counting:
 
 def _counted(access: AccessRuntime, during: Callable[[], None] | None = None) -> tuple[AccessRuntime, _Counting]:
     engine = _Counting(access.authorizer, during)
-    return replace(access, authorizer=engine, masks=MaskCache()), engine
+    return replace(access, authorizer=ActivePolicySet(lambda _policies: engine), masks=MaskCache()), engine
 
 
 def _session(principal_id: PrincipalId) -> Principal:

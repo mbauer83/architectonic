@@ -13,15 +13,23 @@ import os
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Protocol
 from urllib.parse import urlsplit
 
 from src.application.access.acting import CommitAttribution
-from src.application.access.authorization import Authorizer, Decision, PrincipalFacts, decide
+from src.application.access.activation import (
+    ActivationRecord,
+    ActivePolicySet,
+    PolicyEngine,
+    Subject,
+    account_subjects,
+    reference_subjects,
+)
+from src.application.access.authorization import Decision, PrincipalFacts, decide
 from src.application.access.decision_log import DecisionLog, log_decision
+from src.application.access.grants import current_grants
 from src.application.access.principal_facts import facts_at
 from src.application.access.scope_mask import (
-    GridAuthorizer,
+    Cell,
     MaskCache,
     MaskKey,
     ScopeMask,
@@ -42,6 +50,7 @@ from src.domain.operation_resource import ResourceReference
 from src.domain.repository.artifact_location import ARTIFACT_KIND_NAMES
 from src.domain.repository.repo_layout import RUNTIME_STATE_DIR
 from src.infrastructure.access.sqlite_decision_log import DECISION_LOG_FILE, SqliteDecisionLog
+from src.infrastructure.access.sqlite_policy_activations import POLICY_ACTIVATIONS_FILE, SqlitePolicyActivations
 from src.infrastructure.identity.argon2_hasher import Argon2idHasher
 from src.infrastructure.identity.jsonl_journal import JsonlRevocationJournal
 from src.infrastructure.identity.sqlite_store import SqliteIdentityStore
@@ -69,14 +78,10 @@ def _one_line(text: str) -> str:
 _UNSAFE_IN_ATTRIBUTION = str.maketrans({"<": None, ">": None, '"': "'", "\r": " ", "\n": " ", "\x00": None})
 
 
-class PolicyEngine(Authorizer, GridAuthorizer, Protocol):
-    """The policy adapter as the runtime holds it: it decides one request, and a principal's whole grid."""
-
-
-def _shipped_policies() -> PolicyEngine:
+def _cedar(policies: str) -> PolicyEngine:
     from src.infrastructure.access.cedar_authorizer import CedarAuthorizer  # noqa: PLC0415
 
-    return CedarAuthorizer()
+    return CedarAuthorizer(deployment_policies=policies)
 
 
 class AccessUnavailable(RuntimeError):
@@ -94,7 +99,7 @@ class AccessRuntime:
     #: Where decisions are recorded; None in a backend without accounts, which has one user and no log.
     decision_log: DecisionLog | None = None
     #: The policy adapter: the shipped policies and the deployment's own, over the grants that hold now.
-    authorizer: PolicyEngine = field(default_factory=_shipped_policies)
+    authorizer: ActivePolicySet = field(default_factory=lambda: ActivePolicySet(_cedar))
     masks: MaskCache = field(default_factory=MaskCache)
 
     @property
@@ -136,6 +141,36 @@ class AccessRuntime:
         )
         self.masks.put(mask)
         return mask
+
+    def grid(self) -> tuple[Cell, ...]:
+        """Every cell this deployment decides over now: the wholes, and each space a grant names."""
+        spaces: set[str] = set()
+        if self.identity is not None:
+            with self.identity.store.reading() as view:
+                spaces = {
+                    grant.scope.space for grant in current_grants(view, epoch_seconds())
+                    if grant.scope.space is not None
+                }
+        return grid_cells(self.engagement, spaces, ARTIFACT_KIND_NAMES)
+
+    def subjects(self) -> tuple[Subject, ...]:
+        """Whom a policy set is evaluated for: the kinds of subject every deployment has, and its accounts."""
+        if self.identity is None:
+            return reference_subjects(self.engagement)
+        with self.identity.store.reading() as view:
+            return (*reference_subjects(self.engagement), *account_subjects(view, epoch_seconds()))
+
+    def problems_of(self, policies: str) -> tuple[str, ...]:
+        return self.authorizer.problems_of(
+            policies, subjects=self.subjects(), cells=self.grid(), engagement=self.engagement,
+        )
+
+    def activate(self, policies: str, *, by: str) -> ActivationRecord:
+        """Put `policies` in force for this deployment; raises `PolicySetInvalid` and changes nothing."""
+        return self.authorizer.activate(
+            policies, by=by, now=epoch_seconds(), subjects=self.subjects(), cells=self.grid(),
+            engagement=self.engagement,
+        )
 
     def attribution_of(self, principal: Principal) -> CommitAttribution | None:
         """How a change the principal asks for is attributed in version history; None for the service.
@@ -181,10 +216,9 @@ class AccessRuntime:
 
 
 def with_the_policy_engine(access: AccessRuntime, *, deployment_policies: str = "") -> AccessRuntime:
-    """`access`, answering from the shipped policies and `deployment_policies`."""
-    from src.infrastructure.access.cedar_authorizer import CedarAuthorizer  # noqa: PLC0415
-
-    return replace(access, authorizer=CedarAuthorizer(deployment_policies=deployment_policies), masks=MaskCache())
+    """`access`, deciding by the shipped policies and `deployment_policies` as given — not verified, the
+    way a set is in force that was activated before something under it changed."""
+    return replace(access, authorizer=ActivePolicySet(_cedar, policies=deployment_policies), masks=MaskCache())
 
 
 @functools.cache
@@ -298,9 +332,25 @@ def open_access(settings: AuthSettings, *, workspace: Path, engagement: str | No
     _keep_to_the_retention_periods(identity, settings, store_path)
     decision_log = open_decision_log(settings, workspace)
     decision_log.drop_before(epoch_seconds() - settings.decision_log_retention_days * _DAY)
-    return AccessRuntime(
+    activations = SqlitePolicyActivations(store_path.parent / POLICY_ACTIVATIONS_FILE)
+    access = AccessRuntime(
         settings=settings, networks=networks, identity=identity, engagement=engagement, decision_log=decision_log,
+        authorizer=ActivePolicySet(_cedar, activations=activations),
     )
+    _resume_the_policy_set(access)
+    return access
+
+
+def _resume_the_policy_set(access: AccessRuntime) -> None:
+    """Take up the set last activated, and leave system owners a notice where it holds something back."""
+    now = epoch_seconds()
+    told = access.authorizer.resume(
+        now=now, subjects=access.subjects(), cells=access.grid(), engagement=access.engagement,
+    )
+    if told is not None:
+        logger.warning("%s", told)
+        with access.accounts.store.writing() as change:
+            change.add_notice(at=now, kind="policy-set", detail=told)
 
 
 def open_decision_log(settings: AuthSettings, workspace: Path) -> SqliteDecisionLog:

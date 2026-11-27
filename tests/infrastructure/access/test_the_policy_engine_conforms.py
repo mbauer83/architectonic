@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 import pytest
 
+from src.application.access.activation import PolicySetInvalid
 from src.application.access.authorization import AccessRequest, PolicyAnswer, PrincipalFacts
 from src.application.access.default_policies import ADMIN, DEFAULT_POLICIES, READER, WRITER
 from src.application.access.grants import Grant
@@ -28,7 +29,7 @@ from src.domain.operation_resource import (
     ResourceReference,
 )
 from src.domain.repository.artifact_location import ARTIFACT_KIND_NAMES
-from src.infrastructure.access.cedar_authorizer import CedarAuthorizer, PolicySetInvalid, validated
+from src.infrastructure.access.cedar_authorizer import CedarAuthorizer, validated
 
 _ENG_A = GrantScope(engagement="ENG-A")
 _ADA = PrincipalId("usr_ada")

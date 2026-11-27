@@ -224,3 +224,28 @@ class ReadCountPageResponse(Closed):
     items: list[ReadCountResponse]
     next_cursor: str | None
     total: int
+
+
+class HeldBackCellResponse(Closed):
+    """A place where the active set answers more than when it was activated, after a change nobody made
+    to it. Denied to everyone until the set is activated again."""
+
+    repository: str
+    space: str | None
+    kind: str
+    type: str
+    action: Literal["read", "write"]
+
+
+class PolicySetResponse(Closed):
+    """The deployment's own policies as they are in force, beside the shipped ones."""
+
+    policies: str
+    #: Null for a set nobody activated.
+    activated_at: int | None
+    #: The account that activated it; `system` for the shipped set taken up at first start.
+    activated_by: str | None
+    #: Changes whenever what is answered may: the policies, the schema, the engine, or what is held back.
+    activation_id: str
+    engine_version: str
+    awaiting_reactivation: list[HeldBackCellResponse]

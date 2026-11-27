@@ -168,6 +168,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/api/access/policy-set": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The deployment's own policies in force, and what is held back */
+        get: operations["access_read_policy_set"];
+        /**
+         * Verify a policy set and put it in force
+         * @description The set is checked before it replaces the one in force, and refused as a whole: where it does not
+         *     parse or validate, where it would deny a system owner an administration operation, and where a policy
+         *     fails to evaluate. A refused set changes nothing. Activating also releases what was held back.
+         */
+        put: operations["access_replace_policy_set"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/api/access/read-counts": {
         parameters: {
             query?: never;
@@ -12774,6 +12797,26 @@ export interface components {
              */
             usable: boolean;
         };
+        /**
+         * HeldBackCellResponse
+         * @description A place where the active set answers more than when it was activated, after a change nobody made
+         *     to it. Denied to everyone until the set is activated again.
+         */
+        HeldBackCellResponse: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "read" | "write";
+            /** Kind */
+            kind: string;
+            /** Repository */
+            repository: string;
+            /** Space */
+            space: string | null;
+            /** Type */
+            type: string;
+        };
         /** HeldOut */
         HeldOut: {
             /**
@@ -14098,6 +14141,11 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** NewPolicySet */
+        NewPolicySet: {
+            /** Policies */
+            policies: string;
+        };
         /** NodesOfStructure */
         NodesOfStructure: {
             /** Kind */
@@ -14812,6 +14860,24 @@ export interface components {
         PlacedChangeContract: {
             based_on?: components["schemas"]["LayoutPlacedContract"];
             value?: components["schemas"]["LayoutPlacedContract"];
+        };
+        /**
+         * PolicySetResponse
+         * @description The deployment's own policies as they are in force, beside the shipped ones.
+         */
+        PolicySetResponse: {
+            /** Activated At */
+            activated_at: number | null;
+            /** Activated By */
+            activated_by: string | null;
+            /** Activation Id */
+            activation_id: string;
+            /** Awaiting Reactivation */
+            awaiting_reactivation: components["schemas"]["HeldBackCellResponse"][];
+            /** Engine Version */
+            engine_version: string;
+            /** Policies */
+            policies: string;
         };
         /**
          * PresentationSpecResponse
@@ -18798,6 +18864,86 @@ export interface operations {
                 };
             };
             /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_read_policy_set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicySetResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_replace_policy_set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPolicySet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicySetResponse"];
+                };
+            };
+            /** @description The policy set is refused; each reason names what is at fault */
             422: {
                 headers: {
                     [name: string]: unknown;

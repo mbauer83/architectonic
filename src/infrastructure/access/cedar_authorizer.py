@@ -26,6 +26,7 @@ from collections.abc import Mapping, Sequence
 import cedarpy
 
 from src.application.access import policy_model as m
+from src.application.access.activation import Activation, PolicySetInvalid
 from src.application.access.authorization import AccessRequest, PolicyAnswer, PrincipalFacts
 from src.application.access.default_policies import DEFAULT_POLICIES, ROLES, role_template_id
 from src.application.access.grants import Grant
@@ -36,14 +37,6 @@ from src.domain.operation_resource import RepositoryResource
 
 _ENGINE_VERSION = importlib.metadata.version("cedarpy")
 _ERRORING_POLICY = re.compile(r"policy `([^`]+)`")
-
-
-class PolicySetInvalid(ValueError):
-    """The policy text does not parse, or does not validate against the schema."""
-
-    def __init__(self, problems: Sequence[str]) -> None:
-        self.problems = tuple(problems)
-        super().__init__("; ".join(problems))
 
 
 def _annotated_ids(policies: str) -> dict[str, str]:
@@ -81,10 +74,12 @@ class CedarAuthorizer:
         self._names = _annotated_ids(policies)
         self._base = cedarpy.PolicySet.from_str(policies)
         self._schema = cedarpy.Schema.from_str(self._schema_text)
-        #: What a cached answer of this adapter is an answer of: the policies, the schema and the engine.
-        self.activation_id = hashlib.sha256(
-            "\x00".join((policies, self._schema_text, _ENGINE_VERSION)).encode()
-        ).hexdigest()[:24]
+        self.activation = Activation(
+            policy_digest=hashlib.sha256(policies.encode()).hexdigest()[:24],
+            schema_digest=hashlib.sha256(self._schema_text.encode()).hexdigest()[:24],
+            engine_version=_ENGINE_VERSION,
+        )
+        self.activation_id = self.activation.id
 
     def _linked(self, grants: Sequence[Grant]) -> cedarpy.PolicySet:
         links = [
