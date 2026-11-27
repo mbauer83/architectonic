@@ -11,6 +11,7 @@ from mcp.types import CallToolRequestParams, CallToolResult, TextContent
 from src.application.mutation_authorization import MutationRejected
 from src.application.repository_confinement import LocationRefused
 from src.application.response_contract import observe_response_size
+from src.application.response_shaping import omit_nulls
 from src.infrastructure.mcp.location_parameters import confined_arguments
 from src.infrastructure.mcp.read_tool_responses import tool_response
 
@@ -92,8 +93,12 @@ def install_call_tool_normalizer(mcp: MCPServer) -> None:
       mistyped filter is silently dropped and the tool runs with its defaults — a confidently wrong
       answer rather than an error.
     * **Answer in compact YAML.** The content block is what a model reads, and YAML of the same data
-      is materially fewer tokens than JSON. Structured content is left exactly as the tool produced
-      it, because that is what the output schema describes.
+      is materially fewer tokens than JSON. Structured content keeps the tool's data, because that
+      is what the output schema describes.
+    * **Omit nulls**, from both halves. A null is a field the record does not have, and stating that
+      on every row of a list is bytes nobody learns from. Two nulls are kept because they are
+      statements: a page's `next_cursor` (null says "the last page", and the page contract has it
+      on every page), and a key the output schema requires.
     * **Measure the answer** against the tool's response class (`read_tool_responses`), over both
       halves as sent. Observed only: an answer over its budget is logged, not refused.
 
@@ -158,7 +163,8 @@ def install_call_tool_normalizer(mcp: MCPServer) -> None:
             answered = await mcp._tool_manager.call_tool(  # type: ignore[attr-defined]
                 normalized, arguments, context, convert_result=True
             )
-            return _rendered_as_yaml(answered, answered.structured_content)
+            kept = _stated_nulls(normalized, tool.fn_metadata.output_schema)
+            return _rendered_as_yaml(answered, _without_nulls(answered.structured_content, kept))
 
         # An unstructured tool: take what the function returned, before the SDK turns a mapping into
         # a JSON blob. Rendering that blob would mean reading back a syntax just written, and what
@@ -167,7 +173,8 @@ def install_call_tool_normalizer(mcp: MCPServer) -> None:
             normalized, arguments, context, convert_result=False
         )
         if isinstance(returned, (dict, list)):
-            return CallToolResult(content=[TextContent(type="text", text=_dump_yaml_text(returned))])
+            pruned = _without_nulls(returned, _stated_nulls(normalized, None))
+            return CallToolResult(content=[TextContent(type="text", text=_dump_yaml_text(pruned))])
         if tool is None:
             return CallToolResult(content=[TextContent(type="text", text=str(returned))])
         converted = tool.fn_metadata.convert_result(returned)
@@ -208,6 +215,21 @@ def _refusal_in(failed: ToolError) -> str | None:
     return str(cause) if isinstance(cause, ValueError | MutationRejected) and str(cause) else None
 
 
+def _stated_nulls(tool_name: str, output_schema: dict[str, Any] | None) -> frozenset[str]:
+    """The top-level keys whose null is a statement, not an absence: a page's end, a required key."""
+    page_end = {"next_cursor"} if tool_response(tool_name).response_class == "page" else set()
+    required = (output_schema or {}).get("required") or []
+    return frozenset({*page_end, *(str(key) for key in required)})
+
+
+def _without_nulls(data: Any, kept: frozenset[str]) -> Any:
+    """`data` without its nulls, except the top-level keys in `kept`, which stay where they were."""
+    pruned = omit_nulls(data)
+    if not isinstance(data, dict) or not isinstance(pruned, dict):
+        return pruned
+    return {key: pruned.get(key) for key in data if key in pruned or key in kept}
+
+
 def _rendered_as_yaml(result: CallToolResult, data: object | None) -> CallToolResult:
     """Replace a result's readable content with YAML of `data`, keeping everything else as it is.
 
@@ -216,4 +238,7 @@ def _rendered_as_yaml(result: CallToolResult, data: object | None) -> CallToolRe
     """
     if result.is_error or data is None:
         return result
-    return result.model_copy(update={"content": [TextContent(type="text", text=_dump_yaml_text(data))]})
+    return result.model_copy(update={
+        "content": [TextContent(type="text", text=_dump_yaml_text(data))],
+        "structured_content": data,
+    })
