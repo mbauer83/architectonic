@@ -15,6 +15,7 @@ import { useQuery } from '../composables/useQuery'
 import { useMutation } from '../composables/useMutation'
 import { useConnectionMetadata } from '../composables/useConnectionMetadata'
 import { metadataWireValues } from '../lib/connectionMetadataValues'
+import { multiplicityProblem } from '../../domain/multiplicity'
 import ConnectionMetadataFields from './ConnectionMetadataFields.vue'
 import EntitySearchInput from './EntitySearchInput.vue'
 
@@ -73,10 +74,8 @@ const metadataBody = computed((): Record<string, unknown> | undefined => {
   return Object.keys(values).length ? values : undefined
 })
 
-const MULTIPLICITY_RE = /^\d+$|^\d+\.\.\d+$|^\d+\.\.\*$|^\*$/
-const multError = (v: string) => v.trim() && !MULTIPLICITY_RE.test(v.trim()) ? 'Use: n, n..m, n..*, or *' : ''
-const srcMultError = computed(() => multError(srcMultInput.value))
-const tgtMultError = computed(() => multError(tgtMultInput.value))
+const srcMultError = computed(() => multiplicityProblem(srcMultInput.value))
+const tgtMultError = computed(() => multiplicityProblem(tgtMultInput.value))
 
 const pairQuery = useQuery<OntologyPair, RepoError>()
 const addMutation = useMutation<WriteResult, RepoError>()

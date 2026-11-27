@@ -1,0 +1,24 @@
+{
+  "about": "What a UML multiplicity reads as: its bounds, or null where the text is not one. src/domain/multiplicity.py (parse_multiplicity) and tools/gui/src/domain/multiplicity.ts (parseMultiplicity) are each held to every case, by tests/domain/test_multiplicity_readers_agree.py and multiplicity.test.ts, so the form refuses exactly what the write path refuses. upper null is *.",
+  "cases": [
+    {"text": "1", "bounds": {"lower": 1, "upper": 1}},
+    {"text": "0", "bounds": {"lower": 0, "upper": 0}},
+    {"text": "0..1", "bounds": {"lower": 0, "upper": 1}},
+    {"text": "1..*", "bounds": {"lower": 1, "upper": null}},
+    {"text": "*", "bounds": {"lower": 0, "upper": null}},
+    {"text": "2..5", "bounds": {"lower": 2, "upper": 5}},
+    {"text": "3..3", "bounds": {"lower": 3, "upper": 3}},
+    {"text": " 0..1 ", "bounds": {"lower": 0, "upper": 1}},
+    {"text": "12..40", "bounds": {"lower": 12, "upper": 40}},
+    {"text": "5..2", "bounds": null},
+    {"text": "*..1", "bounds": null},
+    {"text": "*..*", "bounds": null},
+    {"text": "1..", "bounds": null},
+    {"text": "..1", "bounds": null},
+    {"text": "-1", "bounds": null},
+    {"text": "1...2", "bounds": null},
+    {"text": "one", "bounds": null},
+    {"text": "1,2", "bounds": null},
+    {"text": "", "bounds": null}
+  ]
+}

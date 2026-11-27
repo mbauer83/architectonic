@@ -7,6 +7,7 @@ import { modelServiceKey } from '../keys'
 import { useMutation } from '../composables/useMutation'
 import { useConnectionMetadata } from '../composables/useConnectionMetadata'
 import { metadataInputValue, metadataWireValues } from '../lib/connectionMetadataValues'
+import { multiplicityProblem } from '../../domain/multiplicity'
 import ConnectionMetadataFields from './ConnectionMetadataFields.vue'
 
 const props = defineProps<{ connection: ConnectionRowView; guidance: AuthoringGuidance | null }>()
@@ -43,11 +44,8 @@ const requiredMissing = computed(() =>
   (schemaInfo.value?.required ?? []).some((key) => !metadataValues.value[key]?.trim()),
 )
 
-const MULTIPLICITY_RE = /^\d+$|^\d+\.\.\d+$|^\d+\.\.\*$|^\*$/
-const multiplicityError = (value: string) =>
-  value.trim() && !MULTIPLICITY_RE.test(value.trim()) ? 'Use n, n..m, n..*, or *' : ''
-const sourceError = computed(() => multiplicityError(sourceMultiplicity.value))
-const targetError = computed(() => multiplicityError(targetMultiplicity.value))
+const sourceError = computed(() => multiplicityProblem(sourceMultiplicity.value))
+const targetError = computed(() => multiplicityProblem(targetMultiplicity.value))
 const blocked = computed(() =>
   mutation.running.value || quarantine.value.quarantined || requiredMissing.value
   || !!sourceError.value || !!targetError.value,
