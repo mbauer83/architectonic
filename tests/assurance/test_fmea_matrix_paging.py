@@ -20,8 +20,9 @@ from typing import Any
 
 import pytest
 
-from src.infrastructure.mcp.artifact_mcp.name_normalization import _dump_yaml_text
+from src.infrastructure.mcp.call_tool_normalizer import _dump_yaml_text
 from src.infrastructure.mcp.mcp_assurance_server import mcp_assurance_read
+from src.infrastructure.mcp.read_tool_responses import FMEA_MATRIX_PAGE_SIZE
 from tests.support.fmea_grown_store import ROWS, grow, sibling_basis
 
 TOOL = "assurance_fmea_matrix"
@@ -84,10 +85,11 @@ class TestTheGrownMatrixFitsTheTransport:
 
         assert json.dumps(answer).count(sentence) == 1
 
-    def test_the_default_page_is_fifty_rows_of_however_many(self, grown: Any) -> None:
+    def test_the_default_page_is_the_tools_own_page_size_of_however_many(self, grown: Any) -> None:
+        """The house default of fifty summary rows was ~50 KB of YAML; the read's row names its own."""
         answer = _call(analysis_id=grown.analysis_id)
 
-        assert len(answer["rows"]) == 50
+        assert len(answer["rows"]) == FMEA_MATRIX_PAGE_SIZE
         assert answer["total"] == ROWS
 
 

@@ -136,6 +136,21 @@ class TestEntityDisplaySearchPaginationAndFilters:
         assert len(seen) == len(set(seen)), "cursor walk must not duplicate entities"
         assert len(seen) == 5, "cursor walk must reach every entity (4 motivation + 1 application)"
 
+    def test_a_text_search_walks_on_past_its_first_page(self, paginated_client) -> None:
+        """A search asked for one page more than it had served and so never had a next page: a ranked
+        answer to a text query stopped at its first page whatever matched."""
+        seen: list[str] = []
+        cursor: str | None = None
+        for _ in range(10):
+            url = "/api/entity-display-search?q=Motivation&limit=2" + (f"&cursor={cursor}" if cursor else "")
+            body = paginated_client.get(url).json()
+            seen.extend(item["artifact_id"] for item in body["items"])
+            cursor = body["next_cursor"]
+            if cursor is None:
+                break
+        assert len(seen) == len(set(seen)), "cursor walk must not duplicate entities"
+        assert {f"REQ@1000000030.Page.motivation-{i}" for i in range(4)} <= set(seen)
+
     def test_diagram_type_and_domain_filters_compose(self, paginated_client) -> None:
         r = paginated_client.get(
             "/api/entity-display-search?q=&diagram_type=archimate-application&domains=motivation"

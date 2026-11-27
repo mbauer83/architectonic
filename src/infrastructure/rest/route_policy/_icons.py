@@ -8,12 +8,13 @@ may keep it, privately, for as long as it likes.
 
 from __future__ import annotations
 
+from src.application.response_contract import EXPORT, ITEM, PAGE
 from src.infrastructure.rest.route_policy._types import BODYLESS, MEDIA, TYPED, RouteRow
 
 _ID = ("artifact_id",)
 
 ICON_ROWS: tuple[RouteRow, ...] = (
-    RouteRow("GET", "/api/icons", "collection", "icons_list_icons", TYPED, cache_directive="no-cache"),
+    RouteRow("GET", "/api/icons", "collection", "icons_list_icons", TYPED, cache_directive="no-cache", response=PAGE),
     RouteRow(
         # A 1 MB picture, base64-encoded, and its metadata: the normaliser refuses anything larger anyway.
         "POST", "/api/icons", "collection", "icons_create_icon", TYPED, mutation_domain="repository",
@@ -22,10 +23,12 @@ ICON_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         # Writes nothing: which icon each instance of a diagram being edited shows, saved or not.
         "POST", "/api/icons/preview", "operation", "icons_preview_shown_icons", TYPED,
+        response=ITEM,
     ),
     RouteRow(
         "GET", "/api/icons/{artifact_id}", "detail", "icons_read_icon", TYPED,
         identity_parameters=_ID, cache_directive="no-cache",
+        response=ITEM,
     ),
     RouteRow(
         "PATCH", "/api/icons/{artifact_id}", "detail", "icons_update_icon", TYPED,
@@ -50,5 +53,6 @@ ICON_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/icons/{artifact_id}/image", "subresource", "icons_read_icon_image", MEDIA,
         identity_parameters=_ID, cache_directive="private",
+        response=EXPORT,
     ),
 )

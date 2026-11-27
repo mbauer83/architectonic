@@ -1,0 +1,194 @@
+"""Measure what every read answers on the fixture backend, against the budget it declares, as a table.
+
+The dynamic half of the response-budget gate, in **report mode**: it measures and writes the table, and
+fails nothing over a budget. Enforcement is a later stage; until then the table is what says which reads
+need paging or slimming, and by how much.
+
+What it measures, and how:
+
+* **MCP** — every read-mount tool the conformance walk calls (`tools/mcp/conformance.py`), sized as the
+  server sizes it: the serialised tool result, both halves, against the tool's read-tool row.
+* **REST** — every GET whose template takes no parameter, plus the reads the REST read walk addresses
+  (`tools/quality/rest_read_walk.py`), sized by the `X-Response-Bytes` the backend answers, against the
+  route-policy row. An answer without the header is reported: a budgeted success always carries it.
+
+Exact sizes are never asserted. The fixture is the suite's own content, and how large an answer is
+depends on it; what the table is for is ranking — which reads are close to their budget, and which are
+over it.
+
+Usage:
+
+    uv run tools/quality/response_size_report.py --out /tmp/response-sizes.md
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from tools.quality.fixture_backend import FixtureBackend, fixture_backend  # noqa: E402
+
+_RESPONSE_BYTES = "x-response-bytes"
+
+
+@dataclass(frozen=True)
+class MeasuredAnswer:
+    """One answer, its size as sent, and what its operation allows."""
+
+    surface: str
+    operation: str
+    response_class: str
+    size: int | None
+    budget: int | None
+    #: Why there is no size, where there is none.
+    note: str = ""
+
+    @property
+    def share(self) -> float:
+        """The fraction of its budget the answer took; zero where either is unknown."""
+        return self.size / self.budget if self.size is not None and self.budget else 0.0
+
+
+@dataclass
+class ResponseSizeReport:
+    answers: list[MeasuredAnswer]
+    #: Reads this report could not address: a tool whose seed the fixture lacks, a route that requires
+    #: a query parameter it has no value for. Listed, because a gap reported as a pass is no report.
+    unaddressed: list[str]
+    #: Answers that were reached and are wrong: an error status, or a size the header misstates.
+    failures: list[str]
+
+    def over_budget(self) -> list[MeasuredAnswer]:
+        return [answer for answer in self.answers if answer.share > 1.0]
+
+    def table(self) -> str:
+        """Every answer, the closest to its budget first."""
+        lines = [
+            "| Surface | Operation | Class | Bytes | Budget | Share |",
+            "| --- | --- | --- | ---: | ---: | ---: |",
+        ]
+        for answer in sorted(self.answers, key=lambda a: (-a.share, a.surface, a.operation)):
+            size = "—" if answer.size is None else f"{answer.size:,}"
+            budget = "—" if answer.budget is None else f"{answer.budget:,}"
+            share = f"{answer.share:.0%}" if answer.share else (answer.note or "—")
+            lines.append(
+                f"| {answer.surface} | {answer.operation} | {answer.response_class} | {size} | {budget} | {share} |"
+            )
+        return "\n".join(lines) + "\n"
+
+
+def _mcp_answers(backend: FixtureBackend) -> tuple[list[MeasuredAnswer], list[str]]:
+    import anyio
+
+    from src.infrastructure.mcp.read_tool_responses import tool_response
+    from tools.mcp import conformance
+
+    answers: list[MeasuredAnswer] = []
+
+    def observe(_mount: str, tool: str, result: Any) -> None:
+        contract = tool_response(tool)
+        sent = len(result.model_dump_json(by_alias=True, exclude_none=True).encode())
+        answers.append(MeasuredAnswer("mcp", tool, contract.response_class, sent, contract.budget_on("mcp")))
+
+    walked = conformance.Report()
+
+    async def walk() -> None:
+        await conformance.walk_reads(backend.base_url, walked, observe=observe)
+
+    anyio.run(walk)
+    return answers, [f"mcp: {failure}" for failure in walked.failures]
+
+
+#: The status a route answers when a required query parameter is missing: not addressed, not broken.
+_REQUIRES_A_QUERY = 422
+
+
+def _rest_paths(backend: FixtureBackend) -> list[tuple[str, str]]:
+    """(operation, path) for every GET this report can address without inventing an identifier."""
+    from src.infrastructure.rest.route_policy import ROUTE_POLICY, path_parameters
+    from tools.quality.rest_read_walk import READ_STEPS
+
+    parameterless = [
+        (row.operation_id, row.template) for row in ROUTE_POLICY
+        if row.method == "GET" and not path_parameters(row.template) and row.response_contract is not None
+    ]
+    covered = {operation for operation, _path in parameterless}
+    addressed = []
+    for step in READ_STEPS:
+        if step.operation_id in covered:
+            continue
+        try:
+            addressed.append((step.operation_id, step.path(backend)))
+        except LookupError:
+            continue
+    return parameterless + addressed
+
+
+def _rest_answer(backend: FixtureBackend, operation: str, path: str) -> MeasuredAnswer | str:
+    from src.infrastructure.rest.route_policy import BY_OPERATION
+
+    contract = BY_OPERATION[operation].response_contract
+    if contract is None:
+        return f"rest: {operation}: a stream, which has no one answer to measure"
+    budget = contract.budget_on("rest")
+    request = urllib.request.Request(f"{backend.base_url}{path}", method="GET")  # noqa: S310
+    try:
+        with urllib.request.urlopen(request, timeout=90) as response:  # noqa: S310
+            body = response.read()
+            stated = response.headers.get(_RESPONSE_BYTES)
+    except urllib.error.HTTPError as error:
+        with error:
+            error.read()
+        return f"rest: {operation}: GET {path} -> {error.code}" + (
+            " (requires a query parameter)" if error.code == _REQUIRES_A_QUERY else ""
+        )
+    if budget is None:
+        return MeasuredAnswer("rest", operation, contract.response_class, len(body), None, "unbudgeted")
+    if stated is None or int(stated) != len(body):
+        return f"rest: {operation}: GET {path} answered {len(body)} bytes with X-Response-Bytes {stated!r}"
+    return MeasuredAnswer("rest", operation, contract.response_class, len(body), budget)
+
+
+def measure(backend: FixtureBackend) -> ResponseSizeReport:
+    """Every read this report can reach on `backend`, measured."""
+    answers, mcp_gaps = _mcp_answers(backend)
+    unaddressed = [gap for gap in mcp_gaps if "SEED absent" in gap]
+    failures = [gap for gap in mcp_gaps if "SEED absent" not in gap]
+    for operation, path in _rest_paths(backend):
+        outcome = _rest_answer(backend, operation, path)
+        if isinstance(outcome, MeasuredAnswer):
+            answers.append(outcome)
+        elif outcome.endswith("(requires a query parameter)"):
+            unaddressed.append(outcome)
+        else:
+            failures.append(outcome)
+    return ResponseSizeReport(answers, unaddressed, failures)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--out", type=Path, required=True, help="where to write the table (Markdown)")
+    args = parser.parse_args(argv)
+
+    with fixture_backend() as backend:
+        report = measure(backend)
+    args.out.write_text(report.table(), encoding="utf-8")
+    print(f"{len(report.answers)} answers measured, {len(report.over_budget())} over budget; table: {args.out}")
+    for gap in report.unaddressed:
+        print(f"  not addressed: {gap}")
+    for failure in report.failures:
+        print(f"  FAILED: {failure}")
+    return 1 if report.failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -26,7 +26,7 @@ from src.domain.ontology_representation.property_value import decode
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.mcp.artifact_mcp.bulk_tools import artifact_bulk_write
-from src.infrastructure.mcp.artifact_mcp.name_normalization import install_call_tool_normalizer
+from src.infrastructure.mcp.call_tool_normalizer import install_call_tool_normalizer
 from src.infrastructure.rest.routers import state as gui_state
 from src.infrastructure.rest.routers.entities.router import router as entities_router
 from tests.support.api_app import build_api_app

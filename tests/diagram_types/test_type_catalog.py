@@ -279,23 +279,43 @@ def test_pagination_first_page():
     store = _store_with(entities)
     result = query_datatype_types(store, _PRIMITIVES, limit=3)
     assert len(result.classifiers) == 3
-    assert result.next_cursor == "3"
+    assert result.next_cursor is not None
 
 
-def test_pagination_second_page():
+def test_pagination_second_page_continues_after_the_first():
     entities = [_MockEntity(f"CLF@1.{i:02d}.x", f"Type{i:02d}") for i in range(10)]
     store = _store_with(entities)
-    result = query_datatype_types(store, _PRIMITIVES, limit=3, cursor="3")
-    assert len(result.classifiers) == 3
-    assert result.next_cursor == "6"
+    first = query_datatype_types(store, _PRIMITIVES, limit=3)
+    result = query_datatype_types(store, _PRIMITIVES, limit=3, cursor=first.next_cursor)
+    assert [c.label for c in result.classifiers] == ["Type03", "Type04", "Type05"]
+    assert result.next_cursor is not None
 
 
 def test_pagination_last_page_no_cursor():
     entities = [_MockEntity(f"CLF@1.{i:02d}.x", f"Type{i:02d}") for i in range(5)]
     store = _store_with(entities)
-    result = query_datatype_types(store, _PRIMITIVES, limit=3, cursor="3")
+    first = query_datatype_types(store, _PRIMITIVES, limit=3)
+    result = query_datatype_types(store, _PRIMITIVES, limit=3, cursor=first.next_cursor)
     assert len(result.classifiers) == 2
     assert result.next_cursor is None
+
+
+def test_two_classifiers_with_one_label_are_both_served_across_a_page_boundary():
+    """The order used to be scope and label only, so a cursor cut between two equal labels had no
+    way to say which of them it had served."""
+    entities = [_MockEntity(f"CLF@1.{i:02d}.x", "Same") for i in range(4)]
+    store = _store_with(entities)
+    first = query_datatype_types(store, _PRIMITIVES, limit=2)
+    rest = query_datatype_types(store, _PRIMITIVES, limit=10, cursor=first.next_cursor)
+    assert sorted(c.type_id for c in first.classifiers + rest.classifiers) == sorted(e.artifact_id for e in entities)
+
+
+def test_a_classifier_deleted_before_the_cursor_skips_nothing():
+    """An offset cursor moved its boundary one to the left here, and the fourth type was never served."""
+    entities = [_MockEntity(f"CLF@1.{i:02d}.x", f"Type{i:02d}") for i in range(6)]
+    first = query_datatype_types(_store_with(entities), _PRIMITIVES, limit=3)
+    rest = query_datatype_types(_store_with(entities[1:]), _PRIMITIVES, limit=10, cursor=first.next_cursor)
+    assert [c.label for c in first.classifiers + rest.classifiers] == [f"Type{i:02d}" for i in range(6)]
 
 
 def test_pagination_exact_fit_no_cursor():

@@ -32,7 +32,7 @@ def decoded(text: str) -> object:
 
     The first version of this walk asserted JSON and reported every tool as broken. That is the
     harness being wrong about the contract rather than the contract being wrong — `_dump_yaml_text`
-    in `name_normalization` is deliberate, and an agent reading a tool result reads YAML. Worth
+    in `call_tool_normalizer` is deliberate, and an agent reading a tool result reads YAML. Worth
     recording, because "the answer is not JSON" is exactly the sort of confident false positive that
     makes a new gate get switched off.
     """

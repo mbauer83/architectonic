@@ -10,6 +10,7 @@ the generic client timeout is not a promise this surface can keep.
 
 from __future__ import annotations
 
+from src.application.response_contract import CATALOG, EXPORT, ITEM, PAGE
 from src.infrastructure.rest.route_policy._types import MEDIA, TYPED, RouteRow
 
 _ID = ("artifact_id",)
@@ -18,6 +19,7 @@ DIAGRAM_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/diagrams", "collection", "diagrams_list_diagrams", TYPED,
         cache_directive="no-cache", conditional_read="etag",
+        response=PAGE,
     ),
     RouteRow(
         "POST", "/api/diagrams", "collection", "diagrams_create_diagram", TYPED,
@@ -26,6 +28,7 @@ DIAGRAM_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/diagrams/{artifact_id}", "detail", "diagrams_read_diagram", TYPED,
         identity_parameters=_ID, cache_directive="no-cache", conditional_read="etag",
+        response=ITEM,
     ),
     RouteRow(
         "PUT", "/api/diagrams/{artifact_id}", "detail", "diagrams_replace_diagram", TYPED,
@@ -39,6 +42,7 @@ DIAGRAM_ROWS: tuple[RouteRow, ...] = (
         "GET", "/api/diagrams/{artifact_id}/entities", "subresource", "diagrams_list_diagram_entities",
         TYPED,
         identity_parameters=_ID, cache_directive="no-cache", conditional_read="etag",
+        response=PAGE,
     ),
     # A construct the diagram owns, at the diagram's own address. Two segments for the two parts of
     # its composite identifier (`{diagram}#{entity_type}/{local_id}`), because a slash inside a single
@@ -52,6 +56,7 @@ DIAGRAM_ROWS: tuple[RouteRow, ...] = (
         # claiming eligibility without being in it would be a promise the middleware does not keep.
         # Worth adding deliberately later; not worth claiming now.
         cache_directive="no-cache", conditional_read="none",
+        response=ITEM,
     ),
     # The neighbourhood of such a construct, at the same address: the entity neighbourhood's reading,
     # which the flat `/api/entities/{artifact_id}/neighbors` cannot reach for the slash in its id.
@@ -60,22 +65,27 @@ DIAGRAM_ROWS: tuple[RouteRow, ...] = (
         "diagrams_read_diagram_entity_neighbors", TYPED,
         identity_parameters=("artifact_id", "entity_type", "local_id"),
         cache_directive="no-cache", conditional_read="none", timeout_class="derived-graph",
+        response=ITEM,
     ),
     RouteRow(
         "GET", "/api/diagrams/{artifact_id}/connections", "subresource", "diagrams_list_diagram_connections",
         TYPED, identity_parameters=_ID, cache_directive="no-cache",
+        response=PAGE,
     ),
     RouteRow(
         "GET", "/api/diagrams/{artifact_id}/context", "subresource", "diagrams_read_diagram_context",
         TYPED, identity_parameters=_ID, cache_directive="no-cache",
+        response=ITEM,
     ),
     RouteRow(
         "GET", "/api/diagrams/{artifact_id}/svg", "subresource", "diagrams_read_diagram_svg", MEDIA,
         identity_parameters=_ID, cache_directive="no-cache", timeout_class="derived-graph",
+        response=EXPORT,
     ),
     RouteRow(
         "GET", "/api/diagrams/{artifact_id}/download", "subresource", "diagrams_download_diagram_source",
         MEDIA, identity_parameters=_ID, timeout_class="derived-graph",
+        response=EXPORT,
     ),
     # What a reader can do with the attributes of the entities this diagram draws: the types and
     # specializations occurring on it, and per type the attributes, what each is declared to be, which
@@ -91,11 +101,13 @@ DIAGRAM_ROWS: tuple[RouteRow, ...] = (
         "GET", "/api/diagrams/{artifact_id}/attribute-panel", "subresource",
         "viewpoints_read_diagram_attribute_panel", TYPED,
         identity_parameters=_ID, cache_directive="no-cache", timeout_class="derived-graph",
+        response=ITEM,
     ),
     RouteRow(
         "GET", "/api/diagrams/{artifact_id}/viewpoint-projection", "subresource",
         "viewpoints_read_diagram_viewpoint_projection", TYPED,
         identity_parameters=_ID, cache_directive="no-cache", timeout_class="derived-graph",
+        response=ITEM,
     ),
     RouteRow(
         "POST", "/api/diagrams/{artifact_id}/sync", "operation", "diagrams_sync_diagram_to_model",
@@ -126,16 +138,19 @@ DIAGRAM_ROWS: tuple[RouteRow, ...] = (
         "GET", "/api/diagrams/{artifact_id}/layout/geometry", "subresource",
         "diagrams_read_diagram_layout_geometry", TYPED,
         identity_parameters=_ID, cache_directive="no-store", timeout_class="derived-graph",
+        response=ITEM,
     ),
     RouteRow(
         "POST", "/api/diagrams/{artifact_id}/layout/geometry/preview", "operation",
         "diagrams_preview_diagram_layout_geometry", TYPED,
         identity_parameters=_ID, cache_directive="no-store", timeout_class="derived-graph",
+        response=ITEM,
     ),
     RouteRow(
         "POST", "/api/diagrams/{artifact_id}/layout/preview", "operation",
         "diagrams_preview_diagram_layout_shapes", TYPED,
         identity_parameters=_ID, cache_directive="no-store", timeout_class="derived-graph",
+        response=ITEM,
     ),
     # A canvas session's picture: the stored diagram with its unsaved part commands applied as Save applies them,
     # drawn by PlantUML, hence `derived-graph`. Writes nothing.
@@ -143,6 +158,8 @@ DIAGRAM_ROWS: tuple[RouteRow, ...] = (
         "POST", "/api/diagrams/{artifact_id}/parts/preview", "operation",
         "diagrams_preview_diagram_parts", TYPED,
         identity_parameters=_ID, cache_directive="no-store", timeout_class="derived-graph",
+
+        response=ITEM,
     ),
     # Where the title and the legend of a diagram being arranged go: the composer's rule over the numbers the
     # editor sends, no picture drawn, hence the default budget.
@@ -150,6 +167,7 @@ DIAGRAM_ROWS: tuple[RouteRow, ...] = (
         "POST", "/api/diagrams/{artifact_id}/layout/surround/preview", "operation",
         "diagrams_preview_diagram_surround", TYPED,
         identity_parameters=_ID, cache_directive="no-store",
+        response=ITEM,
     ),
     RouteRow(
         "PATCH", "/api/diagrams/{artifact_id}/layout", "subresource", "diagrams_patch_diagram_layout", TYPED,
@@ -162,18 +180,22 @@ DIAGRAM_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "POST", "/api/diagrams/preview", "operation", "diagrams_preview_diagram", TYPED,
         timeout_class="derived-graph",
+        response=ITEM,
     ),
     RouteRow(
         "GET", "/api/diagram-entity-discovery", "collection", "diagrams_discover_diagram_entities",
         TYPED, cache_directive="no-cache", timeout_class="derived-graph",
+        response=PAGE,
     ),
     RouteRow(
         "GET", "/api/diagram-refs", "collection", "diagrams_list_diagram_references",
         TYPED, cache_directive="no-cache",
+        response=PAGE,
     ),
     RouteRow(
         "GET", "/api/diagram-images/{filename}", "detail", "diagrams_read_diagram_image", MEDIA,
         identity_parameters=("filename",), cache_directive="no-cache", timeout_class="derived-graph",
+        response=EXPORT,
     ),
 )
 
@@ -189,10 +211,12 @@ MATRIX_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/matrices/{artifact_id}/config", "subresource", "matrices_read_matrix_config",
         TYPED, identity_parameters=_ID, cache_directive="no-cache",
+        response=ITEM,
     ),
     RouteRow(
         "POST", "/api/matrices/preview", "operation", "matrices_preview_matrix", TYPED,
         timeout_class="derived-graph",
+        response=ITEM,
     ),
 )
 
@@ -200,34 +224,41 @@ DIAGRAM_TYPE_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/diagram-types", "catalog", "diagrams_list_diagram_types", TYPED,
         cache_directive="private",
+        response=CATALOG,
     ),
     RouteRow(
         "GET", "/api/diagram-types/{diagram_type}/ui-config", "subresource",
         "diagrams_read_diagram_type_ui_config", TYPED,
         identity_parameters=("diagram_type",), cache_directive="private",
+        response=CATALOG,
     ),
     RouteRow(
         "GET", "/api/diagram-types/{diagram_type}/structure", "subresource",
         "diagrams_read_diagram_type_structure", TYPED,
         identity_parameters=("diagram_type",), cache_directive="private",
+        response=CATALOG,
     ),
     RouteRow(
         "GET", "/api/diagram-types/{diagram_type}/entity-types", "subresource",
         "diagrams_list_diagram_type_entity_types", TYPED,
         identity_parameters=("diagram_type",), cache_directive="private",
+        response=CATALOG,
     ),
     RouteRow(
         "GET", "/api/diagram-types/{diagram_type}/connection-types", "subresource",
         "diagrams_list_diagram_type_connection_types", TYPED,
         identity_parameters=("diagram_type",), cache_directive="private",
+        response=CATALOG,
     ),
     RouteRow(
         "GET", "/api/diagram-types/datatype/types", "collection", "diagrams_list_datatype_types",
         TYPED, cache_directive="no-cache",
+        response=PAGE,
     ),
     RouteRow(
         "GET", "/api/diagram-types/datatype/types/{type_id}/usages", "subresource",
         "diagrams_list_datatype_type_usages", TYPED,
         identity_parameters=("type_id",), cache_directive="no-cache",
+        response=PAGE,
     ),
 )

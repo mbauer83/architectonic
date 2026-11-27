@@ -33,9 +33,9 @@ from src.application.assurance.fmea_matrix import (
     matrix_of_analysis,
 )
 from src.application.assurance.legacy_invalid import LegacyInvalidNode
-from src.application.paging import DEFAULT_LIMIT, MAX_LIMIT
 from src.config.git_identity import recording_identity
 from src.domain.assurance.fmea_factors import OCCURRENCE_SCALE
+from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT
 from src.infrastructure.assurance.architecture_basis import current_architecture_basis
 from src.infrastructure.assurance.write_serialization import run_write
 from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context

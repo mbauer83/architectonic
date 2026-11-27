@@ -31,8 +31,8 @@ from src.application.assurance.fmea_architecture import ArchitectureBasis
 from src.application.assurance.fmea_cells import NEXT_ACTIONS
 from src.application.assurance.fmea_rows import FAILURE_MODE, candidates, matrix_grid
 from src.application.assurance.ports import ConfidentialAssuranceStore
-from src.application.paging import page_after
 from src.domain.assurance.fmea_factors import FactorAssessment
+from src.domain.paging import page_after
 
 FMEA_METHOD = "FMEA"
 
