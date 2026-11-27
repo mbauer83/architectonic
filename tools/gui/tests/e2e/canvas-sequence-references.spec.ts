@@ -24,7 +24,7 @@ const openEditor = async (page: Page): Promise<Locator> => {
     const response = await route.fetch()
     const json = await response.json() as { total: number; items: Record<string, unknown>[] }
     const like = json.items[0] ?? {}
-    await route.fulfill({ response, json: { total: json.total + 1,
+    await route.fulfill({ response, json: { ...json, total: json.total + 1,
       items: [...json.items, { ...like, ...other, path: `${String(like['path'] ?? '')}-other` }] } })
   })
   await page.goto(`/diagrams/${encodeURIComponent(sequence)}`)
