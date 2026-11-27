@@ -24,6 +24,9 @@ from src.domain.diagrams.structure._deletion_arms import (
     prepared_arms,
     removal_closure,
 )
+from src.domain.diagrams.structure._deletion_arms import (
+    bridged_degree as bridged_degree,
+)
 from src.domain.diagrams.structure._deletion_rewrites import (
     held_by,
     referenced_by_asking,
@@ -196,7 +199,7 @@ def _joins(
     }
     incoming = tuple(link for link in content.links_to(node_id) if link.connection_type in bridges)
     outgoing = tuple(link for link in content.links_from(node_id) if link.connection_type in bridges)
-    if not incoming and not outgoing:
+    if not incoming or not outgoing:  # the first or last step: nothing on the other side to join
         return {}, ()
     plain = len(incoming) == 1 and len(outgoing) == 1
     if plain and outgoing[0].connection_type == bridges[incoming[0].connection_type].through:

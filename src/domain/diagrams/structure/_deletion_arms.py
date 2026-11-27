@@ -173,3 +173,11 @@ def _folded(content: DiagramContent, declaration: StructureDeclaration, node_id:
         else link
         for link in content.links
     ))
+
+
+def bridged_degree(content: DiagramContent, declaration: StructureDeclaration, node_id: str) -> int:
+    """How many bridging connections reach or leave the node — what a loose end must gain to be reconnected."""
+    bridging = _bridges(declaration)
+    return sum(
+        1 for link in content.links if link.connection_type in bridging and node_id in (link.source, link.target)
+    )

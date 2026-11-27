@@ -124,6 +124,14 @@ def test_q7_a_node_with_one_arm_keeps_it() -> None:
     assert flows == {("a1", "in1"), ("in1", "in2"), ("in2", "after")}
 
 
+def test_q6_the_first_or_last_step_leaves_no_loose_end() -> None:
+    """Nothing is on the other side to join, so the flow simply starts or ends one step sooner."""
+    first, last = (consequences(_chain(), activity.structure, step) for step in ("a1", "a3"))
+
+    assert isinstance(first, Consequences) and isinstance(last, Consequences)
+    assert first.loose_ends == () and last.loose_ends == ()
+
+
 def test_q1_a_lane_holding_steps_waits_until_they_move() -> None:
     blocked = consequences(_chain(), activity.structure, "you")
 
