@@ -1,10 +1,11 @@
 /**
  * Every item of a paged collection, read by following its cursor.
  *
- * A read that grows with the model answers one page — `{items, next_cursor, total}` — and a view
- * that needs the whole collection (a wizard's node list, a graph's edges) walks the pages at the
- * largest size the server serves. The walk is the one place a view follows a cursor, so none of them
- * re-implements it, and a page is never mistaken for the whole.
+ * A read that grows with the model answers one page — `{items, next_cursor, total}` — and a caller
+ * that needs the whole collection (a wizard's node list, a graph's edges, a port method's facet
+ * count) walks the pages at the largest size the server serves. This is the one walk: a view calls it
+ * directly, and the transport's `fetchEveryPage` runs it and decodes what it gathered, so a page is
+ * never mistaken for the whole and no caller re-implements the cursor.
  */
 
 /** The largest page the server serves (`src.domain.paging.MAX_LIMIT`). */
@@ -44,7 +45,7 @@ function pageUrl(url: string, cursor: string | null): string {
  * that does not answer `ok` stops the walk and its status is the outcome, so a locked store (423)
  * reads as locked, never as an empty collection.
  */
-export async function fetchEveryPageOf<T, Envelope extends PageEnvelope<unknown>>(
+export async function walkEveryPageOf<T, Envelope extends PageEnvelope<unknown>>(
   url: string,
   itemsOf: ItemsOf<T, Envelope>,
   fetchPage: PageFetcher = fetchFromServer,
@@ -65,9 +66,9 @@ export async function fetchEveryPageOf<T, Envelope extends PageEnvelope<unknown>
 }
 
 /** Walk `url`'s pages, taking each page's items as served. */
-export function fetchEveryPage<T, Envelope extends PageEnvelope<T> = PageEnvelope<T>>(
+export function walkEveryPage<T, Envelope extends PageEnvelope<T> = PageEnvelope<T>>(
   url: string,
   fetchPage: PageFetcher = fetchFromServer,
 ): Promise<EveryPage<T, Envelope>> {
-  return fetchEveryPageOf<T, Envelope>(url, (page) => page.items, fetchPage)
+  return walkEveryPageOf<T, Envelope>(url, (page) => page.items, fetchPage)
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { fetchEveryPageOf } from '../lib/everyPage'
+import { walkEveryPageOf } from '../../adapters/http/pageWalk'
 import { ref, computed, onMounted } from 'vue'
 import EntityPickerInput from './EntityPickerInput.vue'
 import type { EntityDisplayInfo } from '../../domain'
@@ -108,7 +108,7 @@ async function load() {
   loading.value = true
   error.value = null
   try {
-    const read = await fetchEveryPageOf('/api/assurance/analyses', decodeAnalysisList)
+    const read = await walkEveryPageOf('/api/assurance/analyses', decodeAnalysisList)
     if (!read.ok) { error.value = read.status === 423 ? 'locked' : `HTTP ${read.status}`; return }
     analyses.value = read.items
   } catch (e) {

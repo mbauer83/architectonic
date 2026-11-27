@@ -15,7 +15,7 @@
  * separately, and re-deriving them by splitting a composite id would be a second implementation
  * of a key we were given.
  */
-import { fetchEveryPage } from './everyPage'
+import { walkEveryPage } from '../../adapters/http/pageWalk'
 import { assuranceAnalysisDiagramRoute } from '../router/artifactRoutes'
 
 export interface AssuranceDiagramMeta {
@@ -42,7 +42,7 @@ export const STORE_LOCKED = 'Store is locked.'
 
 export async function fetchAssuranceDiagrams(): Promise<AssuranceDiagramCatalog> {
   try {
-    const read = await fetchEveryPage<AssuranceDiagramMeta>('/api/assurance/diagrams')
+    const read = await walkEveryPage<AssuranceDiagramMeta>('/api/assurance/diagrams')
     if (!read.ok && read.status === 423) return { diagrams: [], error: STORE_LOCKED }
     if (!read.ok) return { diagrams: [], error: `HTTP ${read.status}` }
     return { diagrams: read.items, error: null }

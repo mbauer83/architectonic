@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { fetchEveryPage, LARGEST_PAGE } from './everyPage'
+import { walkEveryPage, LARGEST_PAGE } from './pageWalk'
 
 function pages(byCursor: Record<string, { items: number[], next_cursor: string | null }>) {
   const asked: string[] = []
@@ -12,7 +12,7 @@ function pages(byCursor: Record<string, { items: number[], next_cursor: string |
   return { asked, fetchPage }
 }
 
-describe('fetchEveryPage', () => {
+describe('walkEveryPage', () => {
   it('follows the cursor to the last page and keeps the first envelope', async () => {
     const { asked, fetchPage } = pages({
       '': { items: [1, 2], next_cursor: 'a' },
@@ -20,7 +20,7 @@ describe('fetchEveryPage', () => {
       b: { items: [5], next_cursor: null },
     })
 
-    const walked = await fetchEveryPage<number, { items: number[], next_cursor: string | null, total: number, extra: string }>(
+    const walked = await walkEveryPage<number, { items: number[], next_cursor: string | null, total: number, extra: string }>(
       '/api/things?kind=x', fetchPage,
     )
 
@@ -31,7 +31,7 @@ describe('fetchEveryPage', () => {
   })
 
   it('stops at a page that does not answer and reports its status', async () => {
-    const walked = await fetchEveryPage('/api/things', async () => new Response('', { status: 423 }))
+    const walked = await walkEveryPage('/api/things', async () => new Response('', { status: 423 }))
 
     expect(walked).toEqual({ ok: false, status: 423 })
   })
