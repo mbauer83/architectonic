@@ -36,10 +36,12 @@ const groups = computed((): readonly ShapeGroup[] => [...new Set(rows.value.map(
 })))
 const domainOf = (type: string): string => rows.value.find((row) => row.type === type)?.domain ?? ''
 
-const inside = (x: number, y: number): boolean => {
-  const box = props.host?.getBoundingClientRect()
-  return Boolean(box && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom)
-}
+const dock = ref<HTMLElement | null>(null)
+const within = (box: DOMRect | undefined, x: number, y: number): boolean =>
+  Boolean(box && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom)
+/** On the picture, and not on the panel, which lies over the picture's left edge. */
+const inside = (x: number, y: number): boolean =>
+  within(props.host?.getBoundingClientRect(), x, y) && !within(dock.value?.getBoundingClientRect(), x, y)
 const drag = useShapesDrag<Point>(
   (type, clientX, clientY) => {
     const point = { clientX, clientY }
@@ -51,6 +53,7 @@ const drag = useShapesDrag<Point>(
 
 <template>
   <div
+    ref="dock"
     class="dock"
     @pointerdown.stop
     @mousedown.stop
