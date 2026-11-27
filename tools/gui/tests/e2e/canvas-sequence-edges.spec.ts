@@ -22,7 +22,9 @@ const openEditor = async (page: Page): Promise<Locator> => {
   await expect(editor.locator('.svg-wrap svg')).toBeVisible()
   return editor
 }
+/** Where an element is drawn, once it is: the picture is redrawn after every step. */
 const boxOf = async (element: Locator) => {
+  await expect.poll(() => element.boundingBox(), { timeout: 10_000 }).not.toBeNull()
   const box = await element.boundingBox()
   if (!box) throw new Error('not drawn')
   return box
@@ -50,7 +52,7 @@ const drag = async (page: Page, from: { x: number; y: number }, to: { x: number;
 }
 
 /** Messages `first`–`last` grouped as `operator` from their selection menu, the guard typed in place. */
-const group = async (page: Page, editor: Locator, first: number, last: number, operator: string) => {
+const group = async (page: Page, editor: Locator, first: number, last: number, operator: string, nth: number) => {
   await arrow(editor, first).click()
   await arrow(editor, last).click({ modifiers: ['Shift'] })
   const at = await centre(arrow(editor, last))
@@ -60,7 +62,7 @@ const group = async (page: Page, editor: Locator, first: number, last: number, o
   await page.keyboard.type('ok')
   await page.keyboard.press('Enter')
   await expect(page.getByTestId('canvas-in-place-name')).toHaveCount(0)
-  await expect(editor.locator('svg text', { hasText: /^\[ok\]$/ })).not.toHaveCount(0)
+  await expect(editor.locator('svg text', { hasText: /^\[ok\]$/ })).toHaveCount(nth)
   await expect(editor).toHaveAttribute('data-ready', 'true')
 }
 const frames = (editor: Locator) => editor.locator('svg rect[fill="none"]')
@@ -87,7 +89,7 @@ test('an activation bar’s foot is dragged onto a later message its lifeline se
 
 test('a fragment’s edge snaps to a message boundary, and is refused across another fragment (SQ-23, SQ-24)', async ({ page }) => {
   const editor = await openEditor(page)
-  await group(page, editor, 3, 4, 'alt')
+  await group(page, editor, 3, 4, 'alt', 1)
   await expect(changes(page)).toHaveText('1 change')
   const alt = await boxOf(frames(editor).first())
 
@@ -98,7 +100,7 @@ test('a fragment’s edge snaps to a message boundary, and is refused across ano
   await page.mouse.up()
   await expect(changes(page)).toHaveText('2 changes')
 
-  await group(page, editor, 1, 2, 'opt')
+  await group(page, editor, 1, 2, 'opt', 2)
   await expect(changes(page)).toHaveText('3 changes')
   const later = await boxOf(frames(editor).nth(1))
   await drag(page, { x: later.x + 40, y: later.y }, { x: later.x + 40, y: (await lineY(editor, 2)) - 6 })
