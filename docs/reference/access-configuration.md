@@ -124,6 +124,16 @@ Passwords have at least 15 characters. No character classes are required.
 | `auth.decision_log_retention_days` | `180` | How long the decision log keeps an entry. |
 | `auth.revocation_journal_retention_days` | as long as backups | How long revocation journal entries are kept. Unset, they are kept for `auth.declared_backup_retention_days`, or for good where that is unset too. |
 | `auth.declared_backup_retention_days` | — | How long the deployment keeps backups of the identity store. The backend warns at start when the journal is kept for less. |
+| `auth.oidc_issuer` | — | The issuer URL of an OpenID Connect provider. Set together with `auth.oidc_client_id`, it adds single sign-on to the login page. |
+| `auth.oidc_client_id` | — | The client id this deployment is registered under at the provider. |
+| `auth.oidc_label` | `Single sign-on` | What the login page calls the provider. |
+| `auth.oidc_scopes` | `openid`, `profile`, `email` | The scopes asked for. Add the one your provider needs to release the groups claim. |
+| `auth.oidc_groups_claim` | `groups` | The claim of the ID token that lists the user's groups at the provider. |
+| `auth.oidc_group_mapping` | `{}` | Provider group → name of a local group. Groups not named here are ignored. |
+| `auth.oidc_may_grant_ownership` | `False` | Whether a mapped group that makes its members system owners may be entered through the provider. |
+| `auth.oidc_leeway_seconds` | `120` | The clock difference tolerated when an ID token's validity is checked. At most 120. |
+| `auth.password_login` | `everyone` | `everyone` or `break_glass`. With `break_glass`, only the accounts in `auth.break_glass_logins` log in with a password. |
+| `auth.break_glass_logins` | `[]` | Login names of the system owners who keep a password login when `auth.password_login` is `break_glass`. |
 
 A value the backend cannot act on stops it at start with a message naming the setting. It is not
 replaced by a default.

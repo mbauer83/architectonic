@@ -103,3 +103,65 @@ def test_the_journal_is_kept_as_long_as_backups_unless_stated(configure) -> None
     configure(declared_backup_retention_days=60, revocation_journal_retention_days=30)
     assert auth_settings().journal_retention_days == 30
     assert auth_settings().journal_retention_is_shorter_than_backups
+
+
+_SERVED = {"mode": "required", "transport": "https", "public_origin": "https://arch.example.org"}
+_PROVIDER = {"oidc_issuer": "https://login.example.org/realms/main/", "oidc_client_id": "architectonic"}
+
+
+class TestSingleSignOn:
+    def test_nothing_stated_means_no_single_sign_on_and_passwords_for_everyone(self, configure) -> None:
+        configure(**_SERVED)
+
+        read = auth_settings()
+
+        assert not read.single_sign_on
+        assert read.password_login == "everyone"
+
+    def test_an_issuer_and_a_client_id_turn_it_on(self, configure) -> None:
+        configure(**_SERVED, **_PROVIDER, oidc_group_mapping={"architects": "modellers"})
+
+        read = auth_settings()
+
+        assert read.single_sign_on
+        assert read.oidc_issuer == "https://login.example.org/realms/main"
+        assert read.oidc_group_mapping == (("architects", "modellers"),)
+        assert read.oidc_groups_claim == "groups"
+
+    @pytest.mark.parametrize("half", [{"oidc_issuer": "https://login.example.org"}, {"oidc_client_id": "x"}])
+    def test_half_a_provider_is_refused_not_read_as_none(self, configure, half: dict[str, object]) -> None:
+        configure(**_SERVED, **half)
+
+        with pytest.raises(AuthSettingsInvalid, match="together"):
+            auth_settings()
+
+    @pytest.mark.parametrize("issuer", ["login.example.org", "ftp://login.example.org", "https://x/?a=b"])
+    def test_an_issuer_that_is_not_a_url_is_refused(self, configure, issuer: str) -> None:
+        configure(**_SERVED, oidc_issuer=issuer, oidc_client_id="architectonic")
+
+        with pytest.raises(AuthSettingsInvalid, match="oidc_issuer"):
+            auth_settings()
+
+    def test_the_leeway_never_exceeds_two_minutes(self, configure) -> None:
+        """[8.1] A wider window would accept an ID token long after it ended."""
+        configure(**_SERVED, **_PROVIDER, oidc_leeway_seconds=600)
+
+        assert auth_settings().oidc_leeway_seconds == 120
+
+    def test_break_glass_needs_a_provider_and_someone_named(self, configure) -> None:
+        configure(**_SERVED, password_login="break_glass", break_glass_logins=["owner"])
+        with pytest.raises(AuthSettingsInvalid, match="break_glass"):
+            auth_settings()
+
+        configure(**_SERVED, **_PROVIDER, password_login="break_glass")
+        with pytest.raises(AuthSettingsInvalid, match="break_glass"):
+            auth_settings()
+
+        configure(**_SERVED, **_PROVIDER, password_login="break_glass", break_glass_logins=["owner"])
+        assert auth_settings().break_glass_logins == ("owner",)
+
+    def test_a_mapping_that_is_not_text_to_text_is_refused(self, configure) -> None:
+        configure(**_SERVED, **_PROVIDER, oidc_group_mapping={"architects": ["a", "b"]})
+
+        with pytest.raises(AuthSettingsInvalid, match="oidc_group_mapping"):
+            auth_settings()

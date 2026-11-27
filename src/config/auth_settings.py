@@ -22,10 +22,13 @@ from urllib.parse import urlsplit
 from src.config import settings
 
 AuthMode = Literal["none", "required"]
+PasswordLogin = Literal["everyone", "break_glass"]
 Transport = Literal["http", "https"]
 
 #: The most consecutive failed logins an account may be given, whatever the setting says.
 LOGIN_FAILURE_CEILING = 100
+#: The most clock difference an ID token's validity is read with, in seconds, whatever the setting says.
+OIDC_LEEWAY_CEILING_SECONDS = 120
 #: The longest a personal access token may live, in days, whatever the setting says.
 TOKEN_LIFETIME_CEILING_DAYS = 90
 
@@ -48,6 +51,16 @@ _DEFAULTS: dict[str, object] = {
     "decision_log_retention_days": 180,
     "revocation_journal_retention_days": None,
     "declared_backup_retention_days": None,
+    "password_login": "everyone",
+    "break_glass_logins": [],
+    "oidc_issuer": None,
+    "oidc_client_id": None,
+    "oidc_label": "Single sign-on",
+    "oidc_scopes": ["openid", "profile", "email"],
+    "oidc_groups_claim": "groups",
+    "oidc_group_mapping": {},
+    "oidc_may_grant_ownership": False,
+    "oidc_leeway_seconds": 120,
 }
 
 
@@ -81,10 +94,32 @@ class AuthSettings:
     #: [Q-B] Per deployment. None means "as long as the declared backup retention".
     revocation_journal_retention_days: int | None
     declared_backup_retention_days: int | None
+    #: `break_glass`: only the accounts in `break_glass_logins` log in with a password; everyone else
+    #: comes through the identity provider.
+    password_login: PasswordLogin = "everyone"
+    break_glass_logins: tuple[str, ...] = ()
+    #: The identity provider's issuer, whose `/.well-known/openid-configuration` is read. None: no single
+    #: sign-on.
+    oidc_issuer: str | None = None
+    oidc_client_id: str | None = None
+    #: What the login page calls it.
+    oidc_label: str = "Single sign-on"
+    oidc_scopes: tuple[str, ...] = ("openid", "profile", "email")
+    #: The claim of the ID token that lists the user's groups at the provider.
+    oidc_groups_claim: str = "groups"
+    #: A value of that claim → the name of the local group it puts the account in.
+    oidc_group_mapping: tuple[tuple[str, str], ...] = ()
+    #: Whether a mapped group that holds the system-owner role may be entered through the provider.
+    oidc_may_grant_ownership: bool = False
+    oidc_leeway_seconds: int = OIDC_LEEWAY_CEILING_SECONDS
 
     @property
     def required(self) -> bool:
         return self.mode == "required"
+
+    @property
+    def single_sign_on(self) -> bool:
+        return self.required and self.oidc_issuer is not None
 
     @property
     def journal_retention_days(self) -> int | None:
@@ -132,6 +167,37 @@ def _optional_text(section: dict[str, object], key: str) -> str | None:
     return value.strip()
 
 
+def _flag(section: dict[str, object], key: str) -> bool:
+    value = section[key]
+    if not isinstance(value, bool):
+        raise AuthSettingsInvalid(f"auth.{key} must be true or false; it is {value!r}.")
+    return value
+
+
+def _text_pairs(section: dict[str, object], key: str) -> tuple[tuple[str, str], ...]:
+    value = section[key]
+    if not isinstance(value, dict) or not all(
+        isinstance(name, str) and isinstance(target, str) and name.strip() and target.strip()
+        for name, target in value.items()
+    ):
+        raise AuthSettingsInvalid(f"auth.{key} must map texts to texts; it is {value!r}.")
+    return tuple(sorted((name.strip(), target.strip()) for name, target in value.items()))
+
+
+def _issuer(section: dict[str, object], client_id: str | None) -> str | None:
+    """The provider's issuer, without a trailing slash. With an issuer a client id is needed, and the
+    other way round: half a configuration must not read as "no single sign-on"."""
+    stated = _optional_text(section, "oidc_issuer")
+    if (stated is None) != (client_id is None):
+        raise AuthSettingsInvalid("auth.oidc_issuer and auth.oidc_client_id are stated together or not at all.")
+    if stated is None:
+        return None
+    parts = urlsplit(stated)
+    if parts.scheme not in ("http", "https") or not parts.netloc or parts.query or parts.fragment:
+        raise AuthSettingsInvalid(f"auth.oidc_issuer must be the provider's issuer URL; it is {stated!r}.")
+    return stated.rstrip("/")
+
+
 def _origin(section: dict[str, object], transport: Transport, *, needed: bool) -> str | None:
     """The public origin, normalised to `scheme://host[:port]`, and held to the stated transport."""
     stated = _optional_text(section, "public_origin")
@@ -165,6 +231,15 @@ def auth_settings_from(stated: Mapping[str, object]) -> AuthSettings:
     mode = cast(AuthMode, _choice(section, "mode", ("none", "required")))
     transport = cast(Transport, _choice(section, "transport", ("http", "https")))
     token_max_days = _positive(section, "token_max_days", ceiling=TOKEN_LIFETIME_CEILING_DAYS)
+    client_id = _optional_text(section, "oidc_client_id")
+    password_login = cast(PasswordLogin, _choice(section, "password_login", ("everyone", "break_glass")))
+    break_glass = _texts(section, "break_glass_logins")
+    issuer = _issuer(section, client_id)
+    if password_login == "break_glass" and (issuer is None or not break_glass):
+        raise AuthSettingsInvalid(
+            "auth.password_login: break_glass needs an identity provider (auth.oidc_issuer) for everyone else "
+            "and at least one name in auth.break_glass_logins, or nobody could log in when the provider is down."
+        )
     return AuthSettings(
         mode=mode,
         transport=transport,
@@ -184,4 +259,14 @@ def auth_settings_from(stated: Mapping[str, object]) -> AuthSettings:
         decision_log_retention_days=_positive(section, "decision_log_retention_days"),
         revocation_journal_retention_days=_optional_positive(section, "revocation_journal_retention_days"),
         declared_backup_retention_days=_optional_positive(section, "declared_backup_retention_days"),
+        password_login=password_login,
+        break_glass_logins=break_glass,
+        oidc_issuer=issuer,
+        oidc_client_id=client_id,
+        oidc_label=_optional_text(section, "oidc_label") or "Single sign-on",
+        oidc_scopes=_texts(section, "oidc_scopes"),
+        oidc_groups_claim=_optional_text(section, "oidc_groups_claim") or "groups",
+        oidc_group_mapping=_text_pairs(section, "oidc_group_mapping"),
+        oidc_may_grant_ownership=_flag(section, "oidc_may_grant_ownership"),
+        oidc_leeway_seconds=_positive(section, "oidc_leeway_seconds", ceiling=OIDC_LEEWAY_CEILING_SECONDS),
     )
