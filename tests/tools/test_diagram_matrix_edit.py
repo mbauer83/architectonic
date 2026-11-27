@@ -262,3 +262,15 @@ class TestAnAxisNamesEntitiesThatExist:
         issues = verifier_for(roots_key((repo.resolve(),)), include_registry=True).verify_matrix_diagram_file(path)
 
         assert not [i for i in issues.issues if i.code in ("E301", "E310")]
+
+
+def test_only_a_type_that_says_its_body_is_a_table_is_edited_as_one() -> None:
+    """The diagram edit dispatches on the type's own answer, not on its name (the vocabulary-leak gate)."""
+    from src.infrastructure.app_bootstrap import build_module_registry  # noqa: PLC0415
+
+    tables = {
+        str(name) for name, module in build_module_registry(complete_vocabulary=True).all_diagram_types().items()
+        if module.body_is_a_table
+    }
+
+    assert tables == {"matrix"}

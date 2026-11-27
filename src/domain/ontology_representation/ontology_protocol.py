@@ -378,6 +378,15 @@ class DiagramTypeModule(Protocol):
         ...
 
     @property
+    def body_is_a_table(self) -> bool:
+        """Whether a diagram of this type is a table its own module writes rather than a picture.
+
+        The diagram edit keeps such a diagram's table and edits only what describes it, through the
+        type's own table edit; nothing picture-shaped (a body, elements, a layout) is taken.
+        """
+        ...
+
+    @property
     def arranges_on_canvas(self) -> bool:
         """Whether a diagram of this type is arranged on the canvas: its layout written by the layout and
         arrange operations, and edited on its own page in the GUI.

@@ -158,7 +158,7 @@ def edit_diagram(
         raise ValueError(newer)
     eff_purpose_lines = read_purpose_lines(fm).restated(stakeholders=stakeholders, concerns=concerns)
 
-    if diagram_type == "matrix":
+    if is_a_table(verifier, diagram_type):
         from ._diagram_matrix_edit import edit_matrix_diagram  # noqa: PLC0415
 
         if layout is not None:
@@ -418,3 +418,9 @@ def written_format_version(verifier: ArtifactVerifier, diagram_type: str) -> int
     """The stored format version the running product writes for `diagram_type`."""
     module = verifier.runtime_catalogs.diagram_types.find_diagram_type(diagram_type)
     return module.diagram_format_version if module is not None else FIRST_FORMAT_VERSION
+
+
+def is_a_table(verifier: ArtifactVerifier, diagram_type: str) -> bool:
+    """Whether `diagram_type` is a table its own module edits, rather than a picture."""
+    module = verifier.runtime_catalogs.diagram_types.find_diagram_type(diagram_type)
+    return module is not None and module.body_is_a_table

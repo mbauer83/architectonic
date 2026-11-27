@@ -164,6 +164,11 @@ class DiagramTypeBase:
         return False
 
     @property
+    def body_is_a_table(self) -> bool:
+        """No, unless the type says so: a diagram is a picture."""
+        return False
+
+    @property
     def arranges_on_canvas(self) -> bool:
         """No, unless the type says so: the canvas arranges only a type whose picture it can read and keep."""
         return False

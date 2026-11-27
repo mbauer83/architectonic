@@ -43,9 +43,6 @@ _DISTINCTIVE_PLAIN_KINDS = frozenset({"swimlane", "lifeline", "classifier"})
 
 #: Leaks that exist and are scheduled to go, each with where it goes. Shrink-only.
 _KNOWN_LEAKS: dict[str, frozenset[str]] = {
-    # The matrix branch predates the structure vocabulary; a matrix is a table, not a picture, and its
-    # edit is its own module. Moving the dispatch behind a type capability is stage 2's write-path work.
-    "src/infrastructure/write/artifact_write/diagram_edit.py": frozenset({"matrix"}),
     # Plan §1.8: the canvas menus import ArchiMate's glyph directly; stage 3 gives the type a glyph provider.
     "tools/gui/src/ui/components/CanvasMenu.vue": frozenset({"archimate"}),
     "tools/gui/src/ui/components/CanvasElementPicker.vue": frozenset({"archimate"}),

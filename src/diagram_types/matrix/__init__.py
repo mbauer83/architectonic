@@ -73,6 +73,10 @@ class _MatrixDiagramType(DiagramTypeBase):
     def renderer(self) -> DiagramRenderer:
         return _MatrixRenderer()
 
+    @property
+    def body_is_a_table(self) -> bool:
+        return True
+
     def read_diagram_extras(self, parsed_source: dict[str, Any]) -> dict[str, Any]:
         return {"matrix_body": str(parsed_source.get("puml_body") or "").strip()}
 
