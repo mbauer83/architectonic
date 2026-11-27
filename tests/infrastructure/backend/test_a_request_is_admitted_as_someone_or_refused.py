@@ -286,6 +286,17 @@ class TestTheClientNetwork:
 
     _RANGES = ["10.20.0.0/16", "192.168.7.0/24"]
 
+    @pytest.mark.parametrize("address", ["203.0.113.9", "10.20.1.5", "2001:db8::7"])
+    def test_a_deployment_that_configures_no_range_accepts_every_address(self, tmp_path: Path, address: str) -> None:
+        """[I-8] Client networks are the deployment's to configure; unset is no restriction at all."""
+        served = serving_accounts(tmp_path)
+        account(served.identity, "ada")
+        browser = served.client(address=address)
+
+        assert served.access.settings.client_networks == ()
+        assert served.log_in(browser, "ada").status_code == 200
+        assert browser.get("/api/modules").status_code == 200
+
     def test_a_login_from_outside_the_ranges_is_refused(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path, client_networks=self._RANGES)
         account(served.identity, "ada")

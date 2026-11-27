@@ -49,7 +49,7 @@ What follows is a disclosure inventory, for two purposes: to say what a build as
 - License text: licenses/texts/LGPL-3.0-or-later.txt + licenses/texts/GPL-3.0-or-later.txt
 - Obligation: Not conveyed by this project: it is a declared dependency that pip/uv installs from PyPI, so upstream is the distributor. Nothing is vendored and nothing is statically combined — cvss is an ordinary runtime import from site-packages, replaceable with a modified build by `pip install` alone. LGPLv3 §4's duties fall on whoever conveys a work containing the library; a redistributor who vendors or bundles it takes those on, including §4(a)-(b) notice and license texts.
 
-## Python dependencies (95)
+## Python dependencies (96)
 
 | Component | Version | License |
 |---|---|---|
@@ -66,6 +66,7 @@ What follows is a disclosure inventory, for two purposes: to say what a build as
 | azure-storage-blob | 12.31.1 | MIT License |
 | boto3 | 1.43.126 | Apache-2.0 |
 | botocore | 1.43.126 | Apache-2.0 |
+| cedarpy | 4.12.2 | Apache-2.0 |
 | certifi | 2026.10.23 | Mozilla Public License 2.0 (MPL 2.0) |
 | cffi | 2.1.1 | MIT-0 |
 | charset-normalizer | 3.5.2 | MIT |
