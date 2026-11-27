@@ -1,9 +1,9 @@
 """The sentinel link an activity step carries — written onto a line, and read back off one.
 
-Both directions live here because they are one syntax. The renderer writes a step's identity into
-the rendered line so the viewer can resolve a shape back to its artifact; the verifier reads it back
-to tell whether a declared step is drawn at all. A second reading of it is a defect, and
-`tests/architecture/test_each_syntax_has_one_reader.py` carries the row that says so.
+The renderer writes a step's identity into the rendered line so the viewer can resolve a shape back
+to its artifact; the verifier reads it back to tell whether a declared step is drawn at all. The link
+itself is the shared one (`src.infrastructure.rendering.sentinel_links`), which a sequence reference
+carries too; what is the activity's own is which steps carry it and how a lane header is told apart.
 
 Extracted from ``renderer.py`` to keep it under the project's LoC limit.
 """
@@ -14,8 +14,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from src.infrastructure.rendering.puml_text_escaping import puml_line_text
-
-_SENTINEL_START = "[[arch://"
+from src.infrastructure.rendering.sentinel_links import link_clause, sentinel_clause, sentinel_link, sentinel_of
 
 #: What bounds a swimlane header on both sides. Named, because the header's writer, its reader and
 #: the label rewrite that keeps a label from closing one early must spell the same character.
@@ -40,10 +39,6 @@ def puml_text(value: str) -> str:
     return puml_line_text(value).replace(_LANE_BOUND, "/")
 
 
-def _link_clause(url: str) -> str:
-    return f"[[{url.replace(']', '%5D')}]]"
-
-
 def sentinel_target(step: dict[str, Any]) -> str:
     """The bound entity id if this step maps to one, else the step's own local id."""
     entity_id = step.get("entity_id")
@@ -62,13 +57,13 @@ def sentinel_wrapped(step: dict[str, Any], label: str) -> str:
     sentinel = sentinel_target(step)
     if not sentinel:
         return label
-    return f"[[arch://{sentinel.replace(']', '%5D')} {label.replace(']', '%5D')}]]"
+    return sentinel_link(sentinel, label)
 
 
 def user_link_suffix(step: dict[str, Any]) -> str:
     """The user's own ``link`` (if any) as a separate, deliberately visible link clause."""
     link = step.get("link")
-    return f" {_link_clause(str(link))}" if link else ""
+    return f" {link_clause(str(link))}" if link else ""
 
 
 def link_suffix(step: dict[str, Any]) -> str:
@@ -81,10 +76,10 @@ def link_suffix(step: dict[str, Any]) -> str:
     clauses: list[str] = []
     link = step.get("link")
     if link:
-        clauses.append(_link_clause(str(link)))
+        clauses.append(link_clause(str(link)))
     sentinel = sentinel_target(step)
     if sentinel:
-        clauses.append(_link_clause(f"arch://{sentinel}"))
+        clauses.append(sentinel_clause(sentinel))
     return f" {' '.join(clauses)}" if clauses else ""
 
 
@@ -106,23 +101,6 @@ def lane_header(lane: dict[str, Any]) -> str:
     """
     label = puml_text(str(lane.get("label") or lane.get("id") or ""))
     return f"{_LANE_BOUND}{sentinel_wrapped(lane, label)}{_LANE_BOUND}"
-
-
-def sentinel_of(line: str) -> str | None:
-    """The step a rendered line stands for, or None where the line carries no sentinel.
-
-    One reading serves both emission forms. `sentinel_wrapped` puts the label after the sentinel, so
-    the id ends at the space before it; `link_suffix` emits the sentinel as a clause of its own, so
-    the id ends at the closing bracket. Whichever comes first is the end of the id, and `]` inside
-    it was escaped on the way out.
-    """
-    at = line.find(_SENTINEL_START)
-    if at < 0:
-        return None
-    rest = line[at + len(_SENTINEL_START):]
-    ends = [where for where in (rest.find(" "), rest.find("]")) if where >= 0]
-    sentinel = rest[:min(ends)] if ends else rest
-    return sentinel.replace("%5D", "]") or None
 
 
 def _is_lane_header(line: str) -> bool:
