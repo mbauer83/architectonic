@@ -9391,6 +9391,11 @@ export interface components {
              */
             draws_occurrences: boolean;
             /**
+             * Edits Content On Canvas
+             * @description Whether a diagram of this type has its own content edited on its page by part commands, as its declared structure governs them.
+             */
+            edits_content_on_canvas: boolean;
+            /**
              * Hosts Candidates
              * @description Whether a candidate architecture may be drawn on a diagram of this type; the server refuses one drawn on a diagram whose type says false.
              */

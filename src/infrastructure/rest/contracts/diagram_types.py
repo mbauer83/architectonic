@@ -43,6 +43,10 @@ class DiagramTypeSummary(Closed):
         description="Whether a diagram of this type is arranged on the canvas; the layout writes refuse "
         "a diagram whose type says false.",
     )
+    edits_content_on_canvas: bool = Field(
+        description="Whether a diagram of this type has its own content edited on its page by part commands, "
+        "as its declared structure governs them.",
+    )
 
 
 class MappingSourceSpecResponse(Closed):

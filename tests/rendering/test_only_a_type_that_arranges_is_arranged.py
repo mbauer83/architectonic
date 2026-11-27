@@ -35,6 +35,14 @@ def test_the_type_list_says_which_types_are_arranged_on_the_canvas() -> None:
     assert listed["c4-container"]["arranges_on_canvas"] is False
 
 
+def test_the_type_list_says_which_types_edit_their_own_content_on_the_canvas() -> None:
+    listed = {row["key"]: row for row in list_diagram_types(process_runtime_catalogs())}
+    assert listed["sequence"]["edits_content_on_canvas"] is True
+    assert listed["activity"]["edits_content_on_canvas"] is True
+    assert listed["archimate-layered"]["edits_content_on_canvas"] is False
+    assert listed["c4-container"]["edits_content_on_canvas"] is False
+
+
 @pytest.fixture
 def retyped(rendered_model: RenderedModel) -> tuple[RenderedModel, Path]:
     """One of the rendered ArchiMate diagrams, restated as a type the canvas does not arrange."""

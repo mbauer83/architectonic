@@ -174,6 +174,12 @@ class DiagramTypeBase:
         return False
 
     @property
+    def edits_content_on_canvas(self) -> bool:
+        """Yes where the type declares how its content is arranged and the canvas does not arrange it freely: its
+        own content is then edited on its page by part commands, which the declaration governs."""
+        return self.structure.arrangement is not None and not self.arranges_on_canvas
+
+    @property
     def draws_occurrences(self) -> bool:
         """No, unless the type says so: a further drawing is a statement only a type that renders it may hold."""
         return False
