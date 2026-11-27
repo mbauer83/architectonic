@@ -36,6 +36,7 @@ from dataclasses import dataclass
 
 from src.application.assurance.fmea_architecture import ArchitectureBasis
 from src.application.assurance.fmea_cells import cell_for, cell_payload
+from src.application.assurance.fmea_evidence_table import EvidenceTable
 from src.application.assurance.fmea_occurrence_evidence import ElementSecurityBasis
 from src.domain.artifact_id import canonical_entity_key
 from src.domain.assurance.assurance_node_types import CONTROL_STRUCTURE_NODE
@@ -101,23 +102,26 @@ def element_type(element_id: str, basis: ArchitectureBasis) -> str:
     return str(basis.entities.get(element_id, {}).get("artifact_type") or "")
 
 
-def matrix_rows(
+@dataclass(frozen=True)
+class MatrixGrid:
+    """Rows, and the evidence their failure modes cite — each piece of evidence stated once."""
+
+    rows: tuple[dict[str, object], ...]
+    evidence: EvidenceTable
+
+
+def placed_failure_modes(
     *,
     nodes: Sequence[Mapping[str, object]],
-    edges: Sequence[Mapping[str, object]],
     arch_refs: Sequence[Mapping[str, object]],
-    assessments: Mapping[str, Sequence[FactorAssessment]],
-    basis: ArchitectureBasis = ArchitectureBasis(),
-    security: Mapping[str, ElementSecurityBasis] | None = None,
-    only_elements: frozenset[str] | None = None,
-) -> list[dict[str, object]]:
-    """One row per candidate element, each with a cell per guideword.
+) -> dict[str, dict[str, list[Mapping[str, object]]]]:
+    """Element → guideword → every failure mode bound there, in the order the bindings were read.
 
-    `only_elements` narrows the work to the elements a caller actually needs. An entity page wants
-    one row, and deriving every other element's factors to find it would make one page load pay for
-    the whole matrix.
+    A list per cell, never one node: two failure modes on one (element, guideword) are two things
+    that can go wrong, and keeping the last one placed dropped the other from the grid. A failure mode
+    whose `failure_type` is no guideword is keyed under that value and so falls in no column.
     """
-    by_element: dict[str, dict[str, Mapping[str, object]]] = {}
+    by_element: dict[str, dict[str, list[Mapping[str, object]]]] = {}
     node_by_id = {str(n["node_id"]): n for n in nodes}
     for ref in arch_refs:
         if str(ref.get("ref_type")) != BINDS_TO:
@@ -127,8 +131,30 @@ def matrix_rows(
             continue
         guideword = str(node.get("failure_type") or "")
         element_key = canonical_entity_key(str(ref["arch_artifact_id"]))
-        by_element.setdefault(element_key, {})[guideword] = node
+        placed = by_element.setdefault(element_key, {}).setdefault(guideword, [])
+        if node not in placed:
+            placed.append(node)
+    return by_element
 
+
+def matrix_grid(
+    *,
+    nodes: Sequence[Mapping[str, object]],
+    edges: Sequence[Mapping[str, object]],
+    arch_refs: Sequence[Mapping[str, object]],
+    assessments: Mapping[str, Sequence[FactorAssessment]],
+    basis: ArchitectureBasis = ArchitectureBasis(),
+    security: Mapping[str, ElementSecurityBasis] | None = None,
+    only_elements: frozenset[str] | None = None,
+) -> MatrixGrid:
+    """One row per candidate element, each with a cell per guideword, and the evidence they cite.
+
+    `only_elements` narrows the work to the elements a caller actually needs. An entity page wants
+    one row and a page of the grid wants fifty, and deriving every other element's factors to find
+    them would make each request pay for the whole matrix.
+    """
+    evidence = EvidenceTable(basis=basis, security=dict(security or {}))
+    by_element = placed_failure_modes(nodes=nodes, arch_refs=arch_refs)
     rows: list[dict[str, object]] = []
     for candidate in candidates(nodes=nodes, arch_refs=arch_refs):
         if only_elements is not None and candidate.element_id not in only_elements:
@@ -136,9 +162,8 @@ def matrix_rows(
         placed = by_element.get(candidate.element_id, {})
         cells = [
             cell_for(
-                candidate.element_id, guideword.slug, placed.get(guideword.slug),
-                nodes=nodes, edges=edges, assessments=assessments, basis=basis,
-                security=(security or {}).get(candidate.element_id, ElementSecurityBasis()),
+                candidate.element_id, guideword.slug, placed.get(guideword.slug, ()),
+                nodes=nodes, edges=edges, assessments=assessments, evidence=evidence,
             )
             for guideword in FAILURE_GUIDEWORDS
         ]
@@ -156,8 +181,25 @@ def matrix_rows(
             "cells": [cell_payload(cell) for cell in cells],
             "answered_cells": answered,
             "unanswered_cells": len(cells) - answered,
-            "worst_action_priority": worst_band([c.action_priority for c in cells if c.node_id]),
+            "worst_action_priority": worst_band(
+                [fm.action_priority for cell in cells for fm in cell.failure_modes]
+            ),
         })
-    return rows
+    return MatrixGrid(rows=tuple(rows), evidence=evidence)
 
 
+def matrix_rows(
+    *,
+    nodes: Sequence[Mapping[str, object]],
+    edges: Sequence[Mapping[str, object]],
+    arch_refs: Sequence[Mapping[str, object]],
+    assessments: Mapping[str, Sequence[FactorAssessment]],
+    basis: ArchitectureBasis = ArchitectureBasis(),
+    security: Mapping[str, ElementSecurityBasis] | None = None,
+    only_elements: frozenset[str] | None = None,
+) -> list[dict[str, object]]:
+    """The rows of `matrix_grid` alone, for a reader that rolls them up and cites no evidence."""
+    return list(matrix_grid(
+        nodes=nodes, edges=edges, arch_refs=arch_refs, assessments=assessments,
+        basis=basis, security=security, only_elements=only_elements,
+    ).rows)

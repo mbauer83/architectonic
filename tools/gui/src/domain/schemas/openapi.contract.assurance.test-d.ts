@@ -34,7 +34,9 @@ import type {
   ActionPriority,
   AssessmentState,
   FmeaCellSchema,
+  FmeaFailureModeSchema,
   FmeaMatrixRowSchema,
+  FmeaOccurrenceEvidenceSchema,
   FmeaMatrixSchema,
 } from './assurance-fmea'
 import type {
@@ -153,6 +155,12 @@ describe('assurance analyses', () => {
     >()
     expectTypeOf<SchemaType<typeof FmeaCellSchema>>().toEqualTypeOf<
       Immutable<components['schemas']['FmeaCellView']>
+    >()
+    expectTypeOf<SchemaType<typeof FmeaFailureModeSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['FmeaFailureModeView']>
+    >()
+    expectTypeOf<SchemaType<typeof FmeaOccurrenceEvidenceSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['FmeaOccurrenceEvidence']>
     >()
   })
 

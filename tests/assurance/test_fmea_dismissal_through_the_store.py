@@ -82,10 +82,12 @@ class TestADismissalReadsBackAsADismissal:
         """Without these the cell is a bare assertion, and a judgement nobody is accountable for."""
         _dismiss(store, "excessive-function", by="analyst", reason="throughput is caller-bounded")
 
-        assert _cell(store, "excessive-function")["dismissal"] == {
+        failure_modes = _cell(store, "excessive-function")["failure_modes"]
+        assert isinstance(failure_modes, list)
+        assert [fm["dismissal"] for fm in failure_modes] == [{
             "by": "analyst",
             "reason": "throughput is caller-bounded",
-        }
+        }]
 
     def test_a_failure_mode_with_no_state_is_still_recorded(self, store: Any) -> None:
         """The default must not shift: a node written without the attribute is a real finding."""

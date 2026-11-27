@@ -28,6 +28,7 @@ OPERATIONS = (
     named_tool("assurance_delete_node", "write", r.node, irreversible=True),
     Operation("assurance_assign_node_provenance", "write", r.node, "assurance_assign_provenance"),
     Operation("assurance_record_factor_assessment", "write", r.node, "assurance_set_fmea_factor"),
+    Operation("assurance_read_failure_mode_factors", "read", r.node, "assurance_fmea_factors"),
     Operation("assurance_read_node_neighbors", "read", r.node),
     named_tool("assurance_list_edges", "read", r.store),
     Operation("assurance_create_edge", "write", r.store, "assurance_add_edge"),

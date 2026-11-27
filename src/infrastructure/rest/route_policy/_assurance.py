@@ -136,6 +136,10 @@ NODE_ROWS: tuple[RouteRow, ...] = (
         identity_parameters=_NODE, mutation_domain="assurance",
     ),
     RouteRow(
+        "GET", "/api/assurance/nodes/{node_id}/factors", "subresource",
+        "assurance_read_failure_mode_factors", TYPED, identity_parameters=_NODE,
+    ),
+    RouteRow(
         "GET", "/api/assurance/nodes/{node_id}/neighbors", "subresource",
         "assurance_read_node_neighbors", TYPED,
         identity_parameters=_NODE, timeout_class="derived-graph",

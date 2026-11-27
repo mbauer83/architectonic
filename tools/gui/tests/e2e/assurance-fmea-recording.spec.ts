@@ -119,17 +119,14 @@ test('an occurrence recorded from the matrix reaches the store and comes back', 
     // Read back from the API, not from the page: the point is that the judgement was stored, and a
     // form that cleared itself optimistically would look identical here.
     await expect.poll(async () => {
+      // The failure mode's own read, rather than a search of the grid: it answers for this one
+      // failure mode whatever page of the matrix its row would fall on.
       const resp = await request.get(
-        `/api/assurance/analyses/${encodeURIComponent(analysisId)}/matrix`)
-      const body = await resp.json() as {
-        rows: { cells: { node_id: string | null; factors: Record<string, { value: string | null }> }[] }[]
-      }
-      const cell = body.rows
-        .flatMap((row) => row.cells)
-        .find((candidate) => candidate.node_id === failureModeId)
-      return cell?.factors.occurrence?.value ?? null
+        `/api/assurance/nodes/${encodeURIComponent(failureModeId)}/factors`)
+      const body = await resp.json() as { factors: Record<string, { value: string | null }> }
+      return body.factors.occurrence?.value ?? null
     }, {
-      message: 'the recorded occurrence never appeared on the cell',
+      message: 'the recorded occurrence never appeared on the failure mode',
       timeout: 15_000,
     }).not.toBeNull()
   } finally {
