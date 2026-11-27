@@ -46,7 +46,7 @@ export const toDiagramConnectionStub = (
   artifact_id: connection.id, source: connection.source, target: connection.target, conn_type: connection.type,
   source_alias: aliasById.get(connection.source) ?? connection.source,
   target_alias: aliasById.get(connection.target) ?? connection.target,
-  version: '', status: '', path: '', content_text: '',
+  version: '', status: '', content_text: '',
   source_name: nameById.get(connection.source) ?? connection.source,
   target_name: nameById.get(connection.target) ?? connection.target,
   certainty: connection.certainty,

@@ -24,7 +24,6 @@ const addConnection = () => {
     conn_type: 'c4-uses',
     version: '0.1.0',
     status: 'draft',
-    path: '',
     content_text: newLabel.value,
     source_name: srcItem?.label ?? newSource.value,
     target_name: tgtItem?.label ?? newTarget.value,

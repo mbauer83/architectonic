@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
 
@@ -30,7 +31,6 @@ class ConnectionSummary(Closed):
     conn_type: str
     version: str
     status: str
-    path: str
     content_text: str
     associated_entities: list[str]
     src_multiplicity: str | None = None
@@ -42,11 +42,10 @@ class ConnectionSummary(Closed):
     gar_artifact_id: str | None = None
 
 
-class ConnectionListResponse(Closed):
-    """Connections matching the filters, as a page-shaped object rather than a bare array.
+class ConnectionListResponse(PageEnvelope):
+    """One page of the connections matching the filters, by artifact id.
 
-    An object leaves room for the pagination the house convention uses, and a top-level array has
-    nowhere to put a total or a cursor without becoming a breaking change later.
+    A row carries no file path: it is machine-local, and the connection read describes the file.
     """
 
     items: list[ConnectionSummary]

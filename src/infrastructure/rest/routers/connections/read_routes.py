@@ -16,7 +16,9 @@ from src.application.ontology_views import (
     classification_levels_payload,
     element_appearance_payload,
 )
+from src.application.response_shaping import page_body
 from src.application.runtime_catalogs import RuntimeCatalogs
+from src.domain.paging import page_in_order
 from src.infrastructure.rendering.diagram_selection import connections_among
 from src.infrastructure.rest.contracts.authoring_catalogs import (
     ClassificationLevelsResponse,
@@ -40,6 +42,7 @@ from src.infrastructure.rest.routers._openapi import (
     TAG_ENTITIES,
     TAG_TAXONOMY,
 )
+from src.infrastructure.rest.routers._paging import PageQuery, by_artifact_id
 from src.infrastructure.rest.routers._search_hits import search_hit_to_dict
 
 
@@ -50,18 +53,19 @@ def register_connection_read_routes(router: APIRouter) -> None:
         response_model=ConnectionListResponse)
     def get_connections(
         entity_id: str,
+        page: PageQuery,
         direction: Literal["any", "outbound", "inbound"] = "any",
         conn_type: str | None = None,
     ) -> dict[str, Any]:
+        """One page of the connections touching `entity_id`, by artifact id."""
         conns = s.get_repo().find_connections_for(entity_id, direction=direction, conn_type=conn_type)
-        # An object rather than a bare array: a top-level array has nowhere to put a total or a
-        # cursor without becoming a breaking change later.
-        return {"items": [s.connection_to_dict(c) for c in conns]}
+        cut = page_in_order(conns, key=by_artifact_id, request=page)
+        return {**page_body(cut), "items": [s.connection_to_dict(c) for c in cut.items]}
 
     @router.get("/api/connections/among", tags=[TAG_CONNECTIONS],
         summary="Connections with both endpoints in a set of entities",
         response_model=ConnectionListResponse)
-    def get_connections_among(entity_ids: str) -> dict[str, Any]:
+    def get_connections_among(entity_ids: str, page: PageQuery) -> dict[str, Any]:
         """The model's connections among these entities — the induced subgraph over the set.
 
         What a picture of a set of elements draws without being told: a connection with one
@@ -74,7 +78,7 @@ def register_connection_read_routes(router: APIRouter) -> None:
         membership already resolves; this exposes it once rather than adding a third reading.
 
         ``entity_ids`` is comma-separated, and unknown ids simply match nothing: the caller is
-        naming a set to look within, not addressing a resource that must exist.
+        naming a set to look within, not addressing a resource that must exist. Paged by artifact id.
         """
         wanted = [entity_id.strip() for entity_id in entity_ids.split(",") if entity_id.strip()]
         repo = s.get_repo()
@@ -83,7 +87,8 @@ def register_connection_read_routes(router: APIRouter) -> None:
             for connection_id in connections_among(repo, wanted)
             if (connection := repo.get_connection(connection_id)) is not None
         ]
-        return {"items": [s.connection_to_dict(connection) for connection in found]}
+        cut = page_in_order(found, key=by_artifact_id, request=page)
+        return {**page_body(cut), "items": [s.connection_to_dict(connection) for connection in cut.items]}
 
     @router.get("/api/search", tags=[TAG_ENTITIES], summary="Keyword search over artifacts",
         response_model=KeywordSearchResponse)

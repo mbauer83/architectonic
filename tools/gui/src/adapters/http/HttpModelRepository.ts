@@ -147,14 +147,12 @@ export const makeHttpModelRepository = (): ModelRepository => ({
     ),
 
   getConnections: (entityId: string, direction: Direction = 'any', connType?: string) =>
-    fetchJson(
-      buildUrl('/connections', { entity_id: entityId, direction, conn_type: connType }),
-      ConnectionListResponseSchema,
+    fetchEveryPage(
+      '/connections', { entity_id: entityId, direction, conn_type: connType }, ConnectionListResponseSchema,
     ).pipe(Effect.map((response) => response.items)),
   getConnectionsAmong: (entityIds: readonly string[]) =>
-    fetchJson(
-      buildUrl('/connections/among', { entity_ids: entityIds.join(',') }),
-      ConnectionListResponseSchema,
+    fetchEveryPage(
+      '/connections/among', { entity_ids: entityIds.join(',') }, ConnectionListResponseSchema,
     ).pipe(Effect.map((response) => response.items)),
   getClassificationLevels: () =>
     fetchJson(buildUrl('/ontology/classification-levels'), ClassificationLevelsResponseSchema),
@@ -193,10 +191,10 @@ export const makeHttpModelRepository = (): ModelRepository => ({
   listDiagrams: (
     params: { diagram_type?: string; status?: string; group?: string; scope?: string; stakeholder?: string } = {},
   ) =>
-    fetchJson(buildUrl('/diagrams', {
+    fetchEveryPage('/diagrams', {
       diagram_type: params.diagram_type, status: params.status, group: params.group, scope: params.scope,
       stakeholder: params.stakeholder,
-    }), DiagramListSchema),
+    }, DiagramListSchema),
 
   listDiagramTypes: () =>
     fetchJson(buildUrl('/diagram-types'), Schema.Array(DiagramTypeSummarySchema))
@@ -219,9 +217,8 @@ export const makeHttpModelRepository = (): ModelRepository => ({
     }), DatatypeTypeCatalogSchema),
 
   getDatatypeTypeUsages: (typeId: string) =>
-    fetchJson(
-      buildUrl(`/diagram-types/datatype/types/${encodeIdentitySegment(typeId)}/usages`),
-      DatatypeTypeUsagesSchema,
+    fetchEveryPage(
+      `/diagram-types/datatype/types/${encodeIdentitySegment(typeId)}/usages`, {}, DatatypeTypeUsagesSchema,
     ),
 
   allocateDiagramEntityId: (body) =>
@@ -236,9 +233,8 @@ export const makeHttpModelRepository = (): ModelRepository => ({
   diagramImageUrl: (filename: string) => `/api/diagram-images/${encodeURIComponent(filename)}`,
 
   getDiagramRefs: (sourceId: string, targetId: string) =>
-    fetchJson(
-      buildUrl('/diagram-refs', { source_id: sourceId, target_id: targetId }),
-      DiagramRefListSchema,
+    fetchEveryPage(
+      '/diagram-refs', { source_id: sourceId, target_id: targetId }, DiagramRefListSchema,
     ).pipe(Effect.map((r) => r.items)),
 
   addConnection: (body) => postJson(buildUrl('/connections'), body, WriteResultSchema),
@@ -301,15 +297,15 @@ export const makeHttpModelRepository = (): ModelRepository => ({
   // drawn under, which is the field the SVG click targets are matched on and which no list read
   // sends.
   getDiagramEntities: (diagramId: string) =>
-    fetchJson(
-      buildUrl(`/diagrams/${encodeIdentitySegment(diagramId)}/entities`),
-      Schema.Struct({ items: Schema.Array(DiagramContextEntitySchema) }),
+    fetchEveryPage(
+      `/diagrams/${encodeIdentitySegment(diagramId)}/entities`, {},
+      Schema.Struct({ items: Schema.Array(DiagramContextEntitySchema), next_cursor: Schema.optional(Schema.String) }),
     ).pipe(Effect.map((r) => r.items as import('../../domain').DiagramContextEntity[])),
 
   getDiagramConnections: (diagramId: string) =>
-    fetchJson(
-      buildUrl(`/diagrams/${encodeIdentitySegment(diagramId)}/connections`),
-      Schema.Struct({ items: Schema.Array(DiagramConnectionSchema) }),
+    fetchEveryPage(
+      `/diagrams/${encodeIdentitySegment(diagramId)}/connections`, {},
+      Schema.Struct({ items: Schema.Array(DiagramConnectionSchema), next_cursor: Schema.optional(Schema.String) }),
     ).pipe(Effect.map((r) => r.items as import('../../domain').DiagramConnection[])),
 
   getEntityDisplayItem: (artifactId: string) =>

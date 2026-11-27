@@ -21,8 +21,7 @@ from src.application.modeling.proposal_standing import standing_subject
 from src.application.response_shaping import page_body
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.baseline_standing import BASELINE_STANDING
-from src.domain.ontology_representation.artifact_types import DocumentRecord
-from src.domain.paging import SortKey, page_after
+from src.domain.paging import page_in_order
 from src.infrastructure.artifact_home_wire import FiledOnCreate, Rehomeable
 from src.infrastructure.document_part_wire import (
     SectionEditBody,
@@ -48,7 +47,7 @@ from src.infrastructure.rest.routers._openapi import (
     DocumentTableWriteResponse,
     WriteResultResponse,
 )
-from src.infrastructure.rest.routers._paging import PageQuery
+from src.infrastructure.rest.routers._paging import PageQuery, by_artifact_id
 from src.infrastructure.write.artifact_write.boundary import assert_engagement_write_root
 
 router = APIRouter()
@@ -145,10 +144,6 @@ def get_document_schemata() -> dict[str, Any]:
     return load_document_schemata(repo_root)
 
 
-def _by_id(document: DocumentRecord) -> SortKey:
-    return (document.artifact_id,)
-
-
 @router.get("/api/documents", tags=[TAG_DOCUMENTS], summary="List documents",
     response_model=DocumentListResponse)
 def list_documents(
@@ -166,7 +161,7 @@ def list_documents(
         docs = [d for d in docs if s.is_global(d.path)]
     elif scope == "engagement":
         docs = [d for d in docs if not s.is_global(d.path)]
-    page = page_after(sorted(docs, key=_by_id), key=_by_id, limit=paging.limit, cursor=paging.cursor)
+    page = page_in_order(docs, key=by_artifact_id, request=paging)
     standing_of = s.baseline_standing_reader()
     return {
         **page_body(page),

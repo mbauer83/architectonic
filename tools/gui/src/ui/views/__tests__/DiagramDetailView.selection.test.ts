@@ -33,7 +33,6 @@ const makeConn = (
   content_text: '',
   version: '0.1.0',
   status: 'active',
-  path: '/tmp/x.md',
   edge_label_override: null,
   edge_key: null,
 })

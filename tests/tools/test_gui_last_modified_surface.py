@@ -132,7 +132,7 @@ class TestFieldPresence:
     def test_diagram_list_and_detail_carry_the_stamp(self, repo_root: Path) -> None:
         from src.infrastructure.rest.routers.diagrams.router import list_diagrams
 
-        (row,) = list_diagrams()["items"]
+        (row,) = list_diagrams(page=PageRequest())["items"]
         assert row["last_updated"] == "2026-05-05T05:05:05Z"
 
         detail = gui_state.get_repo().read_artifact("ARC@1000000004.DiaAAA.stamped", mode="full")

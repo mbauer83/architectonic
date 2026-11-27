@@ -2014,7 +2014,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List connections (AND-filtered) */
+        /**
+         * List connections (AND-filtered)
+         * @description One page of the connections touching `entity_id`, by artifact id.
+         */
         get: operations["connections_list_connections"];
         put?: never;
         /** Add a connection between two entities */
@@ -2085,7 +2088,7 @@ export interface paths {
          *     membership already resolves; this exposes it once rather than adding a third reading.
          *
          *     ``entity_ids`` is comma-separated, and unknown ids simply match nothing: the caller is
-         *     naming a set to look within, not addressing a resource that must exist.
+         *     naming a set to look within, not addressing a resource that must exist. Paged by artifact id.
          */
         get: operations["connections_list_connections_among"];
         put?: never;
@@ -2168,7 +2171,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Diagram references for a source/target pair */
+        /**
+         * Diagram references for a source/target pair
+         * @description One page of the diagrams that draw both ends of a pair, by artifact id.
+         */
         get: operations["diagrams_list_diagram_references"];
         put?: never;
         post?: never;
@@ -2291,7 +2297,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Usages of a datatype classifier type */
+        /**
+         * Usages of a datatype classifier type
+         * @description One page of the places a classifier type is used, by diagram, classifier and attribute.
+         */
         get: operations["diagrams_list_datatype_type_usages"];
         put?: never;
         post?: never;
@@ -2374,7 +2383,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Connections drawn on a diagram */
+        /**
+         * Connections drawn on a diagram
+         * @description One page of the connections drawn on a diagram, by artifact id.
+         */
         get: operations["diagrams_list_diagram_connections"];
         put?: never;
         post?: never;
@@ -2450,7 +2462,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Entities placed on a diagram */
+        /**
+         * Entities placed on a diagram
+         * @description One page of the entities placed on a diagram, by artifact id.
+         */
         get: operations["diagrams_list_diagram_entities"];
         put?: never;
         post?: never;
@@ -7886,14 +7901,17 @@ export interface components {
         };
         /**
          * ConnectionListResponse
-         * @description Connections matching the filters, as a page-shaped object rather than a bare array.
+         * @description One page of the connections matching the filters, by artifact id.
          *
-         *     An object leaves room for the pagination the house convention uses, and a top-level array has
-         *     nowhere to put a total or a cursor without becoming a breaking change later.
+         *     A row carries no file path: it is machine-local, and the connection read describes the file.
          */
         ConnectionListResponse: {
             /** Items */
             items: components["schemas"]["ConnectionSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
         };
         /**
          * ConnectionSelectionSpec
@@ -7942,8 +7960,6 @@ export interface components {
             metadata: {
                 [key: string]: unknown;
             };
-            /** Path */
-            path: string;
             /** Source */
             source: string;
             /** Source Name */
@@ -8705,10 +8721,14 @@ export interface components {
          *     correlating by request order is the kind of thing that works until it does not.
          */
         DatatypeTypeUsageResponse: {
+            /** Items */
+            items: components["schemas"]["DatatypeTypeUsage"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
             /** Type Id */
             type_id: string;
-            /** Usages */
-            usages: components["schemas"]["DatatypeTypeUsage"][];
         };
         /** DeleteElement */
         DeleteElement: {
@@ -8943,6 +8963,10 @@ export interface components {
         DiagramConnectionListResponse: {
             /** Items */
             items: components["schemas"]["DiagramContextConnection"][];
+            /** Next Cursor */
+            next_cursor?: string;
+            /** Total */
+            total: number;
         };
         /**
          * DiagramContextConnection
@@ -8977,8 +9001,6 @@ export interface components {
             metadata: {
                 [key: string]: unknown;
             };
-            /** Path */
-            path: string;
             /** Source */
             source: string;
             /** Source Alias */
@@ -9226,6 +9248,10 @@ export interface components {
         DiagramEntityListResponse: {
             /** Items */
             items: components["schemas"]["DiagramContextEntity"][];
+            /** Next Cursor */
+            next_cursor?: string;
+            /** Total */
+            total: number;
         };
         /**
          * DiagramLayoutContract
@@ -9342,6 +9368,8 @@ export interface components {
         DiagramListResponse: {
             /** Items */
             items: components["schemas"]["DiagramSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Total */
             total: number;
         };
@@ -9570,6 +9598,10 @@ export interface components {
         DiagramReferenceListResponse: {
             /** Items */
             items: components["schemas"]["DiagramReference"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
         };
         /**
          * DiagramRenderLimitDetails
@@ -9707,8 +9739,6 @@ export interface components {
             last_updated?: string | null;
             /** Name */
             name: string;
-            /** Path */
-            path: string;
             /** Status */
             status: string;
             /** Version */
@@ -24100,8 +24130,12 @@ export interface operations {
         parameters: {
             query: {
                 conn_type?: string | null;
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
                 direction?: "any" | "outbound" | "inbound";
                 entity_id: string;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
             };
             header?: never;
             path?: never;
@@ -24536,7 +24570,11 @@ export interface operations {
     connections_list_connections_among: {
         parameters: {
             query: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
                 entity_ids: string;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
             };
             header?: never;
             path?: never;
@@ -24757,6 +24795,10 @@ export interface operations {
     diagrams_list_diagram_references: {
         parameters: {
             query: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 source_id: string;
                 target_id: string;
             };
@@ -25080,7 +25122,12 @@ export interface operations {
     };
     diagrams_list_datatype_type_usages: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path: {
                 type_id: string;
@@ -25121,8 +25168,12 @@ export interface operations {
     diagrams_list_diagrams: {
         parameters: {
             query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
                 diagram_type?: string | null;
                 group?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 scope?: string | null;
                 /** @description Only the diagrams for this stakeholder: an element's artifact id, or the words of a prose entry (compared without case). A diagram applying a viewpoint is for the viewpoint's stakeholders where it names none of its own. */
                 stakeholder?: string | null;
@@ -25560,7 +25611,12 @@ export interface operations {
     };
     diagrams_list_diagram_connections: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path: {
                 artifact_id: string;
@@ -25814,7 +25870,12 @@ export interface operations {
     };
     diagrams_list_diagram_entities: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path: {
                 artifact_id: string;

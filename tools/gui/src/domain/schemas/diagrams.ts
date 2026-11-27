@@ -174,7 +174,6 @@ export const DiagramContextConnectionSchema = Schema.Struct({
   conn_type: Schema.String,
   version: Schema.String,
   status: Schema.String,
-  path: Schema.String,
   content_text: Schema.String,
   associated_entities: Schema.Array(Schema.String),
   source_name: Schema.String,

@@ -30,7 +30,7 @@ from __future__ import annotations
 import base64
 import binascii
 import json
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
@@ -90,6 +90,15 @@ def decode_cursor(cursor: str | None) -> SortKey | None:
     if not isinstance(decoded, list) or not all(isinstance(part, str) for part in decoded):
         return None
     return tuple(decoded)
+
+
+def page_in_order[T](items: Iterable[T], *, key: Callable[[T], SortKey], request: PageRequest) -> Page[T]:
+    """The page `request` asks for of `items` in ascending `key` order, whatever order they came in.
+
+    For a collection with no order of its own to keep — a set of records a reader looks up by id —
+    which is most of them: the key is the order.
+    """
+    return page_after(sorted(items, key=key), key=key, limit=request.limit, cursor=request.cursor)
 
 
 def page_after[T](

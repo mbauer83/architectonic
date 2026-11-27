@@ -7,8 +7,10 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 
 from src.application.assurance.diagrams import assurance_surface_diagram_types
+from src.application.response_shaping import page_body
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.ontology_representation.renderer_capabilities import icon_styles_drawn_by
+from src.domain.paging import SortKey, page_in_order
 from src.infrastructure.app_bootstrap import complete_diagram_type_catalog
 from src.infrastructure.rest.contracts.diagram_structure import DiagramStructureResponse, structure_payload
 from src.infrastructure.rest.contracts.diagram_types import (
@@ -22,6 +24,7 @@ from src.infrastructure.rest.contracts.diagrams import (
 from src.infrastructure.rest.dependencies import runtime_catalogs_dependency
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers._openapi import READ_RESPONSES, TAG_DIAGRAMS
+from src.infrastructure.rest.routers._paging import PageQuery
 from src.infrastructure.rest.routers.diagrams._type_payload import ui_config_payload
 
 router = APIRouter()
@@ -113,9 +116,13 @@ def query_datatype_type_catalog(
 
 @router.get("/api/diagram-types/datatype/types/{type_id}/usages", tags=[TAG_DIAGRAMS],
     summary="Usages of a datatype classifier type", response_model=DatatypeTypeUsageResponse)
-def query_datatype_type_usages(type_id: str) -> dict[str, Any]:
+def query_datatype_type_usages(type_id: str, page: PageQuery) -> dict[str, Any]:
+    """One page of the places a classifier type is used, by diagram, classifier and attribute."""
     from src.diagram_types.datatype._type_catalog import query_type_usages  # noqa: PLC0415
 
-    repo = s.get_repo()
-    usages = query_type_usages(repo, type_id=type_id)
-    return {"type_id": type_id, "usages": usages}
+    usages = query_type_usages(s.get_repo(), type_id=type_id)
+    return {"type_id": type_id, **page_body(page_in_order(usages, key=_usage_position, request=page))}
+
+
+def _usage_position(usage: dict[str, str]) -> SortKey:
+    return (usage["diagram_id"], usage["classifier_local_id"], usage["attr_name"])
