@@ -22,15 +22,15 @@ def _msg(
     arrow: str | None = None,
     *,
     activate_target: bool = False,
-    deactivate_target: bool = False,
+    deactivate_source: bool = False,
 ) -> dict[str, object]:
     m: dict[str, object] = {"id": msg_id, "label": label}
     if arrow:
         m["arrow"] = arrow
     if activate_target:
         m["activate_target"] = True
-    if deactivate_target:
-        m["deactivate_target"] = True
+    if deactivate_source:
+        m["deactivate_source"] = True
     return m
 
 
@@ -198,12 +198,20 @@ def test_activate_target_flag() -> None:
     assert "ll1 -> ll2 ++: start" in puml
 
 
-def test_deactivate_target_flag() -> None:
+def test_deactivate_source_flag_closes_the_sender_s_activation() -> None:
     lls = [_ll("ll1", "A"), _ll("ll2", "B")]
-    msgs = [_msg("m1", "done", deactivate_target=True)]
+    msgs = [_msg("m1", "done", deactivate_source=True)]
     kcs = [_conn("seq-from", "m1", "ll2"), _conn("seq-to", "m1", "ll1")]
     puml = _render(diagram_entities={"lifeline": lls, "message": msgs}, diagram_connections=kcs)
     assert "ll2 -> ll1 --: done" in puml
+
+
+def test_one_message_may_close_the_sender_s_activation_and_open_the_receiver_s() -> None:
+    lls = [_ll("ll1", "A"), _ll("ll2", "B")]
+    msgs = [_msg("m1", "handover", activate_target=True, deactivate_source=True)]
+    kcs = [_conn("seq-from", "m1", "ll2"), _conn("seq-to", "m1", "ll1")]
+    puml = _render(diagram_entities={"lifeline": lls, "message": msgs}, diagram_connections=kcs)
+    assert "ll2 -> ll1 --++: handover" in puml
 
 
 def test_note_right_of_lifeline() -> None:

@@ -12,7 +12,7 @@ export interface Message {
   label?: string
   arrow?: 'sync' | 'async' | 'reply' | 'self' | 'create' | 'destroy'
   activate_target?: boolean
-  deactivate_target?: boolean
+  deactivate_source?: boolean
 }
 
 export interface Operand {

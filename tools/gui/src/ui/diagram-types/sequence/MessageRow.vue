@@ -26,7 +26,7 @@ const emit = defineEmits<{
 }>()
 
 const expanded = ref(false)
-const hasAdvanced = (m: Message) => m.activate_target || m.deactivate_target
+const hasAdvanced = (m: Message) => m.activate_target || m.deactivate_source
 </script>
 
 <template>
@@ -120,15 +120,15 @@ const hasAdvanced = (m: Message) => m.activate_target || m.deactivate_target
           :checked="!!message.activate_target"
           @change="emit('update', { activate_target: ($event.target as HTMLInputElement).checked })"
         >
-        <span>Activate target (++)</span>
+        <span>Open the receiver's activation (++)</span>
       </label>
       <label class="adv-toggle">
         <input
           type="checkbox"
-          :checked="!!message.deactivate_target"
-          @change="emit('update', { deactivate_target: ($event.target as HTMLInputElement).checked })"
+          :checked="!!message.deactivate_source"
+          @change="emit('update', { deactivate_source: ($event.target as HTMLInputElement).checked })"
         >
-        <span>Deactivate target (--)</span>
+        <span>Close the sender's activation (--)</span>
       </label>
     </div>
     <div
