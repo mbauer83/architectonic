@@ -101,6 +101,7 @@ OPERATIONS = (
     Operation("matrices_preview_matrix", "read", r.repository("diagram", tier="both")),
     Operation("diagrams_list_diagram_types", "read", r.deployment),
     Operation("diagrams_read_diagram_type_ui_config", "read", r.configuration("diagram-type", "diagram_type")),
+    Operation("diagrams_read_diagram_type_structure", "read", r.configuration("diagram-type", "diagram_type")),
     Operation("diagrams_list_diagram_type_entity_types", "read", r.configuration("diagram-type", "diagram_type")),
     Operation("diagrams_list_diagram_type_connection_types", "read", r.configuration("diagram-type", "diagram_type")),
     Operation(

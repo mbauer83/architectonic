@@ -31,6 +31,7 @@ from src.infrastructure.diagram_composition import DiagramReplacement
 from src.infrastructure.diagram_layout_wire import LayoutPatch
 from src.infrastructure.mcp.artifact_mcp import candidate_tools
 from src.infrastructure.mcp.artifact_mcp.layout_tools import artifact_arrange_diagram, artifact_replace_diagram
+from src.infrastructure.mcp.mcp_artifact_server import artifact_create_diagram
 from src.infrastructure.rest.routers import candidates
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers.diagrams.router import router as diagrams_router
@@ -54,8 +55,12 @@ _MINTED_BOX = re.compile(r"\bg-[A-Za-z0-9]{6}\b")
 _REVISION = re.compile(r"repository-revision: .*")
 
 
-def _writing(page: str) -> list[Any]:
-    return [pytest.param(one, id=one["command"]) for one in COMMANDS if one[page]["operation"] is not None]
+def _writing(page: str, *, scened: bool = False) -> list[Any]:
+    """The commands that write on *page*: over the model's picture, or (*scened*) over a scene of their own."""
+    return [
+        pytest.param(one, id=one["command"]) for one in COMMANDS
+        if one[page]["operation"] is not None and ("scene" in one) == scened
+    ]
 
 
 class _Names:
@@ -120,9 +125,9 @@ def _replacement(path: Path, request: Mapping[str, Any], names: _Names) -> dict[
     added = [names.entity(one) for one in request.get("add_entities", [])]
     return {
         "diagram_type": stored["diagram-type"], "name": stored["name"],
-        "entity_ids": [one for one in stored["entity-ids-used"] if stable_id(one) not in dropped] + added,
+        "entity_ids": [one for one in stored.get("entity-ids-used") or [] if stable_id(one) not in dropped] + added,
         "connection_ids": [
-            one for one in stored["connection-ids-used"]
+            one for one in stored.get("connection-ids-used") or []
             if not (_ends(one) & dropped) and stable_id(one) not in unlinked
         ] + names(request.get("add_connections", [])),
         "authored_groupings": stored.get("authored-groupings"), "diagram_entities": stored.get("diagram-entities"),
@@ -171,8 +176,10 @@ def sides(
 
 
 
-def _over_rest(model: RenderedModel, client: TestClient, request: Mapping[str, Any]) -> frozenset[str]:
-    path = Path(model.scenes[SCENE].path)
+def _over_rest(
+    model: RenderedModel, client: TestClient, request: Mapping[str, Any], scene: Path | None = None,
+) -> frozenset[str]:
+    path = scene or Path(model.scenes[SCENE].path)
     names = _names(model, path)
     if request["carrier"] == "patch":
         patch = names(request["patch"])
@@ -186,8 +193,8 @@ def _over_rest(model: RenderedModel, client: TestClient, request: Mapping[str, A
     return stated
 
 
-def _over_mcp(model: RenderedModel, request: Mapping[str, Any]) -> None:
-    path = Path(model.scenes[SCENE].path)
+def _over_mcp(model: RenderedModel, request: Mapping[str, Any], scene: Path | None = None) -> None:
+    path = scene or Path(model.scenes[SCENE].path)
     names = _names(model, path)
     if request["carrier"] == "patch":
         answer = artifact_arrange_diagram(
@@ -221,6 +228,60 @@ def test_a_diagram_command_writes_the_same_over_mcp_as_over_rest(
 
     assert operation in stated
     assert set(_CARRIERS[request["carrier"]]) <= OPERATION_CATALOG[operation].carriers
+    _assert_same(over_rest.repo, over_mcp.repo)
+
+
+#: The diagrams of a type's own content the part commands are sent over, created alike on each side.
+_SCENES: dict[str, dict[str, Any]] = {
+    "activity": {
+        "diagram_type": "activity", "name": "Ordering", "artifact_id": "ACT@1790000000.OrdrAb.ordering",
+        "diagram_entities": {"swimlane": [{"id": "you", "label": "You"}, {"id": "sys", "label": "System"}],
+                             "action": [{"id": "a1", "label": "Order"}, {"id": "a2", "label": "Pay"}]},
+        "diagram_connections": [
+            {"id": "a1-lane", "conn_type": "step-in-lane", "source": "a1", "target": "you"},
+            {"id": "a2-lane", "conn_type": "step-in-lane", "source": "a2", "target": "you"},
+            {"id": "f1", "conn_type": "step-flow", "source": "a1", "target": "a2"},
+        ],
+    },
+    "datatype": {
+        "diagram_type": "datatype", "name": "Orders", "artifact_id": "DTD@1790000000.OrdrAb.orders",
+        "diagram_entities": {"classifier": [{
+            "id": "CLF@1790000000.OrdrAb.order", "label": "Order", "classifier_kind": "class",
+            "attributes": [{"id": "at1", "name": "total"}],
+        }]},
+    },
+}
+
+
+def _scene(model: RenderedModel, name: str) -> Path:
+    stated = _SCENES[name]
+    answer = artifact_create_diagram(**stated, dry_run=False, repo_root=str(model.repo))
+    assert answer["wrote"] is True, answer
+    return next(model.repo.rglob(f"{stated['artifact_id']}.puml"))
+
+
+@pytest.mark.verifies("REQ@1795678685.0iGUiHR")
+@pytest.mark.parametrize("command", _writing("diagram", scened=True))
+def test_a_part_command_writes_the_same_over_mcp_as_over_rest(
+    command: dict[str, Any], rendered_model_original: RenderedModel, tmp_path: Path,
+) -> None:
+    over_rest = copy_rendered_model(rendered_model_original, tmp_path / "rest")
+    over_mcp = copy_rendered_model(rendered_model_original, tmp_path / "mcp")
+    rest_scene, mcp_scene = _scene(over_rest, command["scene"]), _scene(over_mcp, command["scene"])
+    request, operation = command["diagram"]["request"], command["diagram"]["operation"]
+    s.init_state(ArtifactRepository(shared_artifact_index([over_rest.repo])), over_rest.repo, None)
+    try:
+        with TestClient(build_api_app(diagrams_router)) as client:
+            if "given" in request:
+                given = {"carrier": "replace", **request["given"]}
+                _over_rest(over_rest, client, given, rest_scene)
+                _over_mcp(over_mcp, given, mcp_scene)
+            stated = _over_rest(over_rest, client, request, rest_scene)
+            _over_mcp(over_mcp, request, mcp_scene)
+    finally:
+        reset_state_for_test()
+
+    assert stated == {operation}
     _assert_same(over_rest.repo, over_mcp.repo)
 
 

@@ -29,7 +29,7 @@ from src.domain.diagrams.structure.commands import (
 )
 from src.domain.diagrams.structure.content import DiagramContent
 from src.domain.diagrams.structure.declaration import ModuleRuleCheck, StructureDeclaration
-from src.domain.diagrams.structure.deletion import Blocked, consequences
+from src.domain.diagrams.structure.deletion import Blocked, ResolutionName, consequences
 from src.domain.diagrams.structure.evaluation import findings
 from src.domain.diagrams.structure.findings import STRUCTURE_CODES, StructureFinding, introduced
 from src.domain.diagrams.structure.prerequisites import Prerequisite, missing_prerequisite
@@ -52,6 +52,8 @@ class StructureRefusal:
     reason: str
     subjects: tuple[str, ...]
     prerequisite: Prerequisite | None = None
+    #: The answers a deletion waits for, by name — given back as the command's resolution.
+    choices: tuple[ResolutionName, ...] = ()
 
 
 type CommandOutcome = Applied | StructureRefusal
@@ -115,7 +117,9 @@ def _removed(content: DiagramContent, declaration: StructureDeclaration, command
     match outcome:
         case Blocked():
             choices = f" (choose: {', '.join(outcome.resolutions)})" if outcome.resolutions else ""
-            return StructureRefusal(outcome.code, outcome.reason + choices, outcome.holding)
+            return StructureRefusal(
+                outcome.code, outcome.reason + choices, outcome.holding, choices=outcome.resolutions,
+            )
         case _:
             notices = tuple(
                 f"removes {', '.join(ids)}" for ids in (outcome.removed[1:],) if ids

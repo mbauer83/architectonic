@@ -1932,6 +1932,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/diagram-types/{diagram_type}/structure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The structure one diagram type declares
+         * @description Every rule the type declares about a diagram's own content — kinds, connections, facets, deletion — as
+         *     the write path and MCP enforce them; the canvas evaluates what it offers from this.
+         */
+        get: operations["diagrams_read_diagram_type_structure"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/diagram-types/{diagram_type}/ui-config": {
         parameters: {
             query?: never;
@@ -3980,7 +4001,7 @@ export interface components {
         AcceptedAdviceEntry: {
             /**
              * Code
-             * @description The advice code acknowledged (A341). Warning (W…) and error (E…) codes are refused.
+             * @description The advice code acknowledged (A341, A450). Warning (W…) and error (E…) codes are refused.
              */
             code: string;
             /**
@@ -4000,6 +4021,21 @@ export interface components {
             reason: string;
             /** Title */
             title: string;
+        };
+        /** AcyclicStructure */
+        AcyclicStructure: {
+            /** Connection */
+            connection: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            facet: "acyclic";
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "refuse" | "warn";
         };
         /** AddConnectionBody */
         AddConnectionBody: {
@@ -6207,6 +6243,16 @@ export interface components {
             /** Software Version */
             software_version: string;
         };
+        /** BandedFlowStructure */
+        BandedFlowStructure: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            arrangement: "banded-flow";
+            /** Band */
+            band: string;
+        };
         /**
          * BindingCardinalityDetails
          * @description ``binding_cardinality_violation``: which binding, what it declared, what it resolved to.
@@ -6387,6 +6433,16 @@ export interface components {
             slug?: string | null;
             /** Svg */
             svg?: string | null;
+        };
+        /** BridgeStructure */
+        BridgeStructure: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            deletion: "bridge";
+            /** Through */
+            through: string;
         };
         /**
          * BrokenReferenceAction
@@ -6978,6 +7034,14 @@ export interface components {
             released: boolean;
         };
         CanvasCommand: components["schemas"]["CreateElement"] | components["schemas"]["RenameElement"] | components["schemas"]["EditElement"] | components["schemas"]["DeleteElement"] | components["schemas"]["ConnectElements"];
+        /** CascadeStructure */
+        CascadeStructure: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            deletion: "cascade";
+        };
         /** ChangedField */
         ChangedField: {
             after: components["schemas"]["JsonValue"];
@@ -7239,6 +7303,18 @@ export interface components {
             /** Excluded Entity Types */
             excluded_entity_types?: string[];
         };
+        /** ConditionStructure */
+        ConditionStructure: {
+            /** Field */
+            field: string;
+            /**
+             * Holds
+             * @enum {string}
+             */
+            holds: "in" | "not-in";
+            /** Values */
+            values: string[];
+        };
         /** ConflictResolutionBody */
         ConflictResolutionBody: {
             /** Engagement Id */
@@ -7479,6 +7555,26 @@ export interface components {
             never_create_when: string;
             /** Specializations */
             specializations: components["schemas"]["SpecializationGuidance"][];
+        };
+        /** ConnectPartsCommand */
+        ConnectPartsCommand: {
+            /** Connection */
+            connection: string;
+            /** Fields */
+            fields?: {
+                [key: string]: unknown;
+            };
+            /** Link */
+            link: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "diagram.part.connect";
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
         };
         /**
          * ContextConnection
@@ -7965,6 +8061,25 @@ export interface components {
             /** Uca Type */
             uca_type?: string | null;
         };
+        /** CreatePartCommand */
+        CreatePartCommand: {
+            at?: components["schemas"]["PartSlot"] | null;
+            /** Ends */
+            ends?: components["schemas"]["PartEnd"][];
+            /** Fields */
+            fields?: {
+                [key: string]: unknown;
+            };
+            /** Kind */
+            kind: string;
+            /** Node */
+            node: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "diagram.part.create";
+        };
         /**
          * CreateScratchpadBody
          * @description A create needs a name, and nothing else.
@@ -7999,6 +8114,27 @@ export interface components {
              * @default true
              */
             "seed-areas": boolean;
+        };
+        /**
+         * CreateSubpartCommand
+         * @description Add `item` to a node's `collection`: an attribute's mapping, a literal's value.
+         */
+        CreateSubpartCommand: {
+            /** At */
+            at?: number | null;
+            /** Collection */
+            collection: string;
+            /** Item */
+            item: {
+                [key: string]: unknown;
+            } | string;
+            /** Node */
+            node: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "diagram.subpart.create";
         };
         /**
          * CriteriaCatalogResponse
@@ -8291,6 +8427,14 @@ export interface components {
             name: string;
             /** Role */
             role: string;
+        };
+        /** DetachStructure */
+        DetachStructure: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            deletion: "detach";
         };
         /**
          * DiagnosticPatternResultResponse
@@ -8823,6 +8967,7 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        DiagramPartCommand: components["schemas"]["CreatePartCommand"] | components["schemas"]["EditPartCommand"] | components["schemas"]["RemovePartCommand"] | components["schemas"]["MovePartCommand"] | components["schemas"]["ConnectPartsCommand"] | components["schemas"]["DisconnectPartsCommand"] | components["schemas"]["CreateSubpartCommand"] | components["schemas"]["EditSubpartCommand"] | components["schemas"]["RemoveSubpartCommand"] | components["schemas"]["MoveSubpartCommand"];
         /**
          * DiagramPreviewBody
          * @description A composition, rendered but not written. It adds nothing, which is the point.
@@ -8932,9 +9077,9 @@ export interface components {
             base_revision?: string | null;
             /**
              * Commands
-             * @description Model edits saved in the same write as the diagram: model.element.create / rename / edit / delete, model.relation.create / edit. All land or none do.
+             * @description Edits saved in the same write as the diagram. Model edits: model.element.create / rename / edit / delete, model.relation.create / edit. Edits of the diagram's own content: diagram.part.create / edit / remove / move / connect / disconnect and diagram.subpart.create / edit / remove / move, applied in order to diagram_entities as stated (the stored diagram's where it is absent), each under the diagram type's declared rules. All land or none do.
              */
-            commands?: components["schemas"]["CanvasCommand"][];
+            commands?: (components["schemas"]["CanvasCommand"] | components["schemas"]["DiagramPartCommand"])[];
             /**
              * Concerns
              * @description What the diagram answers: prose, or {ref} to the motivation element stating it.
@@ -8986,6 +9131,34 @@ export interface components {
             viewpoint?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /**
+         * DiagramStructureResponse
+         * @description Every rule one diagram type declares about its own content, as the domain evaluates them.
+         *
+         *     `facets` in the order the evaluator walks them; `on_target_delete` keyed by connection type and
+         *     `on_delete` by kind, for those the type states (a connection not listed detaches; a kind not listed
+         *     is deleted without asking). Empty throughout for a type that declares no structure.
+         */
+        DiagramStructureResponse: {
+            /** Arrangement */
+            arrangement: (components["schemas"]["FreeStructure"] | components["schemas"]["OrdinalStructure"] | components["schemas"]["BandedFlowStructure"]) | null;
+            /** Connection Types */
+            connection_types: string[];
+            /** Diagram Type */
+            diagram_type: string;
+            /** Facets */
+            facets: (components["schemas"]["EndBoundStructure"] | components["schemas"]["PermittedEndStructure"] | components["schemas"]["PartsStructure"] | components["schemas"]["KindCardinalityStructure"] | components["schemas"]["FieldCardinalityStructure"] | components["schemas"]["RequiredFieldStructure"] | components["schemas"]["OrderingStructure"] | components["schemas"]["SpanStructure"] | components["schemas"]["ReferenceStructure"] | components["schemas"]["OccurrenceOrderStructure"] | components["schemas"]["PairedMarkersStructure"] | components["schemas"]["AcyclicStructure"] | components["schemas"]["KindCompatibilityStructure"] | components["schemas"]["ExclusiveTargetStructure"] | components["schemas"]["EndMultiplicityStructure"] | components["schemas"]["ValueFormStructure"] | components["schemas"]["UniqueStructure"] | components["schemas"]["EntryStructure"] | components["schemas"]["UndrawnStructure"] | components["schemas"]["ModuleRuleStructure"])[];
+            /** Kinds */
+            kinds: string[];
+            /** On Delete */
+            on_delete: {
+                [key: string]: "detach" | "refuse-while-holding";
+            };
+            /** On Target Delete */
+            on_target_delete: {
+                [key: string]: components["schemas"]["CascadeStructure"] | components["schemas"]["DetachStructure"] | components["schemas"]["RefuseWhileConnectedStructure"] | components["schemas"]["BridgeStructure"];
+            };
         };
         /**
          * DiagramSummary
@@ -9195,6 +9368,16 @@ export interface components {
              * @enum {string}
              */
             traversal: "direct";
+        };
+        /** DisconnectPartsCommand */
+        DisconnectPartsCommand: {
+            /** Link */
+            link: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "diagram.part.disconnect";
         };
         /**
          * DisplayOptionsSpec
@@ -10032,6 +10215,23 @@ export interface components {
             uca_type?: string | null;
         };
         /**
+         * EditPartCommand
+         * @description Set `fields` on a node; a field given as null is removed.
+         */
+        EditPartCommand: {
+            /** Fields */
+            fields: {
+                [key: string]: unknown;
+            };
+            /** Node */
+            node: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "diagram.part.edit";
+        };
+        /**
          * EditScratchpadBody
          * @description What changed, rather than what the document now is.
          *
@@ -10047,6 +10247,27 @@ export interface components {
             upsert?: components["schemas"]["UpsertPatchWire"];
             /** Version */
             version: string;
+        };
+        /**
+         * EditSubpartCommand
+         * @description Set `fields` on the part `part` names — its id, or its value in a list of plain values.
+         */
+        EditSubpartCommand: {
+            /** Collection */
+            collection: string;
+            /** Fields */
+            fields: {
+                [key: string]: unknown;
+            };
+            /** Node */
+            node: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "diagram.subpart.edit";
+            /** Part */
+            part: string;
         };
         /**
          * ElementAppearanceResponse
@@ -10101,6 +10322,56 @@ export interface components {
             correspondence_kind: string;
             /** Name */
             name?: string;
+        };
+        /** EndBoundStructure */
+        EndBoundStructure: {
+            /** Connection */
+            connection: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "out" | "in";
+            /** Ends */
+            ends: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            facet: "end-bound";
+            /** Kind */
+            kind: string;
+            /** Maximum */
+            maximum: number | null;
+            /** Minimum */
+            minimum: number;
+            /** Role */
+            role: ("placement" | "span") | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "refuse" | "warn";
+            when: components["schemas"]["ConditionStructure"] | null;
+        };
+        /** EndMultiplicityStructure */
+        EndMultiplicityStructure: {
+            /** Connection */
+            connection: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            facet: "end-multiplicity";
+            /** Field */
+            field: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "refuse" | "warn";
+            /** Upper At Most */
+            upper_at_most: number;
         };
         /**
          * EngagementSaveResponse
@@ -10693,6 +10964,23 @@ export interface components {
             /** Specializations */
             specializations: components["schemas"]["SpecializationGuidance"][];
         };
+        /** EntryStructure */
+        EntryStructure: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            facet: "entry";
+            /** Over */
+            over: string[];
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "refuse" | "warn";
+            /** Through */
+            through: string[];
+        };
         /**
          * ErrorBody
          * @description The value of ``detail``: what went wrong, in a form both a client and a person can use.
@@ -10742,6 +11030,21 @@ export interface components {
             /** Unmappable */
             unmappable: components["schemas"]["UnmappableItem"][];
         };
+        /** ExclusiveTargetStructure */
+        ExclusiveTargetStructure: {
+            /** Connection */
+            connection: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            facet: "exclusive-target";
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "refuse" | "warn";
+        };
         /** ExtentBody */
         ExtentBody: {
             /** Bottom */
@@ -10781,6 +11084,28 @@ export interface components {
             unanswered_cells: number;
             /** Worst Action Priority */
             worst_action_priority: string | null;
+        };
+        /** FieldCardinalityStructure */
+        FieldCardinalityStructure: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            facet: "field-cardinality";
+            /** Field */
+            field: string;
+            /** Kind */
+            kind: string;
+            /** Maximum */
+            maximum: number | null;
+            /** Minimum */
+            minimum: number;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "refuse" | "warn";
+            when: components["schemas"]["ConditionStructure"] | null;
         };
         /**
          * FieldDivergence
@@ -11031,6 +11356,14 @@ export interface components {
              * @description *asked* where no document of the type is named so, else the first of "asked (2)", "asked (3)", … that none is: the name a document created now would not be refused for.
              */
             title: string;
+        };
+        /** FreeStructure */
+        FreeStructure: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            arrangement: "free";
         };
         /** GeometryBoxContract */
         GeometryBoxContract: {
@@ -11983,6 +12316,42 @@ export interface components {
             /** Query */
             query: string;
         };
+        /** KindCardinalityStructure */
+        KindCardinalityStructure: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            facet: "kind-cardinality";
+            /** Kind */
+            kind: string;
+            /** Maximum */
+            maximum: number | null;
+            /** Minimum */
+            minimum: number;
+        };
+        /** KindCompatibilityStructure */
+        KindCompatibilityStructure: {
+            /** Connection */
+            connection: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            facet: "kind-compatibility";
+            /** Field */
+            field: string;
+            /** Permits */
+            permits: [
+                string,
+                string
+            ][];
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "refuse" | "warn";
+        };
         /**
          * LayoutEntryPatch
          * @description One entry of the layout: what it becomes, and what the caller read it as.
@@ -12341,6 +12710,11 @@ export interface components {
             verdict?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /** LinksOfStructure */
+        LinksOfStructure: {
+            /** Connection */
+            connection: string;
         };
         /**
          * LinkVerdictWire
@@ -12739,6 +13113,53 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** ModuleRuleStructure */
+        ModuleRuleStructure: {
+            /** Code */
+            code: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            facet: "module-rule";
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "refuse" | "warn" | "advise";
+        };
+        /**
+         * MovePartCommand
+         * @description Reorder a node (`at`), re-point its connections (`ends`: a lane, a message's sender), or both.
+         */
+        MovePartCommand: {
+            at?: components["schemas"]["PartSlot"] | null;
+            /** Ends */
+            ends?: components["schemas"]["PartEnd"][];
+            /** Node */
+            node: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "diagram.part.move";
+        };
+        /** MoveSubpartCommand */
+        MoveSubpartCommand: {
+            /** Collection */
+            collection: string;
+            /** Node */
+            node: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "diagram.subpart.move";
+            /** Part */
+            part: string;
+            /** To Index */
+            to_index: number;
+        };
         /**
          * NeighborInclusionSpec
          * @description An additive population term: pull in entities connected to the primary result set.
@@ -12781,6 +13202,11 @@ export interface components {
              * @description What joins the grouping, leaving any other.
              */
             keys: string[];
+        };
+        /** NodesOfStructure */
+        NodesOfStructure: {
+            /** Kind */
+            kind: string;
         };
         /**
          * NoDiagramViewpointResponse
@@ -12932,6 +13358,31 @@ export interface components {
             title: string;
             verdict?: components["schemas"]["LinkVerdictWire"];
         };
+        /** OccurrenceOrderStructure */
+        OccurrenceOrderStructure: {
+            /** End */
+            end: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            facet: "occurrence-order";
+            /** Kind */
+            kind: string;
+            /** Once */
+            once: boolean;
+            /**
+             * Position
+             * @enum {string}
+             */
+            position: "first" | "last";
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "refuse" | "warn";
+            when: components["schemas"]["ConditionStructure"];
+        };
         /** OfferedIcon */
         OfferedIcon: {
             /** Applies To */
@@ -13035,6 +13486,37 @@ export interface components {
             /** Standing */
             standing: string;
         };
+        /** OrderingStructure */
+        OrderingStructure: {
+            /**
+             * Axis
+             * @enum {string}
+             */
+            axis: "x" | "y" | "flow";
+            /** Collection */
+            collection: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            facet: "ordering";
+            /** Kind */
+            kind: string;
+            /** Temporal */
+            temporal: boolean;
+        };
+        /** OrdinalStructure */
+        OrdinalStructure: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            arrangement: "ordinal";
+            /** Axes */
+            axes: {
+                [key: string]: string;
+            };
+        };
         /**
          * OutsideSelectionWire
          * @description A link with one end in the selection and one end out — a decision, not an error.
@@ -13085,6 +13567,29 @@ export interface components {
             never_create_when: string;
             permitted_mappings?: components["schemas"]["PermittedMappings"];
         };
+        /** PairedMarkersStructure */
+        PairedMarkersStructure: {
+            /** Close End */
+            close_end: string;
+            /** Close Field */
+            close_field: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            facet: "paired-markers";
+            /** Kind */
+            kind: string;
+            /** Open End */
+            open_end: string;
+            /** Open Field */
+            open_field: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "refuse" | "warn";
+        };
         /**
          * PairGuidance
          * @description Which connection types are legal between one ordered pair of entity types.
@@ -13125,6 +13630,71 @@ export interface components {
             from: "parameter";
             /** Name */
             name: string;
+        };
+        /**
+         * PartEnd
+         * @description A connection the command gives its node: of `connection`, to (`out`) or from (`in`) `node`, id `link`.
+         */
+        PartEnd: {
+            /** Connection */
+            connection: string;
+            /**
+             * Direction
+             * @default out
+             * @enum {string}
+             */
+            direction: "out" | "in";
+            /** Link */
+            link: string;
+            /** Node */
+            node: string;
+        };
+        /**
+         * PartResolution
+         * @description The author's answer to a deletion that waited for one, by the name the refusal offered it under.
+         *
+         *     `move-held` moves what a container holds `to` another (Q1); `clear-references` empties what named the
+         *     node and `retarget-references` points it `to` another (Q10); `keep-arm` keeps the arm whose first
+         *     connection is `to` inline and `remove-arms` removes them all (Q7).
+         */
+        PartResolution: {
+            /**
+             * Choice
+             * @enum {string}
+             */
+            choice: "move-held" | "clear-references" | "retarget-references" | "keep-arm" | "remove-arms";
+            /** To */
+            to?: string | null;
+        };
+        /**
+         * PartSlot
+         * @description Where in its kind's order: directly `after` a node, or at `index`. State one.
+         */
+        PartSlot: {
+            /** After */
+            after?: string | null;
+            /** Index */
+            index?: number | null;
+        };
+        /** PartsStructure */
+        PartsStructure: {
+            admitted_when: components["schemas"]["ConditionStructure"] | null;
+            /** Collection */
+            collection: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            facet: "parts";
+            /** Kind */
+            kind: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "refuse" | "warn";
+            /** Unique By */
+            unique_by: string | null;
         };
         /**
          * PatchDiagramEntityMetadataBody
@@ -13182,6 +13752,26 @@ export interface components {
             symmetric: {
                 [key: string]: string[];
             };
+        };
+        /** PermittedEndStructure */
+        PermittedEndStructure: {
+            /** Connection */
+            connection: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            facet: "permitted-end";
+            /** Pairs */
+            pairs: [
+                string,
+                string
+            ][];
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "refuse" | "warn";
         };
         /**
          * PermittedMappings
@@ -14002,6 +14592,49 @@ export interface components {
             /** Query */
             query: string;
         };
+        /** ReferenceStructure */
+        ReferenceStructure: {
+            /** Enforced By */
+            enforced_by: string | null;
+            exactly_one_when: components["schemas"]["ConditionStructure"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            facet: "reference";
+            /** Kind */
+            kind: string;
+            /** Maximum */
+            maximum: number | null;
+            /** Minimum */
+            minimum: number;
+            /**
+             * On Target Delete
+             * @enum {string}
+             */
+            on_target_delete: "remove-value" | "reanchor-previous" | "ask";
+            /** Path */
+            path: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "refuse" | "warn";
+            /** To */
+            to: string[];
+            /** To Connections */
+            to_connections: string[];
+            /** To Own Part */
+            to_own_part: string | null;
+        };
+        /** RefuseWhileConnectedStructure */
+        RefuseWhileConnectedStructure: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            deletion: "refuse-while-connected";
+        };
         /** RegisterArchRefBody */
         RegisterArchRefBody: {
             /** Arch Artifact Id */
@@ -14077,6 +14710,17 @@ export interface components {
              */
             op: "remove_entity";
         };
+        /** RemovePartCommand */
+        RemovePartCommand: {
+            /** Node */
+            node: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "diagram.part.remove";
+            resolution?: components["schemas"]["PartResolution"] | null;
+        };
         /**
          * RemovePatchWire
          * @description The ids to remove, per collection — the same closed set, for the same reason.
@@ -14104,6 +14748,20 @@ export interface components {
             op: "remove";
             /** Row Id */
             row_id: string;
+        };
+        /** RemoveSubpartCommand */
+        RemoveSubpartCommand: {
+            /** Collection */
+            collection: string;
+            /** Node */
+            node: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "diagram.subpart.remove";
+            /** Part */
+            part: string;
         };
         /** RenameElement */
         RenameElement: {
@@ -14212,6 +14870,23 @@ export interface components {
             connection_type: string;
             /** Target */
             target: string;
+        };
+        /** RequiredFieldStructure */
+        RequiredFieldStructure: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            facet: "required-field";
+            /** Fields */
+            fields: string[];
+            /** Kind */
+            kind: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "refuse" | "warn";
         };
         /** ReturnToAutomatic */
         ReturnToAutomatic: {
@@ -14941,6 +15616,34 @@ export interface components {
         SnapshotRecord: {
             [key: string]: unknown;
         };
+        /** SpanStructure */
+        SpanStructure: {
+            /** End */
+            end: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            facet: "span";
+            /** Kind */
+            kind: string;
+            /**
+             * Nesting
+             * @enum {string}
+             */
+            nesting: "nested-or-disjoint" | "disjoint";
+            /** Operands */
+            operands: string | null;
+            /** Over */
+            over: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "refuse" | "warn";
+            /** Start */
+            start: string;
+        };
         /**
          * SpecializationGuidance
          * @description One specialization of an entity or connection type, and when to reach for it.
@@ -15665,6 +16368,51 @@ export interface components {
             /** Specialization */
             specialization: string;
         };
+        /** UndrawnStructure */
+        UndrawnStructure: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            facet: "undrawn";
+            /** Field */
+            field: string | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "refuse" | "warn";
+            /** Subject */
+            subject: components["schemas"]["NodesOfStructure"] | components["schemas"]["LinksOfStructure"];
+            /** Values */
+            values: string[];
+        };
+        /** UniqueStructure */
+        UniqueStructure: {
+            /** Collection */
+            collection: string | null;
+            /** Enforced By */
+            enforced_by: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            facet: "unique";
+            /** Field */
+            field: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "diagram" | "workspace";
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "refuse" | "warn";
+        };
         /**
          * UnknownDiagramTypeDetails
          * @description ``unknown_diagram_type``: the projection asked for, and the ones this method does draw.
@@ -15807,6 +16555,28 @@ export interface components {
         ValidationErrorDetails: {
             /** Field Errors */
             field_errors: components["schemas"]["FieldError"][];
+        };
+        /** ValueFormStructure */
+        ValueFormStructure: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            facet: "value-form";
+            /**
+             * Grammar
+             * @constant
+             */
+            grammar: "multiplicity";
+            /** Path */
+            path: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "refuse" | "warn";
+            /** Subject */
+            subject: components["schemas"]["NodesOfStructure"] | components["schemas"]["LinksOfStructure"];
         };
         /**
          * VerificationIssueResponse
@@ -22559,6 +23329,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiagramTypeEntityTypeListResponse"];
+                };
+            };
+            /** @description Artifact not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    diagrams_read_diagram_type_structure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                diagram_type: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiagramStructureResponse"];
                 };
             };
             /** @description Artifact not found */

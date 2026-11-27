@@ -12,6 +12,9 @@
  * `tests/fixtures/canvas_commands.json` states the same table with, for each writing command, the request
  * that carries it; the backend's parity suite sends each through REST and through MCP and holds the two
  * results equal, and `canvasCommands.test.ts` holds this table to that one.
+ *
+ * The `part.*` and `subpart.*` commands change a diagram's own content (a lane, a step, an attribute)
+ * and are the diagram's composition; a candidate's page draws no diagram-owned content, so none writes there.
  */
 
 export const CANVAS_COMMANDS = [
@@ -25,6 +28,8 @@ export const CANVAS_COMMANDS = [
   'gesture.move', 'gesture.resize', 'gesture.bend', 'gesture.end', 'gesture.label', 'gesture.connect',
   'gesture.nest', 'gesture.rename',
   'bar.return-to-automatic', 'bar.automatic-boxes', 'page.lay-out-automatically',
+  'part.create', 'part.edit', 'part.remove', 'part.move', 'part.connect', 'part.disconnect',
+  'subpart.create', 'subpart.edit', 'subpart.remove', 'subpart.move',
 ] as const
 
 export type CanvasCommandName = (typeof CANVAS_COMMANDS)[number]
@@ -81,6 +86,16 @@ export const DIAGRAM_OPERATIONS: CommandOperations = {
   'bar.return-to-automatic': PLACE,
   'bar.automatic-boxes': COMPOSE,
   'page.lay-out-automatically': 'diagram.body.generate',
+  'part.create': COMPOSE,
+  'part.edit': COMPOSE,
+  'part.remove': COMPOSE,
+  'part.move': COMPOSE,
+  'part.connect': COMPOSE,
+  'part.disconnect': COMPOSE,
+  'subpart.create': COMPOSE,
+  'subpart.edit': COMPOSE,
+  'subpart.remove': COMPOSE,
+  'subpart.move': COMPOSE,
 }
 
 /**
@@ -130,4 +145,14 @@ export const CANDIDATE_OPERATIONS: CommandOperations = {
   'bar.return-to-automatic': null,
   'bar.automatic-boxes': null,
   'page.lay-out-automatically': null,
+  'part.create': null,
+  'part.edit': null,
+  'part.remove': null,
+  'part.move': null,
+  'part.connect': null,
+  'part.disconnect': null,
+  'subpart.create': null,
+  'subpart.edit': null,
+  'subpart.remove': null,
+  'subpart.move': null,
 }

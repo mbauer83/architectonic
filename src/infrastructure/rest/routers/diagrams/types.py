@@ -10,6 +10,7 @@ from src.application.assurance.diagrams import assurance_surface_diagram_types
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.ontology_representation.ontology_protocol import icon_styles_drawn_by
 from src.infrastructure.app_bootstrap import complete_diagram_type_catalog
+from src.infrastructure.rest.contracts.diagram_structure import DiagramStructureResponse, structure_payload
 from src.infrastructure.rest.contracts.diagram_types import (
     DiagramTypeListResponse,
     DiagramTypeUiConfigResponse,
@@ -55,6 +56,21 @@ def read_diagram_kind_ui_config(
     if kind is None:
         raise HTTPException(404, f"Diagram type not found: {diagram_type!r}")
     return ui_config_payload(kind.ui_config, icon_styles=icon_styles_drawn_by(kind.renderer))
+
+
+@router.get("/api/diagram-types/{diagram_type}/structure", tags=[TAG_DIAGRAMS],
+    summary="The structure one diagram type declares", response_model=DiagramStructureResponse,
+    responses=READ_RESPONSES)
+def read_diagram_type_structure(
+    diagram_type: str,
+    catalogs: RuntimeCatalogs = Depends(runtime_catalogs_dependency),
+) -> dict[str, Any]:
+    """Every rule the type declares about a diagram's own content — kinds, connections, facets, deletion — as
+    the write path and MCP enforce them; the canvas evaluates what it offers from this."""
+    kind = catalogs.diagram_types.find_diagram_type(diagram_type)
+    if kind is None:
+        raise HTTPException(404, f"Diagram type not found: {diagram_type!r}")
+    return structure_payload(diagram_type, kind.structure)
 
 
 @router.get("/api/diagram-types/datatype/types", tags=[TAG_DIAGRAMS], summary="Datatype classifier types",

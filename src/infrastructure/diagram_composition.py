@@ -9,7 +9,7 @@ the same staged write. Here, below both transports, so the two cannot come to sa
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Self, TypedDict
 
@@ -25,6 +25,7 @@ from src.domain.diagrams.layout.layout_block import LAYOUT_KEY, Layout, read_lay
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.infrastructure.artifact_home_wire import Rehomeable
 from src.infrastructure.diagram_layout_wire import LayoutPatch, RegroupIntent, stated_intents
+from src.infrastructure.diagram_part_wire import DiagramPartCommand
 from src.infrastructure.diagram_transport_rows import extract_conn_bindings, split_diagram_entities
 from src.infrastructure.purpose_lines_wire import StatesPurposeLines, entries_as_stated
 from src.infrastructure.rendering.diagram_selection import resolve_diagram_selection
@@ -115,11 +116,14 @@ class DiagramComposition(BaseModel):
 class DiagramReplacement(DiagramComposition, _Body, Rehomeable, StatesPurposeLines):
     """A diagram replaced whole: its composition, its layout, and the model commands saved with it."""
 
-    commands: list[CanvasCommand] = Field(
+    commands: list[CanvasCommand | DiagramPartCommand] = Field(
         default_factory=list,
         description=(
-            "Model edits saved in the same write as the diagram: model.element.create / rename / edit / delete, "
-            "model.relation.create / edit. All land or none do."
+            "Edits saved in the same write as the diagram. Model edits: model.element.create / rename / edit / "
+            "delete, model.relation.create / edit. Edits of the diagram's own content: diagram.part.create / "
+            "edit / remove / move / connect / disconnect and diagram.subpart.create / edit / remove / move, "
+            "applied in order to diagram_entities as stated (the stored diagram's where it is absent), each "
+            "under the diagram type's declared rules. All land or none do."
         ),
     )
     #: The whole layout block to store. Absent keeps the diagram's own; an empty object removes it
@@ -311,9 +315,20 @@ def replace_diagram(
             committed_repo=committed_repository(repo), manual_layout=body.manual_layout,
         )
 
+    from src.infrastructure.diagram_part_save import model_commands_of, with_parts_applied  # noqa: PLC0415
     from src.infrastructure.diagram_replacement_guard import refuse_an_unsafe_replacement  # noqa: PLC0415
 
     refuse_an_unsafe_replacement(artifact_id, body, repo=live_repo, repo_root=root, catalogs=catalogs)
-    if body.commands:
-        return canvas_save(body.commands, root, catalogs, body.dry_run, live_repo, save, clear_caches)
-    return save(root, live_repo, live_verifier, clear_caches, body.dry_run)
+    parts = with_parts_applied(
+        artifact_id, body.diagram_type, body.commands, body.diagram_entities, repo=live_repo, catalogs=catalogs,
+    )
+    if isinstance(parts, WriteResult):
+        return parts
+    notices = parts.notices if parts is not None else ()
+    if parts is not None:
+        body = body.model_copy(update={"diagram_entities": parts.diagram_entities})
+    if model_commands := model_commands_of(body.commands):
+        result = canvas_save(model_commands, root, catalogs, body.dry_run, live_repo, save, clear_caches)
+    else:
+        result = save(root, live_repo, live_verifier, clear_caches, body.dry_run)
+    return replace(result, warnings=[*notices, *result.warnings]) if notices else result

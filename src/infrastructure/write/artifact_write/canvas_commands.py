@@ -104,6 +104,8 @@ def _listed(values: tuple[str, ...] | None) -> object:
 
 
 type CanvasCommand = CreateElement | RenameElement | EditElement | DeleteElement | ConnectElements
+#: Every model command, for an `isinstance` that picks them out of a save's commands.
+MODEL_COMMANDS = (CreateElement, RenameElement, EditElement, DeleteElement, ConnectElements)
 type SaveDiagram = Callable[[Path, StagedStore, ArtifactVerifier, Callable[[Path], None], bool], WriteResult]
 
 

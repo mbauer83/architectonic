@@ -200,6 +200,11 @@ DIAGRAM_TYPE_ROWS: tuple[RouteRow, ...] = (
         identity_parameters=("diagram_type",), cache_directive="private",
     ),
     RouteRow(
+        "GET", "/api/diagram-types/{diagram_type}/structure", "subresource",
+        "diagrams_read_diagram_type_structure", TYPED,
+        identity_parameters=("diagram_type",), cache_directive="private",
+    ),
+    RouteRow(
         "GET", "/api/diagram-types/{diagram_type}/entity-types", "subresource",
         "diagrams_list_diagram_type_entity_types", TYPED,
         identity_parameters=("diagram_type",), cache_directive="private",

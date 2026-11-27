@@ -23,6 +23,7 @@ from src.application.operation_catalog import (
 from src.infrastructure.candidate_wire import RecordedEdit
 from src.infrastructure.diagram_composition import DiagramReplacement
 from src.infrastructure.diagram_layout_wire import ArrangeIntent, LayoutPatch
+from src.infrastructure.diagram_part_wire import PART_COMMANDS
 
 
 def _sections(sections: Iterable[str]) -> set[str]:
@@ -36,7 +37,10 @@ def _patched_sections(patch: LayoutPatch) -> set[str]:
 def replacement_operations(replacement: DiagramReplacement) -> frozenset[str]:
     """What a diagram replacement does: it always composes, and each further part is an operation of its own."""
     layout = replacement.layout
-    stated: set[str] = {COMPOSE, *(command.op for command in replacement.commands)}
+    # A part command changes the diagram's own content: it is composing, whatever part it changes.
+    stated: set[str] = {
+        COMPOSE, *(COMPOSE if isinstance(command, PART_COMMANDS) else command.op for command in replacement.commands),
+    }
     if replacement.layout_patch is not None:
         stated |= _patched_sections(replacement.layout_patch)
     if layout is not None:
