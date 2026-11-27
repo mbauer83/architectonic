@@ -1,9 +1,9 @@
 """Response contracts for the FMEA projection of an analysis: the matrix, and a recorded judgement.
 
-Derived from ``assurance_fmea_rows.matrix_rows`` and ``assurance_fmea_cells.cell_payload``, which are
-what the handler serialises. Note what ``cell_payload`` does *not* emit: ``Cell.element_id`` and
-``Cell.basis_digests`` are on the dataclass and absent from the wire — the element is the row's, and
-each factor carries its own digest. A DTO written from the dataclass rather than from the payload
+Derived from ``fmea_rows.matrix_grid`` and ``fmea_cells.cell_payload``/``failure_mode_payload``, which
+are what the handler serialises. Note what they do *not* emit: ``Cell.element_id`` and
+``FailureModeCell.basis_digests`` are on the dataclasses and absent from the wire — the element is the
+row's, and each factor carries its own digest. A DTO written from the dataclass rather than from the payload
 would have published two fields nothing sends.
 
 Two vocabularies are the domain's own at type level, ``assessment_state`` and the action-priority
@@ -62,31 +62,60 @@ class FmeaCellDismissal(Closed):
     reason: str = ""
 
 
-class FmeaCellView(Closed):
-    """One (element, guideword) cell.
-
-    ``node_id`` is null for a cell no failure mode has been written against — the absence *is* the
-    untouched state, and writing a node to say nothing has happened would make coverage depend on
-    bookkeeping.
+class FmeaFailureModeView(Closed):
+    """One failure mode in its cell: its own state, factors and next action.
 
     ``factors`` is keyed by factor name. An open map with a closed value, deliberately: the factor set
-    belongs to the FMEA vocabulary rather than to this contract.
+    belongs to the FMEA vocabulary rather than to this contract. ``occurrence_is_requested`` is false
+    where occurrence cannot change the band, and the field is then not rendered at all.
 
-    ``occurrence_rationale_draft`` is facts the model already knows, offered to whoever is about to
-    judge. Nothing in it proposes a rank, which is why a form may pre-fill the rationale and must never
-    pre-fill the value. ``occurrence_is_requested`` is false where occurrence cannot change the band,
-    and the field is then not rendered at all.
+    ``evidence_key`` names this failure mode's entry in the answer's ``evidence`` table — what the
+    model already knows about its element under its concern class. Null for a dismissed failure mode,
+    which asks for no occurrence.
+    """
+
+    node_id: str
+    state: AssessmentState
+    action_priority: ActionPriority
+    occurrence_is_requested: bool
+    #: A key of the answer's ``next_actions``; empty when nothing would advance it.
+    next_action_key: str
+    dismissal: FmeaCellDismissal
+    evidence_key: str | None
+    factors: dict[str, FmeaFactorView]
+
+
+class FmeaCellView(Closed):
+    """One (element, guideword) cell, and every failure mode written against it.
+
+    ``failure_modes`` is empty for a cell nobody has examined — the absence *is* the untouched state,
+    and writing a node to say nothing has happened would make coverage depend on bookkeeping. It holds
+    more than one where more than one thing can go wrong at the same pair; holding one, the cell kept
+    whichever was placed last and the others vanished from the grid.
+
+    ``state``, ``action_priority``, ``occurrence_is_requested`` and ``next_action_key`` are the cell's
+    own standing over its failure modes: recorded if any is, the most urgent band among them.
     """
 
     guideword: str
     state: AssessmentState
-    node_id: str | None
     action_priority: ActionPriority
     occurrence_is_requested: bool
-    occurrence_rationale_draft: str
-    next_action: str
-    dismissal: FmeaCellDismissal
-    factors: dict[str, FmeaFactorView]
+    next_action_key: str
+    failure_modes: list[FmeaFailureModeView]
+
+
+class FmeaOccurrenceEvidence(Closed):
+    """What the model already knows about one element under one concern class.
+
+    ``rationale_draft`` is facts only, one per line, offered to whoever is about to judge an
+    occurrence. Nothing in it proposes a rank, which is why a form may pre-fill the rationale and must
+    never pre-fill the value.
+    """
+
+    element_id: str
+    concern_class: str
+    rationale_draft: str
 
 
 class FmeaMatrixRow(Closed):
@@ -112,11 +141,18 @@ class FmeaMatrixRow(Closed):
 
 
 class FmeaMatrixResponse(Closed):
-    """The failure-mode matrix of one analysis.
+    """One page of the failure-mode matrix of one analysis.
 
     Scoped to an analysis by construction: unscoped, this returned every failure mode in the store
     under a heading that said "all", and with two analyses it read as a single ranking. An analysis of
     another method has no matrix and answers a typed 409 rather than an empty grid that reads clean.
+
+    Paged by row in element-id order: ``total`` counts every row of the analysis, and ``next_cursor``,
+    null on the last page, is passed back as ``cursor`` for the next. ``evidence`` holds each piece of
+    evidence the page's failure modes cite, once, keyed by their ``evidence_key``: it depends only on
+    the element and the concern class, and a copy on every cell made the whole grid larger than the
+    transport could carry. ``next_actions`` likewise states the sentence behind each
+    ``next_action_key`` the page names, once.
 
     ``occurrence_scale`` travels with the matrix because a recording surface has to offer the members
     of the scale and nothing else, and restating an ordinal set whose order is load-bearing in the
@@ -125,7 +161,10 @@ class FmeaMatrixResponse(Closed):
 
     analysis_id: str
     rows: list[FmeaMatrixRow]
-    count: int
+    total: int
+    next_cursor: str | None
+    next_actions: dict[str, str]
+    evidence: dict[str, FmeaOccurrenceEvidence]
     occurrence_scale: list[str]
 
 

@@ -150,14 +150,14 @@ class TestTheSummaryFitsAToolResult:
     def test_it_stays_within_the_stated_size_per_row(self, store: Any) -> None:
         answer = _call(analysis_id=store.first)
 
-        assert answer["count"] == 2
-        assert len(json.dumps(answer)) <= SUMMARY_BYTES_PER_ROW * answer["count"]
+        assert answer["total"] == len(answer["rows"]) == 2
+        assert len(json.dumps(answer)) <= SUMMARY_BYTES_PER_ROW * answer["total"]
 
     def test_it_is_the_drafted_rationale_that_the_summary_leaves_out(self, store: Any) -> None:
         """The premise of the bound: the full answer for the same analysis does not fit it."""
         full = _call(analysis_id=store.first, mode="full")
 
-        assert len(json.dumps(full)) > SUMMARY_BYTES_PER_ROW * full["count"]
+        assert len(json.dumps(full)) > SUMMARY_BYTES_PER_ROW * full["total"]
 
     def test_every_cell_still_says_what_is_left_to_do(self, store: Any) -> None:
         """Finding the unexamined cells is what the summary is for, so none may be dropped."""
@@ -167,12 +167,13 @@ class TestTheSummaryFitsAToolResult:
             ]
             assert row["answered_cells"] + row["unanswered_cells"] == len(FAILURE_GUIDEWORDS)
             for cell in row["cells"]:
-                assert set(cell) == {
-                    "guideword", "state", "node_id", "action_priority",
-                    "occurrence_is_requested", "next_action",
+                assert set(cell) <= {
+                    "guideword", "state", "node_ids", "action_priority",
+                    "occurrence_is_requested", "next_action_key",
                 }
+                assert {"guideword", "state", "next_action_key"} <= set(cell)
 
-    def test_a_recorded_cell_names_the_node_to_read_for_its_factors(self, store: Any) -> None:
+    def test_a_recorded_cell_names_the_nodes_to_read_for_their_factors(self, store: Any) -> None:
         cells = [
             cell
             for row in _call(analysis_id=store.first)["rows"]
@@ -181,31 +182,41 @@ class TestTheSummaryFitsAToolResult:
         ]
 
         assert cells
-        assert all(cell["node_id"] for cell in cells)
+        assert all(cell["node_ids"] for cell in cells)
+
+    def test_every_next_action_named_is_stated_once(self, store: Any) -> None:
+        answer = _call(analysis_id=store.first)
+        named = {cell["next_action_key"] for row in answer["rows"] for cell in row["cells"]}
+
+        assert named == set(answer["next_actions"])
 
 
 class TestTheFullMatrix:
     def test_it_carries_the_factors_and_the_digest_to_record_against(self, store: Any) -> None:
         full = _call(analysis_id=store.first, mode="full")
         recorded = [
-            cell for row in full["rows"] for cell in row["cells"] if cell["state"] == "recorded"
+            fm
+            for row in full["rows"]
+            for cell in row["cells"]
+            for fm in cell["failure_modes"]
+            if fm["state"] == "recorded"
         ]
 
         assert recorded
-        assert all(cell["factors"]["occurrence"]["basis_digest"] for cell in recorded)
-        assert all(cell["occurrence_rationale_draft"] for cell in recorded)
+        assert all(fm["factors"]["occurrence"]["basis_digest"] for fm in recorded)
+        assert all(full["evidence"][fm["evidence_key"]]["rationale_draft"] for fm in recorded)
 
     def test_one_element_narrows_it_to_that_row(self, store: Any) -> None:
         full = _call(analysis_id=store.first, mode="full", element_id=VALVE)
 
         assert [row["element_id"] for row in full["rows"]] == [VALVE]
-        assert full["count"] == 1
+        assert full["total"] == 1
 
     def test_an_element_that_is_not_a_candidate_has_no_row(self, store: Any) -> None:
         answer = _call(analysis_id=store.first, element_id="APP@1000000009.absent")
 
         assert answer["rows"] == []
-        assert answer["count"] == 0
+        assert answer["total"] == 0
 
     def test_an_unknown_mode_is_refused_by_the_schema(self, store: Any) -> None:
         with pytest.raises(ToolError):

@@ -20,10 +20,11 @@ import {
   elementHeading,
   elementRoute,
   guidewordLabel,
-  isRecordingCell,
+  NOTHING_READ,
+  withPage,
   worklistOrder,
 } from '../views/AssuranceFmeaView.helpers'
-import type { CellView, RowView } from '../views/AssuranceFmeaView.helpers'
+import type { CellView, MatrixSoFar } from '../views/AssuranceFmeaView.helpers'
 import { decodeFmeaMatrix } from '../../domain/schemas/assurance-fmea'
 
 const props = defineProps<{
@@ -34,38 +35,50 @@ const props = defineProps<{
   analysisId: string
 }>()
 
-const rows = ref<RowView[]>([])
+const matrix = ref<MatrixSoFar>(NOTHING_READ)
 const locked = ref(false)
 const loaded = ref(false)
-const occurrenceScale = ref<string[]>([])
-// One cell open at a time, keyed by its failure mode: the form carries the basis digest of the
-// cell it was opened from, and two open at once invites filing a judgement against the other's.
-// `null` means nothing is open; isRecordingCell keeps that apart from a cell that simply has no
-// failure mode (also a null node_id).
+// One failure mode open at a time: the form carries the basis digest of the failure mode it was
+// opened from, and two open at once invites filing a judgement against the other's. `null` means
+// nothing is open.
 const recording = ref<string | null>(null)
 
-const ordered = computed(() => worklistOrder(rows.value))
-const coverage = computed(() => coverageLine(rows.value))
-const guidewords = computed(() => rows.value[0]?.cells.map((cell: CellView) => cell.guideword) ?? [])
+const ordered = computed(() => worklistOrder(matrix.value.rows))
+const coverage = computed(() => coverageLine(matrix.value.rows))
+const guidewords = computed(
+  () => matrix.value.rows[0]?.cells.map((cell: CellView) => cell.guideword) ?? [])
 
-const matrixUrl = computed(
-  () => `/api/assurance/analyses/${encodeURIComponent(props.analysisId)}/matrix`)
+function pageUrl(cursor: string | null): string {
+  const base = `/api/assurance/analyses/${encodeURIComponent(props.analysisId)}/matrix`
+  return cursor === null ? base : `${base}?cursor=${encodeURIComponent(cursor)}`
+}
 
+/** Every page, in order. The worklist ranks the whole matrix, so it is shown once all of it is
+ *  read; each request stays the size of one page. */
 async function load() {
   loaded.value = false
-  const resp = await fetch(matrixUrl.value)
-  if (resp.status === 423) {
-    locked.value = true
-    loaded.value = true
-    return
-  }
-  if (resp.ok) {
+  let soFar = NOTHING_READ
+  let cursor: string | null = null
+  do {
+    const resp = await fetch(pageUrl(cursor))
+    if (resp.status === 423) {
+      locked.value = true
+      loaded.value = true
+      return
+    }
+    // A page that failed leaves the grid as it was rather than showing the pages before it: a
+    // partial worklist would read as the whole one.
+    if (!resp.ok) {
+      loaded.value = true
+      return
+    }
     // Decoded, not cast: the cast asserted a shape nothing checked, and a grid that silently drops
     // its rows renders as a clean sheet — the one thing this surface must never do.
-    const body = decodeFmeaMatrix(await resp.json())
-    rows.value = [...body.rows]
-    occurrenceScale.value = [...body.occurrence_scale]
-  }
+    const page = decodeFmeaMatrix(await resp.json())
+    soFar = withPage(soFar, page)
+    cursor = page.next_cursor
+  } while (cursor !== null)
+  matrix.value = soFar
   loaded.value = true
 }
 
@@ -147,9 +160,11 @@ watch(() => props.analysisId, () => { void load() })
               v-for="cell in row.cells"
               :key="cell.guideword"
               :cell="cell"
-              :scale="occurrenceScale"
-              :recording="isRecordingCell(recording, cell)"
-              @open="recording = cell.node_id"
+              :scale="matrix.occurrenceScale"
+              :recording-node-id="recording"
+              :evidence="matrix.evidence"
+              :next-actions="matrix.nextActions"
+              @open="(nodeId) => { recording = nodeId }"
               @close="recording = null"
               @recorded="onRecorded"
             />

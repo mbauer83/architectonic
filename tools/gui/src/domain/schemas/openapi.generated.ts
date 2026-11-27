@@ -420,7 +420,11 @@ export interface paths {
         };
         /**
          * Fmea Matrix
-         * @description The failure-mode matrix of one analysis: candidate elements crossed with the guidewords.
+         * @description One page of the failure-mode matrix of one analysis: candidate elements crossed with the guidewords.
+         *
+         *     Paged by row, in element-id order, because the grid grows with the analysis: unpaged, with the
+         *     drafted occurrence rationale copied onto every recorded cell, fifty rows were over a megabyte.
+         *     The rationale is now stated once per (element, concern class) in ``evidence``.
          *
          *     The analysis is required, and it is the path. Unscoped, this returned every failure mode in the
          *     store under a heading that said "all" — a matrix is a projection *of an analysis*, and there is
@@ -11176,19 +11180,15 @@ export interface components {
         };
         /**
          * FmeaCellView
-         * @description One (element, guideword) cell.
+         * @description One (element, guideword) cell, and every failure mode written against it.
          *
-         *     ``node_id`` is null for a cell no failure mode has been written against — the absence *is* the
-         *     untouched state, and writing a node to say nothing has happened would make coverage depend on
-         *     bookkeeping.
+         *     ``failure_modes`` is empty for a cell nobody has examined — the absence *is* the untouched state,
+         *     and writing a node to say nothing has happened would make coverage depend on bookkeeping. It holds
+         *     more than one where more than one thing can go wrong at the same pair; holding one, the cell kept
+         *     whichever was placed last and the others vanished from the grid.
          *
-         *     ``factors`` is keyed by factor name. An open map with a closed value, deliberately: the factor set
-         *     belongs to the FMEA vocabulary rather than to this contract.
-         *
-         *     ``occurrence_rationale_draft`` is facts the model already knows, offered to whoever is about to
-         *     judge. Nothing in it proposes a rank, which is why a form may pre-fill the rationale and must never
-         *     pre-fill the value. ``occurrence_is_requested`` is false where occurrence cannot change the band,
-         *     and the field is then not rendered at all.
+         *     ``state``, ``action_priority``, ``occurrence_is_requested`` and ``next_action_key`` are the cell's
+         *     own standing over its failure modes: recorded if any is, the most urgent band among them.
          */
         FmeaCellView: {
             /**
@@ -11196,21 +11196,14 @@ export interface components {
              * @enum {string}
              */
             action_priority: "high" | "medium" | "low" | "indeterminate";
-            dismissal: components["schemas"]["FmeaCellDismissal"];
-            /** Factors */
-            factors: {
-                [key: string]: components["schemas"]["FmeaFactorView"];
-            };
+            /** Failure Modes */
+            failure_modes: components["schemas"]["FmeaFailureModeView"][];
             /** Guideword */
             guideword: string;
-            /** Next Action */
-            next_action: string;
-            /** Node Id */
-            node_id: string | null;
+            /** Next Action Key */
+            next_action_key: string;
             /** Occurrence Is Requested */
             occurrence_is_requested: boolean;
-            /** Occurrence Rationale Draft */
-            occurrence_rationale_draft: string;
             /**
              * State
              * @enum {string}
@@ -11274,12 +11267,56 @@ export interface components {
             value: string | null;
         };
         /**
+         * FmeaFailureModeView
+         * @description One failure mode in its cell: its own state, factors and next action.
+         *
+         *     ``factors`` is keyed by factor name. An open map with a closed value, deliberately: the factor set
+         *     belongs to the FMEA vocabulary rather than to this contract. ``occurrence_is_requested`` is false
+         *     where occurrence cannot change the band, and the field is then not rendered at all.
+         *
+         *     ``evidence_key`` names this failure mode's entry in the answer's ``evidence`` table — what the
+         *     model already knows about its element under its concern class. Null for a dismissed failure mode,
+         *     which asks for no occurrence.
+         */
+        FmeaFailureModeView: {
+            /**
+             * Action Priority
+             * @enum {string}
+             */
+            action_priority: "high" | "medium" | "low" | "indeterminate";
+            dismissal: components["schemas"]["FmeaCellDismissal"];
+            /** Evidence Key */
+            evidence_key: string | null;
+            /** Factors */
+            factors: {
+                [key: string]: components["schemas"]["FmeaFactorView"];
+            };
+            /** Next Action Key */
+            next_action_key: string;
+            /** Node Id */
+            node_id: string;
+            /** Occurrence Is Requested */
+            occurrence_is_requested: boolean;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "untouched" | "not-credible" | "recorded";
+        };
+        /**
          * FmeaMatrixResponse
-         * @description The failure-mode matrix of one analysis.
+         * @description One page of the failure-mode matrix of one analysis.
          *
          *     Scoped to an analysis by construction: unscoped, this returned every failure mode in the store
          *     under a heading that said "all", and with two analyses it read as a single ranking. An analysis of
          *     another method has no matrix and answers a typed 409 rather than an empty grid that reads clean.
+         *
+         *     Paged by row in element-id order: ``total`` counts every row of the analysis, and ``next_cursor``,
+         *     null on the last page, is passed back as ``cursor`` for the next. ``evidence`` holds each piece of
+         *     evidence the page's failure modes cite, once, keyed by their ``evidence_key``: it depends only on
+         *     the element and the concern class, and a copy on every cell made the whole grid larger than the
+         *     transport could carry. ``next_actions`` likewise states the sentence behind each
+         *     ``next_action_key`` the page names, once.
          *
          *     ``occurrence_scale`` travels with the matrix because a recording surface has to offer the members
          *     of the scale and nothing else, and restating an ordinal set whose order is load-bearing in the
@@ -11288,12 +11325,22 @@ export interface components {
         FmeaMatrixResponse: {
             /** Analysis Id */
             analysis_id: string;
-            /** Count */
-            count: number;
+            /** Evidence */
+            evidence: {
+                [key: string]: components["schemas"]["FmeaOccurrenceEvidence"];
+            };
+            /** Next Actions */
+            next_actions: {
+                [key: string]: string;
+            };
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Occurrence Scale */
             occurrence_scale: string[];
             /** Rows */
             rows: components["schemas"]["FmeaMatrixRow"][];
+            /** Total */
+            total: number;
         };
         /**
          * FmeaMatrixRow
@@ -11324,6 +11371,22 @@ export interface components {
             unanswered_cells: number;
             /** Worst Action Priority */
             worst_action_priority: ("high" | "medium" | "low" | "indeterminate") | null;
+        };
+        /**
+         * FmeaOccurrenceEvidence
+         * @description What the model already knows about one element under one concern class.
+         *
+         *     ``rationale_draft`` is facts only, one per line, offered to whoever is about to judge an
+         *     occurrence. Nothing in it proposes a rank, which is why a form may pre-fill the rationale and must
+         *     never pre-fill the value.
+         */
+        FmeaOccurrenceEvidence: {
+            /** Concern Class */
+            concern_class: string;
+            /** Element Id */
+            element_id: string;
+            /** Rationale Draft */
+            rationale_draft: string;
         };
         /**
          * ForkLineageSpec
@@ -18673,7 +18736,12 @@ export interface operations {
     };
     assurance_read_analysis_matrix: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Rows per page; default 50, at most 200. */
+                limit?: number | null;
+            };
             header?: never;
             path: {
                 analysis_id: string;

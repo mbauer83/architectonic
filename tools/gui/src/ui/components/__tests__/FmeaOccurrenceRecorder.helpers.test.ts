@@ -6,24 +6,28 @@ import {
   isSubmittable,
   recorderErrorMessage,
 } from '../FmeaOccurrenceRecorder.helpers'
-import { OCCURRENCE_SCALE_SAMPLE, cellAwaitingOccurrence } from './fmeaCellFixtures'
+import {
+  OCCURRENCE_SCALE_SAMPLE,
+  RATIONALE_DRAFT_SAMPLE,
+  failureModeAwaitingOccurrence,
+} from './fmeaCellFixtures'
 
 describe('initialDraft', () => {
   it('seeds the rationale from the cited facts and leaves the value empty', () => {
-    const draft = initialDraft(cellAwaitingOccurrence())
+    const draft = initialDraft(RATIONALE_DRAFT_SAMPLE)
 
     expect(draft.justification).toContain('nothing can stand in for it')
     expect(draft.value).toBe('')
   })
 
   it('offers no member of the scale as a starting value', () => {
-    const draft = initialDraft(cellAwaitingOccurrence())
+    const draft = initialDraft(RATIONALE_DRAFT_SAMPLE)
 
     expect(OCCURRENCE_SCALE_SAMPLE).not.toContain(draft.value)
   })
 
   it('asks nobody who they are: the server records who made the judgement', () => {
-    expect(Object.keys(initialDraft(cellAwaitingOccurrence()))).toEqual(['value', 'justification'])
+    expect(Object.keys(initialDraft(RATIONALE_DRAFT_SAMPLE))).toEqual(['value', 'justification'])
   })
 })
 
@@ -54,8 +58,8 @@ describe('isSubmittable', () => {
 })
 
 describe('factorRequestBody', () => {
-  it('files the judgement against the basis digest of the cell it was opened from', () => {
-    const body = factorRequestBody(cellAwaitingOccurrence(), {
+  it('files the judgement against the basis digest of the failure mode it was opened from', () => {
+    const body = factorRequestBody(failureModeAwaitingOccurrence(), {
       value: 'occasional', justification: 'stated',
     })
 
@@ -68,8 +72,8 @@ describe('factorRequestBody', () => {
     })
   })
 
-  it('never sends an empty digest for a cell that has one', () => {
-    expect(factorRequestBody(cellAwaitingOccurrence(), {
+  it('never sends an empty digest for a failure mode that has one', () => {
+    expect(factorRequestBody(failureModeAwaitingOccurrence(), {
       value: 'rare', justification: 'stated',
     }).basis_digest).not.toBe('')
   })

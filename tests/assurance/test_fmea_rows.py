@@ -21,6 +21,7 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
+from src.application.assurance.fmea_cells import NEXT_ACTIONS
 from src.application.assurance.fmea_rows import candidates, matrix_rows
 from src.domain.assurance.failure_modes import NOT_CREDIBLE, RECORDED, UNTOUCHED
 from src.domain.assurance.fmea_factors import FactorAssessment
@@ -50,6 +51,13 @@ def _node(node_id: str, node_type: str, **fields: object) -> dict[str, Any]:
 
 def _ref(node_id: str, element_id: str) -> dict[str, Any]:
     return {"assurance_node_id": node_id, "arch_artifact_id": element_id, "ref_type": "binds-to"}
+
+
+def _only(cell: dict[str, Any]) -> dict[str, Any]:
+    """The one failure mode a cell holds, where the case staged exactly one."""
+    (failure_mode,) = cell["failure_modes"]
+    assert isinstance(failure_mode, dict)
+    return failure_mode
 
 
 def _edge(source: str, conn_type: str, target: str) -> dict[str, Any]:
@@ -120,7 +128,7 @@ class TestEveryCandidateGetsFiveCells:
 
         rows = self._rows(nodes, [_ref("CSN@1", "APP@store")], [])
 
-        assert "dismiss it as not credible" in rows[0]["cells"][0]["next_action"]
+        assert "dismiss it as not credible" in NEXT_ACTIONS[rows[0]["cells"][0]["next_action_key"]]
 
     def test_a_recorded_failure_mode_fills_its_own_cell_only(self) -> None:
         nodes = [
@@ -154,10 +162,10 @@ class TestEveryCandidateGetsFiveCells:
 
         cell = next(c for c in rows[0]["cells"] if c["guideword"] == "excessive-function")
         assert cell["state"] == NOT_CREDIBLE
-        assert cell["dismissal"]["by"] == "analyst"
+        assert _only(cell)["dismissal"]["by"] == "analyst"
         assert rows[0]["answered_cells"] == 1
 
-    def test_an_undismissed_cell_still_states_both_dismissal_fields(self) -> None:
+    def test_an_undismissed_failure_mode_still_states_both_dismissal_fields(self) -> None:
         """The contract declares them present-and-empty, and the served body must agree.
 
         They were omitted, so the body carried ``"dismissal": {}`` while the published document
@@ -175,7 +183,8 @@ class TestEveryCandidateGetsFiveCells:
         rows = self._rows(nodes, refs, [])
 
         for cell in rows[0]["cells"]:
-            assert cell["dismissal"] == {"by": "", "reason": ""}, cell["guideword"]
+            for fm in cell["failure_modes"]:
+                assert fm["dismissal"] == {"by": "", "reason": ""}, cell["guideword"]
 
     def test_a_dismissed_cell_needs_no_further_action(self) -> None:
         nodes = [
@@ -190,7 +199,7 @@ class TestEveryCandidateGetsFiveCells:
         rows = self._rows(nodes, refs, [])
 
         cell = next(c for c in rows[0]["cells"] if c["guideword"] == "no-function")
-        assert cell["next_action"] == ""
+        assert cell["next_action_key"] == ""
 
 
 class TestWhatARecordedCellReports:
@@ -205,13 +214,13 @@ class TestWhatARecordedCellReports:
             edges = [_edge("FMD@1", "leads-to", "HAZ@1"), _edge("HAZ@1", "leads-to", "LSS@1")]
         refs = [_ref("CSN@1", "APP@store"), _ref("FMD@1", "APP@store")]
         rows = matrix_rows(nodes=nodes, edges=edges, arch_refs=refs, assessments={})
-        return next(c for c in rows[0]["cells"] if c["guideword"] == "no-function")
+        return _only(next(c for c in rows[0]["cells"] if c["guideword"] == "no-function"))
 
     def test_an_unlinked_effect_leaves_severity_absent_and_says_so(self) -> None:
         cell = self._recorded_row(severity=None)
 
         assert cell["factors"]["severity"]["value"] is None
-        assert "Link an effect" in cell["next_action"]
+        assert "Link an effect" in NEXT_ACTIONS[cell["next_action_key"]]
 
     def test_a_linked_effect_derives_severity(self) -> None:
         cell = self._recorded_row(severity="catastrophic")
@@ -223,7 +232,7 @@ class TestWhatARecordedCellReports:
         cell = self._recorded_row(severity="catastrophic")
 
         assert cell["factors"]["detectability"]["value"] == "very-low"
-        assert "Nothing detects this failure" in cell["next_action"]
+        assert "Nothing detects this failure" in NEXT_ACTIONS[cell["next_action_key"]]
 
     def test_occurrence_is_not_requested_where_it_cannot_change_the_band(self) -> None:
         """Catastrophic and undetected is high whatever the rate, so the field is not rendered."""
@@ -286,7 +295,7 @@ class TestACellPublishesWhatRecordingAJudgementNeeds:
         rows = matrix_rows(nodes=nodes, edges=edges, arch_refs=refs, assessments={})
         cells = rows[0]["cells"]
         assert isinstance(cells, list)
-        return next(c for c in cells if c["guideword"] == guideword)
+        return _only(next(c for c in cells if c["guideword"] == guideword))
 
     def test_every_factor_carries_its_basis_digest(self) -> None:
         factors = self._cell()["factors"]
@@ -323,7 +332,59 @@ class TestACellPublishesWhatRecordingAJudgementNeeds:
         )
         cells = rows[0]["cells"]
         assert isinstance(cells, list)
-        cell = next(c for c in cells if c["guideword"] == "no-function")
+        cell = _only(next(c for c in cells if c["guideword"] == "no-function"))
 
         assert cell["factors"]["occurrence"]["value"] == "likely"
         assert cell["factors"]["occurrence"]["basis"] == "asserted"
+
+
+def _node_ids_under(value: object) -> set[str]:
+    """Every failure-mode id a cell names, wherever its shape puts them."""
+    if isinstance(value, dict):
+        own = {str(value["node_id"])} if value.get("node_id") else set()
+        return own.union(*(_node_ids_under(item) for item in value.values()))
+    if isinstance(value, list):
+        return set().union(*(_node_ids_under(item) for item in value))
+    return set()
+
+
+class TestACellHoldsEveryFailureModeWrittenAgainstIt:
+    """Two failure modes on one (element, guideword) are two things that can go wrong. A cell that held
+    one kept whichever was placed last, and the other vanished from the grid — and from every read
+    that found a failure mode's factors by finding its cell."""
+
+    def _cell(self) -> dict[str, Any]:
+        nodes = [
+            _node("CSN@1", "control-structure-node"),
+            _node("FMD@1", "failure-mode", failure_type="no-function"),
+            _node("FMD@2", "failure-mode", failure_type="no-function"),
+            _node("HAZ@1", "hazard"),
+            _node("LSS@1", "loss", attributes={"severity": "catastrophic"}),
+        ]
+        refs = [_ref("CSN@1", "APP@store"), _ref("FMD@1", "APP@store"), _ref("FMD@2", "APP@store")]
+        edges = [_edge("FMD@2", "leads-to", "HAZ@1"), _edge("HAZ@1", "leads-to", "LSS@1")]
+        rows = matrix_rows(nodes=nodes, edges=edges, arch_refs=refs, assessments={})
+        return next(c for c in rows[0]["cells"] if c["guideword"] == "no-function")
+
+    def test_cell_lists_every_failure_mode(self) -> None:
+        assert _node_ids_under(self._cell()) == {"FMD@1", "FMD@2"}
+
+    def test_the_cell_takes_the_most_urgent_band_among_them(self) -> None:
+        """FMD@2 leads to a catastrophic loss and nothing detects it; FMD@1 has no effect linked."""
+        cell = self._cell()
+
+        assert [fm["action_priority"] for fm in cell["failure_modes"]] == ["indeterminate", "high"]
+        assert cell["action_priority"] == "high"
+        assert cell["state"] == RECORDED
+
+    def test_both_count_as_one_answered_cell(self) -> None:
+        nodes = [
+            _node("CSN@1", "control-structure-node"),
+            _node("FMD@1", "failure-mode", failure_type="no-function"),
+            _node("FMD@2", "failure-mode", failure_type="no-function"),
+        ]
+        refs = [_ref("CSN@1", "APP@store"), _ref("FMD@1", "APP@store"), _ref("FMD@2", "APP@store")]
+
+        rows = matrix_rows(nodes=nodes, edges=[], arch_refs=refs, assessments={})
+
+        assert rows[0]["answered_cells"] == 1

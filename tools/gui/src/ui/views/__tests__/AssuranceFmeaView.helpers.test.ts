@@ -18,30 +18,46 @@ import {
   visibleFactors,
   worklistOrder,
   awaitsOccurrence,
-  isRecordingCell,
+  isRecordingFailureMode,
   occurrenceBasisDigest,
+  nextActionText,
+  rationaleDraft,
+  NOTHING_READ,
+  withPage,
   elementHeading,
   elementRoute,
 } from '../AssuranceFmeaView.helpers'
-import type { CellView, RowView } from '../AssuranceFmeaView.helpers'
+import type { CellView, FailureModeView, RowView } from '../AssuranceFmeaView.helpers'
+import type { FmeaMatrix } from '../../../domain/schemas/assurance-fmea'
 import { entityDetailRoute } from '../../router/artifactRoutes'
 
-function cell(overrides: Partial<CellView> = {}): CellView {
+function failureMode(overrides: Partial<FailureModeView> = {}): FailureModeView {
   return {
-    guideword: 'no-function',
-    state: 'recorded',
     node_id: 'FMD@1',
+    state: 'recorded',
     action_priority: 'medium',
     occurrence_is_requested: true,
-    next_action: '',
-    // Both fields, empty: the route sends a dismissal on every cell, not only a dismissed one.
+    next_action_key: '',
+    // Both fields, empty: the route sends a dismissal on every failure mode, not only a dismissed one.
     dismissal: { by: '', reason: '' },
+    evidence_key: 'APP@one|',
     factors: {
       severity: { value: 'major', basis: 'derived', basis_digest: 'sev-1', assessment: null, superseded: null },
       occurrence: { value: null, basis: 'absent', basis_digest: 'occ-1', assessment: null, superseded: null },
       detectability: { value: 'low', basis: 'derived', basis_digest: 'det-1', assessment: null, superseded: null },
     },
-    occurrence_rationale_draft: '- nothing can stand in for it',
+    ...overrides,
+  }
+}
+
+function cell(overrides: Partial<CellView> = {}): CellView {
+  return {
+    guideword: 'no-function',
+    state: 'recorded',
+    action_priority: 'medium',
+    occurrence_is_requested: true,
+    next_action_key: '',
+    failure_modes: [failureMode()],
     ...overrides,
   }
 }
@@ -103,14 +119,14 @@ describe('the three cell states are distinguishable', () => {
 
 describe('occurrence is only offered where it could matter', () => {
   it('the field is omitted when the band is already settled', () => {
-    const shown = visibleFactors(cell({ occurrence_is_requested: false }))
+    const shown = visibleFactors(failureMode({ occurrence_is_requested: false }))
 
     expect(shown).not.toContain('occurrence')
     expect(shown).toEqual(['severity', 'detectability'])
   })
 
   it('and offered when it is decisive', () => {
-    expect(visibleFactors(cell({ occurrence_is_requested: true }))).toContain('occurrence')
+    expect(visibleFactors(failureMode({ occurrence_is_requested: true }))).toContain('occurrence')
   })
 })
 
@@ -239,19 +255,19 @@ describe('guideword headings', () => {
 })
 
 describe('awaitsOccurrence', () => {
-  it('is true for a recorded cell whose occurrence is asked for and not yet judged', () => {
-    expect(awaitsOccurrence(cell())).toBe(true)
+  it('is true for a recorded failure mode whose occurrence is asked for and not yet judged', () => {
+    expect(awaitsOccurrence(failureMode())).toBe(true)
   })
 
   it('is false where occurrence could not change the band, so the field is not offered', () => {
-    expect(awaitsOccurrence(cell({ occurrence_is_requested: false }))).toBe(false)
+    expect(awaitsOccurrence(failureMode({ occurrence_is_requested: false }))).toBe(false)
   })
 
   it('is false once a judgement has been recorded', () => {
     // Rebuilt rather than mutated: the decoded factor map is readonly, as decoded data should be.
-    const judged = cell({
+    const judged = failureMode({
       factors: {
-        ...cell().factors,
+        ...failureMode().factors,
         occurrence: {
           value: 'occasional', basis: 'asserted', basis_digest: 'occ-1', assessment: null, superseded: null,
         },
@@ -261,42 +277,90 @@ describe('awaitsOccurrence', () => {
     expect(awaitsOccurrence(judged)).toBe(false)
   })
 
-  it('is false for an untouched cell — there is no failure mode to judge yet', () => {
-    expect(awaitsOccurrence(cell({ state: 'untouched', node_id: null }))).toBe(false)
-  })
-
   it('is false for a dismissal, which is already an answer', () => {
-    expect(awaitsOccurrence(cell({ state: 'not-credible' }))).toBe(false)
+    expect(awaitsOccurrence(failureMode({ state: 'not-credible' }))).toBe(false)
   })
 })
 
 describe('occurrenceBasisDigest', () => {
   it('is the digest the judgement must be filed against', () => {
-    expect(occurrenceBasisDigest(cell())).toBe('occ-1')
+    expect(occurrenceBasisDigest(failureMode())).toBe('occ-1')
   })
 })
 
-describe('isRecordingCell', () => {
-  it('opens the recorder on the cell whose failure mode was chosen', () => {
-    expect(isRecordingCell('FMD@1', cell())).toBe(true)
+describe('isRecordingFailureMode', () => {
+  it('opens the recorder on the failure mode that was chosen', () => {
+    expect(isRecordingFailureMode('FMD@1', failureMode())).toBe(true)
   })
 
-  it('leaves every other cell closed', () => {
-    expect(isRecordingCell('FMD@1', cell({ node_id: 'FMD@2' }))).toBe(false)
+  it('leaves every other failure mode closed — including one sharing its cell', () => {
+    expect(isRecordingFailureMode('FMD@1', failureMode({ node_id: 'FMD@2' }))).toBe(false)
   })
 
   it('opens nothing when nothing has been chosen', () => {
-    expect(isRecordingCell(null, cell())).toBe(false)
+    expect(isRecordingFailureMode(null, failureMode())).toBe(false)
+  })
+})
+
+describe('the keyed tables a matrix page states once', () => {
+  const evidence = {
+    'APP@one|': { element_id: 'APP@one', concern_class: '', rationale_draft: '- nothing can stand in for it' },
+  }
+
+  it('reads a failure mode\'s drafted rationale through its evidence key', () => {
+    expect(rationaleDraft(failureMode(), evidence)).toBe('- nothing can stand in for it')
   })
 
-  it('does not treat an un-examined cell as the open one', () => {
-    // A bare `openNodeId === cell.node_id` matches null against null, which would open a
-    // recorder on every cell that has no failure mode as soon as the matrix loads.
-    expect(isRecordingCell(null, cell({ state: 'untouched', node_id: null }))).toBe(false)
+  it('reads nothing for a failure mode that cites no evidence', () => {
+    expect(rationaleDraft(failureMode({ evidence_key: null }), evidence)).toBe('')
   })
 
-  it('keeps un-examined cells closed while another cell is being recorded', () => {
-    expect(isRecordingCell('FMD@1', cell({ state: 'untouched', node_id: null }))).toBe(false)
+  it('reads nothing for a key the page did not state, rather than another element\'s facts', () => {
+    expect(rationaleDraft(failureMode({ evidence_key: 'APP@two|' }), evidence)).toBe('')
+  })
+
+  it('states a next action by key, and nothing for no key', () => {
+    const table = { examine: 'Examine this guideword.' }
+
+    expect(nextActionText('examine', table)).toBe('Examine this guideword.')
+    expect(nextActionText('', table)).toBe('')
+  })
+})
+
+describe('withPage', () => {
+  function page(rows: RowView[], overrides: Partial<FmeaMatrix> = {}): FmeaMatrix {
+    return {
+      analysis_id: 'FMEA@1',
+      rows,
+      total: 3,
+      next_cursor: null,
+      next_actions: {},
+      evidence: {},
+      occurrence_scale: ['rare', 'likely'],
+      ...overrides,
+    }
+  }
+
+  it('appends each page\'s rows in the order they were read', () => {
+    const first = withPage(NOTHING_READ, page([row({ element_id: 'APP@a' }), row({ element_id: 'APP@b' })]))
+    const both = withPage(first, page([row({ element_id: 'APP@c' })]))
+
+    expect(both.rows.map((r) => r.element_id)).toEqual(['APP@a', 'APP@b', 'APP@c'])
+  })
+
+  it('keeps the evidence and the next actions every page cited', () => {
+    const first = withPage(NOTHING_READ, page([], {
+      evidence: { 'APP@a|': { element_id: 'APP@a', concern_class: '', rationale_draft: '- a' } },
+      next_actions: { examine: 'Examine.' },
+    }))
+    const both = withPage(first, page([], {
+      evidence: { 'APP@c|': { element_id: 'APP@c', concern_class: '', rationale_draft: '- c' } },
+      next_actions: { 'link-effect': 'Link.' },
+    }))
+
+    expect(Object.keys(both.evidence).sort()).toEqual(['APP@a|', 'APP@c|'])
+    expect(both.nextActions).toEqual({ examine: 'Examine.', 'link-effect': 'Link.' })
+    expect(both.occurrenceScale).toEqual(['rare', 'likely'])
   })
 })
 

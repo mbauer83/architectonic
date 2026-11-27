@@ -14,6 +14,9 @@
  * The basis digest travels with the submission because a judgement applies only while what it cited
  * still holds. Filed without it, the assessment is retained and never applies, and the row stays
  * undecidable however carefully it was judged.
+ *
+ * The facts arrive as the drafted rationale the matrix states once per element, in its evidence
+ * table: the cell names the entry by key, and the panel looks it up for the failure mode opened.
  */
 import { computed, ref } from 'vue'
 import {
@@ -23,10 +26,12 @@ import {
   isSubmittable,
   recorderErrorMessage,
 } from './FmeaOccurrenceRecorder.helpers'
-import type { CellView } from '../views/AssuranceFmeaView.helpers'
+import type { FailureModeView } from '../views/AssuranceFmeaView.helpers'
 
 const props = defineProps<{
-  cell: CellView
+  failureMode: FailureModeView
+  /** What the model already knows about the failure mode's element, one fact per line. */
+  rationaleDraft: string
   scale: readonly string[]
 }>()
 
@@ -34,11 +39,11 @@ const emit = defineEmits<{ recorded: []; cancelled: [] }>()
 
 // Who made the judgement is not asked for: the server records it, so no client can attribute a
 // judgement to someone else.
-const draft = ref(initialDraft(props.cell))
+const draft = ref(initialDraft(props.rationaleDraft))
 const error = ref('')
 const saving = ref(false)
 
-const facts = computed(() => citedFacts(props.cell.occurrence_rationale_draft))
+const facts = computed(() => citedFacts(props.rationaleDraft))
 const submittable = computed(() => isSubmittable(draft.value))
 
 async function save() {
@@ -48,10 +53,10 @@ async function save() {
     // POST to the failure mode's own assessment series: this appends a revision rather than
     // replacing a value, and the node is the address rather than a field of the body.
     const resp = await fetch(
-      `/api/assurance/nodes/${encodeURIComponent(props.cell.node_id ?? '')}/factor-assessments`, {
+      `/api/assurance/nodes/${encodeURIComponent(props.failureMode.node_id)}/factor-assessments`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(factorRequestBody(props.cell, draft.value)),
+      body: JSON.stringify(factorRequestBody(props.failureMode, draft.value)),
     })
     if (!resp.ok) {
       const body = await resp.json().catch(() => null) as { errors?: { message: string }[] } | null

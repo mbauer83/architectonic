@@ -16,6 +16,7 @@ from dataclasses import dataclass
 
 from src.application.assurance.exposure import AssuranceExposurePolicy
 from src.application.assurance.fmea_architecture import ArchitectureBasis
+from src.application.assurance.fmea_cells import NEXT_ACTIONS
 from src.application.assurance.fmea_rows import matrix_rows
 from src.application.assurance.ports import ConfidentialAssuranceStore
 from src.domain.artifact_id import canonical_entity_key
@@ -138,15 +139,22 @@ def factor_report(
         return None
     cells = summary_row["cells"]
     assert isinstance(cells, list)
-    cell = next((c for c in cells if c.get("node_id") == failure_mode_id), None)
-    if cell is None:
+    found = next(
+        (
+            (cell, fm)
+            for cell in cells for fm in cell["failure_modes"] if fm["node_id"] == failure_mode_id
+        ),
+        None,
+    )
+    if found is None:
         return None
+    cell, fm = found
     return {
         "failure_mode_id": failure_mode_id,
         "element_id": element,
         "guideword": cell["guideword"],
-        "action_priority": cell["action_priority"],
-        "occurrence_is_requested": cell["occurrence_is_requested"],
-        "next_action": cell["next_action"],
-        "factors": cell["factors"],
+        "action_priority": fm["action_priority"],
+        "occurrence_is_requested": fm["occurrence_is_requested"],
+        "next_action": NEXT_ACTIONS.get(str(fm["next_action_key"]), ""),
+        "factors": fm["factors"],
     }

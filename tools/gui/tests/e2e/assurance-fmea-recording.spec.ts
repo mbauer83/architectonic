@@ -122,14 +122,19 @@ test('an occurrence recorded from the matrix reaches the store and comes back', 
       const resp = await request.get(
         `/api/assurance/analyses/${encodeURIComponent(analysisId)}/matrix`)
       const body = await resp.json() as {
-        rows: { cells: { node_id: string | null; factors: Record<string, { value: string | null }> }[] }[]
+        rows: {
+          cells: {
+            failure_modes: { node_id: string; factors: Record<string, { value: string | null }> }[]
+          }[]
+        }[]
       }
-      const cell = body.rows
+      const recorded = body.rows
         .flatMap((row) => row.cells)
+        .flatMap((cell) => cell.failure_modes)
         .find((candidate) => candidate.node_id === failureModeId)
-      return cell?.factors.occurrence?.value ?? null
+      return recorded?.factors.occurrence?.value ?? null
     }, {
-      message: 'the recorded occurrence never appeared on the cell',
+      message: 'the recorded occurrence never appeared on the failure mode',
       timeout: 15_000,
     }).not.toBeNull()
   } finally {
