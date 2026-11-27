@@ -162,8 +162,6 @@ def test_the_renderer_does_not_claim_to_discover_model_references() -> None:
     seven of them identical. `collect_references` is `ModelReferencingDiagramRenderer` now, and the
     single caller asks with `isinstance`, so "nothing to discover" is the absence of an implementation
     rather than four lines that delete their arguments."""
-    from src.domain.ontology_representation.ontology_protocol import (
-        ModelReferencingDiagramRenderer,
-    )
+    from src.domain.ontology_representation.renderer_capabilities import ModelReferencingDiagramRenderer
 
     assert not isinstance(cs_module.renderer, ModelReferencingDiagramRenderer)

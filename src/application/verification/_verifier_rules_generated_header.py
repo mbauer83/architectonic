@@ -17,7 +17,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.application.verification.artifact_verifier_types import Issue, Severity, VerificationResult
-from src.domain.ontology_representation.ontology_protocol import DiagramTypeModule, generated_header_is_current
+from src.domain.ontology_representation.ontology_protocol import DiagramTypeModule
+from src.domain.ontology_representation.renderer_capabilities import generated_header_is_current
 from src.domain.repository.frontmatter import body_after_frontmatter
 
 

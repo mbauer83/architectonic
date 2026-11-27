@@ -18,10 +18,11 @@ from src.domain.ontology_representation.classification_levels import (
     ClassificationLevel,
     classification_levels_for,
 )
-from src.domain.ontology_representation.ontology_protocol import DiagramTypeModule, StoreGraphProjectingDiagramType
+from src.domain.ontology_representation.ontology_protocol import DiagramTypeModule
 from src.domain.ontology_representation.ontology_types import ConnectionTypeInfo, EntityTypeInfo
 from src.domain.ontology_representation.purpose_line_elements import PurposeLineTypes
 from src.domain.ontology_representation.relation_notation import DEFAULT_NOTATION
+from src.domain.ontology_representation.renderer_capabilities import StoreGraphProjectingDiagramType
 from src.domain.relationships.permitted_relationships import PermittedRelationshipSet
 
 # ── Protocols ─────────────────────────────────────────────────────────────────

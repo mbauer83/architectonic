@@ -23,7 +23,7 @@ from src.application.assurance.diagrams import (
 from src.domain.assurance.analysis_scoped_diagram import AnalysisScopedDiagramType
 from src.domain.assurance.assurance_analysis import ANALYSIS_METHODS
 from src.domain.modules.catalogs import DiagramTypeCatalog
-from src.domain.ontology_representation.ontology_protocol import StoreGraphProjectingDiagramType
+from src.domain.ontology_representation.renderer_capabilities import StoreGraphProjectingDiagramType
 from src.infrastructure.app_bootstrap import complete_diagram_type_catalog
 
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from src.domain.ontology_representation.ontology_protocol import NativeSvgDiagramRenderer
+from src.domain.ontology_representation.renderer_capabilities import NativeSvgDiagramRenderer
 from src.infrastructure.diagram_type_registry import find_diagram_type
 
 

@@ -31,7 +31,7 @@ from src.application.assurance.diagrams import (
 from src.application.assurance.exposure import Visible
 from src.application.assurance.working_set import analysis_working_set
 from src.diagram_types._assurance_puml_alias import safe_alias
-from src.domain.ontology_representation.ontology_protocol import (
+from src.domain.ontology_representation.renderer_capabilities import (
     NodeRepresentingEdgeRenderer,
     StoreGraphProjectingDiagramType,
 )

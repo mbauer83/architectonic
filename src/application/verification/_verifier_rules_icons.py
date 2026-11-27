@@ -31,7 +31,7 @@ from src.application.verification.verifier_ports import IconLibrary
 from src.domain.diagrams.diagram_type_field import stated_diagram_type
 from src.domain.icons.applicability import Applicability
 from src.domain.icons.icon_ref import IconRef, LocalIcon, SharedIcon
-from src.domain.ontology_representation.ontology_protocol import icon_styles_drawn_by
+from src.domain.ontology_representation.renderer_capabilities import icon_styles_drawn_by
 
 
 def check_icon_assignments(

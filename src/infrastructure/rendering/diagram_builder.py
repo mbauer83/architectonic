@@ -19,7 +19,7 @@ from src.application.artifacts.parsing import normalize_puml_alias
 from src.domain.icons.resolved_icon import IconSource
 from src.domain.modules.module_types import ConnectionTypeName, ElementClassName
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
-from src.domain.ontology_representation.ontology_protocol import IconPresentingRenderer
+from src.domain.ontology_representation.renderer_capabilities import IconPresentingRenderer
 from src.infrastructure.diagram_type_registry import get_diagram_type
 from src.infrastructure.rendering._diagram_nesting import build_visual_nesting
 from src.infrastructure.rendering.puml_runtime import (

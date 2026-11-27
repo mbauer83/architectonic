@@ -9,7 +9,7 @@ from src.application.repo_path_helpers import rendered_dir_for_diagram, repo_roo
 from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
 from src.domain.icons.resolved_icon import IconSource
-from src.domain.ontology_representation.ontology_protocol import IconPresentingRenderer
+from src.domain.ontology_representation.renderer_capabilities import IconPresentingRenderer
 from src.infrastructure.rendering import plantuml_runner
 from src.infrastructure.rendering.laid_out_rendering import (
     NoCanvasSizeError,

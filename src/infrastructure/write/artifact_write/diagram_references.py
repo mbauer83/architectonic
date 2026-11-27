@@ -43,7 +43,7 @@ def _collect_diagram_renderer_references(
     diagram_connections: list[dict[str, object]] | None,
     bindings: list[dict[str, object]] | None = None,
 ) -> tuple[list[str] | None, list[str] | None]:
-    from src.domain.ontology_representation.ontology_protocol import (  # noqa: PLC0415
+    from src.domain.ontology_representation.renderer_capabilities import (  # noqa: PLC0415
         ModelReferencingDiagramRenderer,
     )
 

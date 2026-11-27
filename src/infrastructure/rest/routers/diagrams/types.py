@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from src.application.assurance.diagrams import assurance_surface_diagram_types
 from src.application.runtime_catalogs import RuntimeCatalogs
-from src.domain.ontology_representation.ontology_protocol import icon_styles_drawn_by
+from src.domain.ontology_representation.renderer_capabilities import icon_styles_drawn_by
 from src.infrastructure.app_bootstrap import complete_diagram_type_catalog
 from src.infrastructure.rest.contracts.diagram_structure import DiagramStructureResponse, structure_payload
 from src.infrastructure.rest.contracts.diagram_types import (

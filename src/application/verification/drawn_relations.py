@@ -22,7 +22,7 @@ from src.application.verification.artifact_verifier_registry import ArtifactRegi
 from src.domain.artifact_id import stable_conn_id, stable_id
 from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.modules.catalogs import DiagramTypeCatalog
-from src.domain.ontology_representation.ontology_protocol import StoreGraphProjectingDiagramType
+from src.domain.ontology_representation.renderer_capabilities import StoreGraphProjectingDiagramType
 
 
 def diagram_body_is_reconcile_owned(fm: Mapping[str, object], diagram_type_catalog: DiagramTypeCatalog) -> bool:

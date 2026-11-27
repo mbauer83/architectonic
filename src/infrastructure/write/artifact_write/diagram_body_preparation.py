@@ -41,7 +41,7 @@ def _restate_generated_declarations(puml_body: str, repo_root: Path, diagram_typ
     marker. A notation whose header states nothing generated does not implement the capability, and
     its bodies come through untouched.
     """
-    from src.domain.ontology_representation.ontology_protocol import (  # noqa: PLC0415
+    from src.domain.ontology_representation.renderer_capabilities import (  # noqa: PLC0415
         GeneratedHeaderRefreshingRenderer,
     )
 
@@ -90,7 +90,7 @@ def _with_instances_restated(
     instances against, and the body passes through untouched; so does a notation whose diagrams make
     no such statements, which says so by not implementing the capability.
     """
-    from src.domain.ontology_representation.ontology_protocol import (  # noqa: PLC0415
+    from src.domain.ontology_representation.renderer_capabilities import (  # noqa: PLC0415
         InstancePresentationRestatingRenderer,
     )
 
