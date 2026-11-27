@@ -23,9 +23,10 @@ export interface SecurityFinding {
   component_directness?: string | null
 }
 
+/** Every page of an anchor's findings, walked: the items, how many there are, and what was held back. */
 export interface FindingsPayload {
-  findings?: SecurityFinding[]
-  count?: number
+  items?: SecurityFinding[]
+  total?: number
   withheld?: number
   reason?: string
 }
@@ -120,7 +121,7 @@ export const withheldNote = (payload: FindingsPayload): string | null => {
 
 export const emptyMessage = (payload: FindingsPayload): string | null => {
   if (payload.reason) return payload.reason
-  if ((payload.findings ?? []).length > 0) return null
+  if ((payload.items ?? []).length > 0) return null
   if ((payload.withheld ?? 0) > 0) {
     // Distinct from "clean": everything there is, is hidden from this caller.
     return 'No findings are visible at your classification ceiling.'

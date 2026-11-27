@@ -20,7 +20,7 @@ const metrics = {
 }
 
 const findings = {
-  count: 1, withheld: 0, findings: [{
+  total: 1, next_cursor: null, withheld: 0, items: [{
     finding_id: 'SYNTHETIC-FINDING-001', canonical_vulnerability_id: 'CVE-2026-0001',
     severity_band: 'high', cvss_score: 8.1, applicability: 'applicable',
     provenance: '{"osv_id":"CVE-2026-0001"}', component_name: 'Architectonic Backend',

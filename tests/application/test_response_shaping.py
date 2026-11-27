@@ -50,6 +50,11 @@ class TestRecordsPage:
         assert sorted(seen) == sorted(str(r["id"]) for r in records) and len(seen) == 11
         assert seen[0] in {"B02", "B05", "B08"}  # a newest one first
 
+    def test_a_whole_number_is_ordered_as_a_number(self) -> None:
+        page = records_page([{"revision": 10}, {"revision": 9}], PageRequest(), by=("revision",))
+
+        assert [record["revision"] for record in page["items"]] == [9, 10]  # type: ignore[attr-defined]
+
 
 class TestTextKeys:
     def test_one_sentence_per_family_is_keyed_by_the_family_and_the_rest_are_numbered(self) -> None:

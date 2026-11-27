@@ -8,13 +8,17 @@
  * Each vulnerability links onward to the entities it affects, so a finding is a
  * starting point for navigation rather than a dead end.
  */
+import { fetchEveryPage, type PageEnvelope } from '../lib/everyPage'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   emptyMessage, groupByComponent, vulnerabilityKey, vulnerabilityLabel, withheldNote,
-  type FindingsPayload,
+  type FindingsPayload, type SecurityFinding,
 } from './SecurityFindingsView.helpers'
 import { entityDetailRoute } from '../router/artifactRoutes'
+
+/** One page of the findings surface, as served. */
+type FindingsPage = PageEnvelope<SecurityFinding> & Omit<FindingsPayload, 'items' | 'total'>
 
 const route = useRoute()
 // Required by this view's route, so there is no absent case to carry. The fallback that used to be
@@ -26,7 +30,7 @@ const payload = ref<FindingsPayload | null>(null)
 const loading = ref(false)
 const error = ref<string | null>(null)
 
-const groups = computed(() => groupByComponent(payload.value?.findings ?? []))
+const groups = computed(() => groupByComponent(payload.value?.items ?? []))
 const withheld = computed(() => (payload.value ? withheldNote(payload.value) : null))
 const empty = computed(() => (payload.value ? emptyMessage(payload.value) : null))
 
@@ -34,11 +38,11 @@ async function load() {
   loading.value = true
   error.value = null
   try {
-    const resp = await fetch(
+    const read = await fetchEveryPage<SecurityFinding, FindingsPage>(
       `/api/assurance/arch-artifacts/${encodeURIComponent(anchorId.value)}/security-findings`)
-    if (resp.status === 423) { error.value = 'The assurance store is locked.'; return }
-    if (!resp.ok) { error.value = `HTTP ${resp.status}`; return }
-    payload.value = await resp.json() as FindingsPayload
+    if (!read.ok && read.status === 423) { error.value = 'The assurance store is locked.'; return }
+    if (!read.ok) { error.value = `HTTP ${read.status}`; return }
+    payload.value = { ...read.envelope, items: read.items }
   } catch (e) {
     error.value = String(e)
   } finally {
@@ -95,7 +99,7 @@ watch(anchorId, load, { immediate: true })
         class="summary"
         data-testid="findings-summary"
       >
-        {{ payload.count ?? 0 }} finding{{ (payload.count ?? 0) === 1 ? '' : 's' }}
+        {{ payload.total ?? 0 }} finding{{ (payload.total ?? 0) === 1 ? '' : 's' }}
         across {{ groups.length }} component{{ groups.length === 1 ? '' : 's' }}
       </p>
 

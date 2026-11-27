@@ -16035,20 +16035,22 @@ export interface components {
             /** Text */
             text: string;
         };
-        /** SecurityComponentListResponse */
+        /**
+         * SecurityComponentListResponse
+         * @description One page of an anchor's active components, by component id; ``reason`` where there is no store.
+         */
         SecurityComponentListResponse: {
             /**
-             * Components
+             * Items
              * @default []
              */
-            components: components["schemas"]["SecurityComponentRecord"][];
-            /**
-             * Count
-             * @default 0
-             */
-            count: number;
+            items: components["schemas"]["SecurityComponentRecord"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Reason */
             reason?: string | null;
+            /** Total */
+            total: number;
             /**
              * Withheld
              * @default 0
@@ -16074,20 +16076,22 @@ export interface components {
         SecurityComponentResponse: {
             component: components["schemas"]["SecurityComponentRecord"];
         };
-        /** SecurityFindingListResponse */
+        /**
+         * SecurityFindingListResponse
+         * @description One page of an anchor's active findings, by finding id; ``reason`` where there is no store.
+         */
         SecurityFindingListResponse: {
             /**
-             * Count
-             * @default 0
-             */
-            count: number;
-            /**
-             * Findings
+             * Items
              * @default []
              */
-            findings: components["schemas"]["SecurityFindingRecord"][];
+            items: components["schemas"]["SecurityFindingRecord"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Reason */
             reason?: string | null;
+            /** Total */
+            total: number;
             /**
              * Withheld
              * @default 0
@@ -17507,18 +17511,20 @@ export interface components {
              */
             severity: "error" | "warning" | "advice";
         };
-        /** VexAssessmentListResponse */
+        /**
+         * VexAssessmentListResponse
+         * @description One page of one pair's VEX revisions, oldest revision first.
+         */
         VexAssessmentListResponse: {
             /**
-             * Count
-             * @default 0
-             */
-            count: number;
-            /**
-             * Revisions
+             * Items
              * @default []
              */
-            revisions: components["schemas"]["VexRevisionRecord"][];
+            items: components["schemas"]["VexRevisionRecord"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
             /**
              * Visibility Limited
              * @default false
@@ -20590,7 +20596,12 @@ export interface operations {
     };
     assurance_list_security_components: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path: {
                 arch_artifact_id: string;
@@ -20632,6 +20643,10 @@ export interface operations {
         parameters: {
             query?: {
                 component_id?: string | null;
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 purl?: string | null;
             };
             header?: never;
@@ -20800,6 +20815,10 @@ export interface operations {
             query: {
                 canonical_component_id: string;
                 canonical_vulnerability_id: string;
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
             };
             header?: never;
             path: {

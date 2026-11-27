@@ -58,6 +58,13 @@ def page_body[T](page: Page[T]) -> dict[str, object]:
     return {"items": list(page.items), "next_cursor": page.next_cursor, "total": page.total}
 
 
+def _ordinal_text(value: object) -> str:
+    """A field's value as text that sorts as the value does: a whole number zero-padded."""
+    if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+        return f"{value:020d}"
+    return "" if value is None else str(value)
+
+
 def records_page(
     records: Iterable[Mapping[str, object]],
     page: PageRequest,
@@ -68,10 +75,11 @@ def records_page(
     """One page of `records`, ordered by the fields `by` names, as every transport answers it.
 
     For a collection whose order is a few of its own fields — an id, or a name then an id. `by` must
-    end in a field unique across the records, or the order has ties and a cursor skips them.
+    end in a field unique across the records, or the order has ties and a cursor skips them. A whole
+    number is ordered as a number (a revision 10 after a revision 9), not as its digits.
     """
     def position(record: Mapping[str, object]) -> SortKey:
-        return tuple(str(record.get(field) or "") for field in by)
+        return tuple(_ordinal_text(record.get(field)) for field in by)
 
     ordered = sorted(records, key=position, reverse=direction == "descending")
     return page_body(page_after(ordered, key=position, limit=page.limit, cursor=page.cursor, direction=direction))

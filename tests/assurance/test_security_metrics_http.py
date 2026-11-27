@@ -194,8 +194,8 @@ class TestEndToEnd:
             "?canonical_component_id=pkg:pypi/a@1&canonical_vulnerability_id=VID@x"
         )
         body = resp.json()
-        assert body["count"] == 2
-        assert [r["revision"] for r in body["revisions"]] == [1, 2]
+        assert body["total"] == 2
+        assert [r["revision"] for r in body["items"]] == [1, 2]
         assert resp.headers.get("Cache-Control") == "no-store"
 
 class TestCrossSurfaceConsistency:
@@ -230,20 +230,20 @@ class TestSignalListing:
         comps = client.get("/api/assurance/arch-artifacts/APP@1/security-components")
         assert comps.status_code == 200
         assert comps.headers.get("Cache-Control") == "no-store"
-        assert comps.json()["count"] == 1
-        assert comps.json()["components"][0]["purl"] == "pkg:pypi/a@1"
+        assert comps.json()["total"] == 1
+        assert comps.json()["items"][0]["purl"] == "pkg:pypi/a@1"
 
         finds = client.get("/api/assurance/arch-artifacts/APP@1/security-findings")
-        assert finds.json()["count"] == 1
-        assert finds.json()["findings"][0]["component_purl"] == "pkg:pypi/a@1"
-        assert finds.json()["findings"][0]["severity_band"] == "high"
+        assert finds.json()["total"] == 1
+        assert finds.json()["items"][0]["component_purl"] == "pkg:pypi/a@1"
+        assert finds.json()["items"][0]["severity_band"] == "high"
 
         scoped = client.get(
             "/api/assurance/arch-artifacts/APP@1/security-findings?purl=pkg:pypi/a@1")
-        assert scoped.json()["count"] == 1
+        assert scoped.json()["total"] == 1
         empty = client.get(
             "/api/assurance/arch-artifacts/APP@1/security-findings?purl=pkg:pypi/absent@9")
-        assert empty.json()["count"] == 0
+        assert empty.json()["total"] == 0
 
         stats = client.get("/api/assurance/security-stats").json()
         assert stats["active_snapshots"] == 1

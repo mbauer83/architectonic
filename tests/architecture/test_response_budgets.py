@@ -63,9 +63,6 @@ NOT_PAGED_YET_REST: dict[str, str] = {
     "scratchpads_list_scratchpads": _UNPAGED,
     "icons_list_icons": _UNPAGED,
     "viewpoints_list_viewpoint_referencers": _UNPAGED,
-    "assurance_list_security_components": _UNPAGED,
-    "assurance_list_security_findings": _UNPAGED,
-    "assurance_list_vex_assessments": _UNPAGED,
 }
 NOT_PAGED_YET_MCP: dict[str, str] = {
     "artifact_query_search_artifacts": _LIMIT_ONLY,
@@ -76,8 +73,6 @@ NOT_PAGED_YET_MCP: dict[str, str] = {
     "scratchpad_list": _UNPAGED,
     "artifact_list_changes": _UNPAGED,
     "candidate_list": _UNPAGED,
-    "assurance_list_bom_components": _UNPAGED,
-    "assurance_list_vulnerabilities": _UNPAGED,
 }
 
 
