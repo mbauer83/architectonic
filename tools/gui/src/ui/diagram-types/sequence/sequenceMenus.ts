@@ -12,6 +12,7 @@ import {
   LIFELINE, MESSAGE, createAnchored, createLifeline, createMessage, lifelinesOf, messagesOf, named,
 } from './sequenceContent'
 import { headMenu, messageMenu } from './sequenceNodeMenus'
+import { annotationMenu, fragmentMenu } from './sequenceFragmentMenus'
 import { messageTargets } from './sequenceSorts'
 
 const offered = (session: CanvasSession, kind: string): boolean =>
@@ -75,8 +76,19 @@ const headGapMenu = (session: CanvasSession, point: InsertionPoint): AddEntry[] 
   ]
 }
 
+/** An entry that creates a lifeline names it in place once it is drawn (SQ-2). */
+const namedInPlace = (entry: AddEntry): AddEntry => {
+  const first = entry.commands[0]
+  return first?.op === 'diagram.part.create' && first.kind === LIFELINE ? { ...entry, names: first.node } : entry
+}
+
 /** The menu at a place of a sequence picture. */
 export const sequenceMenuAt = (where: CanvasWhere, session: CanvasSession): CanvasMenu => {
+  const menu = menuAt(where, session)
+  return { ...menu, entries: menu.entries.map(namedInPlace) }
+}
+
+const menuAt = (where: CanvasWhere, session: CanvasSession): CanvasMenu => {
   const { point, place } = where
   const container = point?.container ?? null
   const lifeline = container === null ? null : session.content.nodes.find((node) => node.id === container) ?? null
@@ -88,6 +100,8 @@ export const sequenceMenuAt = (where: CanvasWhere, session: CanvasSession): Canv
     return messageMenu(session, node, index)
   }
   if (node?.kind === LIFELINE) return headMenu(session, node)
+  if (node?.kind === 'grouping') return fragmentMenu(session, node)
+  if (node && (node.kind === 'note' || node.kind === 'interaction_use')) return annotationMenu(session, node)
   const count = lifelinesOf(session.content).length
   return { heading: 'Here', entries: lifelineEntries(session, count, (noun) => `${noun} here`) }
 }

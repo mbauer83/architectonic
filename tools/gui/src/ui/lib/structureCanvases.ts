@@ -9,6 +9,8 @@
  */
 import type { InsertionPoint, PicturePlace, PictureReading } from '../../domain/canvasPicture'
 import type { AddEntry, MintId } from '../../domain/partCommands'
+import type { DeclaredKind, InPlaceNaming, PropertiesSheet } from '../../domain/canvasProperties'
+import type { PartCommand } from '../../ports/diagramWriteBodies'
 import type { DiagramPartFinding } from '../../domain/schemas/diagramParts'
 import type { DiagramStructure } from '../../domain/schemas/diagramStructure'
 import type { StructureContent } from '../../domain/structureOffers'
@@ -27,7 +29,17 @@ export interface CanvasSession {
   readonly mint: MintId
   /** A kind in the type's own words (its ui-config label). */
   readonly labelOf: (kind: string) => string
+  /** What the declaration serves about a kind: its properties, and what it may represent. */
+  readonly declared: (kind: string) => DeclaredKind
 }
+
+/** An arrow key, as the canvas passes it on: focus moves along it, `Alt` with it reorders (CC-K5, SQ-29). */
+export type CanvasArrow = 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown'
+
+/** What moving a node one step proposes: its commands and the words saying where it goes, or why it cannot. */
+export type CanvasStep =
+  | { readonly commands: readonly PartCommand[]; readonly says: string }
+  | { readonly refused: string }
 
 /** A menu: the heading naming the place, and only what may be done there (owner OD-norefuse). */
 export interface CanvasMenu {
@@ -53,6 +65,22 @@ export interface StructureCanvas {
   readonly refusal: (kind: string, where: CanvasWhere, session: CanvasSession) => string
   /** The line under the canvas naming the type's gestures (CC-L11). */
   readonly hint: string
+  /** The nodes in reading order, as `Tab` visits them (CC-K8). */
+  readonly order: (session: CanvasSession) => readonly string[]
+  /** The node an arrow key moves the focus to from `node`, or null where there is none that way. */
+  readonly neighbour: (node: string, arrow: CanvasArrow, session: CanvasSession) => string | null
+  /** Moving `node` one step along the arrow (`Alt`+arrow, CC-K5), or null where that axis is not its own. */
+  readonly step: (node: string, arrow: CanvasArrow, session: CanvasSession) => CanvasStep | null
+  /** The menu for several selected nodes, or null where nothing may be done to them together. */
+  readonly selectionMenu: (nodes: readonly string[], session: CanvasSession) => CanvasMenu | null
+  /** The menu `N` opens at a node: what may be added after or beside it (CC-K1, SQ-10). */
+  readonly newAt: (node: string, session: CanvasSession) => CanvasMenu
+  /** Why a key that acts on the selection does nothing there ("X has nothing open to close"); null to say nothing. */
+  readonly keyRefusal: (key: string, nodes: readonly string[], session: CanvasSession) => string | null
+  /** The Properties panel for one selected node (CC-L8). */
+  readonly properties: (node: string, session: CanvasSession) => PropertiesSheet | null
+  /** Naming a node in place (SQ-2, `F2`), or null where it has no name to type. */
+  readonly naming: (node: string, session: CanvasSession) => InPlaceNaming | null
 }
 
 const canvases = new Map<string, StructureCanvas>()

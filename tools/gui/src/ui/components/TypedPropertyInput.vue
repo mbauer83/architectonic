@@ -14,6 +14,10 @@ const props = defineProps<{
   descriptor: EntityAttributeDescriptor
   required?: boolean
   placeholder?: string
+  /** Whether it may not be changed here (a canvas's Properties panel says why beside it). */
+  disabled?: boolean
+  /** What an enumeration's values read as, where that is not the value itself (a part's name for its id). */
+  optionLabels?: Readonly<Record<string, string>>
 }>()
 
 const emit = defineEmits<{
@@ -62,6 +66,7 @@ const validationError = computed(
       v-if="isEnum"
       class="prop-value"
       :value="modelValue"
+      :disabled="disabled"
       @change="emit('update:modelValue', ($event.target as HTMLSelectElement).value)"
     >
       <option
@@ -75,7 +80,7 @@ const validationError = computed(
         :key="opt"
         :value="opt"
       >
-        {{ opt }}
+        {{ optionLabels?.[opt] ?? opt }}
       </option>
     </select>
 
@@ -87,6 +92,7 @@ const validationError = computed(
       <input
         type="checkbox"
         :checked="modelValue === 'true'"
+        :disabled="disabled"
         @change="emit('update:modelValue', ($event.target as HTMLInputElement).checked ? 'true' : 'false')"
       >
       <span class="bool-value">{{ modelValue === 'true' ? 'true' : 'false' }}</span>
@@ -119,6 +125,7 @@ const validationError = computed(
       class="prop-value"
       :type="formatInputType ?? 'text'"
       :value="modelValue"
+      :disabled="disabled"
       :placeholder="placeholder ?? formatPlaceholder ?? ''"
       :pattern="descriptor.constraints?.pattern"
       :minlength="descriptor.constraints?.minLength"

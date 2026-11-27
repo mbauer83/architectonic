@@ -23,7 +23,10 @@ export type OpenAtPointer = { readonly x: number; readonly y: number } & (
   | { readonly confirm: Confirmation }
 )
 
-export function useCanvasMenus(apply: (commands: readonly PartCommand[]) => void) {
+/** Apply one step; `names` is the node the step creates that is then named in place (SQ-2), else null. */
+export type ApplyStep = (commands: readonly PartCommand[], names: string | null) => void
+
+export function useCanvasMenus(apply: ApplyStep) {
   const open = shallowRef<OpenAtPointer | null>(null)
   const close = () => { open.value = null }
   const at = (): { x: number; y: number } => ({ x: open.value?.x ?? 0, y: open.value?.y ?? 0 })
@@ -39,17 +42,18 @@ export function useCanvasMenus(apply: (commands: readonly PartCommand[]) => void
       follow(x, y, entry.follow)
       return
     }
-    apply(entry.commands)
     close()
+    apply(entry.commands, entry.names ?? null)
   }
   const chooseOption = (option: ChooserOption) => {
     if (option.refused !== null) return
-    apply(option.commands)
     close()
+    apply(option.commands, null)
   }
   const confirm = () => {
-    if (open.value && 'confirm' in open.value) apply(open.value.confirm.commands)
+    const confirmed = open.value && 'confirm' in open.value ? open.value.confirm.commands : []
     close()
+    apply(confirmed, null)
   }
   return { open, show, follow, choose, chooseOption, confirm, close }
 }

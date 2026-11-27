@@ -38,7 +38,7 @@ test('Edit opens the canvas in place, with Done in the header and the type\'s hi
   const editor = await openEditor(page)
 
   await expect(page.getByRole('button', { name: /Done/ })).toBeVisible()
-  await expect(page.getByTestId('structure-canvas-hint')).toContainText('Right-click a lifeline')
+  await expect(page.getByTestId('structure-canvas-hint')).toContainText('Drag from a lifeline to another to draw a message')
   await expect(page.getByTestId('layout-state')).toHaveCount(0)
   await expect(editor).toHaveAttribute('data-arrangement', 'ordinal')
 
@@ -117,7 +117,7 @@ test('a Shapes drag says why beside the pointer where it cannot drop (CC-B6)', a
   await page.getByTestId('shapes-toggle').click()
   const entry = page.getByTestId('shapes-panel').locator('[data-kind="grouping"]')
   const from = await centre(entry)
-  const stem = await centre(stemOf(editor, 'verifier'))
+  const stem = await centre(stemOf(editor, 'mcp'))
 
   await page.mouse.move(from.x, from.y)
   await page.mouse.down()

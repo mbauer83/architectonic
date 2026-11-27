@@ -55,10 +55,13 @@ export const messageWords = (content: StructureContent, message: StructureNode):
   return `${from ? named(content, from) : '●'} → ${to ? named(content, to) : '●'}${label ? ` ‘${label}’` : ''}`
 }
 
-/** "New lifeline", or "New lifeline 2", … where that is taken: lifelines are unique by label. */
+/**
+ * "Lifeline 1", "Actor 2", … — the first free one, since lifelines are unique by label. It is what the name field
+ * holds when the new head is named in place (SQ-2), not a name the author is left with.
+ */
 const freshLabel = (content: StructureContent, noun: string): string => {
   const taken = new Set(lifelinesOf(content).map(nameOf))
-  const called = (n: number): string => `New ${noun.toLowerCase()}${n === 1 ? '' : ` ${n}`}`
+  const called = (n: number): string => `${noun.charAt(0).toUpperCase()}${noun.slice(1).toLowerCase()} ${n}`
   const free = (n: number): string => (taken.has(called(n)) ? free(n + 1) : called(n))
   return free(1)
 }
