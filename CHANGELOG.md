@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow [SemVer](https://semver.org/).
 
-## [0.12.1] — unreleased
+## [0.12.1] — 2026-11-27
 
 **[Full detail → `changelog-assets/0.12.1-detail.md`](changelog-assets/0.12.1-detail.md)**
 
@@ -35,6 +35,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A diagram written by a newer release is not rewritten: an edit refuses a diagram whose `diagram-format-version`
+  is higher than the one its type writes, and names both, instead of dropping what it does not know. Each diagram
+  type declares the format version it writes.
+- Search finds an artifact by its title while it is being typed: the word being typed matches as a prefix, and a
+  title that is the query, begins with it, or has every typed word beginning one of its words ranks above
+  other matches, in the search bar and the element pickers, with or without semantic search. A name now
+  reaches the visible list once enough of it is typed to tell it apart from others.
 - A canvas save no longer removes the diagram's viewpoint.
 - The copy-link buttons work on an installation served over plain HTTP.
 
@@ -46,6 +53,9 @@ All notable changes to this project are documented here. The format follows
 - FMEA factor judgements and VEX assessments are recorded as made by the same configured identity. The two
   routes refuse a body that names an `author` (`422`), the MCP tool `assurance_set_fmea_factor` no longer takes
   one, and the GUI no longer asks for it. Existing records keep their author.
+- The git credential is given only to the origins it was configured for. A username or password prompt from
+  another host, from the same host over plain `http`, or after a redirect is answered with nothing, and the SSH
+  key passphrase is given only to ssh's passphrase prompt.
 - Assurance content that carries no TLP level is treated as `TLP:RED`: it is withheld from readers below that
   ceiling, a GSN draft containing it is not publishable, the promotion preflight warns about it, and evidence
   classified below it is reported (E511).
