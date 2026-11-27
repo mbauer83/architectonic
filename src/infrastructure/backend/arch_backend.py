@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 
 import uvicorn
 
+from src.config.auth_settings import AuthSettingsInvalid, auth_settings
 from src.config.settings import backend_allows_remote_without_auth, backend_min_log_level
 from src.infrastructure.backend import _lifecycle_cli, backend_control, server_roots
 from src.infrastructure.backend._lifecycle_cli import (
@@ -95,9 +96,13 @@ def main(argv: list[str] | None = None) -> None:
 def _refuse_an_unguarded_remote_bind(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
     """Stop before anything starts when the backend would listen beyond the loopback unbidden."""
     opted_in = args.allow_remote_without_auth or backend_allows_remote_without_auth()
-    if refusal := bind_refusal(args.host, opted_in=opted_in):
+    try:
+        authenticated = auth_settings().required
+    except AuthSettingsInvalid as exc:
+        parser.error(str(exc))
+    if refusal := bind_refusal(args.host, opted_in=opted_in, authenticated=authenticated):
         parser.error(refusal)
-    if not is_loopback(args.host):
+    if not is_loopback(args.host) and not authenticated:
         logger.warning(
             "Listening on %s without authentication, as opted in; the deployment must guard this address",
             args.host,
