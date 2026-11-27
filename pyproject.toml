@@ -40,6 +40,7 @@ dependencies = [
     # stdio bridges that start it), so its web stack is a core dependency, declared here only.
     "fastapi>=0.115.0",
     "uvicorn[standard]>=0.32.0",
+    "authlib>=1.6",
 ]
 
 

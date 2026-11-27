@@ -192,7 +192,9 @@ def _child_env(workspace: FixtureWorkspace) -> dict[str, str]:
     })
 
 
-def _serve_accounts(workspace: FixtureWorkspace, base_url: str, env: dict[str, str]) -> dict[str, str]:
+def _serve_accounts(
+    workspace: FixtureWorkspace, base_url: str, env: dict[str, str], public_host: str | None = None,
+) -> dict[str, str]:
     """Turn the fixture into a deployment that serves accounts, and return the environment for it.
 
     The settings document the fixture wrote gains an `auth:` section naming this backend's own address as
@@ -205,8 +207,12 @@ def _serve_accounts(workspace: FixtureWorkspace, base_url: str, env: dict[str, s
 
     settings = fixture_workspace.assurance_settings_document(workspace.root)
     document: dict[str, object] = dict(parse_yaml(settings.read_text(encoding="utf-8")) or {})
+    # Under a host name of its own the deployment is addressed the way an intranet one is: over HTTP
+    # and outside the browser's secure context, which `127.0.0.1` is not.
+    port = base_url.rsplit(":", 1)[1]
+    public_origin = f"http://{public_host}:{port}" if public_host else base_url
     document["auth"] = {
-        "mode": "required", "transport": "http", "public_origin": base_url,
+        "mode": "required", "transport": "http", "public_origin": public_origin,
         "identity_store": str(workspace.root / "identity"),
         "revocation_journal": str(workspace.root / "identity-journal"),
     }
@@ -217,13 +223,14 @@ def _serve_accounts(workspace: FixtureWorkspace, base_url: str, env: dict[str, s
     pepper = workspace.root / "secrets" / "identity-pepper"
     pepper.parent.mkdir(parents=True, exist_ok=True)
     pepper.write_text("fixture-pepper-" + "0" * 40, encoding="utf-8")
-    return {**env, "ARCH_IDENTITY_PEPPER_FILE": str(pepper)}
+    served = {**env, "ARCH_IDENTITY_PEPPER_FILE": str(pepper)}
+    return {**served, "ARCH_ALLOWED_HOSTS": f"{public_host}:*"} if public_host else served
 
 
 @contextlib.contextmanager
 def fixture_backend(
     root: Path | None = None, *, admin_mode: bool = False, serving_accounts: bool = False,
-    grow: Callable[[FixtureWorkspace], None] | None = None,
+    public_host: str | None = None, grow: Callable[[FixtureWorkspace], None] | None = None,
 ) -> Iterator[FixtureBackend]:
     """Build a fixture workspace, serve it on a free port, and stop the process on the way out.
 
@@ -234,6 +241,7 @@ def fixture_backend(
     `admin_mode=True` adds `--admin-mode`, which opens `/admin/api/*` — the enterprise write surface.
     `serving_accounts=True` configures `auth.mode: required` for the fixture: every request then needs a
     session or a token, and the first owner is created with `arch-identity` under `backend.env`.
+    `public_host` makes that deployment's public origin `http://<public_host>:<port>` and admits the name.
 
     It is process-wide: one backend cannot be both, and `_require_admin` answers 403 rather than
     pretending. So the admin operations need a **second, sequential** run rather than more steps in the
@@ -267,7 +275,7 @@ def fixture_backend(
 
         env = _child_env(workspace)
         if serving_accounts:
-            env = _serve_accounts(workspace, base_url, env)
+            env = _serve_accounts(workspace, base_url, env, public_host)
 
         process = subprocess.Popen(  # noqa: S603 - fixed argv, no shell
             [

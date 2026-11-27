@@ -1,6 +1,6 @@
 {
   "ecosystem": "python",
-  "count": 96,
+  "count": 98,
   "components": [
     {
       "name": "aiosqlite",
@@ -48,6 +48,12 @@
       "name": "attrs",
       "version": "26.1.0",
       "license": "MIT",
+      "bucket": "allow"
+    },
+    {
+      "name": "authlib",
+      "version": "1.9.10",
+      "license": "BSD License",
       "bucket": "allow"
     },
     {
@@ -270,6 +276,12 @@
       "name": "joblib",
       "version": "1.6.0",
       "license": "BSD-3-Clause",
+      "bucket": "allow"
+    },
+    {
+      "name": "joserfc",
+      "version": "1.8.0",
+      "license": "BSD License",
       "bucket": "allow"
     },
     {

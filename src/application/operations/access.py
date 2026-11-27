@@ -40,6 +40,9 @@ OPERATIONS = (
     Operation("access_create_group", "administer", r.repository()),
     Operation("access_add_group_member", "administer", r.repository()),
     Operation("access_remove_group_member", "administer", r.repository()),
+    Operation("access_open_single_sign_on", "read", r.deployment, self_service=True),
+    Operation("access_complete_single_sign_on", "read", r.deployment, self_service=True),
+    Operation("access_read_single_sign_on", "administer", r.deployment),
     Operation("access_read_policy_set", "administer", r.deployment),
     Operation("access_replace_policy_set", "administer", r.deployment),
 )

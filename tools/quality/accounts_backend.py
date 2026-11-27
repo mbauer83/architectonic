@@ -1,0 +1,68 @@
+"""A fixture backend that serves accounts, kept up for a browser run and described on one line.
+
+The browser suite for the login page and the token page needs what the default suite's backend is not: a
+deployment under `auth.mode: required`, over HTTP, addressed by a host name of its own. This starts one on
+a free port over a throwaway workspace, creates its first system owner the way an operator does
+(`arch-identity init-owner`), prints one line of JSON saying where it is and how to log in, and serves
+until its standard input closes or it is told to stop.
+
+    uv run python tools/quality/accounts_backend.py --public-host arch-accounts.test
+    {"base_url": "http://127.0.0.1:41873", "public_origin": "http://arch-accounts.test:41873", ...}
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import signal
+import subprocess
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from tools.quality.fixture_backend import FixtureBackend, fixture_backend  # noqa: E402
+
+OWNER_LOGIN = "owner"
+#: Not a secret: the deployment it opens is this run's own and is deleted with it.
+OWNER_PASSWORD = "seven grey herons at dawn"
+
+
+def _create_owner(backend: FixtureBackend) -> None:
+    password = backend.workspace.root / "secrets" / "owner-password"
+    password.write_text(OWNER_PASSWORD, encoding="utf-8")
+    created = subprocess.run(  # noqa: S603 - fixed argv, no shell
+        [sys.executable, "-m", "src.infrastructure.cli.arch_identity", "init-owner", "--login", OWNER_LOGIN,
+         "--password-file", str(password)],
+        env=backend.env, capture_output=True, text=True, timeout=120, check=False, cwd=str(REPO_ROOT),
+    )
+    if created.returncode != 0:
+        raise RuntimeError(f"arch-identity init-owner failed:\n{created.stderr}")
+
+
+def _stop(_signal: int, _frame: object) -> None:
+    raise SystemExit(0)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--public-host", default=None, help="the host name browsers address it by")
+    args = parser.parse_args(argv)
+
+    signal.signal(signal.SIGTERM, _stop)
+    with fixture_backend(serving_accounts=True, public_host=args.public_host) as backend:
+        _create_owner(backend)
+        public_origin = f"http://{args.public_host}:{backend.port}" if args.public_host else backend.base_url
+        print(json.dumps({
+            "base_url": backend.base_url, "public_origin": public_origin, "port": backend.port,
+            "login": OWNER_LOGIN, "password": OWNER_PASSWORD,
+        }), flush=True)
+        # Until whoever started this closes the pipe: a run that dies takes the backend with it.
+        sys.stdin.read()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

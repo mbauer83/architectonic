@@ -1,4 +1,4 @@
-import type { DiagramMapContext, DiagramElementMap } from '../../lib/diagramViewerExtensions'
+import { type DiagramMapContext, type DiagramElementMap, sentinelTarget } from '../../lib/diagramViewerExtensions'
 
 /** A step's attached note as stored in the diagram-entities payload. */
 export type StepNote = { side: string; text: string }
@@ -15,7 +15,6 @@ export type StepNote = { side: string; text: string }
  * skipped. The header was a link that selected nothing.
  */
 const _SENTINEL_BEARING_TYPES = new Set(['swimlane', 'action', 'decision', 'partition'])
-const _SENTINEL_PREFIX = 'arch://'
 
 /**
  * Maps a sentinel value (either a bound entity's own artifact id, or a diagram-local step's
@@ -74,9 +73,9 @@ export function activityMapElements(svgRoot: SVGSVGElement, ctx: DiagramMapConte
   const sentinelIndex = buildSentinelIndex(ctx.entities)
 
   for (const a of Array.from(svgRoot.querySelectorAll<SVGAElement>('a'))) {
-    const href = a.getAttribute('href') ?? ''
-    if (!href.startsWith(_SENTINEL_PREFIX)) continue
-    const target = sentinelIndex.get(href.slice(_SENTINEL_PREFIX.length))
+    const sentinel = sentinelTarget(a)
+    if (sentinel === null) continue
+    const target = sentinelIndex.get(sentinel)
     if (!target) continue
     const elements = nodes.get(target.artifactId) ?? []
     const shape = _TYPES_WITHOUT_A_SHAPE.has(target.artifactType) ? null : stepShapeFor(a)

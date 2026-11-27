@@ -1,15 +1,12 @@
 <script setup lang="ts">
 import { computed, inject, onMounted, ref, watch } from 'vue'
-import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
-import type { RouteLocationNormalized } from 'vue-router'
+import { type RouteLocationNormalized, onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { modelServiceKey, toastKey } from '../keys'
-import type { DiagramContext, EditableMetadataSpec } from '../../domain'
+import type { C4Navigation, DiagramContext, EditableMetadataSpec, NotFoundError } from '../../domain'
 import type { RepoError } from '../../ports/ModelRepository'
-import type { NotFoundError } from '../../domain'
 import { useQuery } from '../composables/useQuery'
 import { useDiagramTypeUiConfig } from '../composables/useDiagramTypeUiConfig'
 import { renderMatrixMarkdown } from '../lib/matrixMarkdown'
-import type { C4Navigation } from '../../domain'
 import {
   buildDrilldownByEntityId, byDomainTypeAndName, c4NavigationOf, diagramNeedsSvg, editRouteFor, editsOnCanvas,
   editableMetadataByEntityType, isADifferentDiagram, matrixHtmlOf, offersAutomaticLayout, viewportHint,
@@ -23,6 +20,7 @@ import { useFullscreen } from '../composables/useFullscreen'
 import { useDiagramTypeCapabilities } from '../composables/useDiagramTypeCapabilities'
 import DiagramViewportOverlays from '../components/DiagramViewportOverlays.vue'
 import { useDiagramSvgSelection } from '../composables/useDiagramSvgSelection'
+import { useDiagramLinksInView } from '../composables/useDiagramLinksInView'
 import DiagramSplitLayout from '../components/DiagramSplitLayout.vue'
 import DiagramDetailHeader from '../components/DiagramDetailHeader.vue'
 import DiagramC4Navigation from '../components/DiagramC4Navigation.vue'
@@ -101,6 +99,8 @@ const { svgContainer } = selection
 const containerRef = ref<HTMLElement | null>(null)
 const fullscreen = useFullscreen(containerRef)
 const panZoom = useFittedPanZoom(containerRef, svgContainer, fullscreen.isFullscreen)
+useDiagramLinksInView({ diagramId, diagramType: () => detail.value?.diagram_type, svgContainer,
+  mapped: selection.nodeElements, selectedIds: selection.selectedIds, view: panZoom })
 
 const syncPanel = ref<InstanceType<typeof DiagramSyncPanel> | null>(null)
 const deletePanel = ref<InstanceType<typeof DiagramDeletePanel> | null>(null)

@@ -1,7 +1,9 @@
+import type { ReadingView } from '../../domain/diagramReading'
+
 /**
  * Where a reader was on a diagram when a link took them to another (owner OD-ref, SQ-ref4): so that Back comes
- * back to the picture as it was left — its selection and scroll — and to edit mode only where it was left in edit
- * mode with nothing unsaved.
+ * back to the picture as it was left — its selection, and its scroll or zoom — and to edit mode only where it was
+ * left in edit mode with nothing unsaved.
  *
  * Kept for this tab only (`sessionStorage`), and read only on the way back: the router records, on the entry Back
  * returns to, where it came back from (`history.state.forward`), and that must be the page the link opened. A
@@ -17,6 +19,8 @@ export interface ReturnPoint {
   readonly unsaved: boolean
   readonly selection: readonly string[]
   readonly scroll: { readonly left: number; readonly top: number }
+  /** The window onto the picture in view mode (its centre and zoom); the canvas has none of its own. */
+  readonly view?: ReadingView | null
 }
 
 const isPoint = (value: unknown): value is ReturnPoint =>

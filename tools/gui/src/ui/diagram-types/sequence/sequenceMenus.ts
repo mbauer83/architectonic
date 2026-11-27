@@ -15,6 +15,7 @@ import { headMenu, messageMenu } from './sequenceNodeMenus'
 import { annotationMenu, fragmentMenu } from './sequenceFragmentMenus'
 import { REFERENCE, aroundLifeline, referenceEntry } from './sequenceReferences'
 import { messageTargets } from './sequenceSorts'
+import { nameOf } from './sequencePicture'
 
 const offered = (session: CanvasSession, kind: string): boolean =>
   session.structure.kinds.includes(kind) && paletteOffer(session.content, session.structure, kind).offered
@@ -25,6 +26,16 @@ const lifelineEntries = (session: CanvasSession, index: number, words: (noun: st
       commands: [createLifeline(session, index, null)] },
     { kind: LIFELINE, label: words('Actor'), commands: [createLifeline(session, index, 'actor')] },
   ]
+
+/** "Note over…" (SQ-25): the lifelines to cover chosen, the stem's own checked to begin with. */
+const noteOver = (session: CanvasSession, lifeline: string, at: InsertionPoint['at']): AddEntry => ({
+  kind: 'note', label: 'Note over…', commands: [], follow: { cover: {
+    title: 'Note over', partsLabel: 'Over', make: (lifelines) => [createAnchored(session, 'note',
+      { text: 'Note', placement: 'over', lifeline_ids: [...lifelines] }, at)],
+    parts: lifelinesOf(session.content).map((one) => ({ id: one.id, label: nameOf(one),
+      checked: one.id === lifeline })),
+  } },
+})
 
 const capitalised = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
 
@@ -51,6 +62,7 @@ const stemMenu = (session: CanvasSession, point: InsertionPoint, lifeline: Struc
     ] : []),
     ...anchored('note', `Note right of ${name}`, { text: 'Note', placement: 'right_of', lifeline_ids: [lifeline.id] }),
     ...anchored('note', `Note left of ${name}`, { text: 'Note', placement: 'left_of', lifeline_ids: [lifeline.id] }),
+    ...(offered(session, 'note') && !one ? [noteOver(session, lifeline.id, at)] : []),
     ...(offered(session, REFERENCE) ? [referenceEntry(session,
       `${capitalised(session.labelOf(REFERENCE))} over…`, aroundLifeline(session, index), at)] : []),
     ...(at && 'after' in at ? [

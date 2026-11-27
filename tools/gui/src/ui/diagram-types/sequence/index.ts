@@ -5,7 +5,7 @@ import { registerGlyphProvider } from '../../lib/canvasGlyphs'
 import { registerStructureCanvas } from '../../lib/structureCanvases'
 import { sequenceCanvas } from './sequenceCanvas'
 import { sequenceGlyphs } from './sequenceGlyphs'
-import { sequenceMapElements } from './sequenceElementMapping'
+import { sequenceLinkedDiagrams, sequenceMapElements } from './sequenceElementMapping'
 import SequenceEditor from './SequenceEditor.vue'
 
 // Sequence has no node-subpart selection (unlike datatype's classifier attribute rows); this
@@ -20,6 +20,7 @@ export function register(): void {
     attachNodeSubParts: () => {},
     detailComponent: NoSubPartDetail,
     mapElements: sequenceMapElements,
+    linkedDiagrams: sequenceLinkedDiagrams,
   })
   registerStructureCanvas('sequence', sequenceCanvas)
   registerGlyphProvider(sequenceGlyphs)

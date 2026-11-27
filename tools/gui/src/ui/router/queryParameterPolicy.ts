@@ -79,6 +79,8 @@ export const QUERY_PARAMETER_ROLES: Readonly<Record<string, QueryParameterRole>>
   // Where the login page sends the reader once they are logged in: an operand of logging in, not an
   // address. Only an in-app path is followed (`returnPathAfterLogin`).
   'ui/views/LoginView.vue#next': 'operation-input',
+  // What the single sign-on answered: the provider's login was not accepted. Told once, on arrival.
+  'ui/views/LoginView.vue#sso': 'operation-input',
   'ui/views/PromoteView.vue#*': 'operation-input',
   'ui/views/CreateDiagramView.vue#type': 'operation-input',
   // The collection the reader was browsing, seeding a new artifact's home. An operand of the

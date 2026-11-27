@@ -140,7 +140,7 @@ const headStep = (session: CanvasSession, id: string, way: -1 | 1): CanvasStep |
 type Span = readonly [number, number]
 
 /** Why the fragments could not stand with the messages in `order`: one ending before it starts, or two crossing. */
-const fragmentRefusal = (content: StructureContent, order: readonly string[]): string | null => {
+export const fragmentRefusal = (content: StructureContent, order: readonly string[]): string | null => {
   const fragments = content.nodes.filter((node) => node.kind === 'grouping').map((node) => ({ node,
     spans: operandsOf(node).map((one): Span => [order.indexOf(String(one['start_message_id'])),
       order.indexOf(String(one['end_message_id']))]) }))

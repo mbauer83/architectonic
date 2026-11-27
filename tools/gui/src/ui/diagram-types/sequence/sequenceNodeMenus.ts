@@ -15,7 +15,7 @@ import {
   messagesOf, named, openActivations, removePart, sortOf, touches,
 } from './sequenceContent'
 import { changeSort, messageTargets, sortChooser } from './sequenceSorts'
-import { outOfBox } from './sequenceOrder'
+import { messageTo, outOfBox } from './sequenceOrder'
 import { messageDeletion } from './sequenceActivations'
 
 const offers = (session: CanvasSession, kind: string): boolean => session.structure.kinds.includes(kind)
@@ -140,7 +140,15 @@ export const messageMenu = (session: CanvasSession, message: StructureNode, inde
       ...(from ? [{ kind: MESSAGE, label: 'New message after this…', key: 'C', commands: [],
         follow: { menu: { heading: `${named(session.content, from)} to…`,
           entries: messageTargets(session, from, after) } } }] : []),
+      ...destroyLater(session, message),
       messageDeletion(session, message),
     ],
   }
+}
+
+/** "Move the destroy later" (SQ-13): the alternative to a message refused after a destroy — the destroy goes last. */
+const destroyLater = (session: CanvasSession, message: StructureNode): AddEntry[] => {
+  const step = sortOf(message) === 'destroy' ? messageTo(session, message.id, messagesOf(session.content).length - 1)
+    : null
+  return step && 'commands' in step ? [{ kind: MESSAGE, label: 'Move the destroy later', commands: step.commands }] : []
 }

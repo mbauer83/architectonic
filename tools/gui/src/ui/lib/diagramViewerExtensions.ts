@@ -52,6 +52,13 @@ export interface DiagramElementMap {
   edges: Map<string, Element[]>
 }
 
+/** An anchor of a rendered picture that opens another stored diagram (a sequence reference's name, OD-ref). */
+export interface DiagramLinkAnchor {
+  readonly anchor: SVGAElement
+  readonly diagramId: string
+  readonly name: string
+}
+
 export interface DiagramViewerExtension {
   /** Attach click handlers to selectable sub-parts within an entity node. */
   attachNodeSubParts: (ctx: ViewerSubPartContext) => void
@@ -72,6 +79,8 @@ export interface DiagramViewerExtension {
    * rather than special-cased logic inside the view.
    */
   mapElements?: (svgRoot: SVGSVGElement, ctx: DiagramMapContext) => DiagramElementMap
+  /** The anchors that open another stored diagram; the view makes each an ordinary in-app link (SQ-ref1). */
+  linkedDiagrams?: (svgRoot: SVGSVGElement) => readonly DiagramLinkAnchor[]
 }
 
 const registry = new Map<string, DiagramViewerExtension>()
@@ -95,6 +104,18 @@ export const resolveElementMap = (
 ): DiagramElementMap => {
   const ext = lookupViewerExtension(diagramType)
   return ext?.mapElements ? ext.mapElements(svgRoot, ctx) : graphvizMapElements(svgRoot, ctx)
+}
+
+const SENTINEL = 'arch://'
+
+/**
+ * What a sentinel link names — the `<a href="arch://…">` PlantUML draws for the renderers' `[[arch://id label]]`
+ * (`src/infrastructure/rendering/sentinel_links.py`) — or null where the anchor is not one. The picture's one
+ * reading of it, whichever type drew it.
+ */
+export const sentinelTarget = (anchor: Element): string | null => {
+  const href = anchor.getAttribute('href') ?? ''
+  return href.startsWith(SENTINEL) && href.length > SENTINEL.length ? href.slice(SENTINEL.length) : null
 }
 
 /**

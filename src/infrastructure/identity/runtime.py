@@ -54,6 +54,7 @@ from src.infrastructure.access.sqlite_decision_log import DECISION_LOG_FILE, Sql
 from src.infrastructure.access.sqlite_policy_activations import POLICY_ACTIVATIONS_FILE, SqlitePolicyActivations
 from src.infrastructure.identity.argon2_hasher import Argon2idHasher
 from src.infrastructure.identity.jsonl_journal import JsonlRevocationJournal
+from src.infrastructure.identity.oidc_client import SingleSignOn
 from src.infrastructure.identity.sqlite_store import SqliteIdentityStore
 
 logger = logging.getLogger(__name__)
@@ -114,6 +115,8 @@ class AccessRuntime:
     #: The policy adapter: the shipped policies and the deployment's own, over the grants that hold now.
     authorizer: ActivePolicySet = field(default_factory=lambda: ActivePolicySet(_cedar))
     masks: MaskCache = field(default_factory=MaskCache)
+    #: The identity provider logins may come through; None where the deployment configured none.
+    sso: SingleSignOn | None = None
 
     @property
     def accounts(self) -> Identity:
@@ -300,6 +303,10 @@ def open_identity(settings: AuthSettings, workspace: Path) -> Identity:
         journal=JsonlRevocationJournal(journal_directory),
         hasher=Argon2idHasher(),
         pepper=read_pepper(),
+        password_logins=(
+            frozenset(login.casefold() for login in settings.break_glass_logins)
+            if settings.password_login == "break_glass" else None
+        ),
         periods=IdentityPeriods(
             session_idle_seconds=settings.session_idle_seconds,
             session_absolute_seconds=settings.session_absolute_seconds,
@@ -360,9 +367,28 @@ def open_access(settings: AuthSettings, *, workspace: Path, engagement: str | No
     access = AccessRuntime(
         settings=settings, networks=networks, identity=identity, engagement=engagement, decision_log=decision_log,
         authorizer=ActivePolicySet(_cedar, activations=activations),
+        sso=_single_sign_on(settings),
     )
     _resume_the_policy_set(access)
     return access
+
+
+#: The client secret this deployment was given by its identity provider. Given as a file only, like the
+#: pepper; a public client, bound by PKCE alone, has none.
+OIDC_CLIENT_SECRET_VARIABLE = "ARCH_OIDC_CLIENT_SECRET"
+
+
+def _single_sign_on(settings: AuthSettings) -> SingleSignOn | None:
+    if not settings.single_sign_on:
+        return None
+    if os.environ.get(OIDC_CLIENT_SECRET_VARIABLE):
+        raise AccessUnavailable(
+            f"{OIDC_CLIENT_SECRET_VARIABLE} is set in the environment. Give the client secret as a file instead "
+            f"and name that file in {secret_file_variable(OIDC_CLIENT_SECRET_VARIABLE)}."
+        )
+    return SingleSignOn(
+        settings, client_secret=read_secret_file(secret_file_variable(OIDC_CLIENT_SECRET_VARIABLE)),
+    )
 
 
 def _resume_the_policy_set(access: AccessRuntime) -> None:

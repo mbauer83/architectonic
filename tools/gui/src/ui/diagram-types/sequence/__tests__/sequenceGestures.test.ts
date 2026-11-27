@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest'
 import type { PictureReading } from '../../../../domain/canvasPicture'
 import type { CanvasWhere, GestureAt } from '../../../lib/structureCanvases'
 import { sequencePressAt } from '../sequenceGestures'
-import { diagram, session } from './sequenceSession'
+import { structureContent } from '../../../../domain/structureOffers'
+import { LIFELINES, diagram, ends, session } from './sequenceSession'
 
 const head = (node: string, x: number) => [
   { node, kind: 'lifeline', box: { x: x - 40, y: 20, width: 80, height: 30 } },
@@ -78,5 +79,15 @@ describe('the sequence canvas drags', () => {
     const meant = over(sequencePressAt(at('m1'), { x: 200, y: 115 }, reading, looped), 200, 220)
 
     expect(meant).toMatchObject({ refused: 'the loop would end before it starts: drag its edge instead' })
+  })
+
+  it('refuses, while it is drawn, a message onto a lifeline destroyed above, with why (SQ-13, OD-refused-drop)', () => {
+    const destroyed = session(structureContent({ lifeline: LIFELINES,
+      message: [{ id: 'm1', label: 'pay' }, { id: 'm2', label: 'close', arrow: 'destroy' }] },
+    [...ends('m1', 'a', 'b'), ...ends('m2', 'b', 'c')]))
+    const gesture = sequencePressAt(at('a', 1), { x: 100, y: 90 }, reading, destroyed)
+
+    expect(over(gesture, 500, 200)).toMatchObject({ refused: 'Ledger is destroyed above; nothing follows a destroy' })
+    expect(says(over(gesture, 500, 140))).toBe('new message 2 of 3 — after ‘pay’')
   })
 })

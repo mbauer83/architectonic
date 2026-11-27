@@ -13,6 +13,7 @@ from src.domain.identity.token_scope import TokenScope
 
 AccountState = Literal["active", "disabled", "purged"]
 GroupScope = Literal["deployment", "engagement"]
+MembershipSource = Literal["local", "provider"]
 SubjectKind = Literal["account", "group"]
 
 #: The one role stage 1 assigns: administration of the deployment itself.
@@ -63,6 +64,9 @@ class Membership:
     group_id: str
     principal_id: PrincipalId
     expires_at: int | None = None
+    #: Who says the account is in the group: this deployment's administrators, or the identity provider's
+    #: groups claim at the account's last login. Only the provider's own are replaced at a login.
+    source: MembershipSource = "local"
 
 
 @dataclass(frozen=True, slots=True)

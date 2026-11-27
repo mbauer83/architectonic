@@ -23,8 +23,9 @@ from mcp_types import CallToolResult, TextContent
 from src.application.identity.client_configuration import client_snippets
 from src.domain.identity.token_scope import TokenScope
 from src.domain.identity.token_text import mint_token_text, token_texts_in
+from src.infrastructure.backend.local_tooling import ENV_TOKEN, presented_token
 from src.infrastructure.mcp import mcp_artifact_server, mcp_assurance_server
-from src.infrastructure.mcp.arch_mcp_stdio import ENV_TOKEN, backend_http_client, presented_token
+from src.infrastructure.mcp.arch_mcp_stdio import backend_http_client
 from src.infrastructure.mcp.operation_server import (
     CONTENT_IS_DATA,
     CONTENT_TRUST_META_KEY,

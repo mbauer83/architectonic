@@ -66,6 +66,19 @@ describe('the sequence canvas menus', () => {
     expect(to && 'menu' in to ? labels(to.menu.entries) : []).toEqual(['To Shop', 'To Ledger'])
   })
 
+  it('offers on a stem a note over lifelines the author chooses, the stem’s own checked (SQ-25)', () => {
+    const menu = sequenceMenuAt({ place: null, point: stem('b', 'm1') }, session(diagram()))
+    const names = labels(menu.entries)
+    expect(names.indexOf('Note over…')).toBe(names.indexOf('Note left of Bank') + 1)
+
+    const follow = menu.entries.find((entry) => entry.label === 'Note over…')?.follow
+    const choice = follow && 'cover' in follow ? follow.cover : null
+    expect(choice?.parts.map((part) => [part.label, part.checked]))
+      .toEqual([['Shop', false], ['Bank', true], ['Ledger', false]])
+    expect(choice?.make(['b', 'c'])).toMatchObject([{ op: 'diagram.part.create', kind: 'note',
+      fields: { text: 'Note', placement: 'over', lifeline_ids: ['b', 'c'], after_message_id: 'm1' } }])
+  })
+
   it('places a new lifeline between two heads at that position (SQ-6)', () => {
     const point: InsertionPoint = { id: 'g', x: 0, y: 0, container: null, at: { index: 1 }, heading: 'Between' }
     const menu = sequenceMenuAt({ place: null, point }, session(diagram()))
@@ -82,6 +95,16 @@ describe('the sequence canvas menus', () => {
     expect(labels(menu.entries)).toEqual(['Activate Bank', 'Change sort ▸', 'Group as…', 'Note over Shop, Bank',
       'New message after this…', 'Delete message'])
     expect(menu.entries.at(-1)?.danger).toBe(true)
+  })
+
+  it('offers on a destroy with messages after it to move the destroy last, the alternative to SQ-13', () => {
+    const content = structureContent({ lifeline: LIFELINES, message: [{ id: 'm1', label: 'end', arrow: 'destroy' },
+      { id: 'm2', label: 'charge' }] }, [...ends('m1', 'a', 'c'), ...ends('m2', 'a', 'b')])
+    const place = { node: 'm1', kind: 'message', box: { x: 0, y: 0, width: 1, height: 1 } }
+    const later = sequenceMenuAt({ place, point: null }, session(content)).entries
+      .find((entry) => entry.label === 'Move the destroy later')
+
+    expect(later?.commands).toEqual([{ op: 'diagram.part.move', node: 'm1', at: { index: 1 } }])
   })
 
   it('counts the messages that go with a deleted lifeline before deleting it (SQ-28)', () => {

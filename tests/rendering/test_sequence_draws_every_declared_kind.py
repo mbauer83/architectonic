@@ -15,6 +15,7 @@ import pytest
 
 from src.diagram_types.sequence import module as sequence
 from src.diagram_types.sequence.renderer import SequencePumlRenderer
+from src.infrastructure.rendering.sentinel_links import sentinel_of
 
 
 def _render(entities: dict[str, Any], connections: list[dict[str, object]] | None = None) -> str:
@@ -69,6 +70,16 @@ def test_a_reference_covers_its_lifelines_after_its_message() -> None:
                                      "after_message_id": "m1"}]}
     puml = _render(entities, [*_ends("m1", "a", "b"), *_ends("m2", "b", "a")])
     assert puml.index("a -> b: one") < puml.index("ref over a, b : Log in") < puml.index("b -> a: two")
+
+
+def test_a_reference_to_a_stored_diagram_links_its_name_to_it() -> None:
+    """SQ-ref1: the name is a link the viewer opens; read back by the one sentinel reader, it is the diagram."""
+    entities = {"lifeline": _LIFELINES, "message": [{"id": "m1", "label": "one"}],
+                "interaction_use": [{"id": "r", "label": "Log in", "lifeline_ids": ["a", "b"],
+                                     "refers_to": "SEQ@1.x.log-in"}]}
+    line = next(one for one in _render(entities, _ends("m1", "a", "b")).splitlines() if one.startswith("ref over"))
+    assert line == "ref over a, b : [[arch://SEQ@1.x.log-in Log in]]"
+    assert sentinel_of(line) == "SEQ@1.x.log-in"
 
 
 def test_a_box_frames_the_neighbouring_lifelines_it_names() -> None:

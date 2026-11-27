@@ -14,6 +14,9 @@ backend.
 - [Every `auth.*` setting](#every-auth-setting)
 - [Which addresses reach the backend](#which-addresses-reach-the-backend)
 - [Scenarios](#scenarios)
+- [Single sign-on](#single-sign-on)
+- [Commits and who made them](#commits-and-who-made-them)
+- [Command-line tools and the stdio bridges](#command-line-tools-and-the-stdio-bridges)
 - [Backup and restore](#backup-and-restore)
 
 &nbsp;
@@ -122,6 +125,16 @@ Passwords have at least 15 characters. No character classes are required.
 | `auth.decision_log_retention_days` | `180` | How long the decision log keeps an entry. |
 | `auth.revocation_journal_retention_days` | as long as backups | How long revocation journal entries are kept. Unset, they are kept for `auth.declared_backup_retention_days`, or for good where that is unset too. |
 | `auth.declared_backup_retention_days` | — | How long the deployment keeps backups of the identity store. The backend warns at start when the journal is kept for less. |
+| `auth.oidc_issuer` | — | The issuer URL of an OpenID Connect provider. Set together with `auth.oidc_client_id`, it adds single sign-on to the login page. See [Single sign-on](#single-sign-on). |
+| `auth.oidc_client_id` | — | The client id this deployment is registered under at the provider. |
+| `auth.oidc_label` | `Single sign-on` | What the login page calls the provider. |
+| `auth.oidc_scopes` | `openid`, `profile`, `email` | The scopes asked for. Add the one your provider needs to release the groups claim. |
+| `auth.oidc_groups_claim` | `groups` | The claim of the ID token that lists the user's groups at the provider. |
+| `auth.oidc_group_mapping` | `{}` | Provider group → name of a local group. Groups not named here are ignored. |
+| `auth.oidc_may_grant_ownership` | `False` | Whether a mapped group that makes its members system owners may be entered through the provider. |
+| `auth.oidc_leeway_seconds` | `120` | The clock difference tolerated when an ID token's validity is checked. At most 120. |
+| `auth.password_login` | `everyone` | `everyone` or `break_glass`. With `break_glass`, only the accounts in `auth.break_glass_logins` log in with a password. |
+| `auth.break_glass_logins` | `[]` | Login names of the system owners who keep a password login when `auth.password_login` is `break_glass`. |
 
 A value the backend cannot act on stops it at start with a message naming the setting. It is not
 replaced by a default.
@@ -180,6 +193,108 @@ auth:
 
 The proxy must set `X-Forwarded-For`. Moving an intranet deployment from HTTP to HTTPS changes
 `auth.transport` and `auth.public_origin` and nothing else; people log in again.
+
+&nbsp;
+
+## Single sign-on
+
+A deployment with accounts can let people log in through an OpenID Connect provider, such as
+Keycloak, Microsoft Entra ID or Okta. The provider establishes who someone is. What they may do is
+decided here, by roles and groups of this deployment.
+
+**At the provider**, register this deployment as a web application (authorization code flow with
+PKCE) with the redirect URI
+
+```
+<auth.public_origin>/api/access/sso/callback
+```
+
+**Here**, state the provider and the client id, and give the client secret as a file:
+
+```yaml
+auth:
+  mode: required
+  transport: https
+  public_origin: https://arch.example.org
+  oidc_issuer: https://login.example.org/realms/main
+  oidc_client_id: architectonic
+  oidc_label: Example ID
+  oidc_group_mapping:
+    architects: modellers          # group at the provider: local group
+```
+
+```bash
+export ARCH_OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc-client-secret
+```
+
+A client registered without a secret (a public client) needs no file. The secret itself in an
+environment variable is refused, as for the pepper.
+
+**Accounts.** The first login of a person creates a local account for them, without a password and
+without any role. It is linked to the provider's subject identifier, so a changed name or e-mail
+address at the provider is the same account. A provider user whose name equals an existing local
+account's does not become that account; they get one of their own, named `<name>@<provider host>`.
+
+**Groups.** `auth.oidc_groups_claim` names the claim of the ID token that lists a person's groups
+at the provider, and `auth.oidc_group_mapping` names the local group each one corresponds to.
+Create the local groups and give them their roles here. At every login the memberships that came
+from the provider are set to what the claim lists now; memberships an administrator made here are
+left as they are. A local group that makes its members system owners is entered through the
+provider only with `auth.oidc_may_grant_ownership: true`.
+
+**Keeping a password login.** Set `auth.password_login: break_glass` and name at least one system
+owner in `auth.break_glass_logins`. Those accounts keep logging in with their password, including
+while the provider is unreachable; everyone else uses the provider.
+
+**Clocks.** An ID token is valid for a few minutes. `auth.oidc_leeway_seconds` (120 at most) is the
+clock difference tolerated. `GET /admin/api/access/sso` shows a system owner the provider in use and
+how far this server's clock is from the provider's.
+
+**Over plain HTTP.** Many providers accept an `http://` redirect URI only for `localhost`. On an
+intranet deployment without TLS, single sign-on works where the provider accepts the deployment's
+`http://` address; local accounts work everywhere.
+
+&nbsp;
+
+## Commits and who made them
+
+With accounts, a change is committed by the backend on behalf of the account that asked for it.
+
+| Part of the commit | Value |
+| --- | --- |
+| Author | The account: its display name and e-mail address. An account without an address gets one made from its id and the deployment's host name. |
+| Committer | The service identity, from `ARCH_GIT_AUTHOR_NAME` and `ARCH_GIT_AUTHOR_EMAIL`. |
+| Trailer | `Requested-by: <login>`, and for a change made with a token `Requested-by: <login> via token "<token name>"`. |
+
+The backend can sign its commits. Set `ARCH_GIT_SIGNING_KEY_FILE` to the path of an SSH private key
+without a passphrase, readable by the backend's user:
+
+```bash
+ssh-keygen -t ed25519 -N "" -C "architecture repository service" -f secrets/commit-signing
+```
+
+Every commit the backend makes then carries an SSH signature by that key. The signature states that
+the commit was made through this backend; the author line states for whom. Publish the public key
+(`secrets/commit-signing.pub`) where reviewers verify signatures, for example as a signing key of
+the service account on the git platform. When the variable names a file that cannot be read, the
+backend commits nothing and the refusal names the variable. Unset, commits are not signed by the
+backend and git's own configuration applies.
+
+&nbsp;
+
+## Command-line tools and the stdio bridges
+
+The stdio MCP bridges, `arch-write-cli` and `arch-repair` reach the backend over HTTP. Against a
+backend with accounts they need a personal access token of the person running them:
+
+```bash
+export ARCH_TOKEN_FILE=~/.config/architectonic/token     # a file holding the token, mode 0600
+```
+
+`ARCH_TOKEN` takes the token itself and is the less safe form, because a process's environment is
+readable by its child processes. The token is sent to the configured backend only and is not
+repeated when that backend redirects elsewhere. Make the token on the **Access tokens** page; a tool
+that writes needs one made with write access.
 
 &nbsp;
 

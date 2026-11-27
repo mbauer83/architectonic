@@ -13,6 +13,7 @@ import type { PropertiesSheet, PropertyField } from '../../domain/canvasProperti
 import type { EntityAttributeDescriptor } from '../../domain/schemas/entities'
 import type { DiagramPartFinding } from '../../domain/schemas/diagramParts'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
+import { useRememberedOpen } from '../composables/useRememberedOpen'
 import EntityBindingPicker from './EntityBindingPicker.vue'
 import TypedPropertyInput from './TypedPropertyInput.vue'
 
@@ -23,6 +24,8 @@ const props = defineProps<{
   findings: readonly DiagramPartFinding[]
 }>()
 const emit = defineEmits<{ apply: [commands: readonly PartCommand[]] }>()
+/** Collapsible beside the picture, remembered in this browser like the Shapes panel (coordinator, part 2 Q2). */
+const panel = useRememberedOpen('arch.canvas.properties-panel', true)
 
 const said = computed(() => (props.node === null ? []
   : props.findings.filter((one) => one.severity !== 'error' && one.subjects.includes(props.node ?? ''))))
@@ -64,7 +67,19 @@ const keep = (field: Typed) => {
 </script>
 
 <template>
+  <button
+    v-if="!panel.open.value"
+    type="button"
+    class="folded"
+    data-testid="canvas-properties-open"
+    aria-label="Show the Properties panel"
+    title="Show the Properties panel"
+    @click="panel.toggle"
+  >
+    ‹ Properties
+  </button>
   <aside
+    v-else
     class="properties"
     data-testid="canvas-properties"
     aria-label="Properties"
@@ -78,6 +93,16 @@ const keep = (field: Typed) => {
         class="kind"
         data-testid="canvas-properties-kind"
       >{{ sheet.kind }}</span>
+      <button
+        type="button"
+        class="fold"
+        data-testid="canvas-properties-fold"
+        aria-label="Hide the Properties panel"
+        title="Hide the Properties panel"
+        @click="panel.toggle"
+      >
+        ›
+      </button>
     </header>
     <p
       v-if="!sheet"
@@ -103,12 +128,16 @@ const keep = (field: Typed) => {
         @focusout="isTyped(field) && keep(field)"
         @keydown.enter="isTyped(field) && keep(field)"
       >
-        <span class="label">{{ field.label }}</span>
+        <span
+          v-if="field.control !== 'check'"
+          class="label"
+        >{{ field.label }}</span>
         <TypedPropertyInput
           v-if="isTyped(field)"
           :model-value="drafts[field.key] ?? valueOf(field)"
           :descriptor="descriptorOf(field)"
           :option-labels="labelsOf(field)"
+          :label="field.control === 'check' ? field.label : undefined"
           :disabled="field.control === 'check' && field.unavailable !== null"
           :required="field.control !== 'text'"
           @update:model-value="changed(field, $event)"
@@ -133,10 +162,15 @@ const keep = (field: Typed) => {
 </template>
 
 <style scoped>
-.properties { display: flex; flex-direction: column; gap: 10px; width: 260px; flex-shrink: 0; padding: 10px 12px;
+.properties { display: flex; flex-direction: column; gap: 10px; width: 240px; flex-shrink: 0; padding: 10px 12px;
   border: 1px solid var(--border); border-radius: 8px; background: var(--surface); align-self: flex-start; }
-.head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.head h3 { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.head { display: flex; align-items: baseline; gap: 8px; }
+.fold { padding: 0 4px; border: none; background: none; color: var(--text-muted); font-size: 16px; line-height: 1;
+  cursor: pointer; }
+.folded { flex-shrink: 0; align-self: flex-start; padding: 10px 4px; border: 1px solid var(--border);
+  border-radius: 8px; background: var(--surface); color: var(--text-2); font-size: 12px; cursor: pointer;
+  writing-mode: vertical-rl; }
+.head h3 { flex: 1; margin: 0; font-size: 14px; overflow-wrap: anywhere; }
 .kind { padding: 1px 6px; border-radius: 4px; background: var(--accent-soft, #eff6ff);
   color: var(--accent-strong, #1d4ed8); font-size: 11px; white-space: nowrap; }
 .none { margin: 0; color: var(--text-muted); font-size: 12px; }

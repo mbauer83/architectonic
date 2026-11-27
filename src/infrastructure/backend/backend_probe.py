@@ -19,6 +19,7 @@ from urllib.request import Request, urlopen
 from src.config.settings import backend_port as global_backend_port
 from src.domain.deployment.backend_endpoint import BackendIdentity, PortPreference
 from src.domain.yaml_documents import parse_yaml
+from src.infrastructure.backend.local_tooling import as_the_user
 
 logger = logging.getLogger(__name__)
 
@@ -121,10 +122,14 @@ def probe_backend_identity(base_url: str, *, timeout_s: float = 1.0) -> BackendI
         headers={"Accept": "application/json"},
     )
     try:
-        with urlopen(req, timeout=timeout_s) as resp:  # noqa: S310
+        # As the user: a backend that serves accounts tells its identity only to someone it admits.
+        with urlopen(as_the_user(req), timeout=timeout_s) as resp:  # noqa: S310
             if not (200 <= resp.status < 300):
                 return None
             payload = json.loads(resp.read().decode("utf-8"))
+    except HTTPError as refused:
+        refused.close()  # the refusal carries the response; left open it is closed by the collector, late
+        return None
     except (OSError, ValueError, URLError):
         return None
     roots = payload.get("repo_roots")

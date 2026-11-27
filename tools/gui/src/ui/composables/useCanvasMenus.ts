@@ -1,13 +1,14 @@
 /**
  * What a structure canvas has open at the pointer, and what choosing in it does (canvas stage 4): a menu whose
  * entries apply their commands as one step or open what follows them in the same place — a further menu, a chooser
- * (OD-chooser), a counted deletion (CC-B10). One thing is open at a time; choosing, `Esc` or Cancel closes it.
+ * (OD-chooser), a counted deletion (CC-B10), a choice of parts or of a linked diagram. One thing is open at a
+ * time; choosing, `Esc` or Cancel closes it.
  *
  * Names no type: menus, choosers and confirmations arrive built by the type's canvas.
  */
 import { shallowRef } from 'vue'
 import type {
-  Chooser, ChooserOption, Confirmation, DiagramLinkForm, LinkedDiagram, MenuFollow,
+  Chooser, ChooserOption, Confirmation, DiagramLinkForm, LinkedDiagram, MenuFollow, PartsChoice,
 } from '../../domain/canvasMenu'
 import type { AddEntry } from '../../domain/partCommands'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
@@ -24,6 +25,7 @@ export type OpenAtPointer = { readonly x: number; readonly y: number } & (
   | { readonly chooser: Chooser }
   | { readonly confirm: Confirmation }
   | { readonly link: DiagramLinkForm }
+  | { readonly cover: PartsChoice }
 )
 
 /** Apply one step; `names` is the node the step creates that is then named in place (SQ-2), else null. */
@@ -64,5 +66,11 @@ export function useCanvasMenus(apply: ApplyStep) {
     close()
     apply(made, null)
   }
-  return { open, show, follow, choose, chooseOption, confirm, link, close }
+  /** The parts a parts choice was answered with. */
+  const cover = (parts: readonly string[]) => {
+    const made = open.value && 'cover' in open.value ? open.value.cover.make(parts) : []
+    close()
+    apply(made, null)
+  }
+  return { open, show, follow, choose, chooseOption, confirm, link, cover, close }
 }

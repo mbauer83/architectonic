@@ -12,6 +12,7 @@ import {
 } from '../../domain/canvasPicture'
 import type { StructureContent } from '../../domain/structureOffers'
 import type { CanvasWhere, StructureCanvas } from '../lib/structureCanvases'
+import { neutralizeSentinelLink } from '../lib/diagramViewerExtensions'
 import { HOVER_REACH } from './useInsertionPlus'
 
 export function useStructurePicture(
@@ -24,6 +25,8 @@ export function useStructurePicture(
   watch(drawn, async () => {
     await nextTick()
     const svg = svgOf()
+    // A link drawn in the picture (a reference's name) never navigates here: opening is explicit (OD-ref).
+    svg?.querySelectorAll<SVGAElement>('a').forEach(neutralizeSentinelLink)
     const type = canvas()
     reading.value = svg && type ? type.read(svg, drawn().content) : null
   }, { immediate: true })
