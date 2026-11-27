@@ -41,6 +41,7 @@ const mounted = (changes: readonly { key: string; text: string }[]) => {
         },
         canUndo: ref(true), canRedo: ref(false), checking: ref(false), toggleCheck: () => undefined,
         panel: { open: ref(false), toggle: () => undefined },
+        shapes: { open: ref(false), toggle: () => undefined, close: () => undefined },
       } as unknown as DiagramEditMode
       return () => h(DiagramEditBar, { edit })
     },

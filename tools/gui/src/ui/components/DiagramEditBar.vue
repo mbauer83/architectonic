@@ -178,6 +178,16 @@ const count = usePulse(
         data-testid="edit-check-count"
       >{{ breaches.length }}</span>
     </button>
+    <button
+      type="button"
+      class="btn btn-plain btn-sm"
+      :aria-pressed="edit.shapes.open.value"
+      title="Shapes: drag new elements onto the diagram (Shift+P)"
+      data-testid="shapes-toggle"
+      @click="edit.shapes.toggle()"
+    >
+      ▤ Shapes
+    </button>
     <span class="sp" />
     <span
       v-if="error"

@@ -8,6 +8,21 @@ import { stableEntityId } from '../../artifactId'
 
 const named = (key: string) => ({ 'APP@1.a': 'Portal', 'APP@3.c': 'Ledger' })[stableEntityId(key)] ?? key
 
+describe('the part commands of a session', () => {
+  it('are rows of the diagram content, apart from the model\'s, in the order proposed', () => {
+    const rows = contentChanges({
+      commands: [
+        { op: 'diagram.part.create', node: 'l1', kind: 'swimlane' },
+        { op: 'model.element.rename', artifact_id: 'APP@1.a', name: 'Desk' },
+        { op: 'diagram.part.create', node: 'a1', kind: 'action', fields: { label: 'Ship' } },
+      ],
+    }, new Set(), named, named, named)
+
+    expect(rows.filter((row) => row.content).map((row) => row.text)).toEqual(['Add swimlane', 'Add action “Ship”'])
+    expect(rows.filter((row) => row.model).map((row) => row.text)).toEqual(['Rename element: Desk'])
+  })
+})
+
 describe('the rows of a session', () => {
   it('name a relation by its ends and the type the picture draws', () => {
     const rows = contentChanges(

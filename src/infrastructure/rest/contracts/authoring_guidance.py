@@ -18,6 +18,7 @@ from typing import Any, Literal
 
 from pydantic import ConfigDict, Field
 
+from src.infrastructure.rest.contracts.diagram_structure import DiagramStructureResponse
 from src.infrastructure.rest.contracts.diagrams import DiagramTypeMemberItem
 from src.infrastructure.rest.contracts.entities import AttributeDescriptor
 from src.infrastructure.rest.contracts.wire_nulls import NullsOmitted
@@ -235,6 +236,11 @@ class DiagramTypeGuidance(NullsOmitted):
     allowed_bindings: AllowedBindings | None = None
     guidance_status: Literal["empty"] | None = None
     guidance_hint: str | None = None
+    #: Every rule the kind declares about a diagram's own content — kinds, what each lives in, bounds, ordering,
+    #: deletion — in the contract `GET /api/diagram-types/{t}/structure` serves: the rules the write path enforces,
+    #: stated so an agent composes what the canvas would offer (plan §3.3). Its nulls survive this block's own
+    #: omission of nulls (`DiagramStructureResponse` writes itself whole).
+    structure: DiagramStructureResponse | None = None
 
 
 class AuthoringGuidanceResponse(NullsOmitted):

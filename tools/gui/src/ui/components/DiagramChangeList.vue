@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
- * What Save will write (sketch 01·6), in two groups headed in words rather than told apart by colour:
+ * What Save will write (sketch 01·6), in groups headed in words rather than told apart by colour:
  * **Model** — what every diagram drawing these elements sees — and **Diagram** — what changes on this
- * diagram only, its arranging as the one line "Layout changed" (owner, 2026-11-25). A group with nothing
- * in it is not shown.
+ * diagram only, its arranging as the one line "Layout changed" (owner, 2026-11-25) — with the diagram's own
+ * content (lanes, steps, fields; sketch 00·7) above it as **Diagram content**. A group with nothing in it is not
+ * shown.
  */
 import { computed } from 'vue'
 import type { PendingChange } from '../../domain/layout/sessionChanges'
@@ -40,6 +41,22 @@ const plural = (count: number): string => `${count} change${count === 1 ? '' : '
       <ul>
         <li
           v-for="change in groups.model"
+          :key="change.key"
+        >
+          {{ change.text }}
+        </li>
+      </ul>
+    </template>
+    <template v-if="groups.content.length">
+      <p
+        class="group"
+        data-testid="change-group-content"
+      >
+        <span class="tag">Diagram content</span> {{ plural(groups.content.length) }} to what this diagram holds
+      </p>
+      <ul>
+        <li
+          v-for="change in groups.content"
           :key="change.key"
         >
           {{ change.text }}

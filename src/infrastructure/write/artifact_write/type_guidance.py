@@ -30,6 +30,7 @@ from src.domain.ontology_representation.ontology_protocol import DiagramTypeWrit
 from src.domain.ontology_representation.renderer_capabilities import icon_styles_drawn_by
 from src.domain.ontology_representation.specializations import SpecializationCatalog
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
+from src.infrastructure.diagram_structure_payload import structure_payload
 from src.infrastructure.write.artifact_write._connection_metadata_guidance import (
     connection_type_guidance,
     serialize_specialization,
@@ -125,7 +126,9 @@ def get_type_guidance(
 
     ``diagram_type`` selects one diagram type (e.g. ``"archimate-motivation"`` or ``"activity"``).
     When provided, the response includes a ``diagram_type_guidance`` block with when_to_use,
-    when_not_to_use, accepted_domains, own entity type guidance, and puml_notes.
+    when_not_to_use, accepted_domains, own entity type guidance, puml_notes, and ``structure``: every
+    rule the type declares about a diagram's own content, as ``GET /api/diagram-types/{t}/structure``
+    serves it — what ``diagram.part.*`` commands are checked against.
 
     ``target`` enables pair-legality guidance: when set, ``filter`` must contain exactly one
     concrete entity-type name (the source).  The response gains a ``pair_guidance`` block with
@@ -177,6 +180,7 @@ def get_type_guidance(
                 "known_diagram_types": known,
             }
         type_guidance = _serialize_diagram_type_guidance(diagram_type, diagram_type_mod.write_guidance(), cats)
+        type_guidance["structure"] = structure_payload(diagram_type, diagram_type_mod.structure)
         if styles := icon_styles_drawn_by(diagram_type_mod.renderer):
             type_guidance["icons"] = icon_authoring_guidance(styles)
         result["diagram_type_guidance"] = type_guidance

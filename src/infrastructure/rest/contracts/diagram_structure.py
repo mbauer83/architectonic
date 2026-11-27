@@ -11,13 +11,22 @@ twenty facets would hide.
 from __future__ import annotations
 
 import operator
-import re
 from dataclasses import fields, is_dataclass
 from functools import cache, reduce
 from types import UnionType
 from typing import Annotated, Any, Literal, TypeAliasType, Union, cast, get_args, get_origin, get_type_hints
 
-from pydantic import Field, create_model
+from pydantic import (
+    BaseModel,
+    Field,
+    GetJsonSchemaHandler,
+    SerializationInfo,
+    SerializerFunctionWrapHandler,
+    create_model,
+    model_serializer,
+)
+from pydantic.json_schema import JsonSchemaValue
+from pydantic_core import CoreSchema
 
 from src.domain.diagrams.structure.declaration import (
     BandedFlow,
@@ -28,15 +37,12 @@ from src.domain.diagrams.structure.declaration import (
     NodeDeletion,
     Ordinal,
     RefuseWhileConnected,
-    StructureDeclaration,
 )
 from src.domain.diagrams.structure.facets import Facet
+from src.infrastructure.diagram_structure_payload import structure_payload, tag_of
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
-
-def tag_of(value_type: type) -> str:
-    """A domain value's wire name: its class name in kebab case."""
-    return re.sub(r"(?<!^)(?=[A-Z])", "-", value_type.__name__).lower()
+__all__ = ["DiagramStructureResponse", "structure_payload", "tag_of"]
 
 
 def _wire_type(hint: object) -> object:
@@ -99,28 +105,27 @@ class DiagramStructureResponse(Closed):
     on_target_delete: dict[str, TargetDeletionResponse]  # type: ignore[valid-type]
     on_delete: dict[str, NodeDeletion]
 
+    @classmethod
+    def __get_pydantic_json_schema__(
+        cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler,
+    ) -> JsonSchemaValue:
+        """The fields' own schema: the serializer below changes which nulls survive, never the shape."""
+        return handler(cast(CoreSchema, {key: value for key, value in core_schema.items() if key != "serialization"}))
 
-def _plain(value: object, tag_key: str | None = None) -> object:
-    if is_dataclass(value) and not isinstance(value, type):
-        stated = {item.name: _plain(getattr(value, item.name)) for item in fields(value)}
-        return {tag_key: tag_of(type(value)), **stated} if tag_key is not None else stated
-    if isinstance(value, frozenset | set):
-        return sorted((_plain(item) for item in value), key=repr)
-    if isinstance(value, tuple | list):
-        return [_plain(item) for item in value]
-    if isinstance(value, dict) or hasattr(value, "items"):
-        return {str(key): _plain(item) for key, item in cast(dict[object, object], value).items()}
+    @model_serializer(mode="wrap")
+    def _every_rule_stated(self, handler: SerializerFunctionWrapHandler, info: SerializationInfo) -> Any:
+        """Written whole even where a route omits nulls: in a structure a null is a statement — `role: null` is a
+        bound that places nothing, `maximum: null` one without an upper limit — so the guidance route, which
+        omits its own unset fields, serves the same document `GET /api/diagram-types/{t}/structure` does."""
+        return _stated(self) if info.exclude_none else handler(self)
+
+
+def _stated(value: object) -> object:
+    """*value* as JSON, every field included: the structure's own serialisation, `exclude_none` ignored."""
+    if isinstance(value, BaseModel):
+        return {name: _stated(getattr(value, name)) for name in type(value).model_fields}
+    if isinstance(value, list | tuple):
+        return [_stated(item) for item in value]
+    if isinstance(value, dict):
+        return {str(key): _stated(item) for key, item in value.items()}
     return value
-
-
-def structure_payload(diagram_type: str, declaration: StructureDeclaration) -> dict[str, object]:
-    """`declaration` as `DiagramStructureResponse` reads it."""
-    return {
-        "diagram_type": diagram_type,
-        "arrangement": _plain(declaration.arrangement, "arrangement") if declaration.arrangement else None,
-        "kinds": sorted(declaration.kinds),
-        "connection_types": sorted(declaration.connection_types),
-        "facets": [_plain(facet, "facet") for facet in declaration.facets],
-        "on_target_delete": {name: _plain(rule, "deletion") for name, rule in declaration.on_target_delete.items()},
-        "on_delete": dict(declaration.on_delete),
-    }

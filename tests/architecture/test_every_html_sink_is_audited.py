@@ -34,6 +34,8 @@ AUDITED_SINKS: dict[tuple[str, str], str] = {
     ("ui/views/AssuranceGsnWizardView.vue", "sanitizedSvg"): "DOMPurify.sanitize, SVG profile",
     ("ui/components/AssuranceDiagramPanel.vue", "sanitizedSvg"): "DOMPurify.sanitize, SVG profile",
     ("ui/components/ArchimateTypeGlyph.vue", "markup"): "glyphKey: checked-in glyph table",
+    ("ui/components/StructureCanvasEditor.vue", "svgHtml"): "DiagramDetailView's svgHtml: sanitizeDiagramSvg",
+    ("ui/components/CanvasKindGlyph.vue", "markup"): "canvasGlyphs: each type's checked-in glyph table, or a constant",
     ("ui/components/ScratchpadNote.vue", "glyph"): "glyphKey: checked-in glyph table",
     ("ui/components/GraphCanvasNode.vue", "visual.glyph"): "glyphKey: checked-in glyph table",
 }

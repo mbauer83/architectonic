@@ -11,7 +11,7 @@ import { useDiagramTypeUiConfig } from '../composables/useDiagramTypeUiConfig'
 import { renderMatrixMarkdown } from '../lib/matrixMarkdown'
 import type { C4Navigation } from '../../domain'
 import {
-  buildDrilldownByEntityId, c4NavigationOf, diagramNeedsSvg, editRouteFor, editsOnCanvas,
+  buildDrilldownByEntityId, byDomainTypeAndName, c4NavigationOf, diagramNeedsSvg, editRouteFor, editsOnCanvas,
   editableMetadataByEntityType, isADifferentDiagram, matrixHtmlOf, offersAutomaticLayout, viewportHint,
 } from './DiagramDetailView.helpers'
 import { membershipOf } from '../../domain/layout/diagramMembership'
@@ -43,6 +43,9 @@ import { useDiagramPageReader } from '../composables/useDiagramPageReader'
 import { useDiagramDrafts } from '../composables/useDiagramDrafts'
 import PumlSourceToggle from '../components/PumlSourceToggle.vue'
 import DiagramMetaLine from '../components/DiagramMetaLine.vue'
+import StructureCanvasEditor from '../components/StructureCanvasEditor.vue'
+import CanvasShapesDock from '../components/CanvasShapesDock.vue'
+import { useStructureCanvasRoute } from '../composables/useStructureCanvasRoute'
 
 const svc = inject(modelServiceKey)!
 const toast = inject(toastKey, () => undefined)
@@ -62,14 +65,10 @@ const detail = computed(() => contextQuery.data.value?.diagram ?? null)
 const typeCan = useDiagramTypeCapabilities(svc)
 /** Whether this diagram's type is arranged on the canvas, as the diagram-type catalogue says. */
 const arranges = computed(() => typeCan(detail.value?.diagram_type, 'arranges_on_canvas'))
+const structureCanvas = useStructureCanvasRoute(route, router, arranges, detail)
 const c4Nav = computed<C4Navigation | null>(() => c4NavigationOf(contextQuery.data.value?.type_extras))
 const drilldownByEntityId = computed(() => buildDrilldownByEntityId(c4Nav.value))
-const diagramEntities = computed(() =>
-  (contextQuery.data.value?.entities ?? [])
-    .slice()
-    .sort((a, b) => a.domain.localeCompare(b.domain) || a.artifact_type.localeCompare(b.artifact_type)
-      || a.name.localeCompare(b.name))
-)
+const diagramEntities = computed(() => byDomainTypeAndName(contextQuery.data.value?.entities ?? []))
 const diagramConnections = computed(() => contextQuery.data.value?.connections ?? [])
 
 const matrixHtml = computed(() =>
@@ -108,10 +107,7 @@ const deletePanel = ref<InstanceType<typeof DiagramDeletePanel> | null>(null)
 onMounted(load)
 
 watch(svgHtml, (svg) => { if (svg) void panZoom.fitDiagramToViewport() })
-watch(detail, (next) => {
-  if (!diagramNeedsSvg(next?.diagram_type)) return
-  reading.begin()
-})
+watch(detail, (next) => { if (diagramNeedsSvg(next?.diagram_type)) reading.begin() })
 watch(diagramId, load)
 
 // The diagram type's editable-metadata config — the single source the sidebar's detail panels
@@ -124,6 +120,7 @@ const editableMetadataByType = computed<Record<string, EditableMetadataSpec>>(()
 // Edit mode: the same page, the canvas in place of the picture (D15). Leaving reloads the picture,
 // which the server has drawn again from whatever was saved.
 const editCanvas = ref<CanvasHandle | null>(null)
+const contentEditor = ref<InstanceType<typeof CanvasContentEditor> | null>(null)
 const editBar = ref<EditBarHandle | null>(null)
 const edit = useDiagramEditMode(
   svc, diagramId, {
@@ -243,6 +240,13 @@ const executeDelete = () => {
             v-if="detail?.diagram_type === 'matrix' && matrixHtml"
             :html="matrixHtml"
           />
+          <StructureCanvasEditor
+            v-else-if="structureCanvas.active.value"
+            :detail="detail"
+            :svg-html="svgHtml"
+            @done="structureCanvas.leave"
+            @saved="load"
+          />
           <div
             v-else
             ref="containerRef"
@@ -267,6 +271,7 @@ const executeDelete = () => {
               >
                 <CanvasContentEditor
                   v-if="contextQuery.data.value"
+                  ref="contentEditor"
                   :editing="edit.editing"
                   :context="contextQuery.data.value"
                   :selection="editCanvas?.selected"
@@ -312,6 +317,13 @@ const executeDelete = () => {
                 No diagram rendered.
               </div>
             </div>
+            <CanvasShapesDock
+              v-if="editing && edit.shapes.open.value"
+              :diagram-type="detail.diagram_type"
+              :host="containerRef"
+              :target="contentEditor"
+              @close="edit.shapes.close()"
+            />
             <DiagramViewportOverlays
               :window="panZoom"
               :picture="svgContainer"

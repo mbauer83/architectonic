@@ -1,3 +1,4 @@
+import type { DiagramStructure } from '../domain/schemas/diagramStructure'
 import type { ClassificationLevelsResponse } from '../domain/schemas/ontology'
 import type { ChangeRepository } from './ChangeRepository'
 import type { GitCredentialRepository } from './GitCredentialRepository'
@@ -132,6 +133,8 @@ export interface ModelRepository
   }) => Effect.Effect<DiagramList, RepoError>
   readonly listDiagramTypes: () => Effect.Effect<DiagramTypeSummary[], RepoError>
   readonly getDiagramTypeUiConfig: (type: string) => Effect.Effect<DiagramTypeUiConfig, RepoError | NotFoundError>
+  /** Every rule the type declares about a diagram's own content: what the canvas evaluates its offers from. */
+  readonly getDiagramTypeStructure: (type: string) => Effect.Effect<DiagramStructure, RepoError | NotFoundError>
   readonly getDatatypeTypes: (params?: {
     query?: string; scope?: string; kind?: string; limit?: number;
     cursor?: string; diagramId?: string;

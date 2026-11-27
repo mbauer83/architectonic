@@ -112,5 +112,9 @@ export function useCanvasNesting(
     mode.value = 'nest'
   }
 
-  return { anchor, drawAgain, ownBoxes, boxOfSelected, nestIn, nestUnder, asked, dropped, dontNest }
+  /** What an element may be nested in: every other element, each once, however often it is drawn. */
+  const containersFor = (element: { readonly id: string }) => [...new Map(members.value
+    .filter((m) => m.id !== element.id && !ownBoxes.value.some((box) => box.alias === m.alias))
+    .map((m) => [m.id, m])).values()]
+  return { anchor, drawAgain, ownBoxes, boxOfSelected, nestIn, nestUnder, asked, dropped, dontNest, containersFor }
 }

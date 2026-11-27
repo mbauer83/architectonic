@@ -22,6 +22,7 @@ import type {
 } from './changes'
 import type { DocumentDetailSchema, DocumentListSchema } from './documents'
 import type { DiagramListSchema, DiagramSummarySchema } from './diagram-types'
+import type { DiagramStructureSchema } from './diagramStructure'
 import type {
   ConnectionListResponseSchema,
   ConnectionListSchema,
@@ -204,6 +205,14 @@ describe('the local changes this repository holds', () => {
     >()
     expectTypeOf<SchemaType<typeof ChangeSubmittedSchema>>().toEqualTypeOf<
       Immutable<components['schemas']['ChangeSubmittedResponse']>
+    >()
+  })
+})
+
+describe('diagram type structure', () => {
+  it('decodes every facet, arrangement and deletion rule a type declares', () => {
+    expectTypeOf<SchemaType<typeof DiagramStructureSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['DiagramStructureResponse']>
     >()
   })
 })

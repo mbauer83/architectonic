@@ -24,6 +24,7 @@ import type { PictureContext } from '../../domain'
 import { extentOfMarks, type OverviewMark } from '../lib/diagramOverview'
 import type { CanvasFocus } from './useCanvasFocus'
 import { useEditPanel } from './useEditPanel'
+import { useShapesPanel } from './useShapesPanel'
 import { useDiagramEditing } from './useDiagramEditing'
 import { type EditKey, editKeyOf } from './editModeKeys'
 import { useEditingPreferences } from './useEditingPreferences'
@@ -104,6 +105,8 @@ export function useDiagramEditMode(
     return answer.allowed
   }
   const panel = useEditPanel(parts.large)
+  /** The optional Shapes panel (owner 2026-11-27): hidden until asked for, `Shift`+`P` in edit mode. */
+  const shapes = useShapesPanel(() => active.value)
   const prefs = useEditingPreferences()
   /** The title and the legend where the saved picture will draw them, placed by the composer's rule. */
   const surround = useSurroundPlacement(session, (placement) => svc.placeSurround(diagramId.value, placement))
@@ -292,7 +295,7 @@ export function useDiagramEditMode(
   })
 
   return {
-    editing, session, active, spaceHeld, panel, marks, checking, toggleCheck, surround,
+    editing, session, active, spaceHeld, panel, shapes, marks, checking, toggleCheck, surround,
     outlined, outline, select, escape,
     canUndo: computed(() => session.history.value.length > 0),
     canRedo: computed(() => session.future.value.length > 0),

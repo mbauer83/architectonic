@@ -3,8 +3,7 @@ import { inject, nextTick, onMounted, ref, watch } from 'vue'
 import { Effect } from 'effect'
 import { modelServiceKey } from '../keys'
 import type { PictureContext, EntityDisplayInfo } from '../../domain'
-import ArchimateTypeGlyph from './ArchimateTypeGlyph.vue'
-import { toGlyphKey } from '../lib/glyphKey'
+import CanvasKindGlyph from './CanvasKindGlyph.vue'
 import type { CanvasCommand } from '../../ports/diagramWriteBodies'
 import CanvasElementPicker from './CanvasElementPicker.vue'
 import { noteRecentType, typeWords } from './canvasTypeList'
@@ -12,12 +11,16 @@ import { projectsByUse } from './canvasProjects'
 import { NO_COLLECTION } from './ArtifactHomeSelect.helpers'
 import type { ReceivingBox } from '../../domain/layout/receivingBox'
 
-const props = defineProps<{ context: PictureContext; into?: ReceivingBox | null; drawsAgain?: boolean }>()
+const props = defineProps<{
+  context: PictureContext; into?: ReceivingBox | null; drawsAgain?: boolean
+  /** A type already chosen — dropped from the Shapes panel — so the form opens on it, not on the picker. */
+  initialType?: string | null
+}>()
 const emit = defineEmits<{
   apply: [command: CanvasCommand]; add: [entity: EntityDisplayInfo]; again: [entity: EntityDisplayInfo]; cancel: []
 }>()
 const svc = inject(modelServiceKey)!
-const type = ref('')
+const type = ref(props.initialType ?? '')
 const name = ref('')
 const summary = ref('')
 const group = ref('')
@@ -30,6 +33,7 @@ const nameField = ref<HTMLInputElement | null>(null)
 const projects = ref<readonly { slug: string; name: string }[]>([])
 const more = ref(false)
 onMounted(async () => {
+  if (type.value) void nextTick(() => nameField.value?.focus())
   try {
     const list = await Effect.runPromise(svc.listGroups('model-project'))
     projects.value = projectsByUse(list, props.context.entities.map((entity) => entity.group))
@@ -124,8 +128,8 @@ const submit = async () => {
         title="choose another type"
         @click="type = ''"
       >
-        <ArchimateTypeGlyph
-          :type="toGlyphKey(type)"
+        <CanvasKindGlyph
+          :type="type"
           :size="14"
         />{{ typeWords(type) }} ▾
       </button>

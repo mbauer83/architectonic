@@ -10,7 +10,7 @@ import { ref, type ComputedRef, type Ref } from 'vue'
 import type { PictureContext, EntityDisplayInfo } from '../../domain'
 import { stableEntityId } from '../../domain/artifactId'
 import type { Point } from '../../domain/layout/geometry'
-import { type ReceivingBox, receivingBoxAt } from '../../domain/layout/receivingBox'
+import { type ReceivingBox, admitsType, receivingBoxAt } from '../../domain/layout/receivingBox'
 import type { CanvasCommand } from '../../ports/diagramWriteBodies'
 import { pointOnPicture } from '../components/canvas/pointerOnPicture'
 import type { CanvasPopoverLevel } from './useCanvasPopover'
@@ -28,6 +28,8 @@ export function useCanvasCreate(
     /** The element the nest question is about, and the one it asks to nest it in. */
     readonly source: Ref<string>
     readonly asked: Ref<string | null>
+    /** Where the popover opens, in the window. */
+    readonly position: (x: number, y: number) => void
   },
   select: (alias: string) => void,
 ) {
@@ -37,8 +39,12 @@ export function useCanvasCreate(
   /** That point, on the picture. */
   const clicked = ref<Point | null>(null)
 
+  /** A type dropped from the Shapes panel, which the create form opens on (owner 2026-11-27); null from the menu. */
+  const preset = ref<string | null>(null)
+
   /** Where the menu opened: the point on the picture, and the innermost box drawn under it. */
   const openedAt = (event: { clientX: number; clientY: number }): ReceivingBox | null => {
+    preset.value = null
     const at = pointOnPicture(host.value?.querySelector('svg') ?? null, event)
     const geometry = editing.session.geometry.value
     const placement = editing.session.placement.value
@@ -90,5 +96,19 @@ export function useCanvasCreate(
     else failed()
   }
 
-  return { into, openedAt, created, found, again }
+  type Dropped = { readonly clientX: number; readonly clientY: number }
+  /** Whether *type* may be dropped at a point: on open paper, or in a box that takes it — as the menu there. */
+  const admitsAt = (point: Dropped, type: string, domain: string): boolean => {
+    const box = openedAt(point)
+    return !box || admitsType(box.admits, type, domain)
+  }
+  /** The new-element form on *type*, where it was dropped from the Shapes panel. */
+  const createAt = (point: Dropped, type: string) => {
+    popover.position(point.clientX, point.clientY)
+    openedAt(point)
+    preset.value = type
+    mode.value = 'create'
+  }
+
+  return { into, openedAt, created, found, again, preset, admitsAt, createAt }
 }

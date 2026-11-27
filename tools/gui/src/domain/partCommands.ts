@@ -1,0 +1,104 @@
+/**
+ * The part commands a canvas session proposes (plan §3.6): telling them from model commands, saying them in the
+ * change list, building the one-step fix that creates a missing prerequisite with the thing asked for, and seeing
+ * the content they make before Save — so the next menu offers what the session has already created.
+ *
+ * Names no diagram type: kinds and connections are the served declaration's.
+ */
+import type { CanvasCommand, PartCommand, PartEnd, SaveCommand } from '../ports/diagramWriteBodies'
+import type { DiagramStructure } from './schemas/diagramStructure'
+import type { StructureContent } from './structureOffers'
+import { startingCount } from './structureOffers'
+
+export const isPartCommand = (command: SaveCommand): command is PartCommand => command.op.startsWith('diagram.')
+export const isModelCommand = (command: SaveCommand): command is CanvasCommand => !isPartCommand(command)
+
+/** A kind in the product's words: `object_node` reads "object node". */
+export const kindWords = (kind: string): string => kind.replace(/[_-]+/g, ' ')
+
+const capitalised = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
+
+/** One row of the change list's *Diagram content* group, in the product's words. */
+export const partCommandText = (command: PartCommand, named: (node: string) => string): string => {
+  switch (command.op) {
+    case 'diagram.part.create': {
+      const label = command.fields?.['label']
+      return `Add ${kindWords(command.kind)}${typeof label === 'string' && label ? ` “${label}”` : ''}`
+    }
+    case 'diagram.part.edit': return `Edit ${named(command.node)}`
+    case 'diagram.part.remove': return `Delete ${named(command.node)}`
+    case 'diagram.part.connect': return `Connect ${named(command.source)} to ${named(command.target)}`
+    case 'diagram.part.disconnect': return 'Remove a connection'
+  }
+}
+
+/** The content *commands* make of *content*, as far as a create, a connect and a removal change it. */
+export const proposedContent = (content: StructureContent, commands: readonly SaveCommand[]): StructureContent =>
+  commands.filter(isPartCommand).reduce<StructureContent>((now, command) => {
+    switch (command.op) {
+      case 'diagram.part.create': return {
+        nodes: [...now.nodes, { id: command.node, kind: command.kind, fields: command.fields ?? {} }],
+        links: [...now.links, ...(command.ends ?? []).map((end) => linkOf(command.node, end))],
+      }
+      case 'diagram.part.connect': return { ...now, links: [...now.links, { ...command, id: command.link }] }
+      case 'diagram.part.remove': return {
+        nodes: now.nodes.filter((node) => node.id !== command.node),
+        links: now.links.filter((link) => link.source !== command.node && link.target !== command.node),
+      }
+      case 'diagram.part.disconnect': return { ...now, links: now.links.filter((link) => link.id !== command.link) }
+      case 'diagram.part.edit': return now
+    }
+  }, content)
+
+const linkOf = (node: string, end: PartEnd) => end.direction === 'in'
+  ? { id: end.link, connection: end.connection, source: end.node, target: node }
+  : { id: end.link, connection: end.connection, source: node, target: end.node }
+
+/** A new id for a part this session creates: the caller's to mint (`diagram_part_wire.py`). */
+export type MintId = (kind: string) => string
+
+/** A create of `kind`, placed in `container` through every placement it may have there. */
+export const createIn = (
+  structure: DiagramStructure, kind: string, container: { readonly id: string; readonly kind: string } | null,
+  mint: MintId,
+): PartCommand => {
+  const node = mint(kind)
+  const ends = container === null ? [] : structure.facets.flatMap((facet) =>
+    facet.facet === 'end-bound' && facet.kind === kind && facet.role === 'placement' && facet.direction === 'out'
+      && facet.ends.includes(container.kind)
+      ? [{ connection: facet.connection, node: container.id, link: `${node}-${facet.connection}` }] : [])
+  return { op: 'diagram.part.create', node, kind, ...(ends.length ? { ends } : {}) }
+}
+
+/** One entry of the add menu: what it says, and the commands choosing it proposes as one undoable step. */
+export interface AddEntry {
+  readonly kind: string
+  readonly label: string
+  readonly commands: readonly PartCommand[]
+}
+
+/**
+ * The entry that creates `kind` at its declared minimum ("Two lanes here"), or, with `then`, also a node of
+ * `then` placed in the first of them ("… with an action in it") — the prerequisite and the thing asked for in
+ * one step (owner 2026-11-27; plan §3.3).
+ */
+export const creationEntry = (
+  structure: DiagramStructure, kind: string, have: number, mint: MintId, then: string | null = null,
+): AddEntry => {
+  const count = Math.max(1, startingCount(structure, kind) - have)
+  const made = Array.from({ length: count }, () => createIn(structure, kind, null, mint))
+  const first = made[0]
+  const inside = then === null || first.op !== 'diagram.part.create' ? []
+    : [createIn(structure, then, { id: first.node, kind }, mint)]
+  const amount = count === 1 ? capitalised(kindWords(kind)) : `${capitalised(numberWord(count))} ${kindWords(kind)}s`
+  return {
+    kind: then ?? kind,
+    label: `${amount} here${then === null ? '' : withThen(then, count)}`,
+    commands: [...made, ...inside],
+  }
+}
+
+const withThen = (then: string, count: number): string =>
+  `, with ${article(then)} ${kindWords(then)} in ${count === 1 ? 'it' : 'the first'}`
+const numberWord = (count: number): string => ['', 'one', 'two', 'three', 'four'][count] ?? String(count)
+const article = (kind: string): string => (/^[aeiou]/i.test(kind) ? 'an' : 'a')

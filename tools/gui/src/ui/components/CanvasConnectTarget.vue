@@ -5,8 +5,7 @@
  * focused on opening; Down walks into the list, Up from its first row goes back to the field.
  */
 import { computed, nextTick, onMounted, ref } from 'vue'
-import ArchimateTypeGlyph from './ArchimateTypeGlyph.vue'
-import { toGlyphKey } from '../lib/glyphKey'
+import CanvasKindGlyph from './CanvasKindGlyph.vue'
 import { menuStep } from './canvasMenu'
 import { typeWords } from './canvasTypeList'
 
@@ -88,8 +87,8 @@ const walk = (event: KeyboardEvent) => {
           v-if="one.type"
           class="connect__type"
         >
-          <ArchimateTypeGlyph
-            :type="toGlyphKey(one.type)"
+          <CanvasKindGlyph
+            :type="one.type"
             :size="12"
           />{{ typeWords(one.type) }}
         </small>

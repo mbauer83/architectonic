@@ -11,8 +11,7 @@
  * caller's, so the diagram editor and the scratchpad open the same menu on their own surfaces.
  */
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
-import ArchimateTypeGlyph from './ArchimateTypeGlyph.vue'
-import { toGlyphKey } from '../lib/glyphKey'
+import CanvasKindGlyph from './CanvasKindGlyph.vue'
 import { type CanvasMenuItem, menuStep, permitted } from './canvasMenu'
 import { useCommandPermission } from '../composables/usePermissions'
 
@@ -72,8 +71,8 @@ const choose = (item: CanvasMenuItem) => {
       {{ heading }}<template v-if="type">
         ·
         <span class="canvas-menu__type">
-          <ArchimateTypeGlyph
-            :type="toGlyphKey(type)"
+          <CanvasKindGlyph
+            :type="type"
             :size="14"
           />{{ type.replace(/-/g, ' ') }}
         </span>

@@ -11,8 +11,7 @@ import { Effect, Exit } from 'effect'
 import { modelServiceKey } from '../keys'
 import type { PictureContext, EntityDisplayInfo } from '../../domain'
 import { stableEntityId } from '../../domain/artifactId'
-import ArchimateTypeGlyph from './ArchimateTypeGlyph.vue'
-import { toGlyphKey } from '../lib/glyphKey'
+import CanvasKindGlyph from './CanvasKindGlyph.vue'
 import { domainStyle, getDomainLabel } from '../lib/domains'
 import { type TypeRow, recentTypes, typeSections, typeWords } from './canvasTypeList'
 import { menuStep } from './canvasMenu'
@@ -164,8 +163,8 @@ const walk = (event: KeyboardEvent) => {
           :aria-selected="false"
           @click="choose(hit)"
         >
-          <ArchimateTypeGlyph
-            :type="toGlyphKey(hit.artifact_type)"
+          <CanvasKindGlyph
+            :type="hit.artifact_type"
             :size="16"
           />
           <span class="picker__grow">
@@ -231,8 +230,8 @@ const walk = (event: KeyboardEvent) => {
           :data-type="row.type"
           @click="emit('create', row.type, query.trim())"
         >
-          <ArchimateTypeGlyph
-            :type="toGlyphKey(row.type)"
+          <CanvasKindGlyph
+            :type="row.type"
             :size="16"
           />
           <span class="picker__grow">{{ typeWords(row.type) }}</span>

@@ -83,14 +83,16 @@ const relation = useCanvasRelation(
   (id, overlay) => void settle(props.editing.drawRelation(id, overlay)),
 )
 const { kind, drawing, inModel, label, srcCount, tgtCount, description, options, currentLine } = relation
-const { anchor, drawAgain, ownBoxes, boxOfSelected, nestIn, nestUnder, asked, dropped, dontNest } = useCanvasNesting(
+const {
+  anchor, drawAgain, ownBoxes, boxOfSelected, nestIn, nestUnder, asked, dropped, dontNest, containersFor,
+} = useCanvasNesting(
   props.editing, host, source, members, { mode, error, position, close }, (c) => apply(c), {
     settled: drop.settled, say: (line) => toast(line, 'info', 6000),
     nested: (part, whole) => words.value.nested(part, whole),
   },
 )
 const adding = useCanvasCreate(
-  props.editing, host, () => props.context, members, { mode, error, close, source, asked },
+  props.editing, host, () => props.context, members, { mode, error, close, source, asked, position },
   (alias) => emit('select', alias),
 )
 const typeCan = useDiagramTypeCapabilities(svc)
@@ -126,10 +128,6 @@ function onElement(choice: string) {
     close(true)
   }
 }
-/** What an element may be nested in: every other element, each once, however often it is drawn. */
-const containersFor = (element: { readonly id: string }) => [...new Map(members.value
-  .filter((m) => m.id !== element.id && !ownBoxes.value.some((box) => box.alias === m.alias))
-  .map((m) => [m.id, m])).values()]
 /** The element whose details are being edited in the modal; null while none is. */
 const details = ref<string | null>(null)
 const keepDetails = async (commands: readonly CanvasCommand[]): Promise<string | null> =>
@@ -138,6 +136,7 @@ const panelDrop = useEntityDrop(host, props.editing)
 /** Adding by the menu on empty paper, or by a row dropped from the panel, as the permission answer allows. */
 const add = { created: gated('canvas.create', adding.created), found: gated('canvas.place', adding.found),
   again: gated('element.occurrence', adding.again), dropped: gated('canvas.place', panelDrop.drop) }
+defineExpose({ createAt: adding.createAt, admitsAt: adding.admitsAt })
 function menu(event: MouseEvent) {
   event.preventDefault()
   position(event.clientX, event.clientY)
@@ -240,6 +239,7 @@ const overlayHost = useOverlayHost()
           :context="context"
           :into="adding.into.value"
           :draws-again="drawsAgain"
+          :initial-type="adding.preset.value"
           @apply="add.created"
           @add="add.found"
           @again="add.again"

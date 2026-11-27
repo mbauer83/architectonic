@@ -10,8 +10,7 @@
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { modelServiceKey } from '../keys'
 import { containmentKinds } from './canvasParts'
-import ArchimateTypeGlyph from './ArchimateTypeGlyph.vue'
-import { toGlyphKey } from '../lib/glyphKey'
+import CanvasKindGlyph from './CanvasKindGlyph.vue'
 import { menuStep } from './canvasMenu'
 import { typeWords } from './canvasTypeList'
 import { connectionTypeLabel } from '../../domain/connectionTypeLabel'
@@ -148,9 +147,9 @@ const sentence = (kind: string, container: Shape) =>
           @click="choose(one, 'element')"
         >
           <span class="nest__name">{{ one.name }}</span>
-          <small><ArchimateTypeGlyph
+          <small><CanvasKindGlyph
             v-if="one.type"
-            :type="toGlyphKey(one.type)"
+            :type="one.type"
             :size="12"
           />{{ typeWords(one.type ?? '') }} · a model change</small>
         </div>

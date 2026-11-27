@@ -1,0 +1,2692 @@
+{
+ "types": {
+  "activity": {
+   "scenes": [
+    {
+     "connections": [],
+     "entities": {},
+     "here": {
+      "": [
+       "swimlane"
+      ]
+     },
+     "name": "empty",
+     "palette": {
+      "action": {
+       "offered": false,
+       "prerequisite": "swimlane"
+      },
+      "decision": {
+       "offered": false,
+       "prerequisite": "swimlane"
+      },
+      "end": {
+       "offered": false,
+       "prerequisite": "swimlane"
+      },
+      "fork": {
+       "offered": false,
+       "prerequisite": "swimlane"
+      },
+      "interruptible_region": {
+       "offered": false,
+       "prerequisite": "action"
+      },
+      "note": {
+       "offered": false,
+       "prerequisite": "action"
+      },
+      "object_node": {
+       "offered": false,
+       "prerequisite": "swimlane"
+      },
+      "partition": {
+       "offered": false,
+       "prerequisite": "action"
+      },
+      "swimlane": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "switch": {
+       "offered": false,
+       "prerequisite": "swimlane"
+      }
+     }
+    },
+    {
+     "connections": [],
+     "entities": {
+      "swimlane": [
+       {
+        "id": "you"
+       },
+       {
+        "id": "sys"
+       }
+      ]
+     },
+     "here": {
+      "": [
+       "swimlane"
+      ],
+      "sys": [
+       "action",
+       "decision",
+       "fork"
+      ],
+      "you": [
+       "action",
+       "decision",
+       "fork"
+      ]
+     },
+     "name": "two lanes",
+     "palette": {
+      "action": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "decision": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "end": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "fork": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "interruptible_region": {
+       "offered": false,
+       "prerequisite": "action"
+      },
+      "note": {
+       "offered": false,
+       "prerequisite": "action"
+      },
+      "object_node": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "partition": {
+       "offered": false,
+       "prerequisite": "action"
+      },
+      "swimlane": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "switch": {
+       "offered": true,
+       "prerequisite": null
+      }
+     }
+    },
+    {
+     "connections": [
+      {
+       "conn_type": "step-in-lane",
+       "id": "al",
+       "source": "a",
+       "target": "you"
+      }
+     ],
+     "entities": {
+      "action": [
+       {
+        "id": "a",
+        "label": "Act"
+       }
+      ],
+      "swimlane": [
+       {
+        "id": "you"
+       },
+       {
+        "id": "sys"
+       }
+      ]
+     },
+     "here": {
+      "": [
+       "partition",
+       "swimlane"
+      ],
+      "a": [
+       "note"
+      ],
+      "sys": [
+       "action",
+       "decision",
+       "fork"
+      ],
+      "you": [
+       "action",
+       "decision",
+       "fork"
+      ]
+     },
+     "name": "a lane with an action",
+     "palette": {
+      "action": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "decision": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "end": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "fork": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "interruptible_region": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "note": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "object_node": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "partition": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "swimlane": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "switch": {
+       "offered": true,
+       "prerequisite": null
+      }
+     }
+    }
+   ],
+   "structure": {
+    "arrangement": {
+     "arrangement": "banded-flow",
+     "band": "swimlane"
+    },
+    "connection_types": [
+     "object-flow",
+     "region-contains",
+     "region-interrupt",
+     "step-case",
+     "step-contains",
+     "step-else",
+     "step-elseif",
+     "step-flow",
+     "step-fork-branch",
+     "step-in-lane",
+     "step-note-of",
+     "step-then",
+     "swimlane-maps-to"
+    ],
+    "diagram_type": "activity",
+    "facets": [
+     {
+      "facet": "kind-cardinality",
+      "kind": "swimlane",
+      "maximum": null,
+      "minimum": 2
+     },
+     {
+      "axis": "x",
+      "collection": null,
+      "facet": "ordering",
+      "kind": "swimlane",
+      "temporal": false
+     },
+     {
+      "collection": null,
+      "enforced_by": null,
+      "facet": "unique",
+      "field": "label",
+      "kind": "swimlane",
+      "scope": "diagram",
+      "severity": "warn"
+     },
+     {
+      "connection": "step-in-lane",
+      "direction": "out",
+      "ends": [
+       "swimlane"
+      ],
+      "facet": "end-bound",
+      "kind": "action",
+      "maximum": 1,
+      "minimum": 1,
+      "role": "placement",
+      "severity": "refuse",
+      "when": null
+     },
+     {
+      "connection": "step-flow",
+      "direction": "out",
+      "ends": [],
+      "facet": "end-bound",
+      "kind": "action",
+      "maximum": 1,
+      "minimum": 0,
+      "role": null,
+      "severity": "refuse",
+      "when": null
+     },
+     {
+      "connection": "step-in-lane",
+      "direction": "out",
+      "ends": [
+       "swimlane"
+      ],
+      "facet": "end-bound",
+      "kind": "decision",
+      "maximum": 1,
+      "minimum": 1,
+      "role": "placement",
+      "severity": "refuse",
+      "when": null
+     },
+     {
+      "connection": "step-flow",
+      "direction": "out",
+      "ends": [],
+      "facet": "end-bound",
+      "kind": "decision",
+      "maximum": 1,
+      "minimum": 0,
+      "role": null,
+      "severity": "refuse",
+      "when": null
+     },
+     {
+      "connection": "step-then",
+      "direction": "out",
+      "ends": [
+       "action",
+       "decision",
+       "fork",
+       "partition",
+       "switch",
+       "end"
+      ],
+      "facet": "end-bound",
+      "kind": "decision",
+      "maximum": 1,
+      "minimum": 1,
+      "role": null,
+      "severity": "refuse",
+      "when": null
+     },
+     {
+      "connection": "step-else",
+      "direction": "out",
+      "ends": [
+       "action",
+       "decision",
+       "fork",
+       "partition",
+       "switch",
+       "end"
+      ],
+      "facet": "end-bound",
+      "kind": "decision",
+      "maximum": 1,
+      "minimum": 1,
+      "role": null,
+      "severity": "refuse",
+      "when": null
+     },
+     {
+      "connection": "step-elseif",
+      "direction": "out",
+      "ends": [
+       "action",
+       "decision",
+       "fork",
+       "partition",
+       "switch",
+       "end"
+      ],
+      "facet": "end-bound",
+      "kind": "decision",
+      "maximum": null,
+      "minimum": 0,
+      "role": null,
+      "severity": "refuse",
+      "when": null
+     },
+     {
+      "facet": "required-field",
+      "fields": [
+       "condition",
+       "then_label",
+       "else_label"
+      ],
+      "kind": "decision",
+      "severity": "warn"
+     },
+     {
+      "connection": "step-in-lane",
+      "direction": "out",
+      "ends": [
+       "swimlane"
+      ],
+      "facet": "end-bound",
+      "kind": "fork",
+      "maximum": 1,
+      "minimum": 1,
+      "role": "placement",
+      "severity": "refuse",
+      "when": null
+     },
+     {
+      "connection": "step-flow",
+      "direction": "out",
+      "ends": [],
+      "facet": "end-bound",
+      "kind": "fork",
+      "maximum": 1,
+      "minimum": 0,
+      "role": null,
+      "severity": "refuse",
+      "when": null
+     },
+     {
+      "connection": "step-fork-branch",
+      "direction": "out",
+      "ends": [
+       "action",
+       "decision",
+       "fork",
+       "partition",
+       "switch",
+       "end"
+      ],
+      "facet": "end-bound",
+      "kind": "fork",
+      "maximum": null,
+      "minimum": 2,
+      "role": null,
+      "severity": "refuse",
+      "when": null
+     },
+     {
+      "connection": "step-contains",
+      "direction": "out",
+      "ends": [
+       "action",
+       "decision",
+       "fork",
+       "partition",
+       "switch",
+       "end"
+      ],
+      "facet": "end-bound",
+      "kind": "partition",
+      "maximum": null,
+      "minimum": 1,
+      "role": "span",
+      "severity": "refuse",
+      "when": null
+     },
+     {
+      "connection": "step-flow",
+      "direction": "out",
+      "ends": [],
+      "facet": "end-bound",
+      "kind": "partition",
+      "maximum": 1,
+      "minimum": 0,
+      "role": null,
+      "severity": "refuse",
+      "when": null
+     },
+     {
+      "connection": "step-note-of",
+      "direction": "out",
+      "ends": [
+       "action",
+       "decision",
+       "fork",
+       "partition",
+       "switch",
+       "end"
+      ],
+      "facet": "end-bound",
+      "kind": "note",
+      "maximum": 1,
+      "minimum": 1,
+      "role": "placement",
+      "severity": "refuse",
+      "when": null
+     },
+     {
+      "facet": "required-field",
+      "fields": [
+       "text"
+      ],
+      "kind": "note",
+      "severity": "warn"
+     },
+     {
+      "connection": "step-in-lane",
+      "direction": "out",
+      "ends": [
+       "swimlane"
+      ],
+      "facet": "end-bound",
+      "kind": "switch",
+      "maximum": 1,
+      "minimum": 1,
+      "role": "placement",
+      "severity": "refuse",
+      "when": null
+     },
+     {
+      "connection": "step-flow",
+      "direction": "out",
+      "ends": [],
+      "facet": "end-bound",
+      "kind": "switch",
+      "maximum": 1,
+      "minimum": 0,
+      "role": null,
+      "severity": "refuse",
+      "when": null
+     },
+     {
+      "connection": "step-case",
+      "direction": "out",
+      "ends": [
+       "action",
+       "decision",
+       "fork",
+       "partition",
+       "switch",
+       "end"
+      ],
+      "facet": "end-bound",
+      "kind": "switch",
+      "maximum": null,
+      "minimum": 1,
+      "role": null,
+      "severity": "refuse",
+      "when": null
+     },
+     {
+      "facet": "required-field",
+      "fields": [
+       "expression"
+      ],
+      "kind": "switch",
+      "severity": "warn"
+     },
+     {
+      "connection": "step-in-lane",
+      "direction": "out",
+      "ends": [
+       "swimlane"
+      ],
+      "facet": "end-bound",
+      "kind": "end",
+      "maximum": 1,
+      "minimum": 1,
+      "role": "placement",
+      "severity": "refuse",
+      "when": null
+     },
+     {
+      "connection": "step-flow",
+      "direction": "out",
+      "ends": [],
+      "facet": "end-bound",
+      "kind": "end",
+      "maximum": 0,
+      "minimum": 0,
+      "role": null,
+      "severity": "refuse",
+      "when": null
+     },
+     {
+      "facet": "required-field",
+      "fields": [
+       "end_kind"
+      ],
+      "kind": "end",
+      "severity": "warn"
+     },
+     {
+      "connection": "step-in-lane",
+      "direction": "out",
+      "ends": [
+       "swimlane"
+      ],
+      "facet": "end-bound",
+      "kind": "object_node",
+      "maximum": 1,
+      "minimum": 1,
+      "role": "placement",
+      "severity": "refuse",
+      "when": null
+     },
+     {
+      "facet": "required-field",
+      "fields": [
+       "label"
+      ],
+      "kind": "object_node",
+      "severity": "warn"
+     },
+     {
+      "connection": "region-contains",
+      "direction": "out",
+      "ends": [
+       "action",
+       "decision",
+       "fork",
+       "partition",
+       "switch",
+       "end"
+      ],
+      "facet": "end-bound",
+      "kind": "interruptible_region",
+      "maximum": null,
+      "minimum": 1,
+      "role": "span",
+      "severity": "refuse",
+      "when": null
+     },
+     {
+      "connection": "region-interrupt",
+      "direction": "out",
+      "ends": [
+       "action",
+       "decision",
+       "fork",
+       "partition",
+       "switch",
+       "end"
+      ],
+      "facet": "end-bound",
+      "kind": "interruptible_region",
+      "maximum": 1,
+      "minimum": 1,
+      "role": null,
+      "severity": "refuse",
+      "when": null
+     },
+     {
+      "connection": "object-flow",
+      "facet": "permitted-end",
+      "pairs": [
+       [
+        "action",
+        "object_node"
+       ],
+       [
+        "decision",
+        "object_node"
+       ],
+       [
+        "end",
+        "object_node"
+       ],
+       [
+        "fork",
+        "object_node"
+       ],
+       [
+        "object_node",
+        "action"
+       ],
+       [
+        "object_node",
+        "decision"
+       ],
+       [
+        "object_node",
+        "end"
+       ],
+       [
+        "object_node",
+        "fork"
+       ],
+       [
+        "object_node",
+        "partition"
+       ],
+       [
+        "object_node",
+        "switch"
+       ],
+       [
+        "partition",
+        "object_node"
+       ],
+       [
+        "switch",
+        "object_node"
+       ]
+      ],
+      "severity": "refuse"
+     },
+     {
+      "connection": "region-contains",
+      "facet": "permitted-end",
+      "pairs": [
+       [
+        "interruptible_region",
+        "action"
+       ],
+       [
+        "interruptible_region",
+        "decision"
+       ],
+       [
+        "interruptible_region",
+        "end"
+       ],
+       [
+        "interruptible_region",
+        "fork"
+       ],
+       [
+        "interruptible_region",
+        "partition"
+       ],
+       [
+        "interruptible_region",
+        "switch"
+       ]
+      ],
+      "severity": "refuse"
+     },
+     {
+      "connection": "region-interrupt",
+      "facet": "permitted-end",
+      "pairs": [
+       [
+        "interruptible_region",
+        "action"
+       ],
+       [
+        "interruptible_region",
+        "decision"
+       ],
+       [
+        "interruptible_region",
+        "end"
+       ],
+       [
+        "interruptible_region",
+        "fork"
+       ],
+       [
+        "interruptible_region",
+        "partition"
+       ],
+       [
+        "interruptible_region",
+        "switch"
+       ]
+      ],
+      "severity": "refuse"
+     },
+     {
+      "connection": "step-case",
+      "facet": "permitted-end",
+      "pairs": [
+       [
+        "switch",
+        "action"
+       ],
+       [
+        "switch",
+        "decision"
+       ],
+       [
+        "switch",
+        "end"
+       ],
+       [
+        "switch",
+        "fork"
+       ],
+       [
+        "switch",
+        "partition"
+       ],
+       [
+        "switch",
+        "switch"
+       ]
+      ],
+      "severity": "refuse"
+     },
+     {
+      "connection": "step-contains",
+      "facet": "permitted-end",
+      "pairs": [
+       [
+        "partition",
+        "action"
+       ],
+       [
+        "partition",
+        "decision"
+       ],
+       [
+        "partition",
+        "end"
+       ],
+       [
+        "partition",
+        "fork"
+       ],
+       [
+        "partition",
+        "partition"
+       ],
+       [
+        "partition",
+        "switch"
+       ]
+      ],
+      "severity": "refuse"
+     },
+     {
+      "connection": "step-else",
+      "facet": "permitted-end",
+      "pairs": [
+       [
+        "decision",
+        "action"
+       ],
+       [
+        "decision",
+        "decision"
+       ],
+       [
+        "decision",
+        "end"
+       ],
+       [
+        "decision",
+        "fork"
+       ],
+       [
+        "decision",
+        "partition"
+       ],
+       [
+        "decision",
+        "switch"
+       ]
+      ],
+      "severity": "refuse"
+     },
+     {
+      "connection": "step-elseif",
+      "facet": "permitted-end",
+      "pairs": [
+       [
+        "decision",
+        "action"
+       ],
+       [
+        "decision",
+        "decision"
+       ],
+       [
+        "decision",
+        "end"
+       ],
+       [
+        "decision",
+        "fork"
+       ],
+       [
+        "decision",
+        "partition"
+       ],
+       [
+        "decision",
+        "switch"
+       ]
+      ],
+      "severity": "refuse"
+     },
+     {
+      "connection": "step-flow",
+      "facet": "permitted-end",
+      "pairs": [
+       [
+        "action",
+        "action"
+       ],
+       [
+        "action",
+        "decision"
+       ],
+       [
+        "action",
+        "end"
+       ],
+       [
+        "action",
+        "fork"
+       ],
+       [
+        "action",
+        "partition"
+       ],
+       [
+        "action",
+        "switch"
+       ],
+       [
+        "decision",
+        "action"
+       ],
+       [
+        "decision",
+        "decision"
+       ],
+       [
+        "decision",
+        "end"
+       ],
+       [
+        "decision",
+        "fork"
+       ],
+       [
+        "decision",
+        "partition"
+       ],
+       [
+        "decision",
+        "switch"
+       ],
+       [
+        "end",
+        "action"
+       ],
+       [
+        "end",
+        "decision"
+       ],
+       [
+        "end",
+        "end"
+       ],
+       [
+        "end",
+        "fork"
+       ],
+       [
+        "end",
+        "partition"
+       ],
+       [
+        "end",
+        "switch"
+       ],
+       [
+        "fork",
+        "action"
+       ],
+       [
+        "fork",
+        "decision"
+       ],
+       [
+        "fork",
+        "end"
+       ],
+       [
+        "fork",
+        "fork"
+       ],
+       [
+        "fork",
+        "partition"
+       ],
+       [
+        "fork",
+        "switch"
+       ],
+       [
+        "partition",
+        "action"
+       ],
+       [
+        "partition",
+        "decision"
+       ],
+       [
+        "partition",
+        "end"
+       ],
+       [
+        "partition",
+        "fork"
+       ],
+       [
+        "partition",
+        "partition"
+       ],
+       [
+        "partition",
+        "switch"
+       ],
+       [
+        "switch",
+        "action"
+       ],
+       [
+        "switch",
+        "decision"
+       ],
+       [
+        "switch",
+        "end"
+       ],
+       [
+        "switch",
+        "fork"
+       ],
+       [
+        "switch",
+        "partition"
+       ],
+       [
+        "switch",
+        "switch"
+       ]
+      ],
+      "severity": "refuse"
+     },
+     {
+      "connection": "step-fork-branch",
+      "facet": "permitted-end",
+      "pairs": [
+       [
+        "fork",
+        "action"
+       ],
+       [
+        "fork",
+        "decision"
+       ],
+       [
+        "fork",
+        "end"
+       ],
+       [
+        "fork",
+        "fork"
+       ],
+       [
+        "fork",
+        "partition"
+       ],
+       [
+        "fork",
+        "switch"
+       ]
+      ],
+      "severity": "refuse"
+     },
+     {
+      "connection": "step-in-lane",
+      "facet": "permitted-end",
+      "pairs": [
+       [
+        "action",
+        "swimlane"
+       ],
+       [
+        "decision",
+        "swimlane"
+       ],
+       [
+        "end",
+        "swimlane"
+       ],
+       [
+        "fork",
+        "swimlane"
+       ],
+       [
+        "object_node",
+        "swimlane"
+       ],
+       [
+        "switch",
+        "swimlane"
+       ]
+      ],
+      "severity": "refuse"
+     },
+     {
+      "connection": "step-note-of",
+      "facet": "permitted-end",
+      "pairs": [
+       [
+        "note",
+        "action"
+       ],
+       [
+        "note",
+        "decision"
+       ],
+       [
+        "note",
+        "end"
+       ],
+       [
+        "note",
+        "fork"
+       ],
+       [
+        "note",
+        "partition"
+       ],
+       [
+        "note",
+        "switch"
+       ]
+      ],
+      "severity": "refuse"
+     },
+     {
+      "connection": "step-then",
+      "facet": "permitted-end",
+      "pairs": [
+       [
+        "decision",
+        "action"
+       ],
+       [
+        "decision",
+        "decision"
+       ],
+       [
+        "decision",
+        "end"
+       ],
+       [
+        "decision",
+        "fork"
+       ],
+       [
+        "decision",
+        "partition"
+       ],
+       [
+        "decision",
+        "switch"
+       ]
+      ],
+      "severity": "refuse"
+     },
+     {
+      "facet": "entry",
+      "over": [
+       "action",
+       "decision",
+       "fork",
+       "partition",
+       "switch",
+       "end"
+      ],
+      "severity": "warn",
+      "through": [
+       "step-flow",
+       "step-then",
+       "step-else",
+       "step-elseif",
+       "step-case",
+       "step-fork-branch",
+       "step-contains",
+       "region-interrupt"
+      ]
+     },
+     {
+      "code": "W047",
+      "facet": "module-rule",
+      "severity": "warn"
+     },
+     {
+      "code": "W049",
+      "facet": "module-rule",
+      "severity": "warn"
+     },
+     {
+      "code": "W050",
+      "facet": "module-rule",
+      "severity": "warn"
+     },
+     {
+      "facet": "undrawn",
+      "field": null,
+      "severity": "refuse",
+      "subject": {
+       "kind": "switch"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": null,
+      "severity": "refuse",
+      "subject": {
+       "kind": "end"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": null,
+      "severity": "refuse",
+      "subject": {
+       "kind": "object_node"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": null,
+      "severity": "refuse",
+      "subject": {
+       "kind": "interruptible_region"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": null,
+      "severity": "refuse",
+      "subject": {
+       "connection": "step-elseif"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": null,
+      "severity": "refuse",
+      "subject": {
+       "connection": "step-case"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": null,
+      "severity": "refuse",
+      "subject": {
+       "connection": "object-flow"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": null,
+      "severity": "refuse",
+      "subject": {
+       "connection": "region-contains"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": null,
+      "severity": "refuse",
+      "subject": {
+       "connection": "region-interrupt"
+      },
+      "values": []
+     }
+    ],
+    "kinds": [
+     "action",
+     "decision",
+     "end",
+     "fork",
+     "interruptible_region",
+     "note",
+     "object_node",
+     "partition",
+     "swimlane",
+     "switch"
+    ],
+    "on_delete": {
+     "swimlane": "refuse-while-holding"
+    },
+    "on_target_delete": {
+     "object-flow": {
+      "deletion": "detach"
+     },
+     "region-contains": {
+      "deletion": "detach"
+     },
+     "region-interrupt": {
+      "deletion": "detach"
+     },
+     "step-case": {
+      "deletion": "bridge",
+      "through": "step-flow"
+     },
+     "step-contains": {
+      "deletion": "bridge",
+      "through": "step-flow"
+     },
+     "step-else": {
+      "deletion": "bridge",
+      "through": "step-flow"
+     },
+     "step-elseif": {
+      "deletion": "bridge",
+      "through": "step-flow"
+     },
+     "step-flow": {
+      "deletion": "bridge",
+      "through": "step-flow"
+     },
+     "step-fork-branch": {
+      "deletion": "bridge",
+      "through": "step-flow"
+     },
+     "step-in-lane": {
+      "deletion": "detach"
+     },
+     "step-note-of": {
+      "deletion": "cascade"
+     },
+     "step-then": {
+      "deletion": "bridge",
+      "through": "step-flow"
+     },
+     "swimlane-maps-to": {
+      "deletion": "detach"
+     }
+    }
+   }
+  },
+  "datatype": {
+   "scenes": [
+    {
+     "connections": [],
+     "entities": {},
+     "here": {
+      "": [
+       "classifier",
+       "generalization_set"
+      ]
+     },
+     "name": "empty",
+     "palette": {
+      "association_node": {
+       "offered": false,
+       "prerequisite": "classifier"
+      },
+      "classifier": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "generalization_set": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "package": {
+       "offered": true,
+       "prerequisite": null
+      }
+     }
+    },
+    {
+     "connections": [],
+     "entities": {
+      "classifier": [
+       {
+        "classifier_kind": "class",
+        "id": "c",
+        "label": "Artifact"
+       }
+      ],
+      "package": [
+       {
+        "id": "p",
+        "label": "Model"
+       }
+      ]
+     },
+     "here": {
+      "": [
+       "classifier",
+       "generalization_set"
+      ],
+      "c": [],
+      "p": []
+     },
+     "name": "a package and a class",
+     "palette": {
+      "association_node": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "classifier": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "generalization_set": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "package": {
+       "offered": true,
+       "prerequisite": null
+      }
+     }
+    }
+   ],
+   "structure": {
+    "arrangement": {
+     "arrangement": "free"
+    },
+    "connection_types": [
+     "dt-aggregation",
+     "dt-association",
+     "dt-association-end",
+     "dt-composition",
+     "dt-dependency",
+     "dt-generalization",
+     "dt-package-member",
+     "dt-realization"
+    ],
+    "diagram_type": "datatype",
+    "facets": [
+     {
+      "connection": "dt-package-member",
+      "direction": "out",
+      "ends": [
+       "package"
+      ],
+      "facet": "end-bound",
+      "kind": "classifier",
+      "maximum": 1,
+      "minimum": 0,
+      "role": "placement",
+      "severity": "refuse",
+      "when": null
+     },
+     {
+      "facet": "required-field",
+      "fields": [
+       "classifier_kind",
+       "role",
+       "internal_consistency_criteria",
+       "external_consistency_criteria"
+      ],
+      "kind": "classifier",
+      "severity": "warn"
+     },
+     {
+      "admitted_when": {
+       "field": "classifier_kind",
+       "holds": "in",
+       "values": [
+        "class",
+        "datatype",
+        "interface"
+       ]
+      },
+      "collection": "attributes",
+      "facet": "parts",
+      "kind": "classifier",
+      "severity": "refuse",
+      "unique_by": "name"
+     },
+     {
+      "axis": "y",
+      "collection": "attributes",
+      "facet": "ordering",
+      "kind": "classifier",
+      "temporal": false
+     },
+     {
+      "admitted_when": {
+       "field": "classifier_kind",
+       "holds": "in",
+       "values": [
+        "enumeration"
+       ]
+      },
+      "collection": "literals",
+      "facet": "parts",
+      "kind": "classifier",
+      "severity": "refuse",
+      "unique_by": "self"
+     },
+     {
+      "axis": "y",
+      "collection": "literals",
+      "facet": "ordering",
+      "kind": "classifier",
+      "temporal": false
+     },
+     {
+      "collection": null,
+      "enforced_by": "W333",
+      "facet": "unique",
+      "field": "label",
+      "kind": "classifier",
+      "scope": "workspace",
+      "severity": "warn"
+     },
+     {
+      "enforced_by": "E332",
+      "exactly_one_when": null,
+      "facet": "reference",
+      "kind": "classifier",
+      "maximum": null,
+      "minimum": 0,
+      "on_target_delete": "ask",
+      "path": "attributes[].type.id",
+      "severity": "refuse",
+      "to": [
+       "classifier"
+      ],
+      "to_connections": [],
+      "to_own_part": null
+     },
+     {
+      "enforced_by": "E337",
+      "exactly_one_when": null,
+      "facet": "reference",
+      "kind": "classifier",
+      "maximum": null,
+      "minimum": 0,
+      "on_target_delete": "remove-value",
+      "path": "identity",
+      "severity": "refuse",
+      "to": [],
+      "to_connections": [],
+      "to_own_part": "attributes"
+     },
+     {
+      "enforced_by": "E338",
+      "exactly_one_when": null,
+      "facet": "reference",
+      "kind": "classifier",
+      "maximum": null,
+      "minimum": 0,
+      "on_target_delete": "remove-value",
+      "path": "unique_keys[].attribute_ids",
+      "severity": "refuse",
+      "to": [],
+      "to_connections": [],
+      "to_own_part": "attributes"
+     },
+     {
+      "enforced_by": null,
+      "exactly_one_when": null,
+      "facet": "reference",
+      "kind": "classifier",
+      "maximum": 1,
+      "minimum": 0,
+      "on_target_delete": "remove-value",
+      "path": "association_class_of",
+      "severity": "refuse",
+      "to": [
+       "association_node"
+      ],
+      "to_connections": [
+       "dt-association",
+       "dt-aggregation",
+       "dt-composition"
+      ],
+      "to_own_part": null
+     },
+     {
+      "facet": "value-form",
+      "grammar": "multiplicity",
+      "path": "attributes[].multiplicity",
+      "severity": "refuse",
+      "subject": {
+       "kind": "classifier"
+      }
+     },
+     {
+      "connection": "dt-package-member",
+      "direction": "out",
+      "ends": [
+       "package"
+      ],
+      "facet": "end-bound",
+      "kind": "package",
+      "maximum": 1,
+      "minimum": 0,
+      "role": "placement",
+      "severity": "refuse",
+      "when": null
+     },
+     {
+      "connection": "dt-association-end",
+      "direction": "out",
+      "ends": [
+       "classifier"
+      ],
+      "facet": "end-bound",
+      "kind": "association_node",
+      "maximum": null,
+      "minimum": 3,
+      "role": null,
+      "severity": "refuse",
+      "when": null
+     },
+     {
+      "connection": "dt-aggregation",
+      "facet": "permitted-end",
+      "pairs": [
+       [
+        "classifier",
+        "classifier"
+       ]
+      ],
+      "severity": "refuse"
+     },
+     {
+      "connection": "dt-association",
+      "facet": "permitted-end",
+      "pairs": [
+       [
+        "classifier",
+        "classifier"
+       ]
+      ],
+      "severity": "refuse"
+     },
+     {
+      "connection": "dt-association-end",
+      "facet": "permitted-end",
+      "pairs": [
+       [
+        "association_node",
+        "classifier"
+       ]
+      ],
+      "severity": "refuse"
+     },
+     {
+      "connection": "dt-composition",
+      "facet": "permitted-end",
+      "pairs": [
+       [
+        "classifier",
+        "classifier"
+       ]
+      ],
+      "severity": "refuse"
+     },
+     {
+      "connection": "dt-dependency",
+      "facet": "permitted-end",
+      "pairs": [
+       [
+        "classifier",
+        "classifier"
+       ]
+      ],
+      "severity": "refuse"
+     },
+     {
+      "connection": "dt-generalization",
+      "facet": "permitted-end",
+      "pairs": [
+       [
+        "classifier",
+        "classifier"
+       ]
+      ],
+      "severity": "refuse"
+     },
+     {
+      "connection": "dt-package-member",
+      "facet": "permitted-end",
+      "pairs": [
+       [
+        "classifier",
+        "package"
+       ],
+       [
+        "package",
+        "package"
+       ]
+      ],
+      "severity": "refuse"
+     },
+     {
+      "connection": "dt-realization",
+      "facet": "permitted-end",
+      "pairs": [
+       [
+        "classifier",
+        "classifier"
+       ]
+      ],
+      "severity": "refuse"
+     },
+     {
+      "facet": "value-form",
+      "grammar": "multiplicity",
+      "path": "src_multiplicity",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-association"
+      }
+     },
+     {
+      "facet": "value-form",
+      "grammar": "multiplicity",
+      "path": "tgt_multiplicity",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-association"
+      }
+     },
+     {
+      "facet": "value-form",
+      "grammar": "multiplicity",
+      "path": "src_multiplicity",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-aggregation"
+      }
+     },
+     {
+      "facet": "value-form",
+      "grammar": "multiplicity",
+      "path": "tgt_multiplicity",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-aggregation"
+      }
+     },
+     {
+      "connection": "dt-composition",
+      "facet": "exclusive-target",
+      "severity": "refuse"
+     },
+     {
+      "connection": "dt-composition",
+      "facet": "end-multiplicity",
+      "field": "src_multiplicity",
+      "severity": "refuse",
+      "upper_at_most": 1
+     },
+     {
+      "facet": "value-form",
+      "grammar": "multiplicity",
+      "path": "src_multiplicity",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-composition"
+      }
+     },
+     {
+      "facet": "value-form",
+      "grammar": "multiplicity",
+      "path": "tgt_multiplicity",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-composition"
+      }
+     },
+     {
+      "connection": "dt-generalization",
+      "facet": "acyclic",
+      "severity": "refuse"
+     },
+     {
+      "connection": "dt-generalization",
+      "facet": "kind-compatibility",
+      "field": "classifier_kind",
+      "permits": [
+       [
+        "class",
+        "class"
+       ],
+       [
+        "datatype",
+        "datatype"
+       ],
+       [
+        "enumeration",
+        "datatype"
+       ],
+       [
+        "enumeration",
+        "enumeration"
+       ],
+       [
+        "interface",
+        "interface"
+       ],
+       [
+        "primitive",
+        "datatype"
+       ],
+       [
+        "primitive",
+        "primitive"
+       ]
+      ],
+      "severity": "refuse"
+     },
+     {
+      "connection": "dt-realization",
+      "facet": "kind-compatibility",
+      "field": "classifier_kind",
+      "permits": [
+       [
+        "class",
+        "interface"
+       ],
+       [
+        "datatype",
+        "interface"
+       ]
+      ],
+      "severity": "refuse"
+     },
+     {
+      "connection": "dt-package-member",
+      "facet": "acyclic",
+      "severity": "refuse"
+     },
+     {
+      "facet": "value-form",
+      "grammar": "multiplicity",
+      "path": "multiplicity",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-association-end"
+      }
+     },
+     {
+      "code": "E336",
+      "facet": "module-rule",
+      "severity": "refuse"
+     },
+     {
+      "code": "E339",
+      "facet": "module-rule",
+      "severity": "refuse"
+     },
+     {
+      "facet": "undrawn",
+      "field": "classifier_kind",
+      "severity": "refuse",
+      "subject": {
+       "kind": "classifier"
+      },
+      "values": [
+       "interface"
+      ]
+     },
+     {
+      "facet": "undrawn",
+      "field": "association_class_of",
+      "severity": "refuse",
+      "subject": {
+       "kind": "classifier"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": null,
+      "severity": "refuse",
+      "subject": {
+       "kind": "package"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": null,
+      "severity": "refuse",
+      "subject": {
+       "kind": "association_node"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": null,
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-realization"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": null,
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-package-member"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": null,
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-association-end"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": "src_role",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-association"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": "tgt_role",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-association"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": "src_navigable",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-association"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": "tgt_navigable",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-association"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": "src_qualifiers",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-association"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": "tgt_qualifiers",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-association"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": "src_role",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-aggregation"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": "tgt_role",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-aggregation"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": "src_navigable",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-aggregation"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": "tgt_navigable",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-aggregation"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": "src_qualifiers",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-aggregation"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": "tgt_qualifiers",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-aggregation"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": "src_role",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-composition"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": "tgt_role",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-composition"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": "src_navigable",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-composition"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": "tgt_navigable",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-composition"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": "src_qualifiers",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-composition"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": "tgt_qualifiers",
+      "severity": "refuse",
+      "subject": {
+       "connection": "dt-composition"
+      },
+      "values": []
+     }
+    ],
+    "kinds": [
+     "association_node",
+     "classifier",
+     "generalization_set",
+     "package"
+    ],
+    "on_delete": {},
+    "on_target_delete": {
+     "dt-aggregation": {
+      "deletion": "detach"
+     },
+     "dt-association": {
+      "deletion": "detach"
+     },
+     "dt-association-end": {
+      "deletion": "detach"
+     },
+     "dt-composition": {
+      "deletion": "detach"
+     },
+     "dt-dependency": {
+      "deletion": "detach"
+     },
+     "dt-generalization": {
+      "deletion": "detach"
+     },
+     "dt-package-member": {
+      "deletion": "detach"
+     },
+     "dt-realization": {
+      "deletion": "detach"
+     }
+    }
+   }
+  },
+  "sequence": {
+   "scenes": [
+    {
+     "connections": [],
+     "entities": {},
+     "here": {
+      "": [
+       "grouping",
+       "lifeline",
+       "note"
+      ]
+     },
+     "name": "empty",
+     "palette": {
+      "delay": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "divider": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "grouping": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "interaction_use": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "lifeline": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "message": {
+       "offered": false,
+       "prerequisite": "lifeline"
+      },
+      "note": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "participant_box": {
+       "offered": true,
+       "prerequisite": null
+      }
+     }
+    },
+    {
+     "connections": [],
+     "entities": {
+      "lifeline": [
+       {
+        "id": "l1",
+        "label": "A"
+       }
+      ]
+     },
+     "here": {
+      "": [
+       "grouping",
+       "lifeline",
+       "note"
+      ],
+      "l1": [
+       "message"
+      ]
+     },
+     "name": "one lifeline",
+     "palette": {
+      "delay": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "divider": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "grouping": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "interaction_use": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "lifeline": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "message": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "note": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "participant_box": {
+       "offered": true,
+       "prerequisite": null
+      }
+     }
+    }
+   ],
+   "structure": {
+    "arrangement": {
+     "arrangement": "ordinal",
+     "axes": {
+      "x": "lifeline",
+      "y": "message"
+     }
+    },
+    "connection_types": [
+     "seq-from",
+     "seq-to"
+    ],
+    "diagram_type": "sequence",
+    "facets": [
+     {
+      "axis": "x",
+      "collection": null,
+      "facet": "ordering",
+      "kind": "lifeline",
+      "temporal": false
+     },
+     {
+      "collection": null,
+      "enforced_by": null,
+      "facet": "unique",
+      "field": "label",
+      "kind": "lifeline",
+      "scope": "diagram",
+      "severity": "warn"
+     },
+     {
+      "collection": null,
+      "enforced_by": null,
+      "facet": "unique",
+      "field": "binding",
+      "kind": "lifeline",
+      "scope": "diagram",
+      "severity": "warn"
+     },
+     {
+      "connection": "seq-from",
+      "direction": "out",
+      "ends": [
+       "lifeline"
+      ],
+      "facet": "end-bound",
+      "kind": "message",
+      "maximum": 1,
+      "minimum": 1,
+      "role": "placement",
+      "severity": "refuse",
+      "when": {
+       "field": "arrow",
+       "holds": "not-in",
+       "values": [
+        "found",
+        "return"
+       ]
+      }
+     },
+     {
+      "connection": "seq-from",
+      "direction": "out",
+      "ends": [
+       "lifeline"
+      ],
+      "facet": "end-bound",
+      "kind": "message",
+      "maximum": 0,
+      "minimum": 0,
+      "role": null,
+      "severity": "refuse",
+      "when": {
+       "field": "arrow",
+       "holds": "in",
+       "values": [
+        "found",
+        "return"
+       ]
+      }
+     },
+     {
+      "connection": "seq-to",
+      "direction": "out",
+      "ends": [
+       "lifeline"
+      ],
+      "facet": "end-bound",
+      "kind": "message",
+      "maximum": 1,
+      "minimum": 1,
+      "role": "placement",
+      "severity": "refuse",
+      "when": {
+       "field": "arrow",
+       "holds": "not-in",
+       "values": [
+        "lost",
+        "return"
+       ]
+      }
+     },
+     {
+      "connection": "seq-to",
+      "direction": "out",
+      "ends": [
+       "lifeline"
+      ],
+      "facet": "end-bound",
+      "kind": "message",
+      "maximum": 0,
+      "minimum": 0,
+      "role": null,
+      "severity": "refuse",
+      "when": {
+       "field": "arrow",
+       "holds": "in",
+       "values": [
+        "lost",
+        "return"
+       ]
+      }
+     },
+     {
+      "axis": "y",
+      "collection": null,
+      "facet": "ordering",
+      "kind": "message",
+      "temporal": true
+     },
+     {
+      "end": "seq-to",
+      "facet": "occurrence-order",
+      "kind": "message",
+      "once": true,
+      "position": "first",
+      "severity": "refuse",
+      "when": {
+       "field": "arrow",
+       "holds": "in",
+       "values": [
+        "create"
+       ]
+      }
+     },
+     {
+      "end": "seq-to",
+      "facet": "occurrence-order",
+      "kind": "message",
+      "once": true,
+      "position": "last",
+      "severity": "refuse",
+      "when": {
+       "field": "arrow",
+       "holds": "in",
+       "values": [
+        "destroy"
+       ]
+      }
+     },
+     {
+      "close_end": "seq-from",
+      "close_field": "deactivate_source",
+      "facet": "paired-markers",
+      "kind": "message",
+      "open_end": "seq-to",
+      "open_field": "activate_target",
+      "severity": "refuse"
+     },
+     {
+      "facet": "required-field",
+      "fields": [
+       "kind",
+       "operands"
+      ],
+      "kind": "grouping",
+      "severity": "warn"
+     },
+     {
+      "end": "end_message_id",
+      "facet": "span",
+      "kind": "grouping",
+      "nesting": "nested-or-disjoint",
+      "operands": "operands",
+      "over": "message",
+      "severity": "refuse",
+      "start": "start_message_id"
+     },
+     {
+      "facet": "field-cardinality",
+      "field": "operands",
+      "kind": "grouping",
+      "maximum": 1,
+      "minimum": 1,
+      "severity": "refuse",
+      "when": {
+       "field": "kind",
+       "holds": "in",
+       "values": [
+        "assert",
+        "break",
+        "consider",
+        "critical",
+        "group",
+        "ignore",
+        "loop",
+        "neg",
+        "opt"
+       ]
+      }
+     },
+     {
+      "facet": "field-cardinality",
+      "field": "operands",
+      "kind": "grouping",
+      "maximum": null,
+      "minimum": 1,
+      "severity": "refuse",
+      "when": {
+       "field": "kind",
+       "holds": "in",
+       "values": [
+        "alt",
+        "par",
+        "seq",
+        "strict"
+       ]
+      }
+     },
+     {
+      "facet": "required-field",
+      "fields": [
+       "text",
+       "lifeline_ids"
+      ],
+      "kind": "note",
+      "severity": "warn"
+     },
+     {
+      "enforced_by": null,
+      "exactly_one_when": {
+       "field": "placement",
+       "holds": "not-in",
+       "values": [
+        "over"
+       ]
+      },
+      "facet": "reference",
+      "kind": "note",
+      "maximum": null,
+      "minimum": 1,
+      "on_target_delete": "remove-value",
+      "path": "lifeline_ids",
+      "severity": "refuse",
+      "to": [
+       "lifeline"
+      ],
+      "to_connections": [],
+      "to_own_part": null
+     },
+     {
+      "enforced_by": null,
+      "exactly_one_when": null,
+      "facet": "reference",
+      "kind": "note",
+      "maximum": 1,
+      "minimum": 0,
+      "on_target_delete": "reanchor-previous",
+      "path": "after_message_id",
+      "severity": "refuse",
+      "to": [
+       "message"
+      ],
+      "to_connections": [],
+      "to_own_part": null
+     },
+     {
+      "facet": "required-field",
+      "fields": [
+       "label",
+       "lifeline_ids"
+      ],
+      "kind": "interaction_use",
+      "severity": "warn"
+     },
+     {
+      "enforced_by": null,
+      "exactly_one_when": null,
+      "facet": "reference",
+      "kind": "interaction_use",
+      "maximum": null,
+      "minimum": 1,
+      "on_target_delete": "remove-value",
+      "path": "lifeline_ids",
+      "severity": "refuse",
+      "to": [
+       "lifeline"
+      ],
+      "to_connections": [],
+      "to_own_part": null
+     },
+     {
+      "enforced_by": null,
+      "exactly_one_when": null,
+      "facet": "reference",
+      "kind": "interaction_use",
+      "maximum": 1,
+      "minimum": 0,
+      "on_target_delete": "reanchor-previous",
+      "path": "after_message_id",
+      "severity": "refuse",
+      "to": [
+       "message"
+      ],
+      "to_connections": [],
+      "to_own_part": null
+     },
+     {
+      "facet": "required-field",
+      "fields": [
+       "first_lifeline_id",
+       "last_lifeline_id"
+      ],
+      "kind": "participant_box",
+      "severity": "warn"
+     },
+     {
+      "end": "last_lifeline_id",
+      "facet": "span",
+      "kind": "participant_box",
+      "nesting": "disjoint",
+      "operands": null,
+      "over": "lifeline",
+      "severity": "refuse",
+      "start": "first_lifeline_id"
+     },
+     {
+      "enforced_by": null,
+      "exactly_one_when": null,
+      "facet": "reference",
+      "kind": "divider",
+      "maximum": 1,
+      "minimum": 0,
+      "on_target_delete": "reanchor-previous",
+      "path": "after_message_id",
+      "severity": "refuse",
+      "to": [
+       "message"
+      ],
+      "to_connections": [],
+      "to_own_part": null
+     },
+     {
+      "enforced_by": null,
+      "exactly_one_when": null,
+      "facet": "reference",
+      "kind": "delay",
+      "maximum": 1,
+      "minimum": 0,
+      "on_target_delete": "reanchor-previous",
+      "path": "after_message_id",
+      "severity": "refuse",
+      "to": [
+       "message"
+      ],
+      "to_connections": [],
+      "to_own_part": null
+     },
+     {
+      "connection": "seq-from",
+      "facet": "permitted-end",
+      "pairs": [
+       [
+        "message",
+        "lifeline"
+       ]
+      ],
+      "severity": "refuse"
+     },
+     {
+      "connection": "seq-to",
+      "facet": "permitted-end",
+      "pairs": [
+       [
+        "message",
+        "lifeline"
+       ]
+      ],
+      "severity": "refuse"
+     },
+     {
+      "code": "A450",
+      "facet": "module-rule",
+      "severity": "advise"
+     },
+     {
+      "facet": "undrawn",
+      "field": "arrow",
+      "severity": "refuse",
+      "subject": {
+       "kind": "message"
+      },
+      "values": [
+       "found",
+       "lost",
+       "return"
+      ]
+     },
+     {
+      "facet": "undrawn",
+      "field": "kind",
+      "severity": "refuse",
+      "subject": {
+       "kind": "grouping"
+      },
+      "values": [
+       "assert",
+       "consider",
+       "ignore",
+       "neg",
+       "seq",
+       "strict"
+      ]
+     },
+     {
+      "facet": "undrawn",
+      "field": null,
+      "severity": "refuse",
+      "subject": {
+       "kind": "interaction_use"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": null,
+      "severity": "refuse",
+      "subject": {
+       "kind": "participant_box"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": null,
+      "severity": "refuse",
+      "subject": {
+       "kind": "divider"
+      },
+      "values": []
+     },
+     {
+      "facet": "undrawn",
+      "field": null,
+      "severity": "refuse",
+      "subject": {
+       "kind": "delay"
+      },
+      "values": []
+     }
+    ],
+    "kinds": [
+     "delay",
+     "divider",
+     "grouping",
+     "interaction_use",
+     "lifeline",
+     "message",
+     "note",
+     "participant_box"
+    ],
+    "on_delete": {},
+    "on_target_delete": {
+     "seq-from": {
+      "deletion": "cascade"
+     },
+     "seq-to": {
+      "deletion": "cascade"
+     }
+    }
+   }
+  }
+ }
+}
