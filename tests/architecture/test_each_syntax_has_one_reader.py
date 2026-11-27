@@ -208,6 +208,9 @@ _STRUCTURE_DECLARATION_KEY = re.compile(
     r"module_rules|undrawn)\Z"
 )
 
+#: The key a diagram states its stored format version under, or a type declares the one it writes under.
+_FORMAT_VERSION_KEY = re.compile(r"\Adiagram[-_]format[-_]version\Z")
+
 #: The range of a multiplicity as a pattern spells it: two escaped dots.
 _MULTIPLICITY_RANGE = re.compile(r"\\d\+\\\.\\\.")
 
@@ -768,6 +771,21 @@ SYNTAX_READERS: tuple[SyntaxReader, ...] = (
             "that acted on them, so a message could be stored without its lifelines"
         ),
         literal_probe=_STRUCTURE_DECLARATION_KEY,
+        also_located_by=_ATTRIBUTE_LOOKUPS,
+    ),
+    SyntaxReader(
+        syntax="which format version a diagram is written in, and which one its type writes",
+        owners=(Path("src/domain/diagrams/diagram_format_version.py"),),
+        instead=(
+            "`src.domain.diagrams.diagram_format_version`: `stated_format_version`, a module's "
+            "`diagram_format_version`, `newer_format_refusal`, `version_to_stamp`"
+        ),
+        incident=(
+            "nothing compared the two, so a product could rewrite a diagram a newer one wrote and drop what it "
+            "did not know; the data-type writer stamped a hard-coded `2` by naming the type in generic write "
+            "code, over whatever version the file stated, which also destroyed the evidence that it was newer"
+        ),
+        literal_probe=_FORMAT_VERSION_KEY,
         also_located_by=_ATTRIBUTE_LOOKUPS,
     ),
     SyntaxReader(

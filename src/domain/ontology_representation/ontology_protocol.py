@@ -406,6 +406,11 @@ class DiagramTypeModule(Protocol):
         ...
 
     @property
+    def diagram_format_version(self) -> int:
+        """The stored format version this type writes; a higher one is not rewritten here."""
+        ...
+
+    @property
     def structure(self) -> StructureDeclaration:
         """The rules this type declares about its own content (`src.domain.diagrams.structure`)."""
         ...
