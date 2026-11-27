@@ -97,6 +97,16 @@ describe('the sequence canvas menus', () => {
     expect(menu.entries.at(-1)?.danger).toBe(true)
   })
 
+  it('offers on a destroy with messages after it to move the destroy last, the alternative to SQ-13', () => {
+    const content = structureContent({ lifeline: LIFELINES, message: [{ id: 'm1', label: 'end', arrow: 'destroy' },
+      { id: 'm2', label: 'charge' }] }, [...ends('m1', 'a', 'c'), ...ends('m2', 'a', 'b')])
+    const place = { node: 'm1', kind: 'message', box: { x: 0, y: 0, width: 1, height: 1 } }
+    const later = sequenceMenuAt({ place, point: null }, session(content)).entries
+      .find((entry) => entry.label === 'Move the destroy later')
+
+    expect(later?.commands).toEqual([{ op: 'diagram.part.move', node: 'm1', at: { index: 1 } }])
+  })
+
   it('counts the messages that go with a deleted lifeline before deleting it (SQ-28)', () => {
     const place = { node: 'b', kind: 'lifeline', box: { x: 0, y: 0, width: 1, height: 1 } }
     const remove = sequenceMenuAt({ place, point: null }, session(diagram())).entries.at(-1)?.follow
