@@ -246,8 +246,6 @@ entity_types:
       note: {type: string, required: false, description: Free-form note.}
 
   association_node:
-    identity_scope: workspace
-    id_prefix: ASSOC
     classes: []
     create_when: >-
       Use for an association among three or more classifiers (an n-ary association, drawn as a

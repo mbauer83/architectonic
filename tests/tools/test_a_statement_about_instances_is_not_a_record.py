@@ -62,7 +62,8 @@ def test_every_diagram_type_scope_names_only_what_its_diagrams_hold() -> None:
     assert SCOPES["archimate-motivation"].keys == frozenset()
     assert SCOPES["gsn"].keys == frozenset({"nodes"})
     assert "note" in SCOPES["activity"].keys
-    assert SCOPES["datatype"].workspace_types == frozenset({"classifier", "generalization_set"})
+    # A package is a namespace classifiers on several diagrams belong to, so it is workspace-scoped too.
+    assert SCOPES["datatype"].workspace_types == frozenset({"classifier", "generalization_set", "package"})
 
 
 def test_gsn_nodes_are_still_records_and_an_unknown_type_holds_none() -> None:
