@@ -229,5 +229,6 @@ export const viewportHint = (editing: boolean): string => (editing
 
 /** A diagram's entities in reading order for its lists: by layer, then type, then name. */
 type Listed = { readonly domain: string; readonly artifact_type: string; readonly name: string }
-export const byDomainTypeAndName = <E extends Listed>(entities: readonly E[]): E[] => [...entities].sort((a, b) => a.domain.localeCompare(b.domain)
-  || a.artifact_type.localeCompare(b.artifact_type) || a.name.localeCompare(b.name))
+export const byDomainTypeAndName = <E extends Listed>(entities: readonly E[]): E[] =>
+  [...entities].sort((a, b) => a.domain.localeCompare(b.domain)
+    || a.artifact_type.localeCompare(b.artifact_type) || a.name.localeCompare(b.name))

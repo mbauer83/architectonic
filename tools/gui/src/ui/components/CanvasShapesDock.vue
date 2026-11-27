@@ -30,10 +30,12 @@ onMounted(async () => {
   }
 })
 
-const groups = computed((): readonly ShapeGroup[] => [...new Set(rows.value.map((row) => row.domain))].map((domain) => ({
-  key: domain, heading: getDomainLabel(domain),
-  kinds: rows.value.filter((row) => row.domain === domain).map((row) => ({ kind: row.type, label: typeWords(row.type) })),
-})))
+const groups = computed((): readonly ShapeGroup[] => [...new Set(rows.value.map((row) => row.domain))]
+  .map((domain) => ({
+    key: domain, heading: getDomainLabel(domain),
+    kinds: rows.value.filter((row) => row.domain === domain)
+      .map((row) => ({ kind: row.type, label: typeWords(row.type) })),
+  })))
 const domainOf = (type: string): string => rows.value.find((row) => row.type === type)?.domain ?? ''
 
 const dock = ref<HTMLElement | null>(null)

@@ -65,7 +65,8 @@ const emit = defineEmits<{ close: []; press: [event: PointerEvent, kind: string,
 .shapes { width: 196px; flex: none; overflow-y: auto; padding: 10px 12px; border: 1px solid var(--border);
   border-radius: 8px; background: var(--surface); font-size: 13px; }
 .shapes__head { display: flex; align-items: center; justify-content: space-between; }
-.shapes__head h2 { margin: 0; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.shapes__head h2 { margin: 0; font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--text-muted); }
 .shapes__close { border: none; background: none; cursor: pointer; color: var(--text-muted); font-size: 16px; }
 .shapes__hint { margin: 6px 0 10px; color: var(--text-muted); font-size: 12px; line-height: 1.4; }
 .shapes__group { border-top: 1px solid var(--border); padding-top: 6px; margin-top: 6px; }

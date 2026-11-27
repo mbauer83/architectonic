@@ -165,7 +165,9 @@ const Facet = Schema.Union(
 
 const Arrangement = Schema.Union(
   Schema.Struct({ arrangement: Schema.Literal('free') }),
-  Schema.Struct({ arrangement: Schema.Literal('ordinal'), axes: Schema.Record({ key: Schema.String, value: Schema.String }) }),
+  Schema.Struct({
+    arrangement: Schema.Literal('ordinal'), axes: Schema.Record({ key: Schema.String, value: Schema.String }),
+  }),
   Schema.Struct({ arrangement: Schema.Literal('banded-flow'), band: Schema.String }),
 )
 

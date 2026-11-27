@@ -93,10 +93,12 @@ export const creationEntry = (
   const amount = count === 1 ? capitalised(kindWords(kind)) : `${capitalised(numberWord(count))} ${kindWords(kind)}s`
   return {
     kind: then ?? kind,
-    label: `${amount} here${then === null ? '' : `, with ${article(then)} ${kindWords(then)} in ${count === 1 ? 'it' : 'the first'}`}`,
+    label: `${amount} here${then === null ? '' : withThen(then, count)}`,
     commands: [...made, ...inside],
   }
 }
 
+const withThen = (then: string, count: number): string =>
+  `, with ${article(then)} ${kindWords(then)} in ${count === 1 ? 'it' : 'the first'}`
 const numberWord = (count: number): string => ['', 'one', 'two', 'three', 'four'][count] ?? String(count)
 const article = (kind: string): string => (/^[aeiou]/i.test(kind) ? 'an' : 'a')

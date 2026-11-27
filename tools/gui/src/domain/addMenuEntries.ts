@@ -19,7 +19,8 @@ export const addEntries = (
 ): readonly AddEntry[] => {
   const holder = container === null ? null : content.nodes.find((node) => node.id === container) ?? null
   const offered = placementOffers(content, structure, container)
-  const direct = offered.map((kind): AddEntry => holder === null && startingCount(structure, kind) > countOf(content, kind) + 1
+  const belowMinimum = (kind: string) => startingCount(structure, kind) > countOf(content, kind) + 1
+  const direct = offered.map((kind): AddEntry => holder === null && belowMinimum(kind)
     ? creationEntry(structure, kind, countOf(content, kind), mint)
     : { kind, label: `${capitalised(kindWords(kind))} here`, commands: [createIn(structure, kind, holder, mint)] })
   if (holder !== null) return direct
