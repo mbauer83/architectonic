@@ -14,6 +14,8 @@ backend.
 - [Every `auth.*` setting](#every-auth-setting)
 - [Which addresses reach the backend](#which-addresses-reach-the-backend)
 - [Scenarios](#scenarios)
+- [Commits and who made them](#commits-and-who-made-them)
+- [Command-line tools and the stdio bridges](#command-line-tools-and-the-stdio-bridges)
 - [Backup and restore](#backup-and-restore)
 
 &nbsp;
@@ -180,6 +182,48 @@ auth:
 
 The proxy must set `X-Forwarded-For`. Moving an intranet deployment from HTTP to HTTPS changes
 `auth.transport` and `auth.public_origin` and nothing else; people log in again.
+
+&nbsp;
+
+## Commits and who made them
+
+With accounts, a change is committed by the backend on behalf of the account that asked for it.
+
+| Part of the commit | Value |
+| --- | --- |
+| Author | The account: its display name and e-mail address. An account without an address gets one made from its id and the deployment's host name. |
+| Committer | The service identity, from `ARCH_GIT_AUTHOR_NAME` and `ARCH_GIT_AUTHOR_EMAIL`. |
+| Trailer | `Requested-by: <login>`, and for a change made with a token `Requested-by: <login> via token "<token name>"`. |
+
+The backend can sign its commits. Set `ARCH_GIT_SIGNING_KEY_FILE` to the path of an SSH private key
+without a passphrase, readable by the backend's user:
+
+```bash
+ssh-keygen -t ed25519 -N "" -C "architecture repository service" -f secrets/commit-signing
+```
+
+Every commit the backend makes then carries an SSH signature by that key. The signature states that
+the commit was made through this backend; the author line states for whom. Publish the public key
+(`secrets/commit-signing.pub`) where reviewers verify signatures, for example as a signing key of
+the service account on the git platform. When the variable names a file that cannot be read, the
+backend commits nothing and the refusal names the variable. Unset, commits are not signed by the
+backend and git's own configuration applies.
+
+&nbsp;
+
+## Command-line tools and the stdio bridges
+
+The stdio MCP bridges, `arch-write-cli` and `arch-repair` reach the backend over HTTP. Against a
+backend with accounts they need a personal access token of the person running them:
+
+```bash
+export ARCH_TOKEN_FILE=~/.config/architectonic/token     # a file holding the token, mode 0600
+```
+
+`ARCH_TOKEN` takes the token itself and is the less safe form, because a process's environment is
+readable by its child processes. The token is sent to the configured backend only and is not
+repeated when that backend redirects elsewhere. Make the token on the **Access tokens** page; a tool
+that writes needs one made with write access.
 
 &nbsp;
 
