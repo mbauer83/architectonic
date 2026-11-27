@@ -8,7 +8,9 @@ import { LIFELINE } from './sequenceContent'
 import { sequenceMenuAt } from './sequenceMenus'
 import { readSequencePicture } from './sequencePicture'
 
-const GROUPS: readonly { readonly key: string; readonly heading: string | null; readonly kinds: readonly string[] }[] = [
+interface Group { readonly key: string; readonly heading: string | null; readonly kinds: readonly string[] }
+
+const GROUPS: readonly Group[] = [
   { key: 'heads', heading: null, kinds: [LIFELINE] },
   { key: 'time', heading: 'Over time', kinds: ['message', 'divider', 'delay'] },
   { key: 'around', heading: 'Around lifelines', kinds: ['note', 'interaction_use', 'participant_box'] },
@@ -25,10 +27,12 @@ const GOES: Readonly<Record<string, string>> = {
 export const sequenceCanvas: StructureCanvas = {
   read: readSequencePicture,
   menuAt: sequenceMenuAt,
-  shapeGroups: (kinds) => GROUPS.map((group) => ({ ...group, kinds: group.kinds.filter((kind) => kinds.includes(kind)) }))
+  shapeGroups: (kinds) => GROUPS
+    .map((group) => ({ ...group, kinds: group.kinds.filter((kind) => kinds.includes(kind)) }))
     .filter((group) => group.kinds.length > 0),
   refusal: (kind, where, session) => {
-    if (kind === LIFELINE && session.content.nodes.every((node) => node.kind !== LIFELINE)) return 'drop it on the paper'
+    const none = session.content.nodes.every((node) => node.kind !== LIFELINE)
+    if (kind === LIFELINE && none) return 'drop it on the paper'
     return GOES[kind] ?? `a ${session.labelOf(kind).toLowerCase()} goes on a lifeline’s stem${
       where.point ? '' : ', between two messages'}`
   },

@@ -105,7 +105,9 @@ export const openActivations = (content: StructureContent, index: number): Reado
     const target = endOf(content, message.id, TO)
     const source = endOf(content, message.id, FROM)
     const next = new Map(open)
-    if (message.fields['deactivate_source'] === true && source) next.set(source, Math.max(0, (next.get(source) ?? 0) - 1))
+    if (message.fields['deactivate_source'] === true && source) {
+      next.set(source, Math.max(0, (next.get(source) ?? 0) - 1))
+    }
     if (message.fields['activate_target'] === true && target) next.set(target, (next.get(target) ?? 0) + 1)
     return next
   }, new Map<string, number>())

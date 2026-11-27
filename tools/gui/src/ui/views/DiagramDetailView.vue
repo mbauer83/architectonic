@@ -131,7 +131,7 @@ const edit = useDiagramEditMode(
   }, load, toast,
 )
 const editing = computed(() => edit.active.value)
-/** Either canvas is in edit mode: the arranging one, or the one over the diagram's own content. */
+// Either canvas is in edit mode: the arranging one, or the one over the diagram's own content.
 const inEditMode = computed(() => editing.value || structureCanvas.active.value)
 const enterEdit = () => (structureCanvas.offered.value ? structureCanvas.enter() : edit.enter())
 const leaveEdit = () => (structureCanvas.active.value ? structureEditor.value?.leave() : edit.done())

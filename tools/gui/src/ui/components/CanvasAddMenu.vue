@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * The add menu at the pointer (owner 2026-11-27): a heading naming the place, then only what may be created
- * there, each entry one step — its glyph, its sentence, and its key at the right; a deletion is drawn red. No refusal lines and no disabled entries. The arrows move (and wrap), `Home`/`End`
+ * there, each entry one step — its glyph, its sentence, and its key at the right; a deletion is drawn
+ * red. No refusal lines and no disabled entries. The arrows move (and wrap), `Home`/`End`
  * jump, `Enter` or `Space` chooses, `Esc` closes — as the canvas's other menus.
  */
 import { nextTick, onMounted, ref } from 'vue'

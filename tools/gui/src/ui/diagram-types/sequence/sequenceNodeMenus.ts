@@ -64,7 +64,8 @@ const activationEntries = (session: CanvasSession, message: StructureNode, index
   const target = endOf(session.content, message.id, TO)
   const source = endOf(session.content, message.id, FROM)
   const sort = sortOf(message)
-  const opens = target !== null && !['lost', 'return', 'destroy'].includes(sort) && message.fields['activate_target'] !== true
+  const opens = target !== null && !['lost', 'return', 'destroy'].includes(sort)
+    && message.fields['activate_target'] !== true
   const open = source !== null && (openActivations(session.content, index).get(source) ?? 0) > 0
     && message.fields['deactivate_source'] !== true
   return [

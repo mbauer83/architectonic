@@ -88,7 +88,8 @@ const throughFields = (structure: DiagramStructure, kind: string): readonly Prer
     .map((span) => ({ kind: span.over, connection: span.start, metBy: [span.over] })),
 ]
 
-/** Everything a node of `kind` needs on the diagram first: what it connects to, then what its fields name; once each. */
+/** Everything a node of `kind` needs on the diagram first: what it connects to, then what its fields name; once
+ * each. */
 export const prerequisites = (structure: DiagramStructure, kind: string): readonly Prerequisite[] =>
   [...endBounds(structure, kind).filter(isPrerequisite)
     .map((bound) => ({ kind: bound.ends[0], connection: bound.connection, metBy: bound.ends })),

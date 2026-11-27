@@ -20,6 +20,7 @@ import { useCanvasMenus } from '../composables/useCanvasMenus'
 import { useStructurePicture } from '../composables/useStructurePicture'
 import { type CanvasSession, type CanvasWhere, structureCanvasFor } from '../lib/structureCanvases'
 import { isTypingIn } from '../lib/keyboardScheme'
+import { sanitizeDiagramSvg } from '../lib/svgSanitize'
 import CanvasAddMenu from './CanvasAddMenu.vue'
 import CanvasStructureBar from './CanvasStructureBar.vue'
 import CanvasShapesPanel from './CanvasShapesPanel.vue'
@@ -38,14 +39,17 @@ const ready = ref(false)
 const stage = ref<HTMLElement | null>(null)
 const panel = useShapesPanel(() => ready.value)
 const menus = useCanvasMenus(session.apply)
+/** The picture as the server drew it, sanitised before it is inserted (as every diagram picture is). */
+const pictureSvg = computed(() => (session.svg.value ? sanitizeDiagramSvg(session.svg.value) : null))
 const picture = useStructurePicture(stage, () => canvas.value,
-  () => ({ svg: session.svg.value, content: session.content.value }))
+  () => ({ svg: pictureSvg.value, content: session.content.value }))
 
 const context = computed((): CanvasSession | null => session.structure.value ? {
   content: session.content.value, structure: session.structure.value, findings: session.findings.value,
   mint: session.mint, labelOf: session.labelOf,
 } : null)
-const menuAt = (where: CanvasWhere) => (canvas.value && context.value ? canvas.value.menuAt(where, context.value) : null)
+const menuAt = (where: CanvasWhere) =>
+  (canvas.value && context.value ? canvas.value.menuAt(where, context.value) : null)
 
 const groups = computed((): readonly ShapeGroup[] => (canvas.value?.shapeGroups(session.shapes.value) ?? [])
   .map((group) => ({ ...group, kinds: group.kinds.map((kind) => ({ kind, label: session.labelOf(kind) })) })))
@@ -199,9 +203,9 @@ defineExpose({ leave })
         @pointerleave="plus.clear"
       >
         <div
-          v-if="session.svg.value"
+          v-if="pictureSvg"
           class="svg-wrap"
-          v-html="session.svg.value"
+          v-html="pictureSvg"
         />
         <p
           v-if="ready && empty"
