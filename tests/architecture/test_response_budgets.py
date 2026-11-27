@@ -29,13 +29,10 @@ from src.infrastructure.rest.route_policy import BY_KEY, ROUTE_POLICY, STREAM, R
 
 _PAGE_PARAMETERS = frozenset({"limit", "cursor"})
 
-_BY_OFFSET = "paged by limit and offset rather than the shared cursor; stage 2 moves it onto the cursor"
-_IN_THE_BODY = "takes its limit in the request body and truncates; stage 2 decides its page"
 
 #: Page-class reads that do not take `limit` and `cursor` yet, and why, by surface — an MCP tool and a
 #: REST operation may share a name. Shrink-only.
 NOT_PAGED_YET_REST: dict[str, str] = {
-    "viewpoints_execute_viewpoint": _IN_THE_BODY,
 }
 NOT_PAGED_YET_MCP: dict[str, str] = {
 }
