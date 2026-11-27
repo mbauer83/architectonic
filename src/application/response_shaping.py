@@ -17,7 +17,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 from types import MappingProxyType
 
-from src.domain.paging import Page
+from src.domain.paging import Direction, Page, PageRequest, SortKey, page_after
 
 _NO_ALIASES: Mapping[str, str] = MappingProxyType({})
 
@@ -56,6 +56,25 @@ def page_body[T](page: Page[T]) -> dict[str, object]:
     exists. A read adds its own envelope fields beside these three; it never renames them.
     """
     return {"items": list(page.items), "next_cursor": page.next_cursor, "total": page.total}
+
+
+def records_page(
+    records: Iterable[Mapping[str, object]],
+    page: PageRequest,
+    *,
+    by: Sequence[str],
+    direction: Direction = "ascending",
+) -> dict[str, object]:
+    """One page of `records`, ordered by the fields `by` names, as every transport answers it.
+
+    For a collection whose order is a few of its own fields — an id, or a name then an id. `by` must
+    end in a field unique across the records, or the order has ties and a cursor skips them.
+    """
+    def position(record: Mapping[str, object]) -> SortKey:
+        return tuple(str(record.get(field) or "") for field in by)
+
+    ordered = sorted(records, key=position, reverse=direction == "descending")
+    return page_body(page_after(ordered, key=position, limit=page.limit, cursor=page.cursor, direction=direction))
 
 
 def text_keys(texts: Iterable[tuple[str, str]]) -> dict[tuple[str, str], str]:

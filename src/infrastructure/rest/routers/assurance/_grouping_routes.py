@@ -31,11 +31,14 @@ from src.application.assurance.analysis import (
     AnalysisLegacyInvalid,
     AnalysisLocked,
     AnalysisNotFound,
+    AnalysisOk,
     AnalysisResult,
 )
 from src.application.assurance.exposure import AssuranceExposurePolicy, Visible
 from src.application.assurance.legacy_invalid import LegacyInvalidNode
 from src.application.assurance.working_set_page import analysis_working_set_page
+from src.application.response_shaping import page_body, records_page
+from src.domain.paging import SortKey, page_after
 from src.infrastructure.assurance.write_serialization import run_write
 from src.infrastructure.mcp.assurance_mcp.context import AssuranceContext
 from src.infrastructure.rest.contracts.assurance_analyses import (
@@ -51,6 +54,7 @@ from src.infrastructure.rest.contracts.errors import (
     LegacyInvalidDetails,
 )
 from src.infrastructure.rest.routers._openapi import TAG_ASSURANCE_ANALYSES
+from src.infrastructure.rest.routers._paging import PageQuery
 from src.infrastructure.rest.routers.assurance._http import (
     build_policy,
     deleted,
@@ -125,11 +129,18 @@ def _visible_node_ids(ctx: AssuranceContext, pol: AssuranceExposurePolicy) -> fr
 
 
 @grouping_router.get("/api/assurance/groups", response_model=AssuranceGroupListResponse)
-def list_groups() -> JSONResponse:
+def list_groups(page: PageQuery) -> JSONResponse:
+    """One page of the groups, by name and then id."""
     ctx, pol = build_policy()
     if pol.check_locked():
         raise locked_response()
     result = uc.list_groups(ctx.store)
+    if isinstance(result, AnalysisOk):
+        groups = result.payload.get("groups")
+        return ok(
+            records_page(groups if isinstance(groups, list) else [], page, by=("name", "group_id")),
+            AssuranceGroupListResponse,
+        )
     return _translate(result, AssuranceGroupListResponse)
 
 
@@ -214,7 +225,7 @@ def list_analysis_nodes(
 
 @grouping_router.get("/api/assurance/analyses/{analysis_id}/participating-nodes",
     response_model=AssuranceParticipatingNodesResponse)
-def list_participating_nodes(analysis_id: str) -> JSONResponse:
+def list_participating_nodes(analysis_id: str, page: PageQuery) -> JSONResponse:
     """The nodes this analysis draws on without having authored them.
 
     ``participating-nodes``, not ``members``: participation is directional — a node participates in
@@ -231,12 +242,16 @@ def list_participating_nodes(analysis_id: str) -> JSONResponse:
         node_id for node_id in ctx.store.list_analysis_members(analysis_id)
         if node_id in visible_ids
     ]
+    cut = page_after(sorted(member_ids), key=_as_key, limit=page.limit, cursor=page.cursor)
     return ok({
         "analysis_id": analysis_id,
-        "participating_node_ids": member_ids,
-        "count": len(member_ids),
+        **page_body(cut),
         "visibility_limited": pol.scope().visibility_limited,
     }, AssuranceParticipatingNodesResponse)
+
+
+def _as_key(node_id: str) -> SortKey:
+    return (node_id,)
 
 
 @grouping_router.put(

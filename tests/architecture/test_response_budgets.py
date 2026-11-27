@@ -63,15 +63,9 @@ NOT_PAGED_YET_REST: dict[str, str] = {
     "scratchpads_list_scratchpads": _UNPAGED,
     "icons_list_icons": _UNPAGED,
     "viewpoints_list_viewpoint_referencers": _UNPAGED,
-    "assurance_list_baselines": _UNPAGED,
     "assurance_list_security_components": _UNPAGED,
     "assurance_list_security_findings": _UNPAGED,
     "assurance_list_vex_assessments": _UNPAGED,
-    "assurance_list_analyses": _UNPAGED,
-    "assurance_list_gsn_publications": _UNPAGED,
-    "assurance_list_groups": _UNPAGED,
-    "assurance_list_participating_nodes": _UNPAGED,
-    "assurance_list_diagrams": _UNPAGED,
 }
 NOT_PAGED_YET_MCP: dict[str, str] = {
     "artifact_query_search_artifacts": _LIMIT_ONLY,
@@ -84,7 +78,6 @@ NOT_PAGED_YET_MCP: dict[str, str] = {
     "candidate_list": _UNPAGED,
     "assurance_list_bom_components": _UNPAGED,
     "assurance_list_vulnerabilities": _UNPAGED,
-    "assurance_list_analyses": _UNPAGED,
 }
 
 

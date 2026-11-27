@@ -122,7 +122,7 @@ class TestGroupRoutes:
 
         listed = client.get("/api/assurance/groups")
         assert listed.status_code == 200
-        assert group_id in {g["group_id"] for g in listed.json()["groups"]}
+        assert group_id in {g["group_id"] for g in listed.json()["items"]}
         assert [op for op, _ in client.archive.ops] == ["CREATE_GROUP"]  # type: ignore[attr-defined]
 
     def test_a_group_needs_a_name(self, seeded, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
@@ -244,7 +244,7 @@ class TestParticipationRoutes:
 
         listed = client.get(f"/api/assurance/analyses/{ids['fmea']}/participating-nodes")
         assert listed.status_code == 200
-        assert listed.json()["participating_node_ids"] == [ids["component"]]
+        assert listed.json()["items"] == [ids["component"]]
 
     def test_asserting_the_same_participation_twice_is_indistinguishable(
         self, seeded, monkeypatch: pytest.MonkeyPatch,
@@ -259,8 +259,8 @@ class TestParticipationRoutes:
         assert client.put(url).status_code == 204
 
         listed = client.get(f"/api/assurance/analyses/{ids['fmea']}/participating-nodes").json()
-        assert listed["participating_node_ids"] == [ids["component"]]
-        assert listed["count"] == 1
+        assert listed["items"] == [ids["component"]]
+        assert listed["total"] == 1
 
     def test_participation_leaves_authorship_alone(
         self, seeded, monkeypatch: pytest.MonkeyPatch,
@@ -328,7 +328,7 @@ class TestParticipationRoutes:
         body = _client(store, "TLP:GREEN", monkeypatch).get(
             f"/api/assurance/analyses/{ids['fmea']}/participating-nodes"
         ).json()
-        assert body["participating_node_ids"] == [ids["component"]]
+        assert body["items"] == [ids["component"]]
 
     def test_participation_in_an_above_ceiling_analysis_is_not_reported(
         self, seeded, monkeypatch: pytest.MonkeyPatch,

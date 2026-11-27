@@ -62,16 +62,16 @@ def _call(tool: str, **arguments: object) -> dict[str, Any]:
 class TestListAnalyses:
     def test_lists_what_the_store_holds(self, store: Any) -> None:
         answer = _call("assurance_list_analyses")
-        assert answer["count"] == 2
-        assert {str(a["name"]) for a in answer["analyses"]} == {"Braking safety", "Filed review"}
+        assert answer["total"] == 2
+        assert {str(a["name"]) for a in answer["items"]} == {"Braking safety", "Filed review"}
 
     def test_the_method_filter_selects_rather_than_being_ignored(self, store: Any) -> None:
         answer = _call("assurance_list_analyses", method=STPA)
-        assert {str(a["name"]) for a in answer["analyses"]} == {"Braking safety"}
+        assert {str(a["name"]) for a in answer["items"]} == {"Braking safety"}
 
     def test_the_status_filter_selects_rather_than_being_ignored(self, store: Any) -> None:
         answer = _call("assurance_list_analyses", status="filed")
-        assert {str(a["name"]) for a in answer["analyses"]} == {"Filed review"}
+        assert {str(a["name"]) for a in answer["items"]} == {"Filed review"}
 
     def test_one_analysis_is_answered_as_itself_not_as_a_list(self, store: Any) -> None:
         answer = _call("assurance_list_analyses", analysis_id=store.analysis_id)

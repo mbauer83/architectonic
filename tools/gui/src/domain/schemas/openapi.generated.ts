@@ -508,7 +508,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Analyses */
+        /**
+         * List Analyses
+         * @description One page of the analyses this reader may see, by id.
+         */
         get: operations["assurance_list_analyses"];
         put?: never;
         /** Create Analysis */
@@ -958,7 +961,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Baselines */
+        /**
+         * List Baselines
+         * @description One page of the sealed baselines, newest first.
+         */
         get: operations["assurance_list_baselines"];
         put?: never;
         /**
@@ -1000,7 +1006,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Assurance Diagrams */
+        /**
+         * List Assurance Diagrams
+         * @description One page of the drawable diagrams for the analyses this reader may see, by diagram id.
+         */
         get: operations["assurance_list_diagrams"];
         put?: never;
         post?: never;
@@ -1078,7 +1087,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Groups */
+        /**
+         * List Groups
+         * @description One page of the groups, by name and then id.
+         */
         get: operations["assurance_list_groups"];
         put?: never;
         /** Create Group */
@@ -5348,18 +5360,18 @@ export interface components {
         };
         /**
          * AssuranceAnalysisListResponse
-         * @description The analyses this reader may see, and whether that is all of them.
+         * @description One page of the analyses this reader may see, by id, and whether that is all of them.
          *
-         *     ``count`` is the length of ``analyses`` rather than the store's total — the same number, said
-         *     twice, and deliberately so: the handler has always sent it, and a client that renders a count
-         *     beside a list must not have to choose between two sources for it. What it is *not* is the
-         *     unfiltered population, which is why the withheld cardinality appears nowhere.
+         *     ``total`` counts the visible analyses, never the unfiltered population, which is why the withheld
+         *     cardinality appears nowhere.
          */
         AssuranceAnalysisListResponse: {
-            /** Analyses */
-            analyses: components["schemas"]["AssuranceAnalysisRecord"][];
-            /** Count */
-            count: number;
+            /** Items */
+            items: components["schemas"]["AssuranceAnalysisRecord"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
             /** Visibility Limited */
             visibility_limited: boolean;
         };
@@ -5469,13 +5481,15 @@ export interface components {
         };
         /**
          * AssuranceBaselineListResponse
-         * @description Every baseline, newest first.
+         * @description One page of the baselines, newest first.
          */
         AssuranceBaselineListResponse: {
-            /** Baselines */
-            baselines: components["schemas"]["AssuranceBaselineRecord"][];
-            /** Count */
-            count: number;
+            /** Items */
+            items: components["schemas"]["AssuranceBaselineRecord"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
         };
         /**
          * AssuranceBaselineRecord
@@ -5665,13 +5679,15 @@ export interface components {
         };
         /**
          * AssuranceDiagramListResponse
-         * @description Every drawable diagram for the analyses this reader may see.
+         * @description One page of the drawable diagrams for the analyses this reader may see, by diagram id.
          */
         AssuranceDiagramListResponse: {
-            /** Count */
-            count: number;
-            /** Diagrams */
-            diagrams: components["schemas"]["AssuranceDiagramCatalogEntry"][];
+            /** Items */
+            items: components["schemas"]["AssuranceDiagramCatalogEntry"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
             /** Visibility Limited */
             visibility_limited: boolean;
         };
@@ -5785,11 +5801,15 @@ export interface components {
         };
         /**
          * AssuranceGroupListResponse
-         * @description Every group, in the order a reader expects to file into them (by name).
+         * @description One page of the groups, in the order a reader expects to file into them (by name, then id).
          */
         AssuranceGroupListResponse: {
-            /** Groups */
-            groups: components["schemas"]["AssuranceGroupRecord"][];
+            /** Items */
+            items: components["schemas"]["AssuranceGroupRecord"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
         };
         /**
          * AssuranceGroupRecord
@@ -6178,16 +6198,18 @@ export interface components {
          *     question — which participations does this analysis hold — and answering it with whole nodes would
          *     duplicate that collection at a second address.
          *
-         *     ``count`` is the length of the filtered list, so it agrees with what the reader can see rather
-         *     than with what is stored.
+         *     ``total`` counts the filtered ids, so it agrees with what the reader can see rather than with what
+         *     is stored.
          */
         AssuranceParticipatingNodesResponse: {
             /** Analysis Id */
             analysis_id: string;
-            /** Count */
-            count: number;
-            /** Participating Node Ids */
-            participating_node_ids: string[];
+            /** Items */
+            items: string[];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
             /** Visibility Limited */
             visibility_limited: boolean;
         };
@@ -12456,8 +12478,12 @@ export interface components {
          *     with no bindings the reader may see is absent rather than listed with a count of zero.
          */
         GsnPublicationListResponse: {
-            /** Publications */
-            publications: components["schemas"]["GsnPublication"][];
+            /** Items */
+            items: components["schemas"]["GsnPublication"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
             /**
              * Visibility Limited
              * @default false
@@ -19761,6 +19787,10 @@ export interface operations {
     assurance_list_analyses: {
         parameters: {
             query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 method?: string | null;
                 status?: string | null;
             };
@@ -20135,7 +20165,12 @@ export interface operations {
     };
     assurance_list_gsn_publications: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path: {
                 analysis_id: string;
@@ -20392,7 +20427,12 @@ export interface operations {
     };
     assurance_list_participating_nodes: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path: {
                 analysis_id: string;
@@ -20886,7 +20926,12 @@ export interface operations {
     };
     assurance_list_baselines: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -21009,7 +21054,12 @@ export interface operations {
     };
     assurance_list_diagrams: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -21211,7 +21261,12 @@ export interface operations {
     };
     assurance_list_groups: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;

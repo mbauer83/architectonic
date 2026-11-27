@@ -17,6 +17,7 @@ from src.application.assurance import analysis as uc
 from src.application.assurance.exposure import NotFound, Visible
 from src.application.assurance.guidance import lookup as guidance_lookup
 from src.application.assurance.legacy_invalid import LegacyInvalidNode
+from src.application.response_shaping import records_page
 from src.application.verification.case_draft import case_completeness_from_records
 from src.application.verification.cast_complete import run_cast_complete
 from src.application.verification.completeness_page import completeness_page
@@ -100,7 +101,8 @@ def _visible_gsn_graph(
 
 
 @analysis_router.get("/api/assurance/analyses", response_model=AssuranceAnalysisListResponse)
-def list_analyses(method: str | None = None, status: str | None = None) -> JSONResponse:
+def list_analyses(page: PageQuery, method: str | None = None, status: str | None = None) -> JSONResponse:
+    """One page of the analyses this reader may see, by id."""
     ctx, pol = build_policy()
     if pol.check_locked():
         raise locked_response()
@@ -108,8 +110,7 @@ def list_analyses(method: str | None = None, status: str | None = None) -> JSONR
     visible, _withheld = pol.filter_analyses(analyses)
     scope = pol.scope()
     return ok({
-        "analyses": visible,
-        "count": len(visible),
+        **records_page(visible, page, by=("analysis_id",)),
         "visibility_limited": scope.visibility_limited,
     }, AssuranceAnalysisListResponse)
 

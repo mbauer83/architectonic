@@ -21,6 +21,7 @@ from __future__ import annotations
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.assurance.exposure import AssuranceExposurePolicy
+from src.application.response_shaping import records_page
 from src.application.verification.completeness_page import completeness_page
 from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, PageRequest
 from src.infrastructure.assurance.architecture_basis import current_architecture_basis
@@ -283,7 +284,8 @@ def register_read_tools(server: MCPServer) -> None:
         description=(
             "List assurance analyses — the aggregate roots for units of STPA/CAST/GRC work. "
             "Filter by method (STPA/CAST/GRC) or status. Pass analysis_id to fetch one analysis. "
-            "Above-ceiling analyses are omitted; an absent or above-ceiling id returns not_found."
+            "Above-ceiling analyses are omitted; an absent or above-ceiling id returns not_found. "
+            "The list is one page of analyses, by id. " + PAGE_HINT
         ),
         annotations=READ_ONLY,
     )
@@ -291,6 +293,8 @@ def register_read_tools(server: MCPServer) -> None:
         method: str | None = None,
         status: str | None = None,
         analysis_id: str | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
     ) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
@@ -303,4 +307,7 @@ def register_read_tools(server: MCPServer) -> None:
                 return {"analysis": outcome.value}
             return ctx.not_found_response(analysis_id)
         exposed, _ = policy.filter_analyses(ctx.store.list_analyses(method=method, status=status))
-        return {"analyses": exposed, "count": len(exposed)}
+        return records_page(
+            exposed, PageRequest(limit=page_size("assurance_list_analyses", limit), cursor=cursor),
+            by=("analysis_id",),
+        )

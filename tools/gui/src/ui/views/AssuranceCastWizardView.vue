@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fetchEveryPage } from '../lib/everyPage'
 import { fetchAnalysisCompleteness } from '../lib/analysisCompleteness'
 import { fetchAnalysisGraph } from '../lib/analysisGraph'
 import { ref, computed, onMounted, watch } from 'vue'
@@ -64,10 +65,8 @@ async function loadNodes() {
 }
 
 async function loadBaselines() {
-  const resp = await fetch('/api/assurance/baselines')
-  if (!resp.ok) { baselines.value = []; return }
-  const body = await resp.json() as { baselines: (Baseline & { analysis_id?: string })[] }
-  baselines.value = body.baselines.filter((b) => b.analysis_id === analysisId.value)
+  const read = await fetchEveryPage<Baseline & { analysis_id?: string }>('/api/assurance/baselines')
+  baselines.value = read.ok ? read.items.filter((b) => b.analysis_id === analysisId.value) : []
 }
 
 async function loadGuidance() {

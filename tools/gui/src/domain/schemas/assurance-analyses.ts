@@ -34,8 +34,7 @@ export type AssuranceAnalysisRecord = typeof AssuranceAnalysisRecordSchema.Type
 
 /** The analyses this reader may see. `visibility_limited` says the view is partial, never by how much. */
 export const AssuranceAnalysisListSchema = Schema.Struct({
-  analyses: Schema.Array(AssuranceAnalysisRecordSchema),
-  count: Schema.Number,
+  ...pageFields(AssuranceAnalysisRecordSchema),
   visibility_limited: Schema.Boolean,
 })
 export type AssuranceAnalysisList = typeof AssuranceAnalysisListSchema.Type
@@ -100,32 +99,32 @@ export const AssuranceGroupRecordSchema = Schema.Struct({
 export type AssuranceGroupRecord = typeof AssuranceGroupRecordSchema.Type
 
 export const AssuranceGroupListSchema = Schema.Struct({
-  groups: Schema.Array(AssuranceGroupRecordSchema),
+  ...pageFields(AssuranceGroupRecordSchema),
 })
 export type AssuranceGroupList = typeof AssuranceGroupListSchema.Type
 
 /** Which participations an analysis holds — ids, because the working-set page serves the nodes. */
 export const AssuranceParticipatingNodesSchema = Schema.Struct({
   analysis_id: Schema.String,
-  participating_node_ids: Schema.Array(Schema.String),
-  count: Schema.Number,
+  ...pageFields(Schema.String),
   visibility_limited: Schema.Boolean,
 })
 export type AssuranceParticipatingNodes = typeof AssuranceParticipatingNodesSchema.Type
 
 /**
- * Decoders over the two collection bodies, so a caller reads a list rather than casting one.
+ * Decoders over one page of each collection, so a caller reads a list rather than casting one; the
+ * walk over the pages is `fetchEveryPageOf`'s.
  *
  * Here rather than beside each component: three surfaces read the analyses (the picker, the filing
  * tree, the browse view) and each had its own cast to its own looser interface. The array copy is
  * because effect decodes to a `ReadonlyArray` and the components hold their lists in a `ref`.
  */
 export const decodeAnalysisList = (body: unknown): AssuranceAnalysisRecord[] => [
-  ...Schema.decodeUnknownSync(AssuranceAnalysisListSchema)(body).analyses,
+  ...Schema.decodeUnknownSync(AssuranceAnalysisListSchema)(body).items,
 ]
 
 export const decodeGroupList = (body: unknown): AssuranceGroupRecord[] => [
-  ...Schema.decodeUnknownSync(AssuranceGroupListSchema)(body).groups,
+  ...Schema.decodeUnknownSync(AssuranceGroupListSchema)(body).items,
 ]
 
 /**

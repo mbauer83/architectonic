@@ -34,10 +34,12 @@ def test_a_real_baseline_row_validates_against_the_listing_contract(archive) -> 
     archive.seal_baseline(notes="release", analysis_id="STPA@1.x.y")
     baselines = archive.list_baselines()
 
-    listing = AssuranceBaselineListResponse.model_validate({"baselines": baselines, "count": len(baselines)})
+    listing = AssuranceBaselineListResponse.model_validate(
+        {"items": baselines, "next_cursor": None, "total": len(baselines)},
+    )
 
-    assert listing.count == 1
-    record = listing.baselines[0]
+    assert listing.total == 1
+    record = listing.items[0]
     assert record.analysis_id == "STPA@1.x.y" and record.timestamp_token_hex is None
     assert set(baselines[0]) <= set(type(record).model_fields), "a column the contract does not declare"
 
@@ -49,6 +51,8 @@ def test_a_timestamp_token_is_listed_when_the_seal_carries_one(archive) -> None:
     sealed = archive.seal_baseline(notes="with a token")
     archive.add_timestamp_token(str(sealed["baseline_id"]), "3082abcd")
 
-    listing = AssuranceBaselineListResponse.model_validate({"baselines": archive.list_baselines(), "count": 1})
+    listing = AssuranceBaselineListResponse.model_validate(
+        {"items": archive.list_baselines(), "next_cursor": None, "total": 1},
+    )
 
-    assert listing.baselines[0].timestamp_token_hex == "3082abcd"
+    assert listing.items[0].timestamp_token_hex == "3082abcd"

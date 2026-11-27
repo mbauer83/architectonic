@@ -31,7 +31,7 @@ from src.application.assurance.node_listing import EdgeFilter, NodeFilter, list_
 from src.application.assurance.node_sorting import MOST_RECENTLY_UPDATED_FIRST
 from src.application.assurance.provenance import analyses_by_id, author_of, provenance
 from src.application.assurance.queries import coverage_page, risk_register_page
-from src.application.response_shaping import page_body
+from src.application.response_shaping import page_body, records_page
 from src.domain.artifact_id import canonical_entity_key
 from src.infrastructure.assurance.architecture_basis import current_architecture_basis
 from src.infrastructure.mcp.assurance_mcp.context import AssuranceContext, get_assurance_context
@@ -274,13 +274,14 @@ def assurance_risk_register(page: PageQuery) -> JSONResponse:
 # ── Baselines ─────────────────────────────────────────────────────────────────
 
 @read_router.get("/api/assurance/baselines", response_model=AssuranceBaselineListResponse)
-def list_baselines() -> JSONResponse:
+def list_baselines(page: PageQuery) -> JSONResponse:
+    """One page of the sealed baselines, newest first."""
     ctx, pol = _policy()
     if pol.check_locked():
         raise _locked_response()
-    baselines = ctx.archive.list_baselines()
     return _ok(
-        {"baselines": baselines, "count": len(baselines)}, AssuranceBaselineListResponse,
+        records_page(ctx.archive.list_baselines(), page, by=("created_at", "baseline_id"), direction="descending"),
+        AssuranceBaselineListResponse,
     )
 
 

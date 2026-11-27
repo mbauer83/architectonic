@@ -226,11 +226,10 @@ class AssuranceBaselineRecord(Closed):
     timestamp_token_hex: str | None = None
 
 
-class AssuranceBaselineListResponse(Closed):
-    """Every baseline, newest first."""
+class AssuranceBaselineListResponse(PageEnvelope):
+    """One page of the baselines, newest first."""
 
-    baselines: list[AssuranceBaselineRecord]
-    count: int
+    items: list[AssuranceBaselineRecord]
 
 
 class AssuranceBaselineSealedResponse(Closed):

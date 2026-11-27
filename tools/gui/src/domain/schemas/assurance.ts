@@ -113,6 +113,5 @@ export const AssuranceBaselineSchema = Schema.Struct({
 export type AssuranceBaseline = typeof AssuranceBaselineSchema.Type
 
 export const AssuranceBaselineListSchema = Schema.Struct({
-  baselines: Schema.Array(AssuranceBaselineSchema),
-  count: Schema.Number,
+  ...pageFields(AssuranceBaselineSchema),
 })

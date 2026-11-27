@@ -22,6 +22,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from src.infrastructure.rest.contracts.assurance_nodes import AssuranceNodeRecord
+from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.verification import AssuranceVerificationFinding
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
@@ -332,7 +333,7 @@ class GsnPublication(Closed):
     source_bindings: list[GsnSourceBinding]
 
 
-class GsnPublicationListResponse(Closed):
+class GsnPublicationListResponse(PageEnvelope):
     """Every GSN publication of one analysis.
 
     Derived from the ``gsn-source`` arch-refs that recording leaves behind rather than from a
@@ -340,7 +341,8 @@ class GsnPublicationListResponse(Closed):
     with no bindings the reader may see is absent rather than listed with a count of zero.
     """
 
-    publications: list[GsnPublication]
+    #: One page of the publications, by diagram id.
+    items: list[GsnPublication]
     visibility_limited: bool = False
 
 

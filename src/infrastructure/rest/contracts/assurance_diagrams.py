@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
 
@@ -38,11 +39,10 @@ class AssuranceDiagramCatalogEntry(Closed):
     description: str
 
 
-class AssuranceDiagramListResponse(Closed):
-    """Every drawable diagram for the analyses this reader may see."""
+class AssuranceDiagramListResponse(PageEnvelope):
+    """One page of the drawable diagrams for the analyses this reader may see, by diagram id."""
 
-    diagrams: list[AssuranceDiagramCatalogEntry]
-    count: int
+    items: list[AssuranceDiagramCatalogEntry]
     visibility_limited: bool
 
 
