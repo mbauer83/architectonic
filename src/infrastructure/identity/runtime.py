@@ -11,7 +11,7 @@ import functools
 import logging
 import os
 from collections.abc import Callable
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -92,7 +92,8 @@ class _FactsIn:
         return facts_at(self.view, principal.id, epoch_seconds())
 
 
-def _cedar(policies: str) -> PolicyEngine:
+def cedar_engine(policies: str) -> PolicyEngine:
+    """The policy engine over the shipped policies and `policies`."""
     from src.infrastructure.access.cedar_authorizer import CedarAuthorizer  # noqa: PLC0415
 
     return CedarAuthorizer(deployment_policies=policies)
@@ -113,7 +114,7 @@ class AccessRuntime:
     #: Where decisions are recorded; None in a backend without accounts, which has one user and no log.
     decision_log: DecisionLog | None = None
     #: The policy adapter: the shipped policies and the deployment's own, over the grants that hold now.
-    authorizer: ActivePolicySet = field(default_factory=lambda: ActivePolicySet(_cedar))
+    authorizer: ActivePolicySet = field(default_factory=lambda: ActivePolicySet(cedar_engine))
     masks: MaskCache = field(default_factory=MaskCache)
     #: The identity provider logins may come through; None where the deployment configured none.
     sso: SingleSignOn | None = None
@@ -242,12 +243,6 @@ class AccessRuntime:
         return decision
 
 
-def with_the_policy_engine(access: AccessRuntime, *, deployment_policies: str = "") -> AccessRuntime:
-    """`access`, deciding by the shipped policies and `deployment_policies` as given — not verified, the
-    way a set is in force that was activated before something under it changed."""
-    return replace(access, authorizer=ActivePolicySet(_cedar, policies=deployment_policies), masks=MaskCache())
-
-
 @functools.cache
 def single_user_access() -> AccessRuntime:
     """A backend without accounts, whatever the settings document says about the rest.
@@ -366,7 +361,7 @@ def open_access(settings: AuthSettings, *, workspace: Path, engagement: str | No
     activations = SqlitePolicyActivations(store_path.parent / POLICY_ACTIVATIONS_FILE)
     access = AccessRuntime(
         settings=settings, networks=networks, identity=identity, engagement=engagement, decision_log=decision_log,
-        authorizer=ActivePolicySet(_cedar, activations=activations),
+        authorizer=ActivePolicySet(cedar_engine, activations=activations),
         sso=_single_sign_on(settings),
     )
     _resume_the_policy_set(access)

@@ -12,6 +12,8 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
+from src.application.access.activation import ActivePolicySet
+from src.application.access.scope_mask import MaskCache
 from src.application.identity.context import Identity, IdentityPeriods
 from src.config.auth_settings import auth_settings_from
 from src.domain.identity.client_networks import ClientNetworks
@@ -19,7 +21,7 @@ from src.infrastructure.access.sqlite_decision_log import SqliteDecisionLog
 from src.infrastructure.backend.arch_backend_app import _build_app
 from src.infrastructure.backend.authentication import REQUEST_HEADER, REQUEST_HEADER_VALUE
 from src.infrastructure.identity.oidc_client import SingleSignOn
-from src.infrastructure.identity.runtime import AccessRuntime, with_the_policy_engine
+from src.infrastructure.identity.runtime import AccessRuntime, cedar_engine
 from tests.support.identity_fixtures import ENGAGEMENT, PASSWORD, identity_in
 from tests.support.identity_provider import CLIENT_ID, CLIENT_SECRET, TestProvider
 
@@ -47,6 +49,14 @@ class ServedAccounts:
     def log_in(self, client: TestClient, login: str, password: str = PASSWORD) -> Any:
         body = {"login": login, "password": password}
         return client.post("/api/access/session", json=body, headers=self.page_headers)
+
+
+def with_the_policy_engine(access: AccessRuntime, *, deployment_policies: str = "") -> AccessRuntime:
+    """`access`, deciding by the shipped policies and `deployment_policies` as given — not verified, the way
+    a set is in force that was activated before something under it changed."""
+    return replace(
+        access, authorizer=ActivePolicySet(cedar_engine, policies=deployment_policies), masks=MaskCache(),
+    )
 
 
 def serving_accounts(

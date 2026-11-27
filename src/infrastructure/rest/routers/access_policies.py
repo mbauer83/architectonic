@@ -7,7 +7,8 @@ from typing import Any
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
-from src.application.access.activation import PolicySetInvalid, cell_key
+from src.application.access.activation import PolicySetInvalid
+from src.application.access.scope_mask import cell_key
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import PolicySetResponse
 from src.infrastructure.rest.contracts.errors import (

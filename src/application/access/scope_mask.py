@@ -53,6 +53,11 @@ class Cell:
     artifact_type: str = ""
 
 
+def cell_key(cell: Cell) -> tuple[str, str, str, str]:
+    """The order cells are listed in, wherever they are listed."""
+    return (cell.repository, cell.space or "", cell.kind, cell.artifact_type)
+
+
 def grid_cells(engagement: str | None, spaces: Iterable[str], kinds: Sequence[str]) -> tuple[Cell, ...]:
     """Every cell of the grid a backend serving `engagement` decides over: the enterprise baseline, the
     engagement as a whole, and each of its spaces, by kind."""

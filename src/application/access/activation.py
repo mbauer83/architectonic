@@ -32,7 +32,7 @@ from src.application.access.authorization import AccessRequest, Authorizer, Poli
 from src.application.access.default_policies import ADMIN, READER, WRITER
 from src.application.access.grants import Grant
 from src.application.access.principal_facts import facts_at
-from src.application.access.scope_mask import MASK_ACTIONS, Cell, GridAuthorizer, MaskAction, cell_of
+from src.application.access.scope_mask import MASK_ACTIONS, Cell, GridAuthorizer, MaskAction, cell_key, cell_of
 from src.application.identity.ports import IdentityView
 from src.domain.identity.grant_scope import GrantScope
 from src.domain.identity.principal import PrincipalId
@@ -349,6 +349,3 @@ class ActivePolicySet:
             self._policies, self._engine, self._awaiting, self._record = record.policies, engine, awaiting, record
         return told
 
-
-def cell_key(cell: Cell) -> tuple[str, str, str, str]:
-    return (cell.repository, cell.space or "", cell.kind, cell.artifact_type)

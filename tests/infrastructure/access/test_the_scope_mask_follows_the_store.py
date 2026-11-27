@@ -24,8 +24,8 @@ from src.domain.clock import frozen_now
 from src.domain.identity.grant_scope import GrantScope
 from src.domain.identity.principal import Principal, PrincipalId, SessionCredential, TokenCredential
 from src.domain.identity.token_scope import TokenScope
-from src.infrastructure.identity.runtime import AccessRuntime, with_the_policy_engine
-from tests.support.access_fixtures import ENGAGEMENT, serving_accounts
+from src.infrastructure.identity.runtime import AccessRuntime
+from tests.support.access_fixtures import ENGAGEMENT, serving_accounts, with_the_policy_engine
 from tests.support.identity_fixtures import NOW, account
 
 _ENTITIES = Cell(ENGAGEMENT, None, "entity")
