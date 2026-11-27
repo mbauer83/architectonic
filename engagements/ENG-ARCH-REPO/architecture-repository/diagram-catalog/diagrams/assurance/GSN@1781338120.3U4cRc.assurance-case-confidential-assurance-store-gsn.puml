@@ -2,7 +2,7 @@
 artifact-id: GSN@1781338120.3U4cRc.assurance-case-confidential-assurance-store-gsn
 artifact-type: diagram
 name: "Assurance Case \u2014 Confidential Assurance Store (GSN)"
-version: 0.1.0
+version: 0.2.0
 status: draft
 diagram-type: gsn
 diagram-entities:
@@ -14,22 +14,27 @@ diagram-entities:
   - node_id: c2
     name: 'Operating scope: STPA-Sec disclosure analysis; EU AI Act Art. 12 record-keeping'
     gsn_type: context
+  - node_id: c3
+    name: 'Deployment modes: single-user auth: none on loopback; or auth: required
+      with accounts, sessions and tokens, over HTTPS or over plain HTTP on an intranet'
+    gsn_type: context
   - node_id: g1
     name: The confidential assurance store is acceptably protected against evidence
       disclosure
     gsn_type: goal
   - node_id: s1
     name: 'Prove the store keeps evidence confidential across its access lifecycle:
-      fail-closed entry, bounded activation, and tamper-evident recording'
+      fail-closed entry, bounded activation, tamper-evident recording, and access
+      decided per authenticated principal'
     gsn_type: strategy
   - node_id: a1
-    name: 'Deployment honours the supported boundary: loopback bind, or non-loopback
-      only behind an authenticated perimeter; application-level authentication is
-      out of scope'
+    name: 'Deployment honours the supported boundary: auth: none only on loopback;
+      any other bind runs auth: required; over plain HTTP the owner has recorded acceptance
+      of cleartext on the network path'
     gsn_type: assumption
   - node_id: j1
-    name: These three properties are the STPA-Sec mitigations for the identified evidence-disclosure
-      loss scenarios, so the decomposition is complete
+    name: These properties are the STPA-Sec mitigations for the identified evidence-disclosure
+      loss scenarios, single-user and multi-user, so the decomposition is complete
     gsn_type: justification
   - node_id: g11
     name: "Access is denied unless requestor clearance \u2265 entry TLP (fail-closed)"
@@ -40,6 +45,21 @@ diagram-entities:
   - node_id: g13
     name: Every significant operation is recorded in a tamper-evident archive
     gsn_type: goal
+  - node_id: g14
+    name: Assurance content reaches only an authenticated principal whose clearance,
+      token scope and transport cap admit it, on every path including streams, rendered
+      diagrams and conditional reads
+    gsn_type: goal
+  - node_id: g15
+    name: Only a system owner, in a browser session, can unlock the store or change
+      who is cleared
+    gsn_type: goal
+  - node_id: u14
+    name: Evidence follows stages 1, 3 and 7 (rows 1.4, 3.5a, 7.1, 7.3, 7.4)
+    gsn_type: undeveloped
+  - node_id: u15
+    name: Evidence follows stages 1, 5 and 7 (rows 1.10, 5.x, 7.1)
+    gsn_type: undeveloped
   - node_id: sn1
     name: 'Negative-leak verification: above-ceiling names, IDs, edge-topology and
       counts are never returned (test_assurance_exposure.py; test_assurance_http_read.py)'
@@ -60,6 +80,9 @@ diagram-entities:
     target_id: c2
     conn_type: in-context-of
   - source_id: g1
+    target_id: c3
+    conn_type: in-context-of
+  - source_id: g1
     target_id: s1
     conn_type: supported-by
   - source_id: s1
@@ -77,6 +100,12 @@ diagram-entities:
   - source_id: s1
     target_id: g13
     conn_type: supported-by
+  - source_id: s1
+    target_id: g14
+    conn_type: supported-by
+  - source_id: s1
+    target_id: g15
+    conn_type: supported-by
   - source_id: g11
     target_id: sn1
     conn_type: supported-by
@@ -86,7 +115,13 @@ diagram-entities:
   - source_id: g13
     target_id: sn3
     conn_type: supported-by
-last-updated: '2026-08-13T13:57:57Z'
+  - source_id: g14
+    target_id: u14
+    conn_type: supported-by
+  - source_id: g15
+    target_id: u15
+    conn_type: supported-by
+last-updated: '2026-11-27T15:40:48Z'
 ---
 @startuml Assurance_Case_Confidential_Assurance_Store_GSN
 title Assurance Case — Confidential Assurance Store (GSN)
@@ -159,27 +194,37 @@ $source --|> $target : in-context-of
 
 $GsnContext(c1, "C: The confidential assurance store\nand its functions (the STPA-Sec\nsubject system)")
 $GsnContext(c2, "C: Operating scope: STPA-Sec\ndisclosure analysis; EU AI Act Art. 12\nrecord-keeping")
+$GsnContext(c3, "C: Deployment modes: single-user auth:\nnone on loopback; or auth: required\nwith accounts, sessions and tokens,\nover HTTPS or over plain HTTP on an\nintranet")
 $GsnGoal(g1, "G: The confidential assurance store is\nacceptably protected against evidence\ndisclosure")
-$GsnStrategy(s1, "S: Prove the store keeps evidence\nconfidential across its access\nlifecycle: fail-closed entry, bounded\nactivation, and tamper-evident\nrecording")
-$GsnAssumption(a1, "A: Deployment honours the supported\nboundary: loopback bind, or non-\nloopback only behind an authenticated\nperimeter; application-level\nauthentication is out of scope")
-$GsnJustification(j1, "J: These three properties are the\nSTPA-Sec mitigations for the\nidentified evidence-disclosure loss\nscenarios, so the decomposition is\ncomplete")
+$GsnStrategy(s1, "S: Prove the store keeps evidence\nconfidential across its access\nlifecycle: fail-closed entry, bounded\nactivation, tamper-evident recording,\nand access decided per authenticated\nprincipal")
+$GsnAssumption(a1, "A: Deployment honours the supported\nboundary: auth: none only on loopback;\nany other bind runs auth: required;\nover plain HTTP the owner has recorded\nacceptance of cleartext on the network\npath")
+$GsnJustification(j1, "J: These properties are the STPA-Sec\nmitigations for the identified\nevidence-disclosure loss scenarios,\nsingle-user and multi-user, so the\ndecomposition is complete")
 $GsnGoal(g11, "G: Access is denied unless requestor\nclearance ≥ entry TLP (fail-closed)")
 $GsnGoal(g12, "G: The store re-locks at the end of\nthe authorized activation window")
 $GsnGoal(g13, "G: Every significant operation is\nrecorded in a tamper-evident archive")
+$GsnGoal(g14, "G: Assurance content reaches only an\nauthenticated principal whose\nclearance, token scope and transport\ncap admit it, on every path including\nstreams, rendered diagrams and\nconditional reads")
+$GsnGoal(g15, "G: Only a system owner, in a browser\nsession, can unlock the store or\nchange who is cleared")
+$GsnUndeveloped(u14, "Evidence follows stages 1, 3 and 7\n(rows 1.4, 3.5a, 7.1, 7.3, 7.4)")
+$GsnUndeveloped(u15, "Evidence follows stages 1, 5 and 7\n(rows 1.10, 5.x, 7.1)")
 $GsnSolution(sn1, "Sn: Negative-leak\nverification: above-\nceiling names, IDs,\nedge-topology and\ncounts are never\nreturned\n(test_assurance_exposure.py;\ntest_assurance_http_read.py)")
 $GsnSolution(sn2, "Sn: Lock-lifecycle\nverification: the\nstore re-locks and\nserves nothing while\nlocked\n(test_assurance_store.py::test_unlock_and_lock)")
 $GsnSolution(sn3, "Sn: Hash-chain\nintegrity\nverification and the\nappend-only audit\nlog as Art. 12\nrecord-keeping\nevidence\n(test_assurance_archive.py::test_verify_chain_with_entries)")
 
 $GsnInContextOf(g1, c1)
 $GsnInContextOf(g1, c2)
+$GsnInContextOf(g1, c3)
 $GsnSupportedBy(g1, s1)
 $GsnInContextOf(s1, a1)
 $GsnInContextOf(s1, j1)
 $GsnSupportedBy(s1, g11)
 $GsnSupportedBy(s1, g12)
 $GsnSupportedBy(s1, g13)
+$GsnSupportedBy(s1, g14)
+$GsnSupportedBy(s1, g15)
 $GsnSupportedBy(g11, sn1)
 $GsnSupportedBy(g12, sn2)
 $GsnSupportedBy(g13, sn3)
+$GsnSupportedBy(g14, u14)
+$GsnSupportedBy(g15, u15)
 
 @enduml

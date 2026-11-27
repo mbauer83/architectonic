@@ -20,6 +20,9 @@ const {
   selectedType, activeGroup, setGroup, goToGroups,
   groupOptions, filteredItems, selectType, load, loadGroups, stakeholder, setStakeholder,
 } = useDiagramsListState(svc)
+const activeGroupName = computed(
+  () => groupOptions.value.find((g) => g.slug === activeGroup.value)?.name ?? activeGroup.value,
+)
 
 const diagramFilters = computed(() => {
   const seen = new Set<string>(['', 'archimate-all'])
@@ -161,10 +164,23 @@ const diagramTypeLabel = (diagramType: string): string => {
 
       <template v-else-if="diagramsState.data.value">
         <p
-          v-if="filteredItems.length === 0 && activeGroup"
+          v-if="filteredItems.length === 0 && (selectedType || stakeholder)"
           class="state-msg"
         >
-          No diagrams in "{{ groupOptions.find(g => g.slug === activeGroup)?.name ?? activeGroup }}" yet.
+          No diagrams{{ activeGroup ? ` in "${activeGroupName}"` : '' }} match the filters.
+          <button
+            type="button"
+            class="link-btn"
+            @click="selectType(''); setStakeholder('')"
+          >
+            Clear filters
+          </button>
+        </p>
+        <p
+          v-else-if="filteredItems.length === 0 && activeGroup"
+          class="state-msg"
+        >
+          No diagrams in "{{ activeGroupName }}" yet.
         </p>
         <p class="result-count">
           {{ filteredItems.length }} diagram{{ filteredItems.length !== 1 ? 's' : '' }}
@@ -239,6 +255,10 @@ const diagramTypeLabel = (diagramType: string): string => {
 .facet-bar { margin-bottom: 12px; }
 .result-count { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
 .state-msg { color: var(--muted); }
+.link-btn {
+  background: none; border: none; padding: 0; margin-left: 6px;
+  color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline;
+}
 .state-msg--error { color: var(--danger); }
 .mono { font-family: monospace; }
 
