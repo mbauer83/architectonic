@@ -17,6 +17,7 @@ from src.domain.modules.module_registry import ModuleRegistry
 from src.infrastructure.app_bootstrap import RuntimeCatalogs, module_registry_from_app, runtime_catalogs_from_app
 from src.infrastructure.backend.authentication import CLIENT_ADDRESS_KEY, PRINCIPAL_KEY
 from src.infrastructure.identity.runtime import AccessRuntime, single_user_access
+from src.infrastructure.rest.contracts.errors import ApiError, NotConfiguredDetails
 
 _ACCESS_STATE_KEY = "access_runtime"
 
@@ -56,3 +57,15 @@ def client_address_of(request: Request) -> str | None:
     """The client address the authentication layer observed for this request."""
     address: str | None = getattr(request.state, CLIENT_ADDRESS_KEY, None)
     return address
+
+
+def account_caller(request: Request, access: AccessRuntime) -> Principal:
+    """The account a request to an account-administration operation comes from. A backend without
+    accounts has none of what those operations are about, and says so."""
+    principal = principal_of(request)
+    if access.identity is None or principal is None:
+        raise ApiError(
+            409, "not_configured", "This backend runs without accounts.",
+            NotConfiguredDetails(capability="accounts", remedy="Set auth.mode: required to serve accounts."),
+        )
+    return principal

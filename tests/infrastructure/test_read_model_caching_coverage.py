@@ -67,7 +67,7 @@ def repo(tmp_path: Path):  # type: ignore[no-untyped-def]
 
 def _tag(index) -> str:  # type: ignore[no-untyped-def]
     """The validator as the middleware would compute it, for a fixed URL."""
-    return _entity_tag(str(index.read_model_version().etag), _Request("/api/entities"))
+    return _entity_tag(str(index.read_model_version().etag), "reader", _Request("/api/entities"))
 
 
 class TestTheGenerationNoticesEveryArtifactKind:

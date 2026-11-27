@@ -1,6 +1,6 @@
 {
   "ecosystem": "python",
-  "count": 95,
+  "count": 96,
   "components": [
     {
       "name": "aiosqlite",
@@ -77,6 +77,12 @@
     {
       "name": "botocore",
       "version": "1.43.126",
+      "license": "Apache-2.0",
+      "bucket": "allow"
+    },
+    {
+      "name": "cedarpy",
+      "version": "4.12.2",
       "license": "Apache-2.0",
       "bucket": "allow"
     },

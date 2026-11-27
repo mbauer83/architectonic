@@ -1,0 +1,52 @@
+"""A principal's facts, read from the identity store in one snapshot.
+
+Ownership, memberships, the role assignments held directly and through groups, and the store's epoch and
+generation all come from the one view the caller holds, so a decision — and a scope mask computed from it —
+is about one state of the store and names which.
+"""
+
+from __future__ import annotations
+
+from src.application.access.authorization import PrincipalFacts
+from src.application.access.grants import current_grants
+from src.application.identity.owners import is_system_owner
+from src.application.identity.ports import IdentityView
+from src.application.identity.records import SYSTEM_OWNER
+from src.domain.identity.principal import PrincipalId
+
+
+def facts_at(view: IdentityView, principal_id: PrincipalId, now: int) -> PrincipalFacts:
+    """What `view` says about the principal at `now`, and until when that stays true without a write."""
+    meta = view.meta()
+    account = view.account(principal_id)
+    memberships = [
+        membership for membership in view.memberships_of(principal_id)
+        if membership.expires_at is None or now < membership.expires_at
+    ]
+    groups = frozenset(membership.group_id for membership in memberships)
+    held_by = {("account", str(principal_id)), *(("group", group) for group in groups)}
+    grants = tuple(
+        grant for grant in current_grants(view, now) if (grant.subject_kind, grant.subject_id) in held_by
+    )
+    owning = [
+        assignment for assignment in view.assignments()
+        if assignment.role == SYSTEM_OWNER and assignment.holds_at(now)
+        and (assignment.subject_kind, assignment.subject_id) in held_by
+    ]
+    ends = [
+        end for end in (
+            account.expires_at if account is not None else None,
+            *(membership.expires_at for membership in memberships),
+            *(grant.expires_at for grant in grants),
+            *(assignment.expires_at for assignment in owning),
+        )
+        if end is not None
+    ]
+    return PrincipalFacts(
+        system_owner=is_system_owner(view, principal_id, now),
+        groups=groups,
+        grants=grants,
+        epoch=meta.epoch,
+        generation=meta.generation,
+        valid_until=min(ends, default=None),
+    )

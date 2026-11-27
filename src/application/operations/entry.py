@@ -20,6 +20,9 @@ class Operation:
     #: Performed only from a browser session, whatever the action group: making a credential with a
     #: credential would let a leaked token renew or widen itself.
     session_only: bool = False
+    #: Acts only on the caller's own session, password or tokens, so anyone admitted may perform it: no
+    #: role is needed to log out. What it may touch is the operation's own to hold to.
+    self_service: bool = False
 
     def __post_init__(self) -> None:
         if not callable(self.resolve):

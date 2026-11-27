@@ -24,6 +24,7 @@ from src.domain.clock import epoch_seconds
 from src.domain.identity.token_scope import TokenScope
 from src.infrastructure.cli import arch_identity
 from src.infrastructure.identity.runtime import (
+    PEPPER_GUIDE,
     PEPPER_VARIABLE,
     AccessUnavailable,
     open_access,
@@ -197,21 +198,36 @@ class TestWhatABackendNeedsToServeAccounts:
     ) -> None:
         monkeypatch.delenv(f"{PEPPER_VARIABLE}_FILE")
 
-        with pytest.raises(AccessUnavailable, match="ARCH_IDENTITY_PEPPER_FILE"):
+        with pytest.raises(AccessUnavailable) as refused:
             open_access(auth_settings(), workspace=deployment, engagement=None)
+
+        message = str(refused.value)
+        assert "ARCH_IDENTITY_PEPPER_FILE" in message
+        assert "head -c 48 /dev/urandom" in message
+        assert PEPPER_GUIDE in message
 
     def test_a_pepper_in_the_environment_is_refused(self, deployment: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         """[I-6] An environment variable is readable by `docker inspect` and by every child process."""
         monkeypatch.setenv(PEPPER_VARIABLE, "p" * 48)
 
-        with pytest.raises(AccessUnavailable, match="as a file"):
+        with pytest.raises(AccessUnavailable) as refused:
             open_access(auth_settings(), workspace=deployment, engagement=None)
+
+        message = str(refused.value)
+        assert "as a file" in message
+        assert "ARCH_IDENTITY_PEPPER_FILE" in message
+        assert PEPPER_GUIDE in message
 
     def test_a_short_pepper_is_refused(self, deployment: Path) -> None:
         (deployment / "secrets" / "pepper").write_text("too short\n")
 
-        with pytest.raises(AccessUnavailable, match="at least 32"):
+        with pytest.raises(AccessUnavailable) as refused:
             open_access(auth_settings(), workspace=deployment, engagement=None)
+
+        message = str(refused.value)
+        assert "at least 32" in message
+        assert "ARCH_IDENTITY_PEPPER_FILE" in message
+        assert PEPPER_GUIDE in message
 
     def test_a_journal_kept_shorter_than_backups_is_warned_about(
         self, deployment: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
@@ -233,6 +249,13 @@ class TestWhatABackendNeedsToServeAccounts:
             open_access(auth_settings(), workspace=deployment, engagement=None)
 
         assert any("volume of its own" in record.message for record in caplog.records)
+
+    def test_the_guide_those_refusals_name_exists(self) -> None:
+        """[D.8] A refusal that points at a page nobody can open leaves the operator where they were."""
+        page, _, anchor = PEPPER_GUIDE.partition("#")
+        heading = "## " + anchor.replace("-", " ").capitalize()
+
+        assert heading in (Path(__file__).resolve().parents[2] / page).read_text(encoding="utf-8").splitlines()
 
     def test_a_single_user_backend_opens_no_store_and_needs_no_pepper(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,

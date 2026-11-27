@@ -17,7 +17,7 @@ from src.infrastructure.artifact_index.coordination import get_write_queue_state
 from src.infrastructure.backend._teardown import teardown_steps
 from src.infrastructure.backend.cache_directive import apply_cache_directive
 from src.infrastructure.backend.edge_policy import install_edge_policy
-from src.infrastructure.backend.read_model_caching import conditional_read_middleware
+from src.infrastructure.backend.read_model_caching import answer_not_modified, install_conditional_reads
 from src.infrastructure.backend.request_body_limit import RequestBodyLimit
 from src.infrastructure.backend.response_size import ResponseSizeObserver
 from src.infrastructure.backend.shutdown import run_teardown
@@ -256,6 +256,9 @@ def _build_app(  # type: ignore[no-untyped-def]
     from src.infrastructure.rest.routers._openapi import APP_RESPONSES
     from src.infrastructure.rest.routers.access import router as access_router
     from src.infrastructure.rest.routers.access_accounts import router as access_accounts_router
+    from src.infrastructure.rest.routers.access_groups import router as access_groups_router
+    from src.infrastructure.rest.routers.access_policies import router as access_policies_router
+    from src.infrastructure.rest.routers.access_roles import router as access_roles_router
     from src.infrastructure.rest.routers.access_tokens import router as access_tokens_router
     from src.infrastructure.rest.routers.admin import router as admin_router
     from src.infrastructure.rest.routers.assurance.router import router as assurance_router
@@ -343,6 +346,8 @@ def _build_app(  # type: ignore[no-untyped-def]
         dependencies=[
             Depends(reject_repeated_scalar_query_parameters), Depends(enforce_operation),
             Depends(refuse_a_token_in_content),
+            # After enforcement, never before: a `304` is an answer, and no answer precedes the decision.
+            Depends(answer_not_modified),
         ],
     )
     install_module_registry(app)
@@ -352,8 +357,7 @@ def _build_app(  # type: ignore[no-untyped-def]
     # Innermost: measures what the route answered against its row's budget, inside every layer that
     # may refuse a request on its own and before a conditional read turns the answer into a 304.
     app.add_middleware(ResponseSizeObserver)
-    # Registered after _log_requests so a 304 is still logged and timed.
-    app.middleware("http")(conditional_read_middleware)
+    install_conditional_reads(app)
     # Outside the conditional-read middleware, so a 304 keeps the `no-cache` it chose and every
     # other response gets its operation's declared directive rather than none.
     app.middleware("http")(apply_cache_directive)
@@ -391,7 +395,9 @@ def _build_app(  # type: ignore[no-untyped-def]
         exchange_router,
         scratchpads_router, icons_router, sync_router, admin_router, events_router, assurance_router,
         authoring_guidance_router,
-        viewpoints_router, viewpoint_authoring_router, access_router, access_tokens_router, access_accounts_router,
+        viewpoints_router, viewpoint_authoring_router,
+        access_router, access_tokens_router, access_accounts_router, access_roles_router,
+        access_policies_router, access_groups_router,
     ):
         app.include_router(router)
     verify_registered_operations(app)

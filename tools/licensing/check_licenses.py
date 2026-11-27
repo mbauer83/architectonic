@@ -87,6 +87,10 @@ _UNDECLARED_IN_METADATA: dict[str, str] = {
     # sqlcipher3-0.6.5.dist-info/licenses/LICENSE (the zlib licence, Gerhard Häring's pysqlite
     # terms), read 2026-11-09. 0.6.5 stopped declaring a license in its metadata; 0.6.2 declared MIT.
     "sqlcipher3": "Zlib",
+    # cedarpy-4.12.2.dist-info/licenses/LICENSE (the Apache License, Version 2.0, full text), read
+    # 2026-11-27. The wheel statically links the Cedar policy engine's crates (Apache-2.0); it is
+    # installed from PyPI, not conveyed by this project.
+    "cedarpy": "Apache-2.0",
 }
 
 

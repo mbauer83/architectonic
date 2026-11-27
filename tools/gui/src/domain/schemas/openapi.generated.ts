@@ -57,6 +57,27 @@ export interface paths {
         patch: operations["access_update_account"];
         trace?: never;
     };
+    "/admin/api/access/accounts/{account_id}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything an account reaches anything through
+         * @description The account's roles, the roles of the groups it is in, and its working tokens with their scope and
+         *     expiry — one answer to "what can this account do, and through what". For system owners.
+         */
+        get: operations["access_list_account_grants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/api/access/accounts/{account_id}/password": {
         parameters: {
             query?: never;
@@ -70,6 +91,166 @@ export interface paths {
          * @description Give the account a new password. Its sessions end. For system owners.
          */
         put: operations["access_replace_account_password"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api/access/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The decision log: every write, administration and refusal, newest first
+         * @description Who was allowed or refused what. Personal data: for system owners only.
+         */
+        get: operations["access_list_decisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api/access/deployment-roles/{subject_kind}/{subject_id}/{role}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give a role on the whole deployment
+         * @description Give an account or a group a role on every engagement of the deployment. For system owners.
+         */
+        put: operations["access_assign_deployment_role"];
+        post?: never;
+        /**
+         * Take a role on the whole deployment away
+         * @description Take the role away. For system owners.
+         */
+        delete: operations["access_remove_deployment_role"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api/access/engagement-roles/{subject_kind}/{subject_id}/{role}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give a role on this engagement, or on one of its spaces
+         * @description Give an account or a group reader, writer or admin on the engagement this address serves.
+         *
+         *     For an admin of the engagement and for system owners. Repeating it changes when the role ends.
+         */
+        put: operations["access_assign_engagement_role"];
+        post?: never;
+        /**
+         * Take a role on this engagement away
+         * @description Take the role away. It stops holding at the next request.
+         */
+        delete: operations["access_remove_engagement_role"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api/access/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The deployment's groups and this engagement's, with their members */
+        get: operations["access_list_groups"];
+        put?: never;
+        /**
+         * Create a group of this engagement, or of the deployment
+         * @description An admin of the engagement creates its groups; a deployment group is created by a system owner.
+         */
+        post: operations["access_create_group"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api/access/groups/{group_id}/members/{account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put an account into a group
+         * @description The account then holds every role the group holds. The caller must administer everything the group
+         *     holds a role on, and nobody changes their own membership of a deployment group. Repeating it changes
+         *     when the membership ends.
+         */
+        put: operations["access_add_group_member"];
+        post?: never;
+        /**
+         * Take an account out of a group
+         * @description What the account held through the group stops holding at its next request.
+         */
+        delete: operations["access_remove_group_member"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api/access/policy-set": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The deployment's own policies in force, and what is held back */
+        get: operations["access_read_policy_set"];
+        /**
+         * Verify a policy set and put it in force
+         * @description The set is checked before it replaces the one in force, and refused as a whole: where it does not
+         *     parse or validate, where it would deny a system owner an administration operation, and where a policy
+         *     fails to evaluate. A refused set changes nothing. Activating also releases what was held back.
+         */
+        put: operations["access_replace_policy_set"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api/access/read-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How much each principal read of what, per day
+         * @description Allowed reads are counted, not listed. Personal data: for system owners only.
+         */
+        get: operations["access_list_read_counts"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -4373,6 +4554,7 @@ export interface components {
             authenticated: boolean;
             /** Client Address */
             client_address: string | null;
+            mask: components["schemas"]["ScopeMaskResponse"] | null;
             /**
              * Mode
              * @enum {string}
@@ -4398,6 +4580,22 @@ export interface components {
             state?: ("active" | "disabled") | null;
             /** System Owner */
             system_owner?: boolean | null;
+        };
+        /**
+         * AccountGrantsResponse
+         * @description Everything through which one account reaches anything.
+         */
+        AccountGrantsResponse: {
+            /** Direct */
+            direct: components["schemas"]["GrantResponse"][];
+            /** Groups */
+            groups: string[];
+            /** System Owner */
+            system_owner: boolean;
+            /** Through Groups */
+            through_groups: components["schemas"]["GrantResponse"][];
+            /** Tokens */
+            tokens: components["schemas"]["HeldTokenResponse"][];
         };
         /** AccountListResponse */
         AccountListResponse: {
@@ -8695,6 +8893,46 @@ export interface components {
             /** Usages */
             usages: components["schemas"]["DatatypeTypeUsage"][];
         };
+        /**
+         * DecisionPageResponse
+         * @description A page of the decision log, newest first. ``next_cursor`` is null on the last page; ``total``
+         *     counts every decision the log holds.
+         */
+        DecisionPageResponse: {
+            /** Items */
+            items: components["schemas"]["DecisionResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /**
+         * DecisionResponse
+         * @description One recorded decision: a write, an administration, or a refusal of anything.
+         */
+        DecisionResponse: {
+            /** Action */
+            action: string;
+            /** At */
+            at: number;
+            /** Determining */
+            determining: string[];
+            /** Operation Id */
+            operation_id: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "allow" | "deny";
+            /** Principal Id */
+            principal_id: string;
+            /** Reason */
+            reason: string | null;
+            /** Resource */
+            resource: string;
+            /** Token Id */
+            token_id: string | null;
+        };
         /** DeleteElement */
         DeleteElement: {
             /** Artifact Id */
@@ -12125,6 +12363,27 @@ export interface components {
             remote: string;
         };
         /**
+         * GrantResponse
+         * @description One role held on one scope. `engagement` and `space` both null is the whole deployment.
+         */
+        GrantResponse: {
+            /** Engagement */
+            engagement: string | null;
+            /** Expires At */
+            expires_at: number | null;
+            /** Role */
+            role: string;
+            /** Space */
+            space: string | null;
+            /** Subject Id */
+            subject_id: string;
+            /**
+             * Subject Kind
+             * @enum {string}
+             */
+            subject_kind: "account" | "group";
+        };
+        /**
          * GroupEntryResponse
          * @description One group within one axis, with its whole-catalog member count.
          *
@@ -12172,6 +12431,13 @@ export interface components {
             "document-collections"?: components["schemas"]["GroupEntryResponse"][];
             /** Model-Projects */
             "model-projects"?: components["schemas"]["GroupEntryResponse"][];
+        };
+        /** GroupMemberResponse */
+        GroupMemberResponse: {
+            /** Account Id */
+            account_id: string;
+            /** Expires At */
+            expires_at: number | null;
         };
         /**
          * GroupOperationResponse
@@ -12228,6 +12494,18 @@ export interface components {
             /** Wrote */
             wrote: boolean;
         };
+        /**
+         * GroupPageResponse
+         * @description A page of groups by name. ``next_cursor`` is null on the last page.
+         */
+        GroupPageResponse: {
+            /** Items */
+            items: components["schemas"]["GroupResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
         /** GroupPatchWire */
         GroupPatchWire: {
             /** Id */
@@ -12248,6 +12526,27 @@ export interface components {
             label: string;
             /** Members */
             members?: string[];
+        };
+        /**
+         * GroupResponse
+         * @description A group: a subject roles are given to, and the accounts that hold them through it.
+         */
+        GroupResponse: {
+            /** Engagement */
+            engagement: string | null;
+            /** Holds Roles On */
+            holds_roles_on: string[];
+            /** Id */
+            id: string;
+            /** Members */
+            members: components["schemas"]["GroupMemberResponse"][];
+            /** Name */
+            name: string;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "deployment" | "engagement";
         };
         /** GroupWire */
         GroupWire: {
@@ -12585,6 +12884,26 @@ export interface components {
              */
             usable: boolean;
         };
+        /**
+         * HeldBackCellResponse
+         * @description A place where the active set answers more than when it was activated, after a change nobody made
+         *     to it. Denied to everyone until the set is activated again.
+         */
+        HeldBackCellResponse: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "read" | "write";
+            /** Kind */
+            kind: string;
+            /** Repository */
+            repository: string;
+            /** Space */
+            space: string | null;
+            /** Type */
+            type: string;
+        };
         /** HeldOut */
         HeldOut: {
             /**
@@ -12608,6 +12927,19 @@ export interface components {
             seed: number;
             /** Wrote */
             wrote: boolean;
+        };
+        /**
+         * HeldTokenResponse
+         * @description A working token of the account: a way to act as it, within the token's own scope.
+         */
+        HeldTokenResponse: {
+            /** Expires At */
+            expires_at: number;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            scope: components["schemas"]["TokenScopeResponse"];
         };
         /**
          * HoldOut
@@ -13453,6 +13785,25 @@ export interface components {
             transparent: boolean;
         };
         /**
+         * MaskCellResponse
+         * @description What the caller may do with one kind of artifact in one place. `space` is null for the repository
+         *     as a whole; `type` is empty for every type of the kind.
+         */
+        MaskCellResponse: {
+            /** Kind */
+            kind: string;
+            /** Read */
+            read: boolean;
+            /** Repository */
+            repository: string;
+            /** Space */
+            space: string | null;
+            /** Type */
+            type: string;
+            /** Write */
+            write: boolean;
+        };
+        /**
          * MatrixAxisIdsResponse
          * @description The row and column populations of a criteria-axes matrix.
          *
@@ -13872,10 +14223,26 @@ export interface components {
              */
             system_owner: boolean;
         };
+        /** NewGroup */
+        NewGroup: {
+            /** Name */
+            name: string;
+            /**
+             * Scope
+             * @default engagement
+             * @enum {string}
+             */
+            scope: "deployment" | "engagement";
+        };
         /** NewPassword */
         NewPassword: {
             /** Password */
             password: string;
+        };
+        /** NewPolicySet */
+        NewPolicySet: {
+            /** Policies */
+            policies: string;
         };
         /** NodesOfStructure */
         NodesOfStructure: {
@@ -14593,6 +14960,24 @@ export interface components {
             value?: components["schemas"]["LayoutPlacedContract"];
         };
         /**
+         * PolicySetResponse
+         * @description The deployment's own policies as they are in force, beside the shipped ones.
+         */
+        PolicySetResponse: {
+            /** Activated At */
+            activated_at: number | null;
+            /** Activated By */
+            activated_by: string | null;
+            /** Activation Id */
+            activation_id: string;
+            /** Awaiting Reactivation */
+            awaiting_reactivation: components["schemas"]["HeldBackCellResponse"][];
+            /** Engine Version */
+            engine_version: string;
+            /** Policies */
+            policies: string;
+        };
+        /**
          * PresentationSpecResponse
          * @description How one representation renders the population.
          *
@@ -15200,6 +15585,33 @@ export interface components {
             value: string;
         };
         /**
+         * ReadCountPageResponse
+         * @description A page of the allowed reads of the days asked for, counted per day, principal and resource:
+         *     newest day first. ``next_cursor`` is null on the last page; ``total`` counts every row of those days.
+         */
+        ReadCountPageResponse: {
+            /** Items */
+            items: components["schemas"]["ReadCountResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /**
+         * ReadCountResponse
+         * @description How many reads one principal was allowed on one resource during one day (UTC).
+         */
+        ReadCountResponse: {
+            /** Count */
+            count: number;
+            /** Day */
+            day: number;
+            /** Principal Id */
+            principal_id: string;
+            /** Resource */
+            resource: string;
+        };
+        /**
          * RebasedChange
          * @description Where one change stood when the rebase rehearsed it, and what was done about it.
          *
@@ -15705,6 +16117,19 @@ export interface components {
             connections: components["schemas"]["ScopedConnection"][];
             /** Entities */
             entities: components["schemas"]["ScopedEntity"][];
+        };
+        /**
+         * ScopeMaskResponse
+         * @description What the caller may read and write, cell by cell — what a page hides and disables by.
+         *
+         *     A cell that is absent is not permitted. `version` changes whenever the answer may have: a client
+         *     holding another version reads this again.
+         */
+        ScopeMaskResponse: {
+            /** Cells */
+            cells: components["schemas"]["MaskCellResponse"][];
+            /** Version */
+            version: string;
         };
         /**
          * ScopeSummaryResponse
@@ -18215,6 +18640,46 @@ export interface operations {
             };
         };
     };
+    access_list_account_grants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountGrantsResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     access_replace_account_password: {
         parameters: {
             query?: never;
@@ -18244,6 +18709,601 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_list_decisions: {
+        parameters: {
+            query?: {
+                /** @description The `next_cursor` of the page before this one */
+                cursor?: string | null;
+                /** @description How many decisions on this page */
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionPageResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_assign_deployment_role: {
+        parameters: {
+            query?: {
+                /** @description When the role stops holding, in POSIX seconds; omitted, it has no end */
+                expires_at?: number | null;
+            };
+            header?: never;
+            path: {
+                role: string;
+                subject_id: string;
+                subject_kind: "account" | "group";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such account or group */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No such role, or a group that may not hold a role on this scope */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_remove_deployment_role: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role: string;
+                subject_id: string;
+                subject_kind: "account" | "group";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The subject does not hold that role there */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_assign_engagement_role: {
+        parameters: {
+            query?: {
+                /** @description When the role stops holding, in POSIX seconds; omitted, it has no end */
+                expires_at?: number | null;
+                /** @description A space of this engagement; omitted, the whole engagement */
+                space?: string | null;
+            };
+            header?: never;
+            path: {
+                role: string;
+                subject_id: string;
+                subject_kind: "account" | "group";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such account or group */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No such role, or a group that may not hold a role on this scope */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_remove_engagement_role: {
+        parameters: {
+            query?: {
+                /** @description A space of this engagement; omitted, the whole engagement */
+                space?: string | null;
+            };
+            header?: never;
+            path: {
+                role: string;
+                subject_id: string;
+                subject_kind: "account" | "group";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The subject does not hold that role there */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_list_groups: {
+        parameters: {
+            query?: {
+                /** @description The `next_cursor` of the page before this one */
+                cursor?: string | null;
+                /** @description How many groups on this page */
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupPageResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_create_group: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewGroup"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupResponse"];
+                };
+            };
+            /** @description The caller does not administer everything the group holds a role on */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No such group or account */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_add_group_member: {
+        parameters: {
+            query?: {
+                /** @description When the membership ends, in POSIX seconds */
+                expires_at?: number | null;
+            };
+            header?: never;
+            path: {
+                account_id: string;
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The caller does not administer everything the group holds a role on */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No such group or account */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_remove_group_member: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The caller does not administer everything the group holds a role on */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No such group or account */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_read_policy_set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicySetResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_replace_policy_set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPolicySet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicySetResponse"];
+                };
+            };
+            /** @description The policy set is refused; each reason names what is at fault */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_list_read_counts: {
+        parameters: {
+            query?: {
+                /** @description The `next_cursor` of the page before this one */
+                cursor?: string | null;
+                /** @description How many days, counted back from today */
+                days?: number;
+                /** @description How many counts on this page */
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadCountPageResponse"];
                 };
             };
             /** @description Request validation failed */

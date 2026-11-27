@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from src.application.identity.context import IdentityRefused, RefusalCode
-from src.infrastructure.rest.contracts.errors import ApiError, FieldError, ValidationErrorDetails
+from src.infrastructure.rest.contracts.errors import ApiError, DenialDetails, FieldError, ValidationErrorDetails
 
 #: The request field each refusal is about, where it is about one.
 _FIELDS: dict[RefusalCode, str] = {
@@ -11,7 +11,11 @@ _FIELDS: dict[RefusalCode, str] = {
     "password_unacceptable": "password",
     "token_lifetime": "lifetime_days",
     "token_name": "name",
+    "unknown_role": "role",
+    "group_scope": "subject_id",
 }
+#: Refusals of authority: the caller is who they say, and may not do this.
+_NOT_THEIRS: frozenset[RefusalCode] = frozenset({"group_authority"})
 _ABSENT: frozenset[RefusalCode] = frozenset({"unknown_account", "unknown_group", "unknown_token"})
 
 
@@ -19,6 +23,8 @@ def identity_refusal(refused: IdentityRefused) -> ApiError:
     message = str(refused)
     if refused.code in _ABSENT:
         return ApiError(404, "not_found", message)
+    if refused.code in _NOT_THEIRS:
+        return ApiError(403, "forbidden", message, DenialDetails(reason_code=refused.code))
     if (field := _FIELDS.get(refused.code)) is not None:
         details = ValidationErrorDetails(field_errors=[FieldError(field=field, message=message)])
         return ApiError(422, "validation_error", message, details)

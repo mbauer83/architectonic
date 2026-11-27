@@ -119,8 +119,10 @@ class TestATokenOverRest:
 
     def test_an_assurance_delete_needs_the_destructive_opt_in(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
-        without = _token(served, "ada", TokenScope(engagements=frozenset({ENGAGEMENT}), write=True, assurance=True))
-        with_it = _token(served, "grace", _EVERYTHING_A_TOKEN_CAN_HOLD)
+        # Held by owners: until clearance exists (stage 7), only an owner's own access reaches the store.
+        scope = TokenScope(engagements=frozenset({ENGAGEMENT}), write=True, assurance=True)
+        without = _token(served, "ada", scope, owner=True)
+        with_it = _token(served, "grace", _EVERYTHING_A_TOKEN_CAN_HOLD, owner=True)
         client = served.client()
 
         refused = client.delete("/api/assurance/nodes/HAZ@1.x", headers=without)

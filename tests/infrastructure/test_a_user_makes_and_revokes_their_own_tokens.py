@@ -214,7 +214,8 @@ class TestATokenIsNotStoredAsContent:
         self, tmp_path: Path, method: str, path: str, field: str,
     ) -> None:
         served = serving_accounts(tmp_path)
-        browser = _browser(served, "ada")
+        # An owner, so that the assurance store is within reach and the content check is what refuses.
+        browser = _browser(served, "ada", owner=True)
         leaked = mint_token_text()
 
         refused = browser.request(

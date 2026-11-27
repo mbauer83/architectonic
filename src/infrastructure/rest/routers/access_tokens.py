@@ -18,7 +18,6 @@ from src.application.identity.tokens import (
     tokens_of,
 )
 from src.domain.clock import epoch_seconds
-from src.domain.identity.principal import Principal
 from src.domain.identity.token_scope import TokenScope
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import (
@@ -27,9 +26,9 @@ from src.infrastructure.rest.contracts.access import (
     MintedTokenResponse,
     TokenListResponse,
 )
-from src.infrastructure.rest.contracts.errors import ApiError, NotConfiguredDetails
+from src.infrastructure.rest.contracts.errors import ApiError
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
-from src.infrastructure.rest.dependencies import access_dependency, principal_of
+from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS, error_response
 
 router = APIRouter(tags=[TAG_ACCESS])
@@ -49,17 +48,6 @@ class TokenRequest(BaseModel):
     destructive: bool = False
     #: Omitted: the deployment's default lifetime.
     lifetime_days: int | None = None
-
-
-def _caller(request: Request, access: AccessRuntime) -> Principal:
-    """The account whose tokens this request is about. A backend without accounts has no tokens."""
-    principal = principal_of(request)
-    if access.identity is None or principal is None:
-        raise ApiError(
-            409, "not_configured", "This backend runs without accounts, so there are no tokens.",
-            NotConfiguredDetails(capability="accounts", remedy="Set auth.mode: required to serve accounts."),
-        )
-    return principal
 
 
 def _token(listing: TokenListing) -> dict[str, Any]:
@@ -89,7 +77,7 @@ def _token(listing: TokenListing) -> dict[str, Any]:
             summary="The caller's own tokens")
 def list_own_tokens(request: Request, access: AccessRuntime = Depends(access_dependency)) -> dict[str, Any]:
     """Every token of the caller, with when and from where each was last used."""
-    caller = _caller(request, access)
+    caller = account_caller(request, access)
     return {"tokens": [_token(listing) for listing in tokens_of(access.accounts, caller.id)]}
 
 
@@ -103,7 +91,7 @@ def create_token(
     The answer carries the token itself, once. Keep it in an environment variable or a file readable only
     by you; never in a project file.
     """
-    caller = _caller(request, access)
+    caller = account_caller(request, access)
     engagements = body.engagements if body.engagements is not None else [access.engagement or ""]
     try:
         scope = TokenScope(
@@ -130,7 +118,7 @@ def read_token_client_configuration(
 
     None of it contains the token: it is read from an environment variable or a file on its owner's machine.
     """
-    caller = _caller(request, access)
+    caller = account_caller(request, access)
     with access.accounts.store.reading() as view:
         token = view.token(token_id)
     if token is None or token.principal_id != caller.id:
@@ -146,7 +134,7 @@ def read_token_client_configuration(
                summary="Revoke one of the caller's tokens")
 def revoke_own_token(token_id: str, request: Request, access: AccessRuntime = Depends(access_dependency)) -> None:
     """Revoke the token. It is refused from the next request on. Another account's token answers 404."""
-    caller = _caller(request, access)
+    caller = account_caller(request, access)
     try:
         revoke_token(access.accounts, token_id, on_behalf_of=caller.id, now=epoch_seconds())
     except IdentityRefused as refused:
@@ -159,7 +147,7 @@ def acknowledge_token_addresses(
     token_id: str, request: Request, access: AccessRuntime = Depends(access_dependency),
 ) -> None:
     """The caller has seen that the token was used from a new address; stop flagging it."""
-    caller = _caller(request, access)
+    caller = account_caller(request, access)
     try:
         acknowledge_new_addresses(access.accounts, token_id, owner=caller.id)
     except IdentityRefused as refused:
@@ -170,7 +158,7 @@ def acknowledge_token_addresses(
             summary="Every account's tokens")
 def list_all_tokens(request: Request, access: AccessRuntime = Depends(access_dependency)) -> dict[str, Any]:
     """Every token of every account, with its owner. For system owners."""
-    _caller(request, access)
+    account_caller(request, access)
     listings = all_tokens(access.accounts)
     with access.accounts.store.reading() as view:
         logins = {listing.record.principal_id: view.account(listing.record.principal_id) for listing in listings}
@@ -188,7 +176,7 @@ def list_all_tokens(request: Request, access: AccessRuntime = Depends(access_dep
                responses={404: error_response("No such token")}, summary="Revoke any account's token")
 def revoke_any_token(token_id: str, request: Request, access: AccessRuntime = Depends(access_dependency)) -> None:
     """Revoke the token, whoever it belongs to. For system owners."""
-    _caller(request, access)
+    account_caller(request, access)
     try:
         revoke_token(access.accounts, token_id, on_behalf_of=None, now=epoch_seconds())
     except IdentityRefused as refused:

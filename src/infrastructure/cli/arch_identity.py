@@ -31,7 +31,13 @@ from src.config.auth_settings import AuthSettingsInvalid, auth_settings
 from src.config.secret_files import SecretFileUnreadable
 from src.domain.clock import epoch_seconds
 from src.infrastructure.identity.jsonl_journal import JournalUnreadable
-from src.infrastructure.identity.runtime import RESTORE_COMMAND, AccessUnavailable, identity_paths, open_identity
+from src.infrastructure.identity.runtime import (
+    RESTORE_COMMAND,
+    AccessUnavailable,
+    identity_paths,
+    open_decision_log,
+    open_identity,
+)
 
 _DAY = 86400
 
@@ -96,7 +102,12 @@ def _purge(identity: Identity, _args: argparse.Namespace) -> None:
     dropped = 0
     if (kept_days := auth_settings().journal_retention_days) is not None:
         dropped = identity.journal.drop_before(now - kept_days * _DAY)
-    print(f"Purged the identity records of {len(purged)} deactivated account(s); dropped {dropped} journal entries.")
+    settings = auth_settings()
+    forgotten = open_decision_log(settings, Path.cwd()).drop_before(now - settings.decision_log_retention_days * _DAY)
+    print(
+        f"Purged the identity records of {len(purged)} deactivated account(s); dropped {dropped} journal entries "
+        f"and {forgotten} decision-log entries."
+    )
 
 
 def _parser() -> argparse.ArgumentParser:
