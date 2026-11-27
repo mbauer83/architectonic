@@ -10,6 +10,9 @@ A bridge also has to say when it *stops* being able to proxy. Forwarding a reque
 deliver its answer, and a transport that has failed cannot keep that promise: the bridge answers the
 ids itself and ends the process, so the client can relaunch it and re-run the checks above.
 
+A backend that serves accounts needs a credential. The bridge presents a personal access token read from
+`ARCH_TOKEN_FILE` (or `ARCH_TOKEN`), and sends it to the configured backend's origin only.
+
 A backend that restarts is the same loss by another route. The transport still connects, but the
 new process does not know the session the bridge holds and answers every request for it with 404.
 The bridge treats that answer as the end of its connection, because no later request can succeed on
@@ -22,6 +25,7 @@ import argparse
 import logging
 import os
 import sys
+from collections.abc import Generator
 from pathlib import Path
 from typing import NoReturn
 
@@ -32,6 +36,7 @@ from mcp.server.stdio import stdio_server
 from mcp.shared._stream_protocols import ReadStream, WriteStream
 from mcp.shared.message import SessionMessage
 
+from src.config.secret_files import secret_from_environment
 from src.infrastructure.backend.backend_launch import ensure_backend_running
 from src.infrastructure.backend.backend_probe import backend_url, configured_backend_url
 from src.infrastructure.mcp.bridge_replies import OutstandingReplies, failure_reason
@@ -49,6 +54,46 @@ ENV_WORKSPACE = "ARCH_MCP_WORKSPACE"
 #: Exit status for a connection that was established and then failed. Distinct from the refusal at
 #: startup, so a client's log separates "never reached a backend" from "lost the one it had".
 EXIT_CONNECTION_LOST = 3
+
+
+#: The personal access token this bridge presents, inline or — preferred — as the path of a file holding it.
+ENV_TOKEN = "ARCH_TOKEN"
+
+
+def presented_token() -> str | None:
+    """The token from `ARCH_TOKEN`, else from the file `ARCH_TOKEN_FILE` names; None for a backend that
+    needs none."""
+    return secret_from_environment(ENV_TOKEN)
+
+
+class BearerForOneOrigin(httpx2.Auth):
+    """Attaches the token to requests for the configured backend's origin, and to no other.
+
+    The rule is stated here rather than left to the HTTP client's redirect handling: whatever follows a
+    redirect, a request whose scheme, host or port is not the backend's leaves without the credential.
+    """
+
+    def __init__(self, token: str, backend_url: str) -> None:
+        self._token = token
+        self._origin = _origin_of(httpx2.URL(backend_url))
+
+    def auth_flow(self, request: httpx2.Request) -> Generator[httpx2.Request, httpx2.Response, None]:
+        if _origin_of(request.url) == self._origin:
+            request.headers["Authorization"] = f"Bearer {self._token}"
+        else:
+            request.headers.pop("Authorization", None)
+        yield request
+
+
+def _origin_of(url: httpx2.URL) -> tuple[str, str, int | None]:
+    return url.scheme, url.host, url.port
+
+
+def backend_http_client(url: str, *, timeout: httpx2.Timeout) -> httpx2.AsyncClient:
+    """The client this bridge reaches the backend with: the token, if one is configured, for its origin only."""
+    token = presented_token()
+    auth = BearerForOneOrigin(token, url) if token else None
+    return create_mcp_http_client(timeout=timeout, auth=auth)
 
 
 class BackendSessionEnded(Exception):
@@ -191,7 +236,7 @@ async def _run_bridge(url: str) -> None:
             # Two streams, not three: `mcp` 2.x dropped the session-id accessor, which this
             # bridge never used — it forwards messages without reading their session. Whether the
             # backend still holds that session is read from the HTTP status, by `BackendSession`.
-            async with create_mcp_http_client(timeout=timeout) as http_client:
+            async with backend_http_client(url, timeout=timeout) as http_client:
                 hooks = http_client.event_hooks
                 http_client.event_hooks = {**hooks, "response": [*hooks["response"], session.observe]}
                 async with streamable_http_client(url, http_client=http_client) as (remote_read, remote_write):

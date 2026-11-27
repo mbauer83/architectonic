@@ -115,3 +115,16 @@ class AccountResponse(Closed):
 
 class AccountListResponse(Closed):
     accounts: list[AccountResponse]
+
+
+class ClientSnippetResponse(Closed):
+    """One piece of ready-made client configuration. It never contains a token."""
+
+    id: str
+    title: str
+    language: str
+    text: str
+
+
+class ClientConfigurationResponse(Closed):
+    snippets: list[ClientSnippetResponse]

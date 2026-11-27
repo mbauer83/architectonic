@@ -32,6 +32,10 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
         "DELETE", "/api/access/tokens/{token_id}", "detail", "access_revoke_token", BODYLESS,
         identity_parameters=("token_id",), mutation_domain="identity",
     ),
+    RouteRow(
+        "GET", "/api/access/tokens/{token_id}/client-configuration", "subresource",
+        "access_read_token_client_configuration", TYPED, identity_parameters=("token_id",),
+    ),
     # Idempotent: the owner has seen the token's addresses. A relation asserted, so a PUT with no body.
     RouteRow(
         "PUT", "/api/access/tokens/{token_id}/addresses-seen", "subresource",

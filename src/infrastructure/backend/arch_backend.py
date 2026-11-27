@@ -360,7 +360,7 @@ def _run_foreground(args: argparse.Namespace, parser: argparse.ArgumentParser, r
             "No --repo-root given, ARCH_REPO_ROOT not set, and no .arch/init-state.yaml found. Run arch-init first.")
 
     # Before anything is indexed: a backend that must not serve accounts as configured should say so at once.
-    access = _open_access(parser)
+    access = _open_access(parser, repo_root_path)
     repo = initialise_repo(repo_root_path, enterprise_root_path, args)
     run_startup_validations(repo)
     _configure_server_state(repo, repo_root_path, enterprise_root_path, args, access)
@@ -383,14 +383,12 @@ def _run_foreground(args: argparse.Namespace, parser: argparse.ArgumentParser, r
         # this teardown without being that one must not take a live backend's pointer with it.
         logger.info("Removing this process's backend state file")
         remove_own_backend_state()
-def _open_access(parser: argparse.ArgumentParser) -> "AccessRuntime":
+def _open_access(parser: argparse.ArgumentParser, engagement_root: Path) -> "AccessRuntime":
     """The access runtime the settings ask for; a backend that must not serve accounts as configured exits."""
     from src.application.access.acting import serve_accounts_only
-    from src.config.workspace_paths import active_engagement_name, load_workspace_config
     from src.infrastructure.identity.runtime import AccessUnavailable, open_access
 
-    workspace = load_workspace_config(Path.cwd())
-    engagement = active_engagement_name(workspace[1]) if workspace is not None else None
+    engagement = server_roots.served_engagement_name(engagement_root, start=Path.cwd())
     try:
         access = open_access(auth_settings(), workspace=Path.cwd(), engagement=engagement)
     except (AccessUnavailable, AuthSettingsInvalid, SecretFileUnreadable) as exc:

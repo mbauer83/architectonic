@@ -49,3 +49,25 @@ def resolve_server_roots(
         else None
     )
     return (eng.resolve() if eng is not None else None), (ent.resolve() if ent is not None else None)
+
+
+def served_engagement_name(engagement_root: Path, *, start: Path | None = None) -> str:
+    """The name of the engagement this root is: its name in the workspace configuration, else its directory's.
+
+    What a personal access token's scope names. Read from the root that is served, not from the
+    workspace's `active` engagement: a backend started with `--repo-root` serves that repository, whatever
+    the workspace would have chosen.
+    """
+    from src.config.workspace_paths import (  # noqa: PLC0415
+        configured_engagements,
+        configured_repo_path,
+        load_workspace_config,
+    )
+
+    loaded = load_workspace_config(start)
+    if loaded is not None:
+        config_path, config = loaded
+        for name, spec in configured_engagements(config).items():
+            if configured_repo_path(spec, config_path.parent) == engagement_root.resolve():
+                return name
+    return engagement_root.resolve().name

@@ -246,12 +246,14 @@ def _principal_of(served: ServedAccounts, headers: dict[str, str]) -> Any:
 def _listing(served: ServedAccounts, mount: str, principal: Any) -> set[str]:
     server = _SERVERS[mount]
 
-    async def everything(_ctx: Any) -> ListToolsResult:
-        return ListToolsResult(tools=await server.list_tools())
+    async def everything(_ctx: Any) -> dict[str, Any]:
+        """As the SDK's chain hands it to a middleware: already in wire form."""
+        listing = ListToolsResult(tools=await server.list_tools())
+        return listing.model_dump(by_alias=True, mode="json", exclude_none=True)
 
     listed = asyncio.run(enforce_tool_access(_context(served, "tools/list", principal), everything))
-    assert isinstance(listed, ListToolsResult)
-    return {tool.name for tool in listed.tools}
+    assert isinstance(listed, dict)
+    return {tool["name"] for tool in listed["tools"]}
 
 
 class TestAnMcpTool:
@@ -268,6 +270,18 @@ class TestAnMcpTool:
 
         assert not {name for name in listed if CATALOG.by_tool[name].action == "administer"}
         assert listed, "what the token may call is still listed"
+
+    def test_a_listing_handed_over_as_a_model_is_filtered_too(self, tmp_path: Path) -> None:
+        served = serving_accounts(tmp_path)
+        principal = _principal_of(served, _token(served, "owner", _EVERYTHING_A_TOKEN_CAN_HOLD, owner=True))
+
+        async def everything(_ctx: Any) -> ListToolsResult:
+            return ListToolsResult(tools=await _SERVERS["write"].list_tools())
+
+        listed = asyncio.run(enforce_tool_access(_context(served, "tools/list", principal), everything))
+
+        assert isinstance(listed, dict)
+        assert "artifact_viewpoint" not in {tool["name"] for tool in listed["tools"]}
 
     def test_the_tools_that_administer_exist_so_the_filter_has_something_to_remove(self) -> None:
         tools: list[Tool] = asyncio.run(_SERVERS["write"].list_tools())

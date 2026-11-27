@@ -79,6 +79,9 @@ class FixtureBackend:
     workspace: FixtureWorkspace
     #: Where the process's combined output goes — read it when a walk fails for reasons it cannot see.
     log: Path
+    #: The environment the process runs in — what a command acting on the same deployment must carry
+    #: (`arch-identity`, to create the first owner of a backend that serves accounts).
+    env: dict[str, str]
 
 
 def _free_port() -> int:
@@ -93,7 +96,9 @@ def _free_port() -> int:
         return int(probe.getsockname()[1])
 
 
-def _await_ready(base_url: str, process: subprocess.Popen[bytes], log: Path, deadline: float) -> None:
+def _await_ready(
+    base_url: str, process: subprocess.Popen[bytes], log: Path, deadline: float, *, serving_accounts: bool = False,
+) -> None:
     """Wait for the process to serve, or say why it never will.
 
     Checks liveness each round, so a process that died during startup reports *that* rather than
@@ -112,6 +117,13 @@ def _await_ready(base_url: str, process: subprocess.Popen[bytes], log: Path, dea
                 if response.status == 200:
                     return
                 last_error = f"HTTP {response.status}"
+        except urllib.error.HTTPError as refused:
+            # A backend that serves accounts refuses the probe, which carries no credential. It only
+            # answers at all once the repository is initialised, so the refusal is the readiness signal.
+            with refused:
+                if serving_accounts and refused.code == 401:
+                    return
+                last_error = f"HTTP {refused.code}"
         except (urllib.error.URLError, OSError, TimeoutError) as exc:
             last_error = str(exc)
         time.sleep(0.5)
@@ -180,8 +192,38 @@ def _child_env(workspace: FixtureWorkspace) -> dict[str, str]:
     })
 
 
+def _serve_accounts(workspace: FixtureWorkspace, base_url: str, env: dict[str, str]) -> dict[str, str]:
+    """Turn the fixture into a deployment that serves accounts, and return the environment for it.
+
+    The settings document the fixture wrote gains an `auth:` section naming this backend's own address as
+    the public origin; the identity store, the journal and the pepper file all live inside the fixture
+    root, so nothing of the developer's is read or written.
+    """
+    import yaml
+
+    from src.domain.yaml_documents import parse_yaml
+
+    settings = fixture_workspace.assurance_settings_document(workspace.root)
+    document: dict[str, object] = dict(parse_yaml(settings.read_text(encoding="utf-8")) or {})
+    document["auth"] = {
+        "mode": "required", "transport": "http", "public_origin": base_url,
+        "identity_store": str(workspace.root / "identity"),
+        "revocation_journal": str(workspace.root / "identity-journal"),
+    }
+    rewritten = yaml.safe_dump(document)
+    if not isinstance(rewritten, str):
+        raise RuntimeError(f"fixture: yaml.safe_dump produced {type(rewritten).__name__}, not a document")
+    settings.write_text(rewritten, encoding="utf-8")
+    pepper = workspace.root / "secrets" / "identity-pepper"
+    pepper.parent.mkdir(parents=True, exist_ok=True)
+    pepper.write_text("fixture-pepper-" + "0" * 40, encoding="utf-8")
+    return {**env, "ARCH_IDENTITY_PEPPER_FILE": str(pepper)}
+
+
 @contextlib.contextmanager
-def fixture_backend(root: Path | None = None, *, admin_mode: bool = False) -> Iterator[FixtureBackend]:
+def fixture_backend(
+    root: Path | None = None, *, admin_mode: bool = False, serving_accounts: bool = False,
+) -> Iterator[FixtureBackend]:
     """Build a fixture workspace, serve it on a free port, and stop the process on the way out.
 
     `root=None` uses a temporary directory removed afterwards, which is the normal case: the content
@@ -189,6 +231,9 @@ def fixture_backend(root: Path | None = None, *, admin_mode: bool = False) -> It
     backend at it by accident. Pass a path to keep the workspace for inspection after a failure.
 
     `admin_mode=True` adds `--admin-mode`, which opens `/admin/api/*` — the enterprise write surface.
+    `serving_accounts=True` configures `auth.mode: required` for the fixture: every request then needs a
+    session or a token, and the first owner is created with `arch-identity` under `backend.env`.
+
     It is process-wide: one backend cannot be both, and `_require_admin` answers 403 rather than
     pretending. So the admin operations need a **second, sequential** run rather than more steps in the
     first one, and the cross-process lock is what makes "sequential" true rather than hoped for.
@@ -214,6 +259,10 @@ def fixture_backend(root: Path | None = None, *, admin_mode: bool = False) -> It
         )).name)
         sink = stack.enter_context(log.open("wb"))
 
+        env = _child_env(workspace)
+        if serving_accounts:
+            env = _serve_accounts(workspace, base_url, env)
+
         process = subprocess.Popen(  # noqa: S603 - fixed argv, no shell
             [
                 sys.executable,
@@ -232,11 +281,13 @@ def fixture_backend(root: Path | None = None, *, admin_mode: bool = False) -> It
             cwd=str(REPO_ROOT),
             stdout=sink,
             stderr=subprocess.STDOUT,
-            env=_child_env(workspace),
+            env=env,
         )
         stack.callback(_stop, process)
-        _await_ready(base_url, process, log, time.monotonic() + STARTUP_TIMEOUT_SECONDS)
-        yield FixtureBackend(base_url=base_url, port=port, workspace=workspace, log=log)
+        _await_ready(
+            base_url, process, log, time.monotonic() + STARTUP_TIMEOUT_SECONDS, serving_accounts=serving_accounts,
+        )
+        yield FixtureBackend(base_url=base_url, port=port, workspace=workspace, log=log, env=env)
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -7,6 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
+from src.application.identity.client_configuration import client_snippets
 from src.application.identity.context import IdentityRefused
 from src.application.identity.tokens import (
     TokenListing,
@@ -20,7 +21,12 @@ from src.domain.clock import epoch_seconds
 from src.domain.identity.principal import Principal
 from src.domain.identity.token_scope import TokenScope
 from src.infrastructure.identity.runtime import AccessRuntime
-from src.infrastructure.rest.contracts.access import AllTokensResponse, MintedTokenResponse, TokenListResponse
+from src.infrastructure.rest.contracts.access import (
+    AllTokensResponse,
+    ClientConfigurationResponse,
+    MintedTokenResponse,
+    TokenListResponse,
+)
 from src.infrastructure.rest.contracts.errors import ApiError, NotConfiguredDetails
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
 from src.infrastructure.rest.dependencies import access_dependency, principal_of
@@ -113,6 +119,27 @@ def create_token(
     except ValueError as invalid:
         raise ApiError(422, "bad_request", str(invalid)) from invalid
     return {"token": minted.text, "record": _token(TokenListing(minted.record, ()))}
+
+
+@router.get("/api/access/tokens/{token_id}/client-configuration", response_model=ClientConfigurationResponse,
+            responses={404: error_response("No such token")}, summary="Ready-made client configuration for a token")
+def read_token_client_configuration(
+    token_id: str, request: Request, access: AccessRuntime = Depends(access_dependency),
+) -> dict[str, Any]:
+    """MCP client configuration (over HTTP and through the stdio bridge) and a REST example for the token.
+
+    None of it contains the token: it is read from an environment variable or a file on its owner's machine.
+    """
+    caller = _caller(request, access)
+    with access.accounts.store.reading() as view:
+        token = view.token(token_id)
+    if token is None or token.principal_id != caller.id:
+        raise ApiError(404, "not_found", "There is no such token.")
+    origin = access.settings.public_origin or str(request.base_url).rstrip("/")
+    return {"snippets": [
+        {"id": snippet.id, "title": snippet.title, "language": snippet.language, "text": snippet.text}
+        for snippet in client_snippets(origin, token.scope)
+    ]}
 
 
 @router.delete("/api/access/tokens/{token_id}", status_code=204, responses={404: error_response("No such token")},
