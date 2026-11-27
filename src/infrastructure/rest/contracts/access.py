@@ -51,6 +51,14 @@ class ScopeMaskResponse(Closed):
     cells: list[MaskCellResponse]
 
 
+class SingleSignOnOfferResponse(Closed):
+    """That the login page offers single sign-on, and what it calls it."""
+
+    label: str
+    #: False where only the break-glass accounts log in with a password.
+    password_login_for_everyone: bool
+
+
 class AccessStateResponse(Closed):
     """How this deployment is reached and who the caller is.
 
@@ -67,6 +75,8 @@ class AccessStateResponse(Closed):
     notices: list[AccessNoticeResponse]
     #: Null until the caller is known.
     mask: ScopeMaskResponse | None
+    #: The identity provider a reader may log in through; null where there is none.
+    sso: SingleSignOnOfferResponse | None
 
 
 class TokenScopeResponse(Closed):
@@ -277,3 +287,17 @@ class GroupPageResponse(Closed):
     items: list[GroupResponse]
     next_cursor: str | None
     total: int
+
+
+class SingleSignOnStateResponse(Closed):
+    """The identity provider in use and the clocks. For system owners."""
+
+    configured: bool
+    issuer: str | None
+    #: The clock difference tolerated when an ID token's validity is checked.
+    leeway_seconds: int
+    #: This server's clock, in POSIX seconds.
+    server_time: int
+    #: This server's clock minus the provider's; null where the provider cannot be reached.
+    clock_offset_seconds: float | None
+    password_login: Literal["everyone", "break_glass"]

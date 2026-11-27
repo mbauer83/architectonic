@@ -28,7 +28,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from src.application.access.acting import acting_attribution
-from src.config.git_identity import load_service_git_identity
+from src.config.git_identity import SigningKeyUnusable, load_service_git_identity, service_signing_key
 from src.domain.repository.repo_layout import GENERATED_INCLUDES, RUNTIME_STATE
 from src.infrastructure.mutation_adapters import run_git
 
@@ -165,6 +165,10 @@ def commit_with_identity(repo: Path, message: str) -> tuple[int, str, str]:
     attributed — a single-user backend, the service's own work — the service identity is the author too
     and there is no trailer.
 
+    Where the deployment names a signing key (`ARCH_GIT_SIGNING_KEY_FILE`), the commit is signed with
+    it: the signature is the service's, saying the commit came through this server, and the author line
+    says for whom. A configured key that cannot be used fails the commit.
+
     The committer is always the service identity. Both are set as environment variables, which is what
     git records author and committer from, and the committer also as `-c user.*`, so the process
     environment cannot override either with a `GIT_AUTHOR_*` or `GIT_COMMITTER_*` of its own.
@@ -182,14 +186,29 @@ def commit_with_identity(repo: Path, message: str) -> tuple[int, str, str]:
     attributed = (
         f"{message.rstrip()}\n\n{REQUESTED_BY_TRAILER}: {attribution.requested_by}" if attribution else message
     )
+    try:
+        signing = _signing_arguments()
+    except SigningKeyUnusable as unusable:
+        return 1, "", str(unusable)
     return run_repo_git(
         repo,
         "-c",
         f"user.name={service.name}",
         "-c",
         f"user.email={service.email}",
+        *signing,
         "commit",
         "-m",
         attributed,
         env_overrides=env,
     )
+
+
+def _signing_arguments() -> tuple[str, ...]:
+    """What makes git sign the commit as the service, where a deployment configured a key: an SSH
+    signature, which needs no keyring and no agent. Without one, git's own configuration is left as it
+    is — a single-user installation keeps whatever its user set up."""
+    key = service_signing_key()
+    if key is None:
+        return ()
+    return ("-c", "gpg.format=ssh", "-c", f"user.signingkey={key}", "-c", "commit.gpgsign=true")

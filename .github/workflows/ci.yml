@@ -485,6 +485,13 @@ jobs:
           E2E_BASE_URL: http://localhost:8000
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
 
+      - name: Run the accounts suite (its own backend under auth.mode required, over an HTTP host name)
+        # Once, not per shard: it starts and stops a backend of its own on a free port, over a
+        # throwaway workspace, and drives the same built bundle.
+        if: matrix.shard == 1
+        working-directory: tools/gui
+        run: npm run test:e2e:accounts
+
       - name: Generate E2E coverage (lcov from .nyc_output; reachability, report-only)
         if: always()
         working-directory: tools/gui

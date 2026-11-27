@@ -49,8 +49,11 @@ def _session(row: sqlite3.Row) -> SessionRecord:
     )
 
 
+_MEMBERSHIP = "group_id, principal_id, expires_at, source"
+
+
 def _membership(row: sqlite3.Row) -> Membership:
-    return Membership(row["group_id"], PrincipalId(row["principal_id"]), row["expires_at"])
+    return Membership(row["group_id"], PrincipalId(row["principal_id"]), row["expires_at"], row["source"])
 
 
 def _group(row: sqlite3.Row) -> Group:
@@ -97,16 +100,22 @@ class SqliteIdentityView:
     def groups(self) -> tuple[Group, ...]:
         return tuple(_group(row) for row in self._all("SELECT id, name, scope, engagement FROM groups ORDER BY name"))
 
+    def account_of_external(self, issuer: str, subject: str) -> PrincipalId | None:
+        row = self._one(
+            "SELECT principal_id FROM external_identities WHERE issuer = ? AND subject = ?", issuer, subject,
+        )
+        return PrincipalId(row["principal_id"]) if row else None
+
     def memberships_of(self, principal_id: PrincipalId) -> tuple[Membership, ...]:
         rows = self._all(
-            "SELECT group_id, principal_id, expires_at FROM memberships WHERE principal_id = ? ORDER BY group_id",
+            f"SELECT {_MEMBERSHIP} FROM memberships WHERE principal_id = ? ORDER BY group_id",
             principal_id,
         )
         return tuple(_membership(row) for row in rows)
 
     def members_of(self, group_id: str) -> tuple[Membership, ...]:
         rows = self._all(
-            "SELECT group_id, principal_id, expires_at FROM memberships WHERE group_id = ? ORDER BY principal_id",
+            f"SELECT {_MEMBERSHIP} FROM memberships WHERE group_id = ? ORDER BY principal_id",
             group_id,
         )
         return tuple(_membership(row) for row in rows)

@@ -13,6 +13,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from src.infrastructure.backend.backend_probe import probe_backend_identity
+from src.infrastructure.backend.local_tooling import as_the_user
 from src.infrastructure.cli._workspace_backend import AttachedBackend, NamedBackend, workspace_backend
 
 
@@ -54,7 +55,7 @@ def post(base_url: str, path: str, body: bytes, content_type: str) -> dict[str, 
 
 def send(request: Request, *, timeout: float) -> dict[str, Any]:
     try:
-        with urlopen(request, timeout=timeout) as response:  # noqa: S310
+        with urlopen(as_the_user(request), timeout=timeout) as response:  # noqa: S310
             body = response.read()
             return json.loads(body) if body.strip() else {}
     except HTTPError as exc:

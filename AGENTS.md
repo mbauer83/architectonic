@@ -184,6 +184,9 @@ renders:
 14. `npm run test:e2e` — run `npm run build` first: the default base URL is `http://localhost:8000`,
     where `arch-backend` serves the built SPA, which is what CI drives and what ships. Pass
     `E2E_BASE_URL=http://localhost:5173` to iterate against a Vite dev server instead.
+    `npm run test:e2e:accounts` is the second browser suite: it starts a backend of its own under
+    `auth.mode: required`, addressed over HTTP by a host name that is not a secure context, and
+    stops it afterwards. It needs the same build and no running backend.
 15. `npm run lint` — read the output in full; never pipe it through `tail` or `grep`, which masks the
     exit code. It runs `lint:ts` and then `lint:vue` as **two processes**, ~40 seconds together, and
     they must stay two: in one process typescript-eslint's project service re-checks the type

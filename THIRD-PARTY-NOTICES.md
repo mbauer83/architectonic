@@ -49,7 +49,7 @@ What follows is a disclosure inventory, for two purposes: to say what a build as
 - License text: licenses/texts/LGPL-3.0-or-later.txt + licenses/texts/GPL-3.0-or-later.txt
 - Obligation: Not conveyed by this project: it is a declared dependency that pip/uv installs from PyPI, so upstream is the distributor. Nothing is vendored and nothing is statically combined — cvss is an ordinary runtime import from site-packages, replaceable with a modified build by `pip install` alone. LGPLv3 §4's duties fall on whoever conveys a work containing the library; a redistributor who vendors or bundles it takes those on, including §4(a)-(b) notice and license texts.
 
-## Python dependencies (96)
+## Python dependencies (98)
 
 | Component | Version | License |
 |---|---|---|
@@ -61,6 +61,7 @@ What follows is a disclosure inventory, for two purposes: to say what a build as
 | argon2-cffi | 25.1.0 | MIT |
 | argon2-cffi-bindings | 26.2.0 | MIT |
 | attrs | 26.1.0 | MIT |
+| authlib | 1.9.10 | BSD License |
 | azure-core | 1.41.0 | MIT |
 | azure-identity | 1.27.0 | MIT |
 | azure-storage-blob | 12.31.1 | MIT License |
@@ -98,6 +99,7 @@ What follows is a disclosure inventory, for two purposes: to say what a build as
 | jinja2 | 3.1.6 | BSD License |
 | jmespath | 1.1.0 | MIT License |
 | joblib | 1.6.0 | BSD-3-Clause |
+| joserfc | 1.8.0 | BSD License |
 | jsonschema | 4.26.0 | MIT |
 | jsonschema-specifications | 2025.9.1 | MIT |
 | keyring | 25.7.0 | MIT |

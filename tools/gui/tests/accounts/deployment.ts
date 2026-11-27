@@ -1,0 +1,61 @@
+/**
+ * The deployment this run's specs address: its origin and its first owner, as `startBackend.ts` left
+ * them in the environment.
+ */
+import { test as base, expect, type Page } from '@playwright/test'
+
+const stated = (name: string): string => {
+  const value = process.env[name]
+  if (!value) throw new Error(`${name} is not set: this spec runs under playwright.accounts.config.ts`)
+  return value
+}
+
+export const owner = () => ({ login: stated('E2E_ACCOUNTS_LOGIN'), password: stated('E2E_ACCOUNTS_PASSWORD') })
+
+export const test = base.extend({
+  // eslint-disable-next-line no-empty-pattern -- Playwright's fixture signature
+  baseURL: async ({}, use) => { await use(stated('E2E_ACCOUNTS_ORIGIN')) },
+})
+
+export { expect }
+
+export const logIn = async (page: Page, login = owner().login, password = owner().password): Promise<void> => {
+  await page.goto('/login')
+  await page.getByLabel('Name').fill(login)
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Log in' }).click()
+}
+
+export interface Answer {
+  readonly status: number
+  readonly headers: Readonly<Record<string, string>>
+  readonly body: string
+}
+
+/**
+ * A GET made by the page itself, and what came back.
+ *
+ * Not `page.request`: that client runs in Node, which does not know the deployment's host name — only
+ * the browser is told where it resolves. And not `fetch`: the application wraps it, and its wrapper
+ * leaves for the login page on a 401, which is the answer some of these tests are looking for.
+ */
+export const getFromThePage = (
+  page: Page, path: string, options: { bearer?: string } = {},
+): Promise<Answer> =>
+  page.evaluate(({ path: asked, bearer }) => new Promise<Answer>((resolve, reject) => {
+    const request = new XMLHttpRequest()
+    request.open('GET', asked)
+    // With a token the cookie must stay behind: the question is what the token alone is admitted as.
+    request.withCredentials = bearer === undefined
+    if (bearer !== undefined) request.setRequestHeader('Authorization', `Bearer ${bearer}`)
+    request.onerror = () => reject(new Error(`GET ${asked} failed`))
+    request.onload = () => {
+      const headers: Record<string, string> = {}
+      for (const line of request.getAllResponseHeaders().trim().split(/[\r\n]+/)) {
+        const [name, ...rest] = line.split(': ')
+        if (name) headers[name.toLowerCase()] = rest.join(': ')
+      }
+      resolve({ status: request.status, headers, body: request.responseText })
+    }
+    request.send()
+  }), { path, bearer: options.bearer })

@@ -3,6 +3,9 @@
 `accounts` keeps a row for ever: purging removes the name, the e-mail address and the password hash and
 leaves the id, so an id is never issued twice and a journal entry naming it still means that account.
 
+`external_identities` links an identity provider's (issuer, subject) to the one local account it logs in
+as. The account is the principal; the provider only establishes who is asking.
+
 `role_assignments` and `assignment_history` hold who was given which role on what; the history is written in
 the same transaction as the change it records.
 """
@@ -42,8 +45,18 @@ CREATE TABLE IF NOT EXISTS memberships (
     group_id TEXT NOT NULL REFERENCES groups (id),
     principal_id TEXT NOT NULL REFERENCES accounts (id),
     expires_at INTEGER,
+    source TEXT NOT NULL DEFAULT 'local' CHECK (source IN ('local', 'provider')),
     PRIMARY KEY (group_id, principal_id)
 ) STRICT;
+
+CREATE TABLE IF NOT EXISTS external_identities (
+    issuer TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    principal_id TEXT NOT NULL REFERENCES accounts (id),
+    linked_at INTEGER NOT NULL,
+    PRIMARY KEY (issuer, subject)
+) STRICT;
+CREATE INDEX IF NOT EXISTS external_identities_by_principal ON external_identities (principal_id);
 CREATE INDEX IF NOT EXISTS memberships_by_principal ON memberships (principal_id);
 
 CREATE TABLE IF NOT EXISTS role_assignments (

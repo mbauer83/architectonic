@@ -80,10 +80,20 @@ class _SqliteIdentityChange(SqliteIdentityView):
 
     def put_membership(self, membership: Membership) -> None:
         self._authority(
-            "INSERT INTO memberships (group_id, principal_id, expires_at) VALUES (?, ?, ?) "
-            "ON CONFLICT (group_id, principal_id) DO UPDATE SET expires_at = excluded.expires_at",
-            membership.group_id, membership.principal_id, membership.expires_at,
+            "INSERT INTO memberships (group_id, principal_id, expires_at, source) VALUES (?, ?, ?, ?) "
+            "ON CONFLICT (group_id, principal_id) DO UPDATE SET expires_at = excluded.expires_at, "
+            "source = excluded.source",
+            membership.group_id, membership.principal_id, membership.expires_at, membership.source,
         )
+
+    def link_external(self, issuer: str, subject: str, principal_id: PrincipalId, at: int) -> None:
+        self._run(
+            "INSERT INTO external_identities (issuer, subject, principal_id, linked_at) VALUES (?, ?, ?, ?)",
+            issuer, subject, principal_id, at,
+        )
+
+    def unlink_externals_of(self, principal_id: PrincipalId) -> None:
+        self._run("DELETE FROM external_identities WHERE principal_id = ?", principal_id)
 
     def remove_membership(self, group_id: str, principal_id: PrincipalId) -> bool:
         return self._authority(

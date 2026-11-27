@@ -66,6 +66,10 @@ def _state(
         "client_address": client_address_of(request),
         "notices": [{"at": notice.at, "kind": notice.kind, "detail": notice.detail} for notice in notices],
         "mask": _mask(access, principal) if principal is not None else None,
+        "sso": {
+            "label": access.sso.label,
+            "password_login_for_everyone": access.settings.password_login == "everyone",
+        } if access.sso is not None else None,
     }
 
 

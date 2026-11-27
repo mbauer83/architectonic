@@ -25,6 +25,7 @@ from mcp.client.stdio import stdio_client
 from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
 
 from src.application.operations import CATALOG
+from src.infrastructure.backend.backend_probe import probe_backend_identity
 from tools.quality.fixture_backend import FixtureBackend, fixture_backend
 
 pytestmark = pytest.mark.slow_walk
@@ -115,6 +116,13 @@ def test_the_generated_configuration_connects_and_carries_no_token(tmp_path: Pat
             bridged = json.loads(snippets["mcp-stdio"])["mcpServers"]["arch-repo-read"]
             tools, failed = asyncio.run(_stats_through_the_bridge(bridged, token_file))
             assert "artifact_query_stats" in tools and not failed
+
+            # This project's own tools: the identity probe is answered for the token's bearer, and for
+            # nobody else — which is "cannot confirm", never "ours".
+            assert probe_backend_identity(backend.base_url) is None
+            with pytest.MonkeyPatch.context() as patched:
+                patched.setenv("ARCH_TOKEN_FILE", str(token_file))
+                assert probe_backend_identity(backend.base_url) is not None
 
             # Revoked: each of the three is refused at its next request.
             assert browser.delete(f"/api/access/tokens/{token_id}").status_code == 204
