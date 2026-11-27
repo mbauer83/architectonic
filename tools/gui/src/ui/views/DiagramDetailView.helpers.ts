@@ -226,3 +226,8 @@ export const viewportHint = (editing: boolean): string => (editing
   ? 'Drag an element, or a box by its title, to move it · drag on paper to select · Shift-click adds'
     + ' · drag a handle to resize · Space+drag, Alt+drag or the middle button pans'
   : 'Scroll to zoom · Drag to pan · Click entity to inspect · 0 fits · E edits')
+
+/** A diagram's entities in reading order for its lists: by layer, then type, then name. */
+type Listed = { readonly domain: string; readonly artifact_type: string; readonly name: string }
+export const byDomainTypeAndName = <E extends Listed>(entities: readonly E[]): E[] => [...entities].sort((a, b) => a.domain.localeCompare(b.domain)
+  || a.artifact_type.localeCompare(b.artifact_type) || a.name.localeCompare(b.name))

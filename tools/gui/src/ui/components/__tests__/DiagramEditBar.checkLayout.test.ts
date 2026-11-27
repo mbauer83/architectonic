@@ -54,6 +54,7 @@ const mounted = (
     checking,
     toggleCheck: () => { checking.value = !checking.value },
     panel: { open: ref(false), toggle: () => undefined },
+    shapes: { open: ref(false), toggle: () => undefined, close: () => undefined },
     keepEditing: () => undefined,
   } as unknown as DiagramEditMode
   const host = document.createElement('div')

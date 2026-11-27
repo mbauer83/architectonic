@@ -28,6 +28,12 @@ describe('the name of a step', () => {
 
 describe('the list of what Save will write', () => {
   it('falls into what goes to the model and what to this diagram only', () => {
-    expect(byWhatTheyChange([removed, created])).toEqual({ model: [created], diagram: [removed] })
+    expect(byWhatTheyChange([removed, created])).toEqual({ model: [created], content: [], diagram: [removed] })
+  })
+
+  it('lists the diagram\'s own content apart from its drawing (sketch 00·7)', () => {
+    const lane = { key: 'part:0', text: 'Add swimlane', content: true }
+
+    expect(byWhatTheyChange([removed, lane, created])).toEqual({ model: [created], content: [lane], diagram: [removed] })
   })
 })

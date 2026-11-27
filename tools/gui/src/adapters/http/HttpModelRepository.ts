@@ -1,3 +1,4 @@
+import { DiagramStructureSchema } from '../../domain/schemas/diagramStructure'
 import { Effect, Schema, Either } from 'effect'
 import type { ModelRepository, ListParams, Direction } from '../../ports/ModelRepository'
 import { NetworkError } from '../../domain/errors'
@@ -194,6 +195,9 @@ export const makeHttpModelRepository = (): ModelRepository => ({
 
   getDiagramTypeUiConfig: (type: string) =>
     fetchJsonNotFound(buildUrl(`/diagram-types/${encodeURIComponent(type)}/ui-config`), DiagramTypeUiConfigSchema, type),
+
+  getDiagramTypeStructure: (type: string) =>
+    fetchJsonNotFound(buildUrl(`/diagram-types/${encodeURIComponent(type)}/structure`), DiagramStructureSchema, type),
 
   getDatatypeTypes: (params = {}) =>
     fetchJson(buildUrl('/diagram-types/datatype/types', {

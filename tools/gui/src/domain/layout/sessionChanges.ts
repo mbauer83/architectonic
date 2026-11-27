@@ -3,7 +3,8 @@
  * shows: elements added or drawn again, removed, moved into and out of boxes, and each model command.
  * The arranging is counted separately, against the arrangement (`arrangedUnits`).
  */
-import type { CanvasCommand, GroupingIntent } from '../../ports/diagramWriteBodies'
+import type { GroupingIntent, SaveCommand } from '../../ports/diagramWriteBodies'
+import { isModelCommand, isPartCommand, partCommandText } from '../partCommands'
 import type { DiagramOccurrence } from '../diagramOccurrences'
 import { connectionParts, stableConnectionId } from '../artifactId'
 import { connectionTypeLabel } from '../connectionTypeLabel'
@@ -13,10 +14,12 @@ export interface PendingChange {
   readonly key: string
   readonly text: string
   readonly model?: boolean
+  /** A change of the diagram's own content (a lane, a step, a field): the *Diagram content* group. */
+  readonly content?: boolean
 }
 
 interface Content {
-  readonly commands?: readonly CanvasCommand[]
+  readonly commands?: readonly SaveCommand[]
   /** What this diagram states on its relations — a label — each over the one before it. */
   readonly overlays?: readonly Record<string, unknown>[]
   readonly additions?: ReadonlyMap<string, string>
@@ -40,7 +43,10 @@ export const contentChanges = (
     return parts
       ? `${instanceNamed(parts.source)} — ${connectionTypeLabel(parts.type)} → ${instanceNamed(parts.target)}` : id
   }
-  const model = (now.commands ?? []).map((c) => ({
+  const parts = (now.commands ?? []).filter(isPartCommand).map((c, at) => ({
+    key: `part:${at}`, content: true, text: partCommandText(c, instanceNamed),
+  }))
+  const model = (now.commands ?? []).filter(isModelCommand).map((c) => ({
     key: `${c.op}:${c.artifact_id}`, model: true,
     text: c.op === 'model.element.create' ? `Create element: ${c.name}`
       : c.op === 'model.element.rename' ? `Rename element: ${c.name}`
@@ -65,7 +71,7 @@ export const contentChanges = (
   const removed = [...now.removed ?? []].filter((alias) => drawnBefore.has(alias)).map((alias) => ({
     key: `removed:${alias}`, text: `Removed from the diagram: ${named(alias)} — it stays in the model`,
   }))
-  return [...added, ...removed, ...regrouped, ...relabelled(now, relationNamed), ...model]
+  return [...parts, ...added, ...removed, ...regrouped, ...relabelled(now, relationNamed), ...model]
 }
 
 /**
@@ -74,7 +80,7 @@ export const contentChanges = (
  */
 const relabelled = (now: Content, relationNamed: (id: string) => string): readonly PendingChange[] => {
   const accompanied = new Set([
-    ...(now.commands ?? []).map((c) => c.artifact_id), ...now.drawnRelations ?? [],
+    ...(now.commands ?? []).filter(isModelCommand).map((c) => c.artifact_id), ...now.drawnRelations ?? [],
   ].map(stableConnectionId))
   const last = new Map((now.overlays ?? []).flatMap((overlay) => {
     const id = overlay.artifact_id

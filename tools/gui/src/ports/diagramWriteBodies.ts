@@ -72,6 +72,41 @@ export type CanvasCommand =
       tgt_multiplicity: string
     }
 
+/** A command a save carries: a model command, or a change of the diagram's own content (plan §3.6). */
+export type SaveCommand = CanvasCommand | PartCommand
+
+/** A connection a part command gives its node: of `connection`, to (`out`) or from (`in`) `node`, id `link`. */
+export interface PartEnd {
+  readonly connection: string
+  readonly node: string
+  readonly link: string
+  readonly direction?: 'out' | 'in'
+}
+
+/**
+ * A change of the diagram's own content (plan §3.6, `diagram_part_wire.py`), carried in a save's `commands` beside
+ * the model commands and applied in order. Ids are the caller's: a new node's and a new connection's.
+ */
+export type PartCommand =
+  | {
+      readonly op: 'diagram.part.create'
+      readonly node: string
+      readonly kind: string
+      readonly fields?: Readonly<Record<string, unknown>>
+      readonly ends?: readonly PartEnd[]
+      readonly at?: { readonly after: string } | { readonly index: number }
+    }
+  | { readonly op: 'diagram.part.edit'; readonly node: string; readonly fields: Readonly<Record<string, unknown>> }
+  | { readonly op: 'diagram.part.remove'; readonly node: string }
+  | {
+      readonly op: 'diagram.part.connect'
+      readonly link: string
+      readonly connection: string
+      readonly source: string
+      readonly target: string
+    }
+  | { readonly op: 'diagram.part.disconnect'; readonly link: string }
+
 /**
  * An element's details as its entity form edits them, kept in a canvas session until Save: the fields
  * `editEntity` takes, an omitted one left as it is; `properties` and `attribute_types` patch key by key.
@@ -105,7 +140,7 @@ export type DiagramReplaceBody = DiagramWriteBody & {
   /** false gives a hand-written body up: generated from the composition from then on, and arrangeable. */
   manual_layout?: boolean
   layout_patch?: LayoutPatch
-  commands?: readonly CanvasCommand[]
+  commands?: readonly SaveCommand[]
 }
 export type GeometryComposition = DiagramComposition & {
   arrangement?: import('../domain/layout/arrangementLayout').ArrangedLayout

@@ -38,5 +38,6 @@ export const stepName = (step: Step): string => {
 /** The rows of what Save would write that go to the model, and those that go to this diagram only. */
 export const byWhatTheyChange = (rows: readonly PendingChange[]) => ({
   model: rows.filter((row) => row.model),
-  diagram: rows.filter((row) => !row.model),
+  content: rows.filter((row) => !row.model && row.content),
+  diagram: rows.filter((row) => !row.model && !row.content),
 })

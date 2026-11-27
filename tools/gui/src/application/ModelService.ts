@@ -42,6 +42,7 @@ export const makeModelService = (repo: ModelRepository) =>
     listDiagrams: (params?: Parameters<ModelRepository['listDiagrams']>[0]) => repo.listDiagrams(params),
     listDiagramTypes: () => repo.listDiagramTypes(),
     getDiagramTypeUiConfig: (type: string) => repo.getDiagramTypeUiConfig(type),
+    getDiagramTypeStructure: (type: string) => repo.getDiagramTypeStructure(type),
     getDatatypeTypes: (params?: Parameters<ModelRepository['getDatatypeTypes']>[0]) =>
       repo.getDatatypeTypes(params),
     getDatatypeTypeUsages: (typeId: string) => repo.getDatatypeTypeUsages(typeId),
