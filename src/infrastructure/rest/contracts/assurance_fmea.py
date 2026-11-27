@@ -13,6 +13,7 @@ confusion this grid must never permit is an unrated cell reading as a low-priori
 
 from __future__ import annotations
 
+from src.application.assurance.fmea_failure_mode_read import Placement as FailureModePlacement
 from src.domain.assurance.failure_modes import AssessmentState
 from src.domain.assurance.fmea_action_priority import ActionPriority
 from src.infrastructure.rest.contracts.wire_shape import Closed
@@ -166,6 +167,37 @@ class FmeaMatrixResponse(Closed):
     next_actions: dict[str, str]
     evidence: dict[str, FmeaOccurrenceEvidence]
     occurrence_scale: list[str]
+
+
+class FmeaKeyedOccurrenceEvidence(FmeaOccurrenceEvidence):
+    """Occurrence evidence stated inline, with the key a matrix answer would cite it by."""
+
+    key: str
+
+
+class FmeaFailureModeFactorsResponse(Closed):
+    """One failure mode's factors, read directly rather than found in a grid.
+
+    Answers for every visible failure mode, including one no matrix shows, and ``placement`` says why
+    a grid shows it or not: ``in-grid`` (``shares_cell_with`` names the other failure modes of its
+    analysis in the same cell), ``unbound``, ``no-guideword`` or ``not-nominated``. ``element_id`` is
+    null for an unbound failure mode, and ``occurrence_evidence`` is null where there is no element to
+    know anything about, or the failure mode was dismissed.
+    """
+
+    failure_mode_id: str
+    analysis_id: str
+    element_id: str | None
+    guideword: str
+    placement: FailureModePlacement
+    shares_cell_with: list[str]
+    state: AssessmentState
+    action_priority: ActionPriority
+    occurrence_is_requested: bool
+    next_action: str
+    dismissal: FmeaCellDismissal
+    factors: dict[str, FmeaFactorView]
+    occurrence_evidence: FmeaKeyedOccurrenceEvidence | None
 
 
 class FmeaFactorRecordedResponse(Closed):

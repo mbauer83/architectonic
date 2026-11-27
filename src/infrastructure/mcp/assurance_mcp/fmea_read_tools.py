@@ -17,6 +17,9 @@ analysis. What differs is the rendering: a tool result has a budget a page does 
 here is the summary and the full grid is asked for by name — and either way one page of rows at a
 time, because the grid grows with the analysis and a whole one crossed the transport's event limit.
 
+`assurance_fmea_factors` answers for one failure mode, including one no grid shows. It is what a
+judgement's digest is read from: finding a failure mode by finding its cell answered nothing for the
+failure modes no cell held.
 """
 
 from __future__ import annotations
@@ -26,6 +29,11 @@ from typing import Literal
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.assurance.exposure import AssuranceExposurePolicy
+from src.application.assurance.fmea_failure_mode_read import (
+    FailureModeFactors,
+    NotAFailureMode,
+    failure_mode_factors,
+)
 from src.application.assurance.fmea_matrix import (
     AnalysisMatrix,
     MatrixAnalysisNotFound,
@@ -105,6 +113,37 @@ def register_fmea_read_tools(server: MCPServer) -> None:
                 return _refusals.not_an_fmea_analysis(analysis_id, actual_method)
             case AnalysisMatrix() as matrix:
                 return _rendered(matrix, mode)
+
+    @server.tool(
+        name="assurance_fmea_factors",
+        description=(
+            "One failure mode's factors, read directly by its node_id: each factor's effective value, whether it "
+            "is derived or asserted, and the basis_digest a judgement must be recorded against — "
+            "pass that digest to assurance_set_fmea_factor. Also its action priority, whether an "
+            "occurrence is being asked for at all, the single next action that would advance it, "
+            "and the occurrence evidence: the facts the architecture model holds about its element. "
+            "Answers for every failure mode, including one no matrix shows; placement says where it "
+            "stands — in-grid (shares_cell_with names the other failure modes of its analysis at "
+            "the same element and guideword), unbound (bound to no element), no-guideword (its "
+            "failure_type is not a guideword), or not-nominated (no control structure names its "
+            "element). A node that is not a visible failure mode answers not_a_failure_mode."
+        ),
+        annotations=READ_ONLY,
+    )
+    def assurance_fmea_factors(node_id: str) -> dict[str, object]:
+        if not ctx.is_available():
+            return ctx.locked_response()
+        outcome = failure_mode_factors(
+            node_id,
+            store=ctx.store,
+            policy=AssuranceExposurePolicy(ctx.max_classification, True),
+            read_basis=current_architecture_basis,
+        )
+        match outcome:
+            case NotAFailureMode():
+                return _refusals.not_a_failure_mode(node_id)
+            case FailureModeFactors() as factors:
+                return factors.payload()
 
 
 def _rendered(matrix: AnalysisMatrix, mode: MatrixMode) -> dict[str, object]:

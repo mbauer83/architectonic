@@ -58,8 +58,9 @@ nothing in the model measures, and correcting a derivation that is wrong for thi
 
 Every assertion requires a `justification`, an `author`, and a `basis_digest`. The digest names the
 picture of the model the judgement was made against, and an assertion applies **only while it still
-matches** — so read it from the failure mode in a full `assurance_fmea_matrix` page, or from the
-`factor_report` that `assurance_read_node` returns for a failure mode. It cannot be invented: a judgement filed against a
+matches** — so read it with `assurance_fmea_factors`, which answers for any failure mode and says
+where it stands in the matrix, or from the `factor_report` that `assurance_read_node` returns for a
+failure mode. It cannot be invented: a judgement filed against a
 digest that never matched is kept but never applies, and since occurrence has no derived value to
 fall back on, that row stays undecidable however carefully it was judged.
 
@@ -82,6 +83,7 @@ judgement whose basis has since moved is marked stale rather than left silently 
 | Completeness & coverage | `assurance_case_completeness` | Read-only | Run argument-completeness checks for an assurance case. |
 | Completeness & coverage | `assurance_draft_gsn` | Read-only | Scaffold a GSN (Goal Structuring Notation) argument structure from the assurance store. |
 | Failure modes | `assurance_fmea_matrix` | Read-only | The failure-mode matrix of one FMEA analysis: its candidate elements crossed with the five failure guidewords, one page of rows at a time. |
+| Failure modes | `assurance_fmea_factors` | Read-only | One failure mode's factors, read directly by its node_id: each factor's effective value, whether it is derived or asserted, and the basis_digest a judgement must be recorded against — pass that digest to assurance_set_fmea_factor. |
 | Supply chain / AIBOM | `assurance_aibom_export` | Read-only | Emit a CycloneDX 1.6 ML-BOM/ASBOM JSON document from a list of AI-component dicts. |
 | Supply chain / AIBOM | `assurance_scan_ai_candidates` | Read-only | Heuristic AI-BOM candidate scan over a list of architecture entity dicts. |
 | Security signals | `assurance_list_bom_components` | Read-only | List the software components of the ACTIVE security signal snapshot for an architecture anchor (the current SBOM). |

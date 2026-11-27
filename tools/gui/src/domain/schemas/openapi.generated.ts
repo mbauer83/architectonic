@@ -940,6 +940,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assurance/nodes/{node_id}/factors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fmea Failure Mode Factors
+         * @description One failure mode's factors, and the basis digest each judgement must be recorded against.
+         *
+         *     Read directly rather than found in a matrix cell, so it answers for every failure mode — one bound
+         *     to no element, one whose element no control structure names, one with no guideword, and one
+         *     sharing its cell — and ``placement`` says which. Found through a cell, all four answered nothing,
+         *     and a judgement about them could not be recorded because its digest could not be read.
+         *
+         *     The address is the node, beside ``factor-assessments``: this reads the effective values that
+         *     series produces. Anything that is not a visible failure mode is the same 404 the write answers.
+         */
+        get: operations["assurance_read_failure_mode_factors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/assurance/nodes/{node_id}/neighbors": {
         parameters: {
             query?: never;
@@ -11267,6 +11295,53 @@ export interface components {
             value: string | null;
         };
         /**
+         * FmeaFailureModeFactorsResponse
+         * @description One failure mode's factors, read directly rather than found in a grid.
+         *
+         *     Answers for every visible failure mode, including one no matrix shows, and ``placement`` says why
+         *     a grid shows it or not: ``in-grid`` (``shares_cell_with`` names the other failure modes of its
+         *     analysis in the same cell), ``unbound``, ``no-guideword`` or ``not-nominated``. ``element_id`` is
+         *     null for an unbound failure mode, and ``occurrence_evidence`` is null where there is no element to
+         *     know anything about, or the failure mode was dismissed.
+         */
+        FmeaFailureModeFactorsResponse: {
+            /**
+             * Action Priority
+             * @enum {string}
+             */
+            action_priority: "high" | "medium" | "low" | "indeterminate";
+            /** Analysis Id */
+            analysis_id: string;
+            dismissal: components["schemas"]["FmeaCellDismissal"];
+            /** Element Id */
+            element_id: string | null;
+            /** Factors */
+            factors: {
+                [key: string]: components["schemas"]["FmeaFactorView"];
+            };
+            /** Failure Mode Id */
+            failure_mode_id: string;
+            /** Guideword */
+            guideword: string;
+            /** Next Action */
+            next_action: string;
+            occurrence_evidence: components["schemas"]["FmeaKeyedOccurrenceEvidence"] | null;
+            /** Occurrence Is Requested */
+            occurrence_is_requested: boolean;
+            /**
+             * Placement
+             * @enum {string}
+             */
+            placement: "in-grid" | "unbound" | "no-guideword" | "not-nominated";
+            /** Shares Cell With */
+            shares_cell_with: string[];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "untouched" | "not-credible" | "recorded";
+        };
+        /**
          * FmeaFailureModeView
          * @description One failure mode in its cell: its own state, factors and next action.
          *
@@ -11302,6 +11377,20 @@ export interface components {
              * @enum {string}
              */
             state: "untouched" | "not-credible" | "recorded";
+        };
+        /**
+         * FmeaKeyedOccurrenceEvidence
+         * @description Occurrence evidence stated inline, with the key a matrix answer would cite it by.
+         */
+        FmeaKeyedOccurrenceEvidence: {
+            /** Concern Class */
+            concern_class: string;
+            /** Element Id */
+            element_id: string;
+            /** Key */
+            key: string;
+            /** Rationale Draft */
+            rationale_draft: string;
         };
         /**
          * FmeaMatrixResponse
@@ -20068,6 +20157,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FmeaFactorRecordedResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    assurance_read_failure_mode_factors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FmeaFailureModeFactorsResponse"];
                 };
             };
             /** @description Request validation failed */
