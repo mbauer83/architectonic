@@ -1,31 +1,21 @@
 import type { DiagramMapContext, DiagramElementMap } from '../../lib/diagramViewerExtensions'
 import { graphvizMapElements } from '../../lib/graphvizElementMapping'
+import { structureContent } from '../../../domain/structureOffers'
+import { drawsAnArrow } from './sequencePicture'
 
 /**
- * Local message ids (authored array order) that actually rendered a message arrow.
- *
- * A message with no complete `seq-from`/`seq-to` pair renders as a PUML comment (no SVG
- * `<g class="message">` group) — see `_emit_message` in the sequence renderer — so it must be
- * excluded here or positional zipping against the DOM would drift out of alignment.
+ * Local message ids (authored array order) that actually rendered a message arrow — the canvas's picture reader
+ * asks the same (`drawsAnArrow`), so the two cannot disagree about which messages the arrows stand for. A message
+ * whose ends do not suit its sort renders as a PUML comment (no `g.message`) and must be skipped, or positional
+ * zipping against the DOM would drift out of alignment.
  */
 function renderedMessageIds(diagramEntities: Record<string, unknown>): string[] {
-  const messages = Array.isArray(diagramEntities.message)
-    ? (diagramEntities.message as Array<Record<string, unknown>>)
-    : []
-  const conns = Array.isArray(diagramEntities._connections)
-    ? (diagramEntities._connections as Array<Record<string, unknown>>)
-    : []
-  const hasFrom = new Set<string>()
-  const hasTo = new Set<string>()
-  for (const c of conns) {
-    const source = typeof c.source === 'string' ? c.source : ''
-    if (!source) continue
-    if (c.conn_type === 'seq-from') hasFrom.add(source)
-    if (c.conn_type === 'seq-to') hasTo.add(source)
-  }
-  return messages
-    .map((m) => (typeof m.id === 'string' ? m.id : ''))
-    .filter((id) => id && hasFrom.has(id) && hasTo.has(id))
+  const { _connections: links, ...entities } = diagramEntities
+  const content = structureContent(entities, links)
+  return content.nodes
+    .filter((node) => node.kind === 'message' && drawsAnArrow(node, new Set(content.links
+      .filter((link) => link.source === node.id).map((link) => link.connection))))
+    .map((node) => node.id)
 }
 
 /**
