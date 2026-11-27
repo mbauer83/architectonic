@@ -10,7 +10,11 @@ pre-start check in a deployment) on a repo nothing needs to change in.
 from __future__ import annotations
 
 from src.application.repository_upgrade.ports import RepoUpgradeView, RepoUpgradeWriter
-from src.application.repository_upgrade.registry import FORMAT_CONTRACT_VERSION, StepRegistry
+from src.application.repository_upgrade.registry import (
+    FORMAT_CONTRACT_VERSION,
+    StepRegistry,
+    stamped_by_a_newer_product,
+)
 from src.domain.repository.repository_upgrade import AppliedFinding, RepoUpgradeReport, UpgradeFinding
 
 
@@ -27,6 +31,23 @@ def _infra_error(finding_id: str, detail: str) -> AppliedFinding:
     return AppliedFinding(finding=finding, outcome="error", detail=detail)
 
 
+def _newer_contract(recorded: str) -> AppliedFinding:
+    detail = (
+        f"The repository is stamped with format contract {recorded}; this product writes "
+        f"{FORMAT_CONTRACT_VERSION} and would lower it. Upgrade the product rather than the repository."
+    )
+    finding = UpgradeFinding(
+        step_id="infrastructure",
+        finding_id="format-contract-newer",
+        location=".arch-repo/config.yaml",
+        description="The repository was upgraded by a newer product",
+        severity="error",
+        auto_migratable=False,
+        manual_instructions=detail,
+    )
+    return AppliedFinding(finding=finding, outcome="error", detail=detail)
+
+
 def apply_repository(
     view: RepoUpgradeView,
     writer: RepoUpgradeWriter,
@@ -36,6 +57,17 @@ def apply_repository(
 ) -> RepoUpgradeReport:
     applied_before = view.applied_step_ids
     recorded_format_contract_version = view.recorded_format_contract_version
+    if recorded_format_contract_version is not None and stamped_by_a_newer_product(
+        recorded_format_contract_version
+    ):
+        # A newer product's steps and stamp are not this product's to judge: running its own steps
+        # and re-stamping would record a lower contract over shapes it does not know.
+        return RepoUpgradeReport(
+            repo_root=str(view.root), software_version=software_version,
+            format_contract_version=FORMAT_CONTRACT_VERSION, available_steps=registry.step_identities(),
+            applied_steps_before=tuple(sorted(applied_before)), applied_steps_after=tuple(sorted(applied_before)),
+            results=(_newer_contract(recorded_format_contract_version),), unapplied_required_steps=(),
+        )
     applied_after = set(applied_before)
     results: list[AppliedFinding] = []
     rewrote_anything = False

@@ -65,6 +65,15 @@ from src.domain.repository.repository_upgrade import StepIdentity
 FORMAT_CONTRACT_VERSION = "8"
 
 
+def stamped_by_a_newer_product(recorded: str) -> bool:
+    """Whether *recorded* is a format contract later than the one this product writes.
+
+    A contract that does not read as a number is not judged newer: the stamp has always been one,
+    and a repository stamped otherwise was not stamped by any release.
+    """
+    return recorded.isdigit() and int(recorded) > int(FORMAT_CONTRACT_VERSION)
+
+
 class StepRegistry:
     def __init__(self) -> None:
         self._steps: dict[str, UpgradeStep] = {}

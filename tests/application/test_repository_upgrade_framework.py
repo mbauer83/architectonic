@@ -8,13 +8,14 @@ from pathlib import Path
 from src.application.repository_upgrade.apply import apply_repository
 from src.application.repository_upgrade.evaluate import evaluate_repository
 from src.application.repository_upgrade.ports import RepoUpgradeView, RepoUpgradeWriter
-from src.application.repository_upgrade.registry import StepRegistry
+from src.application.repository_upgrade.registry import FORMAT_CONTRACT_VERSION, StepRegistry
 from src.application.repository_upgrade.workspace import (
     RepoUpgradeTarget,
     apply_workspace,
     evaluate_workspace,
 )
 from src.domain.repository.repository_upgrade import AppliedFinding, UpgradeFinding
+from src.infrastructure.repository_upgrade.config_store import read_format_contract_version, stamp_repo
 from src.infrastructure.repository_upgrade.fs_adapter import (
     FilesystemRepoUpgradeView,
     FilesystemRepoUpgradeWriter,
@@ -194,3 +195,31 @@ def test_finding_validation_requires_rewrite_or_manual_instructions() -> None:
             severity="error",
             auto_migratable=False,
         )
+
+
+def test_apply_refuses_to_lower_a_newer_products_format_contract(tmp_path: Path) -> None:
+    """An older product running the upgrade over a repository a newer one stamped used to re-stamp it with
+    its own, lower contract — telling every later reader the repository holds only shapes it knows."""
+    root = _repo(tmp_path)
+    newer = str(int(FORMAT_CONTRACT_VERSION) + 1)
+    stamp_repo(root, format_contract_version=newer, applied_step_ids=frozenset())
+
+    report = apply_repository(
+        FilesystemRepoUpgradeView(root), FilesystemRepoUpgradeWriter(root), registry=_registry(),
+        software_version="0.0.0-test",
+    )
+
+    assert read_format_contract_version(root) == newer
+    assert [one.finding.finding_id for one in report.results] == ["format-contract-newer"]
+    assert report.results[0].outcome == "error"
+    assert not root.joinpath("current.txt").exists()
+
+
+def test_apply_still_stamps_an_older_contract_up(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    stamp_repo(root, format_contract_version="1", applied_step_ids=frozenset())
+
+    apply_repository(FilesystemRepoUpgradeView(root), FilesystemRepoUpgradeWriter(root), registry=_registry(),
+                     software_version="0.0.0-test")
+
+    assert read_format_contract_version(root) == FORMAT_CONTRACT_VERSION
