@@ -29,7 +29,6 @@ from src.infrastructure.rest.route_policy import BY_KEY, ROUTE_POLICY, STREAM, R
 
 _PAGE_PARAMETERS = frozenset({"limit", "cursor"})
 
-_UNPAGED = "grows with the model and answers all of it; stage 2 pages it"
 _BY_OFFSET = "paged by limit and offset rather than the shared cursor; stage 2 moves it onto the cursor"
 _LIMIT_ONLY = "bounded by a limit with no cursor to continue past it; stage 2 adds the cursor"
 _IN_THE_BODY = "takes its limit in the request body and truncates; stage 2 decides its page"
@@ -42,8 +41,6 @@ NOT_PAGED_YET_REST: dict[str, str] = {
     "documents_search_reference_artifacts": _LIMIT_ONLY,
     "diagrams_discover_diagram_entities": _LIMIT_ONLY,
     "viewpoints_execute_viewpoint": _IN_THE_BODY,
-    "groups_list_groups": _UNPAGED,
-    "candidates_check_candidates": _UNPAGED,
 }
 NOT_PAGED_YET_MCP: dict[str, str] = {
     "artifact_query_search_artifacts": _LIMIT_ONLY,

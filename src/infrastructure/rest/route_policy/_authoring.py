@@ -77,7 +77,9 @@ GROUP_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/groups", "collection", "groups_list_groups", TYPED,
         cache_directive="no-cache",
-        response=PAGE,
+        # Four axes of the group registry with each group's counts, not a list of the model's content:
+        # it grows with the groups an engagement declares, which an author names one at a time.
+        response=CATALOG,
     ),
     RouteRow(
         "POST", "/api/groups", "collection", "groups_create_group", TYPED,

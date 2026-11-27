@@ -36,8 +36,9 @@ CANDIDATE_ROWS = (
              response=ITEM),
     RouteRow("GET", "/api/candidates/{artifact_id}/standing", "subresource", "candidates_read_standing", TYPED,
              identity_parameters=("artifact_id",), cache_directive="no-cache", response=ITEM),
+    # One check over the candidates the body names: one result, whose conflicts are those candidates'.
     RouteRow("POST", "/api/candidate-checks", "collection", "candidates_check_candidates", TYPED,
-             cache_directive="no-cache", response=PAGE),
+             cache_directive="no-cache", response=ITEM),
     RouteRow("POST", "/api/candidate-integrations", "collection", "candidates_integrate_candidates", TYPED,
              mutation_domain="repository"),
     # The picture a candidate is sketched on, its editor's context, and a session's drawing over it: the
