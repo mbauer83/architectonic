@@ -58,6 +58,11 @@ export const ERROR_CODES = [
   // A git operation reaching the remote was refused for want of a credential. Names the protocol and
   // the remote so the GUI can ask for the right secret; never carries one.
   'git_credentials_required',
+  // No usable credential: not logged in, a session that ended, a token that is unknown, expired or
+  // revoked, or a refused login. One code for all of them; which it was is not the caller's to learn.
+  'unauthenticated',
+  // A write whose content carries a personal access token. Nothing was stored; the token is not echoed.
+  'credential_in_content',
 ] as const
 
 export const ErrorCodeSchema = Schema.Literal(...ERROR_CODES)

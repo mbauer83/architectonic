@@ -161,6 +161,17 @@ class ElementSecurityBasis:
     snapshot_id: str | None = None
 
 
+def evidence_concern(concern_class: str, *, vulnerability_ids: Sequence[str], sbom_anchored: bool) -> str:
+    """The concern class as far as it changes the evidence: `security` where findings are cited, else "".
+
+    A safety and a security failure mode of one element cite the same facts unless security findings
+    are anchored to it, so keying evidence on the raw concern class would state one text twice.
+    """
+    return SECURITY_CONCERN if (
+        concern_class == SECURITY_CONCERN and sbom_anchored and bool(vulnerability_ids)
+    ) else ""
+
+
 def occurrence_evidence(
     element_id: str,
     *,
@@ -177,7 +188,7 @@ def occurrence_evidence(
     facts.extend(_structural_facts(element_id, edges))
     facts.extend(_common_cause_facts(element_id, edges))
     facts.extend(_sensitivity_facts(element_id, connections, entities or {}))
-    if concern_class == SECURITY_CONCERN and sbom_anchored and vulnerability_ids:
+    if evidence_concern(concern_class, vulnerability_ids=vulnerability_ids, sbom_anchored=sbom_anchored):
         facts.append(CitedFact(
             kind="vulnerabilities",
             text=(

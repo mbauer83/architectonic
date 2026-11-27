@@ -1,0 +1,85 @@
+import { Schema } from 'effect'
+import {
+  AccessStateSchema,
+  ClientConfigurationSchema,
+  MintedTokenSchema,
+  TokenListSchema,
+} from '../../domain/schemas/access'
+import type { AccessState, ClientSnippet, MintedToken, Token } from '../../domain/schemas/access'
+import { ErrorEnvelopeSchema } from '../../domain/schemas/errors'
+import { encodeIdentitySegment } from '../../domain/identitySegments'
+import { buildUrl, fetchWithTimeout } from './httpTransport'
+
+/**
+ * The access surface over HTTP: the session, the caller's state and the caller's tokens.
+ *
+ * A refusal is thrown as `AccessRefused` with the server's own message and code, so a page can show the
+ * message and branch on the code. A login failure carries one message whatever the cause.
+ */
+
+export class AccessRefused extends Error {
+  constructor(readonly status: number, readonly code: string, message: string, readonly field: string | null) {
+    super(message)
+  }
+}
+
+export interface TokenRequest {
+  readonly name: string
+  readonly write: boolean
+  readonly assurance: boolean
+  readonly destructive: boolean
+  readonly lifetime_days: number | null
+}
+
+const refusal = async (response: Response): Promise<AccessRefused> => {
+  const body: unknown = await response.json().catch(() => null)
+  const decoded = Schema.decodeUnknownOption(ErrorEnvelopeSchema)(body)
+  if (decoded._tag === 'None') return new AccessRefused(response.status, 'internal_error', response.statusText, null)
+  const { code, message, details } = decoded.value.detail
+  const field = details && 'field_errors' in details ? (details.field_errors[0]?.field ?? null) : null
+  return new AccessRefused(response.status, code, message, field)
+}
+
+/** `path` is below the API prefix, which `buildUrl` owns. */
+const send = async (path: string, method: string, body?: unknown): Promise<Response> => {
+  const response = await fetchWithTimeout(buildUrl(path), {
+    method,
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  if (!response.ok) throw await refusal(response)
+  return response
+}
+
+const decoded = async <A, I>(response: Response, schema: Schema.Schema<A, I>): Promise<A> =>
+  Schema.decodeUnknownPromise(schema)(await response.json())
+
+export const readAccessState = async (): Promise<AccessState> =>
+  decoded(await send('/access/me', 'GET'), AccessStateSchema)
+
+export const logIn = async (login: string, password: string): Promise<AccessState> =>
+  decoded(await send('/access/session', 'POST', { login, password }), AccessStateSchema)
+
+export const logOut = async (): Promise<void> => {
+  await send('/access/session', 'DELETE')
+}
+
+export const listTokens = async (): Promise<readonly Token[]> =>
+  (await decoded(await send('/access/tokens', 'GET'), TokenListSchema)).tokens
+
+export const createToken = async (request: TokenRequest): Promise<MintedToken> =>
+  decoded(await send('/access/tokens', 'POST', request), MintedTokenSchema)
+
+export const revokeToken = async (id: string): Promise<void> => {
+  await send(`/access/tokens/${encodeIdentitySegment(id)}`, 'DELETE')
+}
+
+export const markTokenAddressesSeen = async (id: string): Promise<void> => {
+  await send(`/access/tokens/${encodeIdentitySegment(id)}/addresses-seen`, 'PUT')
+}
+
+export const readClientConfiguration = async (id: string): Promise<readonly ClientSnippet[]> =>
+  (await decoded(
+    await send(`/access/tokens/${encodeIdentitySegment(id)}/client-configuration`, 'GET'),
+    ClientConfigurationSchema,
+  )).snippets

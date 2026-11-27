@@ -6,7 +6,12 @@ from this origin and never inline, nothing may frame them, and nothing is fetche
 GUI renders repository content as HTML (markdown, diagrams), and while every such sink sanitises
 first, the policy is what holds if one ever does not.
 
-Two relaxations, each with its reason:
+A served image gets a policy of its own. An SVG is a document: opened directly from its address —
+not through the GUI, which sanitises what it embeds — it would run a `<script>` or an `onload` handler in
+this origin, with the reader's session. Diagrams are written by anyone who may write, and by their agents.
+So every `image/*` response is sandboxed: no script, no form, no access to the origin, nothing fetched.
+
+Two relaxations of the application policy, each with its reason:
 
 * **Styles may be inline.** Rendered diagrams are SVG documents whose shapes carry `style`
   attributes and `<style>` elements; refusing them would draw every diagram unstyled. Inline style
@@ -47,6 +52,18 @@ APPLICATION_POLICY = _policy(
     "frame-ancestors 'none'",
 )
 
+#: A served image, the rendered diagrams above all: `sandbox` with no allowance runs no script and gives
+#: the document an origin of its own; the rest keeps it from fetching anything. Inline style stays, for
+#: the reason it does in the application policy.
+IMAGE_POLICY = _policy(
+    "sandbox",
+    "default-src 'none'",
+    "style-src 'unsafe-inline'",
+    "img-src data:",
+    "font-src data:",
+    "frame-ancestors 'none'",
+)
+
 _DOCUMENTATION_CDN = "https://cdn.jsdelivr.net"
 
 #: The framework's documentation pages: their viewer from the CDN, started by an inline script.
@@ -83,16 +100,22 @@ class SecurityHeaders:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        policy = DOCUMENTATION_POLICY if self._is_documentation(scope["path"]) else APPLICATION_POLICY
-        added = ((b"content-security-policy", policy.encode("latin-1")), *_COMMON_HEADERS)
+        page_policy = DOCUMENTATION_POLICY if self._is_documentation(scope["path"]) else APPLICATION_POLICY
 
         async def with_headers(message: Message) -> None:
             if message["type"] == "http.response.start":
-                present = {name.lower() for name, _ in message.get("headers", [])}
-                message["headers"] = [
-                    *message.get("headers", []),
-                    *(header for header in added if header[0] not in present),
-                ]
+                served = list(message.get("headers", []))
+                is_image = any(
+                    name.lower() == b"content-type" and value.strip().lower().startswith(b"image/")
+                    for name, value in served
+                )
+                if is_image:
+                    # Replaced, not added beside: an image is sandboxed whatever its route set.
+                    served = [header for header in served if header[0].lower() != b"content-security-policy"]
+                policy = IMAGE_POLICY if is_image else page_policy
+                present = {name.lower() for name, _ in served}
+                added = ((b"content-security-policy", policy.encode("latin-1")), *_COMMON_HEADERS)
+                message["headers"] = [*served, *(header for header in added if header[0] not in present)]
             await send(message)
 
         await self.app(scope, receive, with_headers)

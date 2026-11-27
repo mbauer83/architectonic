@@ -1,0 +1,135 @@
+"""Logging in, the server-side session that follows, and logging out.
+
+A failed login says the same thing whatever went wrong — unknown name, wrong password, disabled account,
+too many attempts — and costs the same, so the answer tells nobody which accounts exist.
+
+After the configured number of consecutive failures an account's logins are refused without the password
+being checked, until the lock period has passed since the last failure. A success clears the count.
+
+The session is a row on the server. The browser holds a random id; the row holds only its keyed hash, the
+account, and when it was created and last seen. It ends when idle too long, when too old, on logout, and
+when the account is disabled.
+"""
+
+from __future__ import annotations
+
+import secrets
+from dataclasses import dataclass, replace
+
+from src.application.identity.context import Identity
+from src.application.identity.ports import IdentityChange
+from src.application.identity.records import Account, SessionRecord
+from src.domain.identity.principal import Principal, PrincipalId, SessionCredential, TokenCredential
+
+#: A session's last-seen time is rewritten at most this often, so reads do not each cost a write.
+_TOUCH_INTERVAL_SECONDS = 60
+
+
+@dataclass(frozen=True, slots=True)
+class LoggedIn:
+    principal: Principal
+    #: The value for the session cookie. Never stored; shown to no one but the browser.
+    session_id: str
+
+
+def _locked(identity: Identity, change: IdentityChange, account: Account, now: int) -> bool:
+    failures = change.login_failures(account.id)
+    return (
+        failures is not None
+        and failures.consecutive >= identity.periods.login_failure_limit
+        and now - failures.last_failure_at < identity.periods.login_lock_seconds
+    )
+
+
+def _verified(identity: Identity, change: IdentityChange, login: str, password: str, now: int) -> Account | None:
+    account = change.account_by_login(login.strip())
+    if account is None or account.password_hash is None or not account.usable_at(now):
+        identity.hasher.spend_a_verification()
+        return None
+    if _locked(identity, change, account, now):
+        return None
+    if not identity.hasher.verifies(account.password_hash, password):
+        change.record_login_failure(account.id, now)
+        return None
+    change.clear_login_failures(account.id)
+    if identity.hasher.needs_rehash(account.password_hash):
+        change.replace_account(replace(account, password_hash=identity.hasher.hash(password)))
+    return account
+
+
+def log_in(
+    identity: Identity, *, login: str, password: str, replacing_session_id: str | None = None, now: int,
+) -> LoggedIn | None:
+    """A new session for the account, or None. A session the browser already held is ended either way."""
+    with identity.store.writing() as change:
+        if replacing_session_id:
+            held = change.session_by_hash(identity.keyed_digest(change.meta().epoch, replacing_session_id))
+            if held is not None:
+                change.delete_session(held.ref)
+        account = _verified(identity, change, login, password, now)
+        if account is None:
+            return None
+        return open_session(identity, change, account.id, now)
+
+
+def open_session(identity: Identity, change: IdentityChange, principal_id: PrincipalId, now: int) -> LoggedIn:
+    """A fresh session for an account whose identity has just been established."""
+    session_id = secrets.token_urlsafe(32)
+    session = SessionRecord(
+        ref=f"ses_{secrets.token_hex(16)}", principal_id=principal_id, created_at=now, last_seen_at=now,
+    )
+    change.insert_session(session, identity.keyed_digest(change.meta().epoch, session_id))
+    return LoggedIn(Principal(principal_id, SessionCredential(session.ref)), session_id)
+
+
+def _alive(identity: Identity, session: SessionRecord, now: int) -> bool:
+    return (
+        now - session.last_seen_at < identity.periods.session_idle_seconds
+        and now - session.created_at < identity.periods.session_absolute_seconds
+    )
+
+
+def principal_of_session(identity: Identity, session_id: str, *, now: int) -> Principal | None:
+    """Who the session id belongs to now, or None once it has ended or its account is no longer usable."""
+    with identity.store.reading() as view:
+        session = view.session_by_hash(identity.keyed_digest(view.meta().epoch, session_id))
+        if session is None:
+            return None
+        account = view.account(session.principal_id)
+        current = _alive(identity, session, now) and account is not None and account.usable_at(now)
+    if not current:
+        with identity.store.writing() as change:
+            change.delete_session(session.ref)
+        return None
+    if now - session.last_seen_at >= _TOUCH_INTERVAL_SECONDS:
+        with identity.store.writing() as change:
+            change.touch_session(session.ref, now)
+    return Principal(session.principal_id, SessionCredential(session.ref))
+
+
+def still_admitted(identity: Identity, principal: Principal, *, now: int) -> bool:
+    """Whether the credential that admitted `principal` would admit it now.
+
+    Asked again for a connection that outlives the request that opened it — an event stream, an MCP
+    response stream — before each thing it delivers, so a disable or a revocation reaches it too.
+    """
+    with identity.store.reading() as view:
+        account = view.account(principal.id)
+        if account is None or not account.usable_at(now):
+            return False
+        match principal.credential:
+            case SessionCredential(session_ref=ref):
+                session = view.session(ref)
+                return session is not None and now - session.created_at < identity.periods.session_absolute_seconds
+            case TokenCredential(token_id=token_id):
+                token = view.token(token_id)
+                return token is not None and token.usable_at(now)
+            case _:
+                return True
+
+
+def log_out(identity: Identity, session_id: str) -> None:
+    with identity.store.writing() as change:
+        session = change.session_by_hash(identity.keyed_digest(change.meta().epoch, session_id))
+        if session is not None:
+            change.delete_session(session.ref)

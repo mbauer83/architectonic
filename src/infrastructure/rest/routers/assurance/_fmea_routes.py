@@ -8,7 +8,9 @@ partial result.
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+from typing import Annotated
+
+from fastapi import APIRouter, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
@@ -22,13 +24,16 @@ from src.application.assurance.fmea_factors import (
     RecordFactorRequest,
     record_factor_assessment,
 )
+from src.application.assurance.fmea_failure_mode_read import NotAFailureMode, failure_mode_factors
 from src.application.assurance.fmea_matrix import (
     FMEA_METHOD,
     MatrixAnalysisNotFound,
     MatrixMethodMismatch,
+    MatrixPageRequest,
     matrix_of_analysis,
 )
 from src.application.assurance.legacy_invalid import LegacyInvalidNode
+from src.application.paging import DEFAULT_LIMIT, MAX_LIMIT
 from src.config.git_identity import recording_identity
 from src.domain.assurance.fmea_factors import OCCURRENCE_SCALE
 from src.infrastructure.assurance.architecture_basis import current_architecture_basis
@@ -36,6 +41,7 @@ from src.infrastructure.assurance.write_serialization import run_write
 from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context
 from src.infrastructure.rest.contracts.assurance_fmea import (
     FmeaFactorRecordedResponse,
+    FmeaFailureModeFactorsResponse,
     FmeaMatrixResponse,
 )
 from src.infrastructure.rest.contracts.errors import (
@@ -64,8 +70,20 @@ def _policy() -> tuple[object, AssuranceExposurePolicy]:
 
 @fmea_router.get("/api/assurance/analyses/{analysis_id}/matrix",
     response_model=FmeaMatrixResponse)
-def fmea_matrix(analysis_id: str) -> JSONResponse:
-    """The failure-mode matrix of one analysis: candidate elements crossed with the guidewords.
+def fmea_matrix(
+    analysis_id: str,
+    limit: Annotated[int | None, Query(
+        description=f"Rows per page; default {DEFAULT_LIMIT}, at most {MAX_LIMIT}.",
+    )] = None,
+    cursor: Annotated[str | None, Query(
+        description="The `next_cursor` of the previous page; omitted for the first.",
+    )] = None,
+) -> JSONResponse:
+    """One page of the failure-mode matrix of one analysis: candidate elements crossed with the guidewords.
+
+    Paged by row, in element-id order, because the grid grows with the analysis: unpaged, with the
+    drafted occurrence rationale copied onto every recorded cell, fifty rows were over a megabyte.
+    The rationale is now stated once per (element, concern class) in ``evidence``.
 
     The analysis is required, and it is the path. Unscoped, this returned every failure mode in the
     store under a heading that said "all" — a matrix is a projection *of an analysis*, and there is
@@ -85,6 +103,7 @@ def fmea_matrix(analysis_id: str) -> JSONResponse:
         store=ctx.store,  # type: ignore[attr-defined]
         policy=pol,
         read_basis=current_architecture_basis,
+        page=MatrixPageRequest(limit=limit, cursor=cursor),
     )
     if isinstance(outcome, MatrixAnalysisNotFound):
         raise _not_found_response()
@@ -99,16 +118,54 @@ def fmea_matrix(analysis_id: str) -> JSONResponse:
                 actual_method=outcome.actual_method,
             ),
         )
-    rows = list(outcome.rows)
     # The occurrence vocabulary travels with the matrix. A recording surface has to offer the
     # members of the scale and nothing else, and restating them in the client would be a second
     # source of truth for an ordinal set whose order is load-bearing.
     return _ok({
         "analysis_id": analysis_id,
-        "rows": rows,
-        "count": len(rows),
+        "rows": list(outcome.rows),
+        "total": outcome.total,
+        "next_cursor": outcome.next_cursor,
+        "next_actions": outcome.next_actions,
+        "evidence": dict(outcome.evidence),
         "occurrence_scale": list(OCCURRENCE_SCALE),
     }, FmeaMatrixResponse)
+
+
+@fmea_router.get("/api/assurance/nodes/{node_id}/factors",
+    response_model=FmeaFailureModeFactorsResponse)
+def fmea_failure_mode_factors(node_id: str) -> JSONResponse:
+    """One failure mode's factors, and the basis digest each judgement must be recorded against.
+
+    Read directly rather than found in a matrix cell, so it answers for every failure mode — one bound
+    to no element, one whose element no control structure names, one with no guideword, and one
+    sharing its cell — and ``placement`` says which. Found through a cell, all four answered nothing,
+    and a judgement about them could not be recorded because its digest could not be read.
+
+    The address is the node, beside ``factor-assessments``: this reads the effective values that
+    series produces. Anything that is not a visible failure mode is the same 404 the write answers.
+    """
+    ctx, pol = _policy()
+    if pol.check_locked():
+        raise _locked_response()
+    outcome = failure_mode_factors(
+        node_id,
+        store=ctx.store,  # type: ignore[attr-defined]
+        policy=pol,
+        read_basis=current_architecture_basis,
+    )
+    if isinstance(outcome, NotAFailureMode):
+        raise _not_a_failure_mode(outcome.node_id)
+    return _ok(outcome.payload(), FmeaFailureModeFactorsResponse)
+
+
+def _not_a_failure_mode(node_id: str) -> ApiError:
+    return ApiError(
+        404,
+        "not_a_failure_mode",
+        "No failure mode with this id — a factor rates a failure mode.",
+        NotAFailureModeDetails(node_id=node_id),
+    )
 
 
 class SetFactorBody(BaseModel):
@@ -155,12 +212,7 @@ def set_fmea_factor(node_id: str, body: SetFactorBody) -> JSONResponse:
             ),
         )
     if isinstance(result, FactorNodeNotFound):
-        raise ApiError(
-            404,
-            "not_a_failure_mode",
-            "No failure mode with this id — a factor rates a failure mode.",
-            NotAFailureModeDetails(node_id=result.node_id),
-        )
+        raise _not_a_failure_mode(result.node_id)
     if isinstance(result, FactorInvalid):
         # `validation_error`: these are field rejections, and `FieldError` is where every surface on
         # this API carries them. A code of its own would have made a client branch on the *route* to

@@ -19,6 +19,7 @@ from pathlib import Path
 
 import yaml
 
+from src.application.git_process_environment import git_process_environment
 from src.application.group_registry import load_group_registry, registry_to_yaml
 from src.domain.clock import epoch_seconds
 from src.domain.repository.groups import UNCATEGORIZED, GroupAxis, GroupEntry, GroupRegistry
@@ -134,7 +135,7 @@ def _persist_registry(repo_root: Path, registry: GroupRegistry, messages: list[s
         raise GroupRegistryError([f"Failed to write repaired {_GROUPS_FILE}: {exc}"])
     result = subprocess.run(
         ["git", "add", str(out_path.relative_to(repo_root))],
-        cwd=repo_root, capture_output=True, check=False,
+        cwd=repo_root, capture_output=True, check=False, env=git_process_environment(),
     )
     if result.returncode != 0:
         messages.append(

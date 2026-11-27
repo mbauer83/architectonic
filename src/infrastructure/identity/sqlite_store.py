@@ -1,0 +1,264 @@
+"""The identity store: one SQLite file, one connection, one writer at a time.
+
+A write is one `BEGIN IMMEDIATE` transaction, so a rule checked inside it (the last system owner) is checked
+against the state the change is made to. A change to who may do what raises the generation in the same
+transaction; bookkeeping (a session seen, a token used, a failed login) does not.
+
+The file holds password hashes and personal data and is created readable by its owner only.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import secrets
+import sqlite3
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+
+from src.application.identity.records import (
+    Account,
+    Group,
+    Membership,
+    RoleAssignment,
+    SessionRecord,
+    StoreMeta,
+    TokenRecord,
+)
+from src.domain.identity.principal import PrincipalId
+from src.infrastructure.identity._schema import SCHEMA_VERSION, TABLES
+from src.infrastructure.identity._sqlite_view import SqliteIdentityView
+
+
+class IdentityStoreUnusable(RuntimeError):
+    """The file is not an identity store this version can open."""
+
+
+def new_epoch() -> str:
+    return secrets.token_hex(16)
+
+
+class _SqliteIdentityChange(SqliteIdentityView):
+    """One transaction's writes. `_moved` records whether any of them changed who may do what."""
+
+    def __init__(self, connection: sqlite3.Connection) -> None:
+        super().__init__(connection)
+        self._moved = False
+        self._generation_floor = 0
+
+    def _run(self, sql: str, *parameters: object) -> int:
+        return self._db.execute(sql, parameters).rowcount
+
+    def _authority(self, sql: str, *parameters: object) -> int:
+        changed = self._run(sql, *parameters)
+        self._moved = self._moved or changed > 0
+        return changed
+
+    def insert_account(self, account: Account) -> None:
+        self._authority(
+            "INSERT INTO accounts (id, login, display_name, email, password_hash, state, created_at, disabled_at, "
+            "expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            account.id, account.login, account.display_name, account.email, account.password_hash, account.state,
+            account.created_at, account.disabled_at, account.expires_at,
+        )
+
+    def replace_account(self, account: Account) -> None:
+        self._authority(
+            "UPDATE accounts SET login = ?, display_name = ?, email = ?, password_hash = ?, state = ?, "
+            "disabled_at = ?, expires_at = ? WHERE id = ?",
+            account.login, account.display_name, account.email, account.password_hash, account.state,
+            account.disabled_at, account.expires_at, account.id,
+        )
+
+    def insert_group(self, group: Group) -> None:
+        self._authority(
+            "INSERT INTO groups (id, name, scope, engagement) VALUES (?, ?, ?, ?)",
+            group.id, group.name, group.scope, group.engagement,
+        )
+
+    def put_membership(self, membership: Membership) -> None:
+        self._authority(
+            "INSERT INTO memberships (group_id, principal_id, expires_at) VALUES (?, ?, ?) "
+            "ON CONFLICT (group_id, principal_id) DO UPDATE SET expires_at = excluded.expires_at",
+            membership.group_id, membership.principal_id, membership.expires_at,
+        )
+
+    def remove_membership(self, group_id: str, principal_id: PrincipalId) -> bool:
+        return self._authority(
+            "DELETE FROM memberships WHERE group_id = ? AND principal_id = ?", group_id, principal_id
+        ) > 0
+
+    def _history(self, change: str, assignment: RoleAssignment, actor: str, at: int) -> None:
+        self._run(
+            "INSERT INTO assignment_history (at, actor, change, subject_kind, subject_id, role, resource, expires_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            at, actor, change, assignment.subject_kind, assignment.subject_id, assignment.role, assignment.resource,
+            assignment.expires_at,
+        )
+
+    def put_assignment(self, assignment: RoleAssignment, *, actor: str, at: int) -> None:
+        self._authority(
+            "INSERT INTO role_assignments (subject_kind, subject_id, role, resource, expires_at) "
+            "VALUES (?, ?, ?, ?, ?) ON CONFLICT (subject_kind, subject_id, role, resource) "
+            "DO UPDATE SET expires_at = excluded.expires_at",
+            assignment.subject_kind, assignment.subject_id, assignment.role, assignment.resource,
+            assignment.expires_at,
+        )
+        self._history("assigned", assignment, actor, at)
+
+    def remove_assignment(self, assignment: RoleAssignment, *, actor: str, at: int) -> bool:
+        removed = self._authority(
+            "DELETE FROM role_assignments WHERE subject_kind = ? AND subject_id = ? AND role = ? AND resource = ?",
+            assignment.subject_kind, assignment.subject_id, assignment.role, assignment.resource,
+        ) > 0
+        if removed:
+            self._history("removed", assignment, actor, at)
+        return removed
+
+    def insert_session(self, session: SessionRecord, id_hash: str) -> None:
+        self._run(
+            "INSERT INTO sessions (ref, id_hash, principal_id, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?)",
+            session.ref, id_hash, session.principal_id, session.created_at, session.last_seen_at,
+        )
+
+    def touch_session(self, ref: str, at: int) -> None:
+        self._run("UPDATE sessions SET last_seen_at = ? WHERE ref = ?", at, ref)
+
+    def delete_session(self, ref: str) -> None:
+        self._run("DELETE FROM sessions WHERE ref = ?", ref)
+
+    def delete_sessions_of(self, principal_id: PrincipalId) -> int:
+        return self._authority("DELETE FROM sessions WHERE principal_id = ?", principal_id)
+
+    def insert_token(self, token: TokenRecord, secret_hash: str) -> None:
+        self._authority(
+            "INSERT INTO tokens (id, secret_hash, principal_id, name, scope, created_at, expires_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            token.id, secret_hash, token.principal_id, token.name, json.dumps(token.scope.to_record()),
+            token.created_at, token.expires_at,
+        )
+
+    def revoke_token(self, token_id: str, at: int) -> bool:
+        return self._authority(
+            "UPDATE tokens SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL", at, token_id
+        ) > 0
+
+    def record_token_use(self, token_id: str, source: str | None, at: int) -> None:
+        self._run("UPDATE tokens SET last_used_at = ?, last_source = ? WHERE id = ?", at, source, token_id)
+        if source is None:
+            return
+        first = self._one("SELECT 1 FROM token_sources WHERE token_id = ? LIMIT 1", token_id) is None
+        self._run(
+            "INSERT OR IGNORE INTO token_sources (token_id, source, first_seen_at, flagged) VALUES (?, ?, ?, ?)",
+            token_id, source, at, 0 if first else 1,
+        )
+
+    def acknowledge_token_sources(self, token_id: str) -> None:
+        self._run("UPDATE token_sources SET flagged = 0 WHERE token_id = ?", token_id)
+
+    def record_login_failure(self, principal_id: PrincipalId, at: int) -> None:
+        self._run(
+            "INSERT INTO login_failures (principal_id, consecutive, last_failure_at) VALUES (?, 1, ?) "
+            "ON CONFLICT (principal_id) DO UPDATE SET consecutive = consecutive + 1, "
+            "last_failure_at = excluded.last_failure_at",
+            principal_id, at,
+        )
+
+    def clear_login_failures(self, principal_id: PrincipalId) -> None:
+        self._run("DELETE FROM login_failures WHERE principal_id = ?", principal_id)
+
+    def add_notice(self, *, at: int, kind: str, detail: str) -> None:
+        self._run("INSERT INTO notices (at, kind, detail) VALUES (?, ?, ?)", at, kind, detail)
+
+    def mark_notices_seen(self, principal_id: PrincipalId) -> None:
+        self._run(
+            "INSERT OR IGNORE INTO notices_seen (notice_id, principal_id) SELECT id, ? FROM notices", principal_id
+        )
+
+    def start_new_epoch(self, *, generation_floor: int) -> StoreMeta:
+        """Make this a new store instance whose generations continue above `generation_floor`.
+
+        Every session is removed with the old epoch: their hashes were keyed under it.
+        """
+        self._run("UPDATE store_meta SET value = ? WHERE key = 'epoch'", new_epoch())
+        self._run("DELETE FROM sessions")
+        self._generation_floor = generation_floor
+        self._moved = True
+        return StoreMeta(self.meta().epoch, self.generation_after_commit())
+
+    def generation_after_commit(self) -> int:
+        current = max(self.meta().generation, self._generation_floor)
+        return current + 1 if self._moved else current
+
+    def _seal(self) -> None:
+        if self._moved:
+            self._run("UPDATE store_meta SET value = ? WHERE key = 'generation'", str(self.generation_after_commit()))
+            self._moved = False
+
+
+class SqliteIdentityStore:
+    """Opens, and on first use creates, the store at `path`."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self._lock = threading.RLock()
+        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        created = not path.exists()
+        if created:
+            os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+        # One connection shared under the lock; `isolation_level=None` leaves transactions to this class.
+        # The busy timeout is for the other process that may hold the file: the `arch-identity` command.
+        self._db = sqlite3.connect(path, isolation_level=None, check_same_thread=False, timeout=10.0)
+        self._db.row_factory = sqlite3.Row
+        self._db.execute("PRAGMA foreign_keys = ON")
+        self._db.execute("PRAGMA journal_mode = WAL")
+        self._db.execute("PRAGMA synchronous = FULL")
+        self._prepare(created)
+
+    def _prepare(self, created: bool) -> None:
+        with self._lock:
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                for statement in filter(None, (part.strip() for part in TABLES.split(";"))):
+                    self._db.execute(statement)
+                initial = {"schema_version": str(SCHEMA_VERSION), "epoch": new_epoch(), "generation": "0"}
+                for key, value in initial.items():
+                    self._db.execute("INSERT OR IGNORE INTO store_meta (key, value) VALUES (?, ?)", (key, value))
+                version = self._db.execute("SELECT value FROM store_meta WHERE key = 'schema_version'").fetchone()
+                if int(version["value"]) != SCHEMA_VERSION:
+                    raise IdentityStoreUnusable(
+                        f"{self.path} is an identity store of schema {version['value']}; this version reads "
+                        f"schema {SCHEMA_VERSION}."
+                    )
+                self._db.execute("COMMIT")
+            except BaseException:
+                self._db.execute("ROLLBACK")
+                raise
+
+    @contextmanager
+    def reading(self) -> Iterator[SqliteIdentityView]:
+        with self._lock:
+            self._db.execute("BEGIN")
+            try:
+                yield SqliteIdentityView(self._db)
+            finally:
+                self._db.execute("COMMIT")
+
+    @contextmanager
+    def writing(self) -> Iterator[_SqliteIdentityChange]:
+        with self._lock:
+            self._db.execute("BEGIN IMMEDIATE")
+            change = _SqliteIdentityChange(self._db)
+            try:
+                yield change
+                change._seal()
+                self._db.execute("COMMIT")
+            except BaseException:
+                self._db.execute("ROLLBACK")
+                raise
+
+    def close(self) -> None:
+        with self._lock:
+            self._db.close()

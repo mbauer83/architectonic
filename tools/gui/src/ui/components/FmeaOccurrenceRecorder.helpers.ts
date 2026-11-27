@@ -7,7 +7,7 @@
  * value**; and the submission always carries the basis digest, because a judgement filed without
  * one is retained and never applies, leaving the row undecidable however carefully it was judged.
  */
-import type { CellView } from '../views/AssuranceFmeaView.helpers'
+import type { FailureModeView } from '../views/AssuranceFmeaView.helpers'
 import { occurrenceBasisDigest } from '../views/AssuranceFmeaView.helpers'
 
 export interface RecorderDraft {
@@ -26,8 +26,8 @@ export interface FactorRequestBody {
  *
  * The empty value is the point. A selected member would read as the tool's opinion, and the
  * rationale beneath it as agreement with the tool rather than a judgement of its own. */
-export function initialDraft(cell: CellView): RecorderDraft {
-  return { value: '', justification: cell.occurrence_rationale_draft }
+export function initialDraft(rationaleDraft: string): RecorderDraft {
+  return { value: '', justification: rationaleDraft }
 }
 
 /** The cited facts as separate lines, for showing what the rationale was seeded from. */
@@ -48,12 +48,12 @@ export function isSubmittable(draft: RecorderDraft): boolean {
 }
 
 /** The judgement itself. No `node_id`: the failure mode is the address it is posted to. */
-export function factorRequestBody(cell: CellView, draft: RecorderDraft): FactorRequestBody {
+export function factorRequestBody(failureMode: FailureModeView, draft: RecorderDraft): FactorRequestBody {
   return {
     factor: 'occurrence',
     value: draft.value,
     justification: draft.justification,
-    basis_digest: occurrenceBasisDigest(cell),
+    basis_digest: occurrenceBasisDigest(failureMode),
   }
 }
 

@@ -1,0 +1,66 @@
+"""A backend application that serves accounts, over a real identity store in a temporary directory.
+
+The application is the product's own (`_build_app`), with the access runtime the entry point would compose
+from a settings document handed in directly. The password hasher is the fixture's stand-in.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from fastapi.testclient import TestClient
+
+from src.application.identity.context import Identity, IdentityPeriods
+from src.config.auth_settings import auth_settings_from
+from src.domain.identity.client_networks import ClientNetworks
+from src.infrastructure.backend.arch_backend_app import _build_app
+from src.infrastructure.backend.authentication import REQUEST_HEADER, REQUEST_HEADER_VALUE
+from src.infrastructure.identity.runtime import AccessRuntime
+from tests.support.identity_fixtures import PASSWORD, identity_in
+
+ORIGIN = "http://localhost:8000"
+ENGAGEMENT = "ENG-A"
+#: A client inside the ranges the network tests configure.
+OFFICE_ADDRESS = "10.20.1.5"
+
+
+@dataclass
+class ServedAccounts:
+    app: Any
+    identity: Identity
+    access: AccessRuntime
+    origin: str
+
+    def client(self, *, address: str = OFFICE_ADDRESS, origin: str | None = None) -> TestClient:
+        """A browser at `address`. Each client has its own cookie jar."""
+        return TestClient(self.app, base_url=origin or self.origin, client=(address, 50000))
+
+    @property
+    def page_headers(self) -> dict[str, str]:
+        """What this deployment's own page attaches to a changing request."""
+        return {REQUEST_HEADER: REQUEST_HEADER_VALUE, "Origin": self.origin}
+
+    def log_in(self, client: TestClient, login: str, password: str = PASSWORD) -> Any:
+        body = {"login": login, "password": password}
+        return client.post("/api/access/session", json=body, headers=self.page_headers)
+
+
+def serving_accounts(
+    directory: Path, *, periods: IdentityPeriods = IdentityPeriods(), **auth: object,
+) -> ServedAccounts:
+    """An application under `auth.mode: required`, with `auth` overriding the section's other values."""
+    stated = {"mode": "required", "transport": "http", "public_origin": ORIGIN, **auth}
+    settings = auth_settings_from(stated)
+    identity = identity_in(directory, periods=periods)
+    access = AccessRuntime(
+        settings=settings,
+        networks=ClientNetworks.of(accepted=settings.client_networks, proxies=settings.trusted_proxies),
+        identity=identity,
+        engagement=ENGAGEMENT,
+    )
+    assert settings.public_origin is not None
+    return ServedAccounts(
+        app=_build_app(access=access), identity=identity, access=access, origin=settings.public_origin,
+    )

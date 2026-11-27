@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
+from src.application.git_process_environment import git_process_environment
 from src.infrastructure.git.git_auth import protocol_of_url
 from src.infrastructure.workspace.engagement_repo_template import (
     create_engagement_repo,
@@ -56,7 +57,9 @@ class BootstrapContext:
 def run_git(
     args: list[str], cwd: Path | None = None, env: dict[str, str] | None = None
 ) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, timeout=120, env=env)
+    return subprocess.run(
+        ["git", *args], cwd=cwd, capture_output=True, text=True, timeout=120, env=git_process_environment(env),
+    )
 
 
 def classify_remote(url: str, branch: str, env: dict[str, str] | None = None) -> RemoteState:

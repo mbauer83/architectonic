@@ -6,6 +6,10 @@
  * states it is in, each visible factor with where its value came from, what to do next, and the one
  * judgement a person can enter — while the view around it is only laying out the grid.
  *
+ * A cell holds every failure mode written against its pair, so each one shows its own factors, its
+ * own next action and its own recorder. The cell's colour and label are its standing over all of
+ * them, which the server decided.
+ *
  * Every decision shown here was made by the server: whether occurrence is asked for at all, which
  * factors are visible, what the next action is. Nothing is derived locally, so the matrix a person
  * reads cannot disagree with the matrix an agent reads.
@@ -17,66 +21,91 @@ import {
   basisTooltip,
   cellClass,
   cellLabel,
+  isRecordingFailureMode,
+  nextActionText,
+  rationaleDraft,
   visibleFactors,
 } from '../views/AssuranceFmeaView.helpers'
 import type { CellView } from '../views/AssuranceFmeaView.helpers'
+import type { FmeaOccurrenceEvidence } from '../../domain/schemas/assurance-fmea'
 
 defineProps<{
   cell: CellView
   scale: readonly string[]
-  /** True while this cell — and only this cell — has the recording form open. */
-  recording: boolean
+  /** The failure mode whose recorder is open anywhere in the grid, or null. */
+  recordingNodeId: string | null
+  /** The matrix's evidence table, which a failure mode's `evidence_key` names an entry of. */
+  evidence: Readonly<Record<string, FmeaOccurrenceEvidence>>
+  /** The sentence behind each next-action key, stated once for the whole matrix. */
+  nextActions: Readonly<Record<string, string>>
 }>()
 
-const emit = defineEmits<{ open: []; close: []; recorded: [] }>()
+const emit = defineEmits<{ open: [nodeId: string]; close: []; recorded: [] }>()
 </script>
 
 <template>
   <td :class="cellClass(cell)">
     <span class="cell-label">{{ cellLabel(cell) }}</span>
 
-    <span
-      v-if="cell.state === 'not-credible' && cell.dismissal.reason"
-      class="cell-reason"
-      :title="`Dismissed by ${cell.dismissal.by}: ${cell.dismissal.reason}`"
-    >why</span>
-
-    <span
-      v-if="cell.state === 'recorded'"
-      class="cell-factors"
+    <div
+      v-for="failureMode in cell.failure_modes"
+      :key="failureMode.node_id"
+      class="cell-failure-mode"
     >
       <span
-        v-for="factor in visibleFactors(cell)"
-        :key="factor"
-        class="cell-factor"
-        :title="basisTooltip(factor, cell.factors[factor])"
+        v-if="cell.failure_modes.length > 1"
+        class="cell-node"
+      >{{ failureMode.node_id }}</span>
+
+      <span
+        v-if="failureMode.state === 'not-credible' && failureMode.dismissal.reason"
+        class="cell-reason"
+        :title="`Dismissed by ${failureMode.dismissal.by}: ${failureMode.dismissal.reason}`"
+      >why</span>
+
+      <span
+        v-if="failureMode.state === 'recorded'"
+        class="cell-factors"
       >
-        {{ cell.factors[factor].value ?? '—' }}
-        <span class="cell-basis">{{ basisGlyph(cell.factors[factor].basis) }}</span>
+        <span
+          v-for="factor in visibleFactors(failureMode)"
+          :key="factor"
+          class="cell-factor"
+          :title="basisTooltip(factor, failureMode.factors[factor])"
+        >
+          {{ failureMode.factors[factor].value ?? '—' }}
+          <span class="cell-basis">{{ basisGlyph(failureMode.factors[factor].basis) }}</span>
+        </span>
       </span>
-    </span>
+
+      <span
+        v-if="nextActionText(failureMode.next_action_key, nextActions)"
+        class="cell-next"
+      >{{ nextActionText(failureMode.next_action_key, nextActions) }}</span>
+
+      <button
+        v-if="awaitsOccurrence(failureMode) && !isRecordingFailureMode(recordingNodeId, failureMode)"
+        type="button"
+        class="cell-record"
+        @click="emit('open', failureMode.node_id)"
+      >
+        Record occurrence
+      </button>
+
+      <FmeaOccurrenceRecorder
+        v-if="isRecordingFailureMode(recordingNodeId, failureMode)"
+        :failure-mode="failureMode"
+        :rationale-draft="rationaleDraft(failureMode, evidence)"
+        :scale="scale"
+        @recorded="emit('recorded')"
+        @cancelled="emit('close')"
+      />
+    </div>
 
     <span
-      v-if="cell.next_action"
+      v-if="!cell.failure_modes.length && nextActionText(cell.next_action_key, nextActions)"
       class="cell-next"
-    >{{ cell.next_action }}</span>
-
-    <button
-      v-if="awaitsOccurrence(cell) && !recording"
-      type="button"
-      class="cell-record"
-      @click="emit('open')"
-    >
-      Record occurrence
-    </button>
-
-    <FmeaOccurrenceRecorder
-      v-if="recording"
-      :cell="cell"
-      :scale="scale"
-      @recorded="emit('recorded')"
-      @cancelled="emit('close')"
-    />
+    >{{ nextActionText(cell.next_action_key, nextActions) }}</span>
   </td>
 </template>
 
@@ -139,6 +168,18 @@ td {
   font-size: 11px;
   text-decoration: underline dotted;
   cursor: help;
+}
+.cell-failure-mode + .cell-failure-mode {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dotted var(--border);
+}
+/* Shown only where a cell holds more than one failure mode, so each block says whose it is. */
+.cell-node {
+  display: block;
+  font-size: 10px;
+  font-family: monospace;
+  color: var(--muted);
 }
 .cell-next {
   display: block;

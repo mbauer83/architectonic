@@ -1,0 +1,130 @@
+"""Response contracts for the access surface: who the caller is, and how the deployment is reached."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from src.infrastructure.rest.contracts.wire_shape import Closed
+
+
+class AccessPrincipalResponse(Closed):
+    """The caller. `login` and `display_name` are null for the single local owner, who has no account."""
+
+    id: str
+    login: str | None
+    display_name: str | None
+    #: Whether the caller administers the deployment.
+    system_owner: bool
+    #: What carried the caller: a browser session, a personal access token, or nothing (single-user mode).
+    credential: Literal["session", "token", "implicit"]
+
+
+class AccessNoticeResponse(Closed):
+    """Something every system owner is told at their next login, such as a local recovery of an owner."""
+
+    at: int
+    kind: str
+    detail: str
+
+
+class AccessStateResponse(Closed):
+    """How this deployment is reached and who the caller is.
+
+    Readable without logging in, because the login page needs `mode` and `transport` before anyone has:
+    under `http` it says that the connection is not encrypted.
+    """
+
+    mode: Literal["none", "required"]
+    transport: Literal["http", "https"]
+    authenticated: bool
+    principal: AccessPrincipalResponse | None
+    #: The address the server observes this request to come from; what a client-network rule is checked on.
+    client_address: str | None
+    notices: list[AccessNoticeResponse]
+
+
+class TokenScopeResponse(Closed):
+    """What a personal access token may reach, under its owner's own access."""
+
+    engagements: list[str]
+    write: bool
+    #: Empty means every space of the token's engagements.
+    spaces: list[str]
+    assurance: bool
+    destructive: bool
+
+
+class TokenAddressResponse(Closed):
+    """One address a token was used from. `flagged` until its owner has seen that it was a new one."""
+
+    address: str
+    first_seen_at: int
+    flagged: bool
+
+
+class TokenResponse(Closed):
+    """A personal access token as its owner sees it. The token's text is not part of it: it is shown once."""
+
+    id: str
+    name: str
+    scope: TokenScopeResponse
+    created_at: int
+    expires_at: int
+    revoked_at: int | None
+    last_used_at: int | None
+    last_address: str | None
+    used_from_a_new_address: bool
+    addresses: list[TokenAddressResponse]
+
+
+class TokenListResponse(Closed):
+    tokens: list[TokenResponse]
+
+
+class MintedTokenResponse(Closed):
+    """A new token. `token` is the credential itself and is returned here and never again."""
+
+    token: str
+    record: TokenResponse
+
+
+class OwnedTokenResponse(TokenResponse):
+    """A token as a system owner sees it: with the account it belongs to."""
+
+    owner_id: str
+    owner_login: str | None
+
+
+class AllTokensResponse(Closed):
+    tokens: list[OwnedTokenResponse]
+
+
+class AccountResponse(Closed):
+    """An account as a system owner sees it. `login`, `display_name` and `email` are null once purged."""
+
+    id: str
+    login: str | None
+    display_name: str | None
+    email: str | None
+    state: Literal["active", "disabled", "purged"]
+    system_owner: bool
+    created_at: int
+    disabled_at: int | None
+    expires_at: int | None
+
+
+class AccountListResponse(Closed):
+    accounts: list[AccountResponse]
+
+
+class ClientSnippetResponse(Closed):
+    """One piece of ready-made client configuration. It never contains a token."""
+
+    id: str
+    title: str
+    language: str
+    text: str
+
+
+class ClientConfigurationResponse(Closed):
+    snippets: list[ClientSnippetResponse]

@@ -1,0 +1,169 @@
+"""Reading the identity store: every query one consistent view answers."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+
+from src.application.identity.records import (
+    Account,
+    Group,
+    LoginFailures,
+    Membership,
+    Notice,
+    RoleAssignment,
+    SessionRecord,
+    StoreMeta,
+    TokenRecord,
+    TokenSource,
+)
+from src.domain.identity.principal import PrincipalId
+from src.domain.identity.token_scope import TokenScope
+
+_ACCOUNT = "id, login, display_name, email, password_hash, state, created_at, disabled_at, expires_at"
+_TOKEN = "id, principal_id, name, scope, created_at, expires_at, revoked_at, last_used_at, last_source"
+_SESSION = "ref, principal_id, created_at, last_seen_at"
+
+
+def _account(row: sqlite3.Row) -> Account:
+    return Account(
+        id=PrincipalId(row["id"]), login=row["login"], display_name=row["display_name"], email=row["email"],
+        password_hash=row["password_hash"], state=row["state"], created_at=row["created_at"],
+        disabled_at=row["disabled_at"], expires_at=row["expires_at"],
+    )
+
+
+def _token(row: sqlite3.Row) -> TokenRecord:
+    return TokenRecord(
+        id=row["id"], principal_id=PrincipalId(row["principal_id"]), name=row["name"],
+        scope=TokenScope.from_record(json.loads(row["scope"])), created_at=row["created_at"],
+        expires_at=row["expires_at"], revoked_at=row["revoked_at"], last_used_at=row["last_used_at"],
+        last_source=row["last_source"],
+    )
+
+
+def _session(row: sqlite3.Row) -> SessionRecord:
+    return SessionRecord(
+        ref=row["ref"], principal_id=PrincipalId(row["principal_id"]),
+        created_at=row["created_at"], last_seen_at=row["last_seen_at"],
+    )
+
+
+def _membership(row: sqlite3.Row) -> Membership:
+    return Membership(row["group_id"], PrincipalId(row["principal_id"]), row["expires_at"])
+
+
+def _group(row: sqlite3.Row) -> Group:
+    return Group(row["id"], row["name"], row["scope"], row["engagement"])
+
+
+class SqliteIdentityView:
+    """The queries, over a connection whose transaction the store opened."""
+
+    def __init__(self, connection: sqlite3.Connection) -> None:
+        self._db = connection
+
+    def _one(self, sql: str, *parameters: object) -> sqlite3.Row | None:
+        row: sqlite3.Row | None = self._db.execute(sql, parameters).fetchone()
+        return row
+
+    def _all(self, sql: str, *parameters: object) -> list[sqlite3.Row]:
+        return self._db.execute(sql, parameters).fetchall()
+
+    def _meta_value(self, key: str) -> str:
+        row = self._one("SELECT value FROM store_meta WHERE key = ?", key)
+        if row is None:
+            raise LookupError(f"The identity store states no {key}.")
+        return str(row["value"])
+
+    def meta(self) -> StoreMeta:
+        return StoreMeta(epoch=self._meta_value("epoch"), generation=int(self._meta_value("generation")))
+
+    def account(self, principal_id: PrincipalId) -> Account | None:
+        row = self._one(f"SELECT {_ACCOUNT} FROM accounts WHERE id = ?", principal_id)
+        return _account(row) if row else None
+
+    def account_by_login(self, login: str) -> Account | None:
+        row = self._one(f"SELECT {_ACCOUNT} FROM accounts WHERE login = ?", login)
+        return _account(row) if row else None
+
+    def accounts(self) -> tuple[Account, ...]:
+        return tuple(_account(row) for row in self._all(f"SELECT {_ACCOUNT} FROM accounts ORDER BY created_at, id"))
+
+    def group(self, group_id: str) -> Group | None:
+        row = self._one("SELECT id, name, scope, engagement FROM groups WHERE id = ?", group_id)
+        return _group(row) if row else None
+
+    def groups(self) -> tuple[Group, ...]:
+        return tuple(_group(row) for row in self._all("SELECT id, name, scope, engagement FROM groups ORDER BY name"))
+
+    def memberships_of(self, principal_id: PrincipalId) -> tuple[Membership, ...]:
+        rows = self._all(
+            "SELECT group_id, principal_id, expires_at FROM memberships WHERE principal_id = ? ORDER BY group_id",
+            principal_id,
+        )
+        return tuple(_membership(row) for row in rows)
+
+    def members_of(self, group_id: str) -> tuple[Membership, ...]:
+        rows = self._all(
+            "SELECT group_id, principal_id, expires_at FROM memberships WHERE group_id = ? ORDER BY principal_id",
+            group_id,
+        )
+        return tuple(_membership(row) for row in rows)
+
+    def assignments(self) -> tuple[RoleAssignment, ...]:
+        rows = self._all(
+            "SELECT subject_kind, subject_id, role, resource, expires_at FROM role_assignments "
+            "ORDER BY subject_kind, subject_id, role, resource"
+        )
+        return tuple(
+            RoleAssignment(row["subject_kind"], row["subject_id"], row["role"], row["resource"], row["expires_at"])
+            for row in rows
+        )
+
+    def session_by_hash(self, id_hash: str) -> SessionRecord | None:
+        row = self._one(f"SELECT {_SESSION} FROM sessions WHERE id_hash = ?", id_hash)
+        return _session(row) if row else None
+
+    def session(self, ref: str) -> SessionRecord | None:
+        row = self._one(f"SELECT {_SESSION} FROM sessions WHERE ref = ?", ref)
+        return _session(row) if row else None
+
+    def token_by_hash(self, secret_hash: str) -> TokenRecord | None:
+        row = self._one(f"SELECT {_TOKEN} FROM tokens WHERE secret_hash = ?", secret_hash)
+        return _token(row) if row else None
+
+    def token(self, token_id: str) -> TokenRecord | None:
+        row = self._one(f"SELECT {_TOKEN} FROM tokens WHERE id = ?", token_id)
+        return _token(row) if row else None
+
+    def tokens_of(self, principal_id: PrincipalId) -> tuple[TokenRecord, ...]:
+        rows = self._all(f"SELECT {_TOKEN} FROM tokens WHERE principal_id = ? ORDER BY created_at, id", principal_id)
+        return tuple(_token(row) for row in rows)
+
+    def tokens(self) -> tuple[TokenRecord, ...]:
+        return tuple(_token(row) for row in self._all(f"SELECT {_TOKEN} FROM tokens ORDER BY created_at, id"))
+
+    def token_sources(self, token_id: str) -> tuple[TokenSource, ...]:
+        rows = self._all(
+            "SELECT token_id, source, first_seen_at, flagged FROM token_sources WHERE token_id = ? "
+            "ORDER BY first_seen_at, source",
+            token_id,
+        )
+        return tuple(
+            TokenSource(row["token_id"], row["source"], row["first_seen_at"], bool(row["flagged"])) for row in rows
+        )
+
+    def login_failures(self, principal_id: PrincipalId) -> LoginFailures | None:
+        row = self._one(
+            "SELECT consecutive, last_failure_at FROM login_failures WHERE principal_id = ?", principal_id
+        )
+        return LoginFailures(row["consecutive"], row["last_failure_at"]) if row else None
+
+    def notices_unseen_by(self, principal_id: PrincipalId) -> tuple[Notice, ...]:
+        rows = self._all(
+            "SELECT id, at, kind, detail FROM notices WHERE id NOT IN "
+            "(SELECT notice_id FROM notices_seen WHERE principal_id = ?) ORDER BY id",
+            principal_id,
+        )
+        return tuple(Notice(row["id"], row["at"], row["kind"], row["detail"]) for row in rows)

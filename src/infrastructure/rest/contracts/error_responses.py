@@ -32,6 +32,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.requests import Request
 
 from src.infrastructure.git.credential_refusal import GitCredentialsRequired
+from src.infrastructure.git.held_credentials import CleartextRemoteRefused
 from src.infrastructure.rest.contracts.errors import (
     ApiError,
     DenialDetails,
@@ -137,6 +138,12 @@ async def git_credentials_required_handler(request: Request, exc: Exception) -> 
     return api_error_response(git_credentials_error(exc), request_id=request_id_of(request))
 
 
+async def cleartext_remote_handler(request: Request, exc: Exception) -> JSONResponse:
+    """A remote over plain http that was not contacted while a credential is held: nothing to retry until
+    the remote is changed, so a `conflict` with the reason."""
+    return api_error_response(ApiError(409, "conflict", str(exc)), request_id=request_id_of(request))
+
+
 async def validation_error_handler(request: Request, exc: Exception) -> JSONResponse:
     """FastAPI's 422. The field errors move under ``details`` rather than replacing the envelope.
 
@@ -225,6 +232,7 @@ def install_error_contracts(app: FastAPI) -> None:
     app.middleware("http")(request_id_middleware)
     app.add_exception_handler(ApiError, api_error_handler)
     app.add_exception_handler(GitCredentialsRequired, git_credentials_required_handler)
+    app.add_exception_handler(CleartextRemoteRefused, cleartext_remote_handler)
     app.add_exception_handler(RequestValidationError, validation_error_handler)
     app.add_exception_handler(StarletteHTTPException, http_exception_handler)
     app.add_exception_handler(Exception, unhandled_exception_handler)

@@ -32,6 +32,7 @@ logger = logging.getLogger(__name__)
 if TYPE_CHECKING:
     from src.infrastructure.git.git_auth import GitCredentials
     from src.infrastructure.git.git_sync import RepoSpec
+    from src.infrastructure.identity.runtime import AccessRuntime
 
 
 def find_git_repos() -> "list[RepoSpec]":
@@ -232,19 +233,29 @@ def _document_version() -> str:
         return "0.0.0+unknown"
 
 
-def _build_app(credentials: "GitCredentials | None" = None):  # type: ignore[no-untyped-def]
+def _build_app(  # type: ignore[no-untyped-def]
+    credentials: "GitCredentials | None" = None, *, access: "AccessRuntime | None" = None,
+):
+    """The application. Without `access` it is a single-user backend, whatever the settings document says:
+    serving accounts is the entry point's decision, made from the settings and handed in."""
     from fastapi import Depends, FastAPI
     from fastapi.middleware.cors import CORSMiddleware
 
     from src.infrastructure.app_bootstrap import install_module_registry
+    from src.infrastructure.identity.runtime import single_user_access
     from src.infrastructure.rest.contracts.error_responses import install_error_contracts
     from src.infrastructure.rest.contracts.identity_resolution import (
         reject_repeated_scalar_query_parameters,
     )
     from src.infrastructure.rest.contracts.operation_ids import manifest_operation_id, verify_registered_operations
     from src.infrastructure.rest.contracts.wire_nulls import install_wire_null_policy
+    from src.infrastructure.rest.dependencies import install_access
+    from src.infrastructure.rest.enforcement import enforce_operation, refuse_a_token_in_content
     from src.infrastructure.rest.routers._docs_views import documentation_pages, install_docs_views
     from src.infrastructure.rest.routers._openapi import APP_RESPONSES
+    from src.infrastructure.rest.routers.access import router as access_router
+    from src.infrastructure.rest.routers.access_accounts import router as access_accounts_router
+    from src.infrastructure.rest.routers.access_tokens import router as access_tokens_router
     from src.infrastructure.rest.routers.admin import router as admin_router
     from src.infrastructure.rest.routers.assurance.router import router as assurance_router
     from src.infrastructure.rest.routers.authoring_guidance import router as authoring_guidance_router
@@ -327,9 +338,15 @@ def _build_app(credentials: "GitCredentials | None" = None):  # type: ignore[no-
         # identifier is missing, and redirecting it to the collection answers a different question
         # than the one asked, hiding the caller's bug until something depends on the wrong answer.
         redirect_slashes=False,
-        dependencies=[Depends(reject_repeated_scalar_query_parameters)],
+        # `enforce_operation` on the application, so no route is served without it.
+        dependencies=[
+            Depends(reject_repeated_scalar_query_parameters), Depends(enforce_operation),
+            Depends(refuse_a_token_in_content),
+        ],
     )
     install_module_registry(app)
+    access = access if access is not None else single_user_access()
+    install_access(app, access)
 
     # Registered after _log_requests so a 304 is still logged and timed.
     app.middleware("http")(conditional_read_middleware)
@@ -353,7 +370,7 @@ def _build_app(credentials: "GitCredentials | None" = None):  # type: ignore[no-
         allow_methods=["*"],
         allow_headers=["*"],
     )
-    install_edge_policy(app, documentation_pages=documentation_pages(app))
+    install_edge_policy(app, documentation_pages=documentation_pages(app), access=access)
 
     app.add_api_route("/health", _health_check, include_in_schema=False)
 
@@ -370,7 +387,7 @@ def _build_app(credentials: "GitCredentials | None" = None):  # type: ignore[no-
         exchange_router,
         scratchpads_router, icons_router, sync_router, admin_router, events_router, assurance_router,
         authoring_guidance_router,
-        viewpoints_router, viewpoint_authoring_router,
+        viewpoints_router, viewpoint_authoring_router, access_router, access_tokens_router, access_accounts_router,
     ):
         app.include_router(router)
     verify_registered_operations(app)

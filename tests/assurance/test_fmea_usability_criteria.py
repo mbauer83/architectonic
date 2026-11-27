@@ -15,7 +15,7 @@ from src.application.assurance.fmea_architecture import (
     ArchitectureBasis,
     read_architecture_basis,
 )
-from src.application.assurance.fmea_rows import matrix_rows
+from src.application.assurance.fmea_rows import MatrixGrid, matrix_grid
 from src.application.verification.assurance_verifier import verify_store
 from src.domain.artifact_id import canonical_entity_key
 from src.domain.assurance.failure_modes import UNTOUCHED
@@ -71,11 +71,15 @@ def _named_by_the_analysis(store: Any) -> None:
     store.register_arch_ref(controller, PRIMARY, "binds-to")
 
 
-def _rows(store: Any) -> list[dict[str, object]]:
-    return matrix_rows(
+def _grid(store: Any) -> MatrixGrid:
+    return matrix_grid(
         nodes=store.list_nodes(), edges=store.list_edges(), arch_refs=store.list_arch_refs(),
         assessments={}, basis=_redundant_pair_over_a_shared_host(),
     )
+
+
+def _rows(store: Any) -> list[dict[str, object]]:
+    return list(_grid(store).rows)
 
 
 def _redundant_pair_over_a_shared_host() -> ArchitectureBasis:
@@ -130,15 +134,15 @@ class TestASafetyOnlyAnalysisWithNoSbomAnywhere:
             assert row["worst_action_priority"] is None
             for cell in row["cells"]:
                 assert cell["state"] == UNTOUCHED
-                assert cell["next_action"]
+                assert cell["next_action_key"]
 
     def test_no_surface_shows_an_empty_vulnerability_affordance(self, unlocked_store: Any) -> None:
         """An empty security section reads as "assessed, nothing found" — the opposite of the truth."""
         _named_by_the_analysis(unlocked_store)
 
-        rows = _rows(unlocked_store)
-
-        drafts = [str(cell["occurrence_rationale_draft"]) for row in rows for cell in row["cells"]]
+        drafts = [
+            str(entry["rationale_draft"]) for entry in _grid(unlocked_store).evidence.payload().values()
+        ]
 
         assert not any("vulnerability" in draft for draft in drafts)
         assert not any("snapshot" in draft for draft in drafts)

@@ -13,11 +13,14 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from src.application.artifacts.query import ArtifactRepository
+    from src.infrastructure.identity.runtime import AccessRuntime
 
 import uvicorn
 
+from src.config.auth_settings import AuthSettingsInvalid, auth_settings
 from src.config.settings import backend_allows_remote_without_auth, backend_min_log_level
 from src.infrastructure.backend import _lifecycle_cli, backend_control, server_roots
+from src.infrastructure.backend._access_startup import open_configured_access
 from src.infrastructure.backend._lifecycle_cli import (
     _run_status,
     _run_stop,
@@ -95,9 +98,13 @@ def main(argv: list[str] | None = None) -> None:
 def _refuse_an_unguarded_remote_bind(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
     """Stop before anything starts when the backend would listen beyond the loopback unbidden."""
     opted_in = args.allow_remote_without_auth or backend_allows_remote_without_auth()
-    if refusal := bind_refusal(args.host, opted_in=opted_in):
+    try:
+        authenticated = auth_settings().required
+    except AuthSettingsInvalid as exc:
+        parser.error(str(exc))
+    if refusal := bind_refusal(args.host, opted_in=opted_in, authenticated=authenticated):
         parser.error(refusal)
-    if not is_loopback(args.host):
+    if not is_loopback(args.host) and not authenticated:
         logger.warning(
             "Listening on %s without authentication, as opted in; the deployment must guard this address",
             args.host,
@@ -352,16 +359,18 @@ def _run_foreground(args: argparse.Namespace, parser: argparse.ArgumentParser, r
         parser.error(
             "No --repo-root given, ARCH_REPO_ROOT not set, and no .arch/init-state.yaml found. Run arch-init first.")
 
+    # Before anything is indexed: a backend that must not serve accounts as configured should say so at once.
+    access = open_configured_access(parser.error, repo_root_path)
     repo = initialise_repo(repo_root_path, enterprise_root_path, args)
     run_startup_validations(repo)
-    _configure_server_state(repo, repo_root_path, enterprise_root_path, args)
+    _configure_server_state(repo, repo_root_path, enterprise_root_path, args, access)
 
     # Started here rather than from the application's lifespan: rotation re-points *this process's*
     # descriptors, which the entry point owns and an app object does not. It is a no-op unless stdout
     # already is the log, so a foreground run on a terminal keeps its console.
     keep_bounded(backend_log_path(Path.cwd()), policy_from_settings())
 
-    app = _build_app(credentials=_get_git_credentials())
+    app = _build_app(credentials=_get_git_credentials(), access=access)
     write_backend_state(port=resolved_port)
     logger.info("Backend state file written for pid=%s port=%s", os.getpid(), resolved_port)
     try:
@@ -375,7 +384,8 @@ def _run_foreground(args: argparse.Namespace, parser: argparse.ArgumentParser, r
         logger.info("Removing this process's backend state file")
         remove_own_backend_state()
 def _configure_server_state(
-    repo: "ArtifactRepository", repo_root_path: Path, enterprise_root_path: Path | None, args: argparse.Namespace
+    repo: "ArtifactRepository", repo_root_path: Path, enterprise_root_path: Path | None, args: argparse.Namespace,
+    access: "AccessRuntime",
 ) -> None:
     from src.application.artifacts.document_schema import load_document_schemata
     from src.infrastructure.mcp.artifact_mcp.mutation_registration import install_mutation_executor
@@ -403,7 +413,8 @@ def _configure_server_state(
                 read_only=args.read_only,
                 gate=get_workspace_gate(),
                 **health_kwargs,
-            )
+            ),
+            attribution=access.attribution_of,
         )
     )
     if args.read_only:

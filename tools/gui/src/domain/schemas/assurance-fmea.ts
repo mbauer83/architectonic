@@ -47,21 +47,41 @@ export const FmeaCellDismissalSchema = Schema.Struct({
   reason: Schema.String,
 })
 
+/** One failure mode in its cell: its own state, factors and next action. */
+export const FmeaFailureModeSchema = Schema.Struct({
+  node_id: Schema.String,
+  state: Schema.Literal(...ASSESSMENT_STATES),
+  action_priority: Schema.Literal(...ACTION_PRIORITIES),
+  occurrence_is_requested: Schema.Boolean,
+  // A key of the answer's `next_actions`; '' when nothing would advance it.
+  next_action_key: Schema.String,
+  dismissal: FmeaCellDismissalSchema,
+  // Names this failure mode's entry in the answer's `evidence` table. Null for a dismissed one.
+  evidence_key: Schema.NullOr(Schema.String),
+  factors: Schema.Record({ key: Schema.String, value: FmeaFactorSchema }),
+})
+export type FmeaFailureMode = typeof FmeaFailureModeSchema.Type
+
+/** One (element, guideword) cell, and every failure mode written against it — none when untouched,
+ *  more than one where more than one thing can go wrong at the same pair. */
 export const FmeaCellSchema = Schema.Struct({
   guideword: Schema.String,
   state: Schema.Literal(...ASSESSMENT_STATES),
-  // Null for a cell no failure mode has been written against: the absence *is* the untouched state.
-  node_id: Schema.NullOr(Schema.String),
   action_priority: Schema.Literal(...ACTION_PRIORITIES),
   occurrence_is_requested: Schema.Boolean,
-  // Facts the model already knows, for a rationale someone is about to write. Nothing here proposes
-  // a rank, which is why a form may pre-fill the rationale and must never pre-fill the value.
-  occurrence_rationale_draft: Schema.String,
-  next_action: Schema.String,
-  dismissal: FmeaCellDismissalSchema,
-  factors: Schema.Record({ key: Schema.String, value: FmeaFactorSchema }),
+  next_action_key: Schema.String,
+  failure_modes: Schema.Array(FmeaFailureModeSchema),
 })
 export type FmeaCell = typeof FmeaCellSchema.Type
+
+/** What the model already knows about one element (under one concern class, where that changes it).
+ *  Facts only: a form may pre-fill the rationale from it and must never pre-fill the value. */
+export const FmeaOccurrenceEvidenceSchema = Schema.Struct({
+  element_id: Schema.String,
+  concern_class: Schema.String,
+  rationale_draft: Schema.String,
+})
+export type FmeaOccurrenceEvidence = typeof FmeaOccurrenceEvidenceSchema.Type
 
 export const FmeaMatrixRowSchema = Schema.Struct({
   element_id: Schema.String,
@@ -78,10 +98,15 @@ export const FmeaMatrixRowSchema = Schema.Struct({
 })
 export type FmeaMatrixRow = typeof FmeaMatrixRowSchema.Type
 
+/** One page of the matrix. `total` counts every row; `next_cursor` is null on the last page. The
+ *  evidence and next-action sentences the page cites are stated once each, keyed. */
 export const FmeaMatrixSchema = Schema.Struct({
   analysis_id: Schema.String,
   rows: Schema.Array(FmeaMatrixRowSchema),
-  count: Schema.Number,
+  total: Schema.Number,
+  next_cursor: Schema.NullOr(Schema.String),
+  next_actions: Schema.Record({ key: Schema.String, value: Schema.String }),
+  evidence: Schema.Record({ key: Schema.String, value: FmeaOccurrenceEvidenceSchema }),
   // Travels with the matrix: a recording surface offers the members of the scale and nothing else,
   // and restating an ordinal set whose order is load-bearing would be a second source of truth.
   occurrence_scale: Schema.Array(Schema.String),

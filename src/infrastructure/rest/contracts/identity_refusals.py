@@ -1,0 +1,25 @@
+"""An identity use case's refusal as the typed error a client receives."""
+
+from __future__ import annotations
+
+from src.application.identity.context import IdentityRefused, RefusalCode
+from src.infrastructure.rest.contracts.errors import ApiError, FieldError, ValidationErrorDetails
+
+#: The request field each refusal is about, where it is about one.
+_FIELDS: dict[RefusalCode, str] = {
+    "login_taken": "login",
+    "password_unacceptable": "password",
+    "token_lifetime": "lifetime_days",
+    "token_name": "name",
+}
+_ABSENT: frozenset[RefusalCode] = frozenset({"unknown_account", "unknown_group", "unknown_token"})
+
+
+def identity_refusal(refused: IdentityRefused) -> ApiError:
+    message = str(refused)
+    if refused.code in _ABSENT:
+        return ApiError(404, "not_found", message)
+    if (field := _FIELDS.get(refused.code)) is not None:
+        details = ValidationErrorDetails(field_errors=[FieldError(field=field, message=message)])
+        return ApiError(422, "validation_error", message, details)
+    return ApiError(409, "conflict", message)

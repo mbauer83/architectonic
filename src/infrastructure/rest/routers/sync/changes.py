@@ -18,6 +18,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+from src.application.git_process_environment import git_process_environment
 from src.config.repo_paths import DIAGRAM_CATALOG
 from src.domain.diagrams.diagram_type_field import stated_diagram_type
 from src.domain.repository.artifact_location import artifact_kind_at
@@ -67,7 +68,7 @@ def _run(repo: Path, *args: str) -> tuple[int, str]:
         capture_output=True,
         text=True,
         timeout=10,
-        env=git_environment(),
+        env=git_process_environment(git_environment()),
     )
     return r.returncode, r.stdout
 

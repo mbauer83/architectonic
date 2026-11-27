@@ -23,6 +23,8 @@ dependencies = [
     "keyrings.alt>=4.0",
     "httpx>=0.25",
     "cryptography>=48.0.1",
+    # Password hashing for local accounts (Argon2id); nothing else in the tree hashes a password.
+    "argon2-cffi>=25.1.0",
     "defusedxml>=0.7.1",
     "lxml>=6.1.1",
     "cvss>=3.6",
@@ -57,6 +59,7 @@ arch-import-guidance = "src.infrastructure.cli.arch_import_guidance:main"
 arch-exchange = "src.infrastructure.cli.arch_exchange:main"
 arch-update = "src.infrastructure.cli.arch_update:main"
 arch-icons = "src.infrastructure.cli.arch_icons:main"
+arch-identity = "src.infrastructure.cli.arch_identity:main"
 
 [build-system]
 requires = ["hatchling"]

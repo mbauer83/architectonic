@@ -56,7 +56,10 @@ def test_published_operations_have_exactly_one_used_row_and_resolve_identity() -
             row = BY_KEY[method.upper(), path]
             operation = row.operation
             assert operation.operation_id == spec["operationId"]
-            assert (operation.action == "read") == (row.mutation_domain == "none"), operation
+            # A read changes nothing and a write changes something. Administration is either: listing
+            # every account's tokens changes nothing and is still not an ordinary read.
+            if operation.action != "administer":
+                assert (operation.action == "read") == (row.mutation_domain == "none"), operation
             names = [p["name"] for p in spec.get("parameters", []) if p["in"] in ("query", "path")]
             arguments = _arguments(names)
             if row.operation_id in ("assurance_model_this", "assurance_register_arch_ref"):
@@ -235,6 +238,7 @@ assurance_edit_node assurance_update_node
 assurance_delete_node assurance_delete_node
 assurance_assign_provenance assurance_assign_node_provenance
 assurance_set_fmea_factor assurance_record_factor_assessment
+assurance_fmea_factors assurance_read_failure_mode_factors
 assurance_list_edges assurance_list_edges
 assurance_add_edge assurance_create_edge
 assurance_delete_edge assurance_delete_edge

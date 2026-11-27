@@ -1,0 +1,63 @@
+"""What every identity use case is handed: the store, the journal, the hasher, the key and the periods.
+
+Composed once, at a composition root. The key is the deployment's pepper, read from a secret file kept
+outside the identity store's volume: a copy of the store alone yields no usable session id or token.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+from dataclasses import dataclass
+from typing import Literal
+
+from src.application.identity.ports import IdentityStore, PasswordHasher, RevocationJournal
+
+RefusalCode = Literal[
+    "login_taken",
+    "password_unacceptable",
+    "unknown_account",
+    "unknown_group",
+    "unknown_token",
+    "last_system_owner",
+    "token_lifetime",
+    "token_name",
+    "not_the_owner_of_the_token",
+]
+
+
+class IdentityRefused(Exception):
+    """An identity change that is not made, with the code a client branches on."""
+
+    def __init__(self, code: RefusalCode, message: str) -> None:
+        self.code: RefusalCode = code
+        super().__init__(message)
+
+
+@dataclass(frozen=True, slots=True)
+class IdentityPeriods:
+    session_idle_seconds: int = 30 * 60
+    session_absolute_seconds: int = 12 * 3600
+    login_failure_limit: int = 10
+    login_lock_seconds: int = 15 * 60
+    token_default_days: int = 30
+    token_max_days: int = 90
+    deactivated_retention_days: int = 90
+
+
+@dataclass(frozen=True, slots=True)
+class Identity:
+    store: IdentityStore
+    journal: RevocationJournal
+    hasher: PasswordHasher
+    pepper: bytes
+    periods: IdentityPeriods = IdentityPeriods()
+
+    def keyed_digest(self, epoch: str, secret: str) -> str:
+        """The stored form of a session id or a token: HMAC-SHA-256 under a key of the pepper and the epoch.
+
+        The epoch is part of the key so that a restored store, which starts a new epoch, accepts no
+        credential issued before the restore — without the secret file having to change.
+        """
+        key = hmac.new(self.pepper, epoch.encode("ascii"), hashlib.sha256).digest()
+        return hmac.new(key, secret.encode("utf-8"), hashlib.sha256).hexdigest()

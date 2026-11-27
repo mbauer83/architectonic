@@ -230,6 +230,9 @@ _TLP_LEVEL = re.compile(r"\ATLP:[A-Z]+\Z")
 #: http heads, which every web link shares.)
 _REMOTE_URL_HEAD = re.compile(r"\A(?:git@|(?:git\+)?ssh://)\Z")
 
+#: The head of a personal access token's text; anything locating it is deciding what a token is.
+_ACCESS_TOKEN_HEAD = re.compile(r"arch_pat")
+
 SYNTAX_READERS: tuple[SyntaxReader, ...] = (
     SyntaxReader(
         syntax="the stored candidate architecture document",
@@ -830,6 +833,21 @@ SYNTAX_READERS: tuple[SyntaxReader, ...] = (
             "position (`urls[1:]`, `urls[-1]`); the workspace bootstrap's hint knew only two ssh forms"
         ),
         enumeration_probe=_REMOTE_URL_HEAD,
+    ),
+    SyntaxReader(
+        syntax="the text of a personal access token — its prefix, its random part and its checksum",
+        owners=(Path("src/domain/identity/token_text.py"),),
+        instead=(
+            "`src.domain.identity.token_text`: `is_token_text` for whether a presented value is a token, "
+            "`token_texts_in` for the tokens some content carries, `mint_token_text` to make one"
+        ),
+        incident=(
+            "no incident yet, and the row is here so there is none: authentication and the write path's "
+            "refusal of leaked tokens both decide what a token is, and a write path matching the prefix "
+            "alone would refuse prose that names the format while one matching a looser shape than "
+            "authentication accepts would store a working credential"
+        ),
+        literal_probe=_ACCESS_TOKEN_HEAD,
     ),
 )
 

@@ -24,6 +24,7 @@ from src.application.mutation_authorization import (
 from src.infrastructure.rest.route_policy import ROUTE_POLICY
 from src.infrastructure.rest.routers.rest_mutation_manifest import (
     ASSURANCE_ROUTE_PREFIX,
+    IDENTITY_REST_OPERATIONS,
     NON_MUTATING_REST_OPERATIONS,
     PROCESS_STATE_REST_OPERATIONS,
     REST_MUTATION_MANIFEST,
@@ -41,15 +42,27 @@ def _served_write_shaped_operations() -> set[str]:
     }
 
 
+def _classified() -> set[str]:
+    return (
+        set(REST_MUTATION_MANIFEST) | NON_MUTATING_REST_OPERATIONS | PROCESS_STATE_REST_OPERATIONS
+        | IDENTITY_REST_OPERATIONS
+    )
+
+
 class TestRestRegistryManifestEquality:
     def test_every_write_shaped_operation_is_classified(self) -> None:
-        classified = set(REST_MUTATION_MANIFEST) | NON_MUTATING_REST_OPERATIONS | PROCESS_STATE_REST_OPERATIONS
-        assert _served_write_shaped_operations() - classified == set()
+        assert _served_write_shaped_operations() - _classified() == set()
 
     def test_every_classified_operation_exists_in_the_route_policy(self) -> None:
         declared = {row.operation_id for row in ROUTE_POLICY}
-        classified = set(REST_MUTATION_MANIFEST) | NON_MUTATING_REST_OPERATIONS | PROCESS_STATE_REST_OPERATIONS
-        assert classified - declared == set()
+        assert _classified() - declared == set()
+
+    def test_the_identity_operations_are_exactly_the_rows_of_that_domain(self) -> None:
+        """Two declarations compared: the manifest's list and the route policy's `mutation_domain`."""
+        of_the_domain = {row.operation_id for row in ROUTE_POLICY if row.mutation_domain == "identity"}
+
+        assert IDENTITY_REST_OPERATIONS == of_the_domain
+        assert not IDENTITY_REST_OPERATIONS & set(REST_MUTATION_MANIFEST)
 
     def test_manifest_and_non_mutating_sets_are_disjoint(self) -> None:
         assert not set(REST_MUTATION_MANIFEST) & NON_MUTATING_REST_OPERATIONS

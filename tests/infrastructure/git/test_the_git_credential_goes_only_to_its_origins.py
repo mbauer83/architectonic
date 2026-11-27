@@ -97,6 +97,7 @@ def test_an_environment_token_is_bound_the_same_way(askpass: Path) -> None:
 
 
 def test_origins_are_read_from_https_remotes_only() -> None:
+    """A plain-`http://` remote was listed too, so a credential bound to it was answered in clear."""
     assert credential_origins([
         "https://git.example.com/a.git",
         "http://plain.example.com/b.git",
@@ -104,7 +105,7 @@ def test_origins_are_read_from_https_remotes_only() -> None:
         "ssh://ssh.example.com/d.git",
         "/local/path",
         "https://user:tok@Host.Example.com:8443/e.git",
-    ]) == frozenset({"https://git.example.com", "http://plain.example.com", "https://host.example.com:8443"})
+    ]) == frozenset({"https://git.example.com", "https://host.example.com:8443"})
 
 
 def test_collected_credentials_are_bound_to_the_remotes_they_were_collected_for(

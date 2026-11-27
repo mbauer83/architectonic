@@ -16,6 +16,7 @@ from fastapi import Header, Request
 
 from src.infrastructure.rest.contracts.errors import ApiError, DenialDetails
 from src.infrastructure.rest.contracts.operator_request import OPERATOR_REQUEST_HEADER, is_local_operator_request
+from src.infrastructure.rest.dependencies import access_dependency
 from src.infrastructure.rest.routers._openapi import error_response
 
 #: What a gated operation answers a request that is not a local operator request.
@@ -33,16 +34,26 @@ def require_local_operator(
         str | None,
         Header(
             alias=OPERATOR_REQUEST_HEADER,
-            description="`1` from the GUI or command line on this machine; any other request is refused",
+            description=(
+                "`1` from the GUI or command line on this machine; any other request is refused. Not read by a "
+                "backend that serves accounts, where the operation needs a system owner's session instead"
+            ),
         ),
     ] = None,
 ) -> None:
     """Refuse, with 403 `operator_request_required`, a request that is not a local operator request.
 
+    Only in a single-user backend. Where accounts are served nothing is privileged by where a request comes
+    from: a proxy or a sidecar in the backend's network namespace makes every request a loopback one. The
+    gated operations are `administer` in the operation catalog, and the enforcement dependency has already
+    decided that for the request's principal.
+
     The header is declared so the published document names it; the gate reads the request itself,
     because the loopback condition is a property of the client, not of a parameter.
     """
     del operator_request
+    if access_dependency(request).identity is not None:
+        return
     if not is_local_operator_request(request):
         raise ApiError(
             403, "forbidden",

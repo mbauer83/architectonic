@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 from src.application.artifacts.document_schema import get_document_subdirectory
+from src.application.git_process_environment import git_process_environment
 from src.config.repo_paths import ARCH_DOC_SCHEMATA, ARCH_REPO, DIAGRAM_CATALOG, DIAGRAMS, DOCS, MODEL, RENDERED
 from src.domain.repository.repo_default_schemata import DEFAULT_SCHEMATA, SHIPPED_DOCUMENT_SCHEMAS
 from src.domain.repository.repo_layout import ARCH_SCHEMATA
@@ -99,6 +100,7 @@ def _run_git(args: list[str], cwd: Path) -> None:
         capture_output=True,
         text=True,
         timeout=120,
+        env=git_process_environment(),
     )
     if result.returncode != 0:
         raise SystemExit(f"ERROR: git {' '.join(args)} failed for {cwd}\n{result.stderr.strip()}")
@@ -111,6 +113,7 @@ def _git_output(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
         capture_output=True,
         text=True,
         timeout=120,
+        env=git_process_environment(),
     )
 
 

@@ -27,6 +27,7 @@ import os
 from collections.abc import Mapping
 from pathlib import Path
 
+from src.application.access.acting import acting_attribution
 from src.config.git_identity import load_service_git_identity
 from src.domain.repository.repo_layout import GENERATED_INCLUDES, RUNTIME_STATE
 from src.infrastructure.mutation_adapters import run_git
@@ -130,6 +131,9 @@ def raise_a_refusal(repo: Path, *, pushing: bool, returncode: int, stderr: str) 
 def _reaching_origin(
     repo: Path, args: tuple[str, ...], *, pushing: bool, timeout: float, environment: Mapping[str, str] | None,
 ) -> tuple[int, str, str]:
+    from src.infrastructure.git.held_credentials import refuse_a_cleartext_remote  # noqa: PLC0415
+
+    refuse_a_cleartext_remote(repo)
     if environment is None:
         rc, out, err = run_repo_git(repo, *args, timeout=timeout)
     else:
@@ -147,24 +151,37 @@ def run_repo_git_untrimmed(repo: Path, *args: str, timeout: float = GIT_TIMEOUT)
     return result.returncode, result.stdout, result.stderr.strip()
 
 
+#: The trailer naming who asked for a change the service committed for them.
+REQUESTED_BY_TRAILER = "Requested-by"
+
+
 def commit_with_identity(repo: Path, message: str) -> tuple[int, str, str]:
-    """Commit staged changes, authored and committed by the service identity the server is configured with.
+    """Commit staged changes: authored by whoever asked, committed by the service identity.
 
     Authorship is the server's to establish, never a caller's to assert: a request that could name an
-    author could record its commit under anyone's name. When a principal exists it becomes the author
-    and the service identity stays the committer; until then both are the service identity.
+    author could record its commit under anyone's name. The author is the acting principal's attribution,
+    resolved from the identity store when the write was submitted, and the message gains a
+    `Requested-by:` trailer naming the account and, for a token write, the token. Where nothing is
+    attributed — a single-user backend, the service's own work — the service identity is the author too
+    and there is no trailer.
 
-    The identity is set both as `-c user.*` and in the environment: the config flags decide what git
-    records, the environment variables decide what it reports back, and the process environment must
-    not override either with a `GIT_AUTHOR_*` of its own.
+    The committer is always the service identity. Both are set as environment variables, which is what
+    git records author and committer from, and the committer also as `-c user.*`, so the process
+    environment cannot override either with a `GIT_AUTHOR_*` or `GIT_COMMITTER_*` of its own.
     """
     service = load_service_git_identity()
+    attribution = acting_attribution()
+    author_name = attribution.author_name if attribution else service.name
+    author_email = attribution.author_email if attribution else service.email
     env = {
-        "GIT_AUTHOR_NAME": service.name,
-        "GIT_AUTHOR_EMAIL": service.email,
+        "GIT_AUTHOR_NAME": author_name,
+        "GIT_AUTHOR_EMAIL": author_email,
         "GIT_COMMITTER_NAME": service.name,
         "GIT_COMMITTER_EMAIL": service.email,
     }
+    attributed = (
+        f"{message.rstrip()}\n\n{REQUESTED_BY_TRAILER}: {attribution.requested_by}" if attribution else message
+    )
     return run_repo_git(
         repo,
         "-c",
@@ -173,6 +190,6 @@ def commit_with_identity(repo: Path, message: str) -> tuple[int, str, str]:
         f"user.email={service.email}",
         "commit",
         "-m",
-        message,
+        attributed,
         env_overrides=env,
     )

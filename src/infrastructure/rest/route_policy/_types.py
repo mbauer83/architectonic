@@ -40,13 +40,16 @@ _IDENTITY_FREE_KINDS = frozenset({"collection", "singleton", "catalog", "stream"
 #: Which policy domain a write belongs to. ``repository`` writes are gated by
 #: ``REST_MUTATION_MANIFEST`` + ``authorized_write``; ``assurance`` writes are gated by the
 #: confidential store's own unlock/capability checks; ``process`` writes change what the running
-#: process may do (a held credential) and nothing a repository holds; ``none`` covers reads *and* the
+#: process may do (a held credential) and nothing a repository holds; ``identity`` writes change the
+#: identity store (a session, a token, an account); ``none`` covers reads *and* the
 #: write-shaped operations (previews, plans, query execution) that mutate nothing.
-MutationDomain = Literal["repository", "assurance", "process", "none"]
+MutationDomain = Literal["repository", "assurance", "process", "identity", "none"]
 
-#: Who may make the request at all, before any other policy: anyone the backend serves, or only a local
-#: operator request (`routers._operator_gate.require_local_operator`), which the route declares.
-Gate = Literal["none", "local_operator"]
+#: Who may make the request at all, before any other policy. `none`: whoever the backend admits — the
+#: local owner in a single-user backend, an authenticated principal where accounts are served.
+#: `local_operator`: only a local operator request (`routers._operator_gate.require_local_operator`), which
+#: the route declares. `public`: reachable without a principal, as logging in must be.
+Gate = Literal["none", "local_operator", "public"]
 
 #: ``Cache-Control`` this operation's responses carry — success **and** error alike.
 #: Independent of ``ConditionalRead``: a confidential response is ``no-store`` precisely

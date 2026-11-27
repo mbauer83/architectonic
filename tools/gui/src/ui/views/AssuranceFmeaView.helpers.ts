@@ -11,7 +11,14 @@ import { entityDetailRoute } from '../router/artifactRoutes'
  *   only one of them has been looked at.
  * - Nothing here composes a score. The worklist is ordered, never rated.
  */
-import type { FmeaCell, FmeaFactor, FmeaMatrixRow } from '../../domain/schemas/assurance-fmea'
+import type {
+  FmeaCell,
+  FmeaFactor,
+  FmeaFailureMode,
+  FmeaMatrix,
+  FmeaMatrixRow,
+  FmeaOccurrenceEvidence,
+} from '../../domain/schemas/assurance-fmea'
 
 
 /* The route's own shapes, decoded rather than restated. Two of the three interfaces here were looser
@@ -20,6 +27,7 @@ import type { FmeaCell, FmeaFactor, FmeaMatrixRow } from '../../domain/schemas/a
    `dismissal` had both of its fields optional. */
 export type FactorView = FmeaFactor
 export type CellView = FmeaCell
+export type FailureModeView = FmeaFailureMode
 export type RowView = FmeaMatrixRow
 
 export const GUIDEWORD_LABELS: Record<string, string> = {
@@ -87,9 +95,9 @@ export function basisTooltip(factor: string, view: FactorView): string {
  * band — asking for a judgement that cannot matter teaches people to answer carelessly, and those
  * same people then answer the rows where it does matter.
  */
-export function visibleFactors(cell: CellView): string[] {
+export function visibleFactors(failureMode: FailureModeView): string[] {
   const shown = ['severity', 'detectability']
-  return cell.occurrence_is_requested ? ['severity', 'occurrence', 'detectability'] : shown
+  return failureMode.occurrence_is_requested ? ['severity', 'occurrence', 'detectability'] : shown
 }
 
 const PRIORITY_ORDER: Record<string, number> = { high: 0, medium: 1, low: 2, indeterminate: 3 }
@@ -116,30 +124,66 @@ export function coverageLine(rows: RowView[]): string {
   return `${answered} of ${cells} cells answered across ${rows.length} element(s)`
 }
 
-/** Whether this cell is waiting for an occurrence judgement someone could record now.
+/** Whether this failure mode is waiting for an occurrence judgement someone could record now.
  *
- * Three conditions, all of them the server's decisions rather than this view's: the cell has a
- * failure mode at all, occurrence is being asked for (it is suppressed where it cannot change the
+ * Three conditions, all of them the server's decisions rather than this view's: it is recorded
+ * rather than dismissed, occurrence is being asked for (it is suppressed where it cannot change the
  * band), and none has been recorded yet. */
-export function awaitsOccurrence(cell: CellView): boolean {
+export function awaitsOccurrence(failureMode: FailureModeView): boolean {
   return (
-    cell.state === 'recorded'
-    && cell.occurrence_is_requested
-    && (cell.factors.occurrence?.value ?? null) === null
+    failureMode.state === 'recorded'
+    && failureMode.occurrence_is_requested
+    && (failureMode.factors.occurrence?.value ?? null) === null
   )
 }
 
-/** Whether *cell* is the one cell whose occurrence recorder is currently open.
- *
- * `openNodeId` is null when nothing is open, and a cell with no failure mode also has a null
- * `node_id`, so the two are never compared directly: an un-examined cell is not the open one. */
-export function isRecordingCell(openNodeId: string | null, cell: Pick<CellView, 'node_id'>): boolean {
-  return cell.node_id !== null && openNodeId === cell.node_id
+/** Whether *failureMode* is the one whose occurrence recorder is currently open. `openNodeId` is
+ *  null when nothing is open. Keyed by failure mode, not by cell: a cell can hold several. */
+export function isRecordingFailureMode(
+  openNodeId: string | null,
+  failureMode: Pick<FailureModeView, 'node_id'>,
+): boolean {
+  return openNodeId !== null && openNodeId === failureMode.node_id
 }
 
-/** The digest an occurrence judgement must be filed against, or '' when the cell has no basis. */
-export function occurrenceBasisDigest(cell: CellView): string {
-  return cell.factors.occurrence?.basis_digest ?? ''
+/** The digest an occurrence judgement must be filed against, or '' when there is no basis. */
+export function occurrenceBasisDigest(failureMode: FailureModeView): string {
+  return failureMode.factors.occurrence?.basis_digest ?? ''
+}
+
+/** The sentence a next-action key stands for in this answer, or '' for none. The matrix states each
+ *  sentence once beside its rows rather than on every cell. */
+export function nextActionText(key: string, nextActions: Readonly<Record<string, string>>): string {
+  return key ? (nextActions[key] ?? '') : ''
+}
+
+/** The drafted rationale a failure mode's evidence key names, or '' when it cites none. */
+export function rationaleDraft(
+  failureMode: Pick<FailureModeView, 'evidence_key'>,
+  evidence: Readonly<Record<string, FmeaOccurrenceEvidence>>,
+): string {
+  return failureMode.evidence_key ? (evidence[failureMode.evidence_key]?.rationale_draft ?? '') : ''
+}
+
+/** Everything the matrix pages read so far say, as one grid. */
+export interface MatrixSoFar {
+  rows: RowView[]
+  evidence: Record<string, FmeaOccurrenceEvidence>
+  nextActions: Record<string, string>
+  occurrenceScale: string[]
+}
+
+export const NOTHING_READ: MatrixSoFar = { rows: [], evidence: {}, nextActions: {}, occurrenceScale: [] }
+
+/** The grid with one more page added. Pages come in element order and never repeat a row, so the
+ *  rows are appended; the keyed tables are merged, each page stating what its own rows cite. */
+export function withPage(soFar: MatrixSoFar, page: FmeaMatrix): MatrixSoFar {
+  return {
+    rows: [...soFar.rows, ...page.rows],
+    evidence: { ...soFar.evidence, ...page.evidence },
+    nextActions: { ...soFar.nextActions, ...page.next_actions },
+    occurrenceScale: [...page.occurrence_scale],
+  }
 }
 
 

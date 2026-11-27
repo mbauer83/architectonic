@@ -182,7 +182,10 @@ def load_settings() -> dict:
     update_section: _SettingsSection = update_raw if isinstance(update_raw, dict) else {}
     update = {**_DEFAULTS["update"], **update_section}
 
+    auth_raw = data.get("auth")
     return {
+        # Read and defaulted by `auth_settings`, which refuses what it cannot act on.
+        "auth": auth_raw if isinstance(auth_raw, dict) else {},
         "update": update,
         "backend": backend,
         "diagrams": diagrams,

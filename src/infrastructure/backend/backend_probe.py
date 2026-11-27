@@ -13,7 +13,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Literal
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from src.config.settings import backend_port as global_backend_port
@@ -94,6 +94,12 @@ def probe_backend_url(url: str, *, timeout_s: float = 1.0) -> bool:
         with urlopen(req, timeout=timeout_s) as resp:  # noqa: S310
             logger.debug("Backend probe to %s returned HTTP %s", url, resp.status)
             return 200 <= resp.status < 500
+    except HTTPError as refused:
+        # An answer, though not a 2xx: a backend that serves accounts refuses this probe, which carries no
+        # credential, with 401. It is reachable; whether the caller is admitted is the caller's request to find out.
+        with refused:
+            logger.debug("Backend probe to %s was answered HTTP %s", url, refused.code)
+            return refused.code < 500
     except (OSError, ValueError) as exc:
         logger.debug("Backend probe to %s failed: %s", url, exc)
         return False

@@ -1,0 +1,27 @@
+"""Policy actions for the access surface: logging in and out, one's own state and one's own tokens.
+
+Each acts on the deployment. What a caller may do to *their own* session and tokens is decided by the
+operation itself (it only ever touches the caller's); these rows say only that the operation exists, which
+action group it is, and — for the administration of other people's access — that it is `administer`.
+"""
+
+from src.application.operations import resolvers as r
+from src.application.operations.entry import Operation
+
+OPERATIONS = (
+    Operation("access_read_state", "read", r.deployment),
+    Operation("access_open_session", "write", r.deployment),
+    Operation("access_close_session", "write", r.deployment),
+    Operation("access_list_tokens", "read", r.deployment),
+    Operation("access_read_token_client_configuration", "read", r.deployment),
+    Operation("access_create_token", "write", r.deployment, session_only=True),
+    Operation("access_revoke_token", "write", r.deployment, session_only=True),
+    Operation("access_acknowledge_token_addresses", "write", r.deployment, session_only=True),
+    Operation("access_list_all_tokens", "administer", r.deployment),
+    Operation("access_revoke_any_token", "administer", r.deployment),
+    Operation("access_replace_password", "write", r.deployment, session_only=True),
+    Operation("access_list_accounts", "administer", r.deployment),
+    Operation("access_create_account", "administer", r.deployment),
+    Operation("access_update_account", "administer", r.deployment),
+    Operation("access_replace_account_password", "administer", r.deployment),
+)

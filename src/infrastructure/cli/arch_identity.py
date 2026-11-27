@@ -1,0 +1,138 @@
+"""`arch-identity` — act on the identity store from the machine it is on. No network, no session.
+
+    arch-identity status
+    arch-identity init-owner --login NAME [--password-file PATH]
+    arch-identity recover-owner --login NAME [--password-file PATH]
+    arch-identity restore
+    arch-identity purge
+
+Run it where the backend runs, as the user the backend runs as (in a container:
+`docker compose exec app arch-identity …`). It reads the same settings document, the same pepper file
+and the same store and journal as the backend.
+
+`restore` is the only supported way to bring an identity store back from a backup: put the backup's file
+in place, then run it. It replays the revocation journal and ends every session and token, so everyone
+logs in again and makes new tokens. A backend does not start over a store that was put back without it.
+"""
+
+from __future__ import annotations
+
+import argparse
+import getpass
+import sys
+from pathlib import Path
+
+from src.application.identity.accounts import purge_deactivated
+from src.application.identity.context import Identity, IdentityRefused
+from src.application.identity.owners import system_owners
+from src.application.identity.recovery import create_first_owner, recover_owner
+from src.application.identity.restoration import high_water, restore, store_behind_journal
+from src.config.auth_settings import AuthSettingsInvalid, auth_settings
+from src.config.secret_files import SecretFileUnreadable
+from src.domain.clock import epoch_seconds
+from src.infrastructure.identity.jsonl_journal import JournalUnreadable
+from src.infrastructure.identity.runtime import RESTORE_COMMAND, AccessUnavailable, identity_paths, open_identity
+
+_DAY = 86400
+
+
+def _password(args: argparse.Namespace) -> str:
+    if args.password_file:
+        return Path(args.password_file).read_text(encoding="utf-8").rstrip("\r\n")
+    first = getpass.getpass("Password: ")
+    if getpass.getpass("Again: ") != first:
+        raise SystemExit("The two entries differ; nothing was changed.")
+    return first
+
+
+def _behind(identity: Identity) -> str | None:
+    with identity.store.reading() as view:
+        behind = store_behind_journal(view.meta(), identity.journal.entries())
+    return behind.reason if behind else None
+
+
+def _refuse_if_behind(identity: Identity) -> None:
+    if reason := _behind(identity):
+        raise SystemExit(f"Not done: {reason}. Run `{RESTORE_COMMAND}` first.")
+
+
+def _status(identity: Identity, _args: argparse.Namespace) -> None:
+    now = epoch_seconds()
+    with identity.store.reading() as view:
+        meta, owners, accounts = view.meta(), system_owners(view, now), view.accounts()
+    mark = high_water(identity.journal.entries())
+    print(f"store      : epoch {meta.epoch[:8]}…, generation {meta.generation}")
+    print(f"journal    : {'empty' if mark is None else f'epoch {mark[0][:8]}…, generation {mark[1]}'}")
+    print(f"accounts   : {len(accounts)}, of which system owners able to log in: {len(owners)}")
+    print(f"in step    : {'no — ' + reason if (reason := _behind(identity)) else 'yes'}")
+
+
+def _init_owner(identity: Identity, args: argparse.Namespace) -> None:
+    _refuse_if_behind(identity)
+    account = create_first_owner(
+        identity, login=args.login, password=_password(args), by=getpass.getuser(), now=epoch_seconds(),
+    )
+    print(f"Created system owner {args.login} ({account.id}).")
+
+
+def _recover_owner(identity: Identity, args: argparse.Namespace) -> None:
+    _refuse_if_behind(identity)
+    account = recover_owner(
+        identity, login=args.login, password=_password(args), by=getpass.getuser(), now=epoch_seconds(),
+    )
+    print(f"{args.login} ({account.id}) is a system owner and can log in with the new password.")
+    print("Every system owner is shown this recovery at their next login.")
+
+
+def _restore(identity: Identity, _args: argparse.Namespace) -> None:
+    meta = restore(identity, by=getpass.getuser(), now=epoch_seconds())
+    print(f"Replayed the revocation journal. The store is now epoch {meta.epoch[:8]}…, generation {meta.generation}.")
+    print("Every session and every personal access token has ended: users log in again and make new tokens.")
+
+
+def _purge(identity: Identity, _args: argparse.Namespace) -> None:
+    now = epoch_seconds()
+    purged = purge_deactivated(identity, now=now)
+    dropped = 0
+    if (kept_days := auth_settings().journal_retention_days) is not None:
+        dropped = identity.journal.drop_before(now - kept_days * _DAY)
+    print(f"Purged the identity records of {len(purged)} deactivated account(s); dropped {dropped} journal entries.")
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="arch-identity", description=(__doc__ or "").split("\n\n")[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("status", help="Whether the store and the journal are in step, and how many owners there are")
+    for name, text in (
+        ("init-owner", "Create the deployment's first system owner"),
+        ("recover-owner", "Create or reset a system owner when none can log in"),
+    ):
+        command = commands.add_parser(name, help=text)
+        command.add_argument("--login", required=True)
+        command.add_argument("--password-file", metavar="PATH", help="Read the password from this file")
+    commands.add_parser("restore", help="After putting a backup of the store in place: replay and end all credentials")
+    commands.add_parser("purge", help="Purge deactivated accounts past their retention, and old journal entries")
+    return parser
+
+
+_COMMANDS = {
+    "status": _status, "init-owner": _init_owner, "recover-owner": _recover_owner, "restore": _restore,
+    "purge": _purge,
+}
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = _parser().parse_args(argv)
+    try:
+        settings = auth_settings()
+        if not settings.required:
+            raise SystemExit("auth.mode is not `required` in the settings document: there is no identity store.")
+        identity = open_identity(settings, Path.cwd())
+        print(f"identity store: {identity_paths(settings, Path.cwd())[0]}", file=sys.stderr)
+        _COMMANDS[args.command](identity, args)
+    except (AccessUnavailable, AuthSettingsInvalid, SecretFileUnreadable, JournalUnreadable, IdentityRefused) as exc:
+        raise SystemExit(f"arch-identity: {exc}") from exc
+
+
+if __name__ == "__main__":
+    main()

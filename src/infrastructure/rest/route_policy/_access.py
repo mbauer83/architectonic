@@ -1,0 +1,68 @@
+"""Canonical route policy for the access surface: the session, one's own state, one's own tokens.
+
+Logging in and reading the access state are `public`: they are how a request without a principal gets one,
+and what the login page reads to say how the deployment is reached. Everything here is `no-store` — the
+default — because every answer is about the caller.
+"""
+
+from __future__ import annotations
+
+from src.infrastructure.rest.route_policy._types import BODYLESS, TYPED, RouteRow
+
+#: A login carries a name and a password and nothing else.
+_LOGIN_BODY_BYTES = 8 * 1024
+#: A token request names a few engagements and spaces.
+_TOKEN_BODY_BYTES = 64 * 1024
+
+ACCESS_ROWS: tuple[RouteRow, ...] = (
+    RouteRow("GET", "/api/access/me", "singleton", "access_read_state", TYPED, gate="public"),
+    RouteRow(
+        "POST", "/api/access/session", "singleton", "access_open_session", TYPED,
+        mutation_domain="identity", gate="public", max_body_bytes=_LOGIN_BODY_BYTES,
+    ),
+    RouteRow(
+        "DELETE", "/api/access/session", "singleton", "access_close_session", BODYLESS, mutation_domain="identity",
+    ),
+    RouteRow("GET", "/api/access/tokens", "collection", "access_list_tokens", TYPED),
+    RouteRow(
+        "POST", "/api/access/tokens", "collection", "access_create_token", TYPED,
+        mutation_domain="identity", max_body_bytes=_TOKEN_BODY_BYTES,
+    ),
+    RouteRow(
+        "DELETE", "/api/access/tokens/{token_id}", "detail", "access_revoke_token", BODYLESS,
+        identity_parameters=("token_id",), mutation_domain="identity",
+    ),
+    RouteRow(
+        "GET", "/api/access/tokens/{token_id}/client-configuration", "subresource",
+        "access_read_token_client_configuration", TYPED, identity_parameters=("token_id",),
+    ),
+    # Idempotent: the owner has seen the token's addresses. A relation asserted, so a PUT with no body.
+    RouteRow(
+        "PUT", "/api/access/tokens/{token_id}/addresses-seen", "subresource",
+        "access_acknowledge_token_addresses", BODYLESS,
+        identity_parameters=("token_id",), mutation_domain="identity",
+    ),
+    RouteRow("GET", "/admin/api/access/tokens", "collection", "access_list_all_tokens", TYPED),
+    RouteRow(
+        "DELETE", "/admin/api/access/tokens/{token_id}", "detail", "access_revoke_any_token", BODYLESS,
+        identity_parameters=("token_id",), mutation_domain="identity",
+    ),
+    RouteRow(
+        "PUT", "/api/access/password", "singleton", "access_replace_password", BODYLESS,
+        mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
+    ),
+    RouteRow("GET", "/admin/api/access/accounts", "collection", "access_list_accounts", TYPED),
+    RouteRow(
+        "POST", "/admin/api/access/accounts", "collection", "access_create_account", TYPED,
+        mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
+    ),
+    RouteRow(
+        "PATCH", "/admin/api/access/accounts/{account_id}", "detail", "access_update_account", TYPED,
+        identity_parameters=("account_id",), mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
+    ),
+    RouteRow(
+        "PUT", "/admin/api/access/accounts/{account_id}/password", "subresource",
+        "access_replace_account_password", BODYLESS,
+        identity_parameters=("account_id",), mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
+    ),
+)

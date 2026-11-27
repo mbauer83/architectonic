@@ -11,6 +11,7 @@ import pytest
 from src.infrastructure.backend import arch_backend
 from src.infrastructure.backend.backend_process import serving_flags
 from src.infrastructure.backend.bind_policy import (
+    AUTH_REQUIRED_SETTING,
     REMOTE_OPT_IN_FLAG,
     REMOTE_OPT_IN_SETTING,
     bind_refusal,
@@ -31,6 +32,11 @@ def test_any_other_address_is_refused_naming_both_opt_ins(host: str) -> None:
     assert refusal is not None
     assert REMOTE_OPT_IN_FLAG in refusal
     assert REMOTE_OPT_IN_SETTING in refusal
+    assert AUTH_REQUIRED_SETTING in refusal
+
+
+def test_a_backend_that_authenticates_every_request_needs_no_opt_in() -> None:
+    assert bind_refusal("0.0.0.0", opted_in=False, authenticated=True) is None
 
 
 def test_an_opt_in_permits_it() -> None:
@@ -70,6 +76,31 @@ class TestTheEntryPoint:
         arch_backend.main(["--host", "0.0.0.0"])
 
         assert _nothing_starts == ["started"]
+
+    def test_auth_required_listens_remotely_without_the_opt_in(
+        self, monkeypatch: pytest.MonkeyPatch, _nothing_starts: list[str],
+    ) -> None:
+        from src.config import settings
+
+        auth = {"mode": "required", "transport": "http", "public_origin": "http://arch.internal"}
+        monkeypatch.setattr(settings, "load_settings", lambda: {**settings._DEFAULTS, "auth": auth})
+
+        arch_backend.main(["--host", "0.0.0.0"])
+
+        assert _nothing_starts == ["started"]
+
+    def test_an_unreadable_auth_section_exits_before_starting(
+        self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], _nothing_starts: list[str],
+    ) -> None:
+        from src.config import settings
+
+        monkeypatch.setattr(settings, "load_settings", lambda: {**settings._DEFAULTS, "auth": {"mode": "requierd"}})
+
+        with pytest.raises(SystemExit):
+            arch_backend.main(["--host", "0.0.0.0", REMOTE_OPT_IN_FLAG])
+
+        assert "auth.mode" in capsys.readouterr().err
+        assert _nothing_starts == []
 
     def test_the_default_host_starts(self, _nothing_starts: list[str]) -> None:
         arch_backend.main([])

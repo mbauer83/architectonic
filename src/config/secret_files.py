@@ -33,7 +33,9 @@ def read_secret_file(variable: str) -> str | None:
     if not path:
         return None
     try:
-        value = Path(path).read_text(encoding="utf-8").strip()
+        # `~` is expanded: a client configuration names a file in its user's home, and nothing between
+        # that configuration and this process is a shell.
+        value = Path(path).expanduser().read_text(encoding="utf-8").strip()
     except OSError as exc:
         raise SecretFileUnreadable(
             f"{variable}={path} cannot be read ({type(exc).__name__}). Mount the secret at that path, "

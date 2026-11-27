@@ -8,10 +8,17 @@ the diagram types, the write path, the renderers and the tooling import to build
 
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import Request
 
+from src.domain.identity.principal import Principal
 from src.domain.modules.module_registry import ModuleRegistry
 from src.infrastructure.app_bootstrap import RuntimeCatalogs, module_registry_from_app, runtime_catalogs_from_app
+from src.infrastructure.backend.authentication import CLIENT_ADDRESS_KEY, PRINCIPAL_KEY
+from src.infrastructure.identity.runtime import AccessRuntime, single_user_access
+
+_ACCESS_STATE_KEY = "access_runtime"
 
 
 def module_registry_dependency(request: Request) -> ModuleRegistry:
@@ -22,3 +29,30 @@ def module_registry_dependency(request: Request) -> ModuleRegistry:
 def runtime_catalogs_dependency(request: Request) -> RuntimeCatalogs:
     """FastAPI dependency exposing the installed RuntimeCatalogs."""
     return runtime_catalogs_from_app(request.app)
+
+
+def install_access(app: Any, access: AccessRuntime) -> None:
+    """Attach the access runtime the application was built with to its state."""
+    setattr(app.state, _ACCESS_STATE_KEY, access)
+
+
+def access_dependency(request: Request) -> AccessRuntime:
+    """FastAPI dependency exposing the access runtime the application was built with.
+
+    An application that was given none — a router mounted by itself — is a single-user one: it has no
+    accounts, and what a single-user backend guards by other means (the local-operator gate) still holds.
+    """
+    access: AccessRuntime | None = getattr(request.app.state, _ACCESS_STATE_KEY, None)
+    return access if access is not None else single_user_access()
+
+
+def principal_of(request: Request) -> Principal | None:
+    """Who the authentication layer admitted this request as; None on a public operation reached by nobody."""
+    principal: Principal | None = getattr(request.state, PRINCIPAL_KEY, None)
+    return principal
+
+
+def client_address_of(request: Request) -> str | None:
+    """The client address the authentication layer observed for this request."""
+    address: str | None = getattr(request.state, CLIENT_ADDRESS_KEY, None)
+    return address
