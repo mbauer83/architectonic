@@ -8,10 +8,10 @@ the same staged write. Here, below both transports, so the two cannot come to sa
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any, Self, TypedDict
+from typing import TYPE_CHECKING, Any, Self, TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
@@ -35,6 +35,9 @@ from src.infrastructure.write.artifact_write.canvas_commands import CanvasComman
 from src.infrastructure.write.artifact_write.diagram_layout_patch import reconciled_layout
 from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file
 from src.infrastructure.write.artifact_write.types import WriteResult
+
+if TYPE_CHECKING:
+    from src.domain.modules.catalogs import DiagramTypeCatalog
 
 
 class CompositionRefused(ValueError):
@@ -111,6 +114,27 @@ class DiagramComposition(BaseModel):
     def refit(self) -> frozenset[str]:
         """The boxes whose members the grouping intents changed."""
         return self._refit
+
+    def identified(self, *, catalog: DiagramTypeCatalog, stored_frontmatter: Mapping[str, object] | None) -> Self:
+        """This composition with each new workspace-scoped element given its id, before anything is drawn.
+
+        The write identifies what it stores in any case; a composition is identified first because it is
+        *drawn* first, and a body drawn from a temporary id names the element by an alias the stored
+        frontmatter no longer has. *stored_frontmatter* is the diagram being replaced (None for a new one):
+        the ids it holds are kept. References in the transport-only `_connections` follow the allocation.
+        """
+        from src.infrastructure.write.artifact_write.diagram_elements import identified_elements  # noqa: PLC0415
+
+        if self.diagram_entities is None:
+            return self
+        try:
+            stated = identified_elements(
+                diagram_type=self.diagram_type, entities=self.diagram_entities, connections=None, bindings=None,
+                catalog=catalog, stored_frontmatter=stored_frontmatter,
+            )
+        except ValueError as exc:  # an upload the normaliser refuses is the caller's to correct
+            raise CompositionRefused(str(exc), field="diagram_entities") from exc
+        return self.model_copy(update={"diagram_entities": stated.entities})
 
 
 class DiagramReplacement(DiagramComposition, _Body, Rehomeable, StatesPurposeLines):
@@ -298,9 +322,12 @@ def replace_diagram(
     from src.infrastructure.write.artifact_write.enterprise_edit_arguments import KEYWORDS_UNSET  # noqa: PLC0415
 
     def save(repo_root: Path, repo: Any, verifier: Any, clear: Callable[[Path], None], dry_run: bool) -> WriteResult:
-        composed = render_composition(body, repo=repo, repo_root=repo_root)
+        identified = body.identified(
+            catalog=verifier.runtime_catalogs.diagram_types, stored_frontmatter=_stored_frontmatter(artifact_id, repo),
+        )
+        composed = render_composition(identified, repo=repo, repo_root=repo_root)
         source, layout = source_and_layout_to_store(
-            artifact_id, body, composed, root, catalogs.ontology, live_repo,
+            artifact_id, identified, composed, root, catalogs.ontology, live_repo,
         )
         return edit_diagram(
             assert_write_root=assert_engagement_write_root, repo_root=repo_root, verifier=verifier,
@@ -332,3 +359,10 @@ def replace_diagram(
     else:
         result = save(root, live_repo, live_verifier, clear_caches, body.dry_run)
     return replace(result, warnings=[*notices, *result.warnings]) if notices else result
+
+
+def _stored_frontmatter(artifact_id: str, repo: Any) -> Mapping[str, object] | None:
+    record = repo.get_diagram(artifact_id)
+    if record is None or not Path(record.path).exists():
+        return None
+    return parse_diagram_file(Path(record.path)).frontmatter

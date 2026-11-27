@@ -119,14 +119,14 @@ def test_the_on_disk_render_refuses_the_body(tmp_path: Path) -> None:
     assert failures and "references a file, URL or environment value" in failures[0]
 
 
-def test_the_create_path_refuses_the_body(tmp_path: Path) -> None:
-    from src.infrastructure.write.artifact_write.diagram import _build_from_puml
+def test_a_supplied_body_is_refused_on_both_write_paths(tmp_path: Path) -> None:
+    """Create and edit take a supplied body through the one step, which refuses it first."""
+    from src.infrastructure.write.artifact_write.diagram_body_drawing import body_from_supplied_puml
 
     with pytest.raises(UnsafePumlError):
-        _build_from_puml(
-            diagram_type="archimate-application", name="x", repo_root=tmp_path,
-            puml=_body("!include_once /etc/passwd"), effective_id=None, auto_include_stereotypes=False,
-            entity_ids_used=None, connection_ids_used=None,
+        body_from_supplied_puml(
+            _body("!include_once /etc/passwd"), diagram_type="archimate-application", repo_root=tmp_path,
+            include_stereotypes=False,
         )
 
 

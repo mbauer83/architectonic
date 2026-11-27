@@ -7,7 +7,7 @@ from src.infrastructure.mcp.artifact_mcp.query_scaffold_tools import artifact_di
 from src.infrastructure.rendering.archimate_relation_rendering import format_multiplicity_label
 from src.infrastructure.rendering.diagram_builder import generate_puml_body, inject_archimate_includes
 from src.infrastructure.rendering.generate_static_includes import generate_static_includes
-from src.infrastructure.write.artifact_write.diagram import _prepare_diagram_puml_body
+from src.infrastructure.write.artifact_write.diagram_body_preparation import _prepare_diagram_puml_body
 
 
 def _entity(

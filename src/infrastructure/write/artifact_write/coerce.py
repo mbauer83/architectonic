@@ -34,3 +34,8 @@ def as_optional_typed_dict(value: object) -> dict[str, Any] | None:
     if value is None or not isinstance(value, dict):
         return None
     return {str(key): item for key, item in value.items()}
+
+
+def mapping_entries(value: object) -> list[dict[str, object]]:
+    """The mapping entries of a stored list (`authored-groupings`, `bindings`, …); none where it is not a list."""
+    return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []

@@ -10,6 +10,7 @@ classifier references in entity attributes.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -36,13 +37,14 @@ def _replace_ids(obj: Any, id_map: dict[str, str]) -> Any:
 
 def normalize_diagram_entity_identities(
     diagram_type: str,
-    diagram_entities: dict[str, list[dict[str, Any]]],
+    diagram_entities: Mapping[str, Any],
     diagram_connections: list[dict[str, Any]],
     bindings: list[dict[str, Any]],
     *,
     module_catalog: "DiagramTypeCatalog",
     allocator: "IdentifierAllocator",
-) -> tuple[dict[str, list[dict[str, Any]]], list[dict[str, Any]], list[dict[str, Any]]]:
+    kept_ids: frozenset[str] = frozenset(),
+) -> tuple[Mapping[str, Any], list[dict[str, Any]], list[dict[str, Any]]]:
     """Allocate workspace IDs for diagram entities that lack a valid one.
 
     For each entity type with ``identity_scope: workspace``, any entity item whose
@@ -50,6 +52,10 @@ def normalize_diagram_entity_identities(
     allocated ID. After building the old→new ID map, all three payload parts are
     rewritten atomically: entity IDs, connection source/target endpoints, binding
     references, and any nested classifier references inside entity attributes.
+
+    ``kept_ids`` are ids the diagram already holds: they are not new, so they keep the id they have
+    whatever its form — other diagrams refer to them by it. The same ids the write's format refusal
+    exempts (``committed_workspace_entity_ids``).
 
     Returns ``(diagram_entities, diagram_connections, bindings)`` with all IDs
     normalized. Entities with already-valid IDs are left unchanged.
@@ -78,7 +84,7 @@ def normalize_diagram_entity_identities(
         rewritten: list[dict[str, Any]] = []
         for item in items:
             old_id = str(item.get("id") or "")
-            if old_id and _is_valid_workspace_id(old_id, prefix=prefix):
+            if old_id in kept_ids or (old_id and _is_valid_workspace_id(old_id, prefix=prefix)):
                 rewritten.append(item)
             else:
                 name_hint = str(item.get("label") or item.get("name") or old_id or "")
