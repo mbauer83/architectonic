@@ -279,6 +279,8 @@ class AnalysisNodePageResponse(Closed):
 
     items: list[WorkingSetNodeItem]
     next_cursor: str | None
+    #: The size of the collection the page was cut from — the role asked for, or the whole working set.
+    total: int
     authored_total: int
     referenced_total: int
     visibility_limited: bool = False

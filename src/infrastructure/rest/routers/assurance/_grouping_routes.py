@@ -217,6 +217,7 @@ def list_analysis_nodes(
             {"node": item.node, "relationship": item.relationship} for item in page.items
         ],
         "next_cursor": page.next_cursor,
+        "total": page.total,
         "authored_total": page.authored_total,
         "referenced_total": page.referenced_total,
         "visibility_limited": pol.scope().visibility_limited,

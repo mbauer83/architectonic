@@ -222,7 +222,7 @@ async def _discover_assurance_seed(session: Any, base: Seed) -> Seed:
     rows = _rows_of(_decoded(_text_of(nodes)))
     node_id = (rows[0].get("node_id") or rows[0].get("id")) if rows else None
     analyses = _decoded(_text_of(await session.call_tool("assurance_list_analyses", {"method": "FMEA"})))
-    listed = analyses.get("analyses") if isinstance(analyses, Mapping) else None
+    listed = analyses.get("items") if isinstance(analyses, Mapping) else None
     fmea = [row for row in listed or [] if isinstance(row, Mapping)]
     failure_modes = _rows_of(_decoded(_text_of(
         await session.call_tool("assurance_list_nodes", {"node_type": "failure-mode"}),
