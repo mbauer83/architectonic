@@ -1,0 +1,159 @@
+"""Whether a principal may perform an operation: the one decision every route and every tool asks for.
+
+The decision is a composition, in a fixed order, of things that answer different questions:
+
+1. **The credential's ceiling.** A personal access token never administers, writes only if its scope says
+   so, works only in the engagements it names, reaches the assurance store only when opted in, and deletes
+   what no history can restore only with a second opt-in. None of this is policy: no policy can lift it.
+2. **The owner floor.** A system owner always reaches the administration operations. This is outside the
+   policy language on purpose, so that no policy — and no absent or broken policy set — can lock every
+   owner out.
+3. **The policy** (`Authorizer`), asked whether this principal, with these groups, may take this action on
+   this resource. An answer that carries an evaluation error is a denial.
+
+The workspace's own authority (read-only mode, sync health, which root a write targets) is a separate
+question, still answered by `mutation_policy.authorize` where a write executes.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Literal, Protocol
+
+from src.application.operations.entry import ActionGroup, Operation
+from src.domain.identity.principal import Principal, PrincipalId, TokenCredential
+from src.domain.operation_resource import AssuranceResource, AssuranceStoreItem, ResourceReference
+
+DenialReason = Literal[
+    "token_never_administers",
+    "token_scope",
+    "token_engagement",
+    "token_assurance",
+    "token_destructive",
+    "not_permitted",
+    "policy_error",
+]
+
+
+@dataclass(frozen=True, slots=True)
+class PrincipalFacts:
+    """What the identity store says about a principal now, read in one snapshot."""
+
+    system_owner: bool
+    groups: frozenset[str] = frozenset()
+
+
+@dataclass(frozen=True, slots=True)
+class AccessRequest:
+    """One question to the policy. `resource` is resolved only if the policy asks for it."""
+
+    principal_id: PrincipalId
+    facts: PrincipalFacts
+    action: ActionGroup
+    operation_id: str
+    resource: Callable[[], ResourceReference]
+    engagement: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class PolicyAnswer:
+    permitted: bool
+    #: The policies that determined the answer, for the decision log.
+    determining: tuple[str, ...] = ()
+    #: Policies whose evaluation failed. Any entry makes the answer a denial, whatever `permitted` says.
+    errors: tuple[str, ...] = ()
+
+
+class Authorizer(Protocol):
+    """The policy adapter. Stage 1 answers from account roles; the Cedar adapter replaces it."""
+
+    def answer(self, request: AccessRequest) -> PolicyAnswer: ...
+
+
+class PrincipalDirectory(Protocol):
+    """Reads a principal's current facts. A principal it does not know has none: not an owner, no groups."""
+
+    def facts_of(self, principal: Principal) -> PrincipalFacts: ...
+
+
+@dataclass(frozen=True, slots=True)
+class Permitted:
+    determining: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class Denied:
+    reason: DenialReason
+    message: str
+    determining: tuple[str, ...] = ()
+
+
+Decision = Permitted | Denied
+
+OWNER_FLOOR = "owner-floor"
+
+
+def _reaches_assurance(operation: Operation, resource: Callable[[], ResourceReference]) -> bool:
+    if operation.operation_id.startswith("assurance_"):
+        return True
+    try:
+        return isinstance(resource(), AssuranceResource | AssuranceStoreItem)
+    except ValueError:
+        return False
+
+
+def _token_ceiling(
+    token: TokenCredential, operation: Operation, resource: Callable[[], ResourceReference], engagement: str | None,
+) -> Denied | None:
+    scope = token.scope
+    if operation.action == "administer":
+        return Denied("token_never_administers", "Administration needs a browser session; a token cannot do it.")
+    if not scope.admits_action(operation.action):
+        return Denied("token_scope", f"This token may not {operation.action}.")
+    if engagement is None or not scope.admits_engagement(engagement):
+        return Denied("token_engagement", "This token is not for the engagement this address serves.")
+    if _reaches_assurance(operation, resource) and not scope.assurance:
+        return Denied("token_assurance", "This token does not reach the assurance store.")
+    if operation.irreversible and not scope.destructive:
+        return Denied(
+            "token_destructive", "This deletes what no version history can restore; the token was not made for that.",
+        )
+    return None
+
+
+def decide(
+    principal: Principal,
+    operation: Operation,
+    resource: Callable[[], ResourceReference],
+    *,
+    directory: PrincipalDirectory,
+    authorizer: Authorizer,
+    engagement: str | None,
+) -> Decision:
+    """Whether `principal` may perform `operation` on what `resource` resolves to."""
+    if principal.token is not None and (ceiling := _token_ceiling(principal.token, operation, resource, engagement)):
+        return ceiling
+    facts = directory.facts_of(principal)
+    if operation.action == "administer" and facts.system_owner:
+        return Permitted((OWNER_FLOOR,))
+    answer = authorizer.answer(
+        AccessRequest(principal.id, facts, operation.action, operation.operation_id, resource, engagement)
+    )
+    if answer.errors:
+        return Denied("policy_error", "A policy could not be evaluated, so this is not permitted.", answer.errors)
+    if not answer.permitted:
+        return Denied("not_permitted", "You are not permitted to do this.", answer.determining)
+    return Permitted(answer.determining)
+
+
+class AccountRoleAuthorizer:
+    """The policy of a deployment with no policy set yet: an account reads and writes, an owner administers.
+
+    This is what a single-user backend has always allowed its one user, extended to every account. The
+    Cedar adapter's default policies give the same answers.
+    """
+
+    def answer(self, request: AccessRequest) -> PolicyAnswer:
+        permitted = request.action != "administer" or request.facts.system_owner
+        return PolicyAnswer(permitted, ("default:accounts-read-and-write",))

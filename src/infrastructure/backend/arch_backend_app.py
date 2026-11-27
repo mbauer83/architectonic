@@ -250,6 +250,7 @@ def _build_app(  # type: ignore[no-untyped-def]
     from src.infrastructure.rest.contracts.operation_ids import manifest_operation_id, verify_registered_operations
     from src.infrastructure.rest.contracts.wire_nulls import install_wire_null_policy
     from src.infrastructure.rest.dependencies import install_access
+    from src.infrastructure.rest.enforcement import enforce_operation
     from src.infrastructure.rest.routers._docs_views import documentation_pages, install_docs_views
     from src.infrastructure.rest.routers._openapi import APP_RESPONSES
     from src.infrastructure.rest.routers.access import router as access_router
@@ -335,7 +336,8 @@ def _build_app(  # type: ignore[no-untyped-def]
         # identifier is missing, and redirecting it to the collection answers a different question
         # than the one asked, hiding the caller's bug until something depends on the wrong answer.
         redirect_slashes=False,
-        dependencies=[Depends(reject_repeated_scalar_query_parameters)],
+        # `enforce_operation` on the application, so no route is served without it.
+        dependencies=[Depends(reject_repeated_scalar_query_parameters), Depends(enforce_operation)],
     )
     install_module_registry(app)
     access = access if access is not None else single_user_access()

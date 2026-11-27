@@ -9,16 +9,28 @@ from __future__ import annotations
 
 import logging
 import os
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from src.application.access.authorization import (
+    AccountRoleAuthorizer,
+    Authorizer,
+    Decision,
+    PrincipalFacts,
+    decide,
+)
 from src.application.identity.accounts import purge_deactivated
 from src.application.identity.context import Identity, IdentityPeriods
+from src.application.identity.owners import groups_of, is_system_owner
 from src.application.identity.restoration import store_behind_journal
+from src.application.operations.entry import Operation
 from src.config.auth_settings import AuthSettings, auth_settings_from
 from src.config.secret_files import read_secret_file, secret_file_variable
 from src.domain.clock import epoch_seconds
 from src.domain.identity.client_networks import ClientNetworks
+from src.domain.identity.principal import ImplicitCredential, Principal
+from src.domain.operation_resource import ResourceReference
 from src.domain.repository.repo_layout import RUNTIME_STATE_DIR
 from src.infrastructure.identity.argon2_hasher import Argon2idHasher
 from src.infrastructure.identity.jsonl_journal import JsonlRevocationJournal
@@ -47,12 +59,35 @@ class AccessRuntime:
     identity: Identity | None
     #: The engagement this process serves, by its name in the workspace; what a token's scope must name.
     engagement: str | None = None
+    #: The policy adapter. Account roles until a policy set is activated.
+    authorizer: Authorizer = AccountRoleAuthorizer()
 
     @property
     def accounts(self) -> Identity:
         if self.identity is None:
             raise AccessUnavailable("This backend runs without accounts (auth.mode: none).")
         return self.identity
+
+    def facts_of(self, principal: Principal) -> PrincipalFacts:
+        """What the store says about the principal now. One that carries no credential — the local owner,
+        the server's own work — owns the deployment; one the store does not know owns nothing."""
+        if isinstance(principal.credential, ImplicitCredential):
+            return PrincipalFacts(system_owner=True)
+        if self.identity is None:
+            return PrincipalFacts(system_owner=False)
+        now = epoch_seconds()
+        with self.identity.store.reading() as view:
+            return PrincipalFacts(
+                system_owner=is_system_owner(view, principal.id, now), groups=groups_of(view, principal.id, now),
+            )
+
+    def decide(
+        self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],
+    ) -> Decision:
+        """Whether `principal` may perform `operation` here: the one decision routes and tools ask for."""
+        return decide(
+            principal, operation, resource, directory=self, authorizer=self.authorizer, engagement=self.engagement,
+        )
 
 
 def single_user_access() -> AccessRuntime:

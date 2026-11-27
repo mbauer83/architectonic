@@ -31,7 +31,8 @@ OPERATIONS = (
     named_tool("assurance_grc_complete", "read", r.analysis_or_store),
     Operation("assurance_query_analyses", "read", r.analysis_or_store, "assurance_list_analyses"),
     Operation(
-        "assurance_delete_selected_snapshots", "write", r.snapshot_or_anchor, "assurance_delete_security_snapshot"
+        "assurance_delete_selected_snapshots", "write", r.snapshot_or_anchor, "assurance_delete_security_snapshot",
+        irreversible=True,
     ),
     named_tool("assurance_reconcile_aibom", "read", r.deployment),
     Operation("assurance_prepare_modeling_task", "read", r.node, "assurance_model_this"),
