@@ -18,9 +18,9 @@ if TYPE_CHECKING:
 import uvicorn
 
 from src.config.auth_settings import AuthSettingsInvalid, auth_settings
-from src.config.secret_files import SecretFileUnreadable
 from src.config.settings import backend_allows_remote_without_auth, backend_min_log_level
 from src.infrastructure.backend import _lifecycle_cli, backend_control, server_roots
+from src.infrastructure.backend._access_startup import open_configured_access
 from src.infrastructure.backend._lifecycle_cli import (
     _run_status,
     _run_stop,
@@ -360,7 +360,7 @@ def _run_foreground(args: argparse.Namespace, parser: argparse.ArgumentParser, r
             "No --repo-root given, ARCH_REPO_ROOT not set, and no .arch/init-state.yaml found. Run arch-init first.")
 
     # Before anything is indexed: a backend that must not serve accounts as configured should say so at once.
-    access = _open_access(parser, repo_root_path)
+    access = open_configured_access(parser.error, repo_root_path)
     repo = initialise_repo(repo_root_path, enterprise_root_path, args)
     run_startup_validations(repo)
     _configure_server_state(repo, repo_root_path, enterprise_root_path, args, access)
@@ -383,25 +383,6 @@ def _run_foreground(args: argparse.Namespace, parser: argparse.ArgumentParser, r
         # this teardown without being that one must not take a live backend's pointer with it.
         logger.info("Removing this process's backend state file")
         remove_own_backend_state()
-def _open_access(parser: argparse.ArgumentParser, engagement_root: Path) -> "AccessRuntime":
-    """The access runtime the settings ask for; a backend that must not serve accounts as configured exits."""
-    from src.application.access.acting import serve_accounts_only
-    from src.infrastructure.identity.runtime import AccessUnavailable, open_access
-
-    engagement = server_roots.served_engagement_name(engagement_root, start=Path.cwd())
-    try:
-        access = open_access(auth_settings(), workspace=Path.cwd(), engagement=engagement)
-    except (AccessUnavailable, AuthSettingsInvalid, SecretFileUnreadable) as exc:
-        parser.error(str(exc))
-    if access.identity is not None:
-        serve_accounts_only()
-        logger.info(
-            "Serving accounts (auth.mode: required) over %s at %s",
-            access.settings.transport, access.settings.public_origin,
-        )
-    return access
-
-
 def _configure_server_state(
     repo: "ArtifactRepository", repo_root_path: Path, enterprise_root_path: Path | None, args: argparse.Namespace,
     access: "AccessRuntime",
