@@ -1,15 +1,18 @@
+# A message goes with either lifeline it runs between.
 connection_types:
   seq-from:
     embedding: none
-    cascade_delete_source: true
+    on_target_delete: cascade
 
   seq-to:
     embedding: none
-    cascade_delete_source: true
+    on_target_delete: cascade
 
 entity_types:
   lifeline:
     classes: [participant]
+    ordering: {axis: x}
+    unique: [label, binding]
     create_when: >-
       Use for each participant (actor, system, component, service) in the sequence.
       Set participant_type and optionally map to a model entity for traceability.
@@ -45,30 +48,51 @@ entity_types:
       sequence. Set seq-from and seq-to connections to source and target lifelines.
     never_create_when: >-
       Do not create a message without seq-from and seq-to connections to lifelines.
-    required_connections:
-      - connection_type: seq-from
-        target: lifeline
-        cardinality: [1, 1]
-      - connection_type: seq-to
-        target: lifeline
-        cardinality: [1, 1]
+    ordering: {axis: y, temporal: true}
+    # A found message has no sender and a lost one no receiver; a `return` answers the activation
+    # it closes and names neither end (PlantUML `return`).
+    connection_bounds:
+      - {connection: seq-from, to: lifeline, cardinality: [1, 1], role: placement,
+         unless: {arrow: [found, return]}}
+      - {connection: seq-from, to: lifeline, cardinality: [0, 0], when: {arrow: [found, return]}}
+      - {connection: seq-to, to: lifeline, cardinality: [1, 1], role: placement,
+         unless: {arrow: [lost, return]}}
+      - {connection: seq-to, to: lifeline, cardinality: [0, 0], when: {arrow: [lost, return]}}
+    # UML §17.4.4, §17.12.6: a lifeline is created by its first event and nothing follows its
+    # destruction. PlantUML draws both orders; the product does not.
+    occurrence_order:
+      - {when: {arrow: [create]}, end: seq-to, position: first, once: true}
+      - {when: {arrow: [destroy]}, end: seq-to, position: last, once: true}
+    # `++` opens an activation on the receiver; `--` closes the sender's (PlantUML applies both to
+    # the message they end). A close with nothing open is ignored by PlantUML and refused here.
+    paired_markers:
+      open: {field: activate_target, end: seq-to}
+      close: {field: deactivate_source, end: seq-from}
     properties:
       arrow:
         type: string
-        enum: [sync, async, reply, self, create, destroy]
+        enum: [sync, async, reply, self, create, destroy, lost, found, return]
         required: false
         description: Arrow notation style (default sync)
       activate_target:
         type: boolean
         required: false
         description: Activate target lifeline when this message arrives (PlantUML ++)
-      deactivate_target:
+      deactivate_source:
         type: boolean
         required: false
-        description: Deactivate target lifeline when this message arrives (PlantUML --)
+        description: >-
+          Close the sender's activation with this message (PlantUML --). One message may close
+          the sender's and open the receiver's (--++).
 
   grouping:
     classes: [grouping]
+    span: {operands: operands, start: start_message_id, end: end_message_id, over: message,
+           nesting: nested-or-disjoint}
+    field_cardinality:
+      - {field: operands, when: {kind: [opt, loop, break, critical, group, neg, assert, ignore, consider]},
+         exactly: 1}
+      - {field: operands, when: {kind: [alt, par, seq, strict]}, at_least: 1}
     create_when: >-
       Use to group a contiguous span of messages into a combined fragment block.
       Each operand has an optional guard and start_message_id / end_message_id.
@@ -79,7 +103,7 @@ entity_types:
     properties:
       kind:
         type: string
-        enum: [alt, opt, loop, par, break, critical, group]
+        enum: [alt, opt, loop, par, break, critical, group, seq, strict, neg, assert, ignore, consider]
         required: true
         description: Fragment kind
       label:
@@ -95,6 +119,9 @@ entity_types:
 
   note:
     classes: [annotation]
+    references:
+      - {path: lifeline_ids, to: lifeline, at_least: 1, exactly_one: {unless: {placement: [over]}}}
+      - {path: after_message_id, to: message, at_most: 1, on_target_delete: reanchor-previous}
     properties:
       text:
         type: string
@@ -115,7 +142,58 @@ entity_types:
         required: false
         description: Message ID after which the note appears; omit to append at end
 
-permitted_relationships: []
+  # Declared for full notation coverage (owner decision Q5); `structure.undrawn` holds them back
+  # until the renderer draws them.
+  interaction_use:
+    classes: [annotation]
+    create_when: >-
+      Use to refer to an interaction drawn elsewhere (PlantUML `ref over`), across the lifelines
+      it involves, after the message it follows.
+    never_create_when: >-
+      Do not use for a note; a reference stands for messages that happen.
+    references:
+      - {path: lifeline_ids, to: lifeline, at_least: 1}
+      - {path: after_message_id, to: message, at_most: 1, on_target_delete: reanchor-previous}
+    properties:
+      label: {type: string, required: true, description: The interaction referred to}
+      refers_to: {type: string, required: false, description: Id of the diagram drawing it}
+      lifeline_ids: {type: array, required: true, description: Lifelines the reference covers}
+      after_message_id: {type: string, required: false, description: Message it follows}
+
+  participant_box:
+    classes: [grouping]
+    create_when: >-
+      Use to frame neighbouring lifelines that belong together — one system, one organisation.
+    never_create_when: >-
+      Do not use for lifelines that are not next to each other; reorder them first.
+    span: {start: first_lifeline_id, end: last_lifeline_id, over: lifeline, nesting: disjoint}
+    properties:
+      label: {type: string, required: false, description: Title of the box}
+      first_lifeline_id: {type: string, required: true, description: Leftmost lifeline in the box}
+      last_lifeline_id: {type: string, required: true, description: Rightmost lifeline in the box}
+
+  divider:
+    classes: [annotation]
+    create_when: Use to separate phases of the interaction with a titled line across it.
+    never_create_when: Do not use for a pause in time — use delay for that.
+    references:
+      - {path: after_message_id, to: message, at_most: 1, on_target_delete: reanchor-previous}
+    properties:
+      label: {type: string, required: false, description: Title of the phase that follows}
+      after_message_id: {type: string, required: false, description: Message it follows}
+
+  delay:
+    classes: [annotation]
+    create_when: Use where time passes between two messages and that matters to the reader.
+    never_create_when: Do not use to separate phases — use divider for that.
+    references:
+      - {path: after_message_id, to: message, at_most: 1, on_target_delete: reanchor-previous}
+    properties:
+      label: {type: string, required: false, description: How long, or what is waited for}
+      after_message_id: {type: string, required: false, description: Message it follows}
+
+permitted_relationships:
+  - [message, lifeline, [seq-from, seq-to]]
 
 allowed_bindings:
   entity:
@@ -127,3 +205,17 @@ allowed_bindings:
       correspondence_kinds: [represents, abstracts, traces-to]
       default_correspondence_kind: represents
       target_forms: [connection-id, connection-ids, diagram-local]
+
+# The rules no single kind owns. A type states its structure by having this block; the core enforces
+# it without naming the type (see src/domain/diagrams/structure/).
+structure:
+  arrangement: {kind: ordinal, axes: {x: lifeline, y: message}}
+  module_rules:
+    - {code: A450, severity: advise}
+  undrawn:
+    - {kind: message, field: arrow, values: [lost, found, return]}
+    - {kind: grouping, field: kind, values: [seq, strict, neg, assert, ignore, consider]}
+    - {kind: interaction_use}
+    - {kind: participant_box}
+    - {kind: divider}
+    - {kind: delay}

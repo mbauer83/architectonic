@@ -20,6 +20,7 @@ from src.application.verification._verifier_contribution_runner import run_diagr
 from src.application.verification.artifact_verifier_types import VerificationResult
 from src.diagram_types.activity._contributions import STEP_COVERAGE_CONTRIBUTION
 from src.domain.diagrams.diagram_verification import BaseDiagramVerificationContext
+from src.domain.diagrams.structure.declaration import StructureDeclaration
 from tests.diagram_types._activity_shapes import CROSS_LEVEL_CONVERGENCE, bundled_shapes
 
 _STEPS: dict[str, Any] = {
@@ -58,6 +59,8 @@ class TestTheContextCarriesTheStoredBody:
                 seen.append(ctx.body)
 
         class _Module:
+            structure = StructureDeclaration.empty()
+
             def diagram_verification_contributions(self) -> tuple:
                 return (_Spy(),)
 

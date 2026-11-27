@@ -10,6 +10,7 @@ from src.application.verification._duplicate_identity_rules import DuplicateStab
 from src.application.verification._exclusive_containment_rule import ExclusiveContainmentContribution
 from src.application.verification._ordered_sequence_rule import OrderedSequenceContribution
 from src.application.verification._orphan_attachment_schema_rule import OrphanAttachmentSchemaContribution
+from src.application.verification._structure_rules import check_declared_structure
 from src.application.verification._undeclared_group_rule import UndeclaredGroupContribution
 from src.application.verification._workspace_identity_rules import WorkspaceIdUniquenessContribution
 from src.application.verification.artifact_verifier_types import VerificationResult
@@ -98,6 +99,7 @@ def run_diagram_contributions(
     )
     for contribution in module.diagram_verification_contributions():
         contribution.run(candidate, ctx, result)
+    check_declared_structure(module, fm, result, loc)
 
 
 def run_repository_contributions(

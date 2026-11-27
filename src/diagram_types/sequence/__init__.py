@@ -1,15 +1,18 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 from src.diagram_types._base import DiagramTypeBase
 from src.diagram_types._ontology_loader import load_diagram_ontology
+from src.diagram_types.sequence._reply_rule import REPLY_ANSWERS_A_CALL, replies_answering_no_call
 from src.diagram_types.sequence.renderer import SequencePumlRenderer
 from src.domain.diagrams.diagram_entities_schema import derive_diagram_entities_schema
 from src.domain.diagrams.diagram_ontology_loader import DiagramOntology
 from src.domain.diagrams.diagram_ontology_merge import merge_ontology_into_diagram_only_types
 from src.domain.diagrams.diagram_type_config import puml_notes_from_config
+from src.domain.diagrams.structure.declaration import ModuleRuleCheck, StructureDeclaration
 from src.domain.modules.bridges import BridgeDeclaration
 from src.domain.modules.module_types import ConnectionTypeName, DiagramTypeName, EntityTypeName, FreeOntology
 from src.domain.ontology_representation.ontology_protocol import (
@@ -72,6 +75,13 @@ class _SequenceDiagramType(DiagramTypeBase):
     @property
     def bridges(self) -> tuple[BridgeDeclaration, ...]:
         return self._ontology.bridges
+
+    @property
+    def structure(self) -> StructureDeclaration:
+        return self._ontology.structure
+
+    def structure_checks(self) -> Mapping[str, ModuleRuleCheck]:
+        return {REPLY_ANSWERS_A_CALL: replies_answering_no_call}
 
     @property
     def renderer(self) -> DiagramRenderer:

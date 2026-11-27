@@ -41,6 +41,7 @@ REASON_MAX_LENGTH: Final = 280
 #: errors: they are never in this catalogue.
 ADVICE_CODES: Final[Mapping[str, str]] = {
     "A341": "an ordered sequence whose composed parts have no order between them",
+    "A450": "a sequence reply that answers no earlier call",
 }
 
 

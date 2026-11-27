@@ -10,6 +10,7 @@ from src.domain.diagrams.diagram_entities_schema import derive_diagram_entities_
 from src.domain.diagrams.diagram_ontology_loader import DiagramOntology
 from src.domain.diagrams.diagram_ontology_merge import merge_ontology_into_diagram_only_types
 from src.domain.diagrams.diagram_type_config import primitive_types_from_mapping, puml_notes_from_config
+from src.domain.diagrams.structure.declaration import StructureDeclaration
 from src.domain.modules.bridges import BridgeDeclaration
 from src.domain.modules.module_types import ConnectionTypeName, DiagramTypeName, EntityTypeName, FreeOntology
 from src.domain.ontology_representation.ontology_protocol import (
@@ -146,6 +147,10 @@ class _DatatypeDiagramType(DiagramTypeBase):
     @property
     def bridges(self) -> tuple[BridgeDeclaration, ...]:
         return self._ontology.bridges
+
+    @property
+    def structure(self) -> StructureDeclaration:
+        return self._ontology.structure
 
     @property
     def renderer(self) -> DiagramRenderer:
