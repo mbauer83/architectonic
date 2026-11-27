@@ -5,6 +5,11 @@ diagram_entities keys:
   message:   [{id, label?, arrow?, activate_target?, deactivate_source?}]  # array order = sequence
   grouping:  [{id, kind, label?, operands: [{guard?, start_message_id, end_message_id}]}]
   note:      [{id, text, placement?, lifeline_ids: [...], after_message_id?}]
+  interaction_use: [{id, label, refers_to?, lifeline_ids: [...], after_message_id?}]
+  participant_box: [{id, label?, first_lifeline_id, last_lifeline_id}]
+  divider / delay: [{id, label?, after_message_id?}]
+
+Messages are drawn by ``_messages``, what sits between them by ``_annotations``.
 
 Connections in diagram_entities._connections (or diagram_connections parameter):
   seq-from:  message → lifeline  (source)
@@ -18,6 +23,8 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from src.diagram_types.sequence._annotations import ANCHORED_KINDS, Annotations
+from src.diagram_types.sequence._messages import MessageEnds, message_line
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.domain.ontology_representation.ontology_protocol import DiagramRendererReferences
 from src.infrastructure.rendering.puml_label_wrapping import label_wrap_skinparams
@@ -33,26 +40,9 @@ _PARTICIPANT_KEYWORD: dict[str, str] = {
     "queue": "queue",
 }
 
-_ARROW_MAP: dict[str, str] = {
-    "sync": "->",
-    "async": "->>",
-    "reply": "-->",
-    "self": "->",
-    "create": "->",
-    "destroy": "-\\\\",
-    "": "->",
-}
-
-
-#: What a message's activation flags append to its arrow. PlantUML applies `--` to the *sender* — it
-#: closes the activation the sender is in, typically by replying — and `++` to the receiver, and
-#: `--++` does both on one message. So the closing flag is named for the sender (`deactivate_source`).
-_ACTIVATION_SUFFIX: Mapping[tuple[bool, bool], str] = {
-    (False, False): "",
-    (True, False): " ++",
-    (False, True): " --",
-    (True, True): " --++",
-}
+#: The operators PlantUML has a keyword for; every other declared operator (UML §17.6.2: seq, strict, neg,
+#: assert, ignore, consider) is drawn as a ``group`` whose tab names the operator and whose guard follows it.
+_KEYWORD_OPERATORS = frozenset({"alt", "opt", "loop", "par", "break", "critical", "group"})
 
 
 class SequencePumlRenderer:
@@ -84,34 +74,26 @@ class SequencePumlRenderer:
         lifelines = _read_list(kd, "lifeline")
         messages = _read_list(kd, "message")  # array order = sequence
         groupings = _read_list(kd, "grouping")
-        notes = _read_list(kd, "note")
 
         alias_map = _build_alias_map(lifelines, repo_root)
-        from_map = _build_single(kcs, "seq-from")
-        to_map = _build_single(kcs, "seq-to")
+        ends = MessageEnds(_build_single(kcs, "seq-from"), _build_single(kcs, "seq-to"), alias_map)
         msg_id_to_idx = {str(m["id"]): i for i, m in enumerate(messages)}
+        annotations = Annotations(
+            {kind: _read_list(kd, kind) for kind in ANCHORED_KINDS}, frozenset(msg_id_to_idx), alias_map,
+        )
 
         lines: list[str] = [
             f"@startuml {diagram_name}",
             *label_wrap_skinparams(self._config),
             f"title {puml_line_text(name)}",
             "",
+            *_participant_lines(lifelines, _read_list(kd, "participant_box"), alias_map),
         ]
-
-        for ll in lifelines:
-            ll_id = str(ll.get("id") or "")
-            alias = alias_map.get(ll_id, ll_id)
-            label = str(ll.get("label") or ll_id)
-            ptype = str(ll.get("participant_type") or "participant")
-            keyword = _PARTICIPANT_KEYWORD.get(ptype, "participant")
-            lines.append(f'{keyword} "{puml_line_text(label)}" as {alias}')
 
         if lifelines:
             lines.append("")
 
-        _emit_messages_with_groupings(
-            messages, groupings, notes, from_map, to_map, alias_map, msg_id_to_idx, lines
-        )
+        _emit_messages_with_groupings(messages, groupings, ends, annotations, msg_id_to_idx, lines)
 
         lines.append("")
         lines.append("@enduml")
@@ -216,25 +198,53 @@ def _read_operands(g: dict[str, Any]) -> list[dict[str, Any]]:
     return [op for op in ops if isinstance(op, dict)]
 
 
+def _participant_lines(
+    lifelines: list[dict[str, Any]], boxes: list[dict[str, Any]], alias_map: Mapping[str, str],
+) -> list[str]:
+    """Each lifeline's declaration, left to right, with every box drawn around the neighbouring ones it frames.
+
+    A box names its leftmost and rightmost lifeline; one whose ends are missing, reversed, or overlap a box already
+    drawn is left out (the declaration refuses all three: span ``nesting: disjoint``), never drawn half.
+    """
+    order = {str(ll.get("id") or ""): i for i, ll in enumerate(lifelines)}
+    opens: dict[int, tuple[dict[str, Any], int]] = {}
+    taken: set[int] = set()
+    for box in boxes:
+        first = order.get(str(box.get("first_lifeline_id") or ""))
+        last = order.get(str(box.get("last_lifeline_id") or ""))
+        if first is None or last is None or first > last or taken & set(range(first, last + 1)):
+            continue
+        taken |= set(range(first, last + 1))
+        opens[first] = (box, last)
+    lines: list[str] = []
+    closes_after: int | None = None
+    for index, ll in enumerate(lifelines):
+        if index in opens:
+            box, closes_after = opens[index]
+            label = str(box.get("label") or "")
+            lines.append(f'box "{puml_line_text(label)}"' if label else "box")
+        lines.append(_participant_line(ll, alias_map))
+        if index == closes_after:
+            lines.append("end box")
+            closes_after = None
+    return lines
+
+
+def _participant_line(ll: dict[str, Any], alias_map: Mapping[str, str]) -> str:
+    ll_id = str(ll.get("id") or "")
+    label = str(ll.get("label") or ll_id)
+    keyword = _PARTICIPANT_KEYWORD.get(str(ll.get("participant_type") or "participant"), "participant")
+    return f'{keyword} "{puml_line_text(label)}" as {alias_map.get(ll_id, ll_id)}'
+
+
 def _emit_messages_with_groupings(
     messages: list[dict[str, Any]],
     groupings: list[dict[str, Any]],
-    notes: list[dict[str, Any]],
-    from_map: dict[str, str],
-    to_map: dict[str, str],
-    alias_map: dict[str, str],
+    ends: MessageEnds,
+    annotations: Annotations,
     msg_id_to_idx: dict[str, int],
     lines: list[str],
 ) -> None:
-    notes_after: dict[str, list[dict[str, Any]]] = {}
-    notes_at_end: list[dict[str, Any]] = []
-    for note in notes:
-        after_id = str(note.get("after_message_id") or "")
-        if after_id and after_id in msg_id_to_idx:
-            notes_after.setdefault(after_id, []).append(note)
-        else:
-            notes_at_end.append(note)
-
     # open_at[idx] = [(grouping, span)], close_at[idx] = [(grouping, span)]
     # else_at[idx] = [(grouping, op_idx, guard, span)]
     open_at: dict[int, list[tuple[dict[str, Any], int]]] = {}
@@ -267,23 +277,22 @@ def _emit_messages_with_groupings(
 
         # Open groupings: outermost first (largest span)
         for g, _span in sorted(open_at.get(idx, []), key=lambda x: -x[1]):
-            _emit_grouping_open(g, lines)
+            lines.append(_grouping_open(g))
 
-        _emit_message(msg, from_map, to_map, alias_map, lines)
-
-        for note in notes_after.get(msg_id, []):
-            _emit_note(note, alias_map, lines)
+        line = message_line(msg, ends)
+        if line is not None:
+            lines.append(line)
+        lines.extend(annotations.after(msg_id))
 
         # Close groupings: innermost first (smallest span)
         for _g, _span in sorted(close_at.get(idx, []), key=lambda x: x[1]):
             lines.append("end")
 
-    for note in notes_at_end:
-        _emit_note(note, alias_map, lines)
+    lines.extend(annotations.at_end())
 
 
-def _emit_grouping_open(g: dict[str, Any], lines: list[str]) -> None:
-    """Open one grouping. **A guard is emitted bare**, never in brackets.
+def _grouping_open(g: dict[str, Any]) -> str:
+    """Open one grouping. **A guard is emitted bare**, never in brackets — except as a ``group``'s second label.
 
     PlantUML draws the brackets itself, and a single `[...]` in its source is *link* syntax —
     `[target label]` — so `alt [features computed]` rendered as a hyperlink whose target was the
@@ -292,73 +301,23 @@ def _emit_grouping_open(g: dict[str, Any], lines: list[str]) -> None:
     `alt features computed` draws `[features computed]`.
 
     Single-word guards round-trip either way, which is why this survived: they are the common case.
+
+    An operator PlantUML has no keyword for is a ``group`` whose first label is the operator — the fragment's tab
+    reads ``strict``, ``neg``, … as UML draws it — and whose guard is ``group``'s own bracketed second label, which
+    PlantUML draws beside the tab.
     """
     kind = str(g.get("kind") or "opt")
     label = str(g.get("label") or "")
     ops = _read_operands(g)
     first_guard = str(ops[0].get("guard") or "") if ops else ""
 
+    if kind not in _KEYWORD_OPERATORS:
+        guard = first_guard or label
+        return f"group {kind} [{puml_line_text(guard)}]" if guard else f"group {kind}"
     if kind == "group" and label:
-        lines.append(f"group {puml_line_text(label)}")
-    elif kind in ("loop", "break", "critical") and label:
-        lines.append(f"{kind} {puml_line_text(label)}")
-    elif first_guard:
-        lines.append(f"{kind} {puml_line_text(first_guard)}")
-    else:
-        lines.append(kind)
-
-
-def _emit_message(
-    msg: dict[str, Any],
-    from_map: dict[str, str],
-    to_map: dict[str, str],
-    alias_map: dict[str, str],
-    lines: list[str],
-) -> None:
-    msg_id = str(msg.get("id") or "")
-    src_ll = from_map.get(msg_id, "")
-    tgt_ll = to_map.get(msg_id, "")
-    src_alias = alias_map.get(src_ll, src_ll)
-    tgt_alias = alias_map.get(tgt_ll, tgt_ll)
-    arrow_key = str(msg.get("arrow") or "sync")
-    arrow = _ARROW_MAP.get(arrow_key, "->")
-    label = puml_line_text(str(msg.get("label") or ""))
-    activation = _ACTIVATION_SUFFIX[bool(msg.get("activate_target")), bool(msg.get("deactivate_source"))]
-
-    if arrow_key == "self" or (src_ll and src_ll == tgt_ll):
-        if src_alias:
-            lines.append(f"{src_alias} {arrow} {src_alias}: {label}")
-        return
-
-    if not (src_alias and tgt_alias):
-        if label:
-            lines.append(f"' {label}")
-        return
-
-    if arrow_key == "create":
-        lines.append(f"{src_alias} {arrow} {tgt_alias} **: {label}")
-    elif arrow_key == "destroy":
-        lines.append(f"{src_alias} {arrow} {tgt_alias} !!: {label}")
-    else:
-        lines.append(f"{src_alias} {arrow} {tgt_alias}{activation}: {label}")
-
-
-def _emit_note(note: dict[str, Any], alias_map: dict[str, str], lines: list[str]) -> None:
-    placement = str(note.get("placement") or "right_of")
-    lifeline_ids = note.get("lifeline_ids")
-    if not isinstance(lifeline_ids, list):
-        lifeline_ids = []
-    text = str(note.get("text") or "")
-    if not text:
-        return
-    aliases = [alias_map.get(str(lid), str(lid)) for lid in lifeline_ids if lid]
-    if not aliases:
-        return
-    if placement == "left_of":
-        lines.append(f"note left of {aliases[0]}: {puml_line_text(text)}")
-    elif placement == "over":
-        lines.append(f"note over {', '.join(aliases)}: {puml_line_text(text)}")
-    else:
-        lines.append(f"note right of {aliases[0]}: {puml_line_text(text)}")
-
-
+        return f"group {puml_line_text(label)}"
+    if kind in ("loop", "break", "critical") and label:
+        return f"{kind} {puml_line_text(label)}"
+    if first_guard:
+        return f"{kind} {puml_line_text(first_guard)}"
+    return kind

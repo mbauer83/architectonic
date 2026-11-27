@@ -137,6 +137,13 @@ const placementHolds = (
 }
 
 /**
+ * Whether a node of `kind` states its span's two ends itself (no operands): a box names its first and last lifeline.
+ * A create that does not name them yet is refused, so it is offered only by an entry that does (a selection's).
+ */
+const namesItsOwnRange = (structure: DiagramStructure, kind: string): boolean =>
+  structure.facets.some((facet) => facet.facet === 'span' && facet.kind === kind && facet.operands === null)
+
+/**
  * The kinds the add menu offers at a place — on the paper (`container` null), or inside the node `container` —
  * each one a create the server would accept there, placed through every placement it may have there.
  */
@@ -149,6 +156,7 @@ export const placementOffers = (
     const through = placements(structure, kind)
       .filter((bound) => holder !== null && bound.ends.includes(holder.kind)).map((bound) => bound.connection)
     return paletteOffer(content, structure, kind).offered && !overCount(content, structure, kind)
+      && !namesItsOwnRange(structure, kind)
       && !undrawn(structure.facets, kind, through) && placementHolds(content, structure, kind, holder)
   })
 }

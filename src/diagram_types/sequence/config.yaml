@@ -68,3 +68,19 @@ ui:
     - entity_type: note
       label: Note
       plural: Notes
+
+    - entity_type: interaction_use
+      label: Reference
+      plural: References
+
+    - entity_type: participant_box
+      label: Box
+      plural: Boxes
+
+    - entity_type: divider
+      label: Divider
+      plural: Dividers
+
+    - entity_type: delay
+      label: Delay
+      plural: Delays

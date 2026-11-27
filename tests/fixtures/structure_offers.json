@@ -2108,7 +2108,10 @@
      "entities": {},
      "here": {
       "": [
+       "delay",
+       "divider",
        "grouping",
+       "interaction_use",
        "lifeline",
        "note"
       ]
@@ -2161,7 +2164,10 @@
      },
      "here": {
       "": [
+       "delay",
+       "divider",
        "grouping",
+       "interaction_use",
        "lifeline",
        "note"
       ],
@@ -2600,71 +2606,6 @@
       "code": "A450",
       "facet": "module-rule",
       "severity": "advise"
-     },
-     {
-      "facet": "undrawn",
-      "field": "arrow",
-      "severity": "refuse",
-      "subject": {
-       "kind": "message"
-      },
-      "values": [
-       "found",
-       "lost",
-       "return"
-      ]
-     },
-     {
-      "facet": "undrawn",
-      "field": "kind",
-      "severity": "refuse",
-      "subject": {
-       "kind": "grouping"
-      },
-      "values": [
-       "assert",
-       "consider",
-       "ignore",
-       "neg",
-       "seq",
-       "strict"
-      ]
-     },
-     {
-      "facet": "undrawn",
-      "field": null,
-      "severity": "refuse",
-      "subject": {
-       "kind": "interaction_use"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": null,
-      "severity": "refuse",
-      "subject": {
-       "kind": "participant_box"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": null,
-      "severity": "refuse",
-      "subject": {
-       "kind": "divider"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": null,
-      "severity": "refuse",
-      "subject": {
-       "kind": "delay"
-      },
-      "values": []
      }
     ],
     "kinds": [
