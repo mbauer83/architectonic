@@ -249,3 +249,30 @@ class PolicySetResponse(Closed):
     activation_id: str
     engine_version: str
     awaiting_reactivation: list[HeldBackCellResponse]
+
+
+class GroupMemberResponse(Closed):
+    account_id: str
+    #: When the membership ends by itself; null where it has no end.
+    expires_at: int | None
+
+
+class GroupResponse(Closed):
+    """A group: a subject roles are given to, and the accounts that hold them through it."""
+
+    id: str
+    name: str
+    scope: Literal["deployment", "engagement"]
+    #: The engagement an engagement's group belongs to; null for a deployment group.
+    engagement: str | None
+    members: list[GroupMemberResponse]
+    #: Every scope the group holds a role on: `deployment`, `engagement:<name>` or `space:<name>/<space>`.
+    holds_roles_on: list[str]
+
+
+class GroupPageResponse(Closed):
+    """A page of groups by name. ``next_cursor`` is null on the last page."""
+
+    items: list[GroupResponse]
+    next_cursor: str | None
+    total: int

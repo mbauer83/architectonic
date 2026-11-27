@@ -36,6 +36,10 @@ OPERATIONS = (
     Operation("access_list_account_grants", "administer", r.deployment),
     Operation("access_list_decisions", "administer", r.deployment),
     Operation("access_list_read_counts", "administer", r.deployment),
+    Operation("access_list_groups", "administer", r.repository()),
+    Operation("access_create_group", "administer", r.repository()),
+    Operation("access_add_group_member", "administer", r.repository()),
+    Operation("access_remove_group_member", "administer", r.repository()),
     Operation("access_read_policy_set", "administer", r.deployment),
     Operation("access_replace_policy_set", "administer", r.deployment),
 )

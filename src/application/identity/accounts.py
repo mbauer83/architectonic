@@ -11,12 +11,12 @@ are deleted and its tokens are revoked, all in one transaction.
 from __future__ import annotations
 
 import secrets
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 
 from src.application.identity.context import Identity, IdentityRefused
 from src.application.identity.owners import keeping_an_owner, owner_assignment
-from src.application.identity.ports import IdentityChange
+from src.application.identity.ports import IdentityChange, IdentityView
 from src.application.identity.records import Account, Group, GroupScope, Membership
 from src.domain.identity.password_rule import password_refusal
 from src.domain.identity.principal import PrincipalId, new_principal_id
@@ -148,28 +148,51 @@ def demote_system_owner(identity: Identity, principal_id: PrincipalId, *, actor:
         record(identity, change, now, "assignment-removed", _owner_subject(principal_id))
 
 
+def new_group_id() -> str:
+    return f"grp_{secrets.token_hex(16)}"
+
+
 def create_group(identity: Identity, *, name: str, scope: GroupScope, engagement: str | None = None) -> Group:
-    group = Group(id=f"grp_{secrets.token_hex(16)}", name=name.strip(), scope=scope, engagement=engagement)
+    group = Group(id=new_group_id(), name=name.strip(), scope=scope, engagement=engagement)
     with identity.store.writing() as change:
         change.insert_group(group)
     return group
 
 
+#: Run inside the change, before it is made, with the group as stored: raises `IdentityRefused` to stop it.
+MembershipRule = Callable[[IdentityView, Group], None]
+
+
+def _group(change: IdentityChange, group_id: str, rule: MembershipRule | None) -> Group:
+    group = change.group(group_id)
+    if group is None:
+        raise IdentityRefused("unknown_group", "There is no such group.")
+    if rule is not None:
+        rule(change, group)
+    return group
+
+
 def add_member(
     identity: Identity, group_id: str, principal_id: PrincipalId, *, expires_at: int | None = None, now: int,
+    rule: MembershipRule | None = None,
 ) -> None:
     with identity.store.writing() as change:
         _existing(change, principal_id)
-        if change.group(group_id) is None:
-            raise IdentityRefused("unknown_group", "There is no such group.")
+        _group(change, group_id, rule)
         change.put_membership(Membership(group_id, principal_id, expires_at))
         record(identity, change, now, "membership-added", {"group": group_id, "account": principal_id})
 
 
-def remove_member(identity: Identity, group_id: str, principal_id: PrincipalId, *, now: int) -> None:
+def remove_member(
+    identity: Identity, group_id: str, principal_id: PrincipalId, *, now: int, rule: MembershipRule | None = None,
+) -> bool:
+    """Take the account out of the group. False where it was not in it."""
     with identity.store.writing() as change:
-        keeping_an_owner(change, now, lambda: change.remove_membership(group_id, principal_id))
-        record(identity, change, now, "membership-removed", {"group": group_id, "account": principal_id})
+        _group(change, group_id, rule)
+        removed = keeping_an_owner(change, now, lambda: change.remove_membership(group_id, principal_id))
+        if removed:
+            record(identity, change, now, "membership-removed", {"group": group_id, "account": principal_id})
+    return removed
 
 
 def purge(change: IdentityChange, account: Account) -> None:

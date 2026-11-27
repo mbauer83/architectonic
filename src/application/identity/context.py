@@ -25,6 +25,8 @@ RefusalCode = Literal[
     "not_the_owner_of_the_token",
     "unknown_role",
     "group_scope",
+    "group_authority",
+    "own_membership",
 ]
 
 

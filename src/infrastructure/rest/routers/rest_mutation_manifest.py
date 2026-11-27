@@ -146,6 +146,9 @@ IDENTITY_REST_OPERATIONS: frozenset[str] = frozenset({
     "access_assign_deployment_role",
     "access_remove_deployment_role",
     "access_replace_policy_set",
+    "access_create_group",
+    "access_add_group_member",
+    "access_remove_group_member",
 })
 
 #: Write-shaped operations that mutate nothing: previews, plans, query execution/exports, and

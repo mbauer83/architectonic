@@ -39,6 +39,7 @@ from src.application.access.scope_mask import (
 )
 from src.application.identity.accounts import purge_deactivated
 from src.application.identity.context import Identity, IdentityPeriods
+from src.application.identity.ports import IdentityView
 from src.application.identity.restoration import store_behind_journal
 from src.application.operations.entry import Operation
 from src.config.auth_settings import AuthSettings, auth_settings_from
@@ -76,6 +77,18 @@ def _one_line(text: str) -> str:
 
 
 _UNSAFE_IN_ATTRIBUTION = str.maketrans({"<": None, ">": None, '"': "'", "\r": " ", "\n": " ", "\x00": None})
+
+
+@dataclass(frozen=True, slots=True)
+class _FactsIn:
+    """A principal's facts from a view the caller already holds."""
+
+    view: IdentityView
+
+    def facts_of(self, principal: Principal) -> PrincipalFacts:
+        if isinstance(principal.credential, ImplicitCredential):
+            return PrincipalFacts(system_owner=True)
+        return facts_at(self.view, principal.id, epoch_seconds())
 
 
 def _cedar(policies: str) -> PolicyEngine:
@@ -199,6 +212,17 @@ class AccessRuntime:
         """Whether `principal` could perform `operation` here — asked to decide what to offer, and not logged."""
         return decide(
             principal, operation, resource, directory=self, authorizer=self.authorizer, engagement=self.engagement,
+        )
+
+    def would_permit_in(
+        self, view: IdentityView, principal: Principal, operation: Operation,
+        resource: Callable[[], ResourceReference],
+    ) -> Decision:
+        """`would_permit`, judged on the state of the store `view` holds — for a rule that is checked
+        inside the change it guards, where reading the store again would be reading another state."""
+        return decide(
+            principal, operation, resource, directory=_FactsIn(view), authorizer=self.authorizer,
+            engagement=self.engagement,
         )
 
     def decide(

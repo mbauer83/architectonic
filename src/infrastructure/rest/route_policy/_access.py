@@ -66,6 +66,20 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
     ),
     RouteRow("GET", "/admin/api/access/decisions", "collection", "access_list_decisions", TYPED, response=PAGE),
     RouteRow("GET", "/admin/api/access/read-counts", "collection", "access_list_read_counts", TYPED, response=PAGE),
+    RouteRow("GET", "/admin/api/access/groups", "collection", "access_list_groups", TYPED, response=PAGE),
+    RouteRow(
+        "POST", "/admin/api/access/groups", "collection", "access_create_group", TYPED,
+        mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
+    ),
+    RouteRow(
+        "PUT", "/admin/api/access/groups/{group_id}/members/{account_id}", "detail", "access_add_group_member",
+        BODYLESS, identity_parameters=("group_id", "account_id"), mutation_domain="identity",
+    ),
+    RouteRow(
+        "DELETE", "/admin/api/access/groups/{group_id}/members/{account_id}", "detail",
+        "access_remove_group_member", BODYLESS, identity_parameters=("group_id", "account_id"),
+        mutation_domain="identity",
+    ),
     RouteRow("GET", "/admin/api/access/policy-set", "singleton", "access_read_policy_set", TYPED, response=ITEM),
     RouteRow(
         "PUT", "/admin/api/access/policy-set", "singleton", "access_replace_policy_set", TYPED,
