@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from src.application.access.acting import acting_as
-from src.application.identity.sessions import principal_of_session
+from src.application.identity.sessions import principal_of_session, still_admitted
 from src.application.identity.tokens import principal_of_token
 from src.domain.clock import epoch_seconds
 from src.domain.identity.principal import LOCAL_OWNER, Principal
@@ -112,7 +112,37 @@ class Authentication:
             await self.app(scope, receive, send)
             return
         with acting_as(admitted):
-            await self.app(scope, receive, send)
+            await self.app(scope, receive, self._ending_with_the_credential(admitted, send))
+
+    def _ending_with_the_credential(self, principal: Principal, send: Send) -> Send:
+        """`send`, for a response that may outlive its admission: an event stream ends when the credential does.
+
+        A request is admitted once, and an event stream or an MCP response stream is one request that stays
+        open. Before each further part of such a stream, the credential is asked for again; once it would
+        no longer admit the principal, the stream is closed and nothing more is delivered on it.
+        """
+        identity = self._access.identity
+        if identity is None:
+            return send
+        streaming = ended = False
+
+        async def guarded(message: Message) -> None:
+            nonlocal streaming, ended
+            if ended:
+                raise OSError("The stream was closed: its credential no longer admits the principal.")
+            if message["type"] == "http.response.start":
+                streaming = any(
+                    name == b"content-type" and value.startswith(b"text/event-stream")
+                    for name, value in message.get("headers", [])
+                )
+            elif streaming and message["type"] == "http.response.body" and message.get("more_body"):
+                if not still_admitted(identity, principal, now=epoch_seconds()):
+                    ended = True
+                    await send({"type": "http.response.body", "body": b"", "more_body": False})
+                    raise OSError("The stream was closed: its credential no longer admits the principal.")
+            await send(message)
+
+        return guarded
 
     def _admit(self, scope: Scope) -> Principal | None | _Refusal:
         """The principal, None for a request that needs none, or why the request is refused."""

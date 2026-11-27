@@ -254,6 +254,7 @@ def _build_app(  # type: ignore[no-untyped-def]
     from src.infrastructure.rest.routers._docs_views import documentation_pages, install_docs_views
     from src.infrastructure.rest.routers._openapi import APP_RESPONSES
     from src.infrastructure.rest.routers.access import router as access_router
+    from src.infrastructure.rest.routers.access_accounts import router as access_accounts_router
     from src.infrastructure.rest.routers.access_tokens import router as access_tokens_router
     from src.infrastructure.rest.routers.admin import router as admin_router
     from src.infrastructure.rest.routers.assurance.router import router as assurance_router
@@ -386,7 +387,7 @@ def _build_app(  # type: ignore[no-untyped-def]
         exchange_router,
         scratchpads_router, icons_router, sync_router, admin_router, events_router, assurance_router,
         authoring_guidance_router,
-        viewpoints_router, viewpoint_authoring_router, access_router, access_tokens_router,
+        viewpoints_router, viewpoint_authoring_router, access_router, access_tokens_router, access_accounts_router,
     ):
         app.include_router(router)
     verify_registered_operations(app)

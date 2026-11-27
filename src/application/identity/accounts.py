@@ -82,6 +82,23 @@ def set_password(identity: Identity, principal_id: PrincipalId, password: str) -
         change.clear_login_failures(principal_id)
 
 
+def change_own_password(identity: Identity, principal_id: PrincipalId, *, current: str, new: str) -> bool:
+    """Replace the password where `current` is the account's; False, and nothing changed, where it is not."""
+    with identity.store.reading() as view:
+        account = view.account(principal_id)
+    if account is None or account.password_hash is None or not identity.hasher.verifies(account.password_hash, current):
+        return False
+    set_password(identity, principal_id, new)
+    return True
+
+
+def set_account_expiry(identity: Identity, principal_id: PrincipalId, expires_at: int | None, *, now: int) -> None:
+    """Give the account an end, or take it away. An end in the past stops the account at once."""
+    with identity.store.writing() as change:
+        account = _existing(change, principal_id)
+        keeping_an_owner(change, now, lambda: change.replace_account(replace(account, expires_at=expires_at)))
+
+
 def end_everything_of(change: IdentityChange, principal_id: PrincipalId, now: int) -> None:
     """Delete the account's sessions and revoke its tokens."""
     change.delete_sessions_of(principal_id)

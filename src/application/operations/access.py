@@ -18,4 +18,9 @@ OPERATIONS = (
     Operation("access_acknowledge_token_addresses", "write", r.deployment, session_only=True),
     Operation("access_list_all_tokens", "administer", r.deployment),
     Operation("access_revoke_any_token", "administer", r.deployment),
+    Operation("access_replace_password", "write", r.deployment, session_only=True),
+    Operation("access_list_accounts", "administer", r.deployment),
+    Operation("access_create_account", "administer", r.deployment),
+    Operation("access_update_account", "administer", r.deployment),
+    Operation("access_replace_account_password", "administer", r.deployment),
 )

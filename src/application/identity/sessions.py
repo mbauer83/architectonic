@@ -19,7 +19,7 @@ from dataclasses import dataclass, replace
 from src.application.identity.context import Identity
 from src.application.identity.ports import IdentityChange
 from src.application.identity.records import Account, SessionRecord
-from src.domain.identity.principal import Principal, PrincipalId, SessionCredential
+from src.domain.identity.principal import Principal, PrincipalId, SessionCredential, TokenCredential
 
 #: A session's last-seen time is rewritten at most this often, so reads do not each cost a write.
 _TOUCH_INTERVAL_SECONDS = 60
@@ -105,6 +105,27 @@ def principal_of_session(identity: Identity, session_id: str, *, now: int) -> Pr
         with identity.store.writing() as change:
             change.touch_session(session.ref, now)
     return Principal(session.principal_id, SessionCredential(session.ref))
+
+
+def still_admitted(identity: Identity, principal: Principal, *, now: int) -> bool:
+    """Whether the credential that admitted `principal` would admit it now.
+
+    Asked again for a connection that outlives the request that opened it — an event stream, an MCP
+    response stream — before each thing it delivers, so a disable or a revocation reaches it too.
+    """
+    with identity.store.reading() as view:
+        account = view.account(principal.id)
+        if account is None or not account.usable_at(now):
+            return False
+        match principal.credential:
+            case SessionCredential(session_ref=ref):
+                session = view.session(ref)
+                return session is not None and now - session.created_at < identity.periods.session_absolute_seconds
+            case TokenCredential(token_id=token_id):
+                token = view.token(token_id)
+                return token is not None and token.usable_at(now)
+            case _:
+                return True
 
 
 def log_out(identity: Identity, session_id: str) -> None:

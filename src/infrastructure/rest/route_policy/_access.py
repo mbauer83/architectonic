@@ -43,4 +43,22 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
         "DELETE", "/admin/api/access/tokens/{token_id}", "detail", "access_revoke_any_token", BODYLESS,
         identity_parameters=("token_id",), mutation_domain="identity",
     ),
+    RouteRow(
+        "PUT", "/api/access/password", "singleton", "access_replace_password", BODYLESS,
+        mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
+    ),
+    RouteRow("GET", "/admin/api/access/accounts", "collection", "access_list_accounts", TYPED),
+    RouteRow(
+        "POST", "/admin/api/access/accounts", "collection", "access_create_account", TYPED,
+        mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
+    ),
+    RouteRow(
+        "PATCH", "/admin/api/access/accounts/{account_id}", "detail", "access_update_account", TYPED,
+        identity_parameters=("account_id",), mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
+    ),
+    RouteRow(
+        "PUT", "/admin/api/access/accounts/{account_id}/password", "subresource",
+        "access_replace_account_password", BODYLESS,
+        identity_parameters=("account_id",), mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
+    ),
 )

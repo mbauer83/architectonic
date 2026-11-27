@@ -97,3 +97,21 @@ class OwnedTokenResponse(TokenResponse):
 
 class AllTokensResponse(Closed):
     tokens: list[OwnedTokenResponse]
+
+
+class AccountResponse(Closed):
+    """An account as a system owner sees it. `login`, `display_name` and `email` are null once purged."""
+
+    id: str
+    login: str | None
+    display_name: str | None
+    email: str | None
+    state: Literal["active", "disabled", "purged"]
+    system_owner: bool
+    created_at: int
+    disabled_at: int | None
+    expires_at: int | None
+
+
+class AccountListResponse(Closed):
+    accounts: list[AccountResponse]

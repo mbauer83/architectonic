@@ -125,6 +125,10 @@ class SqliteIdentityView:
         row = self._one(f"SELECT {_SESSION} FROM sessions WHERE id_hash = ?", id_hash)
         return _session(row) if row else None
 
+    def session(self, ref: str) -> SessionRecord | None:
+        row = self._one(f"SELECT {_SESSION} FROM sessions WHERE ref = ?", ref)
+        return _session(row) if row else None
+
     def token_by_hash(self, secret_hash: str) -> TokenRecord | None:
         row = self._one(f"SELECT {_TOKEN} FROM tokens WHERE secret_hash = ?", secret_hash)
         return _token(row) if row else None
