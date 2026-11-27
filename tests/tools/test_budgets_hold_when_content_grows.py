@@ -5,8 +5,8 @@ answers grow in the evaluation that set the budgets (`tools.quality.fixture_grow
 forty components, data objects, decisions, and an FMEA analysis of twenty rows bound to the
 components. Every read the size report reaches is measured on both, over both MCP halves.
 
-* **Budgets hold** on the grown fixture: no answer above its class budget, but for the reads the
-  shrink-only register in `test_pages_walk` names.
+* **Budgets hold** on both fixtures: no answer above its class budget, but for the reads the
+  shrink-only register below names; and the base report reached every read the walks call.
 * **An item or a catalog does not grow with the model**: from base to grown it may gain at most 2 KB.
   A page may grow up to its budget — that is what its cursor is for — and so may a read whose contract
   says it is sized by something other than the model (`ResponseContract.sized_by`).
@@ -23,10 +23,17 @@ import pytest
 from src.application.response_contract import ResponseContract
 from src.infrastructure.mcp.read_tool_responses import tool_response
 from src.infrastructure.rest.route_policy import BY_OPERATION
-from tests.tools.test_pages_walk import OVER_BUDGET_YET
+from tools.mcp.conformance import READ_CALLS
 from tools.quality.fixture_backend import fixture_backend
 from tools.quality.fixture_growth import grow_fixture_workspace
 from tools.quality.response_size_report import MeasuredAnswer, ResponseSizeReport, measure
+
+pytestmark = pytest.mark.slow_walk
+
+#: Reads over their class budget today, each with the stage that answers it. Shrink-only.
+OVER_BUDGET_YET: dict[str, str] = {
+    "artifact_query_viewpoint": "the viewpoint catalogue (71 KB); stage 4 answers summaries",
+}
 
 #: How much an `item` or `catalog` answer may gain when the model grows fourfold (R.8).
 ITEM_GROWTH_ALLOWANCE = 2 * 1024
@@ -34,7 +41,10 @@ ITEM_GROWTH_ALLOWANCE = 2 * 1024
 
 @pytest.fixture(scope="module")
 def reports() -> Iterator[tuple[ResponseSizeReport, ResponseSizeReport]]:
-    """The base and the grown fixture, measured one after the other: one fixture backend at a time."""
+    """The base and the grown fixture, measured one after the other: one fixture backend at a time.
+
+    The suite's only live size measurement — each costs a fixture build and a walk of every read, so the
+    report, the base budgets and the growth claims all read these two."""
     with fixture_backend() as base:
         measured_base = measure(base)
     with fixture_backend(grow=grow_fixture_workspace) as grown:
@@ -54,6 +64,28 @@ def _largest(report: ResponseSizeReport) -> dict[tuple[str, str], MeasuredAnswer
 
 def _contract(surface: str, operation: str) -> ResponseContract | None:
     return tool_response(operation) if surface == "mcp" else BY_OPERATION[operation].response_contract
+
+
+def test_every_read_the_walks_reach_is_measured_against_its_budget(
+    reports: tuple[ResponseSizeReport, ResponseSizeReport],
+) -> None:
+    """The base report reached everything: no read answered wrongly, no MCP read the conformance walk
+    calls went unmeasured, and REST answers carried the size the backend states."""
+    base, _grown = reports
+    measured_tools = {answer.operation for answer in base.answers if answer.surface == "mcp"}
+    unaddressed_tools = {gap.split("/")[1].split(":")[0] for gap in base.unaddressed if gap.startswith("mcp:")}
+
+    assert base.failures == [], base.failures
+    assert {call.tool for call in READ_CALLS} - measured_tools - unaddressed_tools == set()
+    assert any(answer.surface == "rest" and answer.budget is not None for answer in base.answers)
+
+
+def test_budgets_hold_on_the_fixture(reports: tuple[ResponseSizeReport, ResponseSizeReport]) -> None:
+    """R.8 on the base fixture: no read answers above its class budget, counted over both MCP halves."""
+    base, _grown = reports
+    over = {answer.operation for answer in base.over_budget()} - set(OVER_BUDGET_YET)
+
+    assert over == set(), base.table()
 
 
 def test_budgets_hold_when_content_grows(reports: tuple[ResponseSizeReport, ResponseSizeReport]) -> None:

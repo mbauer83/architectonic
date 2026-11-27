@@ -234,26 +234,3 @@ def test_rows_name_not_describe(mcp_pages: dict[str, list[dict[str, Any]]]) -> N
 
     assert nulls == {}, nulls
     assert paths == {}, paths
-
-
-# ── budgets ───────────────────────────────────────────────────────────────────
-
-#: Reads over their class budget on the fixture today, each with the stage that answers it. Shrink-only.
-OVER_BUDGET_YET: dict[str, str] = {
-    "artifact_query_viewpoint": "the viewpoint catalogue (71 KB); stage 4 answers summaries",
-}
-
-
-def test_budgets_hold_on_the_fixture(backend: FixtureBackend) -> None:
-    """R.8, on the base fixture: no read answers above its class budget, counted over both MCP halves.
-
-    The grown fixture (four times the content) is the stronger claim, held in
-    `test_budgets_hold_when_content_grows`; this holds the line on what the suite's own content answers.
-    """
-    from tools.quality.response_size_report import measure
-
-    report = measure(backend)
-    over = {answer.operation for answer in report.over_budget()} - set(OVER_BUDGET_YET)
-
-    assert report.failures == [], report.failures
-    assert over == set(), report.table()
