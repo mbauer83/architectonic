@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
 from src.application._diagram_entity_extraction import NOTHING_HELD, extract_diagram_entities
 from src.application.artifacts._query_helpers import read_entity as serialize_entity
@@ -15,6 +15,7 @@ from src.application.entity_type_predicates import is_internal_entity_type
 from src.application.modeling.proposal_composition import composed_view
 from src.application.modeling.proposal_standing import standing_subject
 from src.application.read_models import EntityContextReadModel
+from src.application.response_shaping import page_body
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.application.verification._verifier_contribution_runner import held_record_scopes_from_catalogs
 from src.application.verification.advice_report import element_advice
@@ -40,6 +41,7 @@ from src.infrastructure.rest.routers._openapi import (
     WRITE_RESPONSES,
     WriteResultResponse,
 )
+from src.infrastructure.rest.routers._paging import PageQuery
 from src.infrastructure.rest.routers._read_subject import artifact_a_read_should_serve
 from src.infrastructure.rest.routers.entities._write_bodies import (
     CreateEntityBody,
@@ -115,6 +117,7 @@ def get_backend_identity() -> dict[str, Any]:
     response_model=EntityListResponse, response_model_exclude_none=True)
 def list_entities(
     request: Request,
+    page: PageQuery,
     domain: str | None = None,
     artifact_type: str | None = None,
     status: str | None = None,
@@ -123,8 +126,6 @@ def list_entities(
     meta_ontology: str | None = None,
     sort: str | None = None,
     order: str = "asc",
-    limit: int = Query(default=200, le=2000),
-    offset: int = 0,
     catalogs: RuntimeCatalogs = Depends(runtime_catalogs_dependency),
 ) -> dict[str, Any]:
     repo = s.get_repo()
@@ -133,10 +134,9 @@ def list_entities(
         catalogs,
         domain=domain, artifact_type=artifact_type, status=status, group=group, scope=scope,
         allowed_types=_meta_ontology_types(meta_ontology, request),
-        sort=sort, order=order,
+        sort=sort, order=order, page=page,
     )
-    page = entities[offset : offset + limit]
-    return {"total": len(entities), "items": build_entity_list_rows(page, repo)}
+    return {**page_body(entities), "items": build_entity_list_rows(list(entities.items), repo)}
 
 
 def _meta_ontology_types(meta_ontology: str | None, request: Request) -> frozenset[str] | None:

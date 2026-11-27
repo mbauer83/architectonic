@@ -105,7 +105,7 @@ class TestTheAgentLoop:
             repo_root=tools["_repo_root"],
         )
 
-        listed = tools["scratchpad_list"](repo_root=tools["_repo_root"])["scratchpads"]
+        listed = tools["scratchpad_list"](repo_root=tools["_repo_root"])["items"]
         assert [summary["group"] for summary in listed] == ["platform-core"]
 
 
@@ -183,8 +183,8 @@ class TestListAndDelete:
 
         filtered = tools["scratchpad_list"](group="platform-core", repo_root=tools["_repo_root"])
 
-        assert [summary["name"] for summary in filtered["scratchpads"]] == ["Two"]
-        assert "notes" not in filtered["scratchpads"][0]
+        assert [summary["name"] for summary in filtered["items"]] == ["Two"]
+        assert "notes" not in filtered["items"][0]
 
     def test_delete_removes_it(self, tools: dict[str, Any]) -> None:
         created = _create(tools)
@@ -194,7 +194,7 @@ class TestListAndDelete:
         )
 
         assert deleted == {"ok": True, "deleted": created["artifact-id"]}
-        assert tools["scratchpad_list"](repo_root=tools["_repo_root"])["scratchpads"] == []
+        assert tools["scratchpad_list"](repo_root=tools["_repo_root"])["items"] == []
 
     def test_deleting_what_is_not_there_reports_not_found(self, tools: dict[str, Any]) -> None:
         assert tools["scratchpad_delete"](

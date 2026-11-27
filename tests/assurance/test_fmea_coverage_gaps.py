@@ -14,7 +14,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from src.application.assurance.queries import coverage_gaps
+from src.application.assurance.queries import coverage_gaps, coverage_page
+from src.domain.paging import PageRequest
 
 
 def _node(node_id: str, node_type: str, **extra: object) -> dict[str, Any]:
@@ -90,3 +91,21 @@ class TestTheReportStaysCoherent:
 
         assert gaps["gaps"]["failure_modes_without_an_effect"] == []
         assert gaps["gaps"]["failure_modes_without_a_detection_control"] == []
+
+
+class TestCoverageIsAPage:
+    """The gaps grow with the store; the counts describe all of them on every page."""
+
+    def test_walking_the_pages_visits_every_gap_once_and_the_counts_never_change(self) -> None:
+        nodes = [_node(f"FMD@{i:02d}", "failure-mode") for i in range(9)] + [_node("HAZ@1", "hazard")]
+        seen: list[tuple[str, str]] = []
+        cursor: str | None = None
+        while True:
+            page = coverage_page(nodes, [], PageRequest(limit=4, cursor=cursor))
+            seen.extend((row["category"], row["node_id"]) for row in page["items"])
+            assert page["counts"]["failure_modes_without_an_effect"] == 9
+            cursor = page["next_cursor"]
+            if cursor is None:
+                break
+
+        assert len(seen) == len(set(seen)) == page["total"] == 19

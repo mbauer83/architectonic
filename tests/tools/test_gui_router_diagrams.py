@@ -202,7 +202,7 @@ class TestListDiagrams:
         data = sync_client.get("/api/diagrams").json()
         assert ASSURANCE_DIAG_ID not in {d["artifact_id"] for d in data["items"]}
         filtered = sync_client.get("/api/diagrams?diagram_type=bowtie").json()
-        assert filtered == {"total": 0, "items": []}
+        assert filtered == {"total": 0, "items": [], "next_cursor": None}
 
     def test_filter_by_type(self, sync_client) -> None:
         r = sync_client.get("/api/diagrams?diagram_type=archimate-application")

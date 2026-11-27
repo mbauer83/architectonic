@@ -45,16 +45,31 @@ export interface LinkedDiagram {
   readonly name: string
 }
 
+/** One part a form may check, and whether it is checked to begin with. */
+export interface PartCheck {
+  readonly id: string
+  readonly label: string
+  readonly checked: boolean
+}
+
 /**
- * Linking a part to another stored diagram, over some of the diagram's parts (a reference over lifelines, SQ-26):
- * the parts to check — those it should cover checked to begin with — and a type-ahead over the stored diagrams of
- * one type. Choosing makes the commands `make` proposes.
+ * Choosing which of the diagram's parts something covers ("Note over…" from a stem, SQ-25): the parts to check —
+ * those it should cover checked to begin with. Keeping makes the commands `make` proposes for the checked ones.
  */
-export interface DiagramLinkForm {
+export interface PartsChoice {
   readonly title: string
   /** What the checked parts are, in a word ("Over"). */
   readonly partsLabel: string
-  readonly parts: readonly { readonly id: string; readonly label: string; readonly checked: boolean }[]
+  readonly parts: readonly PartCheck[]
+  readonly make: (parts: readonly string[]) => readonly PartCommand[]
+}
+
+/**
+ * Linking a part to another stored diagram, over some of the diagram's parts (a reference over lifelines, SQ-26):
+ * the parts to check, as `PartsChoice` checks them, and a type-ahead over the stored diagrams of one type. Choosing
+ * makes the commands `make` proposes.
+ */
+export interface DiagramLinkForm extends Omit<PartsChoice, 'make'> {
   readonly diagramType: string
   readonly current: LinkedDiagram | null
   readonly make: (parts: readonly string[], diagram: LinkedDiagram) => readonly PartCommand[]
@@ -66,6 +81,7 @@ export type MenuFollow =
   | { readonly chooser: Chooser }
   | { readonly confirm: Confirmation }
   | { readonly link: DiagramLinkForm }
+  | { readonly cover: PartsChoice }
 
 /** A chooser's choices as it shows them: the permitted ones in their order, then the refused ones, never mixed. */
 export const chooserGroups = (chooser: Chooser): {

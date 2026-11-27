@@ -45,7 +45,6 @@ __all__ = [
     "AssuranceIssue",
     "AssuranceVerificationResult",
     "SeverityLiteral",
-    "format_result",
     "verify_store",
 ]
 
@@ -201,23 +200,3 @@ def _check_analysed_elements_are_examined(
             continue
         failures.check_analysed_element_has_failure_modes(element_id, control_nodes, result)
 
-
-def format_result(result: AssuranceVerificationResult) -> dict[str, object]:
-    return {
-        "valid": result.valid,
-        "error_count": len(result.errors),
-        "warning_count": len(result.warnings),
-        "info_count": len(result.informational),
-        "issues": [
-            {
-                "severity": i.severity, "code": i.code, "message": i.message, "node_id": i.node_id,
-                # Sent even when empty, so a reader never has to distinguish "no evidence carried"
-                # from "this response predates evidence being carried".
-                "witness": list(i.witness),
-                # Sent even when empty, for the same reason as the witness: a reader must not have to
-                # tell "no name available" from "this response predates names being carried".
-                "subject_name": i.subject_name,
-            }
-            for i in result.issues
-        ],
-    }

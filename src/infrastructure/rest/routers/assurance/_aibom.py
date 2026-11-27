@@ -23,7 +23,9 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
+from src.application.response_shaping import page_body
 from src.application.runtime_catalogs import RuntimeCatalogs
+from src.domain.paging import page_of_ranking
 from src.infrastructure.rest.contracts.assurance_aibom import (
     AiBomCoverageResponse,
     AiBomExportResponse,
@@ -33,6 +35,7 @@ from src.infrastructure.rest.contracts.assurance_aibom import (
 from src.infrastructure.rest.contracts.errors import ApiError, NotConfiguredDetails
 from src.infrastructure.rest.dependencies import runtime_catalogs_dependency
 from src.infrastructure.rest.routers._openapi import TAG_ASSURANCE_SECURITY
+from src.infrastructure.rest.routers._paging import PageQuery
 from src.infrastructure.rest.routers.assurance._http import ok as _ok
 
 aibom_router = APIRouter(tags=[TAG_ASSURANCE_SECURITY])
@@ -72,8 +75,8 @@ def _repository_required() -> ApiError:
 
 
 @aibom_router.get("/api/assurance/aibom/scan", response_model=AiBomScanResponse)
-def aibom_scan_candidates(domain: str | None = None, limit: int = 50) -> JSONResponse:
-    """Rank public architecture model entities by AI-BOM relevance (assistive only)."""
+def aibom_scan_candidates(page: PageQuery, domain: str | None = None) -> JSONResponse:
+    """One page of the public architecture model entities, ranked by AI-BOM relevance (assistive only)."""
     from src.infrastructure.assurance.ai_candidate_scanner import scan_candidates  # noqa: PLC0415
     from src.infrastructure.rest.routers import state as s  # noqa: PLC0415
 
@@ -92,11 +95,8 @@ def aibom_scan_candidates(domain: str | None = None, limit: int = 50) -> JSONRes
         for e in repo.list_entities(domain=domain)
         if e.host_diagram_id is None  # model entities only; not diagram-only nodes
     ]
-    candidates = scan_candidates(entities)[: max(limit, 0)]
-    return _ok(
-        {"candidates": candidates, "count": len(candidates), "note": _SCAN_NOTE},
-        AiBomScanResponse,
-    )
+    cut = page_of_ranking(scan_candidates(entities), limit=page.limit, cursor=page.cursor)
+    return _ok({**page_body(cut), "note": _SCAN_NOTE}, AiBomScanResponse)
 
 
 @aibom_router.get("/api/assurance/aibom/roles", response_model=AiBomRolesResponse)

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fetchEveryPage } from '../lib/everyPage'
 import { ref, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 
@@ -22,14 +23,13 @@ async function loadBaselines() {
   loading.value = true
   error.value = null
   try {
-    const resp = await fetch('/api/assurance/baselines')
-    if (resp.status === 423) {
+    const read = await fetchEveryPage<Baseline>('/api/assurance/baselines')
+    if (!read.ok && read.status === 423) {
       error.value = 'Store is locked. Unlock the assurance store to view baselines.'
       return
     }
-    if (!resp.ok) { error.value = `HTTP ${resp.status}`; return }
-    const body = await resp.json() as { baselines: Baseline[] }
-    baselines.value = body.baselines ?? []
+    if (!read.ok) { error.value = `HTTP ${read.status}`; return }
+    baselines.value = read.items
   } catch (e) {
     error.value = String(e)
   } finally {

@@ -82,8 +82,8 @@ class TestListing:
         _create(client, "One", group="strategy-and-value")
         _create(client, "Two", group="platform-core")
 
-        everything = client.get("/api/scratchpads").json()["scratchpads"]
-        filtered = client.get("/api/scratchpads", params={"group": "platform-core"}).json()["scratchpads"]
+        everything = client.get("/api/scratchpads").json()["items"]
+        filtered = client.get("/api/scratchpads", params={"group": "platform-core"}).json()["items"]
 
         assert len(everything) == 2
         assert [summary["name"] for summary in filtered] == ["Two"]
@@ -91,7 +91,7 @@ class TestListing:
     def test_a_summary_carries_no_notes(self, client: TestClient) -> None:
         _create(client)
 
-        summary = client.get("/api/scratchpads").json()["scratchpads"][0]
+        summary = client.get("/api/scratchpads").json()["items"][0]
 
         assert "notes" not in summary
         assert summary["note-count"] == 0

@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from src.application.assurance.exposure import NotFound, Visible
 from src.application.assurance.gsn import build_gsn_draft, list_publications, record_publication
+from src.application.response_shaping import records_page
 from src.infrastructure.assurance.write_serialization import run_write
 from src.infrastructure.mcp.assurance_mcp.context import AssuranceContext
 from src.infrastructure.rest.contracts.assurance_gsn import (
@@ -32,6 +33,7 @@ from src.infrastructure.rest.contracts.errors import (
     NotConfiguredDetails,
 )
 from src.infrastructure.rest.routers._openapi import TAG_ASSURANCE_ARGUMENTS
+from src.infrastructure.rest.routers._paging import PageQuery
 from src.infrastructure.rest.routers.assurance._http import (
     build_policy,
     locked_response,
@@ -148,7 +150,7 @@ def gsn_rendered(analysis_id: str) -> JSONResponse:
 
 @gsn_router.get("/api/assurance/analyses/{analysis_id}/gsn/publications",
     response_model=GsnPublicationListResponse)
-def list_gsn_publications(analysis_id: str) -> JSONResponse:
+def list_gsn_publications(analysis_id: str, page: PageQuery) -> JSONResponse:
     """What this analysis has been published to, read back from the bindings recording left.
 
     New in this release: recording a publication was possible and reading it back was not, so the
@@ -168,7 +170,7 @@ def list_gsn_publications(analysis_id: str) -> JSONResponse:
         visible_node_ids=frozenset(str(node.get("node_id", "")) for node in visible),
     )
     return ok({
-        "publications": publications,
+        **records_page(publications, page, by=("diagram_id",)),
         "visibility_limited": pol.scope().visibility_limited,
     })
 

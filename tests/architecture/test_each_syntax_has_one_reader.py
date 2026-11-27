@@ -619,11 +619,15 @@ SYNTAX_READERS: tuple[SyntaxReader, ...] = (
         literal_probe=_REFERENCE_TERM_PREFIX,
     ),
     SyntaxReader(
-        syntax="the sentinel link naming the step a rendered activity line stands for",
-        owners=(Path("src/diagram_types/activity/_step_links.py"),),
+        syntax=(
+            "the sentinel link naming what a rendered line stands for: an activity step or lane, "
+            "or the stored diagram a sequence reference points at"
+        ),
+        owners=(Path("src/infrastructure/rendering/sentinel_links.py"),),
         instead=(
-            "`src.diagram_types.activity._step_links`: `sentinel_wrapped` and `link_suffix` to "
-            "write one, `sentinel_of` to read one off a line, `drawn_step_ids` for a whole body"
+            "`src.infrastructure.rendering.sentinel_links`: `sentinel_link` and `sentinel_clause` to "
+            "write one, `sentinel_of` to read one off a line; for an activity body, "
+            "`src.diagram_types.activity._step_links.drawn_step_ids`"
         ),
         incident=(
             "a row written when the first reader arrived, not after a second one hurt. The step "

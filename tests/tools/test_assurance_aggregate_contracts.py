@@ -16,9 +16,10 @@ import ast
 import pathlib
 
 from src.application.assurance import exposure, queries
-from src.application.verification import assurance_verifier
+from src.application.verification import assurance_verification_page
 from src.infrastructure.rest.contracts.assurance_queries import (
-    AssuranceCoverageGaps,
+    AssuranceCoverageCounts,
+    AssuranceCoverageGap,
     AssuranceCoverageResponse,
     AssuranceNodeRef,
     AssuranceRiskRegisterResponse,
@@ -27,13 +28,14 @@ from src.infrastructure.rest.contracts.assurance_queries import (
     AssuranceVerificationIssue,
     AssuranceVerifyResponse,
 )
+from src.infrastructure.rest.contracts.paging import PageEnvelope
 
 # Asked of the modules rather than spelled as paths — the same technique this file already uses for
 # `assurance_issues` below. A path constant goes stale on a move with nothing to catch it, which is
 # exactly what happened when these two modules were grouped into `application.assurance`.
 _QUERIES = pathlib.Path(queries.__file__)
 _EXPOSURE = pathlib.Path(exposure.__file__)
-_VERIFIER = pathlib.Path(assurance_verifier.__file__)
+_VERIFIER = pathlib.Path(assurance_verification_page.__file__)
 
 
 def _function(path: pathlib.Path, name: str) -> ast.AST:
@@ -77,15 +79,17 @@ def test_the_stats_contract_matches_what_redact_stats_returns() -> None:
 
 # ── coverage ──────────────────────────────────────────────────────────────────
 
-def test_the_coverage_envelope_matches_what_coverage_gaps_returns() -> None:
-    assert _returned_keys(_QUERIES, "coverage_gaps") == _fields(AssuranceCoverageResponse)
+def test_the_coverage_envelope_matches_what_coverage_page_returns() -> None:
+    """The page's own three fields are spread in from `page_body`, whose keys the envelope declares."""
+    produced = _returned_keys(_QUERIES, "coverage_page") | set(_fields(PageEnvelope)) | {"items"}
+    assert produced == _fields(AssuranceCoverageResponse)
 
 
 def test_every_gap_category_the_producer_builds_is_a_declared_field() -> None:
     """Both directions, because the categories are named fields rather than an open map: a ninth
     category added to the producer would fail its own response, and a field no category fills would be
     a promise nothing keeps."""
-    categories = _fields(AssuranceCoverageGaps)
+    categories = _fields(AssuranceCoverageCounts)
     literals = _dict_literals(_QUERIES, "coverage_gaps")
     built = next((keys for keys in literals if keys & categories), frozenset())
     assert built == categories, (
@@ -97,6 +101,7 @@ def test_a_gap_entry_carries_exactly_the_node_reference_fields() -> None:
     """Every category's entries come from one of three comprehensions in that function, and all three
     build the same two-key shape. If one grows a key, this is what says so."""
     declared = _fields(AssuranceNodeRef)
+    assert _fields(AssuranceCoverageGap) == declared | {"category"}, "a gap row is a node reference and its category"
     entry_shapes = [
         keys for keys in _dict_literals(_QUERIES, "coverage_gaps") if "node_id" in keys
     ]
@@ -107,8 +112,8 @@ def test_a_gap_entry_carries_exactly_the_node_reference_fields() -> None:
 
 # ── risk register ─────────────────────────────────────────────────────────────
 
-def test_the_register_envelope_matches_what_risk_register_returns() -> None:
-    assert _returned_keys(_QUERIES, "risk_register") == _fields(AssuranceRiskRegisterResponse)
+def test_the_register_envelope_is_a_page_of_risk_rows() -> None:
+    assert _fields(AssuranceRiskRegisterResponse) == set(_fields(PageEnvelope)) | {"items"}
 
 
 def test_a_risk_row_matches_the_row_the_producer_appends() -> None:
@@ -120,18 +125,18 @@ def test_a_risk_row_matches_the_row_the_producer_appends() -> None:
 
 # ── verification ──────────────────────────────────────────────────────────────
 
-def test_the_verify_contract_is_format_result_plus_the_exposure_flag() -> None:
-    """The route adds exactly one key to the serialised result. Anything else it added would be
-    undocumented, and anything the producer emits that the DTO omits would be rejected."""
-    assert _returned_keys(_VERIFIER, "format_result") | {"visibility_limited"} == _fields(
-        AssuranceVerifyResponse
-    )
+def test_the_verify_contract_is_the_page_plus_the_exposure_flag() -> None:
+    """The route adds exactly one key to the page. Anything else it added would be undocumented, and
+    anything the producer emits that the DTO omits would be rejected. The page's own three fields are
+    spread in from `page_body`, whose keys the envelope contract declares."""
+    produced = _returned_keys(_VERIFIER, "verification_page") | set(_fields(PageEnvelope)) | {"items"}
+    assert produced | {"visibility_limited"} == _fields(AssuranceVerifyResponse)
 
 
 def test_an_issue_matches_the_issue_the_producer_serialises() -> None:
     declared = _fields(AssuranceVerificationIssue)
-    issues = [keys for keys in _dict_literals(_VERIFIER, "format_result") if "severity" in keys]
-    assert len(issues) == 1, "expected one issue literal in format_result"
+    issues = [keys for keys in _dict_literals(_VERIFIER, "verification_page") if "severity" in keys]
+    assert len(issues) == 1, "expected one issue literal in verification_page"
     assert issues[0] == declared, (
         f"producer emits {sorted(issues[0])}, contract declares {sorted(declared)}"
     )

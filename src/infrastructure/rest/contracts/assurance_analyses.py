@@ -21,6 +21,7 @@ much.
 from __future__ import annotations
 
 from src.domain.assurance.assurance_analysis import AnalysisMethod, AnalysisStatus
+from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
 
@@ -44,17 +45,14 @@ class AssuranceAnalysisRecord(Closed):
     updated_at: str
 
 
-class AssuranceAnalysisListResponse(Closed):
-    """The analyses this reader may see, and whether that is all of them.
+class AssuranceAnalysisListResponse(PageEnvelope):
+    """One page of the analyses this reader may see, by id, and whether that is all of them.
 
-    ``count`` is the length of ``analyses`` rather than the store's total — the same number, said
-    twice, and deliberately so: the handler has always sent it, and a client that renders a count
-    beside a list must not have to choose between two sources for it. What it is *not* is the
-    unfiltered population, which is why the withheld cardinality appears nowhere.
+    ``total`` counts the visible analyses, never the unfiltered population, which is why the withheld
+    cardinality appears nowhere.
     """
 
-    analyses: list[AssuranceAnalysisRecord]
-    count: int
+    items: list[AssuranceAnalysisRecord]
     visibility_limited: bool
 
 
@@ -88,13 +86,13 @@ class AssuranceGroupRecord(Closed):
     updated_at: str
 
 
-class AssuranceGroupListResponse(Closed):
-    """Every group, in the order a reader expects to file into them (by name)."""
+class AssuranceGroupListResponse(PageEnvelope):
+    """One page of the groups, in the order a reader expects to file into them (by name, then id)."""
 
-    groups: list[AssuranceGroupRecord]
+    items: list[AssuranceGroupRecord]
 
 
-class AssuranceParticipatingNodesResponse(Closed):
+class AssuranceParticipatingNodesResponse(PageEnvelope):
     """The nodes an analysis draws on without having authored them.
 
     Ids rather than records: a caller who wants the nodes themselves wants the working-set page
@@ -102,13 +100,13 @@ class AssuranceParticipatingNodesResponse(Closed):
     question — which participations does this analysis hold — and answering it with whole nodes would
     duplicate that collection at a second address.
 
-    ``count`` is the length of the filtered list, so it agrees with what the reader can see rather
-    than with what is stored.
+    ``total`` counts the filtered ids, so it agrees with what the reader can see rather than with what
+    is stored.
     """
 
     analysis_id: str
-    participating_node_ids: list[str]
-    count: int
+    #: One page of the participating node ids, in id order.
+    items: list[str]
     visibility_limited: bool
 
 

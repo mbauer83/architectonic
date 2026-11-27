@@ -18,7 +18,9 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from src.application.artifact_order import by_artifact_id
 from src.application.entity_type_predicates import is_internal_entity_type
+from src.application.response_shaping import page_body
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.application.verification.artifact_verifier_types import VALID_STATUSES
 from src.application.viewpoints.persist_definition import (
@@ -29,6 +31,7 @@ from src.application.viewpoints.reference_report_cache import cached_reference_r
 from src.config.viewpoints_settings import (
     viewpoints_derivation_max_hops,
 )
+from src.domain.paging import page_in_order
 from src.domain.viewpoints.viewpoint_condition_validation import RegistrySnapshot
 from src.domain.viewpoints.viewpoint_criteria import RESERVED_CONNECTION_PATHS, RESERVED_ENTITY_PATHS
 from src.domain.viewpoints.viewpoint_lineage import definition_digest, fork_status
@@ -50,6 +53,7 @@ from src.infrastructure.rest.contracts.viewpoints import (
 from src.infrastructure.rest.dependencies import runtime_catalogs_dependency
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers._openapi import READ_RESPONSES, TAG_VIEWPOINTS, WRITE_RESPONSES
+from src.infrastructure.rest.routers._paging import PageQuery
 from src.infrastructure.rest.routers.viewpoints._write import router as _write_router
 from src.infrastructure.viewpoint_declarations import (
     load_effective_viewpoint_catalog,
@@ -285,12 +289,13 @@ def put_viewpoint_pins(body: ViewpointPinsBody) -> dict[str, Any]:
 @router.get("/api/viewpoints/{slug}/referencers", tags=[TAG_VIEWPOINTS],
     summary="Diagrams referencing a viewpoint",
     response_model=ViewpointReferencerListResponse, responses=READ_RESPONSES)
-def get_viewpoint_referencers(slug: str) -> dict[str, Any]:
+def get_viewpoint_referencers(slug: str, page: PageQuery) -> dict[str, Any]:
     """Diagrams/matrices whose viewpoint application pins this slug — the management view
     uses this to warn, before a semantic edit, which views a version bump would leave
-    pinned to a now-stale version."""
+    pinned to a now-stale version. One page, by artifact id."""
     referencers = find_viewpoint_referencers(slug, read_access=s.get_repo())
-    return {"referencers": [asdict(r) for r in referencers]}
+    cut = page_in_order(referencers, key=by_artifact_id, request=page)
+    return {**page_body(cut), "items": [asdict(r) for r in cut.items]}
 
 
 class SummarizeQueryBody(BaseModel):

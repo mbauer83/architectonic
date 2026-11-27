@@ -146,15 +146,17 @@ def test_locked_store_returns_e500(tmp_path) -> None:  # type: ignore[no-untyped
     assert "E500" in codes
 
 
-def test_format_result(store) -> None:  # type: ignore[no-untyped-def]
-    from src.application.verification.assurance_verifier import format_result, verify_store
+def test_a_verification_page_states_each_message_once(store) -> None:  # type: ignore[no-untyped-def]
+    from src.application.verification.assurance_verification_page import verification_page
+    from src.application.verification.assurance_verifier import verify_store
+    from src.domain.paging import PageRequest
 
     result = verify_store(store)
-    fmt = format_result(result)
-    assert "valid" in fmt
-    assert "error_count" in fmt
-    assert "warning_count" in fmt
-    assert "issues" in fmt
+    page = verification_page(result, PageRequest())
+
+    assert {"valid", "error_count", "warning_count", "items", "next_cursor", "total", "messages"} <= set(page)
+    assert all(issue["message_key"] in page["messages"] for issue in page["items"])
+    assert page["total"] == len(result.issues)
 
 
 def test_e504_dangling_edge_reported_by_verifier_only(store) -> None:  # type: ignore[no-untyped-def]

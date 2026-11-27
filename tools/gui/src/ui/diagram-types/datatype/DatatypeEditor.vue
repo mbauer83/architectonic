@@ -50,7 +50,7 @@ async function refreshUsageCounts() {
   const ids = classifiers.value.map((classifier) => classifier.id)
   const entries = await Promise.all(ids.map(async (id) => {
     const result = await Effect.runPromise(svc.getDatatypeTypeUsages(id)).catch(() => null)
-    return [id, result?.usages.length ?? 0] as const
+    return [id, result?.items.length ?? 0] as const
   }))
   usageCounts.value = Object.fromEntries(entries)
 }

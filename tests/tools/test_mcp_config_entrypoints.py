@@ -120,7 +120,7 @@ def test_only_the_genuinely_nullary_tools_serve_an_empty_input_schema() -> None:
     profiles, then on three aggregate reads) and one genuinely dangerous omission
     (`artifact_submit_for_review`, a push to a shared remote with no preview).
 
-    This is a register, not an allowlist that must stay empty — four tools are nullary and should be.
+    This is a register, not an allowlist that must stay empty — three tools are nullary and should be.
     It is held in **both** directions: a new empty schema fails until someone writes down why, and an
     entry whose tool has since grown parameters fails too, so a stale exception cannot sit here
     waving the next one through.
@@ -136,11 +136,6 @@ def test_only_the_genuinely_nullary_tools_serve_an_empty_input_schema() -> None:
         # active signal snapshot, so a caller needs no out-of-band lookup. Scoping it to one entity
         # would defeat the read; that question is `assurance_security_metrics(anchor_entity_id=…)`.
         "assurance_security_stats": "its answer is the roster of assessed entities",
-        # `verify_store` is defined over the whole store, and several of its checks are inherently
-        # cross-analysis — an edge whose endpoints resolve is the first one. Scoping the run would
-        # report an in-scope edge to an out-of-scope node as dangling, which is a wrong answer rather
-        # than a narrower one. A `return_mode` would shape output rather than scope it.
-        "assurance_verify": "verification is defined over the whole store; its checks span analyses",
         # The shipped frameworks a stressor writer looks from. They name the environment, never a
         # repository's content, so there is no repository or analysis to scope them by.
     }

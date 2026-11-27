@@ -44,7 +44,7 @@ export const sequenceCanvas: StructureCanvas = {
       where.point ? '' : ', between two messages'}`
   },
   hint: 'Drag from a lifeline to another to draw a message · drag a head to reorder · drag a message up or down · '
-    + 'right-click for what fits there · Alt+arrows reorder',
+    + 'drag a bar’s foot or a fragment’s edge · right-click for what fits there · Alt+arrows reorder',
   order: readingOrder,
   neighbour: neighbourOf,
   step: stepOf,

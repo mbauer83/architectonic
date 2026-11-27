@@ -1,5 +1,7 @@
 import { Schema } from 'effect'
 
+import { pageFields } from './page'
+
 /**
  * Decoders for the AI-BOM surface.
  *
@@ -20,8 +22,7 @@ export const AiBomCandidateSchema = Schema.Struct({
 export type AiBomCandidate = typeof AiBomCandidateSchema.Type
 
 export const AiBomScanSchema = Schema.Struct({
-  candidates: Schema.Array(AiBomCandidateSchema),
-  count: Schema.Number,
+  ...pageFields(AiBomCandidateSchema),
   // Attached to the response, not to the docs: this is assistive output and the surface has to say so
   // where the operator is looking.
   note: Schema.String,
@@ -61,7 +62,7 @@ export const AiBomExportSchema = Schema.Struct({
 export type AiBomExport = typeof AiBomExportSchema.Type
 
 export const decodeAiBomScan = (body: unknown): readonly AiBomCandidate[] =>
-  Schema.decodeUnknownSync(AiBomScanSchema)(body).candidates
+  Schema.decodeUnknownSync(AiBomScanSchema)(body).items
 
 export const decodeAiBomCoverage = (body: unknown): AiBomCoverage =>
   Schema.decodeUnknownSync(AiBomCoverageSchema)(body)

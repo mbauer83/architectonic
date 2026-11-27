@@ -162,7 +162,6 @@ watch(() => props.analysisId, () => { void load() })
               :cell="cell"
               :scale="matrix.occurrenceScale"
               :recording-node-id="recording"
-              :evidence="matrix.evidence"
               :next-actions="matrix.nextActions"
               @open="(nodeId) => { recording = nodeId }"
               @close="recording = null"

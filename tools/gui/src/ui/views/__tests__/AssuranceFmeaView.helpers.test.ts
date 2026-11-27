@@ -21,7 +21,6 @@ import {
   isRecordingFailureMode,
   occurrenceBasisDigest,
   nextActionText,
-  rationaleDraft,
   NOTHING_READ,
   withPage,
   elementHeading,
@@ -303,22 +302,6 @@ describe('isRecordingFailureMode', () => {
 })
 
 describe('the keyed tables a matrix page states once', () => {
-  const evidence = {
-    'APP@one|': { element_id: 'APP@one', concern_class: '', rationale_draft: '- nothing can stand in for it' },
-  }
-
-  it('reads a failure mode\'s drafted rationale through its evidence key', () => {
-    expect(rationaleDraft(failureMode(), evidence)).toBe('- nothing can stand in for it')
-  })
-
-  it('reads nothing for a failure mode that cites no evidence', () => {
-    expect(rationaleDraft(failureMode({ evidence_key: null }), evidence)).toBe('')
-  })
-
-  it('reads nothing for a key the page did not state, rather than another element\'s facts', () => {
-    expect(rationaleDraft(failureMode({ evidence_key: 'APP@two|' }), evidence)).toBe('')
-  })
-
   it('states a next action by key, and nothing for no key', () => {
     const table = { examine: 'Examine this guideword.' }
 

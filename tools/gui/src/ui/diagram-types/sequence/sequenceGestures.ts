@@ -1,17 +1,19 @@
 /**
- * The drags of a sequence canvas (SQ-7, SQ-9, SQ-13 – SQ-17, SQ-27): a head dragged sideways reorders the lifelines,
- * its messages following; a drag from a stem draws a message at the height it is released — to another lifeline
- * through the sort chooser, back onto itself as a self message, into the paper beyond the outer lifelines as a lost
- * message — and a drag from that paper onto a stem a found one; a message dragged up or down moves in time, keeping
- * its two lifelines. Each says where it goes in a tag ("new message 7 of 10 — after ‘…’"), or why not
- * (OD-refused-drop).
+ * The drags of a sequence canvas (SQ-7, SQ-9, SQ-13 – SQ-17, SQ-27; the drags at an edge are `sequenceEdgeDrags`'s):
+ * a head dragged sideways reorders the lifelines, its messages following; a drag from a stem draws a message at the
+ * height it is released — to another lifeline through the sort chooser, back onto itself as a self message, into
+ * the paper beyond the outer lifelines as a lost message — and a drag from that paper onto a stem a found one; a
+ * message dragged up or down moves in time, keeping its two lifelines. Each says where it goes in a tag ("new
+ * message 7 of 10 — after ‘…’"), or why not (OD-refused-drop), a message onto a lifeline destroyed above while it is
+ * drawn (SQ-13).
  */
-import type { PictureBox, PictureReading } from '../../../domain/canvasPicture'
-import type { StructureNode } from '../../../domain/structureOffers'
+import type { PictureReading } from '../../../domain/canvasPicture'
 import type {
   CanvasGesture, CanvasSession, CanvasWhere, GestureAt, GestureMark, PicturePoint,
 } from '../../lib/structureCanvases'
-import { LIFELINE, MESSAGE, createMessage, lifelinesOf, messagesOf, named } from './sequenceContent'
+import { LIFELINE, MESSAGE, createMessage, messagesOf, named } from './sequenceContent'
+import { edgePressAt } from './sequenceEdgeDrags'
+import { type Drawn, type Geometry, type Head, geometry, quoted } from './sequenceGeometry'
 import { headTo, messageTo } from './sequenceOrder'
 import { nameOf } from './sequencePicture'
 import { sortChooser } from './sequenceSorts'
@@ -19,35 +21,6 @@ import { sortChooser } from './sequenceSorts'
 /** How far beyond its stem a lifeline still takes a drop, and how far a self message must be dragged down. */
 const REACH = 24
 const SELF_TRAVEL = 10
-
-interface Head {
-  readonly node: StructureNode
-  readonly head: PictureBox
-  readonly stem: PictureBox
-  readonly x: number
-}
-interface Drawn { readonly node: StructureNode; readonly box: PictureBox; readonly y: number }
-
-/** Where the reading draws each head and each message. */
-const geometry = (reading: PictureReading, session: CanvasSession) => {
-  const boxes = (node: string) => reading.places.filter((place) => place.node === node).map((place) => place.box)
-  const heads = lifelinesOf(session.content).flatMap((node): Head[] => {
-    const [head, stem] = boxes(node.id)
-    return head && stem ? [{ node, head, stem, x: head.x + head.width / 2 }] : []
-  })
-  const messages = messagesOf(session.content).flatMap((node): Drawn[] => {
-    const [box] = boxes(node.id)
-    return box ? [{ node, box, y: box.y + box.height }] : []
-  })
-  const left = Math.min(...heads.map((one) => one.head.x))
-  const right = Math.max(...heads.map((one) => one.head.x + one.head.width))
-  const top = Math.min(...heads.map((one) => one.stem.y))
-  const bottom = Math.max(...heads.map((one) => one.stem.y + one.stem.height))
-  return { heads, messages, left, right, top, bottom }
-}
-type Geometry = ReturnType<typeof geometry>
-
-const quoted = (text: string): string => `‘${text.length > 28 ? `${text.slice(0, 27)}…` : text}’`
 
 /** The lifeline whose head or stem is under `x`, within reach. */
 const headAt = (shape: Geometry, x: number): Head | null =>
@@ -105,11 +78,15 @@ const stemDrag = (session: CanvasSession, shape: Geometry, from: Head, start: Pi
         { from: from.node.id, to: from.node.id }, { arrow: 'self' }, at_)] } }
     }
     if (target) {
-      return { says: `new message ${where(slot)}`, marks: [{ line: { x1: from.x, y1: slot.y, x2: target.x,
-        y2: slot.y }, tone: 'ghost' }, { box: target.head, tone: 'target' }],
-      release: { follow: { chooser: sortChooser(session.content, { from: from.node.id, to: target.node.id },
+      const ghost: GestureMark = { line: { x1: from.x, y1: slot.y, x2: target.x, y2: slot.y }, tone: 'ghost' }
+      const chooser = sortChooser(session.content, { from: from.node.id, to: target.node.id },
         { position: slot.position, excluding: null, current: null },
-        (sort) => [createMessage(session, { from: from.node.id, to: target.node.id }, { arrow: sort }, at_)]) } } }
+        (sort) => [createMessage(session, { from: from.node.id, to: target.node.id }, { arrow: sort }, at_)])
+      // No sort fits there (a lifeline destroyed above, S7): refused while it is drawn, not in the chooser (SQ-13).
+      const none = chooser.options.every((option) => option.refused !== null)
+      return none ? { refused: chooser.options[0]?.refused ?? '', marks: [ghost, { box: target.head, tone: 'dim' }] }
+        : { says: `new message ${where(slot)}`, marks: [ghost, { box: target.head, tone: 'target' }],
+          release: { follow: { chooser } } }
     }
     if (!outside(shape, at.x)) return null
     return { says: `lost message ${where(slot)} — from ${name}`, marks: [...zones(shape),
@@ -155,6 +132,8 @@ export const sequencePressAt = (
 ): CanvasGesture | null => {
   const shape = geometry(reading, session)
   if (!shape.heads.length) return null
+  const edge = edgePressAt(session, shape, at)
+  if (edge) return edge
   if (place?.kind === MESSAGE) {
     const moving = shape.messages.find((one) => one.node.id === place.node)
     return moving ? messageDrag(session, shape, moving) : null

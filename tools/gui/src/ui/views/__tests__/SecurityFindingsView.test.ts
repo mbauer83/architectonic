@@ -88,22 +88,22 @@ describe('withheld and empty states', () => {
   it('always surfaces withheld records', () => {
     /* A filtered list that looks complete is the failure exposure filtering must
        not produce. */
-    expect(withheldNote({ findings: [], withheld: 3 })).toMatch(/3 records/)
-    expect(withheldNote({ findings: [], withheld: 1 })).toMatch(/1 record /)
-    expect(withheldNote({ findings: [], withheld: 0 })).toBeNull()
+    expect(withheldNote({ items: [], withheld: 3 })).toMatch(/3 records/)
+    expect(withheldNote({ items: [], withheld: 1 })).toMatch(/1 record /)
+    expect(withheldNote({ items: [], withheld: 0 })).toBeNull()
   })
 
   it('distinguishes "nothing found" from "nothing you may see"', () => {
-    expect(emptyMessage({ findings: [], withheld: 0 })).toMatch(/No vulnerability findings/)
-    expect(emptyMessage({ findings: [], withheld: 2 })).toMatch(/visible at your classification/)
+    expect(emptyMessage({ items: [], withheld: 0 })).toMatch(/No vulnerability findings/)
+    expect(emptyMessage({ items: [], withheld: 2 })).toMatch(/visible at your classification/)
   })
 
   it('is silent when there are findings to show', () => {
-    expect(emptyMessage({ findings: [finding()], withheld: 0 })).toBeNull()
+    expect(emptyMessage({ items: [finding()], withheld: 0 })).toBeNull()
   })
 
   it('prefers an explicit backend reason', () => {
-    expect(emptyMessage({ findings: [], reason: 'no co-located signals store' }))
+    expect(emptyMessage({ items: [], reason: 'no co-located signals store' }))
       .toBe('no co-located signals store')
   })
 })

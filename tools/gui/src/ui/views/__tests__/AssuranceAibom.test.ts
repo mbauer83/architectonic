@@ -9,13 +9,14 @@ import {
 describe('parseCandidates', () => {
   it('decodes the candidates the route sends', () => {
     const out = parseCandidates({
-      candidates: [
+      items: [
         {
           entity_id: 'APP@1', name: 'Claude', entity_type: 'application-component',
           score: 55, reasons: ['LLM name pattern'],
         },
       ],
-      count: 1,
+      next_cursor: null,
+      total: 1,
       note: 'Heuristic suggestions only.',
     })
 
@@ -30,11 +31,12 @@ describe('parseCandidates', () => {
        components found" is a conclusion an operator would act on — so the contract turning them into
        a failure is the point of having one. */
     expect(() => parseCandidates({})).toThrow()
-    expect(() => parseCandidates({ candidates: 'nope', count: 0, note: '' })).toThrow()
+    expect(() => parseCandidates({ items: 'nope', next_cursor: null, total: 0, note: '' })).toThrow()
     expect(() => parseCandidates(null)).toThrow()
     expect(() => parseCandidates({
-      candidates: [{ entity_id: 'A', name: 'X', entity_type: 't', score: 'bad', reasons: [] }],
-      count: 1,
+      items: [{ entity_id: 'A', name: 'X', entity_type: 't', score: 'bad', reasons: [] }],
+      next_cursor: null,
+      total: 1,
       note: '',
     })).toThrow()
   })

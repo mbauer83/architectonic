@@ -31,7 +31,7 @@ const SEARCH_RESPONSE = {
 }
 
 const ASSURANCE_NODES_RESPONSE = {
-  nodes: [{
+  items: [{
     node_id: 'LSS@1781181599.wczn.d5fa5c',
     node_type: 'loss',
     name: 'Disclosure of confidential assurance evidence to unauthorized parties',
@@ -57,7 +57,8 @@ const ASSURANCE_NODES_RESPONSE = {
     conn_in: 0,
     conn_out: 1,
   }],
-  count: 1,
+  next_cursor: null,
+  total: 1,
   visibility_limited: true,
 }
 
@@ -135,7 +136,7 @@ describe('captured backend response contracts', () => {
   })
 
   it('decodes a confidential assurance-node response', () => {
-    expect(Schema.decodeUnknownSync(AssuranceNodeListSchema)(ASSURANCE_NODES_RESPONSE).nodes[0].tlp)
+    expect(Schema.decodeUnknownSync(AssuranceNodeListSchema)(ASSURANCE_NODES_RESPONSE).items[0].tlp)
       .toBe('TLP:AMBER')
   })
 
@@ -149,7 +150,7 @@ describe('captured backend response contracts', () => {
   })
 
   it('rejects wire drift in a required field', () => {
-    const drifted = { ...ASSURANCE_NODES_RESPONSE, count: '1' }
+    const drifted = { ...ASSURANCE_NODES_RESPONSE, total: '1' }
     expect(() => Schema.decodeUnknownSync(AssuranceNodeListSchema)(drifted)).toThrow()
   })
 })

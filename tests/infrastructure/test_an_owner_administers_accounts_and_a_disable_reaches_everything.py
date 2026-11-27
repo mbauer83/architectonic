@@ -43,7 +43,7 @@ class TestAdministeringAccounts:
         assert created.status_code == 201
         assert created.json()["state"] == "active" and created.json()["system_owner"] is False
         assert served.log_in(served.client(), "ada").status_code == 200
-        listed = owner.get("/admin/api/access/accounts").json()["accounts"]
+        listed = owner.get("/admin/api/access/accounts").json()["items"]
         assert {(entry["login"], entry["system_owner"]) for entry in listed} == {("owner", True), ("ada", False)}
 
     def test_a_weak_password_and_a_taken_name_are_refused_naming_the_field(self, tmp_path: Path) -> None:

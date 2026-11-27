@@ -8,6 +8,7 @@
 import { nextTick, ref, watch } from 'vue'
 import type { ChooserOption, LinkedDiagram } from '../../domain/canvasMenu'
 import CanvasDiagramLinkForm from './CanvasDiagramLinkForm.vue'
+import CanvasPartsForm from './CanvasPartsForm.vue'
 import type { AddEntry } from '../../domain/partCommands'
 import type { OpenAtPointer } from '../composables/useCanvasMenus'
 import type { DragPreview } from '../composables/useShapesDrag'
@@ -19,7 +20,7 @@ import CanvasTypeChooser from './CanvasTypeChooser.vue'
 const props = defineProps<{ open: OpenAtPointer | null; preview: DragPreview | null }>()
 const emit = defineEmits<{
   choose: [entry: AddEntry]; option: [option: ChooserOption]; confirm: []; close: []
-  link: [parts: readonly string[], diagram: LinkedDiagram]
+  link: [parts: readonly string[], diagram: LinkedDiagram]; cover: [parts: readonly string[]]
 }>()
 
 const popup = ref<HTMLElement | null>(null)
@@ -65,6 +66,16 @@ watch(() => props.open, async () => {
         <CanvasDiagramLinkForm
           :form="open.link"
           @keep="(parts, diagram) => emit('link', parts, diagram)"
+          @close="emit('close')"
+        />
+      </div>
+      <div
+        v-else-if="'cover' in open"
+        class="canvas-pop canvas-pop--form"
+      >
+        <CanvasPartsForm
+          :choice="open.cover"
+          @keep="emit('cover', $event)"
           @close="emit('close')"
         />
       </div>

@@ -58,12 +58,12 @@ const CHANGES = [
 
 test('the changes an engagement is holding', async ({ page }) => {
   const problems = watch(page)
-  await page.route('**/api/changes', async (route) => {
+  await page.route('**/api/changes?*', async (route) => {
     if (route.request().method() !== 'GET') return route.fallback()
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ changes: CHANGES, total: CHANGES.length }),
+      body: JSON.stringify({ items: CHANGES, next_cursor: null, total: CHANGES.length }),
     })
   })
 

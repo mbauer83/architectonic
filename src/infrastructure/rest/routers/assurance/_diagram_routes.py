@@ -30,6 +30,7 @@ from src.application.assurance.diagrams import (
 )
 from src.application.assurance.exposure import Visible
 from src.application.assurance.working_set import analysis_working_set
+from src.application.response_shaping import records_page
 from src.diagram_types._assurance_puml_alias import safe_alias
 from src.domain.ontology_representation.renderer_capabilities import (
     NodeRepresentingEdgeRenderer,
@@ -42,6 +43,7 @@ from src.infrastructure.rest.contracts.assurance_diagrams import (
 )
 from src.infrastructure.rest.contracts.errors import ApiError, UnknownDiagramTypeDetails
 from src.infrastructure.rest.routers._openapi import TAG_ASSURANCE_ARGUMENTS
+from src.infrastructure.rest.routers._paging import PageQuery
 from src.infrastructure.rest.routers.assurance._http import (
     build_policy,
     locked_response,
@@ -119,7 +121,8 @@ def _render_svg(puml: str, label: str) -> str | None:
 
 
 @diagram_router.get("/api/assurance/diagrams", response_model=AssuranceDiagramListResponse)
-def list_assurance_diagrams() -> JSONResponse:
+def list_assurance_diagrams(page: PageQuery) -> JSONResponse:
+    """One page of the drawable diagrams for the analyses this reader may see, by diagram id."""
     ctx, pol = build_policy()
     if pol.check_locked():
         raise locked_response()
@@ -128,8 +131,7 @@ def list_assurance_diagrams() -> JSONResponse:
     visible_analyses, _withheld = pol.filter_analyses(ctx.store.list_analyses())
     diagrams = assurance_surface_diagrams(complete_diagram_type_catalog(), visible_analyses)
     return ok({
-        "diagrams": diagrams,
-        "count": len(diagrams),
+        **records_page(diagrams, page, by=("diagram_id",)),
         "visibility_limited": pol.scope().visibility_limited,
     }, AssuranceDiagramListResponse)
 

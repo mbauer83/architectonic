@@ -168,3 +168,29 @@ class TestEvidenceIsStatedOnce:
 
         assert "evidence" not in answer
         assert "stand in for each other" not in json.dumps(answer)
+
+
+#: A page's budget on MCP, over both halves of the tool result (`response_contract.CLASS_BUDGETS`).
+PAGE_BUDGET = 32 * 1024
+
+
+class TestADefaultPageFitsThePageBudget:
+    def test_the_default_summary_page_fits_32_kb_over_both_encodings(self, grown: Any) -> None:
+        """The stage-1 decision: the FMEA page default (25 rows) fits the page budget on the grown
+        fixture, counted as the transport frames it — the YAML text beside the structured content."""
+        answer = _call(analysis_id=grown.analysis_id)
+
+        assert len(answer["rows"]) == FMEA_MATRIX_PAGE_SIZE
+        assert _event_bytes(answer) <= PAGE_BUDGET
+
+
+class TestAMatrixPageCapsEachKindOfFact:
+    def test_a_hubs_common_cause_facts_are_capped_and_counted(self, grown: Any) -> None:
+        """Every sibling sharing the provider is a common-cause line; the page states the first few
+        and says how many there are. The whole draft is the failure mode's own factor read."""
+        answer = _call(analysis_id=grown.analysis_id, mode="full", element_id=grown.elements[0])
+        (entry,) = answer["evidence"].values()
+
+        capped = entry["capped_kinds"]["common-cause"]
+        assert capped["count"] > capped["shown"]
+        assert entry["rationale_draft"].count("\n") < capped["count"]

@@ -15,6 +15,7 @@ export const makeModelService = (repo: ModelRepository) =>
     listModules: () => repo.listModules(),
     getStats: () => repo.getStats(),
     listEntities: (params: ListParams = {}) => repo.listEntities(params),
+    listEveryEntity: (params: ListParams = {}) => repo.listEveryEntity(params),
     listEntityTaxonomy: (params: ListParams = {}) => repo.listEntityTaxonomy(params),
     listEntitiesGlobal: (params: ListParams = {}) => repo.listEntities({ ...params, scope: 'global' }),
     getEntity: (id: string) => repo.getEntity(id),

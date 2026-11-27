@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { fetchEveryPage } from '../lib/everyPage'
+import { fetchAnalysisCompleteness } from '../lib/analysisCompleteness'
+import { fetchAnalysisGraph } from '../lib/analysisGraph'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AssuranceAnalysisPicker from '../components/AssuranceAnalysisPicker.vue'
@@ -54,24 +57,16 @@ const completenessSummary = computed(() =>
 
 async function loadNodes() {
   if (!analysisId.value) { nodes.value = []; edges.value = []; return }
-  const aid = encodeURIComponent(analysisId.value)
-  const [nResp, eResp] = await Promise.all([
-    fetch(`/api/assurance/nodes?analysis_id=${aid}`),
-    fetch('/api/assurance/edges'),
-  ])
-  if (nResp.status === 423) { error.value = 'The assurance store is locked.'; return }
-  const nBody = await nResp.json() as { nodes: AssuranceNode[] }
-  nodes.value = nBody.nodes
-  const ids = new Set(nodes.value.map((n) => n.node_id))
-  const eBody = await eResp.json() as { edges: AssuranceEdge[] }
-  edges.value = eBody.edges.filter((e) => ids.has(e.source_id) && ids.has(e.target_id))
+  const graph = await fetchAnalysisGraph<AssuranceNode, AssuranceEdge>(analysisId.value)
+  if (graph.state === 'locked') { error.value = 'The assurance store is locked.'; return }
+  if (graph.state === 'failed') { error.value = `Failed to load the analysis (HTTP ${graph.status})`; return }
+  nodes.value = graph.nodes
+  edges.value = graph.edges
 }
 
 async function loadBaselines() {
-  const resp = await fetch('/api/assurance/baselines')
-  if (!resp.ok) { baselines.value = []; return }
-  const body = await resp.json() as { baselines: (Baseline & { analysis_id?: string })[] }
-  baselines.value = body.baselines.filter((b) => b.analysis_id === analysisId.value)
+  const read = await fetchEveryPage<Baseline & { analysis_id?: string }>('/api/assurance/baselines')
+  baselines.value = read.ok ? read.items.filter((b) => b.analysis_id === analysisId.value) : []
 }
 
 async function loadGuidance() {
@@ -83,8 +78,8 @@ async function loadGuidance() {
 
 async function loadCompleteness() {
   if (!analysisId.value) return
-  const resp = await fetch(`/api/assurance/analyses/${encodeURIComponent(analysisId.value)}/completeness`)
-  if (resp.ok) completeness.value = await resp.json() as CastCompleteResponse
+  const read = await fetchAnalysisCompleteness(analysisId.value)
+  if (read) completeness.value = read
 }
 
 async function createNode(nodeType: string, name: string): Promise<string | null> {

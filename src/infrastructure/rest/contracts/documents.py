@@ -17,6 +17,7 @@ from pydantic import ConfigDict, Field, RootModel
 
 from src.infrastructure.rest.contracts.baseline_standing import BaselineStandingContract
 from src.infrastructure.rest.contracts.document_tables import DocumentTableDeclaration
+from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.wire_nulls import NullsOmitted, mark_nulls_omitted
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
@@ -28,7 +29,6 @@ class DocumentSummary(Closed):
     doc_type: str
     title: str
     status: str
-    path: str
     keywords: list[str]
     sections: list[str]
     group: str
@@ -39,15 +39,14 @@ class DocumentSummary(Closed):
     last_updated: str | None = None
 
 
-class DocumentListResponse(Closed):
-    """A page of documents, with the count of the *filtered* population.
+class DocumentListResponse(PageEnvelope):
+    """A page of documents, by artifact id, with the count of the *filtered* population.
 
     ``total`` is the size of the population the filters select, not of the page and not of the
     repository — a facet whose count came from the page would read zero for every filter the user
-    has not yet scrolled into.
+    has not yet scrolled into. A row carries no file path; the document read describes the file.
     """
 
-    total: int
     items: list[DocumentSummary]
 
 

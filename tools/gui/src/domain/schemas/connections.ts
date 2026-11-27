@@ -20,7 +20,6 @@ export const ConnectionRecordSchema = Schema.Struct({
   conn_type: Schema.String,
   version: Schema.String,
   status: Schema.String,
-  path: Schema.String,
   content_text: Schema.String,
   src_multiplicity: Schema.optional(Schema.NullOr(Schema.String)),
   tgt_multiplicity: Schema.optional(Schema.NullOr(Schema.String)),
@@ -37,13 +36,13 @@ export const ConnectionListSchema = Schema.Array(ConnectionRecordSchema)
 export type ConnectionList = typeof ConnectionListSchema.Type
 
 /**
- * The connections read, as the surface answers it: an object with `items`.
- *
- * Not a bare array — a top-level array has nowhere to put a total or a cursor without becoming a
- * second breaking change. The adapter unwraps it, so callers still see the list.
+ * The connections read, as the surface answers it: one page, `{items, next_cursor, total}`. The
+ * adapter walks every page and unwraps the items, so callers still see the list.
  */
 export const ConnectionListResponseSchema = Schema.Struct({
   items: ConnectionListSchema,
+  next_cursor: Schema.NullOr(Schema.String),
+  total: Schema.Number,
 })
 
 /**
@@ -106,7 +105,6 @@ export type ConnectionRowView = {
   readonly conn_type: string
   readonly version: string
   readonly status: string
-  readonly path: string
   readonly content_text: string
   readonly source_name: string
   readonly target_name: string
@@ -126,7 +124,6 @@ export const DiagramConnectionSchema = Schema.Struct({
   conn_type: Schema.String,
   version: Schema.String,
   status: Schema.String,
-  path: Schema.String,
   content_text: Schema.String,
   source_name: Schema.String,
   target_name: Schema.String,

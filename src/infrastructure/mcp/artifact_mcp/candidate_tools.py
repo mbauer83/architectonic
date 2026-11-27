@@ -12,6 +12,7 @@ from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 from pydantic import Field
 
 from src.application.artifacts.document_part_edits import TableRowEdits
+from src.domain.paging import PageRequest
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.candidate_wire import CandidateHeader, CandidatePatch, IntegrationResolution, RecordedEdit
 from src.infrastructure.candidates import analysis_reads, evaluation
@@ -34,6 +35,7 @@ from src.infrastructure.mcp.artifact_mcp.context import (
     verifier_for,
 )
 from src.infrastructure.mcp.artifact_mcp.mutation_registration import register_mutation_tool
+from src.infrastructure.mcp.read_tool_responses import page_size
 from src.infrastructure.mcp.tool_annotations import DESTRUCTIVE_LOCAL_WRITE, LOCAL_WRITE, READ_ONLY
 from src.infrastructure.write.artifact_write.boundary import assert_engagement_write_root
 from src.infrastructure.write.artifact_write.document import edit_document
@@ -57,8 +59,10 @@ def _dumped(edits: list[RecordedEdit]) -> list[dict[str, Any]]:
     return [edit.model_dump(exclude_unset=True) for edit in edits]
 
 
-def candidate_list(repo_root: RepoRoot = None) -> dict[str, Any]:
-    return {"candidates": _service(repo_root).list()}
+def candidate_list(
+    repo_root: RepoRoot = None, limit: int | None = None, cursor: str | None = None,
+) -> dict[str, Any]:
+    return _service(repo_root).list_page(PageRequest(page_size("candidate_list", limit), cursor))
 
 
 def candidate_read(artifact_id: CandidateId, repo_root: RepoRoot = None) -> dict[str, Any]:

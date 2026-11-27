@@ -1,5 +1,7 @@
 import { Schema } from 'effect'
 
+import { pageFields } from './page'
+
 /**
  * One assurance node, as every backend now hands it back.
  *
@@ -43,8 +45,7 @@ export const AssuranceNodeWithDegreesSchema = Schema.Struct({
 export type AssuranceNodeWithDegrees = typeof AssuranceNodeWithDegreesSchema.Type
 
 export const AssuranceNodeListSchema = Schema.Struct({
-  nodes: Schema.Array(AssuranceNodeWithDegreesSchema),
-  count: Schema.Number,
+  ...pageFields(AssuranceNodeWithDegreesSchema),
   visibility_limited: Schema.Boolean,
 })
 export type AssuranceNodeList = typeof AssuranceNodeListSchema.Type
@@ -112,6 +113,5 @@ export const AssuranceBaselineSchema = Schema.Struct({
 export type AssuranceBaseline = typeof AssuranceBaselineSchema.Type
 
 export const AssuranceBaselineListSchema = Schema.Struct({
-  baselines: Schema.Array(AssuranceBaselineSchema),
-  count: Schema.Number,
+  ...pageFields(AssuranceBaselineSchema),
 })

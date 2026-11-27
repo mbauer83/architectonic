@@ -1,4 +1,6 @@
-import type { DiagramMapContext, DiagramElementMap } from '../../lib/diagramViewerExtensions'
+import {
+  type DiagramLinkAnchor, type DiagramMapContext, type DiagramElementMap, sentinelTarget,
+} from '../../lib/diagramViewerExtensions'
 import { graphvizMapElements } from '../../lib/graphvizElementMapping'
 import { structureContent } from '../../../domain/structureOffers'
 import { drawsAnArrow } from './sequencePicture'
@@ -63,3 +65,13 @@ export function sequenceMapElements(svgRoot: SVGSVGElement, ctx: DiagramMapConte
   mapMessageNodes(svgRoot, ctx, nodes)
   return { nodes, edges }
 }
+
+/**
+ * The references' names (SQ-ref1): the renderer writes a reference that points at a stored diagram as a sentinel
+ * link on its name, and nothing else in a sequence picture carries one — so every sentinel anchor opens a diagram.
+ */
+export const sequenceLinkedDiagrams = (svgRoot: SVGSVGElement): readonly DiagramLinkAnchor[] =>
+  [...svgRoot.querySelectorAll<SVGAElement>('a')].flatMap((anchor) => {
+    const diagramId = sentinelTarget(anchor)
+    return diagramId ? [{ anchor, diagramId, name: anchor.textContent?.trim() ?? diagramId }] : []
+  })

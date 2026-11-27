@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fetchEveryPage, type PageEnvelope } from '../lib/everyPage'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AssuranceNodeDetail from '../components/AssuranceNodeDetail.vue'
@@ -27,9 +28,7 @@ import {
   type AssuranceBrowseNode as AssuranceNode,
 } from './AssuranceBrowseView.helpers'
 
-interface NodesResponse {
-  nodes: AssuranceNode[]
-  count: number
+interface NodesPage extends PageEnvelope<AssuranceNode> {
   visibility_limited?: boolean
 }
 
@@ -100,18 +99,19 @@ async function loadNodes() {
   loading.value = true
   error.value = null
   try {
-    const resp = await fetch(nodesUrlForAnalysis(analysisId.value, sortKey.value ?? undefined, sortDir.value))
-    if (resp.status === 423) {
+    const read = await fetchEveryPage<AssuranceNode, NodesPage>(
+      nodesUrlForAnalysis(analysisId.value, sortKey.value ?? undefined, sortDir.value),
+    )
+    if (!read.ok && read.status === 423) {
       error.value = 'The assurance store is locked. Run `arch-assurance unlock` and restart the backend.'
       return
     }
-    if (!resp.ok) {
-      error.value = `Failed to load nodes (HTTP ${resp.status})`
+    if (!read.ok) {
+      error.value = `Failed to load nodes (HTTP ${read.status})`
       return
     }
-    const body = await resp.json() as NodesResponse
-    nodes.value = body.nodes
-    visibilityLimited.value = body.visibility_limited ?? false
+    nodes.value = read.items
+    visibilityLimited.value = read.envelope.visibility_limited ?? false
   } catch (e) {
     error.value = String(e)
   } finally {

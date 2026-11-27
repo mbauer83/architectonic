@@ -18,6 +18,8 @@ const props = defineProps<{
   disabled?: boolean
   /** What an enumeration's values read as, where that is not the value itself (a part's name for its id). */
   optionLabels?: Readonly<Record<string, string>>
+  /** The field's name, carried by a boolean's checkbox in place of "true"/"false" (a canvas's Properties panel). */
+  label?: string
 }>()
 
 const emit = defineEmits<{
@@ -95,7 +97,7 @@ const validationError = computed(
         :disabled="disabled"
         @change="emit('update:modelValue', ($event.target as HTMLInputElement).checked ? 'true' : 'false')"
       >
-      <span class="bool-value">{{ modelValue === 'true' ? 'true' : 'false' }}</span>
+      <span class="bool-value">{{ label ?? (modelValue === 'true' ? 'true' : 'false') }}</span>
     </label>
 
     <!-- array → add/remove/reorder list editor, each item typed by the item schema -->

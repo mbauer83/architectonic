@@ -3,15 +3,17 @@ import {
   GAPS_EXPLANATION,
   gapHeading,
   gapSummary,
+  resolvedIssues,
   structuralGaps,
   typeAbbreviation,
 } from '../FmeaStructuralGaps.helpers'
-import type { VerificationIssue } from '../FmeaStructuralGaps.helpers'
+import type { ResolvedIssue } from '../FmeaStructuralGaps.helpers'
 
-function issue(overrides: Partial<VerificationIssue> = {}): VerificationIssue {
+function issue(overrides: Partial<ResolvedIssue> = {}): ResolvedIssue {
   return {
     severity: 'warning',
     code: 'W511',
+    message_key: 'W511',
     message: 'APP@one is load-bearing but appears in no control structure.',
     node_id: 'APP@one',
     witness: ['APP@a --archimate-serving--> APP@one'],
@@ -21,6 +23,17 @@ function issue(overrides: Partial<VerificationIssue> = {}): VerificationIssue {
     ...overrides,
   }
 }
+
+describe('resolvedIssues', () => {
+  it('reads each finding\'s sentence from the page it came on, where it is stated once', () => {
+    const { message: _message, ...served } = issue()
+    const page = { items: [served, { ...served, node_id: 'APP@two' }], next_cursor: null, total: 2,
+      messages: { W511: 'stated once' }, valid: true, error_count: 0, warning_count: 2, info_count: 0,
+      visibility_limited: false }
+
+    expect(resolvedIssues(page).map((one) => one.message)).toEqual(['stated once', 'stated once'])
+  })
+})
 
 describe('structuralGaps', () => {
   it('keeps only the load-bearing-unanalysed findings', () => {

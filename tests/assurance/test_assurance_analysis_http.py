@@ -189,7 +189,7 @@ def test_list_and_get_and_node_count(monkeypatch: pytest.MonkeyPatch) -> None:
     store.add_node(aid)
     store.add_node(aid)
     listed = client.get("/api/assurance/analyses").json()
-    assert listed["count"] == 1
+    assert listed["total"] == 1
     detail = client.get(f"/api/assurance/analyses/{aid}").json()
     assert detail["analysis"]["analysis_id"] == aid
     assert detail["node_count"] == 2
@@ -225,8 +225,8 @@ def test_above_ceiling_analysis_omitted_from_list(monkeypatch: pytest.MonkeyPatc
     store.create_analysis("low", "STPA", tlp="TLP:GREEN")
     store.create_analysis("secret", "STPA", tlp="TLP:RED")
     body = client.get("/api/assurance/analyses").json()
-    assert body["count"] == 1
-    assert body["analyses"][0]["name"] == "low"
+    assert body["total"] == 1
+    assert body["items"][0]["name"] == "low"
     assert body["visibility_limited"] is True
 
 
@@ -248,7 +248,7 @@ def test_node_listing_is_analysis_scoped(scoped: str, expected: int, monkeypatch
     store.add_node("A@1")
     resp = client.get(f"/api/assurance/nodes?analysis_id={scoped}")
     assert resp.status_code == 200
-    assert resp.json()["count"] == expected
+    assert resp.json()["total"] == expected
 
 
 # ── method support (guidance + stpa-complete) ────────────────────────────────────

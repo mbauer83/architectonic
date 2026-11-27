@@ -212,21 +212,21 @@ def test_list_nodes_secret_name_absent(leak_client: TestClient) -> None:
     r = leak_client.get("/api/assurance/nodes")
     assert r.status_code == 200
     body = r.json()
-    names = {n["name"] for n in body["nodes"]}
+    names = {n["name"] for n in body["items"]}
     assert "SECRET HAZARD NAME" not in names
 
 
 def test_list_nodes_secret_id_absent(leak_client: TestClient) -> None:
     r = leak_client.get("/api/assurance/nodes")
     body = r.json()
-    ids = {n["node_id"] for n in body["nodes"]}
+    ids = {n["node_id"] for n in body["items"]}
     assert "HAZ@secret-node" not in ids
 
 
 def test_list_nodes_count_is_visible_only(leak_client: TestClient) -> None:
     r = leak_client.get("/api/assurance/nodes")
     body = r.json()
-    assert body["count"] == 1  # only the WHITE node
+    assert body["total"] == 1  # only the WHITE node
 
 
 def test_stats_count_excludes_secret(leak_client: TestClient) -> None:
@@ -288,15 +288,15 @@ def test_unlocked_search_returns_matching_hits(unlocked_client: TestClient) -> N
     r = unlocked_client.get("/api/assurance/search?q=Visible")
     assert r.status_code == 200
     body = r.json()
-    assert body["count"] == 1
-    assert body["hits"][0]["artifact_id"] == "LSS@visible-node"
-    assert body["hits"][0]["record_type"] == "assurance-node"
+    assert body["total"] == 1
+    assert body["items"][0]["artifact_id"] == "LSS@visible-node"
+    assert body["items"][0]["record_type"] == "assurance-node"
 
 
 def test_unlocked_search_no_match_returns_empty(unlocked_client: TestClient) -> None:
     r = unlocked_client.get("/api/assurance/search?q=NONEXISTENT_QUERY_XYZ")
     assert r.status_code == 200
-    assert r.json()["count"] == 0
+    assert r.json()["total"] == 0
 
 
 # ── Search: above-ceiling nodes must not leak ─────────────────────────────────
@@ -311,14 +311,14 @@ def test_search_secret_name_absent(leak_client: TestClient) -> None:
 
 def test_search_secret_count_is_zero(leak_client: TestClient) -> None:
     r = leak_client.get("/api/assurance/search?q=HAZARD")
-    assert r.json()["count"] == 0
+    assert r.json()["total"] == 0
 
 
 # ── Search: hit shape has no content snippet ──────────────────────────────────
 
 def test_search_hit_has_no_content_text(unlocked_client: TestClient) -> None:
     r = unlocked_client.get("/api/assurance/search?q=Visible")
-    hit = r.json()["hits"][0]
+    hit = r.json()["items"][0]
     assert "content_text" not in hit
     assert "content" not in hit
 
@@ -328,4 +328,4 @@ def test_search_hit_has_no_content_text(unlocked_client: TestClient) -> None:
 def test_search_empty_query_returns_empty(unlocked_client: TestClient) -> None:
     r = unlocked_client.get("/api/assurance/search?q=")
     assert r.status_code == 200
-    assert r.json()["count"] == 0
+    assert r.json()["total"] == 0

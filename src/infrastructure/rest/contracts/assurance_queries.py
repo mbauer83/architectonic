@@ -16,6 +16,7 @@ from __future__ import annotations
 from typing import Literal
 
 from src.infrastructure.rest.contracts.assurance_analyses import AssuranceAnalysisSummary
+from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.verification import AssuranceVerificationFinding
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
@@ -44,8 +45,21 @@ class AssuranceStatsResponse(Closed):
     by_type: dict[str, int]
 
 
-class AssuranceCoverageGaps(Closed):
-    """The gap categories, each naming the nodes that fall into it.
+CoverageCategory = Literal[
+    "constraints_without_evidence", "hazards_without_constraints", "obligations_without_constraints",
+    "risks_without_treatment", "unbound_pending_csns", "orphan_corrective_actions",
+    "failure_modes_without_an_effect", "failure_modes_without_a_detection_control",
+]
+
+
+class AssuranceCoverageGap(AssuranceNodeRef):
+    """One node in one gap category: a row of the coverage report."""
+
+    category: CoverageCategory
+
+
+class AssuranceCoverageCounts(Closed):
+    """How many nodes fall into each gap category, over the whole visible store, not the page.
 
     Eight named fields rather than a map keyed by category: the producer builds exactly these, and a
     caller rendering a coverage report needs to know which categories exist without waiting to see
@@ -53,26 +67,26 @@ class AssuranceCoverageGaps(Closed):
     it is a new thing to report.
     """
 
-    constraints_without_evidence: list[AssuranceNodeRef]
-    hazards_without_constraints: list[AssuranceNodeRef]
-    obligations_without_constraints: list[AssuranceNodeRef]
-    risks_without_treatment: list[AssuranceNodeRef]
-    unbound_pending_csns: list[AssuranceNodeRef]
-    orphan_corrective_actions: list[AssuranceNodeRef]
-    failure_modes_without_an_effect: list[AssuranceNodeRef]
-    failure_modes_without_a_detection_control: list[AssuranceNodeRef]
+    constraints_without_evidence: int
+    hazards_without_constraints: int
+    obligations_without_constraints: int
+    risks_without_treatment: int
+    unbound_pending_csns: int
+    orphan_corrective_actions: int
+    failure_modes_without_an_effect: int
+    failure_modes_without_a_detection_control: int
 
 
-class AssuranceCoverageResponse(Closed):
-    """Where the analysis is incomplete.
+class AssuranceCoverageResponse(PageEnvelope):
+    """Where the analysis is incomplete: one page of gaps, by category and node id.
 
     ``summary`` is prose the server composes so every surface phrases it identically — a GUI banner, a
     CLI line and an MCP tool result that each wrote their own would drift, and this sentence is the one
     a reader quotes.
     """
 
-    total_gaps: int
-    gaps: AssuranceCoverageGaps
+    items: list[AssuranceCoverageGap]
+    counts: AssuranceCoverageCounts
     summary: str
 
 
@@ -99,11 +113,10 @@ class AssuranceRiskRow(Closed):
     owners: list[AssuranceNodeRef]
 
 
-class AssuranceRiskRegisterResponse(Closed):
-    """Every risk this reader may see, in a form a register renders directly."""
+class AssuranceRiskRegisterResponse(PageEnvelope):
+    """One page of the risks this reader may see, by id, in a form a register renders directly."""
 
-    risks: list[AssuranceRiskRow]
-    count: int
+    items: list[AssuranceRiskRow]
 
 
 class AssuranceVerificationIssue(Closed):
@@ -116,7 +129,8 @@ class AssuranceVerificationIssue(Closed):
 
     severity: Literal["error", "warning", "info"]
     code: str
-    message: str
+    #: The key of this finding's message in the page's ``messages``: one sentence per rule, stated once.
+    message_key: str
     #: The assurance node the finding is about; empty when the subject is the store itself.
     node_id: str
     #: The facts the finding rests on, so a claim about the graph is checkable rather than asserted.
@@ -125,13 +139,14 @@ class AssuranceVerificationIssue(Closed):
     subject_name: str
 
 
-class AssuranceVerifyResponse(Closed):
-    """The structural verification, as far as this reader may see.
+class AssuranceVerifyResponse(PageEnvelope):
+    """One page of the structural verification, as far as this reader may see.
 
     Every field describes the *visible* subgraph. The issues are filtered by exposure first and the
     counts and ``valid`` are then derived from what survived, so the response cannot disclose through a
     number what it withheld from the list, nor claim ``valid: false`` with no visible error to point at.
-    ``visibility_limited`` is how a reader knows the answer is partial.
+    ``visibility_limited`` is how a reader knows the answer is partial. ``valid`` and the counts describe
+    every visible finding, not the page; ``total`` counts the findings the pages walk.
     """
 
     #: No visible error. Under a ceiling this is "nothing wrong that you may see", which is why it
@@ -140,7 +155,9 @@ class AssuranceVerifyResponse(Closed):
     error_count: int
     warning_count: int
     info_count: int
-    issues: list[AssuranceVerificationIssue]
+    items: list[AssuranceVerificationIssue]
+    #: Each message key the page's findings use, and its sentence.
+    messages: dict[str, str]
     #: True when the reader's ceiling is below the store's maximum, so something may be withheld.
     visibility_limited: bool
 
@@ -152,37 +169,32 @@ class AssuranceSearchHit(Closed):
     a stored row through — which is why this closes without the record projection the analysis and
     group collections needed.
 
-    No content snippet, and ``path`` is always empty. Both are deliberate: a snippet may carry
-    classified text, and an assurance node has no file to point at, but the field stays so one search
-    surface can render architecture and assurance hits with one component. ``score`` is a constant
-    1.0 — the store's search has no relevance model, and reporting a varying score it did not compute
-    would be a fiction the caller might sort by.
+    No content snippet, no ``path`` and no ``score``. A snippet may carry classified text; an assurance
+    node has no file to point at; and the store's search has no relevance model, so a score would be
+    the same number on every hit — a field a row carries to say nothing. The rank is the order.
 
     ``analysis`` is the authoring analysis, resolved against what this reader may see: a node whose
     analysis is above the ceiling reports none rather than naming it.
     """
 
-    score: float
     record_type: Literal["assurance-node"]
     artifact_id: str
     name: str
     artifact_type: str
     status: str
-    path: str
     analysis: AssuranceAnalysisSummary | None
 
 
-class AssuranceSearchResponse(Closed):
+class AssuranceSearchResponse(PageEnvelope):
     """The hits, and the query they answer.
 
-    ``count`` is the length of ``hits`` after exposure filtering, and the filter runs before the limit
-    is applied — so a reader never learns that a match existed above their ceiling by finding a short
-    page where they asked for twenty.
+    Exposure filtering runs before the page is cut, so a reader never learns that a match existed
+    above their ceiling by finding a short page where they asked for twenty.
     """
 
     query: str
-    hits: list[AssuranceSearchHit]
-    count: int
+    #: One page of the hits, in rank order.
+    items: list[AssuranceSearchHit]
 
 
 class AssuranceBaselineRecord(Closed):
@@ -209,11 +221,10 @@ class AssuranceBaselineRecord(Closed):
     timestamp_token_hex: str | None = None
 
 
-class AssuranceBaselineListResponse(Closed):
-    """Every baseline, newest first."""
+class AssuranceBaselineListResponse(PageEnvelope):
+    """One page of the baselines, newest first."""
 
-    baselines: list[AssuranceBaselineRecord]
-    count: int
+    items: list[AssuranceBaselineRecord]
 
 
 class AssuranceBaselineSealedResponse(Closed):
@@ -257,7 +268,16 @@ class AssuranceCompletenessCheck(Closed):
 
     passed: bool
     gap_count: int
-    gaps: list[AssuranceNodeRef]
+
+
+class AssuranceCompletenessGap(AssuranceNodeRef):
+    """One node a completeness check found wanting: a row of the report's page.
+
+    ``check`` is the check's key; an argument-completeness check travelling beside a method's own is
+    named ``case.<key>``.
+    """
+
+    check: str
 
 
 class AssuranceCompletenessReport(Closed):
@@ -273,7 +293,7 @@ class AssuranceCompletenessReport(Closed):
     summary: str
 
 
-class AssuranceAnalysisCompletenessResponse(Closed):
+class AssuranceAnalysisCompletenessResponse(PageEnvelope):
     """The completeness report for one analysis, for the method the analysis itself declares.
 
     Four endpoints used to answer this, each taking the analysis as an *optional* query parameter — so
@@ -297,8 +317,11 @@ class AssuranceAnalysisCompletenessResponse(Closed):
     analysis_id: str
     method: Literal["STPA", "CAST", "GRC"]
     passed: bool
+    #: Every check's verdict and count, over the whole report; its gaps are the page's ``items``.
     checks: dict[str, AssuranceCompletenessCheck]
     summary: str
+    #: One page of the gaps behind both reports, by check and node.
+    items: list[AssuranceCompletenessGap]
     baseline_count: int | None = None
     incident_count: int | None = None
     case: AssuranceCompletenessReport

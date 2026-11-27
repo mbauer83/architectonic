@@ -322,6 +322,7 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
       @option="menus.chooseOption"
       @confirm="menus.confirm"
       @link="menus.link"
+      @cover="menus.cover"
       @close="menus.close"
     />
   </div>
@@ -333,13 +334,15 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
 .structure-editor { display: flex; flex-direction: column; gap: 8px; }
 .err { margin: 0; color: var(--danger, #b91c1c); }
 .body { display: flex; gap: 10px; align-items: stretch; }
-.picture { position: relative; flex: 1; min-height: 420px; overflow: auto; border: 1px solid var(--border);
-  border-radius: 8px; background: var(--surface); }
+.picture { position: relative; flex: 1; min-width: 0; min-height: 420px; overflow: auto;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
 .picture:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: -2px; }
 .picture.admits { outline: 2px dashed var(--ok, #16a34a); outline-offset: -4px; }
 .picture.drawing .svg-wrap { opacity: .7; }
-.svg-wrap { display: inline-block; padding: 8px; }
-.svg-wrap :deep(svg) { display: block; max-width: none; }
+/* The picture fits the width beside the panels (no sideways scroll at 1440 px); PlantUML's own inline height would
+   stretch it, so the height follows the width. */
+.svg-wrap { display: block; padding: 8px; }
+.svg-wrap :deep(svg) { display: block; max-width: 100%; height: auto !important; }
 .empty { position: absolute; inset: 40% 0 auto; margin: 0; text-align: center; color: var(--text-muted); }
 .plus { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; padding: 0; border: none;
   border-radius: 50%; background: var(--accent, #2563eb); color: #fff; font: 700 14px/18px sans-serif;

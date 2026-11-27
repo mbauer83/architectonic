@@ -1,0 +1,102 @@
+"""The assurance store's node and edge listings, as MCP read tools.
+
+Both are pages (`src.domain.paging`) over `src.application.assurance.node_listing`, the use case the
+REST listings answer from too, so a filter, an exposure rule and a cursor mean the same on both. A
+row names; `assurance_read_node` describes.
+"""
+
+from __future__ import annotations
+
+from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
+
+from src.application.assurance.exposure import AssuranceExposurePolicy
+from src.application.assurance.node_listing import (
+    EdgeFilter,
+    NodeFilter,
+    edge_row,
+    list_visible_edges,
+    list_visible_nodes,
+    node_row,
+)
+from src.application.assurance.node_sorting import MOST_RECENTLY_UPDATED_FIRST
+from src.application.response_shaping import page_body
+from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, PageRequest
+from src.infrastructure.mcp.assurance_mcp.context import _exposure_log, get_assurance_context
+from src.infrastructure.mcp.read_tool_responses import page_size
+from src.infrastructure.mcp.tool_annotations import READ_ONLY
+
+
+def register_node_list_tools(server: MCPServer) -> None:
+    ctx = get_assurance_context()
+
+    @server.tool(
+        name="assurance_list_nodes",
+        description=(
+            "List assurance entities (losses, hazards, UCAs, constraints, etc.), one page at a time. "
+            "Filter by node_type, status, concern_class, tlp, binding_status or analysis_id. "
+            "sort: updated_at (default) | created_at | name | node_type; order: desc (default) | asc. "
+            f"limit per answer (default {DEFAULT_LIMIT}, at most {MAX_LIMIT}); total counts every "
+            "matching node you may see, and next_cursor, when not null, is passed back as cursor for "
+            "the next page. A row names the node; assurance_read_node describes it."
+        ),
+        annotations=READ_ONLY,
+    )
+    def assurance_list_nodes(
+        node_type: str | None = None,
+        status: str | None = None,
+        concern_class: str | None = None,
+        tlp: str | None = None,
+        binding_status: str | None = None,
+        analysis_id: str | None = None,
+        sort: str = MOST_RECENTLY_UPDATED_FIRST[0],
+        order: str = MOST_RECENTLY_UPDATED_FIRST[1],
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> dict[str, object]:
+        if not ctx.is_available():
+            return ctx.locked_response()
+        policy = AssuranceExposurePolicy(ctx.max_classification, True)
+        listing = list_visible_nodes(
+            ctx.store, policy,
+            NodeFilter(
+                node_type=node_type, status=status, concern_class=concern_class, tlp=tlp,
+                binding_status=binding_status or None, analysis_id=analysis_id,
+            ),
+            sort=sort, order=order,
+            page=PageRequest(limit=page_size("assurance_list_nodes", limit), cursor=cursor),
+        )
+        if listing.withheld:
+            _exposure_log.info(
+                "list_nodes: ceiling=%s withheld=%d", ctx.max_classification, listing.withheld,
+            )
+        return {
+            **page_body(listing.page),
+            "items": [node_row(node) for node in listing.page.items],
+            "withheld": listing.withheld,
+        }
+
+    @server.tool(
+        name="assurance_list_edges",
+        description=(
+            "List assurance connections whose both ends you may see, by edge id, one page at a time. "
+            "Filter by source_id, target_id, or conn_type. "
+            f"limit per answer (default {DEFAULT_LIMIT}, at most {MAX_LIMIT}); next_cursor, when not "
+            "null, is passed back as cursor for the next page."
+        ),
+        annotations=READ_ONLY,
+    )
+    def assurance_list_edges(
+        source_id: str | None = None,
+        target_id: str | None = None,
+        conn_type: str | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> dict[str, object]:
+        if not ctx.is_available():
+            return ctx.locked_response()
+        policy = AssuranceExposurePolicy(ctx.max_classification, True)
+        listing = list_visible_edges(
+            ctx.store, policy, EdgeFilter(source_id=source_id, target_id=target_id, conn_type=conn_type),
+            page=PageRequest(limit=page_size("assurance_list_edges", limit), cursor=cursor),
+        )
+        return {**page_body(listing.page), "items": [edge_row(edge) for edge in listing.page.items]}

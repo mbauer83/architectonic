@@ -7,8 +7,9 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 
+from src.application.artifact_order import by_artifact_id
 from src.application.artifacts.document_part_edits import RowChangedSinceRead
 from src.application.artifacts.document_schema import (
     REQUIRED_CONNECTIONS_KEY,
@@ -18,8 +19,10 @@ from src.application.artifacts.document_schema import (
 )
 from src.application.artifacts.document_table_rows import DocumentTables, tables_of_stored_document
 from src.application.modeling.proposal_standing import standing_subject
+from src.application.response_shaping import page_body
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.baseline_standing import BASELINE_STANDING
+from src.domain.paging import page_in_order
 from src.infrastructure.artifact_home_wire import FiledOnCreate, Rehomeable
 from src.infrastructure.document_part_wire import (
     SectionEditBody,
@@ -45,6 +48,7 @@ from src.infrastructure.rest.routers._openapi import (
     DocumentTableWriteResponse,
     WriteResultResponse,
 )
+from src.infrastructure.rest.routers._paging import PageQuery
 from src.infrastructure.write.artifact_write.boundary import assert_engagement_write_root
 
 router = APIRouter()
@@ -144,13 +148,13 @@ def get_document_schemata() -> dict[str, Any]:
 @router.get("/api/documents", tags=[TAG_DOCUMENTS], summary="List documents",
     response_model=DocumentListResponse)
 def list_documents(
+    paging: PageQuery,
     doc_type: str | None = None,
     status: str | None = None,
     group: str | None = None,
     scope: str | None = None,
-    limit: int = Query(default=200, le=1000),
-    offset: int = 0,
 ) -> dict[str, Any]:
+    """One page of the documents the filters select, by artifact id."""
     repo = s.get_repo()
     docs = repo.list_documents(doc_type=doc_type, status=status, group=group)
     # Tier filtering happens BEFORE totals/pagination so `total` is the facet's count.
@@ -158,17 +162,16 @@ def list_documents(
         docs = [d for d in docs if s.is_global(d.path)]
     elif scope == "engagement":
         docs = [d for d in docs if not s.is_global(d.path)]
-    page = docs[offset : offset + limit]
+    page = page_in_order(docs, key=by_artifact_id, request=paging)
     standing_of = s.baseline_standing_reader()
     return {
-        "total": len(docs),
+        **page_body(page),
         "items": [
             {
                 "artifact_id": d.artifact_id,
                 "doc_type": d.doc_type,
                 "title": d.title,
                 "status": d.status,
-                "path": str(d.path),
                 "keywords": list(d.keywords),
                 "sections": list(d.sections),
                 "group": d.group,
@@ -176,7 +179,7 @@ def list_documents(
                 "last_updated": d.last_updated,
                 BASELINE_STANDING: standing_of(standing_subject(d)).to_mapping(),
             }
-            for d in page
+            for d in page.items
         ],
     }
 

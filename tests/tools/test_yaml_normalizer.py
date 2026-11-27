@@ -195,3 +195,43 @@ class TestUnknownParameterRejection:
     def test_extra_arg_to_zero_param_tool_errors(self):
         result = _invoke(_build_test_mcp(), "returns_dict", {"surprise": 1})
         assert result.is_error
+
+
+class TestNullsAreOmitted:
+    """R.12 — a null is a field the record does not have; neither half of a result states it."""
+
+    def _mcp(self) -> MCPServer:
+        m = MCPServer(name="test-nulls")
+
+        @m.tool(name="returns_rows")
+        def returns_rows() -> dict:
+            return {"rows": [{"id": "a", "uca_type": None, "nested": {"gone": None, "kept": 1}}], "hint": None}
+
+        @m.tool(name="returns_structured")
+        def returns_structured() -> dict[str, object]:
+            return {"rows": [{"id": "a", "mode": None}], "hint": None}
+
+        # A page-class read's name, so its contract is a page and its `next_cursor` is a statement.
+        @m.tool(name="assurance_list_edges")
+        def a_last_page() -> dict[str, object]:
+            return {"items": [{"id": "a", "mode": None}], "next_cursor": None, "total": 1}
+
+        install_call_tool_normalizer(m)
+        return m
+
+    def test_an_unstructured_answer_states_no_null(self):
+        result = _invoke(self._mcp(), "returns_rows")
+
+        assert yaml.safe_load(result.content[0].text) == {"rows": [{"id": "a", "nested": {"kept": 1}}]}
+
+    def test_both_halves_of_a_structured_answer_state_no_null(self):
+        result = _invoke(self._mcp(), "returns_structured")
+
+        assert yaml.safe_load(result.content[0].text) == {"rows": [{"id": "a"}]}
+        assert result.structured_content == {"rows": [{"id": "a"}]}
+
+    def test_the_last_page_still_says_it_is_the_last(self):
+        result = _invoke(self._mcp(), "assurance_list_edges")
+
+        assert result.structured_content == {"items": [{"id": "a"}], "next_cursor": None, "total": 1}
+        assert yaml.safe_load(result.content[0].text)["next_cursor"] is None

@@ -20,7 +20,8 @@ export interface paths {
         };
         /**
          * Every account
-         * @description Every account of the deployment, purged ones included (they keep their id). For system owners.
+         * @description The deployment's accounts, purged ones included (they keep their id), one page at a time by id.
+         *     For system owners.
          */
         get: operations["access_list_accounts"];
         put?: never;
@@ -200,8 +201,7 @@ export interface paths {
         /**
          * Put an account into a group
          * @description The account then holds every role the group holds. The caller must administer everything the group
-         *     holds a role on, and nobody changes their own membership of a deployment group. Repeating it changes
-         *     when the membership ends.
+         *     holds a role on. Repeating it changes when the membership ends.
          */
         put: operations["access_add_group_member"];
         post?: never;
@@ -267,7 +267,7 @@ export interface paths {
         };
         /**
          * Every account's tokens
-         * @description Every token of every account, with its owner. For system owners.
+         * @description Every account's tokens, one page at a time by id, with their owners. For system owners.
          */
         get: operations["access_list_all_tokens"];
         put?: never;
@@ -502,7 +502,7 @@ export interface paths {
         };
         /**
          * The caller's own tokens
-         * @description Every token of the caller, with when and from where each was last used.
+         * @description The caller's tokens, one page at a time by id, with when and from where each was last used.
          */
         get: operations["access_list_tokens"];
         put?: never;
@@ -671,7 +671,7 @@ export interface paths {
         };
         /**
          * Aibom Scan Candidates
-         * @description Rank public architecture model entities by AI-BOM relevance (assistive only).
+         * @description One page of the public architecture model entities, ranked by AI-BOM relevance (assistive only).
          */
         get: operations["assurance_scan_aibom_candidates"];
         put?: never;
@@ -689,7 +689,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Analyses */
+        /**
+         * List Analyses
+         * @description One page of the analyses this reader may see, by id.
+         */
         get: operations["assurance_list_analyses"];
         put?: never;
         /** Create Analysis */
@@ -740,6 +743,9 @@ export interface paths {
          *     any method, so its completeness is a second view of the same analysis rather than a second
          *     resource. An analysis whose method defines no completeness report — FMEA, whose projection is
          *     its ``/matrix`` — is a typed 409 rather than an empty report.
+         *
+         *     The checks' verdicts and counts describe both reports whole; their gaps grow with the analysis
+         *     and are one page of ``items``, the argument pass's checks named ``case.<key>``.
          */
         get: operations["assurance_read_analysis_completeness"];
         put?: never;
@@ -1136,7 +1142,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Baselines */
+        /**
+         * List Baselines
+         * @description One page of the sealed baselines, newest first.
+         */
         get: operations["assurance_list_baselines"];
         put?: never;
         /**
@@ -1158,7 +1167,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Assurance Coverage */
+        /**
+         * Assurance Coverage
+         * @description One page of the coverage gaps this reader may see, with every category's count.
+         */
         get: operations["assurance_read_coverage"];
         put?: never;
         post?: never;
@@ -1175,7 +1187,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Assurance Diagrams */
+        /**
+         * List Assurance Diagrams
+         * @description One page of the drawable diagrams for the analyses this reader may see, by diagram id.
+         */
         get: operations["assurance_list_diagrams"];
         put?: never;
         post?: never;
@@ -1215,7 +1230,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Assurance Edges */
+        /**
+         * List Assurance Edges
+         * @description One page of the edges whose both ends this reader may see, by edge id, endpoints named.
+         */
         get: operations["assurance_list_edges"];
         put?: never;
         /** Add Edge */
@@ -1250,7 +1268,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Groups */
+        /**
+         * List Groups
+         * @description One page of the groups, by name and then id.
+         */
         get: operations["assurance_list_groups"];
         put?: never;
         /** Create Group */
@@ -1326,7 +1347,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Assurance Nodes */
+        /**
+         * List Assurance Nodes
+         * @description One page of the assurance nodes this reader may see, filtered, in the requested order.
+         */
         get: operations["assurance_list_nodes"];
         put?: never;
         post?: never;
@@ -1486,7 +1510,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Assurance Risk Register */
+        /**
+         * Assurance Risk Register
+         * @description One page of the risk register this reader may see, by risk id.
+         */
         get: operations["assurance_read_risk_register"];
         put?: never;
         post?: never;
@@ -1503,7 +1530,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Search Assurance Nodes */
+        /**
+         * Search Assurance Nodes
+         * @description One page of the nodes this reader may see that match `q`, in rank order.
+         *
+         *     A ranking has no key of its own, so the page is cut by rank (`page_of_ranking`), and the store is
+         *     asked for twice the depth the page needs, because exposure filtering may drop some of what it
+         *     ranks. ``total`` is how many visible hits were ranked, not how many match.
+         */
         get: operations["assurance_search_nodes"];
         put?: never;
         post?: never;
@@ -1657,7 +1691,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Assurance Verify */
+        /**
+         * Assurance Verify
+         * @description One page of the structural findings this reader may see, errors first, each message once.
+         */
         get: operations["assurance_verify_store"];
         put?: never;
         post?: never;
@@ -1780,7 +1817,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List candidate architectures */
+        /**
+         * List candidate architectures
+         * @description One page of the candidate architectures, by id.
+         */
         get: operations["candidates_list_candidates"];
         put?: never;
         /** Create a candidate architecture */
@@ -2112,7 +2152,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List local changes to enterprise artifacts */
+        /**
+         * List local changes to enterprise artifacts
+         * @description One page of the live changes, by the name of the artifact each one changes.
+         */
         get: operations["changes_list_changes"];
         put?: never;
         post?: never;
@@ -2189,7 +2232,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List connections (AND-filtered) */
+        /**
+         * List connections (AND-filtered)
+         * @description One page of the connections touching `entity_id`, by artifact id.
+         */
         get: operations["connections_list_connections"];
         put?: never;
         /** Add a connection between two entities */
@@ -2260,7 +2306,7 @@ export interface paths {
          *     membership already resolves; this exposes it once rather than adding a third reading.
          *
          *     ``entity_ids`` is comma-separated, and unknown ids simply match nothing: the caller is
-         *     naming a set to look within, not addressing a resource that must exist.
+         *     naming a set to look within, not addressing a resource that must exist. Paged by artifact id.
          */
         get: operations["connections_list_connections_among"];
         put?: never;
@@ -2343,7 +2389,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Diagram references for a source/target pair */
+        /**
+         * Diagram references for a source/target pair
+         * @description One page of the diagrams that draw both ends of a pair, by artifact id.
+         */
         get: operations["diagrams_list_diagram_references"];
         put?: never;
         post?: never;
@@ -2466,7 +2515,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Usages of a datatype classifier type */
+        /**
+         * Usages of a datatype classifier type
+         * @description One page of the places a classifier type is used, by diagram, classifier and attribute.
+         */
         get: operations["diagrams_list_datatype_type_usages"];
         put?: never;
         post?: never;
@@ -2549,7 +2601,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Connections drawn on a diagram */
+        /**
+         * Connections drawn on a diagram
+         * @description One page of the connections drawn on a diagram, by artifact id.
+         */
         get: operations["diagrams_list_diagram_connections"];
         put?: never;
         post?: never;
@@ -2625,7 +2680,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Entities placed on a diagram */
+        /**
+         * Entities placed on a diagram
+         * @description One page of the entities placed on a diagram, by artifact id.
+         */
         get: operations["diagrams_list_diagram_entities"];
         put?: never;
         post?: never;
@@ -3017,7 +3075,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List documents */
+        /**
+         * List documents
+         * @description One page of the documents the filters select, by artifact id.
+         */
         get: operations["documents_list_documents"];
         put?: never;
         /** Create a document */
@@ -3400,7 +3461,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the icons a picker offers */
+        /**
+         * List the icons a picker offers
+         * @description One page of the icons a picker offers for the question asked, by artifact id.
+         */
         get: operations["icons_list_icons"];
         put?: never;
         /** Add an icon to the library */
@@ -4260,7 +4324,7 @@ export interface paths {
          * Diagrams referencing a viewpoint
          * @description Diagrams/matrices whose viewpoint application pins this slug — the management view
          *     uses this to warn, before a semantic edit, which views a version bump would leave
-         *     pinned to a now-stale version.
+         *     pinned to a now-stale version. One page, by artifact id.
          */
         get: operations["viewpoints_list_viewpoint_referencers"];
         put?: never;
@@ -4599,8 +4663,12 @@ export interface components {
         };
         /** AccountListResponse */
         AccountListResponse: {
-            /** Accounts */
-            accounts: components["schemas"]["AccountResponse"][];
+            /** Items */
+            items: components["schemas"]["AccountResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
         };
         /**
          * AccountResponse
@@ -5059,12 +5127,14 @@ export interface components {
          *     say so where the operator is looking, not where a schema reader is.
          */
         AiBomScanResponse: {
-            /** Candidates */
-            candidates: components["schemas"]["AiBomCandidate"][];
-            /** Count */
-            count: number;
+            /** Items */
+            items: components["schemas"]["AiBomCandidate"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Note */
             note: string;
+            /** Total */
+            total: number;
         };
         /** Align */
         Align: {
@@ -5115,8 +5185,12 @@ export interface components {
         };
         /** AllTokensResponse */
         AllTokensResponse: {
-            /** Tokens */
-            tokens: components["schemas"]["OwnedTokenResponse"][];
+            /** Items */
+            items: components["schemas"]["OwnedTokenResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
         };
         /** AnalysisEvaluation */
         AnalysisEvaluation: {
@@ -5184,6 +5258,8 @@ export interface components {
             next_cursor: string | null;
             /** Referenced Total */
             referenced_total: number;
+            /** Total */
+            total: number;
             /**
              * Visibility Limited
              * @default false
@@ -5496,15 +5572,21 @@ export interface components {
             };
             /** Incident Count */
             incident_count?: number | null;
+            /** Items */
+            items: components["schemas"]["AssuranceCompletenessGap"][];
             /**
              * Method
              * @enum {string}
              */
             method: "STPA" | "CAST" | "GRC";
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Passed */
             passed: boolean;
             /** Summary */
             summary: string;
+            /** Total */
+            total: number;
             /** Visibility Limited */
             visibility_limited: boolean;
         };
@@ -5522,18 +5604,18 @@ export interface components {
         };
         /**
          * AssuranceAnalysisListResponse
-         * @description The analyses this reader may see, and whether that is all of them.
+         * @description One page of the analyses this reader may see, by id, and whether that is all of them.
          *
-         *     ``count`` is the length of ``analyses`` rather than the store's total — the same number, said
-         *     twice, and deliberately so: the handler has always sent it, and a client that renders a count
-         *     beside a list must not have to choose between two sources for it. What it is *not* is the
-         *     unfiltered population, which is why the withheld cardinality appears nowhere.
+         *     ``total`` counts the visible analyses, never the unfiltered population, which is why the withheld
+         *     cardinality appears nowhere.
          */
         AssuranceAnalysisListResponse: {
-            /** Analyses */
-            analyses: components["schemas"]["AssuranceAnalysisRecord"][];
-            /** Count */
-            count: number;
+            /** Items */
+            items: components["schemas"]["AssuranceAnalysisRecord"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
             /** Visibility Limited */
             visibility_limited: boolean;
         };
@@ -5643,13 +5725,15 @@ export interface components {
         };
         /**
          * AssuranceBaselineListResponse
-         * @description Every baseline, newest first.
+         * @description One page of the baselines, newest first.
          */
         AssuranceBaselineListResponse: {
-            /** Baselines */
-            baselines: components["schemas"]["AssuranceBaselineRecord"][];
-            /** Count */
-            count: number;
+            /** Items */
+            items: components["schemas"]["AssuranceBaselineRecord"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
         };
         /**
          * AssuranceBaselineRecord
@@ -5712,10 +5796,23 @@ export interface components {
         AssuranceCompletenessCheck: {
             /** Gap Count */
             gap_count: number;
-            /** Gaps */
-            gaps: components["schemas"]["AssuranceNodeRef"][];
             /** Passed */
             passed: boolean;
+        };
+        /**
+         * AssuranceCompletenessGap
+         * @description One node a completeness check found wanting: a row of the report's page.
+         *
+         *     ``check`` is the check's key; an argument-completeness check travelling beside a method's own is
+         *     named ``case.<key>``.
+         */
+        AssuranceCompletenessGap: {
+            /** Check */
+            check: string;
+            /** Name */
+            name: string;
+            /** Node Id */
+            node_id: string;
         };
         /**
          * AssuranceCompletenessReport
@@ -5736,46 +5833,65 @@ export interface components {
             summary: string;
         };
         /**
-         * AssuranceCoverageGaps
-         * @description The gap categories, each naming the nodes that fall into it.
+         * AssuranceCoverageCounts
+         * @description How many nodes fall into each gap category, over the whole visible store, not the page.
          *
          *     Eight named fields rather than a map keyed by category: the producer builds exactly these, and a
          *     caller rendering a coverage report needs to know which categories exist without waiting to see
          *     whether one appears in a response. A ninth category is then a contract change, which is correct —
          *     it is a new thing to report.
          */
-        AssuranceCoverageGaps: {
+        AssuranceCoverageCounts: {
             /** Constraints Without Evidence */
-            constraints_without_evidence: components["schemas"]["AssuranceNodeRef"][];
+            constraints_without_evidence: number;
             /** Failure Modes Without A Detection Control */
-            failure_modes_without_a_detection_control: components["schemas"]["AssuranceNodeRef"][];
+            failure_modes_without_a_detection_control: number;
             /** Failure Modes Without An Effect */
-            failure_modes_without_an_effect: components["schemas"]["AssuranceNodeRef"][];
+            failure_modes_without_an_effect: number;
             /** Hazards Without Constraints */
-            hazards_without_constraints: components["schemas"]["AssuranceNodeRef"][];
+            hazards_without_constraints: number;
             /** Obligations Without Constraints */
-            obligations_without_constraints: components["schemas"]["AssuranceNodeRef"][];
+            obligations_without_constraints: number;
             /** Orphan Corrective Actions */
-            orphan_corrective_actions: components["schemas"]["AssuranceNodeRef"][];
+            orphan_corrective_actions: number;
             /** Risks Without Treatment */
-            risks_without_treatment: components["schemas"]["AssuranceNodeRef"][];
+            risks_without_treatment: number;
             /** Unbound Pending Csns */
-            unbound_pending_csns: components["schemas"]["AssuranceNodeRef"][];
+            unbound_pending_csns: number;
+        };
+        /**
+         * AssuranceCoverageGap
+         * @description One node in one gap category: a row of the coverage report.
+         */
+        AssuranceCoverageGap: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "constraints_without_evidence" | "hazards_without_constraints" | "obligations_without_constraints" | "risks_without_treatment" | "unbound_pending_csns" | "orphan_corrective_actions" | "failure_modes_without_an_effect" | "failure_modes_without_a_detection_control";
+            /** Name */
+            name: string;
+            /** Node Id */
+            node_id: string;
         };
         /**
          * AssuranceCoverageResponse
-         * @description Where the analysis is incomplete.
+         * @description Where the analysis is incomplete: one page of gaps, by category and node id.
          *
          *     ``summary`` is prose the server composes so every surface phrases it identically — a GUI banner, a
          *     CLI line and an MCP tool result that each wrote their own would drift, and this sentence is the one
          *     a reader quotes.
          */
         AssuranceCoverageResponse: {
-            gaps: components["schemas"]["AssuranceCoverageGaps"];
+            counts: components["schemas"]["AssuranceCoverageCounts"];
+            /** Items */
+            items: components["schemas"]["AssuranceCoverageGap"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Summary */
             summary: string;
-            /** Total Gaps */
-            total_gaps: number;
+            /** Total */
+            total: number;
         };
         /**
          * AssuranceDiagramCatalogEntry
@@ -5807,13 +5923,15 @@ export interface components {
         };
         /**
          * AssuranceDiagramListResponse
-         * @description Every drawable diagram for the analyses this reader may see.
+         * @description One page of the drawable diagrams for the analyses this reader may see, by diagram id.
          */
         AssuranceDiagramListResponse: {
-            /** Count */
-            count: number;
-            /** Diagrams */
-            diagrams: components["schemas"]["AssuranceDiagramCatalogEntry"][];
+            /** Items */
+            items: components["schemas"]["AssuranceDiagramCatalogEntry"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
             /** Visibility Limited */
             visibility_limited: boolean;
         };
@@ -5857,13 +5975,15 @@ export interface components {
         };
         /**
          * AssuranceEdgeListResponse
-         * @description The visible edges, enriched. ``count`` is the length of the list after filtering.
+         * @description One page of the visible edges, enriched, by edge id. ``total`` counts them after filtering.
          */
         AssuranceEdgeListResponse: {
-            /** Count */
-            count: number;
-            /** Edges */
-            edges: components["schemas"]["AssuranceEnrichedEdge"][];
+            /** Items */
+            items: components["schemas"]["AssuranceEnrichedEdge"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
             /** Visibility Limited */
             visibility_limited: boolean;
         };
@@ -5925,11 +6045,15 @@ export interface components {
         };
         /**
          * AssuranceGroupListResponse
-         * @description Every group, in the order a reader expects to file into them (by name).
+         * @description One page of the groups, in the order a reader expects to file into them (by name, then id).
          */
         AssuranceGroupListResponse: {
-            /** Groups */
-            groups: components["schemas"]["AssuranceGroupRecord"][];
+            /** Items */
+            items: components["schemas"]["AssuranceGroupRecord"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
         };
         /**
          * AssuranceGroupRecord
@@ -6151,13 +6275,17 @@ export interface components {
         };
         /**
          * AssuranceNodeListResponse
-         * @description The nodes this reader may see, with their degrees over the edges this reader may see.
+         * @description One page of the nodes this reader may see, with their degrees over the edges this reader may see.
+         *
+         *     ``total`` counts the visible nodes the filter selects, never the withheld ones.
          */
         AssuranceNodeListResponse: {
-            /** Count */
-            count: number;
-            /** Nodes */
-            nodes: components["schemas"]["AssuranceNodeWithDegrees"][];
+            /** Items */
+            items: components["schemas"]["AssuranceNodeWithDegrees"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
             /** Visibility Limited */
             visibility_limited: boolean;
         };
@@ -6314,16 +6442,18 @@ export interface components {
          *     question — which participations does this analysis hold — and answering it with whole nodes would
          *     duplicate that collection at a second address.
          *
-         *     ``count`` is the length of the filtered list, so it agrees with what the reader can see rather
-         *     than with what is stored.
+         *     ``total`` counts the filtered ids, so it agrees with what the reader can see rather than with what
+         *     is stored.
          */
         AssuranceParticipatingNodesResponse: {
             /** Analysis Id */
             analysis_id: string;
-            /** Count */
-            count: number;
-            /** Participating Node Ids */
-            participating_node_ids: string[];
+            /** Items */
+            items: string[];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
             /** Visibility Limited */
             visibility_limited: boolean;
         };
@@ -6397,13 +6527,15 @@ export interface components {
         };
         /**
          * AssuranceRiskRegisterResponse
-         * @description Every risk this reader may see, in a form a register renders directly.
+         * @description One page of the risks this reader may see, by id, in a form a register renders directly.
          */
         AssuranceRiskRegisterResponse: {
-            /** Count */
-            count: number;
-            /** Risks */
-            risks: components["schemas"]["AssuranceRiskRow"][];
+            /** Items */
+            items: components["schemas"]["AssuranceRiskRow"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
         };
         /**
          * AssuranceRiskRow
@@ -6441,11 +6573,9 @@ export interface components {
          *     a stored row through — which is why this closes without the record projection the analysis and
          *     group collections needed.
          *
-         *     No content snippet, and ``path`` is always empty. Both are deliberate: a snippet may carry
-         *     classified text, and an assurance node has no file to point at, but the field stays so one search
-         *     surface can render architecture and assurance hits with one component. ``score`` is a constant
-         *     1.0 — the store's search has no relevance model, and reporting a varying score it did not compute
-         *     would be a fiction the caller might sort by.
+         *     No content snippet, no ``path`` and no ``score``. A snippet may carry classified text; an assurance
+         *     node has no file to point at; and the store's search has no relevance model, so a score would be
+         *     the same number on every hit — a field a row carries to say nothing. The rank is the order.
          *
          *     ``analysis`` is the authoring analysis, resolved against what this reader may see: a node whose
          *     analysis is above the ceiling reports none rather than naming it.
@@ -6458,15 +6588,11 @@ export interface components {
             artifact_type: string;
             /** Name */
             name: string;
-            /** Path */
-            path: string;
             /**
              * Record Type
              * @constant
              */
             record_type: "assurance-node";
-            /** Score */
-            score: number;
             /** Status */
             status: string;
         };
@@ -6474,17 +6600,18 @@ export interface components {
          * AssuranceSearchResponse
          * @description The hits, and the query they answer.
          *
-         *     ``count`` is the length of ``hits`` after exposure filtering, and the filter runs before the limit
-         *     is applied — so a reader never learns that a match existed above their ceiling by finding a short
-         *     page where they asked for twenty.
+         *     Exposure filtering runs before the page is cut, so a reader never learns that a match existed
+         *     above their ceiling by finding a short page where they asked for twenty.
          */
         AssuranceSearchResponse: {
-            /** Count */
-            count: number;
-            /** Hits */
-            hits: components["schemas"]["AssuranceSearchHit"][];
+            /** Items */
+            items: components["schemas"]["AssuranceSearchHit"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Query */
             query: string;
+            /** Total */
+            total: number;
         };
         /**
          * AssuranceStatsResponse
@@ -6564,8 +6691,8 @@ export interface components {
         AssuranceVerificationIssue: {
             /** Code */
             code: string;
-            /** Message */
-            message: string;
+            /** Message Key */
+            message_key: string;
             /** Node Id */
             node_id: string;
             /**
@@ -6580,20 +6707,29 @@ export interface components {
         };
         /**
          * AssuranceVerifyResponse
-         * @description The structural verification, as far as this reader may see.
+         * @description One page of the structural verification, as far as this reader may see.
          *
          *     Every field describes the *visible* subgraph. The issues are filtered by exposure first and the
          *     counts and ``valid`` are then derived from what survived, so the response cannot disclose through a
          *     number what it withheld from the list, nor claim ``valid: false`` with no visible error to point at.
-         *     ``visibility_limited`` is how a reader knows the answer is partial.
+         *     ``visibility_limited`` is how a reader knows the answer is partial. ``valid`` and the counts describe
+         *     every visible finding, not the page; ``total`` counts the findings the pages walk.
          */
         AssuranceVerifyResponse: {
             /** Error Count */
             error_count: number;
             /** Info Count */
             info_count: number;
-            /** Issues */
-            issues: components["schemas"]["AssuranceVerificationIssue"][];
+            /** Items */
+            items: components["schemas"]["AssuranceVerificationIssue"][];
+            /** Messages */
+            messages: {
+                [key: string]: string;
+            };
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
             /** Valid */
             valid: boolean;
             /** Visibility Limited */
@@ -7364,10 +7500,17 @@ export interface components {
              */
             operations: number;
         };
-        /** CandidateList */
+        /**
+         * CandidateList
+         * @description One page of the candidate architectures, by id.
+         */
         CandidateList: {
-            /** Candidates */
-            candidates: components["schemas"]["CandidateSummary"][];
+            /** Items */
+            items: components["schemas"]["CandidateSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
         };
         /**
          * CandidateMove
@@ -7693,11 +7836,13 @@ export interface components {
         };
         /**
          * ChangeListResponse
-         * @description Every live change, ordered by the artifact each one changes.
+         * @description One page of the live changes, ordered by the artifact each one changes.
          */
         ChangeListResponse: {
-            /** Changes */
-            changes: components["schemas"]["ChangeSummary"][];
+            /** Items */
+            items: components["schemas"]["ChangeSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Total */
             total: number;
         };
@@ -8069,14 +8214,17 @@ export interface components {
         };
         /**
          * ConnectionListResponse
-         * @description Connections matching the filters, as a page-shaped object rather than a bare array.
+         * @description One page of the connections matching the filters, by artifact id.
          *
-         *     An object leaves room for the pagination the house convention uses, and a top-level array has
-         *     nowhere to put a total or a cursor without becoming a breaking change later.
+         *     A row carries no file path: it is machine-local, and the connection read describes the file.
          */
         ConnectionListResponse: {
             /** Items */
             items: components["schemas"]["ConnectionSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
         };
         /**
          * ConnectionSelectionSpec
@@ -8125,8 +8273,6 @@ export interface components {
             metadata: {
                 [key: string]: unknown;
             };
-            /** Path */
-            path: string;
             /** Source */
             source: string;
             /** Source Name */
@@ -8888,10 +9034,14 @@ export interface components {
          *     correlating by request order is the kind of thing that works until it does not.
          */
         DatatypeTypeUsageResponse: {
+            /** Items */
+            items: components["schemas"]["DatatypeTypeUsage"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
             /** Type Id */
             type_id: string;
-            /** Usages */
-            usages: components["schemas"]["DatatypeTypeUsage"][];
         };
         /**
          * DecisionPageResponse
@@ -9166,6 +9316,10 @@ export interface components {
         DiagramConnectionListResponse: {
             /** Items */
             items: components["schemas"]["DiagramContextConnection"][];
+            /** Next Cursor */
+            next_cursor?: string;
+            /** Total */
+            total: number;
         };
         /**
          * DiagramContextConnection
@@ -9200,8 +9354,6 @@ export interface components {
             metadata: {
                 [key: string]: unknown;
             };
-            /** Path */
-            path: string;
             /** Source */
             source: string;
             /** Source Alias */
@@ -9280,8 +9432,6 @@ export interface components {
             last_updated?: string;
             /** Name */
             name: string;
-            /** Path */
-            path: string;
             /**
              * Specializations
              * @default []
@@ -9451,6 +9601,10 @@ export interface components {
         DiagramEntityListResponse: {
             /** Items */
             items: components["schemas"]["DiagramContextEntity"][];
+            /** Next Cursor */
+            next_cursor?: string;
+            /** Total */
+            total: number;
         };
         /**
          * DiagramLayoutContract
@@ -9567,6 +9721,8 @@ export interface components {
         DiagramListResponse: {
             /** Items */
             items: components["schemas"]["DiagramSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Total */
             total: number;
         };
@@ -9795,6 +9951,10 @@ export interface components {
         DiagramReferenceListResponse: {
             /** Items */
             items: components["schemas"]["DiagramReference"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
         };
         /**
          * DiagramRenderLimitDetails
@@ -9932,8 +10092,6 @@ export interface components {
             last_updated?: string | null;
             /** Name */
             name: string;
-            /** Path */
-            path: string;
             /** Status */
             status: string;
             /** Version */
@@ -10287,15 +10445,17 @@ export interface components {
         };
         /**
          * DocumentListResponse
-         * @description A page of documents, with the count of the *filtered* population.
+         * @description A page of documents, by artifact id, with the count of the *filtered* population.
          *
          *     ``total`` is the size of the population the filters select, not of the page and not of the
          *     repository — a facet whose count came from the page would read zero for every filter the user
-         *     has not yet scrolled into.
+         *     has not yet scrolled into. A row carries no file path; the document read describes the file.
          */
         DocumentListResponse: {
             /** Items */
             items: components["schemas"]["DocumentSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Total */
             total: number;
         };
@@ -10436,8 +10596,6 @@ export interface components {
             keywords: string[];
             /** Last Updated */
             last_updated?: string | null;
-            /** Path */
-            path: string;
             /** Sections */
             sections: string[];
             /** Status */
@@ -11559,11 +11717,14 @@ export interface components {
          * @description A page of entities, with the count of the *filtered* population.
          *
          *     ``total`` is the size of the population the filters select, not of the page — a facet whose
-         *     count came from the page would read zero for every filter not yet scrolled into.
+         *     count came from the page would read zero for every filter not yet scrolled into. A row carries no
+         *     file path: the path is machine-local, and the entity read describes the file.
          */
         EntityListResponse: {
             /** Items */
             items: components["schemas"]["EntitySummary"][];
+            /** Next Cursor */
+            next_cursor?: string;
             /** Total */
             total: number;
         };
@@ -11650,8 +11811,6 @@ export interface components {
             last_updated?: string;
             /** Name */
             name: string;
-            /** Path */
-            path: string;
             /**
              * Specializations
              * @default []
@@ -11908,6 +12067,16 @@ export interface components {
             group_id?: string | null;
         };
         /**
+         * FmeaCappedKind
+         * @description How many facts of one kind the evidence holds, and how many a matrix page states.
+         */
+        FmeaCappedKind: {
+            /** Count */
+            count: number;
+            /** Shown */
+            shown: number;
+        };
+        /**
          * FmeaCellDismissal
          * @description Who judged this cell not credible, and why.
          *
@@ -12114,6 +12283,25 @@ export interface components {
             rationale_draft: string;
         };
         /**
+         * FmeaMatrixEvidence
+         * @description Evidence as a matrix page states it: the first facts of each kind, and the count of the rest.
+         *
+         *     ``capped_kinds`` is absent where every fact is stated. The whole draft is the failure mode's own
+         *     factor read (``GET /api/assurance/nodes/{id}/factors``), which the recording surface opens.
+         */
+        FmeaMatrixEvidence: {
+            /** Capped Kinds */
+            capped_kinds?: {
+                [key: string]: components["schemas"]["FmeaCappedKind"];
+            } | null;
+            /** Concern Class */
+            concern_class: string;
+            /** Element Id */
+            element_id: string;
+            /** Rationale Draft */
+            rationale_draft: string;
+        };
+        /**
          * FmeaMatrixResponse
          * @description One page of the failure-mode matrix of one analysis.
          *
@@ -12137,7 +12325,7 @@ export interface components {
             analysis_id: string;
             /** Evidence */
             evidence: {
-                [key: string]: components["schemas"]["FmeaOccurrenceEvidence"];
+                [key: string]: components["schemas"]["FmeaMatrixEvidence"];
             };
             /** Next Actions */
             next_actions: {
@@ -12181,22 +12369,6 @@ export interface components {
             unanswered_cells: number;
             /** Worst Action Priority */
             worst_action_priority: ("high" | "medium" | "low" | "indeterminate") | null;
-        };
-        /**
-         * FmeaOccurrenceEvidence
-         * @description What the model already knows about one element under one concern class.
-         *
-         *     ``rationale_draft`` is facts only, one per line, offered to whoever is about to judge an
-         *     occurrence. Nothing in it proposes a rank, which is why a form may pre-fill the rationale and must
-         *     never pre-fill the value.
-         */
-        FmeaOccurrenceEvidence: {
-            /** Concern Class */
-            concern_class: string;
-            /** Element Id */
-            element_id: string;
-            /** Rationale Draft */
-            rationale_draft: string;
         };
         /**
          * ForkLineageSpec
@@ -12682,8 +12854,12 @@ export interface components {
          *     with no bindings the reader may see is absent rather than listed with a count of zero.
          */
         GsnPublicationListResponse: {
-            /** Publications */
-            publications: components["schemas"]["GsnPublication"][];
+            /** Items */
+            items: components["schemas"]["GsnPublication"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
             /**
              * Visibility Limited
              * @default false
@@ -12973,11 +13149,13 @@ export interface components {
         };
         /**
          * IconListResponse
-         * @description The icons a picker offers for the question asked, and how many there are.
+         * @description One page of the icons a picker offers for the question asked, by artifact id.
          */
         IconListResponse: {
             /** Items */
             items: components["schemas"]["OfferedIcon"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Total */
             total: number;
         };
@@ -16251,10 +16429,17 @@ export interface components {
             /** Targets */
             targets?: components["schemas"]["LiftTargetWire"][];
         };
-        /** ScratchpadListResponse */
+        /**
+         * ScratchpadListResponse
+         * @description One page of the scratchpads, by artifact id. `next_cursor` is absent on the last page.
+         */
         ScratchpadListResponse: {
-            /** Scratchpads */
-            scratchpads: components["schemas"]["ScratchpadSummaryWire"][];
+            /** Items */
+            items: components["schemas"]["ScratchpadSummaryWire"][];
+            /** Next Cursor */
+            next_cursor?: string;
+            /** Total */
+            total: number;
         };
         /**
          * ScratchpadReference
@@ -16361,20 +16546,22 @@ export interface components {
             /** Text */
             text: string;
         };
-        /** SecurityComponentListResponse */
+        /**
+         * SecurityComponentListResponse
+         * @description One page of an anchor's active components, by component id; ``reason`` where there is no store.
+         */
         SecurityComponentListResponse: {
             /**
-             * Components
+             * Items
              * @default []
              */
-            components: components["schemas"]["SecurityComponentRecord"][];
-            /**
-             * Count
-             * @default 0
-             */
-            count: number;
+            items: components["schemas"]["SecurityComponentRecord"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Reason */
             reason?: string | null;
+            /** Total */
+            total: number;
             /**
              * Withheld
              * @default 0
@@ -16400,20 +16587,22 @@ export interface components {
         SecurityComponentResponse: {
             component: components["schemas"]["SecurityComponentRecord"];
         };
-        /** SecurityFindingListResponse */
+        /**
+         * SecurityFindingListResponse
+         * @description One page of an anchor's active findings, by finding id; ``reason`` where there is no store.
+         */
         SecurityFindingListResponse: {
             /**
-             * Count
-             * @default 0
-             */
-            count: number;
-            /**
-             * Findings
+             * Items
              * @default []
              */
-            findings: components["schemas"]["SecurityFindingRecord"][];
+            items: components["schemas"]["SecurityFindingRecord"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Reason */
             reason?: string | null;
+            /** Total */
+            total: number;
             /**
              * Withheld
              * @default 0
@@ -17333,8 +17522,12 @@ export interface components {
         };
         /** TokenListResponse */
         TokenListResponse: {
-            /** Tokens */
-            tokens: components["schemas"]["TokenResponse"][];
+            /** Items */
+            items: components["schemas"]["TokenResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
         };
         /**
          * TokenRequest
@@ -17833,18 +18026,20 @@ export interface components {
              */
             severity: "error" | "warning" | "advice";
         };
-        /** VexAssessmentListResponse */
+        /**
+         * VexAssessmentListResponse
+         * @description One page of one pair's VEX revisions, oldest revision first.
+         */
         VexAssessmentListResponse: {
             /**
-             * Count
-             * @default 0
-             */
-            count: number;
-            /**
-             * Revisions
+             * Items
              * @default []
              */
-            revisions: components["schemas"]["VexRevisionRecord"][];
+            items: components["schemas"]["VexRevisionRecord"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
             /**
              * Visibility Limited
              * @default false
@@ -18220,8 +18415,12 @@ export interface components {
          *     name them.
          */
         ViewpointReferencerListResponse: {
-            /** Referencers */
-            referencers: components["schemas"]["ViewpointReferencerDto"][];
+            /** Items */
+            items: components["schemas"]["ViewpointReferencerDto"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
         };
         /**
          * ViewpointReferencerRef
@@ -18500,7 +18699,12 @@ export type $defs = Record<string, never>;
 export interface operations {
     access_list_accounts: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -19328,7 +19532,12 @@ export interface operations {
     };
     access_list_all_tokens: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -20302,7 +20511,12 @@ export interface operations {
     };
     access_list_tokens: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -20707,8 +20921,11 @@ export interface operations {
     assurance_scan_aibom_candidates: {
         parameters: {
             query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
                 domain?: string | null;
-                limit?: number;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
             };
             header?: never;
             path?: never;
@@ -20748,6 +20965,10 @@ export interface operations {
     assurance_list_analyses: {
         parameters: {
             query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 method?: string | null;
                 status?: string | null;
             };
@@ -20952,7 +21173,12 @@ export interface operations {
     };
     assurance_read_analysis_completeness: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path: {
                 analysis_id: string;
@@ -21117,7 +21343,12 @@ export interface operations {
     };
     assurance_list_gsn_publications: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path: {
                 analysis_id: string;
@@ -21374,7 +21605,12 @@ export interface operations {
     };
     assurance_list_participating_nodes: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path: {
                 analysis_id: string;
@@ -21532,7 +21768,12 @@ export interface operations {
     };
     assurance_list_security_components: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path: {
                 arch_artifact_id: string;
@@ -21574,6 +21815,10 @@ export interface operations {
         parameters: {
             query?: {
                 component_id?: string | null;
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 purl?: string | null;
             };
             header?: never;
@@ -21742,6 +21987,10 @@ export interface operations {
             query: {
                 canonical_component_id: string;
                 canonical_vulnerability_id: string;
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
             };
             header?: never;
             path: {
@@ -21868,7 +22117,12 @@ export interface operations {
     };
     assurance_list_baselines: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -21948,7 +22202,12 @@ export interface operations {
     };
     assurance_read_coverage: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -21986,7 +22245,12 @@ export interface operations {
     };
     assurance_list_diagrams: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -22064,6 +22328,10 @@ export interface operations {
         parameters: {
             query?: {
                 conn_type?: string | null;
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 source_id?: string | null;
                 target_id?: string | null;
             };
@@ -22184,7 +22452,12 @@ export interface operations {
     };
     assurance_list_groups: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -22388,6 +22661,10 @@ export interface operations {
                 analysis_id?: string | null;
                 binding_status?: string | null;
                 concern_class?: string | null;
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 node_type?: string | null;
                 order?: string;
                 sort?: string;
@@ -22775,7 +23052,12 @@ export interface operations {
     };
     assurance_read_risk_register: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -22814,7 +23096,10 @@ export interface operations {
     assurance_search_nodes: {
         parameters: {
             query: {
-                limit?: number;
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 q: string;
             };
             header?: never;
@@ -23086,7 +23371,12 @@ export interface operations {
     };
     assurance_verify_store: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -23383,7 +23673,12 @@ export interface operations {
     };
     candidates_list_candidates: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -24832,7 +25127,12 @@ export interface operations {
     };
     changes_list_changes: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -25138,8 +25438,12 @@ export interface operations {
         parameters: {
             query: {
                 conn_type?: string | null;
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
                 direction?: "any" | "outbound" | "inbound";
                 entity_id: string;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
             };
             header?: never;
             path?: never;
@@ -25574,7 +25878,11 @@ export interface operations {
     connections_list_connections_among: {
         parameters: {
             query: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
                 entity_ids: string;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
             };
             header?: never;
             path?: never;
@@ -25795,6 +26103,10 @@ export interface operations {
     diagrams_list_diagram_references: {
         parameters: {
             query: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 source_id: string;
                 target_id: string;
             };
@@ -26118,7 +26430,12 @@ export interface operations {
     };
     diagrams_list_datatype_type_usages: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path: {
                 type_id: string;
@@ -26159,8 +26476,12 @@ export interface operations {
     diagrams_list_diagrams: {
         parameters: {
             query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
                 diagram_type?: string | null;
                 group?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 scope?: string | null;
                 /** @description Only the diagrams for this stakeholder: an element's artifact id, or the words of a prose entry (compared without case). A diagram applying a viewpoint is for the viewpoint's stakeholders where it names none of its own. */
                 stakeholder?: string | null;
@@ -26598,7 +26919,12 @@ export interface operations {
     };
     diagrams_list_diagram_connections: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path: {
                 artifact_id: string;
@@ -26852,7 +27178,12 @@ export interface operations {
     };
     diagrams_list_diagram_entities: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path: {
                 artifact_id: string;
@@ -28345,10 +28676,12 @@ export interface operations {
     documents_list_documents: {
         parameters: {
             query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
                 doc_type?: string | null;
                 group?: string | null;
-                limit?: number;
-                offset?: number;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 scope?: string | null;
                 status?: string | null;
             };
@@ -28858,11 +29191,13 @@ export interface operations {
         parameters: {
             query?: {
                 artifact_type?: string | null;
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
                 domain?: string | null;
                 group?: string | null;
-                limit?: number;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 meta_ontology?: string | null;
-                offset?: number;
                 order?: string;
                 scope?: string | null;
                 sort?: string | null;
@@ -30214,7 +30549,11 @@ export interface operations {
             query?: {
                 /** @description An entity id, or a type or specialization name */
                 applicable_to?: string | null;
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
                 include_retired?: boolean;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 /** @description Matched against name and attribution */
                 q?: string | null;
                 tag?: string | null;
@@ -31511,8 +31850,12 @@ export interface operations {
     scratchpads_list_scratchpads: {
         parameters: {
             query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
                 /** @description Restrict to one collection */
                 group?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 /** @description Restrict to one status */
                 status?: string | null;
             };
@@ -33173,7 +33516,12 @@ export interface operations {
     };
     viewpoints_list_viewpoint_referencers: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path: {
                 slug: string;

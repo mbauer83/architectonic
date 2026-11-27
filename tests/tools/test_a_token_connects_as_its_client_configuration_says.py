@@ -131,5 +131,5 @@ def test_the_generated_configuration_connects_and_carries_no_token(tmp_path: Pat
                 asyncio.run(_tools_over_http(over_http["arch-repo-read"], token))
 
             # The token's use was recorded with the address it came from.
-            (record,) = browser.get("/api/access/tokens").json()["tokens"]
+            (record,) = browser.get("/api/access/tokens").json()["items"]
             assert record["last_address"] == "127.0.0.1" and record["revoked_at"] is not None

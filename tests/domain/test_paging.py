@@ -152,3 +152,28 @@ class TestThePageSize:
     @pytest.mark.parametrize(("asked", "given"), [(0, 1), (-5, 1), (MAX_LIMIT + 1, MAX_LIMIT), (7, 7)])
     def test_it_is_clamped(self, asked: int, given: int) -> None:
         assert effective_limit(asked) == given
+
+
+class TestADescendingOrder:
+    """Most recent first is the key order read backwards: the cursor continues towards smaller keys."""
+
+    def test_every_item_exactly_once(self) -> None:
+        items = sorted((f"{n:03d}" for n in range(23)), reverse=True)
+        seen: list[str] = []
+        cursor: str | None = None
+        while True:
+            page = page_after(items, key=_key, limit=5, cursor=cursor, direction="descending")
+            seen.extend(page.items)
+            cursor = page.next_cursor
+            if cursor is None:
+                break
+
+        assert seen == items
+
+    def test_an_item_inserted_before_the_cursor_repeats_nothing(self) -> None:
+        items = ["9", "7", "5", "3", "1"]
+        first = page_after(items, key=_key, limit=2, direction="descending")
+        grown = ["9", "8", "7", "5", "3", "1"]
+        second = page_after(grown, key=_key, limit=2, cursor=first.next_cursor, direction="descending")
+
+        assert (first.items, second.items) == (("9", "7"), ("5", "3"))

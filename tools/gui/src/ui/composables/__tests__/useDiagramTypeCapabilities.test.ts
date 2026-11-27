@@ -17,11 +17,12 @@ const kind = (key: string, hosts: boolean, again = hosts): DiagramTypeSummary =>
 const TYPES = [kind('archimate-layered', true), kind('c4-container', false), kind('own-sketch', true, false)]
 
 const diagram = (id: string, diagramType: string): DiagramSummary => ({
-  artifact_id: id, diagram_type: diagramType, name: id, version: '1', status: 'active', path: `${id}.puml`,
+  artifact_id: id, diagram_type: diagramType, name: id, version: '1', status: 'active',
   is_global: false, baseline_standing: { kind: 'enterprise-baseline' },
 })
 const LISTED: DiagramList = {
   total: 4,
+  next_cursor: null,
   items: [
     diagram('ARC@1.a', 'archimate-layered'), diagram('C4@1.b', 'c4-container'),
     diagram('OWN@1.c', 'own-sketch'), diagram('MTX@1.d', 'matrix'),

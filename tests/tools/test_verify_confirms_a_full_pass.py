@@ -31,7 +31,7 @@ class TestAnUnconfirmedFullPassIsRefused:
     def test_the_refusal_names_the_reason_and_the_size(self, repo: Path) -> None:
         out = _verify(repo_root=str(repo), repo_scope="engagement")
 
-        assert out["results"] == []
+        assert out["items"] == []
         assert set(out["pass_mode"].values()) == {"full-required"}
         assert "no prior verification state" in " ".join(out["full_pass_required"].values())
         assert list(out["files_to_verify"].values()) == [0]

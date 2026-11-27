@@ -1,6 +1,6 @@
 """Ordering an assurance node listing must not change what a reader is allowed to see.
 
-Ordering happens in the store and the exposure filter runs over the result. Filtering is
+Ordering and exposure filtering both happen before the page is cut. Filtering is
 order-preserving, so the surviving rows are the same set in a different order — but that is
 exactly the kind of property that breaks silently if someone later sorts *after* filtering and
 pages the result, or derives a count from the pre-filter list. These tests pin it: for every
@@ -104,28 +104,28 @@ def _all_sorts() -> list[tuple[str, str]]:
 
 def test_default_ordering_is_most_recently_updated_first(red_reader: TestClient) -> None:
     body = red_reader.get("/api/assurance/nodes").json()
-    assert [n["node_id"] for n in body["nodes"]] == ["HAZ@2", "LSS@1", "CON@3"]
+    assert [n["node_id"] for n in body["items"]] == ["HAZ@2", "LSS@1", "CON@3"]
 
 
 def test_requested_ordering_is_applied(red_reader: TestClient) -> None:
     body = red_reader.get("/api/assurance/nodes", params={"sort": "name", "order": "asc"}).json()
-    assert [n["node_id"] for n in body["nodes"]] == ["LSS@1", "HAZ@2", "CON@3"]
+    assert [n["node_id"] for n in body["items"]] == ["LSS@1", "HAZ@2", "CON@3"]
 
 
 def test_exposed_set_is_identical_under_every_ordering(amber_reader: TestClient) -> None:
-    baseline = {n["node_id"] for n in amber_reader.get("/api/assurance/nodes").json()["nodes"]}
+    baseline = {n["node_id"] for n in amber_reader.get("/api/assurance/nodes").json()["items"]}
     assert baseline == {"LSS@1", "CON@3"}
 
     for field, order in _all_sorts():
         body = amber_reader.get("/api/assurance/nodes", params={"sort": field, "order": order}).json()
-        assert {n["node_id"] for n in body["nodes"]} == baseline, f"sort={field} order={order}"
+        assert {n["node_id"] for n in body["items"]} == baseline, f"sort={field} order={order}"
 
 
 def test_withheld_signal_is_unchanged_by_ordering(amber_reader: TestClient) -> None:
     for field, order in _all_sorts():
         body = amber_reader.get("/api/assurance/nodes", params={"sort": field, "order": order}).json()
         assert body["visibility_limited"] is True
-        assert body["count"] == 2, "count must describe the exposed rows, never the withheld ones"
+        assert body["total"] == 2, "count must describe the exposed rows, never the withheld ones"
 
 
 def test_no_ordering_leaks_an_above_ceiling_name(amber_reader: TestClient) -> None:
@@ -139,5 +139,5 @@ def test_an_unknown_sort_field_neither_errors_nor_widens_exposure(amber_reader: 
     response = amber_reader.get("/api/assurance/nodes", params={"sort": "tlp", "order": "desc"})
     assert response.status_code == 200
     body = response.json()
-    assert {n["node_id"] for n in body["nodes"]} == {"LSS@1", "CON@3"}
+    assert {n["node_id"] for n in body["items"]} == {"LSS@1", "CON@3"}
     assert _SECRET_NAME not in response.text

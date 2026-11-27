@@ -75,7 +75,7 @@ judgement whose basis has since moved is marked stale rather than left silently 
 | Capability | Tool | Access | Purpose |
 |---|---|---|---|
 | Method authoring | `assurance_guidance` | Read-only | Return per-step STPA/CAST/GRC method guidance: what the step means, why it matters, and which standard applies. |
-| Completeness & coverage | `assurance_verify` | Read-only | Run the hard structural validity checks on all assurance entities in the store. |
+| Completeness & coverage | `assurance_verify` | Read-only | Run the hard structural validity checks on all assurance entities in the store you may see. |
 | Completeness & coverage | `assurance_coverage` | Read-only | Return a coverage/gap summary across the assurance store: constraints without evidence, hazards without constraints, obligations without constraints, risks without treatment, unbound-pending CSNs, and orphan corrective-actions. |
 | Completeness & coverage | `assurance_stpa_complete` | Read-only | Run the stpa-basic-complete coverage profile check on the assurance store. |
 | Completeness & coverage | `assurance_cast_complete` | Read-only | Run the cast-complete coverage profile check. |
@@ -94,9 +94,9 @@ judgement whose basis has since moved is marked stale rather than left silently 
 | Store administration | `assurance_store_status` | Read-only | Return the current status of the confidential assurance store: whether it is configured, locked, or unlocked. |
 | Store administration | `assurance_stats` | Read-only | Return counts of assurance nodes and edges by type. |
 | Store administration | `assurance_list_analyses` | Read-only | List assurance analyses — the aggregate roots for units of STPA/CAST/GRC work. |
-| Store administration | `assurance_list_nodes` | Read-only | List assurance entities (losses, hazards, UCAs, constraints, etc.). |
+| Store administration | `assurance_list_nodes` | Read-only | List assurance entities (losses, hazards, UCAs, constraints, etc.), one page at a time. |
 | Store administration | `assurance_read_node` | Read-only | Read a single assurance entity by node_id. |
-| Store administration | `assurance_list_edges` | Read-only | List assurance connections. |
+| Store administration | `assurance_list_edges` | Read-only | List assurance connections whose both ends you may see, by edge id, one page at a time. |
 | Other | `assurance_vulnerability_impact` | Read-only | Find every architecture entity currently affected by ONE vulnerability — the reverse of the per-anchor listings. |
 <!-- mcp-tools:end assurance-read -->
 

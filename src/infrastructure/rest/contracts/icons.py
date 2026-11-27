@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Literal
 
 from src.infrastructure.rest.contracts.baseline_standing import BaselineStandingContract
+from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
 
@@ -46,10 +47,9 @@ class OfferedIcon(IconSummary):
     shown_for_element: bool
 
 
-class IconListResponse(Closed):
-    """The icons a picker offers for the question asked, and how many there are."""
+class IconListResponse(PageEnvelope):
+    """One page of the icons a picker offers for the question asked, by artifact id."""
 
-    total: int
     items: list[OfferedIcon]
 
 

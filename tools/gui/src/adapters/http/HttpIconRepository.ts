@@ -2,11 +2,11 @@ import type { IconRepository } from '../../ports/IconRepository'
 import { IconListSchema, ShownIconsSchema } from '../../domain/schemas/icons'
 import { WriteResultSchema } from '../../domain/schemas/write-results'
 import { encodeIdentitySegment } from '../../domain/identitySegments'
-import { buildUrl, deleteNoContent, fetchJson, patchJson, postJson } from './httpTransport'
+import { buildUrl, deleteNoContent, fetchEveryPage, patchJson, postJson } from './httpTransport'
 
 /** The icon half of the HTTP adapter, over the library's routes. */
 export const iconMethods = (): IconRepository => ({
-  listIcons: (params) => fetchJson(buildUrl('/icons', params), IconListSchema),
+  listIcons: (params) => fetchEveryPage('/icons', params ?? {}, IconListSchema),
   // An icon's picture never changes under its id, so the address is stable and a browser may keep it.
   iconImageUrl: (iconId) => `${iconUrl(iconId)}/image`,
   previewShownIcons: (body) => postJson(buildUrl('/icons/preview'), body, ShownIconsSchema),
