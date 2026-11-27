@@ -192,6 +192,15 @@ class TestDatatype:
 
         assert refusal.code == "E433"
 
+    def test_d1_a_classifier_stating_no_kind_is_not_refused_its_attributes(self) -> None:
+        """A missing kind is the required-field rule's warning; it does not also read as a primitive."""
+        content = _built(datatype, [CreatePart("c", "classifier", {"label": "c"})])
+
+        _built_after = _built(datatype, [CreatePart("c", "classifier", {"label": "c"}),
+                                         CreateSubpart("c", "attributes", {"id": "a1", "name": "x"})])
+
+        assert content.of_kind("classifier") and _built_after.of_kind("classifier")
+
     def test_d2_two_attributes_of_one_name_are_refused(self) -> None:
         content = _built(datatype, [_classifier("c"), CreateSubpart("c", "attributes", {"id": "a1", "name": "x"})])
 

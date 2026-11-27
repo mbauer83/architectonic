@@ -26,7 +26,10 @@ from src.domain.multiplicity import parse_multiplicity
 def check_parts(content: DiagramContent, facet: Parts) -> Iterator[StructureFinding]:
     for node in content.of_kind(facet.kind):
         items = items_at(node.fields, facet.collection)
-        if items and facet.admitted_when is not None and not facet.admitted_when.is_met_by(node.fields):
+        # A gating field the node does not state is the required-field rule's finding, not this one's: refusing
+        # here as well would report one gap twice, and as a contradiction where it is an omission.
+        stated = facet.admitted_when is not None and node.fields.get(facet.admitted_when.field) is not None
+        if items and stated and facet.admitted_when is not None and not facet.admitted_when.is_met_by(node.fields):
             yield generic_finding(
                 "parts", facet.severity, "contradiction", (node.id,),
                 f"{facet.kind} '{node.id}' holds {facet.collection}, which a "
