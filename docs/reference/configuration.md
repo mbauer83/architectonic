@@ -126,6 +126,12 @@ process holds a few hundred MB while it lives and stops after 300 seconds withou
 `ARCH_PLANTUML_IDLE_SECONDS` sets another idle time, which a memory-limited container may want lower. The
 backend stops them when it shuts down.
 
+A process sizes its heap from the machine's memory unless `ARCH_PLANTUML_MAX_HEAP` sets a ceiling, in the
+form Java writes a size (`512m`, `1g`); a value in any other form is ignored with a warning in the log. With
+a ceiling, a diagram whose picture needs more heap is reported as not drawn, so a ceiling suits a host
+whose memory is shared, such as a container. The container image sets both variables
+([Docker Compose: resource limits](docker-compose.md#resource-limits)).
+
 ```yaml
 
 repo_init:

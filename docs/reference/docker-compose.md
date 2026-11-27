@@ -1,17 +1,19 @@
 # Docker Compose Deployment
 
 Run the whole stack — GUI, REST API, and all MCP endpoints — as a single
-container, with optional profiles for a TLS reverse proxy and alternative
+container, with optional profiles for HTTPS through Caddy and alternative
 assurance storage. Everything starts **non-interactively**: git and assurance
-credentials come from the environment, never from a prompt.
+credentials come from mounted secret files, never from a prompt.
 
 - [Quick start](#quick-start)
 - [What runs](#what-runs)
 - [Configuration model](#configuration-model)
 - [Profiles](#profiles)
-- [Non-interactive secrets](#non-interactive-secrets)
+- [Secrets are files](#secrets-are-files)
 - [Assurance storage matrix](#assurance-storage-matrix)
-- [VPN access & the reverse proxy](#vpn-access--the-reverse-proxy)
+- [Intranet access and HTTPS](#intranet-access-and-https)
+- [Resource limits](#resource-limits)
+- [Volumes and backup](#volumes-and-backup)
 - [Connecting MCP clients](#connecting-mcp-clients)
 - [Operations](#operations)
 
@@ -20,13 +22,19 @@ credentials come from the environment, never from a prompt.
 ## Quick start
 
 ```bash
-cp .env.example .env                 # edit secrets/toggles
+cp .env.example .env                 # set ARCH_ALLOWED_HOSTS to the intranet host name
 $EDITOR arch-workspace.server.yaml   # point at your git repos
-docker compose up -d --build         # GUI + MCP on :8000, assurance OFF
+install -d -m 0700 secrets           # one file per secret, see below
+printf '%s\n' '<personal-access-token>' > secrets/git-token
+sudo chown -R 10001:10001 secrets && sudo chmod 0400 secrets/*
+docker compose up -d --build         # GUI + MCP on :8000, plain HTTP, assurance OFF
 ```
 
-Open `http://<host>:8000` for the GUI; `curl http://<host>:8000/health` to check
-the backend. That default stack is a complete **no-assurance** deployment.
+Open `http://<intranet-host>:8000` for the GUI; `curl http://<intranet-host>:8000/health`
+to check the backend. That default stack is a complete **no-assurance** deployment
+for an intranet reached through a VPN or from the office network.
+[Intranet access and HTTPS](#intranet-access-and-https) covers what guards it, and the
+move to HTTPS.
 
 &nbsp;
 
@@ -45,6 +53,10 @@ It is a **standalone** file, not an overlay on the one above — its own project
 name, image tag (`architectonic:demo`) and volume set. Nothing it does touches a
 `docker-compose.yml` you have configured, the two can run at once
 (`ARCH_DEMO_PORT=8100`), and a `down -v` on the demo cannot reach a real store.
+The demo publishes its port on this machine's loopback only, and runs with the same
+read-only hardening as the deployment. To show it to others on the LAN, publish it on
+every interface with `ARCH_DEMO_BIND=0.0.0.0`; anyone who reaches the port can then
+read and change the demo, since it has no sign-in.
 The bundled model is mounted read-only and copied into the demo's `demo-data`
 volume on first start: authoring edits that copy, never your clone. It survives
 `down`; `down -v` deletes the volume together with any demo authoring.
@@ -74,27 +86,35 @@ on one port (`8000`):
 
 The image is multi-stage: a Node stage builds the SPA, a `uv` stage resolves
 Python dependencies and fetches the pinned `plantuml.jar`, and a slim runtime
-stage carries Java, Graphviz, and the fonts the diagram renderer needs. It runs
-as a non-root user.
+stage carries Java, Graphviz, and the fonts the diagram renderer needs.
+
+The container runs as the unprivileged user `arch` (uid 10001), with a read-only root
+filesystem, no Linux capabilities and `no-new-privileges`. It writes only to its
+[volumes](#volumes-and-backup) and to two `tmpfs` mounts: `/tmp`, for PlantUML and git
+scratch files, and `/run/arch`, which holds the live settings document. The image's own
+code is owned by root, so the process serving it cannot change it. Docker probes
+`/health` from inside the container every 15 seconds.
 
 &nbsp;
 
 ## Configuration model
 
-Three layers, each with a clear job:
+Four layers, each with a clear job:
 
 | Layer | File | Holds |
 |---|---|---|
-| **Secrets & toggles** | `.env` (from `.env.example`) | git/assurance credentials, profile selection, backend selection, ports |
+| **Toggles** | `.env` (from `.env.example`) | profile selection, host names, ports, backend selection, file names of the secrets |
+| **Secrets** | `./secrets/` (mounted read-only at `/run/secrets`) | git token, assurance master password, SSH deploy key |
 | **Repositories** | `arch-workspace.server.yaml` (mounted read-only) | which git repos to clone & sync |
 | **Backend settings** | `config/settings.server.yaml` (baked into the image) | port, diagrams, TLP ceiling, storage defaults |
 
-`config/settings.yaml` lives inside the image (owned by the runtime user) so the
-entrypoint and `arch-assurance` can update the active storage backend without
-bind-mount permission conflicts. Override declarative values through `.env`
-(e.g. `ARCH_MAX_CLASSIFICATION`), or mount your own `settings.yaml` — if you do,
-make it writable by the runtime uid (`10001`) and uncomment the mount in
-`docker-compose.yml`.
+The image carries `config/settings.server.yaml` as `/app/config/settings.yaml`, a
+template. On every start the entrypoint copies it to `/run/arch/settings.yaml`
+(`ARCH_SETTINGS_PATH`), applies the `.env` toggles there (assurance on or off, its storage
+backends, `ARCH_MAX_CLASSIFICATION`, `ARCH_SEMANTIC_SEARCH`), and the backend and every
+`docker compose exec app arch-…` command read that copy. Nothing written to it survives a
+restart, so `.env` stays authoritative. To replace the template, mount your own file
+read-only over it: uncomment the settings mount in `docker-compose.yml`.
 
 &nbsp;
 
@@ -105,16 +125,18 @@ Profiles add optional services. Combine them on the command line, or set
 
 | Profile | Adds | Use when |
 |---|---|---|
-| *(none)* | `app` only | GUI + MCP, **no assurance** — the default |
-| `proxy` | Caddy TLS reverse proxy | exposing GUI + MCP over HTTPS on the VPN |
+| *(none)* | `app` only | the intranet setup: GUI + MCP over plain HTTP, **no assurance** — the default |
+| `https` | Caddy terminating TLS in front of the app | serving GUI + MCP over HTTPS ([below](#moving-to-https)) |
 | `pocketbase` | PocketBase service as the assurance store | a shared, multi-workstation assurance store |
 
 ```bash
-docker compose up -d                              # default, no assurance
-docker compose --profile proxy up -d              # + HTTPS reverse proxy
+docker compose up -d                              # default: intranet, plain HTTP
+docker compose --profile https up -d              # + HTTPS through Caddy
 docker compose --profile pocketbase up -d         # + PocketBase store backend
-COMPOSE_PROFILES=proxy docker compose up -d       # equivalent, via .env
+COMPOSE_PROFILES=https docker compose up -d       # equivalent, via .env
 ```
+
+`proxy`, the profile's earlier name, still selects Caddy.
 
 Assurance itself is a toggle, not a service, so it is controlled in `.env`
 (`ARCH_ENABLE_ASSURANCE`) rather than by a profile — see below. The default
@@ -122,61 +144,69 @@ Assurance itself is a toggle, not a service, so it is controlled in `.env`
 
 &nbsp;
 
-## Non-interactive secrets
+## Secrets are files
 
-All credentials are read from the environment; the container has no TTY, so the
-prompts that would otherwise appear are skipped by design.
+Every secret is a file in `./secrets`, which compose mounts read-only at
+`/run/secrets`, and `.env` names the file with a variable ending in `_FILE`. The
+product reads the file itself, so the secret is not in the container's environment,
+where `docker inspect` and `/proc/1/environ` would show it to anyone with Docker or host
+access, and not in an image layer. The container has no TTY, so the prompts that would
+otherwise appear are skipped by design.
 
-**Git sync** — set whichever your remotes need (in `.env`):
+| Secret | File (suggested) | Named in `.env` by |
+|---|---|---|
+| Git personal access token (HTTPS remotes) | `secrets/git-token` | `ARCH_GIT_HTTPS_TOKEN_FILE=/run/secrets/git-token` |
+| Git password for an explicit `ARCH_GIT_HTTPS_USERNAME` | `secrets/git-password` | `ARCH_GIT_HTTPS_PASSWORD_FILE=/run/secrets/git-password` |
+| SSH deploy key (SSH remotes) | `secrets/id_ed25519` | `ARCH_GIT_SSH_KEY=/run/secrets/id_ed25519` |
+| SSH key passphrase, if it has one | `secrets/ssh-key-passphrase` | `ARCH_GIT_SSH_PASSWORD_FILE=/run/secrets/ssh-key-passphrase` |
+| Assurance master password | `secrets/assurance-master-password` | `ARCH_ASSURANCE_MASTER_PASSWORD_FILE=/run/secrets/assurance-master-password` |
 
-```ini
-# Simplest: a personal access token alone (GitHub/GitLab ignore the username for
-# token auth, so none is required):
-ARCH_GIT_HTTPS_TOKEN=<personal-access-token>
-# Explicit username + password/token instead (e.g. Bitbucket app passwords, or to
-# override the token's default username). Takes precedence over ARCH_GIT_HTTPS_TOKEN:
-ARCH_GIT_HTTPS_USERNAME=ci-bot
-ARCH_GIT_HTTPS_PASSWORD=<personal-access-token>
-# or, for SSH remotes:
-ARCH_GIT_SSH_PASSWORD=<key-passphrase>
+The container runs as uid 10001, so the files must be readable by it:
+
+```bash
+install -d -m 0700 secrets
+printf '%s\n' '<personal-access-token>' > secrets/git-token
+openssl rand -base64 32 > secrets/assurance-master-password    # only with assurance on
+sudo chown -R 10001:10001 secrets && sudo chmod 0400 secrets/*
 ```
 
-For SSH remotes, everything is configured from `.env` plus one uncomment:
+A variable that names a file the container cannot read, or an empty one, stops the start
+with a message naming the variable, rather than letting the backend run as though no
+secret were configured. Leave a variable empty when the deployment does not need that
+secret, for example `ARCH_GIT_HTTPS_TOKEN_FILE=` for SSH remotes or a public repository.
+`ARCH_SECRETS_DIR` moves the host directory.
 
-1. Put the deploy key at `./secrets/id_ed25519` (that directory is gitignored) and
-   uncomment the key mount in `docker-compose.yml`, under "SSH deploy key".
-2. In `.env`, name the key as the container sees it:
+The variables without `_FILE` (`ARCH_GIT_HTTPS_TOKEN`, `ARCH_GIT_HTTPS_PASSWORD`,
+`ARCH_GIT_SSH_PASSWORD`, `ARCH_ASSURANCE_MASTER_PASSWORD`) still work and win over the file
+forms, but put the secret in the environment; the entrypoint logs a warning for each one
+set.
 
-```dotenv
-ARCH_GIT_SSH_KEY=/home/arch/.ssh/id_ed25519
-ARCH_GIT_SSH_PASSWORD=<key-passphrase, if any>
-```
-
-The entrypoint builds the ssh command around that key with
-`StrictHostKeyChecking=accept-new` and `BatchMode=yes`: the first pins the host key
-on first contact and still refuses a *changed* one, without which a container with
-an empty `known_hosts` fails with "Host key verification failed"; the second makes
-ssh fail rather than wait on a prompt no container can answer.
+**SSH remotes.** With the key at `secrets/id_ed25519` and `ARCH_GIT_SSH_KEY` naming it,
+the entrypoint builds the ssh command around that key with
+`StrictHostKeyChecking=accept-new` and `BatchMode=yes`: the first pins the host key on
+first contact and still refuses a *changed* one, without which a container with an empty
+`known_hosts` fails with "Host key verification failed"; the second makes ssh fail rather
+than wait on a prompt no container can answer. The pinned host keys live in the
+`arch-home` volume.
 
 `ARCH_GIT_SSH_COMMAND` takes a full ssh command for a setup those flags do not fit,
-and wins when set. Plain `GIT_SSH_COMMAND` in `.env` does not reach the container —
-compose forwards only the variables it references.
+and wins when set.
 
 If the SSH port is blocked outright — the probe *times out* rather than failing —
-prefer an HTTPS remote with `ARCH_GIT_HTTPS_TOKEN`, which corporate networks
-usually allow.
+prefer an HTTPS remote with a token, which corporate networks usually allow.
 
 **Assurance** — when enabled with the SQLCipher store, the encryption key is
-managed in a headless Fernet vault keyed by a master password:
+managed in a headless Fernet vault keyed by the master password:
 
 ```ini
 ARCH_ENABLE_ASSURANCE=true
-ARCH_ASSURANCE_MASTER_PASSWORD=<long-random-passphrase>
+ARCH_ASSURANCE_MASTER_PASSWORD_FILE=/run/secrets/assurance-master-password
 ```
 
 On first boot the entrypoint creates the store and sets its activation gate. The vault
 (`$HOME/.config/arch-assurance`) and the store (`/app/.arch-assurance`) live in named volumes, so
-every later start finds both already there. Save the recovery key offline once:
+every later start finds both already there. Keep a copy of the master password apart from the
+backups, and save the recovery key offline once:
 
 ```bash
 docker compose exec app arch-assurance export-key
@@ -213,10 +243,10 @@ docker compose exec app arch-assurance unlock
 **What `persistent` does and does not concede.** It removes the per-restart ceremony, not the
 protection: the store still opens only because the gate is set and the key is readable, and
 `arch-assurance lock` still revokes access immediately on the running backend. In this deployment the
-real secret is `ARCH_ASSURANCE_MASTER_PASSWORD` in the container's environment — the entrypoint
-refuses to start without it — so a gate requiring a second manual step on top of it adds ceremony
-rather than security. As everywhere else, this bounds application-level access and not extraction of
-the key by something that can already read that environment.
+real secret is the master password in its secret file — the entrypoint refuses to start without
+it — so a gate requiring a second manual step on top of it adds ceremony rather than security. As
+everywhere else, this bounds application-level access and not extraction of the key by something
+that can already read that file.
 
 &nbsp;
 
@@ -272,57 +302,184 @@ does is described in [Configuration](configuration.md#configsettingsyaml--backen
 
 &nbsp;
 
-## VPN access & the reverse proxy
+## Intranet access and HTTPS
 
-The backend has no built-in TLS or authentication — the VPN is the access
-boundary. A backend refuses to listen on anything but the loopback unless the
-deployment opts in, and the image's settings do: `config/settings.server.yaml`
-sets `backend.allow_remote_without_auth: true`, because the container has to
-listen on all of its interfaces for the published port to reach it. If you mount
-your own `settings.yaml`, keep that key, or the container stops at start with a
-message naming it. Two supported topologies:
+### The intranet setup
 
-**Direct** (default): the `app` port is published on the VPN interface. Set
-`ARCH_APP_BIND` / `ARCH_APP_PORT` in `.env`.
+The default stack serves plain HTTP on port 8000 to an intranet: clients reach it
+through the company VPN or from the office network, by a host name of its own (for
+example `arch.intranet.example`), which the intranet DNS resolves to the Docker host.
 
-Either way, set `ARCH_ALLOWED_HOSTS` in `.env` to the names clients use: the VPN
-address (`10.0.0.5:*`) and, behind Caddy, the host of `ARCH_SITE_ADDRESS`
-(`arch.internal:*`). The backend answers only to those and the loopback names, and
-refuses any other `Host` with `421` on the GUI, REST and MCP alike, so a web page
-cannot reach it by pointing a domain of its own at the address. `*` turns the check
-off.
+The backend has no sign-in yet: whoever reaches the port can read and change the
+repositories it serves. It therefore refuses to listen beyond the container's loopback
+unless the deployment states that something else guards the address, and
+`docker-compose.yml` states it on the container's command line:
 
-**Behind Caddy** (`proxy` profile): Caddy terminates TLS and forwards GUI, REST,
-SSE, and MCP (streaming preserved). Set the hostname clients use:
-
-```ini
-COMPOSE_PROFILES=proxy
-ARCH_SITE_ADDRESS=https://arch.internal      # Caddy's local CA issues an internal cert
+```yaml
+    command: ["--allow-remote-without-auth"]
 ```
 
-For a real domain reachable by the VPN's DNS, set `ARCH_SITE_ADDRESS` to that
-domain and add an email line to `docker/Caddyfile` for automatic ACME TLS. When
-fronting with the proxy, restrict direct access by setting
-`ARCH_APP_BIND=127.0.0.1` (or firewalling port 8000).
+The image itself does not opt in, so a `docker run` of it without that flag stops at
+start with a message naming it. With this line, the network is the access boundary:
+the VPN, the office network's firewall, and the address the port is published on
+(`ARCH_APP_BIND`). When the backend gains `auth: required`, that setting replaces the
+flag and the line is removed.
+
+**Host names.** `ARCH_ALLOWED_HOSTS` in `.env` is required: compose refuses to start
+without it. Set it to the intranet host name, with any port:
+
+```ini
+ARCH_ALLOWED_HOSTS=arch.intranet.example:*
+```
+
+The backend answers only to those names and the loopback names, and refuses any other
+`Host` with `421` on the GUI, REST and MCP alike, so a web page cannot reach it by
+pointing a domain of its own at the address. Add an IP address (`10.0.0.5:*`) only if
+clients use it. `*` turns the check off.
+
+**Plain HTTP.** Over HTTP, everything between a client and the host, the repositories'
+content included, travels unencrypted inside the VPN or office network. Move to HTTPS
+as soon as a certificate is available; it changes nothing else in the deployment.
+
+### Moving to HTTPS
+
+The `https` profile puts Caddy in front of the app. Caddy terminates TLS on port 443,
+redirects port 80 to it, and forwards GUI, REST, the event stream and MCP to the app,
+streaming preserved. Its certificate comes from its own internal certificate authority
+(`tls internal`), so no public CA has to reach the intranet:
+
+```ini
+COMPOSE_PROFILES=https
+ARCH_SITE_ADDRESS=https://arch.intranet.example
+ARCH_ALLOWED_HOSTS=arch.intranet.example:*
+ARCH_APP_BIND=127.0.0.1          # clients reach the app only through Caddy
+ARCH_CADDY_TLS=internal
+```
+
+```bash
+docker compose up -d
+```
+
+1. **Distribute the internal root certificate.** Caddy creates its CA on first start.
+   Copy the root certificate out and add it to the clients' trust stores (by group
+   policy or your device management), or browsers warn on every visit:
+   ```bash
+   docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ./arch-internal-root.crt
+   ```
+   The CA lives in the `caddy-data` volume, which the backup script archives with the
+   others.
+2. **Close the plain-HTTP port.** `ARCH_APP_BIND=127.0.0.1` publishes port 8000 on the
+   Docker host's loopback only, so it is no longer reachable from the network.
+   Firewalling it does the same.
+3. **Point clients at `https://`.** Bookmarks, and the URLs in MCP client
+   configurations, change from `http://arch.intranet.example:8000` to
+   `https://arch.intranet.example`.
+
+Caddy passes the client's `Host` header through unchanged, so `ARCH_ALLOWED_HOSTS` keeps
+naming the same host. A certificate from a corporate CA works too: mount the certificate
+and key into the Caddy container and replace the `tls` line in `docker/Caddyfile` with
+`tls /path/to/cert.pem /path/to/key.pem`. For a name a public CA can reach, set
+`ARCH_CADDY_TLS` to an email address instead, and Caddy obtains the certificate by ACME.
+
+&nbsp;
+
+## Resource limits
+
+The container is limited to `ARCH_MEMORY_LIMIT` (default `3g`). Most of the memory goes
+to PlantUML: one long-lived Java process per output kind (SVG, PNG and the syntax check),
+each started on the first render that needs it. The image sets two variables for them:
+
+| Variable | Image default | Effect |
+|---|---|---|
+| `ARCH_PLANTUML_MAX_HEAP` | `512m` | Heap ceiling for each PlantUML process. A diagram whose picture needs more is reported as not drawn |
+| `ARCH_PLANTUML_IDLE_SECONDS` | `60` | An unused process is stopped after this long and its memory returned |
+
+What the container used with the bundled self-describing model (56 diagrams), every
+diagram drawn as SVG and as PNG by six concurrent clients, measured with
+`tools/deployment/measure_render_memory.py`:
+
+| State | Memory |
+|---|---|
+| Started, before any render | about 180 MB |
+| During the render load, SVG and PNG processes running | about 760 MB (about 810 MB without a heap ceiling) |
+| A minute after the last render, the processes stopped | about 200 MB |
+
+The 3 GB default leaves room for the worst case rather than this load: three processes at
+their 512 MB heap ceiling plus their non-heap memory, about 2 GB, beside the backend and
+its index. A repository with larger diagrams than these reaches the ceiling sooner.
+
+Raise `ARCH_MEMORY_LIMIT` when you raise the heap ceiling, by three times the increase.
+A container that exceeds its limit is stopped by the kernel and restarted by Docker,
+which interrupts every user at once.
+
+&nbsp;
+
+## Volumes and backup
+
+Each volume holds one kind of state, and each is backed up on its own:
+
+| Volume | Mounted at | Holds | Back up? |
+|---|---|---|---|
+| `arch-data` | `/data` | the cloned engagement and enterprise repositories, with uncommitted edits | yes; **cleartext** |
+| `arch-assurance` | `/app/.arch-assurance` | the encrypted SQLCipher assurance store | yes |
+| `arch-home` | `/home/arch` | the credential vault holding the store's key (encrypted with the master password), pinned SSH host keys, guidance cache | yes |
+| `arch-state` | `/app/.arch` | resolved workspace state and the backend's runtime state | yes |
+| `arch-identity` | `/app/.arch-identity` | reserved for the identity store: user accounts and sessions | yes |
+| `arch-models` | `/app/models` | the embedding model for semantic search | no; downloaded again when needed |
+
+`docker/backup-volumes.sh` writes one archive per volume, with the app (and Caddy)
+stopped for the duration so the store, the git checkouts and the index are each in a
+state the backend left them in. It starts them again afterwards if they were running.
+It also archives `caddy-data`, Caddy's internal CA and certificates under the `https`
+profile, so clients keep trusting the same root after a restore.
+
+```bash
+docker/backup-volumes.sh backup  /srv/backups/arch/2026-11-27
+```
+
+To restore, stop the app, restore, and start it:
+
+```bash
+docker compose stop app
+docker/backup-volumes.sh restore /srv/backups/arch/2026-11-27
+docker compose up -d
+```
+
+Restore empties each volume that has an archive and unpacks the archive into it; a
+volume without one is left as it is. Into a new Docker host or a new compose project,
+the same three commands work: the volumes are created by the restore. Restore with the
+same image version the backup was taken with (the `MANIFEST` in the backup directory
+records it), or a later one, whose entrypoint upgrades the formats on start.
+
+What a backup does not contain, on purpose:
+
+- **The secrets.** Keep `./secrets` apart from the backups. The vault in `arch-home`
+  opens only with the master password, so an assurance backup without it cannot be
+  read. Lose the master password and the store is lost with it, unless the recovery key
+  exported with `arch-assurance export-key` is kept somewhere safe.
+
+`arch-data` holds the repositories in cleartext. Store the backups where only the people
+who may read those engagements can read them.
 
 &nbsp;
 
 ## Connecting MCP clients
 
-Point any MCP client at the served HTTP endpoints (no per-client backend):
+Point any MCP client at the served HTTP endpoints (no per-client backend). On the
+intranet setup that is `http://arch.intranet.example:8000`; with the `https` profile:
 
 ```json
 {
   "mcpServers": {
-    "arch-repo-read":  { "url": "https://arch.internal/mcp/read" },
-    "arch-repo-write": { "url": "https://arch.internal/mcp/write" }
+    "arch-repo-read":  { "url": "https://arch.intranet.example/mcp/read" },
+    "arch-repo-write": { "url": "https://arch.intranet.example/mcp/write" }
   }
 }
 ```
 
 The STDIO bridges (`arch-mcp-stdio-read`, …) can also attach to the shared
 backend instead of starting their own — set
-`ARCH_MCP_BACKEND_URL=https://arch.internal` in the client's server entry. See
+`ARCH_MCP_BACKEND_URL=https://arch.intranet.example` in the client's server entry. See
 [Interfaces & MCP](../03-modeling/interfaces-and-mcp.md).
 
 &nbsp;
@@ -334,18 +491,12 @@ docker compose logs -f app            # follow backend logs
 docker compose exec app arch-assurance status   # store + unlock state
 docker compose up -d --build          # rebuild from the checkout as it stands
 uv run arch-update --commit           # update the checkout to a release, then the image and the volumes
+docker/backup-volumes.sh backup backups/$(date +%F)   # cold backup of every volume
 docker compose down                   # stop (named volumes persist)
 ```
 
-| Volume | Holds |
-|---|---|
-| `arch-state` | resolved workspace state, pid (`/app/.arch`; logs go to the container's stdout) |
-| `arch-data` | cloned engagement/enterprise repos (`/data`) |
-| `arch-assurance` | encrypted SQLCipher store (`/app/.arch-assurance`) |
-| `arch-home` | credential vault (`$HOME/.config/...`) |
-| `arch-models` | embedding model for semantic search (`/app/models`), downloaded on the first start with it on |
-
-Health is exposed at `/health` and wired into the container `HEALTHCHECK`.
+Health is exposed at `/health` and wired into the container `HEALTHCHECK`. What each
+volume holds, and how to back them up, is under [Volumes and backup](#volumes-and-backup).
 
 **Updating to a release.** On the host, [`arch-update`](software-update.md) verifies the release,
 moves the checkout, builds the image, stops the container, runs the data upgrade inside the new
@@ -377,8 +528,8 @@ discovers the deployment's operational targets
 (guidance cache, signal stores, assurance store) — not just the repositories —
 and halts with the report on any non-zero exit rather than serving on stale
 formats. Note the distinction from `ARCH_SETTINGS_FILE` in `.env`: that is the
-**host-side** path Compose bind-mounts onto `/app/config/settings.yaml`; it is
-never meaningful inside the container. See the
+**host-side** path Compose bind-mounts onto `/app/config/settings.yaml`, the
+template; it is never meaningful inside the container. See the
 [upgrade guide](upgrade-guide.md#docker-upgrade-before-serving) for the exit
 mapping and worked report examples, and the
 [CLI reference](cli-and-backend.md#repository-maintenance) for flags and the

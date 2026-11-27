@@ -20,6 +20,7 @@ _COMPOSE = yaml.safe_load((REPO_ROOT / "docker-compose.yml").read_text(encoding=
 _APP = _COMPOSE["services"]["app"]
 _DOCKERFILE = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
 _BACKUP = (REPO_ROOT / "docker" / "backup-volumes.sh").read_text(encoding="utf-8")
+_GUIDE = (REPO_ROOT / "docs" / "reference" / "docker-compose.md").read_text(encoding="utf-8")
 
 #: Derived again on the next start that needs it, so not worth a backup.
 _NOT_BACKED_UP = {"arch-models", "caddy-config"}
@@ -85,6 +86,11 @@ def test_the_backup_covers_every_volume_but_the_derived_ones() -> None:
     }
 
     assert listed == expected
+
+
+def test_the_guide_describes_every_volume() -> None:
+    for name in _named_volumes():
+        assert f"`{name}`" in _GUIDE, f"docs/reference/docker-compose.md does not describe {name}"
 
 
 def test_the_image_caps_the_plantuml_heap_with_a_value_the_runner_accepts(monkeypatch) -> None:  # type: ignore[no-untyped-def]

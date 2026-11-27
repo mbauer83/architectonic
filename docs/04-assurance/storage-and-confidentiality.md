@@ -144,7 +144,7 @@ is never written to disk in plaintext.
 | macOS | macOS Keychain | Always available; no setup |
 | WSL2 on Windows | Windows DPAPI | Via `powershell.exe`; user-and-machine-scoped |
 | Linux desktop | SecretService (D-Bus) | Needs gnome-keyring or kwallet running |
-| Headless Linux / CI | Fernet-encrypted vault | Set `ARCH_ASSURANCE_MASTER_PASSWORD` |
+| Headless Linux / CI / containers | Fernet-encrypted vault | Set `ARCH_ASSURANCE_MASTER_PASSWORD`, or `ARCH_ASSURANCE_MASTER_PASSWORD_FILE` to a file holding it |
 
 ```bash
 # Headless / CI
@@ -152,6 +152,11 @@ export ARCH_ASSURANCE_MASTER_PASSWORD="your-long-random-passphrase"
 uv run arch-assurance init
 uv run arch-assurance unlock
 ```
+
+`ARCH_ASSURANCE_MASTER_PASSWORD_FILE` names a file holding the password instead, such as a
+mounted secret, which keeps it out of the process environment. A file that is named and cannot be
+read, or is empty, is refused rather than taken for "no password". When both are set, the variable
+wins.
 
 ### Activation
 

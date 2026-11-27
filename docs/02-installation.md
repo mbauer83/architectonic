@@ -108,8 +108,9 @@ No local prerequisites beyond Docker. The image bundles Java, Graphviz, and all 
 dependencies. See [Running in Docker](#running-in-docker).
 
 The assurance store is **not** enabled in the default image because it needs host-level
-credential storage. To use it in Docker, mount credentials or supply
-`ARCH_ASSURANCE_MASTER_PASSWORD` as an environment variable.
+credential storage. To use it in Docker, mount the master password as a secret file and name it
+with `ARCH_ASSURANCE_MASTER_PASSWORD_FILE`; see
+[Docker Compose: secrets are files](reference/docker-compose.md#secrets-are-files).
 
 ---
 > Use `uv sync`, not `pip install`. The `zuban` type checker ships in the `dev`
@@ -497,7 +498,7 @@ ARCH_ALLOWED_HOSTS=arch.internal:*,10.0.0.5:* \
 `config/settings.yaml`, permits an address other than the loopback. `ARCH_ALLOWED_HOSTS` lists the
 names clients use to reach it; a request addressed to any other name is refused with `421`, on the
 GUI, REST and MCP alike. See [CLI & backend](reference/cli-and-backend.md#backend)
-for the entry syntax, and [Docker Compose](reference/docker-compose.md#vpn-access--the-reverse-proxy)
+for the entry syntax, and [Docker Compose](reference/docker-compose.md#intranet-access-and-https)
 for a container.
 
 Point clients at the shared backend by setting `ARCH_MCP_BACKEND_URL` in the MCP server

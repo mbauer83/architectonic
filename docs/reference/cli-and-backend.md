@@ -51,8 +51,9 @@ uv run arch-backend --restart --daemon
 whoever reaches its port can read and change the repositories it serves. `--host` with any address
 other than a loopback one is refused unless you also pass `--allow-remote-without-auth`, or set
 `backend.allow_remote_without_auth: true` in `config/settings.yaml`. Opt in only where something
-else guards the address: a VPN, a firewall, or an authenticating reverse proxy. The Docker image opts
-in for you, for the reason given in [Docker Compose Deployment](docker-compose.md#vpn-access--the-reverse-proxy).
+else guards the address: a VPN, a firewall, or an authenticating reverse proxy. The Docker image does
+not opt in; the shipped `docker-compose.yml` passes the flag, for the reason given in
+[Docker Compose Deployment](docker-compose.md#intranet-access-and-https).
 
 **The names it answers to.** Every request, to the GUI, REST and MCP alike, must be addressed to a
 loopback name (`localhost`, `127.0.0.1`, `[::1]`) or to one listed in `ARCH_ALLOWED_HOSTS`;

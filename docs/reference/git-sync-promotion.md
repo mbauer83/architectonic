@@ -152,7 +152,10 @@ uv run arch-backend --daemon --git-token-file /run/secrets/git_pat
 uv run arch-init    --git-token-file /run/secrets/git_pat
 ```
 
-A daemon started this way inherits only the file *path*, then re-reads the file itself.
+A daemon started this way inherits only the file *path*, then re-reads the file itself. The
+other git secrets have the same file form: `ARCH_GIT_HTTPS_PASSWORD_FILE` and
+`ARCH_GIT_SSH_PASSWORD_FILE`. A file that is named and cannot be read, or is empty, stops the
+command with a message naming the variable.
 
 > A PAT only authenticates `https://` remotes. SSH remotes use a key pair; the SSH-side
 > secret is the key passphrase (`ARCH_GIT_SSH_PASSWORD`), not a token.
