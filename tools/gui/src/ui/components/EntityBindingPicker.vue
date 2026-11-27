@@ -1,9 +1,13 @@
 <script setup lang="ts">
+/**
+ * The model element a diagram-owned part represents (a lifeline, an activity step, a classifier): its name as a
+ * badge with ×, or *Map to entity…* opening a search over the element types it may represent. Names no type.
+ */
 import { ref, watch, inject } from 'vue'
 import { Effect, Exit } from 'effect'
-import { modelServiceKey } from '../../keys'
-import type { EntityDisplayInfo } from '../../../domain'
-import EntityPickerInput from '../../components/EntityPickerInput.vue'
+import { modelServiceKey } from '../keys'
+import type { EntityDisplayInfo } from '../../domain'
+import EntityPickerInput from './EntityPickerInput.vue'
 
 const props = defineProps<{
   entityId?: string
