@@ -158,3 +158,33 @@ class AccountGrantsResponse(Closed):
     through_groups: list[GrantResponse]
     groups: list[str]
     tokens: list[HeldTokenResponse]
+
+
+class DecisionResponse(Closed):
+    """One recorded decision: a write, an administration, or a refusal of anything."""
+
+    at: int
+    principal_id: str
+    token_id: str | None
+    operation_id: str
+    action: str
+    resource: str
+    outcome: Literal["allow", "deny"]
+    reason: str | None
+    determining: list[str]
+
+
+class ReadCountResponse(Closed):
+    """How many reads one principal was allowed on one resource during one day (UTC)."""
+
+    day: int
+    principal_id: str
+    resource: str
+    count: int
+
+
+class DecisionLogResponse(Closed):
+    """A page of the decision log, newest first, and the read counts of the days asked for."""
+
+    decisions: list[DecisionResponse]
+    read_counts: list[ReadCountResponse]

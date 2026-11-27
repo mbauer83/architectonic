@@ -98,6 +98,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/api/access/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The decision log: writes and refusals one by one, reads as counts
+         * @description Who was allowed or refused what. Personal data: for system owners only.
+         */
+        get: operations["access_list_decisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/api/access/deployment-roles/{subject_kind}/{subject_id}/{role}": {
         parameters: {
             query?: never;
@@ -8782,6 +8802,43 @@ export interface components {
             /** Usages */
             usages: components["schemas"]["DatatypeTypeUsage"][];
         };
+        /**
+         * DecisionLogResponse
+         * @description A page of the decision log, newest first, and the read counts of the days asked for.
+         */
+        DecisionLogResponse: {
+            /** Decisions */
+            decisions: components["schemas"]["DecisionResponse"][];
+            /** Read Counts */
+            read_counts: components["schemas"]["ReadCountResponse"][];
+        };
+        /**
+         * DecisionResponse
+         * @description One recorded decision: a write, an administration, or a refusal of anything.
+         */
+        DecisionResponse: {
+            /** Action */
+            action: string;
+            /** At */
+            at: number;
+            /** Determining */
+            determining: string[];
+            /** Operation Id */
+            operation_id: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "allow" | "deny";
+            /** Principal Id */
+            principal_id: string;
+            /** Reason */
+            reason: string | null;
+            /** Resource */
+            resource: string;
+            /** Token Id */
+            token_id: string | null;
+        };
         /** DeleteElement */
         DeleteElement: {
             /** Artifact Id */
@@ -15321,6 +15378,20 @@ export interface components {
             value: string;
         };
         /**
+         * ReadCountResponse
+         * @description How many reads one principal was allowed on one resource during one day (UTC).
+         */
+        ReadCountResponse: {
+            /** Count */
+            count: number;
+            /** Day */
+            day: number;
+            /** Principal Id */
+            principal_id: string;
+            /** Resource */
+            resource: string;
+        };
+        /**
          * RebasedChange
          * @description Where one change stood when the rebase rehearsed it, and what was done about it.
          *
@@ -18405,6 +18476,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_list_decisions: {
+        parameters: {
+            query?: {
+                /** @description Only decisions made before this POSIX second */
+                before?: number | null;
+                /** @description How many days of read counts, counted back from today */
+                days?: number;
+                /** @description How many decisions, newest first */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionLogResponse"];
                 };
             };
             /** @description Request validation failed */

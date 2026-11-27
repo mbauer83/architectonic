@@ -45,6 +45,7 @@ _DEFAULTS: dict[str, object] = {
     "token_default_days": 30,
     "token_max_days": TOKEN_LIFETIME_CEILING_DAYS,
     "deactivated_retention_days": 90,
+    "decision_log_retention_days": 180,
     "revocation_journal_retention_days": None,
     "declared_backup_retention_days": None,
 }
@@ -75,6 +76,8 @@ class AuthSettings:
     token_default_days: int
     token_max_days: int
     deactivated_retention_days: int
+    #: How long the decision log keeps a decision and a day's read counts.
+    decision_log_retention_days: int
     #: [Q-B] Per deployment. None means "as long as the declared backup retention".
     revocation_journal_retention_days: int | None
     declared_backup_retention_days: int | None
@@ -178,6 +181,7 @@ def auth_settings_from(stated: Mapping[str, object]) -> AuthSettings:
         token_default_days=min(_positive(section, "token_default_days"), token_max_days),
         token_max_days=token_max_days,
         deactivated_retention_days=_positive(section, "deactivated_retention_days"),
+        decision_log_retention_days=_positive(section, "decision_log_retention_days"),
         revocation_journal_retention_days=_optional_positive(section, "revocation_journal_retention_days"),
         declared_backup_retention_days=_optional_positive(section, "declared_backup_retention_days"),
     )

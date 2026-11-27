@@ -23,6 +23,7 @@ from src.application.access.authorization import (
     PrincipalFacts,
     decide,
 )
+from src.application.access.decision_log import DecisionLog, log_decision
 from src.application.access.grants import Grant, current_grants
 from src.application.identity.accounts import purge_deactivated
 from src.application.identity.context import Identity, IdentityPeriods
@@ -36,6 +37,7 @@ from src.domain.identity.client_networks import ClientNetworks
 from src.domain.identity.principal import ImplicitCredential, Principal
 from src.domain.operation_resource import ResourceReference
 from src.domain.repository.repo_layout import RUNTIME_STATE_DIR
+from src.infrastructure.access.sqlite_decision_log import DECISION_LOG_FILE, SqliteDecisionLog
 from src.infrastructure.identity.argon2_hasher import Argon2idHasher
 from src.infrastructure.identity.jsonl_journal import JsonlRevocationJournal
 from src.infrastructure.identity.sqlite_store import SqliteIdentityStore
@@ -71,6 +73,8 @@ class AccessRuntime:
     identity: Identity | None
     #: The engagement this process serves, by its name in the workspace; what a token's scope must name.
     engagement: str | None = None
+    #: Where decisions are recorded; None in a backend without accounts, which has one user and no log.
+    decision_log: DecisionLog | None = None
     #: The policy adapter: the shipped policies and the deployment's own, over the grants that hold now.
     authorizer: Authorizer = AccountRoleAuthorizer()
 
@@ -121,13 +125,26 @@ class AccessRuntime:
             requested_by=f"{login}{via}",
         )
 
-    def decide(
+    def would_permit(
         self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],
     ) -> Decision:
-        """Whether `principal` may perform `operation` here: the one decision routes and tools ask for."""
+        """Whether `principal` could perform `operation` here — asked to decide what to offer, and not logged."""
         return decide(
             principal, operation, resource, directory=self, authorizer=self.authorizer, engagement=self.engagement,
         )
+
+    def decide(
+        self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],
+    ) -> Decision:
+        """Whether `principal` may perform `operation` here: the one decision routes and tools ask for
+        before acting. Recorded in the decision log where there is one."""
+        decision = self.would_permit(principal, operation, resource)
+        if self.decision_log is not None:
+            log_decision(
+                self.decision_log, principal, operation, resource, decision, engagement=self.engagement,
+                now=epoch_seconds(),
+            )
+        return decision
 
 
 def with_the_policy_engine(access: AccessRuntime, *, deployment_policies: str = "") -> AccessRuntime:
@@ -244,7 +261,15 @@ def open_access(settings: AuthSettings, *, workspace: Path, engagement: str | No
         )
     identity = open_identity(settings, workspace)
     _refuse_a_store_behind_its_journal(identity)
-    _keep_to_the_retention_periods(identity, settings, identity_paths(settings, workspace)[0])
-    return with_the_policy_engine(
-        AccessRuntime(settings=settings, networks=networks, identity=identity, engagement=engagement)
-    )
+    store_path = identity_paths(settings, workspace)[0]
+    _keep_to_the_retention_periods(identity, settings, store_path)
+    decision_log = open_decision_log(settings, workspace)
+    decision_log.drop_before(epoch_seconds() - settings.decision_log_retention_days * _DAY)
+    return with_the_policy_engine(AccessRuntime(
+        settings=settings, networks=networks, identity=identity, engagement=engagement, decision_log=decision_log,
+    ))
+
+
+def open_decision_log(settings: AuthSettings, workspace: Path) -> SqliteDecisionLog:
+    """The decision log of this deployment: a file of its own beside the identity store."""
+    return SqliteDecisionLog(identity_paths(settings, workspace)[0].parent / DECISION_LOG_FILE)

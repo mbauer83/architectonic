@@ -34,4 +34,5 @@ OPERATIONS = (
     Operation("access_assign_deployment_role", "administer", r.deployment),
     Operation("access_remove_deployment_role", "administer", r.deployment),
     Operation("access_list_account_grants", "administer", r.deployment),
+    Operation("access_list_decisions", "administer", r.deployment),
 )

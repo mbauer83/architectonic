@@ -6,6 +6,7 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 
+from src.application.access.decision_log import day_of
 from src.application.access.grants import Grant
 from src.application.identity.context import IdentityRefused
 from src.application.identity.roles import assign_role, grants_held_by, remove_role
@@ -13,7 +14,7 @@ from src.domain.clock import epoch_seconds
 from src.domain.identity.grant_scope import DEPLOYMENT_SCOPE, GrantScope, GrantScopeInvalid
 from src.domain.identity.principal import PrincipalId
 from src.infrastructure.identity.runtime import AccessRuntime
-from src.infrastructure.rest.contracts.access import AccountGrantsResponse
+from src.infrastructure.rest.contracts.access import AccountGrantsResponse, DecisionLogResponse
 from src.infrastructure.rest.contracts.errors import ApiError, NotConfiguredDetails
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
 from src.infrastructure.rest.dependencies import access_dependency, principal_of
@@ -144,5 +145,36 @@ def list_account_grants(
                 },
             }
             for token in held.tokens
+        ],
+    }
+
+
+@router.get("/admin/api/access/decisions", response_model=DecisionLogResponse,
+            summary="The decision log: writes and refusals one by one, reads as counts")
+def list_decisions(
+    request: Request,
+    limit: int = Query(default=200, ge=1, le=1000, description="How many decisions, newest first"),
+    before: int | None = Query(default=None, description="Only decisions made before this POSIX second"),
+    days: int = Query(default=7, ge=1, le=366, description="How many days of read counts, counted back from today"),
+    access: AccessRuntime = Depends(access_dependency),
+) -> dict[str, Any]:
+    """Who was allowed or refused what. Personal data: for system owners only."""
+    _actor(request, access)
+    log = access.decision_log
+    if log is None:
+        return {"decisions": [], "read_counts": []}
+    since = day_of(epoch_seconds()) - (days - 1) * 86400
+    return {
+        "decisions": [
+            {
+                "at": entry.at, "principal_id": entry.principal_id, "token_id": entry.token_id,
+                "operation_id": entry.operation_id, "action": entry.action, "resource": entry.resource,
+                "outcome": entry.outcome, "reason": entry.reason, "determining": list(entry.determining),
+            }
+            for entry in log.decisions(limit=limit, before=before)
+        ],
+        "read_counts": [
+            {"day": count.day, "principal_id": count.principal_id, "resource": count.resource, "count": count.count}
+            for count in log.read_counts(since_day=since)
         ],
     }

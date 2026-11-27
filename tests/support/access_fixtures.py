@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from src.application.identity.context import Identity, IdentityPeriods
 from src.config.auth_settings import auth_settings_from
 from src.domain.identity.client_networks import ClientNetworks
+from src.infrastructure.access.sqlite_decision_log import SqliteDecisionLog
 from src.infrastructure.backend.arch_backend_app import _build_app
 from src.infrastructure.backend.authentication import REQUEST_HEADER, REQUEST_HEADER_VALUE
 from src.infrastructure.identity.runtime import AccessRuntime, with_the_policy_engine
@@ -58,6 +59,7 @@ def serving_accounts(
         networks=ClientNetworks.of(accepted=settings.client_networks, proxies=settings.trusted_proxies),
         identity=identity,
         engagement=ENGAGEMENT,
+        decision_log=SqliteDecisionLog(directory / "identity" / "access-decisions.sqlite3"),
     ), deployment_policies=deployment_policies)
     assert settings.public_origin is not None
     return ServedAccounts(

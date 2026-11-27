@@ -20,6 +20,7 @@ action "access_create_token" in ["write"] appliesTo { principal: [User], resourc
 action "access_list_account_grants" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };
 action "access_list_accounts" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };
 action "access_list_all_tokens" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };
+action "access_list_decisions" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };
 action "access_list_tokens" in ["read"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };
 action "access_open_session" in ["write"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };
 action "access_read_state" in ["read"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };

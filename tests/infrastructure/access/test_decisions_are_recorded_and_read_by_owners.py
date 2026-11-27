@@ -1,0 +1,222 @@
+"""The decision log (acceptance 3.6; SC25). Old behaviour: nothing recorded who did or was refused what."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from src.application.access.decision_log import day_of
+from src.application.access.default_policies import ADMIN, READER, WRITER
+from src.application.identity.tokens import mint_token
+from src.domain.clock import epoch_seconds, frozen_now
+from src.domain.identity.token_scope import TokenScope
+from src.infrastructure.access.sqlite_decision_log import SqliteDecisionLog
+from tests.support.access_fixtures import ENGAGEMENT, ServedAccounts, serving_accounts
+from tests.support.identity_fixtures import NOW, account
+
+_DAY = 86400
+_FORBID = '''
+@id("nobody-writes-diagrams")
+forbid(principal, action in Action::"write", resource)
+when { resource is Collection && resource.kind == ArtifactKind::"diagram" };
+'''
+
+
+def _session(served: ServedAccounts, login: str, *, role: str | None, owner: bool = False) -> tuple[Any, str]:
+    made = account(served.identity, login, role=role, owner=owner)
+    browser = served.client()
+    assert served.log_in(browser, login).status_code == 200
+    return browser, made.id
+
+
+def _recorded(served: ServedAccounts, operation_id: str) -> list[Any]:
+    return [found for found in _log(served).decisions(limit=500) if found.operation_id == operation_id]
+
+
+def _log(served: ServedAccounts) -> SqliteDecisionLog:
+    assert isinstance(served.access.decision_log, SqliteDecisionLog)
+    return served.access.decision_log
+
+
+class TestWhatIsRecorded:
+    def test_a_write_is_recorded_in_full(self, tmp_path: Path) -> None:
+        served = serving_accounts(tmp_path)
+        browser, ada_id = _session(served, "ada", role=WRITER)
+
+        browser.post("/api/entities", json={}, headers=served.page_headers)
+
+        (entry,) = _recorded(served, "entities_create_entity")
+        assert (entry.principal_id, entry.action, entry.outcome, entry.reason) == (ada_id, "write", "allow", None)
+        assert entry.resource == f'Collection::"{ENGAGEMENT}/-/entity/*"'
+        assert entry.determining == (f"grant:account:{ada_id}:writer:engagement:{ENGAGEMENT}",)
+        assert entry.token_id is None
+
+    def test_a_denial_records_the_reason_and_the_policy_that_determined_it(self, tmp_path: Path) -> None:
+        served = serving_accounts(tmp_path, deployment_policies=_FORBID)
+        browser, ada_id = _session(served, "ada", role=WRITER)
+
+        browser.put("/api/diagrams/ARC@1.x", json={}, headers=served.page_headers)
+
+        (entry,) = [found for found in _log(served).decisions(limit=50) if found.outcome == "deny"]
+        assert (entry.principal_id, entry.operation_id) == (ada_id, "diagrams_replace_diagram")
+        assert entry.reason == "not_permitted"
+        assert entry.determining == ("nobody-writes-diagrams",)
+
+    def test_a_refused_read_is_recorded_in_full_too(self, tmp_path: Path) -> None:
+        served = serving_accounts(tmp_path)
+        browser, ada_id = _session(served, "ada", role=None)
+
+        browser.get("/api/entities")
+
+        (entry,) = [found for found in _log(served).decisions(limit=50) if found.outcome == "deny"]
+        assert (entry.principal_id, entry.action, entry.reason) == (ada_id, "read", "not_permitted")
+
+    def test_a_token_write_names_the_token(self, tmp_path: Path) -> None:
+        served = serving_accounts(tmp_path)
+        ada = account(served.identity, "ada", role=WRITER)
+        scope = TokenScope(engagements=frozenset({ENGAGEMENT}), write=True)
+        token = mint_token(served.identity, ada.id, name="agent", scope=scope, now=epoch_seconds())
+
+        served.client().post("/api/entities", json={}, headers={"Authorization": f"Bearer {token.text}"})
+
+        (entry,) = _recorded(served, "entities_create_entity")
+        assert entry.token_id == token.record.id
+
+    def test_allowed_reads_are_counted_per_principal_resource_and_day_and_not_listed(self, tmp_path: Path) -> None:
+        served = serving_accounts(tmp_path)
+        with frozen_now(NOW):
+            browser, ada_id = _session(served, "ada", role=READER)
+            for _ in range(5):
+                browser.get("/api/entities")
+        with frozen_now(NOW + _DAY):
+            tomorrow = served.client()
+            served.log_in(tomorrow, "ada")
+            tomorrow.get("/api/entities")
+
+        counts = {
+            (count.day, count.count) for count in _log(served).read_counts(since_day=0)
+            if count.principal_id == ada_id and count.resource == f'Collection::"{ENGAGEMENT}/-/entity/*"'
+        }
+        listed = _recorded(served, "entities_list_entities")
+
+        assert counts == {(day_of(NOW), 5), (day_of(NOW + _DAY), 1)}
+        assert listed == []
+
+    def test_building_a_tool_listing_records_nothing(self, tmp_path: Path) -> None:
+        from src.application.operations import CATALOG
+        from src.domain.identity.principal import Principal, SessionCredential
+        from src.domain.operation_resource import Deployment
+
+        served = serving_accounts(tmp_path)
+        ada = account(served.identity, "ada", role=READER)
+
+        for operation in CATALOG.by_id.values():
+            served.access.would_permit(Principal(ada.id, SessionCredential("ses")), operation, Deployment)
+
+        assert _log(served).decisions(limit=10) == ()
+        assert _log(served).read_counts(since_day=0) == ()
+
+    def test_listing_the_tools_of_a_mount_records_nothing_and_calling_one_does(self, tmp_path: Path) -> None:
+        import asyncio
+
+        from src.infrastructure.mcp.operation_server import enforce_tool_access
+        from tests.infrastructure.test_every_operation_is_decided_for_its_principal import (
+            _context,
+            _listing,
+            _principal_of,
+        )
+
+        served = serving_accounts(tmp_path)
+        ada = account(served.identity, "ada", role=WRITER)
+        scope = TokenScope(engagements=frozenset({ENGAGEMENT}), write=True)
+        # Minted at the fixture's clock, which is what `_principal_of` resolves it at.
+        token = mint_token(served.identity, ada.id, name="agent", scope=scope, now=NOW)
+        principal = _principal_of(served, {"Authorization": f"Bearer {token.text}"})
+
+        assert _listing(served, "write", principal)
+        assert _log(served).decisions(limit=10) == ()
+        assert _log(served).read_counts(since_day=0) == ()
+
+        async def the_tool(_ctx: Any) -> None:
+            return None
+
+        call = {"name": "artifact_create_entity", "arguments": {"artifact_type": "requirement", "name": "x"}}
+        asyncio.run(enforce_tool_access(_context(served, "tools/call", principal, call), the_tool))
+
+        (entry,) = _log(served).decisions(limit=10)
+        assert (entry.operation_id, entry.outcome) == ("entities_create_entity", "allow")
+        assert entry.token_id == token.record.id
+
+    def test_a_single_user_backend_keeps_no_log(self) -> None:
+        from src.infrastructure.identity.runtime import single_user_access
+
+        assert single_user_access().decision_log is None
+
+
+class TestWhoReadsIt:
+    def test_a_system_owner_reads_decisions_and_counts(self, tmp_path: Path) -> None:
+        served = serving_accounts(tmp_path)
+        owner, _ = _session(served, "owner", role=None, owner=True)
+        reader, reader_id = _session(served, "ada", role=READER)
+        reader.get("/api/entities")
+        reader.post("/api/entities", json={}, headers=served.page_headers)
+
+        answer = owner.get("/admin/api/access/decisions")
+
+        assert answer.status_code == 200
+        body = answer.json()
+        refused = [entry for entry in body["decisions"] if entry["principal_id"] == reader_id]
+        assert [(entry["operation_id"], entry["outcome"]) for entry in refused] == [("entities_create_entity", "deny")]
+        assert any(count["principal_id"] == reader_id and count["count"] == 1 for count in body["read_counts"])
+
+    def test_nobody_else_does_not_even_an_admin_of_the_engagement(self, tmp_path: Path) -> None:
+        served = serving_accounts(tmp_path)
+        admin, _ = _session(served, "admin", role=ADMIN)
+
+        refused = admin.get("/admin/api/access/decisions")
+
+        assert refused.status_code == 403
+
+    def test_reading_the_log_is_itself_recorded(self, tmp_path: Path) -> None:
+        served = serving_accounts(tmp_path)
+        owner, owner_id = _session(served, "owner", role=None, owner=True)
+
+        owner.get("/admin/api/access/decisions")
+
+        (entry,) = _recorded(served, "access_list_decisions")
+        assert (entry.principal_id, entry.outcome, entry.determining) == (owner_id, "allow", ("owner-floor",))
+
+
+class TestRetention:
+    def test_entries_older_than_the_retention_are_removed_and_newer_ones_kept(self, tmp_path: Path) -> None:
+        served = serving_accounts(tmp_path)
+        with frozen_now(NOW):
+            browser, ada_id = _session(served, "ada", role=READER)
+            browser.get("/api/entities")
+            browser.post("/api/entities", json={}, headers=served.page_headers)
+        with frozen_now(NOW + 200 * _DAY):
+            # A new login: the session of 200 days ago is long gone.
+            later = served.client()
+            served.log_in(later, "ada")
+            later.get("/api/entities")
+            later.post("/api/entities", json={}, headers=served.page_headers)
+
+        dropped = _log(served).drop_before(NOW + 200 * _DAY - 180 * _DAY)
+
+        kept = [entry for entry in _log(served).decisions(limit=50) if entry.principal_id == ada_id]
+        assert dropped >= 2
+        assert {entry.at for entry in kept} == {NOW + 200 * _DAY}
+        assert {count.day for count in _log(served).read_counts(since_day=0)} == {day_of(NOW + 200 * _DAY)}
+
+    def test_the_default_retention_is_180_days_and_is_a_setting(self) -> None:
+        from src.config.auth_settings import auth_settings_from
+
+        assert auth_settings_from({}).decision_log_retention_days == 180
+        assert auth_settings_from({"decision_log_retention_days": 30}).decision_log_retention_days == 30
+
+    def test_the_file_is_readable_by_its_owner_only(self, tmp_path: Path) -> None:
+        import stat
+
+        served = serving_accounts(tmp_path)
+
+        assert stat.S_IMODE(_log(served).path.stat().st_mode) == 0o600
