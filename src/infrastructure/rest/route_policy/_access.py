@@ -13,6 +13,7 @@ from src.infrastructure.rest.route_policy._types import BODYLESS, TYPED, RouteRo
 _LOGIN_BODY_BYTES = 8 * 1024
 #: A token request names a few engagements and spaces.
 _TOKEN_BODY_BYTES = 64 * 1024
+_GRANT = ("subject_kind", "subject_id", "role")
 
 ACCESS_ROWS: tuple[RouteRow, ...] = (
     RouteRow("GET", "/api/access/me", "singleton", "access_read_state", TYPED, gate="public"),
@@ -59,6 +60,26 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "PATCH", "/admin/api/access/accounts/{account_id}", "detail", "access_update_account", TYPED,
         identity_parameters=("account_id",), mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
+    ),
+    RouteRow(
+        "GET", "/admin/api/access/accounts/{account_id}/grants", "subresource", "access_list_account_grants",
+        TYPED, identity_parameters=("account_id",),
+    ),
+    RouteRow(
+        "PUT", "/admin/api/access/engagement-roles/{subject_kind}/{subject_id}/{role}", "detail",
+        "access_assign_engagement_role", BODYLESS, identity_parameters=_GRANT, mutation_domain="identity",
+    ),
+    RouteRow(
+        "DELETE", "/admin/api/access/engagement-roles/{subject_kind}/{subject_id}/{role}", "detail",
+        "access_remove_engagement_role", BODYLESS, identity_parameters=_GRANT, mutation_domain="identity",
+    ),
+    RouteRow(
+        "PUT", "/admin/api/access/deployment-roles/{subject_kind}/{subject_id}/{role}", "detail",
+        "access_assign_deployment_role", BODYLESS, identity_parameters=_GRANT, mutation_domain="identity",
+    ),
+    RouteRow(
+        "DELETE", "/admin/api/access/deployment-roles/{subject_kind}/{subject_id}/{role}", "detail",
+        "access_remove_deployment_role", BODYLESS, identity_parameters=_GRANT, mutation_domain="identity",
     ),
     RouteRow(
         "PUT", "/admin/api/access/accounts/{account_id}/password", "subresource",

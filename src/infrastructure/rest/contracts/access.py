@@ -128,3 +128,33 @@ class ClientSnippetResponse(Closed):
 
 class ClientConfigurationResponse(Closed):
     snippets: list[ClientSnippetResponse]
+
+
+class GrantResponse(Closed):
+    """One role held on one scope. `engagement` and `space` both null is the whole deployment."""
+
+    subject_kind: Literal["account", "group"]
+    subject_id: str
+    role: str
+    engagement: str | None
+    space: str | None
+    expires_at: int | None
+
+
+class HeldTokenResponse(Closed):
+    """A working token of the account: a way to act as it, within the token's own scope."""
+
+    id: str
+    name: str
+    scope: TokenScopeResponse
+    expires_at: int
+
+
+class AccountGrantsResponse(Closed):
+    """Everything through which one account reaches anything."""
+
+    system_owner: bool
+    direct: list[GrantResponse]
+    through_groups: list[GrantResponse]
+    groups: list[str]
+    tokens: list[HeldTokenResponse]

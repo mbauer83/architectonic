@@ -9,14 +9,20 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from src.application.access.default_policies import WRITER
+from src.application.access.grants import Grant
 from src.application.identity.accounts import create_account
 from src.application.identity.context import Identity, IdentityPeriods
 from src.application.identity.records import Account
+from src.application.identity.roles import assign_role
+from src.domain.identity.grant_scope import GrantScope
 from src.infrastructure.identity.jsonl_journal import JsonlRevocationJournal
 from src.infrastructure.identity.sqlite_store import SqliteIdentityStore
 
 PASSWORD = "seven grey herons at dawn"
 NOW = 1_800_000_000
+#: The engagement the fixtures' backend serves, and accounts are given their role on.
+ENGAGEMENT = "ENG-A"
 
 
 @dataclass
@@ -53,8 +59,14 @@ def identity_in(
     )
 
 
-def account(identity: Identity, login: str, *, owner: bool = False, now: int = NOW) -> Account:
-    return create_account(
+def account(
+    identity: Identity, login: str, *, owner: bool = False, role: str | None = WRITER, now: int = NOW,
+) -> Account:
+    """An account that — unless told otherwise — writes the fixture's engagement, as a colleague would."""
+    made = create_account(
         identity, login=login, password=PASSWORD, display_name=login.title(), email=f"{login}@example.org",
         system_owner=owner, actor="test", now=now,
     )
+    if role is not None:
+        assign_role(identity, Grant("account", made.id, role, GrantScope(ENGAGEMENT)), actor="test", now=now)
+    return made

@@ -7,10 +7,11 @@ journal: the refusal names the command that brings the two back in step.
 
 from __future__ import annotations
 
+import functools
 import logging
 import os
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -22,6 +23,7 @@ from src.application.access.authorization import (
     PrincipalFacts,
     decide,
 )
+from src.application.access.grants import Grant, current_grants
 from src.application.identity.accounts import purge_deactivated
 from src.application.identity.context import Identity, IdentityPeriods
 from src.application.identity.owners import groups_of, is_system_owner
@@ -69,8 +71,15 @@ class AccessRuntime:
     identity: Identity | None
     #: The engagement this process serves, by its name in the workspace; what a token's scope must name.
     engagement: str | None = None
-    #: The policy adapter. Account roles until a policy set is activated.
+    #: The policy adapter: the shipped policies and the deployment's own, over the grants that hold now.
     authorizer: Authorizer = AccountRoleAuthorizer()
+
+    def current_grants(self) -> tuple[Grant, ...]:
+        """The role assignments that hold now; none in a backend without accounts."""
+        if self.identity is None:
+            return ()
+        with self.identity.store.reading() as view:
+            return current_grants(view, epoch_seconds())
 
     @property
     def accounts(self) -> Identity:
@@ -121,11 +130,24 @@ class AccessRuntime:
         )
 
 
+def with_the_policy_engine(access: AccessRuntime, *, deployment_policies: str = "") -> AccessRuntime:
+    """`access`, answering from the policy engine over its own current grants."""
+    from src.infrastructure.access.cedar_authorizer import CedarAuthorizer  # noqa: PLC0415
+
+    engine = CedarAuthorizer(access.current_grants, deployment_policies=deployment_policies)
+    return replace(access, authorizer=engine)
+
+
+@functools.cache
 def single_user_access() -> AccessRuntime:
-    """A backend without accounts, whatever the settings document says about the rest."""
-    return AccessRuntime(
+    """A backend without accounts, whatever the settings document says about the rest.
+
+    The same engine and the same shipped policies decide here as where accounts are served: the one user is
+    a system owner, and owners reach everything. Built once per process; it holds no state.
+    """
+    return with_the_policy_engine(AccessRuntime(
         settings=auth_settings_from({}), networks=ClientNetworks.of(accepted=(), proxies=()), identity=None,
-    )
+    ))
 
 
 def read_pepper() -> bytes:
@@ -217,8 +239,12 @@ def open_access(settings: AuthSettings, *, workspace: Path, engagement: str | No
     """The access runtime for a backend starting now. Raises `AccessUnavailable` where it must not start."""
     networks = ClientNetworks.of(accepted=settings.client_networks, proxies=settings.trusted_proxies)
     if not settings.required:
-        return AccessRuntime(settings=settings, networks=networks, identity=None, engagement=engagement)
+        return with_the_policy_engine(
+            AccessRuntime(settings=settings, networks=networks, identity=None, engagement=engagement)
+        )
     identity = open_identity(settings, workspace)
     _refuse_a_store_behind_its_journal(identity)
     _keep_to_the_retention_periods(identity, settings, identity_paths(settings, workspace)[0])
-    return AccessRuntime(settings=settings, networks=networks, identity=identity, engagement=engagement)
+    return with_the_policy_engine(
+        AccessRuntime(settings=settings, networks=networks, identity=identity, engagement=engagement)
+    )

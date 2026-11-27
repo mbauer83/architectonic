@@ -57,6 +57,27 @@ export interface paths {
         patch: operations["access_update_account"];
         trace?: never;
     };
+    "/admin/api/access/accounts/{account_id}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything an account reaches anything through
+         * @description The account's roles, the roles of the groups it is in, and its working tokens with their scope and
+         *     expiry — one answer to "what can this account do, and through what". For system owners.
+         */
+        get: operations["access_list_account_grants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/api/access/accounts/{account_id}/password": {
         parameters: {
             query?: never;
@@ -72,6 +93,56 @@ export interface paths {
         put: operations["access_replace_account_password"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api/access/deployment-roles/{subject_kind}/{subject_id}/{role}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give a role on the whole deployment
+         * @description Give an account or a group a role on every engagement of the deployment. For system owners.
+         */
+        put: operations["access_assign_deployment_role"];
+        post?: never;
+        /**
+         * Take a role on the whole deployment away
+         * @description Take the role away. For system owners.
+         */
+        delete: operations["access_remove_deployment_role"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api/access/engagement-roles/{subject_kind}/{subject_id}/{role}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give a role on this engagement, or on one of its spaces
+         * @description Give an account or a group reader, writer or admin on the engagement this address serves.
+         *
+         *     For an admin of the engagement and for system owners. Repeating it changes when the role ends.
+         */
+        put: operations["access_assign_engagement_role"];
+        post?: never;
+        /**
+         * Take a role on this engagement away
+         * @description Take the role away. It stops holding at the next request.
+         */
+        delete: operations["access_remove_engagement_role"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4381,6 +4452,22 @@ export interface components {
             state?: ("active" | "disabled") | null;
             /** System Owner */
             system_owner?: boolean | null;
+        };
+        /**
+         * AccountGrantsResponse
+         * @description Everything through which one account reaches anything.
+         */
+        AccountGrantsResponse: {
+            /** Direct */
+            direct: components["schemas"]["GrantResponse"][];
+            /** Groups */
+            groups: string[];
+            /** System Owner */
+            system_owner: boolean;
+            /** Through Groups */
+            through_groups: components["schemas"]["GrantResponse"][];
+            /** Tokens */
+            tokens: components["schemas"]["HeldTokenResponse"][];
         };
         /** AccountListResponse */
         AccountListResponse: {
@@ -12027,6 +12114,27 @@ export interface components {
             remote: string;
         };
         /**
+         * GrantResponse
+         * @description One role held on one scope. `engagement` and `space` both null is the whole deployment.
+         */
+        GrantResponse: {
+            /** Engagement */
+            engagement: string | null;
+            /** Expires At */
+            expires_at: number | null;
+            /** Role */
+            role: string;
+            /** Space */
+            space: string | null;
+            /** Subject Id */
+            subject_id: string;
+            /**
+             * Subject Kind
+             * @enum {string}
+             */
+            subject_kind: "account" | "group";
+        };
+        /**
          * GroupEntryResponse
          * @description One group within one axis, with its whole-catalog member count.
          *
@@ -12510,6 +12618,19 @@ export interface components {
             seed: number;
             /** Wrote */
             wrote: boolean;
+        };
+        /**
+         * HeldTokenResponse
+         * @description A working token of the account: a way to act as it, within the token's own scope.
+         */
+        HeldTokenResponse: {
+            /** Expires At */
+            expires_at: number;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            scope: components["schemas"]["TokenScopeResponse"];
         };
         /**
          * HoldOut
@@ -18117,6 +18238,46 @@ export interface operations {
             };
         };
     };
+    access_list_account_grants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountGrantsResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     access_replace_account_password: {
         parameters: {
             query?: never;
@@ -18140,6 +18301,213 @@ export interface operations {
                 content?: never;
             };
             /** @description No such account */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_assign_deployment_role: {
+        parameters: {
+            query?: {
+                /** @description When the role stops holding, in POSIX seconds; omitted, it has no end */
+                expires_at?: number | null;
+            };
+            header?: never;
+            path: {
+                role: string;
+                subject_id: string;
+                subject_kind: "account" | "group";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such account or group */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No such role, or a group that may not hold a role on this scope */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_remove_deployment_role: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role: string;
+                subject_id: string;
+                subject_kind: "account" | "group";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The subject does not hold that role there */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_assign_engagement_role: {
+        parameters: {
+            query?: {
+                /** @description When the role stops holding, in POSIX seconds; omitted, it has no end */
+                expires_at?: number | null;
+                /** @description A space of this engagement; omitted, the whole engagement */
+                space?: string | null;
+            };
+            header?: never;
+            path: {
+                role: string;
+                subject_id: string;
+                subject_kind: "account" | "group";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such account or group */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No such role, or a group that may not hold a role on this scope */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_remove_engagement_role: {
+        parameters: {
+            query?: {
+                /** @description A space of this engagement; omitted, the whole engagement */
+                space?: string | null;
+            };
+            header?: never;
+            path: {
+                role: string;
+                subject_id: string;
+                subject_kind: "account" | "group";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The subject does not hold that role there */
             404: {
                 headers: {
                     [name: string]: unknown;

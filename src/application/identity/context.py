@@ -23,6 +23,8 @@ RefusalCode = Literal[
     "token_lifetime",
     "token_name",
     "not_the_owner_of_the_token",
+    "unknown_role",
+    "group_scope",
 ]
 
 

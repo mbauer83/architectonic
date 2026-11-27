@@ -11,6 +11,8 @@ _FIELDS: dict[RefusalCode, str] = {
     "password_unacceptable": "password",
     "token_lifetime": "lifetime_days",
     "token_name": "name",
+    "unknown_role": "role",
+    "group_scope": "subject_id",
 }
 _ABSENT: frozenset[RefusalCode] = frozenset({"unknown_account", "unknown_group", "unknown_token"})
 

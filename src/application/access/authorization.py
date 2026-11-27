@@ -5,10 +5,11 @@ The decision is a composition, in a fixed order, of things that answer different
 1. **The credential's ceiling.** A personal access token never administers, writes only if its scope says
    so, works only in the engagements it names, reaches the assurance store only when opted in, and deletes
    what no history can restore only with a second opt-in. None of this is policy: no policy can lift it.
-2. **The owner floor.** A system owner always reaches the administration operations. This is outside the
+2. **Self-service.** Logging out, changing one's own password and managing one's own tokens need no role.
+3. **The owner floor.** A system owner always reaches the administration operations. This is outside the
    policy language on purpose, so that no policy — and no absent or broken policy set — can lock every
    owner out.
-3. **The policy** (`Authorizer`), asked whether this principal, with these groups, may take this action on
+4. **The policy** (`Authorizer`), asked whether this principal, with these groups, may take this action on
    this resource. An answer that carries an evaluation error is a denial.
 
 The workspace's own authority (read-only mode, sync health, which root a write targets) is a separate
@@ -93,6 +94,7 @@ class Denied:
 Decision = Permitted | Denied
 
 OWNER_FLOOR = "owner-floor"
+SELF_SERVICE = "self-service"
 
 
 def _reaches_assurance(operation: Operation, resource: Callable[[], ResourceReference]) -> bool:
@@ -137,6 +139,8 @@ def decide(
     """Whether `principal` may perform `operation` on what `resource` resolves to."""
     if principal.token is not None and (ceiling := _token_ceiling(principal.token, operation, resource, engagement)):
         return ceiling
+    if operation.self_service:
+        return Permitted((SELF_SERVICE,))
     facts = directory.facts_of(principal)
     if operation.action == "administer" and facts.system_owner:
         return Permitted((OWNER_FLOOR,))
