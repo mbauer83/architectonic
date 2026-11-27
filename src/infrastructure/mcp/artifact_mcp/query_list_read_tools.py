@@ -9,7 +9,10 @@ from src.application.modeling.proposal_standing import (
     standing_reader,
     standing_subject_by_id,
 )
+from src.application.response_shaping import hoisted_page_body
 from src.domain.baseline_standing import BASELINE_STANDING
+from src.domain.ontology_representation.artifact_types import ArtifactSummary
+from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, SortKey, page_after
 from src.infrastructure.document_part_wire import tables_as_served
 from src.infrastructure.mcp.artifact_mcp.context import (
     RepoScope,
@@ -19,7 +22,15 @@ from src.infrastructure.mcp.artifact_mcp.context import (
     roots_key,
 )
 from src.infrastructure.mcp.artifact_mcp.record_projection import project_artifact_record
+from src.infrastructure.mcp.read_tool_responses import page_size
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
+
+#: What a row is looked up by: never hoisted into `every_row`, even where a page shares it.
+_IDENTITY = frozenset({"artifact_id"})
+
+
+def _by_id(summary: ArtifactSummary) -> SortKey:
+    return (summary.artifact_id,)
 
 
 def _validate_group_scope(
@@ -61,11 +72,15 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
         name="artifact_query_list_artifacts",
         title="Artifact Query: List Artifacts",
         description=(
-            "List artifacts (metadata-only) with AND-semantics filters. "
-            "include_record_types defaults to ['entities']. "
-            "Pass fields=[...] to project only the keys you need. "
+            "List artifacts (metadata-only) with AND-semantics filters, one page at a time, by "
+            "artifact_id. include_record_types defaults to ['entities']. "
+            f"limit per answer (default {DEFAULT_LIMIT}, at most {MAX_LIMIT}); total counts every "
+            "match, and next_cursor, when not null, is passed back as cursor for the next page. "
+            "A field every row on the page has alike is stated once in every_row instead of on each "
+            "row. Pass fields=[...] to project only the keys you need. "
             "Canonical field names: artifact_id (also accepts 'id'), artifact_type, name, version, "
-            "status, record_type, path, host_diagram_id, group, last_updated. "
+            "status, record_type, host_diagram_id, group, last_updated, baseline_standing. "
+            "A row names the artifact; artifact_query_read_artifact describes it, file path included. "
             "Domain values (case-insensitive): 'common', 'motivation', 'strategy', 'business', "
             "'application', 'technology', 'implementation'; "
             "for diagram-only types, domain = diagram type name (e.g. 'activity')."
@@ -73,7 +88,7 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
             "slug. Only valid when include_record_types contains a single family."
             "\n\nhost_diagram_id in results: null = model entity (standalone file, shareable). "
             "non-null = diagram-only entity (no file; lives in that diagram's diagram-entities; "
-            "path → diagram file; edit via artifact_edit_diagram)."
+            "edit via artifact_edit_diagram)."
             "\n\nrepo_scope defaults to both (engagement + enterprise)."
         ),
         annotations=READ_ONLY,
@@ -89,7 +104,9 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
         include_record_types: list[Literal["entities", "connections", "diagrams", "documents"]] | None = None,
         group: str | None = None,
         fields: list[str] | None = None,
-    ) -> list[dict[str, object]]:
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> dict[str, object]:
         _validate_group_scope(group, include_record_types)
         roots = resolve_repo_roots(
             repo_scope=repo_scope,
@@ -115,17 +132,22 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
         # Apply group filter in-memory (list_artifacts is summary-only — group field available)
         if group is not None:
             summaries = [s for s in summaries if s.group == group]
-        out: list[dict[str, object]] = []
+        page = page_after(
+            sorted(summaries, key=_by_id), key=_by_id,
+            limit=page_size("artifact_query_list_artifacts", limit), cursor=cursor,
+        )
         standing_of = standing_reader(repo)
-        for s in summaries:
-            d = asdict(s)
-            d["path"] = str(s.path)
-            d["repo_scope"] = repo_scope
-            # A summary is built from one record and cannot know what is proposed against it, so the
-            # standing is added where the repository is in scope rather than inside the summary.
-            d[BASELINE_STANDING] = standing_of(standing_subject_by_id(repo, s.artifact_id)).to_mapping()
-            out.append(project_artifact_record(d, fields))
-        return out
+        rows = [
+            project_artifact_record({
+                **{k: v for k, v in asdict(s).items() if k != "path"},
+                # A summary is built from one record and cannot know what is proposed against it, so
+                # the standing is added where the repository is in scope rather than inside it.
+                BASELINE_STANDING: standing_of(standing_subject_by_id(repo, s.artifact_id)).to_mapping(),
+            }, fields)
+            for s in page.items
+        ]
+        # A field the caller named stays on the row: it asked for it there.
+        return hoisted_page_body(page, rows, keep=_IDENTITY | frozenset(fields or ()))
 
     @mcp.tool(
         name="artifact_query_read_artifact",

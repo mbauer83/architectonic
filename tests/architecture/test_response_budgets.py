@@ -78,8 +78,6 @@ NOT_PAGED_YET_REST: dict[str, str] = {
 }
 NOT_PAGED_YET_MCP: dict[str, str] = {
     "artifact_query_search_artifacts": _LIMIT_ONLY,
-    "artifact_query_list_artifacts": _UNPAGED,
-    "artifact_query_find_connections_for": _UNPAGED,
     "artifact_query_icons": _UNPAGED,
     "artifact_verify": _UNPAGED,
     "scratchpad_list": _UNPAGED,

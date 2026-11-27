@@ -56,3 +56,36 @@ def page_body[T](page: Page[T]) -> dict[str, object]:
     exists. A read adds its own envelope fields beside these three; it never renames them.
     """
     return {"items": list(page.items), "next_cursor": page.next_cursor, "total": page.total}
+
+
+#: The envelope key that states what every row of a page has alike.
+EVERY_ROW = "every_row"
+
+
+def hoist_common(
+    rows: Sequence[Mapping[str, object]], *, keep: frozenset[str] = frozenset(),
+) -> tuple[dict[str, object], list[dict[str, object]]]:
+    """What every row states alike, and the rows without it.
+
+    A field identical on every row is a fact about the page, not about a row: an outbound
+    connection list repeats its source on every line, a baseline listing its standing. It is stated
+    once instead. `keep` names fields that stay on the row whatever they hold — an identity, which a
+    reader looks a row up by. A page of fewer than two rows has nothing in common to hoist.
+    """
+    if len(rows) < 2:
+        return {}, [dict(row) for row in rows]
+    first, rest = rows[0], rows[1:]
+    common = {
+        key: value for key, value in first.items()
+        if key not in keep and all(key in row and row[key] == value for row in rest)
+    }
+    return common, [{key: value for key, value in row.items() if key not in common} for row in rows]
+
+
+def hoisted_page_body[T](
+    page: Page[T], rows: Sequence[Mapping[str, object]], *, keep: frozenset[str] = frozenset(),
+) -> dict[str, object]:
+    """`page_body` over `rows` (the page's items as rows), with what every row has alike in `every_row`."""
+    common, slimmed = hoist_common(rows, keep=keep)
+    body: dict[str, object] = {**page_body(page), "items": slimmed}
+    return {**body, EVERY_ROW: common} if common else body
