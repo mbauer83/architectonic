@@ -19,9 +19,9 @@ from src.infrastructure.rest.contracts.access import (
     DecisionPageResponse,
     ReadCountPageResponse,
 )
-from src.infrastructure.rest.contracts.errors import ApiError, NotConfiguredDetails
+from src.infrastructure.rest.contracts.errors import ApiError
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
-from src.infrastructure.rest.dependencies import access_dependency, principal_of
+from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS, error_response
 
 router = APIRouter(tags=[TAG_ACCESS])
@@ -33,16 +33,6 @@ _REFUSALS: dict[int | str, dict[str, Any]] = {
 }
 _SPACE = Query(default=None, description="A space of this engagement; omitted, the whole engagement")
 _ENDS = Query(default=None, description="When the role stops holding, in POSIX seconds; omitted, it has no end")
-
-
-def _actor(request: Request, access: AccessRuntime) -> str:
-    principal = principal_of(request)
-    if access.identity is None or principal is None:
-        raise ApiError(
-            409, "not_configured", "This backend runs without accounts.",
-            NotConfiguredDetails(capability="accounts", remedy="Set auth.mode: required to serve accounts."),
-        )
-    return principal.id
 
 
 def _engagement_scope(access: AccessRuntime, space: str | None) -> GrantScope:
@@ -75,7 +65,7 @@ def assign_engagement_role(
 
     For an admin of the engagement and for system owners. Repeating it changes when the role ends.
     """
-    actor = _actor(request, access)
+    actor = account_caller(request, access).id
     _give(access, Grant(subject_kind, subject_id, role, _engagement_scope(access, space), expires_at), actor)
 
 
@@ -87,7 +77,7 @@ def remove_engagement_role(
     access: AccessRuntime = Depends(access_dependency),
 ) -> None:
     """Take the role away. It stops holding at the next request."""
-    actor = _actor(request, access)
+    actor = account_caller(request, access).id
     _take(access, Grant(subject_kind, subject_id, role, _engagement_scope(access, space)), actor)
 
 
@@ -98,7 +88,7 @@ def assign_deployment_role(
     access: AccessRuntime = Depends(access_dependency),
 ) -> None:
     """Give an account or a group a role on every engagement of the deployment. For system owners."""
-    actor = _actor(request, access)
+    actor = account_caller(request, access).id
     _give(access, Grant(subject_kind, subject_id, role, DEPLOYMENT_SCOPE, expires_at), actor)
 
 
@@ -110,7 +100,7 @@ def remove_deployment_role(
     access: AccessRuntime = Depends(access_dependency),
 ) -> None:
     """Take the role away. For system owners."""
-    actor = _actor(request, access)
+    actor = account_caller(request, access).id
     _take(access, Grant(subject_kind, subject_id, role, DEPLOYMENT_SCOPE), actor)
 
 
@@ -128,7 +118,7 @@ def list_account_grants(
 ) -> dict[str, Any]:
     """The account's roles, the roles of the groups it is in, and its working tokens with their scope and
     expiry — one answer to "what can this account do, and through what". For system owners."""
-    _actor(request, access)
+    account_caller(request, access)
     now = epoch_seconds()
     with access.accounts.store.reading() as view:
         if view.account(PrincipalId(account_id)) is None:
@@ -162,7 +152,7 @@ def list_decisions(
     access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
     """Who was allowed or refused what. Personal data: for system owners only."""
-    _actor(request, access)
+    account_caller(request, access)
     log = access.decision_log
     if log is None:
         return {"items": [], "next_cursor": None, "total": 0}
@@ -191,7 +181,7 @@ def list_read_counts(
     access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
     """Allowed reads are counted, not listed. Personal data: for system owners only."""
-    _actor(request, access)
+    account_caller(request, access)
     log = access.decision_log
     if log is None:
         return {"items": [], "next_cursor": None, "total": 0}

@@ -13,10 +13,9 @@ from src.infrastructure.rest.contracts.access import PolicySetResponse
 from src.infrastructure.rest.contracts.errors import (
     ApiError,
     FieldError,
-    NotConfiguredDetails,
     ValidationErrorDetails,
 )
-from src.infrastructure.rest.dependencies import access_dependency, principal_of
+from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS, error_response
 
 router = APIRouter(tags=[TAG_ACCESS])
@@ -25,16 +24,6 @@ router = APIRouter(tags=[TAG_ACCESS])
 class NewPolicySet(BaseModel):
     #: Cedar policy text; empty for the shipped policies alone.
     policies: str = Field(max_length=200_000)
-
-
-def _actor(request: Request, access: AccessRuntime) -> str:
-    principal = principal_of(request)
-    if access.identity is None or principal is None:
-        raise ApiError(
-            409, "not_configured", "This backend runs without accounts.",
-            NotConfiguredDetails(capability="accounts", remedy="Set auth.mode: required to serve accounts."),
-        )
-    return principal.id
 
 
 def _read(access: AccessRuntime) -> dict[str, Any]:
@@ -59,7 +48,7 @@ def _read(access: AccessRuntime) -> dict[str, Any]:
 @router.get("/admin/api/access/policy-set", response_model=PolicySetResponse,
             summary="The deployment's own policies in force, and what is held back")
 def read_policy_set(request: Request, access: AccessRuntime = Depends(access_dependency)) -> dict[str, Any]:
-    _actor(request, access)
+    account_caller(request, access)
     return _read(access)
 
 
@@ -72,7 +61,7 @@ def replace_policy_set(
     """The set is checked before it replaces the one in force, and refused as a whole: where it does not
     parse or validate, where it would deny a system owner an administration operation, and where a policy
     fails to evaluate. A refused set changes nothing. Activating also releases what was held back."""
-    actor = _actor(request, access)
+    actor = account_caller(request, access).id
     try:
         access.activate(body.policies, by=actor)
     except PolicySetInvalid as invalid:

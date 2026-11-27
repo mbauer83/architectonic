@@ -26,9 +26,9 @@ from src.domain.operation_resource import Deployment, RepositoryResource, Resour
 from src.domain.paging import page_after
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import GroupPageResponse, GroupResponse
-from src.infrastructure.rest.contracts.errors import ApiError, NotConfiguredDetails
+from src.infrastructure.rest.contracts.errors import ApiError
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
-from src.infrastructure.rest.dependencies import access_dependency, principal_of
+from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS, error_response
 
 router = APIRouter(tags=[TAG_ACCESS])
@@ -43,16 +43,6 @@ class NewGroup(BaseModel):
     name: str = Field(min_length=1, max_length=128)
     #: `engagement`: a group of the engagement this address serves. `deployment`: for system owners.
     scope: Literal["deployment", "engagement"] = "engagement"
-
-
-def _caller(request: Request, access: AccessRuntime) -> Principal:
-    principal = principal_of(request)
-    if access.identity is None or principal is None:
-        raise ApiError(
-            409, "not_configured", "This backend runs without accounts.",
-            NotConfiguredDetails(capability="accounts", remedy="Set auth.mode: required to serve accounts."),
-        )
-    return principal
 
 
 def _administers(access: AccessRuntime, principal: Principal, operation_id: str) -> Administers:
@@ -89,7 +79,7 @@ def list_groups(
     cursor: str | None = Query(default=None, description="The `next_cursor` of the page before this one"),
     access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
-    _caller(request, access)
+    account_caller(request, access)
     with access.accounts.store.reading() as view:
         listings = groups_visible_in(view, access.engagement, epoch_seconds())
     page = page_after(
@@ -106,7 +96,7 @@ def create_a_group(
     body: NewGroup, request: Request, access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
     """An admin of the engagement creates its groups; a deployment group is created by a system owner."""
-    caller = _caller(request, access)
+    caller = account_caller(request, access)
     try:
         group = create_group_as(
             access.accounts, name=body.name, scope=body.scope, engagement=access.engagement,
@@ -127,7 +117,7 @@ def add_group_member(
     """The account then holds every role the group holds. The caller must administer everything the group
     holds a role on, and nobody changes their own membership of a deployment group. Repeating it changes
     when the membership ends."""
-    caller = _caller(request, access)
+    caller = account_caller(request, access)
     target = PrincipalId(account_id)
     try:
         add_member(
@@ -144,7 +134,7 @@ def remove_group_member(
     group_id: str, account_id: str, request: Request, access: AccessRuntime = Depends(access_dependency),
 ) -> None:
     """What the account held through the group stops holding at its next request."""
-    caller = _caller(request, access)
+    caller = account_caller(request, access)
     target = PrincipalId(account_id)
     try:
         removed = remove_member(
