@@ -88,6 +88,7 @@ OPERATIONS = (
     ),
     Operation("diagrams_preview_diagram_layout_geometry", "read", r.repository("diagram", "artifact_id")),
     Operation("diagrams_preview_diagram_layout_shapes", "read", r.repository("diagram", "artifact_id")),
+    Operation("diagrams_preview_diagram_parts", "read", r.repository("diagram", "artifact_id")),
     Operation("diagrams_preview_diagram_surround", "read", r.repository("diagram", "artifact_id")),
     Operation("diagrams_patch_diagram_layout", "write", r.repository("diagram", "artifact_id")),
     Operation("diagrams_arrange_diagram_layout", "write", r.repository("diagram", "artifact_id")),

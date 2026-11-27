@@ -137,6 +137,13 @@ DIAGRAM_ROWS: tuple[RouteRow, ...] = (
         "diagrams_preview_diagram_layout_shapes", TYPED,
         identity_parameters=_ID, cache_directive="no-store", timeout_class="derived-graph",
     ),
+    # A canvas session's picture: the stored diagram with its unsaved part commands applied as Save applies them,
+    # drawn by PlantUML, hence `derived-graph`. Writes nothing.
+    RouteRow(
+        "POST", "/api/diagrams/{artifact_id}/parts/preview", "operation",
+        "diagrams_preview_diagram_parts", TYPED,
+        identity_parameters=_ID, cache_directive="no-store", timeout_class="derived-graph",
+    ),
     # Where the title and the legend of a diagram being arranged go: the composer's rule over the numbers the
     # editor sends, no picture drawn, hence the default budget.
     RouteRow(

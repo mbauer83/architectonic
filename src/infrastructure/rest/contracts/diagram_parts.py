@@ -1,0 +1,48 @@
+"""The response contract for a canvas session's picture: a stored diagram with its unsaved part commands applied.
+
+The canvas of a type whose order is its layout (sequence, activity) cannot move a shape and keep the picture: every
+command changes what PlantUML draws. So it asks the server to apply the session's commands exactly as Save will
+(`diagram_part_save.applied_parts`, the one application of them) and to draw the result, and reads its places from
+that picture and that content — never from a second, client-side application of the rules.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from src.infrastructure.rest.contracts.wire_shape import Closed
+
+
+class DiagramPartFinding(Closed):
+    """One rule the session's content breaks or is advised about, as the type's checks state it."""
+
+    code: str
+    severity: Literal["error", "warning", "advice"]
+    subjects: list[str]
+    message: str
+    #: Whether the stored diagram already gave this finding: such a finding never blocks Save (Q3).
+    stored: bool
+
+
+class DiagramPartRefusal(Closed):
+    """The first command the type's rules refuse, by its position in the session, and why."""
+
+    command: int
+    op: str
+    code: str
+    message: str
+    subjects: list[str]
+
+
+class DiagramPartsPreviewResponse(Closed):
+    """What the diagram would hold and draw after the commands — or the one that is refused.
+
+    ``svg`` is null where the picture could not be drawn and ``warnings`` says why; ``diagram_entities`` is null
+    exactly when ``refusal`` is set, because a refused session has no content to show.
+    """
+
+    diagram_entities: dict[str, Any] | None
+    svg: str | None
+    warnings: list[str]
+    findings: list[DiagramPartFinding]
+    refusal: DiagramPartRefusal | None

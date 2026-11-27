@@ -2388,6 +2388,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/diagrams/{artifact_id}/parts/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draw a stored diagram with unsaved part commands applied */
+        post: operations["diagrams_preview_diagram_parts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/diagrams/{artifact_id}/svg": {
         parameters: {
             query?: never;
@@ -8968,6 +8985,82 @@ export interface components {
             };
         };
         DiagramPartCommand: components["schemas"]["CreatePartCommand"] | components["schemas"]["EditPartCommand"] | components["schemas"]["RemovePartCommand"] | components["schemas"]["MovePartCommand"] | components["schemas"]["ConnectPartsCommand"] | components["schemas"]["DisconnectPartsCommand"] | components["schemas"]["CreateSubpartCommand"] | components["schemas"]["EditSubpartCommand"] | components["schemas"]["RemoveSubpartCommand"] | components["schemas"]["MoveSubpartCommand"];
+        /**
+         * DiagramPartFinding
+         * @description One rule the session's content breaks or is advised about, as the type's checks state it.
+         */
+        DiagramPartFinding: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "error" | "warning" | "advice";
+            /** Stored */
+            stored: boolean;
+            /** Subjects */
+            subjects: string[];
+        };
+        /**
+         * DiagramPartRefusal
+         * @description The first command the type's rules refuse, by its position in the session, and why.
+         */
+        DiagramPartRefusal: {
+            /** Code */
+            code: string;
+            /** Command */
+            command: number;
+            /** Message */
+            message: string;
+            /** Op */
+            op: string;
+            /** Subjects */
+            subjects: string[];
+        };
+        /**
+         * DiagramPartsPreviewBody
+         * @description The session's part commands, in order, and the membership the diagram is drawn with (as Save sends it).
+         */
+        DiagramPartsPreviewBody: {
+            /**
+             * Commands
+             * @description The session's part commands, applied in order.
+             */
+            commands: components["schemas"]["DiagramPartCommand"][];
+            /**
+             * Connection Ids
+             * @description The model relations the diagram draws.
+             */
+            connection_ids?: string[];
+            /**
+             * Entity Ids
+             * @description The model elements the diagram draws.
+             */
+            entity_ids?: string[];
+        };
+        /**
+         * DiagramPartsPreviewResponse
+         * @description What the diagram would hold and draw after the commands — or the one that is refused.
+         *
+         *     ``svg`` is null where the picture could not be drawn and ``warnings`` says why; ``diagram_entities`` is null
+         *     exactly when ``refusal`` is set, because a refused session has no content to show.
+         */
+        DiagramPartsPreviewResponse: {
+            /** Diagram Entities */
+            diagram_entities: {
+                [key: string]: unknown;
+            } | null;
+            /** Findings */
+            findings: components["schemas"]["DiagramPartFinding"][];
+            refusal: components["schemas"]["DiagramPartRefusal"] | null;
+            /** Svg */
+            svg: string | null;
+            /** Warnings */
+            warnings: string[];
+        };
         /**
          * DiagramPreviewBody
          * @description A composition, rendered but not written. It adds nothing, which is the point.
@@ -25139,6 +25232,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SurroundPlacementResponse"];
+                };
+            };
+            /** @description Validation error (bad or ambiguous write) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Write forbidden (e.g. admin mode not enabled, or mutation denied) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Artifact not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Write conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request body larger than the operation accepts; the details carry the limit */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Write temporarily rejected by the workspace gate (retryable) */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    diagrams_preview_diagram_parts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiagramPartsPreviewBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiagramPartsPreviewResponse"];
                 };
             };
             /** @description Validation error (bad or ambiguous write) */
