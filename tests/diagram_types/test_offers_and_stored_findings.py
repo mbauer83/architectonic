@@ -24,6 +24,19 @@ def test_the_palette_shows_a_step_disabled_until_a_lane_exists_and_says_which() 
     assert palette_offer(with_lane, activity.structure, "action") == Enabled()
 
 
+def test_a_grouping_of_steps_waits_for_a_step_as_a_placed_note_does() -> None:
+    """A span counts as a prerequisite as a placement does, and a bound to a class of kinds is met by any."""
+    lanes_only = diagram_content({"swimlane": [{"id": "you"}, {"id": "sys"}]}, [])
+
+    partition, note = (palette_offer(lanes_only, activity.structure, kind) for kind in ("partition", "note"))
+
+    assert isinstance(partition, Disabled) and partition.reason.startswith("each partition groups a ")
+    assert isinstance(note, Disabled) and note.reason.startswith("each note lives in a ")
+    with_a_decision = diagram_content({"swimlane": [{"id": "you"}], "decision": [{"id": "d"}]}, [])
+    assert palette_offer(with_a_decision, activity.structure, "partition") == Enabled()
+    assert palette_offer(with_a_decision, activity.structure, "note") == Enabled()
+
+
 def test_a_connect_target_is_offered_only_where_the_command_would_be_accepted() -> None:
     content = diagram_content(
         {"swimlane": [{"id": "you"}, {"id": "sys"}], "action": [{"id": "a"}, {"id": "b"}, {"id": "c"}]},
