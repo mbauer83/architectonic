@@ -259,6 +259,7 @@ def _build_app(  # type: ignore[no-untyped-def]
     from src.infrastructure.rest.routers.access_groups import router as access_groups_router
     from src.infrastructure.rest.routers.access_policies import router as access_policies_router
     from src.infrastructure.rest.routers.access_roles import router as access_roles_router
+    from src.infrastructure.rest.routers.access_sso import router as access_sso_router
     from src.infrastructure.rest.routers.access_tokens import router as access_tokens_router
     from src.infrastructure.rest.routers.admin import router as admin_router
     from src.infrastructure.rest.routers.assurance.router import router as assurance_router
@@ -397,7 +398,7 @@ def _build_app(  # type: ignore[no-untyped-def]
         authoring_guidance_router,
         viewpoints_router, viewpoint_authoring_router,
         access_router, access_tokens_router, access_accounts_router, access_roles_router,
-        access_policies_router, access_groups_router,
+        access_policies_router, access_groups_router, access_sso_router,
     ):
         app.include_router(router)
     verify_registered_operations(app)

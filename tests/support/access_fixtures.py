@@ -6,7 +6,7 @@ from a settings document handed in directly. The password hasher is the fixture'
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -18,8 +18,10 @@ from src.domain.identity.client_networks import ClientNetworks
 from src.infrastructure.access.sqlite_decision_log import SqliteDecisionLog
 from src.infrastructure.backend.arch_backend_app import _build_app
 from src.infrastructure.backend.authentication import REQUEST_HEADER, REQUEST_HEADER_VALUE
+from src.infrastructure.identity.oidc_client import SingleSignOn
 from src.infrastructure.identity.runtime import AccessRuntime, with_the_policy_engine
 from tests.support.identity_fixtures import ENGAGEMENT, PASSWORD, identity_in
+from tests.support.identity_provider import CLIENT_ID, CLIENT_SECRET, TestProvider
 
 ORIGIN = "http://localhost:8000"
 #: A client inside the ranges the network tests configure.
@@ -48,13 +50,26 @@ class ServedAccounts:
 
 
 def serving_accounts(
-    directory: Path, *, periods: IdentityPeriods = IdentityPeriods(), deployment_policies: str = "", **auth: object,
+    directory: Path, *, periods: IdentityPeriods = IdentityPeriods(), deployment_policies: str = "",
+    provider: TestProvider | None = None, **auth: object,
 ) -> ServedAccounts:
-    """An application under `auth.mode: required`, with `auth` overriding the section's other values."""
+    """An application under `auth.mode: required`, with `auth` overriding the section's other values.
+
+    With `provider`, the deployment offers single sign-on through it, registered as a confidential client."""
     stated = {"mode": "required", "transport": "http", "public_origin": ORIGIN, **auth}
+    if provider is not None:
+        stated = {"oidc_issuer": provider.issuer, "oidc_client_id": CLIENT_ID, **stated}
     settings = auth_settings_from(stated)
     identity = identity_in(directory, periods=periods)
+    if settings.password_login == "break_glass":
+        identity = replace(
+            identity, password_logins=frozenset(login.casefold() for login in settings.break_glass_logins),
+        )
     access = with_the_policy_engine(AccessRuntime(
+        sso=(
+            SingleSignOn(settings, client_secret=CLIENT_SECRET, http={"transport": provider.transport()})
+            if provider is not None else None
+        ),
         settings=settings,
         networks=ClientNetworks.of(accepted=settings.client_networks, proxies=settings.trusted_proxies),
         identity=identity,

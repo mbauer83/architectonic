@@ -258,6 +258,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/api/access/sso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The identity provider in use, and how far this server's clock is from its own
+         * @description For system owners. An ID token is valid for minutes, so a clock that is off refuses every login;
+         *     the offset shown is this server's clock minus the provider's.
+         */
+        get: operations["access_read_single_sign_on"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/api/access/tokens": {
         parameters: {
             query?: never;
@@ -488,6 +509,50 @@ export interface paths {
          * @description End the session this request carries. A request carrying none has nothing to end and is answered alike.
          */
         delete: operations["access_close_session"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/access/sso/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where the identity provider sends the browser back
+         * @description Accepts the provider's answer for the attempt this browser started, once, and logs the account in.
+         *
+         *     A GET that starts a session, because the protocol returns the browser by a redirect. What makes it
+         *     safe to answer is not the method: the answer is accepted only together with the attempt cookie of
+         *     the browser that started the attempt, for the state value that attempt sent, a single time.
+         */
+        get: operations["access_complete_single_sign_on"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/access/sso/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Send the browser to the identity provider
+         * @description Starts a login attempt and takes the browser to the provider. Needs no login.
+         */
+        get: operations["access_open_single_sign_on"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4627,6 +4692,7 @@ export interface components {
             /** Notices */
             notices: components["schemas"]["AccessNoticeResponse"][];
             principal: components["schemas"]["AccessPrincipalResponse"] | null;
+            sso: components["schemas"]["SingleSignOnOfferResponse"] | null;
             /**
              * Transport
              * @enum {string}
@@ -16934,6 +17000,37 @@ export interface components {
             superseded_snapshot_id?: string | null;
         };
         /**
+         * SingleSignOnOfferResponse
+         * @description That the login page offers single sign-on, and what it calls it.
+         */
+        SingleSignOnOfferResponse: {
+            /** Label */
+            label: string;
+            /** Password Login For Everyone */
+            password_login_for_everyone: boolean;
+        };
+        /**
+         * SingleSignOnStateResponse
+         * @description The identity provider in use and the clocks. For system owners.
+         */
+        SingleSignOnStateResponse: {
+            /** Clock Offset Seconds */
+            clock_offset_seconds: number | null;
+            /** Configured */
+            configured: boolean;
+            /** Issuer */
+            issuer: string | null;
+            /** Leeway Seconds */
+            leeway_seconds: number;
+            /**
+             * Password Login
+             * @enum {string}
+             */
+            password_login: "everyone" | "break_glass";
+            /** Server Time */
+            server_time: number;
+        };
+        /**
          * SnapshotRecord
          * @description One snapshot row, as the store holds it.
          */
@@ -19530,6 +19627,44 @@ export interface operations {
             };
         };
     };
+    access_read_single_sign_on: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SingleSignOnStateResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     access_list_all_tokens: {
         parameters: {
             query?: {
@@ -20499,6 +20634,103 @@ export interface operations {
                 };
             };
             /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_complete_single_sign_on: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page that takes the browser on */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": unknown;
+                };
+            };
+            /** @description This deployment has no single sign-on */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The request is not one a browser on its way to or from the provider makes */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The server failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_open_single_sign_on: {
+        parameters: {
+            query?: {
+                /** @description Where to go once logged in */
+                next?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page that takes the browser to the provider */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": unknown;
+                };
+            };
+            /** @description This deployment has no single sign-on */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The request is not one a browser on its way to or from the provider makes */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The server failed */
             500: {
                 headers: {
                     [name: string]: unknown;

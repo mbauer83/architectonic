@@ -8,16 +8,31 @@
  * with the access state, never from the address bar.
  *
  * A failure reads the same whatever caused it; the server does not say, and neither does this page.
+ *
+ * Where the deployment has an identity provider, the page offers it first. That login is a visit to the
+ * provider and back, so it is a link the browser follows, not a request this page makes. The password
+ * form stays for everyone where the deployment keeps passwords, and behind a link where it keeps them
+ * for its break-glass accounts only.
  */
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { AccessRefused } from '../../adapters/http/accessClient'
 import { useAccess } from '../composables/useAccess'
 import { returnPathAfterLogin } from '../lib/returnPath'
 
-const { unencrypted, signIn } = useAccess()
+const { unencrypted, signIn, state } = useAccess()
 const router = useRouter()
 const route = useRoute()
+
+const provider = computed(() => state.value?.sso ?? null)
+const singleSignOnAddress = computed(() => {
+  const onward = returnPathAfterLogin(route.query.next)
+  return `/api/access/sso/login?next=${encodeURIComponent(onward)}`
+})
+const providerRefused = computed(() => route.query.sso === 'refused')
+const askedForPassword = ref(false)
+const passwordOffered = computed(() =>
+  provider.value === null || provider.value.password_login_for_everyone || askedForPassword.value)
 
 const login = ref('')
 const password = ref('')
@@ -54,7 +69,33 @@ const submit = async () => {
       What you type here crosses the network as it is. Use a password you use nowhere else.
     </output>
 
+    <p
+      v-if="providerRefused"
+      class="login-failure"
+      role="alert"
+      data-testid="sso-refused"
+    >
+      The single sign-on did not complete. Try again, or ask an administrator if it keeps happening.
+    </p>
+    <a
+      v-if="provider"
+      class="login-sso"
+      data-testid="sso-login"
+      :href="singleSignOnAddress"
+    >
+      Log in with {{ provider.label }}
+    </a>
+    <button
+      v-if="provider && !passwordOffered"
+      type="button"
+      class="login-local"
+      @click="askedForPassword = true"
+    >
+      Log in with a password instead
+    </button>
+
     <form
+      v-if="passwordOffered"
       class="login-form"
       @submit.prevent="submit"
     >
@@ -97,6 +138,8 @@ const submit = async () => {
 </template>
 
 <style scoped>
+.login-sso { display: block; margin: 16px 0; padding: 10px 12px; text-align: center; border: 1px solid currentColor; border-radius: 4px; text-decoration: none; font-weight: 600; }
+.login-local { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; }
 .login { max-width: 360px; margin: 64px auto; }
 .login-title { font-size: 20px; font-weight: 700; margin: 0 0 16px; }
 .login-warning {

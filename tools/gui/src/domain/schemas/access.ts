@@ -44,6 +44,10 @@ export const AccessStateSchema = Schema.Struct({
   client_address: Schema.NullOr(Schema.String),
   notices: Schema.Array(AccessNoticeSchema),
   mask: Schema.NullOr(ScopeMaskSchema),
+  sso: Schema.NullOr(Schema.Struct({
+    label: Schema.String,
+    password_login_for_everyone: Schema.Boolean,
+  })),
 })
 export type AccessState = typeof AccessStateSchema.Type
 export type AccessNotice = typeof AccessNoticeSchema.Type

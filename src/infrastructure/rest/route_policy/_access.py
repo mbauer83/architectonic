@@ -7,8 +7,8 @@ default — because every answer is about the caller.
 
 from __future__ import annotations
 
-from src.application.response_contract import ITEM, PAGE
-from src.infrastructure.rest.route_policy._types import BODYLESS, TYPED, RouteRow
+from src.application.response_contract import EXPORT, ITEM, PAGE
+from src.infrastructure.rest.route_policy._types import BODYLESS, MEDIA, TYPED, RouteRow
 
 #: A login carries a name and a password and nothing else.
 _LOGIN_BODY_BYTES = 8 * 1024
@@ -20,6 +20,19 @@ _POLICY_BODY_BYTES = 256 * 1024
 
 ACCESS_ROWS: tuple[RouteRow, ...] = (
     RouteRow("GET", "/api/access/me", "singleton", "access_read_state", TYPED, gate="public", response=ITEM),
+    # The two addresses of a single sign-on are GETs because a browser is redirected to them, and neither
+    # answers a document for a client to decode: one redirects to the provider, the other is the page that
+    # takes the browser on. The second starts a session; what admits it is the attempt cookie and the
+    # state, not the method.
+    RouteRow(
+        "GET", "/api/access/sso/login", "singleton", "access_open_single_sign_on", MEDIA, gate="public",
+        response=EXPORT,
+    ),
+    RouteRow(
+        "GET", "/api/access/sso/callback", "singleton", "access_complete_single_sign_on", MEDIA, gate="public",
+        response=EXPORT,
+    ),
+    RouteRow("GET", "/admin/api/access/sso", "singleton", "access_read_single_sign_on", TYPED, response=ITEM),
     RouteRow(
         "POST", "/api/access/session", "singleton", "access_open_session", TYPED,
         mutation_domain="identity", gate="public", max_body_bytes=_LOGIN_BODY_BYTES,
