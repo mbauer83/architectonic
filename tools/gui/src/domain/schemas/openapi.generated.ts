@@ -11769,6 +11769,16 @@ export interface components {
             group_id?: string | null;
         };
         /**
+         * FmeaCappedKind
+         * @description How many facts of one kind the evidence holds, and how many a matrix page states.
+         */
+        FmeaCappedKind: {
+            /** Count */
+            count: number;
+            /** Shown */
+            shown: number;
+        };
+        /**
          * FmeaCellDismissal
          * @description Who judged this cell not credible, and why.
          *
@@ -11975,6 +11985,25 @@ export interface components {
             rationale_draft: string;
         };
         /**
+         * FmeaMatrixEvidence
+         * @description Evidence as a matrix page states it: the first facts of each kind, and the count of the rest.
+         *
+         *     ``capped_kinds`` is absent where every fact is stated. The whole draft is the failure mode's own
+         *     factor read (``GET /api/assurance/nodes/{id}/factors``), which the recording surface opens.
+         */
+        FmeaMatrixEvidence: {
+            /** Capped Kinds */
+            capped_kinds?: {
+                [key: string]: components["schemas"]["FmeaCappedKind"];
+            } | null;
+            /** Concern Class */
+            concern_class: string;
+            /** Element Id */
+            element_id: string;
+            /** Rationale Draft */
+            rationale_draft: string;
+        };
+        /**
          * FmeaMatrixResponse
          * @description One page of the failure-mode matrix of one analysis.
          *
@@ -11998,7 +12027,7 @@ export interface components {
             analysis_id: string;
             /** Evidence */
             evidence: {
-                [key: string]: components["schemas"]["FmeaOccurrenceEvidence"];
+                [key: string]: components["schemas"]["FmeaMatrixEvidence"];
             };
             /** Next Actions */
             next_actions: {
@@ -12042,22 +12071,6 @@ export interface components {
             unanswered_cells: number;
             /** Worst Action Priority */
             worst_action_priority: ("high" | "medium" | "low" | "indeterminate") | null;
-        };
-        /**
-         * FmeaOccurrenceEvidence
-         * @description What the model already knows about one element under one concern class.
-         *
-         *     ``rationale_draft`` is facts only, one per line, offered to whoever is about to judge an
-         *     occurrence. Nothing in it proposes a rank, which is why a form may pre-fill the rationale and must
-         *     never pre-fill the value.
-         */
-        FmeaOccurrenceEvidence: {
-            /** Concern Class */
-            concern_class: string;
-            /** Element Id */
-            element_id: string;
-            /** Rationale Draft */
-            rationale_draft: string;
         };
         /**
          * ForkLineageSpec

@@ -158,12 +158,6 @@ export function nextActionText(key: string, nextActions: Readonly<Record<string,
 }
 
 /** The drafted rationale a failure mode's evidence key names, or '' when it cites none. */
-export function rationaleDraft(
-  failureMode: Pick<FailureModeView, 'evidence_key'>,
-  evidence: Readonly<Record<string, FmeaOccurrenceEvidence>>,
-): string {
-  return failureMode.evidence_key ? (evidence[failureMode.evidence_key]?.rationale_draft ?? '') : ''
-}
 
 /** Everything the matrix pages read so far say, as one grid. */
 export interface MatrixSoFar {

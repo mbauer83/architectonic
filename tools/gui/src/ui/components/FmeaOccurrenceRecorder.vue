@@ -15,10 +15,12 @@
  * still holds. Filed without it, the assessment is retained and never applies, and the row stays
  * undecidable however carefully it was judged.
  *
- * The facts arrive as the drafted rationale the matrix states once per element, in its evidence
- * table: the cell names the entry by key, and the panel looks it up for the failure mode opened.
+ * The facts are the failure mode's own factor read (`GET /api/assurance/nodes/{id}/factors`), which
+ * states every one: a matrix page states the first few of each kind and counts the rest, so a hub's
+ * draft is quoted whole only here, where someone is about to judge from it.
  */
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { decodeFactorsRationale } from '../../domain/schemas/assurance-fmea'
 import {
   citedFacts,
   factorRequestBody,
@@ -30,8 +32,6 @@ import type { FailureModeView } from '../views/AssuranceFmeaView.helpers'
 
 const props = defineProps<{
   failureMode: FailureModeView
-  /** What the model already knows about the failure mode's element, one fact per line. */
-  rationaleDraft: string
   scale: readonly string[]
 }>()
 
@@ -39,11 +39,21 @@ const emit = defineEmits<{ recorded: []; cancelled: [] }>()
 
 // Who made the judgement is not asked for: the server records it, so no client can attribute a
 // judgement to someone else.
-const draft = ref(initialDraft(props.rationaleDraft))
+/** What the model already knows about the failure mode's element, one fact per line; read on open. */
+const rationaleDraft = ref('')
+const draft = ref(initialDraft(''))
 const error = ref('')
 const saving = ref(false)
+const facts = computed(() => citedFacts(rationaleDraft.value))
 
-const facts = computed(() => citedFacts(props.rationaleDraft))
+onMounted(async () => {
+  const resp = await fetch(`/api/assurance/nodes/${encodeURIComponent(props.failureMode.node_id)}/factors`)
+    .catch(() => null)
+  if (!resp?.ok) return
+  rationaleDraft.value = decodeFactorsRationale(await resp.json())
+  // Pre-filled only while nobody has written anything: the facts are an offer, never an overwrite.
+  if (!draft.value.justification) draft.value = { ...draft.value, ...initialDraft(rationaleDraft.value) }
+})
 const submittable = computed(() => isSubmittable(draft.value))
 
 async function save() {

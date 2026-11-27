@@ -23,19 +23,15 @@ import {
   cellLabel,
   isRecordingFailureMode,
   nextActionText,
-  rationaleDraft,
   visibleFactors,
 } from '../views/AssuranceFmeaView.helpers'
 import type { CellView } from '../views/AssuranceFmeaView.helpers'
-import type { FmeaOccurrenceEvidence } from '../../domain/schemas/assurance-fmea'
 
 defineProps<{
   cell: CellView
   scale: readonly string[]
   /** The failure mode whose recorder is open anywhere in the grid, or null. */
   recordingNodeId: string | null
-  /** The matrix's evidence table, which a failure mode's `evidence_key` names an entry of. */
-  evidence: Readonly<Record<string, FmeaOccurrenceEvidence>>
   /** The sentence behind each next-action key, stated once for the whole matrix. */
   nextActions: Readonly<Record<string, string>>
 }>()
@@ -95,7 +91,6 @@ const emit = defineEmits<{ open: [nodeId: string]; close: []; recorded: [] }>()
       <FmeaOccurrenceRecorder
         v-if="isRecordingFailureMode(recordingNodeId, failureMode)"
         :failure-mode="failureMode"
-        :rationale-draft="rationaleDraft(failureMode, evidence)"
         :scale="scale"
         @recorded="emit('recorded')"
         @cancelled="emit('close')"

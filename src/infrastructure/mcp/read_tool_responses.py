@@ -24,8 +24,10 @@ PAGE_HINT = (
     "collection, and next_cursor, when not null, is passed back as cursor for the next page. "
 )
 
-#: The FMEA summary page that fits 32 KB over both halves of a tool result, with room for long names.
-FMEA_MATRIX_PAGE_SIZE = 25
+#: The FMEA summary page that fits 32 KB over both halves of a tool result. A summary row of the grown
+#: fixture costs about 2.1 KB as the transport frames it (the YAML text, escaped, beside the structured
+#: content), so 25 rows were 52 KB; 15 rows leave room for longer names than the fixture's.
+FMEA_MATRIX_PAGE_SIZE = 15
 
 READ_TOOL_RESPONSES: Mapping[str, ResponseContract] = MappingProxyType({
     # ── architecture repository ─────────────────────────────────────────────
