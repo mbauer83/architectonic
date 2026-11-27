@@ -12,6 +12,7 @@ import { neighbourOf, readingOrder, stepOf } from './sequenceOrder'
 import { sequenceNaming, sequenceProperties } from './sequenceSheet'
 import { sequencePressAt } from './sequenceGestures'
 import { linkOf } from './sequenceReferences'
+import { openNotices } from './sequenceActivations'
 import { sequenceKeyRefusal, sequenceNewAt, sequenceSelectionMenu } from './sequenceSelection'
 
 interface Group { readonly key: string; readonly heading: string | null; readonly kinds: readonly string[] }
@@ -53,6 +54,7 @@ export const sequenceCanvas: StructureCanvas = {
   properties: sequenceProperties,
   naming: sequenceNaming,
   pressAt: sequencePressAt,
+  notices: openNotices,
   linkOf: (node, session) => {
     const found = session.content.nodes.find((one) => one.id === node)
     return found ? linkOf(found) : null

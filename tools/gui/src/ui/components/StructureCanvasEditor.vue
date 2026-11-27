@@ -171,6 +171,8 @@ const links = useStructureLinkOpening(exits, () => ({
 }))
 const linkOf = (node: string | null) => (node && canvas.value && context.value ? canvas.value.linkOf(node, context.value)
   : null)
+const notices = computed(() => (canvas.value && context.value && picture.reading.value
+  ? canvas.value.notices(picture.reading.value, context.value) : []))
 const selectedLink = computed(() => (selection.selected.value.length === 1 ? linkOf(selection.focus.value) : null))
 const onDoubleClick = (event: MouseEvent) => {
   const target = linkOf(picture.whereAt(event.clientX, event.clientY).place?.node ?? null)
@@ -267,6 +269,7 @@ defineExpose({ leave, mayLeave: exits.mayLeave })
           :frame="framed"
           :say-at="sayAt"
           :opens="selectedLink ? selection.bounds.value : null"
+          :notices="notices"
           @open="selectedLink && links.open(selectedLink)"
         />
         <button

@@ -85,6 +85,8 @@ export interface StructureCanvas {
   /** A drag pressed at a place of the picture (moving a part, drawing a connection), or null where none starts. */
   readonly pressAt: (where: CanvasWhere, at: PicturePoint, reading: PictureReading, session: CanvasSession)
     => CanvasGesture | null
+  /** The tags the type pins to its picture as it now stands. */
+  readonly notices: (reading: PictureReading, session: CanvasSession) => readonly CanvasNotice[]
   /** The stored diagram a node opens (a reference, owner OD-ref): opened explicitly in edit mode. */
   readonly linkOf: (node: string, session: CanvasSession) => LinkedDiagram | null
 }
@@ -109,6 +111,14 @@ export type GestureAt =
   | { readonly says: string; readonly marks: readonly GestureMark[]
     readonly release: { readonly commands: readonly PartCommand[] } | { readonly follow: MenuFollow } }
   | { readonly refused: string; readonly marks: readonly GestureMark[] }
+
+/** A short tag the type pins to its picture (picture units): what the picture alone does not say ("open"). */
+export interface CanvasNotice {
+  readonly x: number
+  readonly y: number
+  readonly text: string
+  readonly tone: 'warn'
+}
 
 /** A drag begun on the picture: what it means wherever the pointer goes. */
 export interface CanvasGesture {

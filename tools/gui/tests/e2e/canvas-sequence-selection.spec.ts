@@ -111,7 +111,7 @@ test('Tab reads heads then messages, Alt+arrows reorder and say where, F2 names 
   await expect(page.getByTestId('canvas-in-place-name')).toHaveCount(0)
 })
 
-test('[ says once that order is the meaning; Shift+A says why nothing closes (CC-K4, SQ-20)', async ({ page }) => {
+test('[ says once that order is the meaning; Shift+A says why nothing closes; A opens, Delete counts (CC-K4, SQ-18, SQ-20, SQ-28)', async ({ page }) => {
   const editor = await openEditor(page)
   await arrow(editor, 1).click()
   await expect(page.getByTestId('canvas-properties-heading')).toHaveText('create / edit artifact')
@@ -125,6 +125,14 @@ test('[ says once that order is the meaning; Shift+A says why nothing closes (CC
   await page.keyboard.press('a')
   await expect(changes(page)).toHaveText('1 change')
   await expect(page.getByTestId('canvas-properties').locator('[data-field="activate_target"] input')).toBeChecked()
+  await expect(editor.getByTestId('canvas-notice')).toHaveText(['open — closes on a message MCP / REST Write Surface sends'])
+  await page.screenshot({ path: 'test-results/canvas-sequence-open-activation.png' })
+
+  await page.keyboard.press('Delete')
+  const deletion = page.getByTestId('canvas-counted-deletion')
+  await expect(deletion).toContainText('The activation of MCP / REST Write Surface it opens goes')
+  await page.keyboard.press('Escape')
+  await expect(changes(page)).toHaveText('1 change')
 })
 
 test('consecutive messages are grouped from their menu, the guard typed in place (SQ-22, SQ-23)', async ({ page }) => {

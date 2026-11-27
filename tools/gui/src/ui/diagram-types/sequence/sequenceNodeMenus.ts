@@ -15,6 +15,7 @@ import {
 } from './sequenceContent'
 import { changeSort, messageTargets, sortChooser } from './sequenceSorts'
 import { outOfBox } from './sequenceOrder'
+import { messageDeletion } from './sequenceActivations'
 
 const offers = (session: CanvasSession, kind: string): boolean => session.structure.kinds.includes(kind)
 
@@ -138,7 +139,7 @@ export const messageMenu = (session: CanvasSession, message: StructureNode, inde
       ...(from ? [{ kind: MESSAGE, label: 'New message after this…', key: 'C', commands: [],
         follow: { menu: { heading: `${named(session.content, from)} to…`,
           entries: messageTargets(session, from, after) } } }] : []),
-      { kind: MESSAGE, label: 'Delete message', key: 'Del', danger: true, commands: [removePart(message.id)] },
+      messageDeletion(session, message),
     ],
   }
 }

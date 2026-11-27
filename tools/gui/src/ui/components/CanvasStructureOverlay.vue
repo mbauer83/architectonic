@@ -8,7 +8,7 @@
  * that canvas's own layout geometry; these are boxes and axis-aligned lines in the picture's units. Names no type.
  */
 import type { PictureBox, PicturePlace } from '../../domain/canvasPicture'
-import type { GestureMark } from '../lib/structureCanvases'
+import type { CanvasNotice, GestureMark } from '../lib/structureCanvases'
 
 const props = defineProps<{
   outlines: readonly PicturePlace[]
@@ -19,8 +19,16 @@ const props = defineProps<{
   sayAt: Readonly<Record<string, string>>
   /** Where the selected part that opens another diagram is drawn: *Open ↗* sits at its top right (SQ-ref2). */
   opens: PictureBox | null
+  /** The tags the type pins to its picture. */
+  notices: readonly CanvasNotice[]
 }>()
 const emit = defineEmits<{ open: [] }>()
+
+/** Where a notice is pinned: its point, the tag growing right and down from it. */
+const pinned = (notice: CanvasNotice): Readonly<Record<string, string>> => {
+  const framed = props.frame({ x: notice.x, y: notice.y, width: 0, height: 0 }, 0)
+  return { left: framed['left'] ?? '0px', top: framed['top'] ?? '0px' }
+}
 
 /** The top right corner of a box, where *Open ↗* is drawn (moved left and up by its own size in the style). */
 const topRight = (box: PictureBox): Readonly<Record<string, string>> => {
@@ -66,6 +74,14 @@ const lineBox = (line: { x1: number; y1: number; x2: number; y2: number }): Pict
     Open ↗
   </button>
   <span
+    v-for="(notice, index) in notices"
+    :key="`notice-${index}`"
+    class="notice"
+    :class="notice.tone"
+    :style="pinned(notice)"
+    data-testid="canvas-notice"
+  >{{ notice.text }}</span>
+  <span
     v-if="said"
     class="said"
     :style="sayAt"
@@ -85,6 +101,9 @@ const lineBox = (line: { x1: number; y1: number; x2: number; y2: number }): Pict
 .open-link { position: absolute; z-index: 16; padding: 1px 8px; border: 1px solid var(--accent, #2563eb);
   border-radius: 5px; background: var(--surface, #fff); color: var(--accent, #2563eb); font-size: 12px; cursor: pointer;
   white-space: nowrap; transform: translate(-100%, -110%); }
+.notice { position: absolute; z-index: 14; padding: 1px 6px; border-radius: 4px; font-size: 11px;
+  white-space: nowrap; pointer-events: none; }
+.notice.warn { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
 .said { position: absolute; z-index: 15; max-width: 360px; padding: 2px 7px; border-radius: 4px;
   background: var(--text, #111); color: var(--surface, #fff); font-size: 11.5px; pointer-events: none; }
 </style>
