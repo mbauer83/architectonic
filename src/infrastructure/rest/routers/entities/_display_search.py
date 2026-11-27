@@ -44,6 +44,8 @@ def accepted_entity_types(
 class EntityDisplaySearchResult:
     items: list[dict[str, Any]]
     next_cursor: str | None
+    #: The whole filtered list for a browse; for a text search, the hits ranked so far.
+    total: int
 
 
 def entity_display_search_impl(
@@ -82,6 +84,7 @@ def entity_display_search_impl(
         return EntityDisplaySearchResult(
             items=[entity_display_item(rec, catalogs) for rec in page.items],
             next_cursor=page.next_cursor,
+            total=page.total,
         )
 
     selected_types_raw = entity_filter.entity_types & accepted_types if (
@@ -126,4 +129,4 @@ def entity_display_search_impl(
     # partition, so relevance order is preserved on both sides of the divider).
     items = [i for i in items if not i["diagram_internal"]] + [i for i in items if i["diagram_internal"]]
     ranked = page_of_ranking(items, limit=limit, cursor=cursor)
-    return EntityDisplaySearchResult(items=list(ranked.items), next_cursor=ranked.next_cursor)
+    return EntityDisplaySearchResult(items=list(ranked.items), next_cursor=ranked.next_cursor, total=ranked.total)

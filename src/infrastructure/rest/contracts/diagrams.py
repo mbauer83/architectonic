@@ -232,7 +232,7 @@ class HopSuggestionGroup(Closed):
     items: list[EntityDisplayItemResponse]
 
 
-class DiagramEntityDiscoveryResponse(Closed):
+class DiagramEntityDiscoveryResponse(PageEnvelope):
     """Three ways to find the next thing to put on a diagram, answered together.
 
     A search over the whole model, the connections that would appear if the entities already
@@ -240,9 +240,11 @@ class DiagramEntityDiscoveryResponse(Closed):
     because the panel shows all three at once, and three would race.
     """
 
-    search_results: list[EntityDisplayItemResponse]
+    #: One page of the search, by rank; ``next_cursor`` continues it and ``total`` counts the hits ranked
+    #: so far. Empty without a query.
+    items: list[EntityDisplayItemResponse]
     #: Connections between the entities already selected — what the diagram would gain, not what it
-    #: has. Excluded from ``search_results`` by construction: an entity already placed is not a
+    #: has. Excluded from ``items`` by construction: an entity already placed is not a
     #: candidate to place.
     candidate_connections: list[ContextConnection]
     suggested_entities: list[HopSuggestionGroup]

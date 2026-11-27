@@ -1,5 +1,6 @@
 import { Schema } from 'effect'
 import { BaselineStandingSchema } from './baselineStanding'
+import { pageFields } from './page'
 
 /**
  * One artifact matched by keyword, with the display fields its kind actually has.
@@ -17,7 +18,6 @@ export const SearchHitSchema = Schema.Struct({
   record_type: Schema.Literal('entity', 'connection', 'diagram', 'document', 'scratchpad', 'scratchpad-note'),
   artifact_id: Schema.String,
   status: Schema.String,
-  path: Schema.String,
   last_updated: Schema.NullOr(Schema.String),
   name: Schema.String,
   artifact_type: Schema.String,
@@ -44,9 +44,10 @@ export const SearchHitSchema = Schema.Struct({
 })
 export type SearchHit = typeof SearchHitSchema.Type
 
+/** One page of the ranking; `total` counts the hits ranked so far, and `next_cursor` continues it. */
 export const SearchResultSchema = Schema.Struct({
   query: Schema.String,
-  hits: Schema.Array(SearchHitSchema),
+  ...pageFields(SearchHitSchema),
 })
 export type SearchResult = typeof SearchResultSchema.Type
 
@@ -63,8 +64,6 @@ export const ArtifactSearchHitSchema = Schema.Struct({
   artifact_id: Schema.String,
   name: Schema.String,
   status: Schema.String,
-  // Empty for an assurance node: it has no file.
-  path: Schema.String,
   // Filled only for an assurance node, whose kind is what tells a hazard from a loss in a mixed list.
   artifact_type: Schema.optional(Schema.NullOr(Schema.String)),
 })
@@ -72,7 +71,7 @@ export type ArtifactSearchHit = typeof ArtifactSearchHitSchema.Type
 
 export const ArtifactSearchResultSchema = Schema.Struct({
   query: Schema.String,
-  hits: Schema.Array(ArtifactSearchHitSchema),
+  ...pageFields(ArtifactSearchHitSchema),
 })
 export type ArtifactSearchResult = typeof ArtifactSearchResultSchema.Type
 
@@ -84,6 +83,7 @@ export const ReferenceSearchHitSchema = Schema.Struct({
   record_type: Schema.Literal('entity', 'diagram', 'document'),
   name: Schema.String,
   status: Schema.String,
+  // The artifact's file relative to its repository's root: what a document's relative link is built from.
   path: Schema.String,
   // An entity's own domain or a diagram's inferred one, and absent for a document — a document is
   // filed by type rather than by domain.
@@ -101,6 +101,6 @@ export type ReferenceSearchHit = typeof ReferenceSearchHitSchema.Type
 
 export const ReferenceSearchResultSchema = Schema.Struct({
   query: Schema.String,
-  hits: Schema.Array(ReferenceSearchHitSchema),
+  ...pageFields(ReferenceSearchHitSchema),
 })
 export type ReferenceSearchResult = typeof ReferenceSearchResultSchema.Type

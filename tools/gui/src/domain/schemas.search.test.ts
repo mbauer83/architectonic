@@ -10,7 +10,6 @@ const ENTITY_HIT = {
   name: 'Foo',
   artifact_type: 'archimate-application-component',
   status: 'draft',
-  path: 'path/to/foo.md',
   // Sent on every hit; the schema declared it nowhere, so it was invisible to every fixture too.
   last_updated: '2026-07-01',
   domain: 'application',
@@ -24,7 +23,6 @@ const DOCUMENT_HIT = {
   name: 'General Coding Guidelines',
   artifact_type: 'document',
   status: 'approved',
-  path: 'path/to/doc.md',
   last_updated: '2026-07-01',
 }
 
@@ -36,7 +34,6 @@ const DIAGRAM_HIT = {
   name: 'My Diagram',
   artifact_type: 'c4',
   status: 'draft',
-  path: 'path/to/diagram.md',
   last_updated: '2026-07-01',
 }
 
@@ -48,7 +45,6 @@ const CONNECTION_HIT = {
   name: '',
   artifact_type: 'archimate-serving',
   status: 'draft',
-  path: 'path/to/conn.md',
   last_updated: null,
   source: 'ENT@123.foo',
   target: 'ENT@999.bar',
@@ -91,8 +87,7 @@ describe('SearchHitSchema', () => {
     const hit = {
       score: 1.0, record_type: 'assurance-node', artifact_id: 'HAZ@1.a.b',
       name: 'Uncommanded braking', status: 'draft',
-      // Empty: an assurance node has no file.
-      path: '', artifact_type: 'hazard',
+      artifact_type: 'hazard',
     }
     const result = Schema.decodeUnknownSync(ArtifactSearchHitSchema)(hit)
     expect(result.record_type).toBe('assurance-node')
@@ -109,11 +104,13 @@ describe('SearchResultSchema with mixed hits', () => {
   it('decodes a response containing entity + document + diagram hits', () => {
     const raw = {
       query: 'coding guidelines',
-      hits: [ENTITY_HIT, DOCUMENT_HIT, DIAGRAM_HIT],
+      items: [ENTITY_HIT, DOCUMENT_HIT, DIAGRAM_HIT],
+      next_cursor: null,
+      total: 3,
     }
     const result = Schema.decodeUnknownSync(SearchResultSchema)(raw)
-    expect(result.hits).toHaveLength(3)
-    expect(result.hits.map((h) => h.record_type)).toEqual(['entity', 'document', 'diagram'])
+    expect(result.items).toHaveLength(3)
+    expect(result.items.map((h) => h.record_type)).toEqual(['entity', 'document', 'diagram'])
   })
 })
 
@@ -122,7 +119,7 @@ describe('per-hit decoding fallback (simulating adapter logic)', () => {
     const decodeEither = Schema.decodeUnknownEither(SearchHitSchema)
     const rawHits: unknown[] = [
       ENTITY_HIT,
-      { record_type: 'alien', artifact_id: 'x', name: 'x', status: 'x', path: 'x', score: 0 },
+      { record_type: 'alien', artifact_id: 'x', name: 'x', status: 'x', score: 0 },
       DOCUMENT_HIT,
     ]
 

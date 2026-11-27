@@ -142,7 +142,7 @@ const runSearch = () => {
     doc_types: selectedKind.value === 'document' ? selectedDocTypes.value : undefined,
     limit: 30,
   })).then((result) => {
-    results.value = [...result.hits]
+    results.value = [...result.items]
     loading.value = false
   }).catch((error: unknown) => {
     console.error('Reference artifact search failed', readErrorMessage(error))
