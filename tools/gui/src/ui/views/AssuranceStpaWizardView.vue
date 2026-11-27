@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fetchAnalysisCompleteness } from '../lib/analysisCompleteness'
 import { fetchAnalysisGraph } from '../lib/analysisGraph'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -72,8 +73,8 @@ async function loadGuidance() {
 
 async function loadCompleteness() {
   if (!analysisId.value) return
-  const resp = await fetch(`/api/assurance/analyses/${encodeURIComponent(analysisId.value)}/completeness`)
-  if (resp.ok) completeness.value = await resp.json() as StpaCompleteResponse
+  const read = await fetchAnalysisCompleteness(analysisId.value)
+  if (read) completeness.value = read
 }
 
 async function createNode(nodeType: string, name: string, extra: Record<string, string> = {}): Promise<string | null> {

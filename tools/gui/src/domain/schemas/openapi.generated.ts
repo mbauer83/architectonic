@@ -559,6 +559,9 @@ export interface paths {
          *     any method, so its completeness is a second view of the same analysis rather than a second
          *     resource. An analysis whose method defines no completeness report — FMEA, whose projection is
          *     its ``/matrix`` — is a typed 409 rather than an empty report.
+         *
+         *     The checks' verdicts and counts describe both reports whole; their gaps grow with the analysis
+         *     and are one page of ``items``, the argument pass's checks named ``case.<key>``.
          */
         get: operations["assurance_read_analysis_completeness"];
         put?: never;
@@ -5313,15 +5316,21 @@ export interface components {
             };
             /** Incident Count */
             incident_count?: number | null;
+            /** Items */
+            items: components["schemas"]["AssuranceCompletenessGap"][];
             /**
              * Method
              * @enum {string}
              */
             method: "STPA" | "CAST" | "GRC";
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Passed */
             passed: boolean;
             /** Summary */
             summary: string;
+            /** Total */
+            total: number;
             /** Visibility Limited */
             visibility_limited: boolean;
         };
@@ -5529,10 +5538,23 @@ export interface components {
         AssuranceCompletenessCheck: {
             /** Gap Count */
             gap_count: number;
-            /** Gaps */
-            gaps: components["schemas"]["AssuranceNodeRef"][];
             /** Passed */
             passed: boolean;
+        };
+        /**
+         * AssuranceCompletenessGap
+         * @description One node a completeness check found wanting: a row of the report's page.
+         *
+         *     ``check`` is the check's key; an argument-completeness check travelling beside a method's own is
+         *     named ``case.<key>``.
+         */
+        AssuranceCompletenessGap: {
+            /** Check */
+            check: string;
+            /** Name */
+            name: string;
+            /** Node Id */
+            node_id: string;
         };
         /**
          * AssuranceCompletenessReport
@@ -19943,7 +19965,12 @@ export interface operations {
     };
     assurance_read_analysis_completeness: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path: {
                 analysis_id: string;

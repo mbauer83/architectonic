@@ -1,5 +1,7 @@
 import { Schema } from 'effect'
 
+import { pageFields } from './page'
+
 /**
  * The methods and statuses an analysis may have, in one place on this side of the wire.
  *
@@ -173,7 +175,14 @@ export const decodeEdgeCatalog = (body: unknown): AssuranceEdgeCatalog =>
 export const AssuranceCompletenessCheckSchema = Schema.Struct({
   passed: Schema.Boolean,
   gap_count: Schema.Number,
-  gaps: Schema.Array(Schema.Struct({ node_id: Schema.String, name: Schema.String })),
+})
+
+/** One node a check found wanting: a row of the report's page. An argument-completeness check beside
+ *  a method's own is named `case.<key>`. */
+export const AssuranceCompletenessGapSchema = Schema.Struct({
+  check: Schema.String,
+  node_id: Schema.String,
+  name: Schema.String,
 })
 
 export const AssuranceCompletenessReportSchema = Schema.Struct({
@@ -192,6 +201,7 @@ export const AssuranceCompletenessReportSchema = Schema.Struct({
  * found" are different claims, and `method` is what tells them apart.
  */
 export const AssuranceAnalysisCompletenessSchema = Schema.Struct({
+  ...pageFields(AssuranceCompletenessGapSchema),
   analysis_id: Schema.String,
   method: Schema.Literal('STPA', 'CAST', 'GRC'),
   passed: Schema.Boolean,

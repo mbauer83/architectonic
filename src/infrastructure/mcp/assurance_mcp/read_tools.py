@@ -21,6 +21,7 @@ from __future__ import annotations
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.assurance.exposure import AssuranceExposurePolicy
+from src.application.verification.completeness_page import completeness_page
 from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, PageRequest
 from src.infrastructure.assurance.architecture_basis import current_architecture_basis
 from src.infrastructure.mcp.assurance_mcp.context import (
@@ -31,7 +32,7 @@ from src.infrastructure.mcp.assurance_mcp.dashboard_tools import register_dashbo
 from src.infrastructure.mcp.assurance_mcp.fmea_read_tools import register_fmea_read_tools
 from src.infrastructure.mcp.assurance_mcp.node_list_tools import register_node_list_tools
 from src.infrastructure.mcp.assurance_mcp.security_read_tools import register_security_read_tools
-from src.infrastructure.mcp.read_tool_responses import page_size
+from src.infrastructure.mcp.read_tool_responses import PAGE_HINT, page_size
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
 
 #: Said the same way on all three completeness profiles, because it is the same decision. The
@@ -40,7 +41,8 @@ from src.infrastructure.mcp.tool_annotations import READ_ONLY
 _SCOPED_TO_ONE_ANALYSIS = (
     " Pass `analysis_id` to check one analysis rather than the whole store: a completeness profile is"
     " defined per unit of work, so a store holding several answers with gaps belonging to none of"
-    " them."
+    " them. checks gives every check's verdict and gap_count; items is one page of the gaps, one row"
+    " per (check, node). " + PAGE_HINT
 )
 
 FAILURE_MODE_NODE_TYPE = "failure-mode"
@@ -202,12 +204,17 @@ def register_read_tools(server: MCPServer) -> None:
         ),
         annotations=READ_ONLY,
     )
-    def assurance_stpa_complete(analysis_id: str | None = None) -> dict[str, object]:
+    def assurance_stpa_complete(
+        analysis_id: str | None = None, limit: int | None = None, cursor: str | None = None,
+    ) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
         from src.application.verification.stpa_complete import run_stpa_complete  # noqa: PLC0415
 
-        return run_stpa_complete(ctx.store, analysis_id=analysis_id)
+        return completeness_page(
+            run_stpa_complete(ctx.store, analysis_id=analysis_id),
+            PageRequest(limit=page_size("assurance_stpa_complete", limit), cursor=cursor),
+        )
 
     @server.tool(
         name="assurance_guidance",
@@ -236,12 +243,17 @@ def register_read_tools(server: MCPServer) -> None:
         ),
         annotations=READ_ONLY,
     )
-    def assurance_cast_complete(analysis_id: str | None = None) -> dict[str, object]:
+    def assurance_cast_complete(
+        analysis_id: str | None = None, limit: int | None = None, cursor: str | None = None,
+    ) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
         from src.application.verification.cast_complete import run_cast_complete  # noqa: PLC0415
 
-        return run_cast_complete(ctx.store, ctx.archive, analysis_id=analysis_id)
+        return completeness_page(
+            run_cast_complete(ctx.store, ctx.archive, analysis_id=analysis_id),
+            PageRequest(limit=page_size("assurance_cast_complete", limit), cursor=cursor),
+        )
 
     @server.tool(
         name="assurance_grc_complete",
@@ -254,12 +266,17 @@ def register_read_tools(server: MCPServer) -> None:
         ),
         annotations=READ_ONLY,
     )
-    def assurance_grc_complete(analysis_id: str | None = None) -> dict[str, object]:
+    def assurance_grc_complete(
+        analysis_id: str | None = None, limit: int | None = None, cursor: str | None = None,
+    ) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
         from src.application.verification.grc_complete import run_grc_complete  # noqa: PLC0415
 
-        return run_grc_complete(ctx.store, analysis_id=analysis_id)
+        return completeness_page(
+            run_grc_complete(ctx.store, analysis_id=analysis_id),
+            PageRequest(limit=page_size("assurance_grc_complete", limit), cursor=cursor),
+        )
 
     @server.tool(
         name="assurance_list_analyses",

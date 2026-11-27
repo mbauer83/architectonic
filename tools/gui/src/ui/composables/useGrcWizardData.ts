@@ -1,4 +1,5 @@
 import { fetchAnalysisGraph } from '../lib/analysisGraph'
+import { fetchAnalysisCompleteness } from '../lib/analysisCompleteness'
 import { computed, reactive, ref, watch, type InjectionKey, type Ref } from 'vue'
 import {
   GRC_STEPS, ACCOUNTABLE_REF_TYPE,
@@ -53,8 +54,8 @@ export function useGrcWizardData(analysisId: Ref<string | null>, stepKey: Ref<st
 
   const loadCompleteness = async (): Promise<void> => {
     if (!analysisId.value) return
-    const resp = await fetch(`/api/assurance/analyses/${encodeURIComponent(analysisId.value)}/completeness`)
-    if (resp.ok) completeness.value = await resp.json() as GrcCompleteResponse
+    const read = await fetchAnalysisCompleteness(analysisId.value)
+    if (read) completeness.value = read
   }
 
   const createNode = async (

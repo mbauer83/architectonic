@@ -12,6 +12,7 @@ from __future__ import annotations
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.assurance.queries import coverage_page, risk_register_page
+from src.application.verification.completeness_page import completeness_page
 from src.domain.paging import PageRequest
 from src.infrastructure.mcp.assurance_mcp.context import ANALYSIS_SCOPE_HINT, get_assurance_context
 from src.infrastructure.mcp.read_tool_responses import PAGE_HINT, page_size
@@ -91,14 +92,19 @@ def register_dashboard_tools(server: MCPServer) -> None:
             "Run argument-completeness checks for an assurance case. "
             "Checks: every assurance-constraint has ≥1 evidenced-by edge; "
             "every hazard has ≥1 constraint via the UCA derives chain; "
-            "every loss has ≥1 hazard via leads-to. "
-            "Returns structured result with passed/checks/summary, same pattern as assurance_stpa_complete."
+            "every loss has ≥1 hazard via leads-to. checks gives each verdict and gap_count; items is "
+            "one page of the gaps, one row per (check, node). " + PAGE_HINT
         ),
         annotations=READ_ONLY,
     )
-    def assurance_case_completeness(analysis_id: str | None = None) -> dict[str, object]:
+    def assurance_case_completeness(
+        analysis_id: str | None = None, limit: int | None = None, cursor: str | None = None,
+    ) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
         from src.application.verification.case_draft import run_case_completeness  # noqa: PLC0415
 
-        return run_case_completeness(ctx.store, analysis_id=analysis_id)
+        return completeness_page(
+            run_case_completeness(ctx.store, analysis_id=analysis_id),
+            PageRequest(limit=page_size("assurance_case_completeness", limit), cursor=cursor),
+        )

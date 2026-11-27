@@ -274,7 +274,16 @@ class AssuranceCompletenessCheck(Closed):
 
     passed: bool
     gap_count: int
-    gaps: list[AssuranceNodeRef]
+
+
+class AssuranceCompletenessGap(AssuranceNodeRef):
+    """One node a completeness check found wanting: a row of the report's page.
+
+    ``check`` is the check's key; an argument-completeness check travelling beside a method's own is
+    named ``case.<key>``.
+    """
+
+    check: str
 
 
 class AssuranceCompletenessReport(Closed):
@@ -290,7 +299,7 @@ class AssuranceCompletenessReport(Closed):
     summary: str
 
 
-class AssuranceAnalysisCompletenessResponse(Closed):
+class AssuranceAnalysisCompletenessResponse(PageEnvelope):
     """The completeness report for one analysis, for the method the analysis itself declares.
 
     Four endpoints used to answer this, each taking the analysis as an *optional* query parameter — so
@@ -314,8 +323,11 @@ class AssuranceAnalysisCompletenessResponse(Closed):
     analysis_id: str
     method: Literal["STPA", "CAST", "GRC"]
     passed: bool
+    #: Every check's verdict and count, over the whole report; its gaps are the page's ``items``.
     checks: dict[str, AssuranceCompletenessCheck]
     summary: str
+    #: One page of the gaps behind both reports, by check and node.
+    items: list[AssuranceCompletenessGap]
     baseline_count: int | None = None
     incident_count: int | None = None
     case: AssuranceCompletenessReport
