@@ -385,7 +385,7 @@ def test_create_engagement_repo_initializes_git_remote(monkeypatch, tmp_path: Pa
     repo_root = tmp_path / "eng-git"
     commands: list[list[str]] = []
 
-    def fake_run(command, cwd=None, capture_output=None, text=None, timeout=None):
+    def fake_run(command, cwd=None, capture_output=None, text=None, timeout=None, env=None):
         commands.append(command)
 
         class Result:

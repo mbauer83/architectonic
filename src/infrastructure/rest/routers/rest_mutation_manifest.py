@@ -127,6 +127,22 @@ PROCESS_STATE_REST_OPERATIONS: frozenset[str] = frozenset({
     "sync_supply_credentials",
 })
 
+#: Write-shaped operations that change the identity store — a session, a token, an account — and no
+#: repository: their route rows say `mutation_domain="identity"`. They never reach the write queue; what
+#: each may do is decided by the access decision every operation runs behind, and by the use case itself.
+IDENTITY_REST_OPERATIONS: frozenset[str] = frozenset({
+    "access_open_session",
+    "access_close_session",
+    "access_create_token",
+    "access_revoke_token",
+    "access_acknowledge_token_addresses",
+    "access_revoke_any_token",
+    "access_replace_password",
+    "access_create_account",
+    "access_update_account",
+    "access_replace_account_password",
+})
+
 #: Write-shaped operations that mutate nothing: previews, plans, query execution/exports, and
 #: non-persistent identifier minting.
 NON_MUTATING_REST_OPERATIONS: frozenset[str] = frozenset({

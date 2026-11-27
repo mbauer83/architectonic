@@ -16,7 +16,7 @@ from src.domain.identity.principal import Principal
 from src.domain.modules.module_registry import ModuleRegistry
 from src.infrastructure.app_bootstrap import RuntimeCatalogs, module_registry_from_app, runtime_catalogs_from_app
 from src.infrastructure.backend.authentication import CLIENT_ADDRESS_KEY, PRINCIPAL_KEY
-from src.infrastructure.identity.runtime import AccessRuntime
+from src.infrastructure.identity.runtime import AccessRuntime, single_user_access
 
 _ACCESS_STATE_KEY = "access_runtime"
 
@@ -37,9 +37,13 @@ def install_access(app: Any, access: AccessRuntime) -> None:
 
 
 def access_dependency(request: Request) -> AccessRuntime:
-    """FastAPI dependency exposing the access runtime the application was built with."""
-    access: AccessRuntime = getattr(request.app.state, _ACCESS_STATE_KEY)
-    return access
+    """FastAPI dependency exposing the access runtime the application was built with.
+
+    An application that was given none — a router mounted by itself — is a single-user one: it has no
+    accounts, and what a single-user backend guards by other means (the local-operator gate) still holds.
+    """
+    access: AccessRuntime | None = getattr(request.app.state, _ACCESS_STATE_KEY, None)
+    return access if access is not None else single_user_access()
 
 
 def principal_of(request: Request) -> Principal | None:

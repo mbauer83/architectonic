@@ -257,7 +257,9 @@ onMounted(load)
 }
 .tokens-form { display: flex; flex-direction: column; gap: 8px; max-width: 420px; }
 .tokens-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-2); }
-.tokens-field input { padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--text); }
+.tokens-field input {
+  padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--text);
+}
 .tokens-check { display: flex; gap: 8px; align-items: center; font-size: 13px; }
 .tokens-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .tokens-table th, .tokens-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
