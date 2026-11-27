@@ -184,6 +184,7 @@ action "diagrams_patch_diagram_layout" in ["write"] appliesTo { principal: [User
 action "diagrams_preview_diagram" in ["read"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };
 action "diagrams_preview_diagram_layout_geometry" in ["read"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };
 action "diagrams_preview_diagram_layout_shapes" in ["read"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };
+action "diagrams_preview_diagram_parts" in ["read"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };
 action "diagrams_preview_diagram_surround" in ["read"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };
 action "diagrams_read_diagram" in ["read"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };
 action "diagrams_read_diagram_context" in ["read"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };
