@@ -103,12 +103,16 @@ const keep = (field: Typed) => {
         @focusout="isTyped(field) && keep(field)"
         @keydown.enter="isTyped(field) && keep(field)"
       >
-        <span class="label">{{ field.label }}</span>
+        <span
+          v-if="field.control !== 'check'"
+          class="label"
+        >{{ field.label }}</span>
         <TypedPropertyInput
           v-if="isTyped(field)"
           :model-value="drafts[field.key] ?? valueOf(field)"
           :descriptor="descriptorOf(field)"
           :option-labels="labelsOf(field)"
+          :label="field.control === 'check' ? field.label : undefined"
           :disabled="field.control === 'check' && field.unavailable !== null"
           :required="field.control !== 'text'"
           @update:model-value="changed(field, $event)"
