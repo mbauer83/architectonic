@@ -218,7 +218,7 @@ def _refusal_in(failed: ToolError) -> str | None:
 def _stated_nulls(tool_name: str, output_schema: dict[str, Any] | None) -> frozenset[str]:
     """The top-level keys whose null is a statement, not an absence: a page's end, a required key."""
     page_end = {"next_cursor"} if tool_response(tool_name).response_class == "page" else set()
-    required = (output_schema or {}).get("required") or []
+    required: list[object] = (output_schema or {}).get("required") or []
     return frozenset({*page_end, *(str(key) for key in required)})
 
 
