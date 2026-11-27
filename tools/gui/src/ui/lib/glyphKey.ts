@@ -18,3 +18,9 @@ const kindByType: Readonly<Record<string, string>> = { ...glyphs.unmarked_types,
  * the generic glyph. */
 export const archimateGlyphMarkup = (typeName: string | null | undefined): string | null =>
   typeName ? kinds[kindByType[typeName] ?? 'generic'] ?? glyphs.kinds.generic : null
+
+/** An ArchiMate type's glyph, or null for a kind ArchiMate does not draw: the canvas's glyph provider for it. */
+export const archimateGlyphOf = (kind: string): string | null => {
+  const kindOfGlyph = kindByType[toGlyphKey(kind)]
+  return kindOfGlyph === undefined ? null : kinds[kindOfGlyph] ?? null
+}

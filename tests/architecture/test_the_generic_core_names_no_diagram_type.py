@@ -41,15 +41,9 @@ _GUI_COMPOSABLES = (
 )
 _DISTINCTIVE_PLAIN_KINDS = frozenset({"swimlane", "lifeline", "classifier"})
 
-#: Leaks that exist and are scheduled to go, each with where it goes. Shrink-only.
-_KNOWN_LEAKS: dict[str, frozenset[str]] = {
-    # Plan §1.8: the canvas menus import ArchiMate's glyph directly; stage 3 gives the type a glyph provider.
-    "tools/gui/src/ui/components/CanvasMenu.vue": frozenset({"archimate"}),
-    "tools/gui/src/ui/components/CanvasElementPicker.vue": frozenset({"archimate"}),
-    "tools/gui/src/ui/components/CanvasConnectTarget.vue": frozenset({"archimate"}),
-    "tools/gui/src/ui/components/CanvasNestTarget.vue": frozenset({"archimate"}),
-    "tools/gui/src/ui/components/CanvasElementForm.vue": frozenset({"archimate"}),
-}
+#: Leaks that exist and are scheduled to go, each with where it goes. Shrink-only; empty since canvas stage 3
+#: gave each type a glyph provider (`ui/lib/canvasGlyphs.ts`).
+_KNOWN_LEAKS: dict[str, frozenset[str]] = {}
 
 
 @lru_cache(maxsize=1)

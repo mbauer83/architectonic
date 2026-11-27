@@ -56,6 +56,8 @@ export default tseslint.config(
   {
     files: [
       'src/ui/components/ArchimateTypeGlyph.vue',
+      'src/ui/components/CanvasKindGlyph.vue',
+      'src/ui/components/StructureCanvasEditor.vue',
       'src/ui/components/AssuranceDiagramPanel.vue',
       'src/ui/components/DiagramEntitySidebar.vue',
       'src/ui/components/DiagramMatrixView.vue',
