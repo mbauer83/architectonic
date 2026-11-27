@@ -11,6 +11,112 @@
  */
 
 export interface paths {
+    "/admin/api/access/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every account
+         * @description Every account of the deployment, purged ones included (they keep their id). For system owners.
+         */
+        get: operations["access_list_accounts"];
+        put?: never;
+        /**
+         * Create an account
+         * @description A new account with an id never used before. For system owners.
+         */
+        post: operations["access_create_account"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api/access/accounts/{account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Disable or enable an account, make or unmake an owner, set its end
+         * @description Change the account. Disabling it ends its sessions and revokes its tokens in the same step.
+         *
+         *     Refused with 409 where it would leave the deployment without a system owner. For system owners.
+         */
+        patch: operations["access_update_account"];
+        trace?: never;
+    };
+    "/admin/api/access/accounts/{account_id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set an account's password
+         * @description Give the account a new password. Its sessions end. For system owners.
+         */
+        put: operations["access_replace_account_password"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api/access/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every account's tokens
+         * @description Every token of every account, with its owner. For system owners.
+         */
+        get: operations["access_list_all_tokens"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api/access/tokens/{token_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke any account's token
+         * @description Revoke the token, whoever it belongs to. For system owners.
+         */
+        delete: operations["access_revoke_any_token"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/api/connections": {
         parameters: {
             query?: never;
@@ -134,6 +240,159 @@ export interface paths {
          * @description Return server configuration including admin-mode and read-only status.
          */
         get: operations["admin_read_server_info"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/access/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How the deployment is reached, and who asks
+         * @description The mode and transport of this deployment, and the caller if there is one. Needs no login.
+         */
+        get: operations["access_read_state"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/access/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the caller's own password
+         * @description Replace the caller's password. Every session of the account ends, this one included.
+         */
+        put: operations["access_replace_password"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/access/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log in
+         * @description Start a browser session. Any session the browser already held is ended, whether this login succeeds or not.
+         */
+        post: operations["access_open_session"];
+        /**
+         * Log out
+         * @description End the session this request carries. A request carrying none has nothing to end and is answered alike.
+         */
+        delete: operations["access_close_session"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/access/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The caller's own tokens
+         * @description Every token of the caller, with when and from where each was last used.
+         */
+        get: operations["access_list_tokens"];
+        put?: never;
+        /**
+         * Make a token
+         * @description A new token for the caller. Without further choices it reads one engagement for the default lifetime.
+         *
+         *     The answer carries the token itself, once. Keep it in an environment variable or a file readable only
+         *     by you; never in a project file.
+         */
+        post: operations["access_create_token"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/access/tokens/{token_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke one of the caller's tokens
+         * @description Revoke the token. It is refused from the next request on. Another account's token answers 404.
+         */
+        delete: operations["access_revoke_token"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/access/tokens/{token_id}/addresses-seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark a token's new addresses as seen
+         * @description The caller has seen that the token was used from a new address; stop flagging it.
+         */
+        put: operations["access_acknowledge_token_addresses"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/access/tokens/{token_id}/client-configuration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ready-made client configuration for a token
+         * @description MCP client configuration (over HTTP and through the stdio bridge) and a REST example for the token.
+         *
+         *     None of it contains the token: it is read from an environment variable or a file on its owner's machine.
+         */
+        get: operations["access_read_token_client_configuration"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4022,6 +4281,107 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * AccessNoticeResponse
+         * @description Something every system owner is told at their next login, such as a local recovery of an owner.
+         */
+        AccessNoticeResponse: {
+            /** At */
+            at: number;
+            /** Detail */
+            detail: string;
+            /** Kind */
+            kind: string;
+        };
+        /**
+         * AccessPrincipalResponse
+         * @description The caller. `login` and `display_name` are null for the single local owner, who has no account.
+         */
+        AccessPrincipalResponse: {
+            /**
+             * Credential
+             * @enum {string}
+             */
+            credential: "session" | "token" | "implicit";
+            /** Display Name */
+            display_name: string | null;
+            /** Id */
+            id: string;
+            /** Login */
+            login: string | null;
+            /** System Owner */
+            system_owner: boolean;
+        };
+        /**
+         * AccessStateResponse
+         * @description How this deployment is reached and who the caller is.
+         *
+         *     Readable without logging in, because the login page needs `mode` and `transport` before anyone has:
+         *     under `http` it says that the connection is not encrypted.
+         */
+        AccessStateResponse: {
+            /** Authenticated */
+            authenticated: boolean;
+            /** Client Address */
+            client_address: string | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "none" | "required";
+            /** Notices */
+            notices: components["schemas"]["AccessNoticeResponse"][];
+            principal: components["schemas"]["AccessPrincipalResponse"] | null;
+            /**
+             * Transport
+             * @enum {string}
+             */
+            transport: "http" | "https";
+        };
+        /**
+         * AccountChange
+         * @description What to change; a field left out is left as it is.
+         */
+        AccountChange: {
+            /** Expires At */
+            expires_at?: number | null;
+            /** State */
+            state?: ("active" | "disabled") | null;
+            /** System Owner */
+            system_owner?: boolean | null;
+        };
+        /** AccountListResponse */
+        AccountListResponse: {
+            /** Accounts */
+            accounts: components["schemas"]["AccountResponse"][];
+        };
+        /**
+         * AccountResponse
+         * @description An account as a system owner sees it. `login`, `display_name` and `email` are null once purged.
+         */
+        AccountResponse: {
+            /** Created At */
+            created_at: number;
+            /** Disabled At */
+            disabled_at: number | null;
+            /** Display Name */
+            display_name: string | null;
+            /** Email */
+            email: string | null;
+            /** Expires At */
+            expires_at: number | null;
+            /** Id */
+            id: string;
+            /** Login */
+            login: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "active" | "disabled" | "purged";
+            /** System Owner */
+            system_owner: boolean;
+        };
         /** AcyclicStructure */
         AcyclicStructure: {
             /** Connection */
@@ -4505,6 +4865,11 @@ export interface components {
             entity: {
                 [key: string]: components["schemas"]["BindingTargetSpec"];
             };
+        };
+        /** AllTokensResponse */
+        AllTokensResponse: {
+            /** Tokens */
+            tokens: components["schemas"]["OwnedTokenResponse"][];
         };
         /** AnalysisEvaluation */
         AnalysisEvaluation: {
@@ -7273,6 +7638,25 @@ export interface components {
              * @default true
              */
             dry_run: boolean;
+        };
+        /** ClientConfigurationResponse */
+        ClientConfigurationResponse: {
+            /** Snippets */
+            snippets: components["schemas"]["ClientSnippetResponse"][];
+        };
+        /**
+         * ClientSnippetResponse
+         * @description One piece of ready-made client configuration. It never contains a token.
+         */
+        ClientSnippetResponse: {
+            /** Id */
+            id: string;
+            /** Language */
+            language: string;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
         };
         /**
          * ColumnSpecResponse
@@ -10990,7 +11374,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "bad_request" | "forbidden" | "not_found" | "conflict" | "validation_error" | "write_rejected" | "internal_error" | "assurance_store_locked" | "signal_mutation_denied" | "invalid_vex_assessment" | "analysis_method_mismatch" | "analysis_not_empty" | "entity_in_use" | "provenance_immutable" | "provenance_required" | "invalid_participation" | "node_legacy_invalid" | "classification_ceiling_exceeded" | "duplicate_edge" | "illegal_connection_type" | "not_a_failure_mode" | "traversal_time_budget_exceeded" | "diagram_render_limit" | "binding_cardinality_violation" | "unknown_diagram_type" | "unknown_guidance_topic" | "classification_not_publishable" | "not_configured" | "viewpoint_referenced" | "request_too_large" | "git_credentials_required";
+            code: "bad_request" | "forbidden" | "not_found" | "conflict" | "validation_error" | "write_rejected" | "internal_error" | "assurance_store_locked" | "signal_mutation_denied" | "invalid_vex_assessment" | "analysis_method_mismatch" | "analysis_not_empty" | "entity_in_use" | "provenance_immutable" | "provenance_required" | "invalid_participation" | "node_legacy_invalid" | "classification_ceiling_exceeded" | "duplicate_edge" | "illegal_connection_type" | "not_a_failure_mode" | "traversal_time_budget_exceeded" | "diagram_render_limit" | "binding_cardinality_violation" | "unknown_diagram_type" | "unknown_guidance_topic" | "classification_not_publishable" | "not_configured" | "viewpoint_referenced" | "request_too_large" | "git_credentials_required" | "unauthenticated" | "credential_in_content";
             /** Details */
             details?: components["schemas"]["ValidationErrorDetails"] | components["schemas"]["DiagramRenderLimitDetails"] | components["schemas"]["BindingCardinalityDetails"] | components["schemas"]["DenialDetails"] | components["schemas"]["MethodMismatchDetails"] | components["schemas"]["AnalysisNotEmptyDetails"] | components["schemas"]["EntityInUseDetails"] | components["schemas"]["DuplicateEdgeDetails"] | components["schemas"]["IllegalConnectionTypeDetails"] | components["schemas"]["NotAFailureModeDetails"] | components["schemas"]["UnknownDiagramTypeDetails"] | components["schemas"]["UnknownGuidanceTopicDetails"] | components["schemas"]["ClassificationNotPublishableDetails"] | components["schemas"]["NotConfiguredDetails"] | components["schemas"]["ProvenanceImmutableDetails"] | components["schemas"]["InvalidParticipationDetails"] | components["schemas"]["LegacyInvalidDetails"] | components["schemas"]["ViewpointReferencedDetails"] | components["schemas"]["RequestTooLargeDetails"] | components["schemas"]["GitCredentialsRequiredDetails"] | null;
             /** Message */
@@ -12794,6 +13178,13 @@ export interface components {
             /** Requires */
             requires: string[];
         };
+        /** LoginBody */
+        LoginBody: {
+            /** Login */
+            login: string;
+            /** Password */
+            password: string;
+        };
         /**
          * MappingSourceSpecResponse
          * @description One ontology source a diagram-own type may be mapped onto.
@@ -12953,6 +13344,15 @@ export interface components {
             analysis_id: string;
             /** Expected Method */
             expected_method: string;
+        };
+        /**
+         * MintedTokenResponse
+         * @description A new token. `token` is the credential itself and is returned here and never again.
+         */
+        MintedTokenResponse: {
+            record: components["schemas"]["TokenResponse"];
+            /** Token */
+            token: string;
         };
         /**
          * MissingOutcomeObligationResponse
@@ -13202,6 +13602,29 @@ export interface components {
              * @description What joins the grouping, leaving any other.
              */
             keys: string[];
+        };
+        /** NewAccount */
+        NewAccount: {
+            /** Display Name */
+            display_name?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Expires At */
+            expires_at?: number | null;
+            /** Login */
+            login: string;
+            /** Password */
+            password?: string | null;
+            /**
+             * System Owner
+             * @default false
+             */
+            system_owner: boolean;
+        };
+        /** NewPassword */
+        NewPassword: {
+            /** Password */
+            password: string;
         };
         /** NodesOfStructure */
         NodesOfStructure: {
@@ -13536,6 +13959,35 @@ export interface components {
             set_id: string;
         };
         /**
+         * OwnedTokenResponse
+         * @description A token as a system owner sees it: with the account it belongs to.
+         */
+        OwnedTokenResponse: {
+            /** Addresses */
+            addresses: components["schemas"]["TokenAddressResponse"][];
+            /** Created At */
+            created_at: number;
+            /** Expires At */
+            expires_at: number;
+            /** Id */
+            id: string;
+            /** Last Address */
+            last_address: string | null;
+            /** Last Used At */
+            last_used_at: number | null;
+            /** Name */
+            name: string;
+            /** Owner Id */
+            owner_id: string;
+            /** Owner Login */
+            owner_login: string | null;
+            /** Revoked At */
+            revoked_at: number | null;
+            scope: components["schemas"]["TokenScopeResponse"];
+            /** Used From A New Address */
+            used_from_a_new_address: boolean;
+        };
+        /**
          * OwnEntityTypeGuidance
          * @description One entity type a diagram kind owns rather than borrows from the model.
          *
@@ -13566,6 +14018,13 @@ export interface components {
             /** Never Create When */
             never_create_when: string;
             permitted_mappings?: components["schemas"]["PermittedMappings"];
+        };
+        /** OwnPasswordChange */
+        OwnPasswordChange: {
+            /** Current */
+            current: string;
+            /** New */
+            new: string;
         };
         /** PairedMarkersStructure */
         PairedMarkersStructure: {
@@ -16185,6 +16644,93 @@ export interface components {
             replacement: string;
         };
         /**
+         * TokenAddressResponse
+         * @description One address a token was used from. `flagged` until its owner has seen that it was a new one.
+         */
+        TokenAddressResponse: {
+            /** Address */
+            address: string;
+            /** First Seen At */
+            first_seen_at: number;
+            /** Flagged */
+            flagged: boolean;
+        };
+        /** TokenListResponse */
+        TokenListResponse: {
+            /** Tokens */
+            tokens: components["schemas"]["TokenResponse"][];
+        };
+        /**
+         * TokenRequest
+         * @description What a new token may reach. Everything beyond reading one engagement is asked for explicitly.
+         */
+        TokenRequest: {
+            /**
+             * Assurance
+             * @default false
+             */
+            assurance: boolean;
+            /**
+             * Destructive
+             * @default false
+             */
+            destructive: boolean;
+            /** Engagements */
+            engagements?: string[] | null;
+            /** Lifetime Days */
+            lifetime_days?: number | null;
+            /** Name */
+            name: string;
+            /** Spaces */
+            spaces?: string[];
+            /**
+             * Write
+             * @default false
+             */
+            write: boolean;
+        };
+        /**
+         * TokenResponse
+         * @description A personal access token as its owner sees it. The token's text is not part of it: it is shown once.
+         */
+        TokenResponse: {
+            /** Addresses */
+            addresses: components["schemas"]["TokenAddressResponse"][];
+            /** Created At */
+            created_at: number;
+            /** Expires At */
+            expires_at: number;
+            /** Id */
+            id: string;
+            /** Last Address */
+            last_address: string | null;
+            /** Last Used At */
+            last_used_at: number | null;
+            /** Name */
+            name: string;
+            /** Revoked At */
+            revoked_at: number | null;
+            scope: components["schemas"]["TokenScopeResponse"];
+            /** Used From A New Address */
+            used_from_a_new_address: boolean;
+        };
+        /**
+         * TokenScopeResponse
+         * @description What a personal access token may reach, under its owner's own access.
+         */
+        TokenScopeResponse: {
+            /** Assurance */
+            assurance: boolean;
+            /** Destructive */
+            destructive: boolean;
+            /** Engagements */
+            engagements: string[];
+            /** Spaces */
+            spaces: string[];
+            /** Write */
+            write: boolean;
+        };
+        /**
          * TraceBranchesRefSpec
          * @description Branches shared by reference, preserved rather than expanded — expansion happens at
          *     evaluation, never on save, so a saved definition still shows which set it points at.
@@ -17276,6 +17822,293 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    access_list_accounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountListResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_create_account: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAccount"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_update_account: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountResponse"];
+                };
+            };
+            /** @description No such account */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The change would leave the deployment without a system owner */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_replace_account_password: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPassword"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such account */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_list_all_tokens: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllTokensResponse"];
+                };
+            };
+            /** @description This backend runs without accounts */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_revoke_any_token: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     admin_create_connection: {
         parameters: {
             query?: never;
@@ -17951,6 +18784,430 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ServerInfoResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_read_state: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessStateResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_replace_password: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnPasswordChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The current password is not right */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_open_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessStateResponse"];
+                };
+            };
+            /** @description The login was refused; the answer does not say why */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This backend runs without accounts */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_close_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_list_tokens: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenListResponse"];
+                };
+            };
+            /** @description This backend runs without accounts */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_create_token: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MintedTokenResponse"];
+                };
+            };
+            /** @description This backend runs without accounts */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_revoke_token: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_acknowledge_token_addresses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_read_token_client_configuration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientConfigurationResponse"];
+                };
+            };
+            /** @description No such token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
             /** @description Request validation failed */
@@ -20110,7 +21367,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description `1` from the GUI or command line on this machine; any other request is refused */
+                /** @description `1` from the GUI or command line on this machine; any other request is refused. Not read by a backend that serves accounts, where the operation needs a system owner's session instead */
                 "X-Arch-Operator-Request"?: string | null;
             };
             path?: never;
@@ -29857,7 +31114,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description `1` from the GUI or command line on this machine; any other request is refused */
+                /** @description `1` from the GUI or command line on this machine; any other request is refused. Not read by a backend that serves accounts, where the operation needs a system owner's session instead */
                 "X-Arch-Operator-Request"?: string | null;
             };
             path?: never;

@@ -1,90 +1,33 @@
 <script setup lang="ts">
+/**
+ * The application: its shell for a reader the backend admits, and the bare login page for one it does not.
+ *
+ * The shell — navigation, repository status, the event stream — asks the backend about the model as soon
+ * as it mounts. Behind a login every one of those requests is refused, so mounting it for a reader who
+ * has not logged in would show nothing but those refusals. Until the access state has answered, nothing
+ * is mounted: which of the two this reader gets is not known yet. If it cannot be read at all, the shell
+ * is mounted and says what it cannot reach.
+ */
 import { RouterView } from 'vue-router'
-import { inject, provide, ref } from 'vue'
-import { adminModeKey, gitCredentialPromptKey, modelServiceKey, permissionsKey, toastKey } from './keys'
-import type { ShowToast, ToastAction } from './keys'
-import NavBar from './components/NavBar.vue'
-import ToastStack from './components/ToastStack.vue'
-import SaveChangesDialog from './components/SaveChangesDialog.vue'
-import GitCredentialDialog from './components/GitCredentialDialog.vue'
-import { useGitCredentialPrompt } from './composables/useGitCredentialPrompt'
-import { useSyncCoordination } from './composables/useSyncCoordination'
+import { computed } from 'vue'
+import AppShell from './AppShell.vue'
+import AccessBar from './components/AccessBar.vue'
+import { mustLogIn, useAccess } from './composables/useAccess'
 
-type SaveMode = 'engagement-save' | 'enterprise-save' | 'enterprise-submit' | 'enterprise-withdraw'
-
-const svc = inject(modelServiceKey)!
-const saveDialogMode = ref<SaveMode | null>(null)
-
-const toasts = ref<Array<{id: number; message: string; type: 'info'|'warn'|'error'; action?: ToastAction}>>([])
-let toastCounter = 0
-
-const closeToast = (id: number) => { toasts.value = toasts.value.filter(t => t.id !== id) }
-const addToast: ShowToast = (message, type = 'info', durationMs = 4000, action) => {
-  const id = ++toastCounter
-  toasts.value.push({ id, message, type, action })
-  setTimeout(() => closeToast(id), durationMs)
-}
-
-const {
-  adminMode, readOnly, authorityKnown, authority, can,
-  syncStatus, engDirty, entStatus, loadSyncStatus,
-} = useSyncCoordination(svc, addToast)
-
-provide(permissionsKey, can)
-provide(adminModeKey, adminMode)
-provide(toastKey, addToast)
-
-const credentialPrompt = useGitCredentialPrompt()
-provide(gitCredentialPromptKey, credentialPrompt.ask)
+const { state, unreadable } = useAccess()
+const awaitingLogin = computed(() => state.value !== null && mustLogIn(state.value))
 </script>
 
 <template>
-  <NavBar
-    :eng-dirty="engDirty"
-    :ent-status="entStatus"
-    :authority-known="authorityKnown"
-    :authority="authority"
-    @open-save-dialog="saveDialogMode = $event"
-  />
-
-  <output
-    v-if="adminMode"
-    class="admin-banner"
-  >
-    <strong>Admin mode</strong> — writes to both repositories are permitted.
-    Use the <strong>Changes</strong> menu in the header to save and submit enterprise changes.
-  </output>
-
-  <output
-    v-if="readOnly"
-    class="readonly-banner"
-  >
-    <strong>Read-only mode</strong> — write operations are disabled.
-  </output>
-
-  <main class="main">
-    <RouterView />
-  </main>
-
-  <ToastStack
-    :toasts="toasts"
-    @close="closeToast"
-  />
-
-  <SaveChangesDialog
-    v-if="saveDialogMode"
-    :mode="saveDialogMode"
-    :sync-status="syncStatus"
-    @close="saveDialogMode = null"
-    @done="(msg) => { addToast(msg); loadSyncStatus() }"
-  />
-
-  <GitCredentialDialog
-    v-if="credentialPrompt.pending.value"
-    :request="credentialPrompt.pending.value"
-    @submit="credentialPrompt.submit"
-    @cancel="credentialPrompt.cancel"
-  />
+  <!-- Unreadable: mount the shell, which reports an unreachable backend in its own words. -->
+  <template v-if="state === null && !unreadable" />
+  <template v-else-if="awaitingLogin">
+    <AccessBar />
+    <main class="main">
+      <RouterView />
+    </main>
+  </template>
+  <AppShell v-else />
 </template>
 
 <style>
@@ -96,9 +39,5 @@ pre, code { font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 13p
 </style>
 
 <style scoped>
-.admin-banner { background: #7c2d12; color: #fed7aa; padding: 7px 24px; font-size: 13px; line-height: 1.5; border-bottom: 2px solid #ea580c; }
-.admin-banner strong { color: #fb923c; font-weight: 700; }
-.readonly-banner { background: #1e3a5f; color: #bfdbfe; padding: 7px 24px; font-size: 13px; line-height: 1.5; border-bottom: 2px solid #3b82f6; }
-.readonly-banner strong { color: #93c5fd; font-weight: 700; }
 .main { max-width: 1200px; margin: 0 auto; padding: 24px; }
 </style>

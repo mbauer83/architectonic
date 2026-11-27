@@ -1,0 +1,75 @@
+import { Schema } from 'effect'
+
+/**
+ * The access surface: who the caller is, how the deployment is reached, and the caller's own tokens.
+ *
+ * Held against the generated OpenAPI types in `openapi.contract.access.test-d.ts`.
+ */
+
+export const AccessPrincipalSchema = Schema.Struct({
+  id: Schema.String,
+  login: Schema.NullOr(Schema.String),
+  display_name: Schema.NullOr(Schema.String),
+  system_owner: Schema.Boolean,
+  credential: Schema.Literal('session', 'token', 'implicit'),
+})
+
+export const AccessNoticeSchema = Schema.Struct({
+  at: Schema.Number,
+  kind: Schema.String,
+  detail: Schema.String,
+})
+
+export const AccessStateSchema = Schema.Struct({
+  mode: Schema.Literal('none', 'required'),
+  transport: Schema.Literal('http', 'https'),
+  authenticated: Schema.Boolean,
+  principal: Schema.NullOr(AccessPrincipalSchema),
+  client_address: Schema.NullOr(Schema.String),
+  notices: Schema.Array(AccessNoticeSchema),
+})
+export type AccessState = typeof AccessStateSchema.Type
+export type AccessNotice = typeof AccessNoticeSchema.Type
+
+export const TokenScopeSchema = Schema.Struct({
+  engagements: Schema.Array(Schema.String),
+  write: Schema.Boolean,
+  spaces: Schema.Array(Schema.String),
+  assurance: Schema.Boolean,
+  destructive: Schema.Boolean,
+})
+
+export const TokenAddressSchema = Schema.Struct({
+  address: Schema.String,
+  first_seen_at: Schema.Number,
+  flagged: Schema.Boolean,
+})
+
+export const TokenSchema = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  scope: TokenScopeSchema,
+  created_at: Schema.Number,
+  expires_at: Schema.Number,
+  revoked_at: Schema.NullOr(Schema.Number),
+  last_used_at: Schema.NullOr(Schema.Number),
+  last_address: Schema.NullOr(Schema.String),
+  used_from_a_new_address: Schema.Boolean,
+  addresses: Schema.Array(TokenAddressSchema),
+})
+export type Token = typeof TokenSchema.Type
+
+export const TokenListSchema = Schema.Struct({ tokens: Schema.Array(TokenSchema) })
+
+export const MintedTokenSchema = Schema.Struct({ token: Schema.String, record: TokenSchema })
+export type MintedToken = typeof MintedTokenSchema.Type
+
+export const ClientSnippetSchema = Schema.Struct({
+  id: Schema.String,
+  title: Schema.String,
+  language: Schema.String,
+  text: Schema.String,
+})
+export type ClientSnippet = typeof ClientSnippetSchema.Type
+
+export const ClientConfigurationSchema = Schema.Struct({ snippets: Schema.Array(ClientSnippetSchema) })

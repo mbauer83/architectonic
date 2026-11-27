@@ -1,0 +1,42 @@
+import { describe, expectTypeOf, it } from 'vitest'
+import type { Immutable, SchemaType } from './contractOracle'
+import type { components } from './openapi.generated'
+import type {
+  AccessStateSchema,
+  ClientConfigurationSchema,
+  MintedTokenSchema,
+  TokenListSchema,
+} from './access'
+
+/**
+ * Type-level contract assertions for the access surface.
+ *
+ * The login page decides what to warn about from `mode` and `transport`, and the token page shows a
+ * credential exactly once: a field read under another name would hide the warning or lose the token.
+ */
+
+describe('the access surface', () => {
+  it('decodes the access state, with its principal and notices', () => {
+    expectTypeOf<SchemaType<typeof AccessStateSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['AccessStateResponse']>
+    >()
+  })
+
+  it("decodes the caller's tokens, with scope and addresses", () => {
+    expectTypeOf<SchemaType<typeof TokenListSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['TokenListResponse']>
+    >()
+  })
+
+  it('decodes a new token with its text', () => {
+    expectTypeOf<SchemaType<typeof MintedTokenSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['MintedTokenResponse']>
+    >()
+  })
+
+  it('decodes the client configuration', () => {
+    expectTypeOf<SchemaType<typeof ClientConfigurationSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['ClientConfigurationResponse']>
+    >()
+  })
+})
