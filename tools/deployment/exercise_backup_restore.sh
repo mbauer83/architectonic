@@ -49,7 +49,8 @@ cleanup() {
     done
     rm -rf "$WORK"
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT TERM HUP
 
 # One deployment directory as an operator would have it: the shipped compose file, an
 # .env, a workspace declaration and a secrets directory. The override adds only the
@@ -88,15 +89,25 @@ services:
 EOF
 }
 
+# Every wait is bounded. A request gets --max-time, because a published port whose
+# container is restarting is accepted by Docker's proxy and then never answered: an
+# unbounded curl there waits forever. A first start clones the enterprise tier and
+# seeds the store, so it gets FIRST_START_SECONDS; any later start, START_SECONDS.
+FIRST_START_SECONDS="${FIRST_START_SECONDS:-300}"
+START_SECONDS="${START_SECONDS:-120}"
+
+get() { curl -fsS --max-time 30 "$@"; }
+
 wait_healthy() {
-    project="$1"; port="$2"; tries=0
-    until curl -fsS "http://127.0.0.1:$port/health" >/dev/null 2>&1; do
-        tries=$((tries + 1))
-        if [ "$tries" -gt 120 ]; then
-            compose "$project" logs app >&2 || true
-            fail "$project did not answer /health within 240 s"
+    project="$1"; port="$2"; budget="$3"
+    deadline=$(( $(date +%s) + budget ))
+    until curl -fsS --max-time 5 "http://127.0.0.1:$port/health" >/dev/null 2>&1; do
+        if [ "$(date +%s)" -ge "$deadline" ]; then
+            log "$project did not answer /health within $budget s; its log follows"
+            compose "$project" logs --no-color --tail 80 app >&2 || true
+            fail "$project did not become healthy"
         fi
-        sleep 2
+        sleep 3
     done
 }
 
@@ -105,9 +116,9 @@ wait_healthy() {
 observe() {
     project="$1"; port="$2"
     head="$(compose "$project" exec -T app git -C /data/engagement rev-parse HEAD)"
-    stats="$(curl -fsS "http://127.0.0.1:$port/api/stats")"
-    store="$(curl -fsS "http://127.0.0.1:$port/api/assurance/status")"
-    assurance="$(curl -fsS "http://127.0.0.1:$port/api/assurance/stats")"
+    stats="$(get "http://127.0.0.1:$port/api/stats")"
+    store="$(get "http://127.0.0.1:$port/api/assurance/status")"
+    assurance="$(get "http://127.0.0.1:$port/api/assurance/stats")"
     python3 - "$head" "$stats" "$store" "$assurance" <<'PY'
 import json, sys
 head, stats, store, assurance = sys.argv[1:]
@@ -127,7 +138,12 @@ docker image inspect "architectonic:$TAG" >/dev/null 2>&1 || fail "no image arch
 log "A: fresh volumes, seeded"
 prepare "$PROJECT_A" "$PORT_A"
 compose "$PROJECT_A" up -d --no-build app >/dev/null
-wait_healthy "$PROJECT_A" "$PORT_A"
+wait_healthy "$PROJECT_A" "$PORT_A" "$FIRST_START_SECONDS"
+# A restart first: a deployment that cannot start a second time cannot be restored either,
+# and the two failures look the same from the outside.
+log "A: restart"
+compose "$PROJECT_A" restart app >/dev/null
+wait_healthy "$PROJECT_A" "$PORT_A" "$START_SECONDS"
 observe "$PROJECT_A" "$PORT_A" > "$WORK/a.json"
 log "A observed: $(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["engagement_head"][:12], d["assurance_status"])' "$WORK/a.json")"
 
@@ -140,7 +156,7 @@ log "B: fresh project, restored from the backup"
 prepare "$PROJECT_B" "$PORT_B"
 (cd "$WORK/$PROJECT_B" && COMPOSE="docker compose -p $PROJECT_B" "$ROOT/docker/backup-volumes.sh" restore "$WORK/backup")
 compose "$PROJECT_B" up -d --no-build app >/dev/null
-wait_healthy "$PROJECT_B" "$PORT_B"
+wait_healthy "$PROJECT_B" "$PORT_B" "$START_SECONDS"
 observe "$PROJECT_B" "$PORT_B" > "$WORK/b.json"
 
 if ! diff -u "$WORK/a.json" "$WORK/b.json" >&2; then

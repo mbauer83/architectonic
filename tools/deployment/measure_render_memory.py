@@ -34,7 +34,7 @@ def _bytes(text: str) -> int:
 def _sample(container: str) -> tuple[int, int]:
     out = subprocess.run(
         ["docker", "stats", "--no-stream", "--format", "{{.MemUsage}}", container],
-        capture_output=True, text=True, check=True,
+        capture_output=True, text=True, check=True, timeout=30,
     ).stdout.strip()
     used, limit = (part.strip() for part in out.split("/"))
     return _bytes(used), _bytes(limit)
@@ -43,7 +43,7 @@ def _sample(container: str) -> tuple[int, int]:
 def _jvms(container: str) -> int:
     out = subprocess.run(
         ["docker", "exec", container, "sh", "-c", "ls /proc/*/cmdline | xargs -n1 cat 2>/dev/null | tr '\\0' ' '"],
-        capture_output=True, text=True, check=False,
+        capture_output=True, text=True, check=False, timeout=30,
     ).stdout
     return out.count("plantuml.jar")
 
