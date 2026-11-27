@@ -4484,6 +4484,7 @@ export interface components {
             authenticated: boolean;
             /** Client Address */
             client_address: string | null;
+            mask: components["schemas"]["ScopeMaskResponse"] | null;
             /**
              * Mode
              * @enum {string}
@@ -13654,6 +13655,25 @@ export interface components {
             transparent: boolean;
         };
         /**
+         * MaskCellResponse
+         * @description What the caller may do with one kind of artifact in one place. `space` is null for the repository
+         *     as a whole; `type` is empty for every type of the kind.
+         */
+        MaskCellResponse: {
+            /** Kind */
+            kind: string;
+            /** Read */
+            read: boolean;
+            /** Repository */
+            repository: string;
+            /** Space */
+            space: string | null;
+            /** Type */
+            type: string;
+            /** Write */
+            write: boolean;
+        };
+        /**
          * MatrixAxisIdsResponse
          * @description The row and column populations of a criteria-axes matrix.
          *
@@ -15933,6 +15953,19 @@ export interface components {
             connections: components["schemas"]["ScopedConnection"][];
             /** Entities */
             entities: components["schemas"]["ScopedEntity"][];
+        };
+        /**
+         * ScopeMaskResponse
+         * @description What the caller may read and write, cell by cell — what a page hides and disables by.
+         *
+         *     A cell that is absent is not permitted. `version` changes whenever the answer may have: a client
+         *     holding another version reads this again.
+         */
+        ScopeMaskResponse: {
+            /** Cells */
+            cells: components["schemas"]["MaskCellResponse"][];
+            /** Version */
+            version: string;
         };
         /**
          * ScopeSummaryResponse

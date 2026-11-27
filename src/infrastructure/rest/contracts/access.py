@@ -27,6 +27,29 @@ class AccessNoticeResponse(Closed):
     detail: str
 
 
+class MaskCellResponse(Closed):
+    """What the caller may do with one kind of artifact in one place. `space` is null for the repository
+    as a whole; `type` is empty for every type of the kind."""
+
+    repository: str
+    space: str | None
+    kind: str
+    type: str
+    read: bool
+    write: bool
+
+
+class ScopeMaskResponse(Closed):
+    """What the caller may read and write, cell by cell — what a page hides and disables by.
+
+    A cell that is absent is not permitted. `version` changes whenever the answer may have: a client
+    holding another version reads this again.
+    """
+
+    version: str
+    cells: list[MaskCellResponse]
+
+
 class AccessStateResponse(Closed):
     """How this deployment is reached and who the caller is.
 
@@ -41,6 +64,8 @@ class AccessStateResponse(Closed):
     #: The address the server observes this request to come from; what a client-network rule is checked on.
     client_address: str | None
     notices: list[AccessNoticeResponse]
+    #: Null until the caller is known.
+    mask: ScopeMaskResponse | None
 
 
 class TokenScopeResponse(Closed):

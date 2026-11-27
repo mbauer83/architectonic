@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import type { AccessNotice, AccessState } from '../../domain/schemas/access'
+import type { AccessNotice, AccessState, MaskCell } from '../../domain/schemas/access'
 import { logIn, logOut, readAccessState } from '../../adapters/http/accessClient'
 
 /**
@@ -37,6 +37,32 @@ export const LOGIN_PATH = '/login'
 
 /** Whether a reader in this state must log in before seeing anything but the login page. */
 export const mustLogIn = (access: AccessState): boolean => access.mode === 'required' && !access.authenticated
+
+/** Where an artifact lives, as the server's scope mask names it. */
+export interface MaskPlace {
+  readonly repository: string
+  readonly space?: string | null
+  readonly kind: string
+}
+
+const cellOf = (cells: readonly MaskCell[], place: MaskPlace): MaskCell | undefined =>
+  cells.find((cell) =>
+    cell.repository === place.repository && cell.space === (place.space ?? null) && cell.kind === place.kind
+    && cell.type === '')
+
+/**
+ * Whether the server's mask permits `action` at `place`. False until the access state has been read,
+ * and false for a place the mask does not name: a control is offered only on an answer, never on the
+ * absence of one. The server decides every request again; this only keeps the page from offering what
+ * would be refused.
+ */
+export const can = (action: 'read' | 'write', place: MaskPlace): boolean => {
+  const cell = cellOf(state.value?.mask?.cells ?? [], place)
+  return cell !== undefined && cell[action]
+}
+
+/** `can`, as a value a template follows when the access state is read again. */
+export const useCan = (action: 'read' | 'write', place: () => MaskPlace) => computed(() => can(action, place()))
 
 export const useAccess = () => {
   const signIn = async (login: string, password: string): Promise<void> => {

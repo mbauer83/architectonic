@@ -233,3 +233,35 @@ class TestAnEvaluationErrorDenies:
         other = with_the_policy_engine(served.access, deployment_policies=self._ERRORING_FORBID)
 
         assert served.access.mask_of(_session(ada.id)).key != other.mask_of(_session(ada.id)).key
+
+
+class TestWhatThePageIsTold:
+    """`GET /api/access/me` carries the mask, so a page hides and disables by the answer the server gives."""
+
+    def test_a_reader_is_told_what_they_read_and_that_they_write_nothing(self, tmp_path: Path) -> None:
+        served = serving_accounts(tmp_path)
+        account(served.identity, "ada", role=READER)
+        browser = served.client()
+        served.log_in(browser, "ada")
+
+        mask = browser.get("/api/access/me").json()["mask"]
+
+        here = [cell for cell in mask["cells"] if cell["repository"] == ENGAGEMENT]
+        assert here and all(cell["read"] and not cell["write"] for cell in here)
+        assert {cell["kind"] for cell in here} >= {"entity", "diagram", "document"}
+
+    def test_nobody_logged_in_is_told_no_mask(self, tmp_path: Path) -> None:
+        assert serving_accounts(tmp_path).client().get("/api/access/me").json()["mask"] is None
+
+    def test_its_version_changes_when_a_role_is_taken_away(self, tmp_path: Path) -> None:
+        served = serving_accounts(tmp_path)
+        ada = account(served.identity, "ada", role=READER)
+        browser = served.client()
+        served.log_in(browser, "ada")
+        before = browser.get("/api/access/me").json()["mask"]
+
+        remove_role(served.identity, Grant("account", ada.id, READER, _HERE), actor="t", now=NOW)
+        after = browser.get("/api/access/me").json()["mask"]
+
+        assert after["version"] != before["version"]
+        assert not [cell for cell in after["cells"] if cell["repository"] == ENGAGEMENT]

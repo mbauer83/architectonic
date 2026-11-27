@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { loadAccess, mustLogIn, resetAccessForTest, useAccess } from '../useAccess'
+import { can, loadAccess, mustLogIn, resetAccessForTest, useAccess, useCan } from '../useAccess'
 
 /**
  * The page's one access state: what it says about the transport, and that logging out leaves nothing
@@ -9,6 +9,7 @@ import { loadAccess, mustLogIn, resetAccessForTest, useAccess } from '../useAcce
 
 const stateOf = (over: Record<string, unknown>) => ({
   mode: 'required', transport: 'http', authenticated: false, principal: null, client_address: null, notices: [],
+  mask: null,
   ...over,
 })
 
@@ -109,5 +110,45 @@ describe('logging in and out', () => {
     await useAccess().signOut()
 
     expect(assign).toHaveBeenCalledWith('/login')
+  })
+})
+
+describe('what the page offers', () => {
+  const cell = (over: Record<string, unknown>) => ({
+    repository: 'ENG-A', space: null, kind: 'entity', type: '', read: true, write: false, ...over,
+  })
+  const here = { repository: 'ENG-A', kind: 'entity' }
+
+  it('offers nothing before the access state has been read', () => {
+    expect(can('read', here)).toBe(false)
+    expect(can('write', here)).toBe(false)
+  })
+
+  it("follows the server's mask cell by cell", async () => {
+    serving(stateOf({ authenticated: true, mask: { version: 'v1', cells: [cell({}), cell({ kind: 'diagram', write: true })] } }))
+    await loadAccess()
+
+    expect(can('read', here)).toBe(true)
+    expect(can('write', here)).toBe(false)
+    expect(can('write', { repository: 'ENG-A', kind: 'diagram' })).toBe(true)
+  })
+
+  it('offers nothing at a place the mask does not name', async () => {
+    serving(stateOf({ authenticated: true, mask: { version: 'v1', cells: [cell({})] } }))
+    await loadAccess()
+
+    expect(can('read', { repository: 'ENG-A', kind: 'document' })).toBe(false)
+    expect(can('read', { repository: 'ENG-A', space: 'payments', kind: 'entity' })).toBe(false)
+    expect(can('read', { repository: 'enterprise', kind: 'entity' })).toBe(false)
+  })
+
+  it('is a value that follows a later reading', async () => {
+    const offered = useCan('write', () => here)
+    expect(offered.value).toBe(false)
+
+    serving(stateOf({ authenticated: true, mask: { version: 'v1', cells: [cell({ write: true })] } }))
+    await loadAccess()
+
+    expect(offered.value).toBe(true)
   })
 })
