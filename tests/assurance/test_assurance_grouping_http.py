@@ -372,7 +372,7 @@ class TestSearchCarriesProvenanceAndCrossesAnalyses:
         store, ids = seeded
         client = _client(store, "TLP:RED", monkeypatch)
 
-        hits = client.get("/api/assurance/search?q=Credential").json()["hits"]
+        hits = client.get("/api/assurance/search?q=Credential").json()["items"]
 
         assert ids["component"] in {hit["artifact_id"] for hit in hits}
 
@@ -384,7 +384,7 @@ class TestSearchCarriesProvenanceAndCrossesAnalyses:
         store, ids = seeded
         client = _client(store, "TLP:RED", monkeypatch)
 
-        hits = client.get("/api/assurance/search?q=Credential").json()["hits"]
+        hits = client.get("/api/assurance/search?q=Credential").json()["items"]
         hit = next(h for h in hits if h["artifact_id"] == ids["component"])
 
         assert hit["analysis"]["analysis_id"] == ids["stpa"]
@@ -401,7 +401,7 @@ class TestSearchCarriesProvenanceAndCrossesAnalyses:
         )
         client = _client(store, "TLP:GREEN", monkeypatch)
 
-        hits = client.get("/api/assurance/search?q=Rotation").json()["hits"]
+        hits = client.get("/api/assurance/search?q=Rotation").json()["items"]
         hit = next(h for h in hits if h["artifact_id"] == visible_node)
 
         assert hit["analysis"] is None

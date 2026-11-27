@@ -20,7 +20,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
 from src.application.assurance.edge_enrichment import enrich_edges, visible_nodes_by_id
@@ -33,6 +33,7 @@ from src.application.assurance.provenance import analyses_by_id, author_of, prov
 from src.application.assurance.queries import coverage_page, risk_register_page
 from src.application.response_shaping import page_body, records_page
 from src.domain.artifact_id import canonical_entity_key
+from src.domain.paging import page_of_ranking, ranking_depth
 from src.infrastructure.assurance.architecture_basis import current_architecture_basis
 from src.infrastructure.mcp.assurance_mcp.context import AssuranceContext, get_assurance_context
 from src.infrastructure.rest.contracts.assurance_nodes import (
@@ -85,34 +86,35 @@ def _assurance_hit(
     whose analysis is above the ceiling reports none rather than naming it.
     """
     return {
-        "score": 1.0,
         "record_type": "assurance-node",
         "artifact_id": str(node["node_id"]),
         "name": str(node.get("name", "")),
         "artifact_type": str(node.get("node_type", "")),
         "status": str(node.get("status", "")),
-        "path": "",
         "analysis": author_of(node, analyses_by_id),
     }
 
 
 @read_router.get("/api/assurance/search", response_model=AssuranceSearchResponse)
-def search_assurance_nodes(
-    q: str,
-    limit: int = Query(default=20, le=100),
-) -> JSONResponse:
+def search_assurance_nodes(q: str, page: PageQuery) -> JSONResponse:
+    """One page of the nodes this reader may see that match `q`, in rank order.
+
+    A ranking has no key of its own, so the page is cut by rank (`page_of_ranking`), and the store is
+    asked for twice the depth the page needs, because exposure filtering may drop some of what it
+    ranks. ``total`` is how many visible hits were ranked, not how many match.
+    """
     ctx, pol = _policy()
     if pol.check_locked():
         raise _locked_response()
-    if not q.strip():
-        return _ok({"query": q, "hits": [], "count": 0}, AssuranceSearchResponse)
-    raw = ctx.store.search_nodes(q.strip(), limit=limit * 2)
+    depth = ranking_depth(page.limit, page.cursor)
+    raw = ctx.store.search_nodes(q.strip(), limit=depth * 2) if q.strip() else []
     visible, _ = pol.filter_nodes(raw)
+    cut = page_of_ranking(visible[:depth], limit=page.limit, cursor=page.cursor)
     visible_analyses, _ = pol.filter_analyses(ctx.store.list_analyses())
     by_id = analyses_by_id(visible_analyses)
-    hits = [_assurance_hit(n, by_id) for n in visible[:limit]]
+    hits = [_assurance_hit(n, by_id) for n in cut.items]
     logger.info("assurance_search: ceiling=%s hits=%d (redacted telemetry)", pol.scope().ceiling, len(hits))
-    return _ok({"query": q, "hits": hits, "count": len(hits)}, AssuranceSearchResponse)
+    return _ok({"query": q, **page_body(cut), "items": hits}, AssuranceSearchResponse)
 
 
 # ── Nodes ─────────────────────────────────────────────────────────────────────

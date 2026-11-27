@@ -490,7 +490,7 @@ export interface paths {
         };
         /**
          * Aibom Scan Candidates
-         * @description Rank public architecture model entities by AI-BOM relevance (assistive only).
+         * @description One page of the public architecture model entities, ranked by AI-BOM relevance (assistive only).
          */
         get: operations["assurance_scan_aibom_candidates"];
         put?: never;
@@ -1349,7 +1349,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Search Assurance Nodes */
+        /**
+         * Search Assurance Nodes
+         * @description One page of the nodes this reader may see that match `q`, in rank order.
+         *
+         *     A ranking has no key of its own, so the page is cut by rank (`page_of_ranking`), and the store is
+         *     asked for twice the depth the page needs, because exposure filtering may drop some of what it
+         *     ranks. ``total`` is how many visible hits were ranked, not how many match.
+         */
         get: operations["assurance_search_nodes"];
         put?: never;
         post?: never;
@@ -4891,12 +4898,14 @@ export interface components {
          *     say so where the operator is looking, not where a schema reader is.
          */
         AiBomScanResponse: {
-            /** Candidates */
-            candidates: components["schemas"]["AiBomCandidate"][];
-            /** Count */
-            count: number;
+            /** Items */
+            items: components["schemas"]["AiBomCandidate"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Note */
             note: string;
+            /** Total */
+            total: number;
         };
         /** Align */
         Align: {
@@ -6329,11 +6338,9 @@ export interface components {
          *     a stored row through — which is why this closes without the record projection the analysis and
          *     group collections needed.
          *
-         *     No content snippet, and ``path`` is always empty. Both are deliberate: a snippet may carry
-         *     classified text, and an assurance node has no file to point at, but the field stays so one search
-         *     surface can render architecture and assurance hits with one component. ``score`` is a constant
-         *     1.0 — the store's search has no relevance model, and reporting a varying score it did not compute
-         *     would be a fiction the caller might sort by.
+         *     No content snippet, no ``path`` and no ``score``. A snippet may carry classified text; an assurance
+         *     node has no file to point at; and the store's search has no relevance model, so a score would be
+         *     the same number on every hit — a field a row carries to say nothing. The rank is the order.
          *
          *     ``analysis`` is the authoring analysis, resolved against what this reader may see: a node whose
          *     analysis is above the ceiling reports none rather than naming it.
@@ -6346,15 +6353,11 @@ export interface components {
             artifact_type: string;
             /** Name */
             name: string;
-            /** Path */
-            path: string;
             /**
              * Record Type
              * @constant
              */
             record_type: "assurance-node";
-            /** Score */
-            score: number;
             /** Status */
             status: string;
         };
@@ -6362,17 +6365,18 @@ export interface components {
          * AssuranceSearchResponse
          * @description The hits, and the query they answer.
          *
-         *     ``count`` is the length of ``hits`` after exposure filtering, and the filter runs before the limit
-         *     is applied — so a reader never learns that a match existed above their ceiling by finding a short
-         *     page where they asked for twenty.
+         *     Exposure filtering runs before the page is cut, so a reader never learns that a match existed
+         *     above their ceiling by finding a short page where they asked for twenty.
          */
         AssuranceSearchResponse: {
-            /** Count */
-            count: number;
-            /** Hits */
-            hits: components["schemas"]["AssuranceSearchHit"][];
+            /** Items */
+            items: components["schemas"]["AssuranceSearchHit"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Query */
             query: string;
+            /** Total */
+            total: number;
         };
         /**
          * AssuranceStatsResponse
@@ -19752,8 +19756,11 @@ export interface operations {
     assurance_scan_aibom_candidates: {
         parameters: {
             query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
                 domain?: string | null;
-                limit?: number;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
             };
             header?: never;
             path?: never;
@@ -21924,7 +21931,10 @@ export interface operations {
     assurance_search_nodes: {
         parameters: {
             query: {
-                limit?: number;
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 q: string;
             };
             header?: never;

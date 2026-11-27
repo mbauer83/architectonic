@@ -169,37 +169,32 @@ class AssuranceSearchHit(Closed):
     a stored row through — which is why this closes without the record projection the analysis and
     group collections needed.
 
-    No content snippet, and ``path`` is always empty. Both are deliberate: a snippet may carry
-    classified text, and an assurance node has no file to point at, but the field stays so one search
-    surface can render architecture and assurance hits with one component. ``score`` is a constant
-    1.0 — the store's search has no relevance model, and reporting a varying score it did not compute
-    would be a fiction the caller might sort by.
+    No content snippet, no ``path`` and no ``score``. A snippet may carry classified text; an assurance
+    node has no file to point at; and the store's search has no relevance model, so a score would be
+    the same number on every hit — a field a row carries to say nothing. The rank is the order.
 
     ``analysis`` is the authoring analysis, resolved against what this reader may see: a node whose
     analysis is above the ceiling reports none rather than naming it.
     """
 
-    score: float
     record_type: Literal["assurance-node"]
     artifact_id: str
     name: str
     artifact_type: str
     status: str
-    path: str
     analysis: AssuranceAnalysisSummary | None
 
 
-class AssuranceSearchResponse(Closed):
+class AssuranceSearchResponse(PageEnvelope):
     """The hits, and the query they answer.
 
-    ``count`` is the length of ``hits`` after exposure filtering, and the filter runs before the limit
-    is applied — so a reader never learns that a match existed above their ceiling by finding a short
-    page where they asked for twenty.
+    Exposure filtering runs before the page is cut, so a reader never learns that a match existed
+    above their ceiling by finding a short page where they asked for twenty.
     """
 
     query: str
-    hits: list[AssuranceSearchHit]
-    count: int
+    #: One page of the hits, in rank order.
+    items: list[AssuranceSearchHit]
 
 
 class AssuranceBaselineRecord(Closed):

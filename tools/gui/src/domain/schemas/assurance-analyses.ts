@@ -66,26 +66,23 @@ export type AssuranceAnalysisSummary = typeof AssuranceAnalysisSummarySchema.Typ
  * it optional, and an absent key there would have read as "no analysis" rather than "not shown".
  */
 export const AssuranceSearchHitSchema = Schema.Struct({
-  score: Schema.Number,
   record_type: Schema.Literal('assurance-node'),
   artifact_id: Schema.String,
   name: Schema.String,
   artifact_type: Schema.String,
   status: Schema.String,
-  path: Schema.String,
   analysis: Schema.NullOr(AssuranceAnalysisSummarySchema),
 })
 export type AssuranceSearchHit = typeof AssuranceSearchHitSchema.Type
 
 export const AssuranceSearchSchema = Schema.Struct({
   query: Schema.String,
-  hits: Schema.Array(AssuranceSearchHitSchema),
-  count: Schema.Number,
+  ...pageFields(AssuranceSearchHitSchema),
 })
 export type AssuranceSearch = typeof AssuranceSearchSchema.Type
 
 export const decodeSearchHits = (body: unknown): AssuranceSearchHit[] => [
-  ...Schema.decodeUnknownSync(AssuranceSearchSchema)(body).hits,
+  ...Schema.decodeUnknownSync(AssuranceSearchSchema)(body).items,
 ]
 
 /** A filing group. No classification of its own — the store's ceiling governs what is filed in it. */
