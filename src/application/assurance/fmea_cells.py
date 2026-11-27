@@ -22,6 +22,7 @@ from src.domain.assurance.fmea_action_priority import (
     INDETERMINATE,
     action_priority,
     occurrence_is_decisive,
+    urgency_rank,
     worst_band,
 )
 from src.domain.assurance.fmea_factors import (
@@ -108,10 +109,17 @@ class Cell:
 
     @property
     def next_action_key(self) -> str:
-        """`examine` when untouched, or the first of its failure modes' own next actions that says anything."""
+        """`examine` when untouched; otherwise the next action of its most urgent failure mode that has
+        one, by the band the cell itself reports, the first by id between two equally urgent."""
         if not self.failure_modes:
             return next_action_key(UNTOUCHED, {}, INDETERMINATE)
-        return next((fm.next_action_key for fm in self.failure_modes if fm.next_action_key), "")
+        advancing = [fm for fm in self.failure_modes if fm.next_action_key]
+        return min(advancing, key=_urgency).next_action_key if advancing else ""
+
+
+def _urgency(fm: FailureModeCell) -> tuple[int, str]:
+    """A recorded failure mode by its band; a dismissed one after every band; then by id."""
+    return (urgency_rank(fm.action_priority) if fm.state == RECORDED else urgency_rank(""), fm.node_id)
 
 
 #: The things that advance a cell, by key. A key, because the grid states the same few sentences on

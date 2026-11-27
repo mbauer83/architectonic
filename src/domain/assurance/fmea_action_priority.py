@@ -126,13 +126,20 @@ def priority_table() -> tuple[tuple[str, str, str, str], ...]:
     )
 
 
+#: The bands, most urgent first. `indeterminate` is last: an unrated row is a gap to close, and
+#: letting it outrank a real `high` would bury the row that actually needs work.
+_URGENCY: tuple[str, ...] = (HIGH, MEDIUM, LOW, INDETERMINATE)
+
+
+def urgency_rank(band: str) -> int:
+    """Where `band` stands in urgency, 0 the most urgent; anything that is not a band ranks last."""
+    return _URGENCY.index(band) if band in _URGENCY else len(_URGENCY)
+
+
 def worst_band(bands: Sequence[str]) -> str | None:
     """The most urgent band present, for rolling several rows up to one component.
 
-    `indeterminate` never wins: an unrated row is a gap to close, and letting it outrank a real
-    `high` would bury the row that actually needs work. It is counted separately instead.
+    `indeterminate` never wins over a rated band; it is counted separately instead.
     """
-    for band in (HIGH, MEDIUM, LOW):
-        if band in bands:
-            return band
-    return INDETERMINATE if INDETERMINATE in bands else None
+    present = [band for band in bands if band in _URGENCY]
+    return min(present, key=urgency_rank) if present else None
