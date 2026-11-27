@@ -10,7 +10,7 @@
  */
 import type { PictureBox, PicturePlace } from '../../../domain/canvasPicture'
 import type { StructureContent, StructureNode } from '../../../domain/structureOffers'
-import { messagesOf } from './sequenceContent'
+import { messagesOf, operandsOf } from './sequenceContent'
 
 /** The corners a path's `d` names, in order. */
 const corners = (element: Element): readonly { x: number; y: number }[] =>
@@ -49,10 +49,7 @@ const drawnShapes = (svg: Element): Drawn => {
 
 const operandBounds = (content: StructureContent, node: StructureNode): readonly [number, number] => {
   const order = messagesOf(content).map((one) => one.id)
-  const operands = Array.isArray(node.fields['operands']) ? node.fields['operands'] as readonly unknown[] : []
-  const at = operands.flatMap((one) => (typeof one === 'object' && one !== null
-    ? [(one as Readonly<Record<string, unknown>>)['start_message_id'],
-      (one as Readonly<Record<string, unknown>>)['end_message_id']] : []))
+  const at = operandsOf(node).flatMap((one) => [one['start_message_id'], one['end_message_id']])
     .map((id) => order.indexOf(String(id))).filter((index) => index >= 0)
   return at.length ? [Math.min(...at), Math.max(...at)] : [order.length, order.length]
 }

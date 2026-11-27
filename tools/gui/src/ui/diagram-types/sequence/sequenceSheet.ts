@@ -12,7 +12,7 @@ import type { StructureNode } from '../../../domain/structureOffers'
 import type { PartCommand } from '../../../ports/diagramWriteBodies'
 import type { CanvasSession } from '../../lib/structureCanvases'
 import {
-  FROM, LIFELINE, MESSAGE, TO, editPart, endOf, lifelinesOf, messagesOf, named, openActivations, sortOf,
+  FROM, LIFELINE, MESSAGE, TO, editPart, endOf, lifelinesOf, messagesOf, named, openActivations, operandsOf, sortOf,
 } from './sequenceContent'
 import { nameOf } from './sequencePicture'
 import { sortChoices } from './sequenceSorts'
@@ -110,9 +110,8 @@ export const sequenceProperties = (id: string, session: CanvasSession): Properti
 
 /** The guard of a fragment's first operand, typed in place (SQ-23). */
 const guardNaming = (node: StructureNode): InPlaceNaming => {
-  const operands = Array.isArray(node.fields['operands']) ? node.fields['operands'] as readonly unknown[] : []
-  const first = typeof operands[0] === 'object' && operands[0] !== null
-    ? operands[0] as Readonly<Record<string, unknown>> : {}
+  const operands = operandsOf(node)
+  const first = operands[0] ?? {}
   const value = typeof first['guard'] === 'string' ? first['guard'] : ''
   return { node: node.id, value, choice: null, edit: (typed) => typed.trim() === value ? []
     : [editPart(node.id, { operands: [{ ...first, guard: typed.trim() }, ...operands.slice(1)] })] }

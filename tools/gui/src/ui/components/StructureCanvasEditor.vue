@@ -21,6 +21,7 @@ import { useCanvasMenus } from '../composables/useCanvasMenus'
 import { useStructurePicture } from '../composables/useStructurePicture'
 import { useStructureSelection } from '../composables/useStructureSelection'
 import { useStructureKeys } from '../composables/useStructureKeys'
+import { useStructureGesture } from '../composables/useStructureGesture'
 import { type CanvasMenu, type CanvasSession, type CanvasWhere, structureCanvasFor } from '../lib/structureCanvases'
 import { sanitizeDiagramSvg } from '../lib/svgSanitize'
 import CanvasStructureBar from './CanvasStructureBar.vue'
@@ -29,6 +30,7 @@ import CanvasFindingMarks from './CanvasFindingMarks.vue'
 import CanvasPropertiesPanel from './CanvasPropertiesPanel.vue'
 import CanvasLabelForm from './CanvasLabelForm.vue'
 import CanvasStructurePopups from './CanvasStructurePopups.vue'
+import CanvasStructureOverlay from './CanvasStructureOverlay.vue'
 import type { ShapeGroup } from './canvasShapes'
 
 const props = defineProps<{ detail: DiagramDetail }>()
@@ -79,6 +81,7 @@ const onContextMenu = (event: MouseEvent) => {
 /** A click selects what is under it (`Shift`/`Ctrl` adds); on the paper it clears; on an empty picture it opens the
  * menu (SQ-1: "click to add one"). */
 const onClick = (event: MouseEvent) => {
+  if (gesture.ownsClick()) return
   if (empty.value) return openMenuAt(event.clientX, event.clientY, { place: null, point: null })
   const { place } = picture.whereAt(event.clientX, event.clientY)
   selection.select(place?.node ?? null, event.shiftKey || event.ctrlKey || event.metaKey)
@@ -97,12 +100,14 @@ const placed = (x: number, y: number) => {
   const at = picture.toStage(x, y)
   return { left: `${at.left}px`, top: `${at.top}px` }
 }
-const framed = (box: PictureBox) => {
+const framed = (box: PictureBox, pad: number) => {
   const from = picture.toStage(box.x, box.y)
   const to = picture.toStage(box.x + box.width, box.y + box.height)
-  return { left: `${from.left - 3}px`, top: `${from.top - 3}px`, width: `${to.left - from.left + 6}px`,
-    height: `${to.top - from.top + 6}px` }
+  return { left: `${from.left - pad}px`, top: `${from.top - pad}px`, width: `${to.left - from.left + 2 * pad}px`,
+    height: `${to.top - from.top + 2 * pad}px` }
 }
+const gesture = useStructureGesture({ picture, canvas: () => canvas.value, session: () => context.value,
+  apply: session.apply, follow: menus.follow })
 
 /** Where a menu for the selection opens: beside it, or at the picture's centre where nothing is selected. */
 const selectionPoint = () => {
@@ -227,6 +232,7 @@ defineExpose({ leave })
         aria-label="The diagram; Tab through its parts, right-click or press Menu for what may be added"
         @contextmenu="onContextMenu"
         @click="onClick"
+        @pointerdown="gesture.press"
         @pointermove="shapes.track"
         @pointerleave="plus.clear"
       >
@@ -241,13 +247,12 @@ defineExpose({ leave })
         >
           This diagram is empty — right-click, or click, to add one.
         </p>
-        <span
-          v-for="(outline, index) in selection.outlines.value"
-          :key="`${outline.node}-${index}`"
-          class="selected"
-          :style="framed(outline.box)"
-          data-testid="canvas-selected"
-          :data-node="outline.node"
+        <CanvasStructureOverlay
+          :outlines="selection.outlines.value"
+          :marks="gesture.meaning.value?.marks ?? []"
+          :said="said"
+          :frame="framed"
+          :say-at="sayAt"
         />
         <button
           v-for="point in plus.shown.value"
@@ -268,13 +273,6 @@ defineExpose({ leave })
           :places="picture.reading.value?.places ?? []"
           :placed="placed"
         />
-        <span
-          v-if="said"
-          class="said"
-          :style="sayAt"
-          role="status"
-          data-testid="canvas-said"
-        >{{ said }}</span>
       </div>
       <CanvasPropertiesPanel
         v-if="ready"
@@ -315,7 +313,7 @@ defineExpose({ leave })
     </Teleport>
     <CanvasStructurePopups
       :open="menus.open.value"
-      :preview="drag.preview.value"
+      :preview="drag.preview.value ?? gesture.preview.value"
       @choose="menus.choose"
       @option="menus.chooseOption"
       @confirm="menus.confirm"
@@ -338,12 +336,9 @@ defineExpose({ leave })
 .svg-wrap { display: inline-block; padding: 8px; }
 .svg-wrap :deep(svg) { display: block; max-width: none; }
 .empty { position: absolute; inset: 40% 0 auto; margin: 0; text-align: center; color: var(--text-muted); }
-.selected { position: absolute; border: 2px solid var(--accent, #2563eb); border-radius: 4px; pointer-events: none; }
 .plus { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; padding: 0; border: none;
   border-radius: 50%; background: var(--accent, #2563eb); color: #fff; font: 700 14px/18px sans-serif;
   cursor: pointer; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
 .plus.target { outline: 2px dashed var(--ok, #16a34a); outline-offset: 3px; }
-.said { position: absolute; z-index: 15; max-width: 360px; padding: 2px 7px; border-radius: 4px;
-  background: var(--text, #111); color: var(--surface, #fff); font-size: 11.5px; pointer-events: none; }
 .hint { margin: 0; color: var(--text-muted); font-size: 12px; }
 </style>

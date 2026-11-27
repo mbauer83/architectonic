@@ -11,17 +11,16 @@ import type { StructureContent, StructureNode } from '../../../domain/structureO
 import type { PartCommand } from '../../../ports/diagramWriteBodies'
 import type { AddEntry } from '../../../domain/partCommands'
 import type { CanvasArrow, CanvasSession, CanvasStep } from '../../lib/structureCanvases'
-import { LIFELINE, MESSAGE, lifelinesOf, messagesOf } from './sequenceContent'
+import { LIFELINE, MESSAGE, lifelinesOf, messagesOf, operandsOf } from './sequenceContent'
 import { nameOf } from './sequencePicture'
+import { placementRefusal } from './sequenceSorts'
 
 const quoted = (text: string): string => `‘${text.length > 32 ? `${text.slice(0, 31)}…` : text}’`
 
 /** Where a part anchored in time sits: the index of the message it follows or starts at; -1 before every message. */
 const timeOf = (content: StructureContent, node: StructureNode): number => {
   const messages = messagesOf(content).map((one) => one.id)
-  const operands = node.fields['operands']
-  const first = Array.isArray(operands) && operands.length && typeof operands[0] === 'object' && operands[0] !== null
-    ? (operands[0] as Readonly<Record<string, unknown>>)['start_message_id'] : undefined
+  const first = operandsOf(node)[0]?.['start_message_id']
   const anchor = typeof first === 'string' ? first : node.fields['after_message_id']
   return typeof anchor === 'string' ? messages.indexOf(anchor) : messages.length
 }
@@ -138,11 +137,36 @@ const headStep = (session: CanvasSession, id: string, way: -1 | 1): CanvasStep |
   return headTo(session, id, to)
 }
 
-/** A message moved to `to` (its index once moved): it keeps its lifelines; the tag says where it lands. */
+type Span = readonly [number, number]
+
+/** Why the fragments could not stand with the messages in `order`: one ending before it starts, or two crossing. */
+const fragmentRefusal = (content: StructureContent, order: readonly string[]): string | null => {
+  const fragments = content.nodes.filter((node) => node.kind === 'grouping').map((node) => ({ node,
+    spans: operandsOf(node).map((one): Span => [order.indexOf(String(one['start_message_id'])),
+      order.indexOf(String(one['end_message_id']))]) }))
+  const inverted = fragments.find((one) => one.spans.some(([start, end]) => start > end))
+  if (inverted) {
+    return `the ${String(inverted.node.fields['kind'])} would end before it starts: drag its edge instead`
+  }
+  const whole = fragments.map((one) => ({ node: one.node, span: [Math.min(...one.spans.map((s) => s[0])),
+    Math.max(...one.spans.map((s) => s[1]))] as Span }))
+  const crossing = whole.flatMap((a) => whole.filter((b) => a !== b && a.span[0] < b.span[0] && b.span[0] <= a.span[1]
+    && a.span[1] < b.span[1]).map((b) => [a, b] as const))[0]
+  return crossing ? `the ${String(crossing[0].node.fields['kind'])} and the ${String(crossing[1].node.fields['kind'])
+  } would cross: fragments nest or stay apart` : null
+}
+
+/**
+ * A message moved to `to` (its index once moved): it keeps its lifelines; the tag says where it lands. Refused where
+ * a fragment's span would break (S10) or a lifeline's create or destroy would no longer be first or last (S6, S7).
+ */
 export const messageTo = (session: CanvasSession, id: string, to: number): CanvasStep | null => {
   const messages = messagesOf(session.content)
   const from = messages.findIndex((one) => one.id === id)
   if (from < 0 || to === from || to < 0 || to >= messages.length) return null
+  const order = moved(messages.map((one) => one.id), id, to)
+  const refused = placementRefusal(session.content, messages[from], to) ?? fragmentRefusal(session.content, order)
+  if (refused) return { refused }
   const others = messages.filter((one) => one.id !== id)
   const next = others[to]
   const where = next ? `before ${quoted(nameOf(next))}` : `after ${quoted(nameOf(others[others.length - 1]))}`

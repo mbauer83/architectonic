@@ -10,6 +10,7 @@ import { sequenceMenuAt } from './sequenceMenus'
 import { readSequencePicture } from './sequencePicture'
 import { neighbourOf, readingOrder, stepOf } from './sequenceOrder'
 import { sequenceNaming, sequenceProperties } from './sequenceSheet'
+import { sequencePressAt } from './sequenceGestures'
 import { sequenceKeyRefusal, sequenceNewAt, sequenceSelectionMenu } from './sequenceSelection'
 
 interface Group { readonly key: string; readonly heading: string | null; readonly kinds: readonly string[] }
@@ -50,4 +51,5 @@ export const sequenceCanvas: StructureCanvas = {
   keyRefusal: sequenceKeyRefusal,
   properties: sequenceProperties,
   naming: sequenceNaming,
+  pressAt: sequencePressAt,
 }

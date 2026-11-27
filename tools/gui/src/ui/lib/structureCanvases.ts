@@ -7,7 +7,8 @@
  * with no registration is not edited on the canvas — its *Edit* keeps opening its editor page — so a type plugs
  * in by registering, without the core being rebuilt.
  */
-import type { InsertionPoint, PicturePlace, PictureReading } from '../../domain/canvasPicture'
+import type { InsertionPoint, PictureBox, PicturePlace, PictureReading } from '../../domain/canvasPicture'
+import type { MenuFollow } from '../../domain/canvasMenu'
 import type { AddEntry, MintId } from '../../domain/partCommands'
 import type { DeclaredKind, InPlaceNaming, PropertiesSheet } from '../../domain/canvasProperties'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
@@ -81,6 +82,35 @@ export interface StructureCanvas {
   readonly properties: (node: string, session: CanvasSession) => PropertiesSheet | null
   /** Naming a node in place (SQ-2, `F2`), or null where it has no name to type. */
   readonly naming: (node: string, session: CanvasSession) => InPlaceNaming | null
+  /** A drag pressed at a place of the picture (moving a part, drawing a connection), or null where none starts. */
+  readonly pressAt: (where: CanvasWhere, at: PicturePoint, reading: PictureReading, session: CanvasSession)
+    => CanvasGesture | null
+}
+
+/** A point of the picture (picture units). */
+export interface PicturePoint { readonly x: number; readonly y: number }
+
+/**
+ * What a drag draws over the picture while it is under way (picture units): a ghost arrow or a slot marker (an
+ * axis-aligned line), the target outlined, a zone shaded, a part dimmed.
+ */
+export type GestureMark =
+  | { readonly line: { readonly x1: number; readonly y1: number; readonly x2: number; readonly y2: number }
+    readonly tone: 'ghost' | 'slot' }
+  | { readonly box: PictureBox; readonly tone: 'target' | 'zone' | 'dim' }
+
+/**
+ * What a drag means where the pointer is: the words of its tag, what it draws, and what releasing there does — or,
+ * refused, the short text that follows the pointer (OD-refused-drop). Null: nothing is meant there (no text).
+ */
+export type GestureAt =
+  | { readonly says: string; readonly marks: readonly GestureMark[]
+    readonly release: { readonly commands: readonly PartCommand[] } | { readonly follow: MenuFollow } }
+  | { readonly refused: string; readonly marks: readonly GestureMark[] }
+
+/** A drag begun on the picture: what it means wherever the pointer goes. */
+export interface CanvasGesture {
+  readonly over: (where: CanvasWhere, at: PicturePoint) => GestureAt | null
 }
 
 const canvases = new Map<string, StructureCanvas>()

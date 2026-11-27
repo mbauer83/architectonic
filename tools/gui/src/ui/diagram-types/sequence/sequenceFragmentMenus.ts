@@ -8,7 +8,7 @@ import type { AddEntry } from '../../../domain/partCommands'
 import type { PropertyField } from '../../../domain/canvasProperties'
 import type { StructureNode } from '../../../domain/structureOffers'
 import type { CanvasMenu, CanvasSession } from '../../lib/structureCanvases'
-import { editPart, messagesOf, removePart } from './sequenceContent'
+import { type Operand, editPart, messagesOf, operandsOf, removePart } from './sequenceContent'
 import { nameOf } from './sequencePicture'
 
 /** Operators that take one operand or more (S11); every other takes exactly one. */
@@ -16,10 +16,6 @@ const SEVERAL = ['alt', 'par', 'seq', 'strict']
 const ALL = ['alt', 'opt', 'loop', 'par', 'break', 'critical', 'group', 'seq', 'strict', 'neg', 'assert', 'ignore',
   'consider']
 
-type Operand = Readonly<Record<string, unknown>>
-const operandsOf = (node: StructureNode): readonly Operand[] =>
-  (Array.isArray(node.fields['operands']) ? node.fields['operands'] : [])
-    .filter((one): one is Operand => typeof one === 'object' && one !== null)
 
 const quoted = (text: string): string => `‘${text.length > 24 ? `${text.slice(0, 23)}…` : text}’`
 const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`

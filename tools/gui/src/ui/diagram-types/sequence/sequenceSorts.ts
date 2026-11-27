@@ -125,3 +125,15 @@ export const sortChoices = (session: CanvasSession, message: StructureNode): rea
   return chooser.options.flatMap((option, index) => option.refused === null
     ? [{ value: SORTS[index].sort, label: option.label, commands: option.commands }] : [])
 }
+
+/**
+ * Why a message may not be placed at `position` among the others, keeping its sort and its two lifelines: nothing
+ * after a lifeline's destroy, a create first on its receiver, a destroy last (S6, S7); null where it may.
+ */
+export const placementRefusal = (content: StructureContent, message: StructureNode, position: number): string | null => {
+  const from = endOf(content, message.id, FROM)
+  const to = endOf(content, message.id, TO)
+  if (from === null || to === null) return null
+  const others = messagesOf(content).filter((one) => one.id !== message.id)
+  return refusalOf({ content, others, position, from, to }, sortOf(message))
+}

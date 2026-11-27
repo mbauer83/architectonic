@@ -97,6 +97,14 @@ export const createAnchored = (
   fields: { ...fields, ...(at && 'after' in at ? { after_message_id: at.after } : {}) },
 })
 
+/** One operand of a fragment: its guard and the first and last message it spans. */
+export type Operand = Readonly<Record<string, unknown>>
+
+/** A fragment's operands as stored, each a record (anything else in the array is not one). */
+export const operandsOf = (fragment: StructureNode): readonly Operand[] =>
+  (Array.isArray(fragment.fields['operands']) ? fragment.fields['operands'] as readonly unknown[] : [])
+    .filter((one): one is Operand => typeof one === 'object' && one !== null)
+
 export const editPart = (node: string, fields: Readonly<Record<string, unknown>>): PartCommand =>
   ({ op: 'diagram.part.edit', node, fields })
 
