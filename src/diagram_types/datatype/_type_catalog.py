@@ -13,8 +13,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from src.application.paging import SortKey, page_after
 from src.diagram_types.datatype._classifier_kinds import PRIMITIVE_KIND, classifier_kind_of
+from src.domain.paging import SortKey, page_after
 
 
 @dataclass(frozen=True)

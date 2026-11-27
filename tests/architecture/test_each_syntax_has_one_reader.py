@@ -257,9 +257,9 @@ _READS_A_FIELD_LIST = frozenset({"set", "frozenset", "sorted", "list", "tuple"})
 SYNTAX_READERS: tuple[SyntaxReader, ...] = (
     SyntaxReader(
         syntax="a paging cursor — the continuation token a page answers with and the next request hands back",
-        owners=(Path("src/application/paging.py"),),
+        owners=(Path("src/domain/paging.py"),),
         instead=(
-            "`src.application.paging`: `page_after` to cut a page of a collection in a total key order, "
+            "`src.domain.paging`: `page_after` to cut a page of a collection in a total key order, "
             "`page_of_ranking` and `ranking_depth` for a relevance-ranked list, `effective_limit` for the "
             "page size; a route or tool passes `cursor` through and answers `next_cursor` from the `Page`"
         ),

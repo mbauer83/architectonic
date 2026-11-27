@@ -11,7 +11,7 @@ beside it would count records the reader may not see. `analysis_working_set` fil
 module paginates what it returned — so the cursor walks the visible population and the counts
 describe it.
 
-Paging is the house convention, `src.application.paging`: a key cursor over an order that is
+Paging is the house convention, `src.domain.paging`: a key cursor over an order that is
 deterministic and total — authored before referenced, then by node id — because a cursor over an
 unstable order silently skips and repeats rows.
 """
@@ -24,7 +24,7 @@ from typing import Any, Literal
 from src.application.assurance.exposure import AssuranceExposurePolicy
 from src.application.assurance.ports import ConfidentialAssuranceStore
 from src.application.assurance.working_set import analysis_working_set
-from src.application.paging import SortKey, page_after
+from src.domain.paging import SortKey, page_after
 
 Relationship = Literal["authored", "referenced"]
 

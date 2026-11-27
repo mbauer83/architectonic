@@ -11,7 +11,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from src.application.paging import (
+from src.domain.paging import (
     DEFAULT_LIMIT,
     MAX_LIMIT,
     decode_cursor,

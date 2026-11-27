@@ -42,7 +42,7 @@ from src.application.assurance.fmea_matrix import (
     matrix_of_analysis,
     summary_rows,
 )
-from src.application.paging import DEFAULT_LIMIT, MAX_LIMIT
+from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT
 from src.domain.artifact_id import canonical_entity_key
 from src.infrastructure.assurance.architecture_basis import current_architecture_basis
 from src.infrastructure.mcp.assurance_mcp import _refusals

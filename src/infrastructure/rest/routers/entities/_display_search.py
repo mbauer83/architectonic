@@ -1,7 +1,7 @@
 """Entity-display search — the picker's single backend (WU-A1, decision D-1).
 
 Filters (domain/entity-type) via the shared `EntityFilter` predicate. Paged through
-`src.application.paging`: the unfiltered list by a total sort key, so pages never skip or duplicate an
+`src.domain.paging`: the unfiltered list by a total sort key, so pages never skip or duplicate an
 entity; a text search by rank, because a relevance order has no key of its own.
 """
 
@@ -13,9 +13,9 @@ from typing import Any
 from fastapi import HTTPException
 
 from src.application.entity_type_predicates import is_internal_entity_type
-from src.application.paging import SortKey, page_after, page_of_ranking, ranking_depth
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.ontology_representation.artifact_types import EntityRecord
+from src.domain.paging import SortKey, page_after, page_of_ranking, ranking_depth
 from src.infrastructure.picture_reading.picture_context import entity_display_item
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers.diagrams._context import fuzzy_entity_hits
