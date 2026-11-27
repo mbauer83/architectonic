@@ -75,7 +75,7 @@ judgement whose basis has since moved is marked stale rather than left silently 
 | Capability | Tool | Access | Purpose |
 |---|---|---|---|
 | Method authoring | `assurance_guidance` | Read-only | Return per-step STPA/CAST/GRC method guidance: what the step means, why it matters, and which standard applies. |
-| Completeness & coverage | `assurance_verify` | Read-only | Run the hard structural validity checks on all assurance entities in the store. |
+| Completeness & coverage | `assurance_verify` | Read-only | Run the hard structural validity checks on all assurance entities in the store you may see. |
 | Completeness & coverage | `assurance_coverage` | Read-only | Return a coverage/gap summary across the assurance store: constraints without evidence, hazards without constraints, obligations without constraints, risks without treatment, unbound-pending CSNs, and orphan corrective-actions. |
 | Completeness & coverage | `assurance_stpa_complete` | Read-only | Run the stpa-basic-complete coverage profile check on the assurance store. |
 | Completeness & coverage | `assurance_cast_complete` | Read-only | Run the cast-complete coverage profile check. |

@@ -16,6 +16,7 @@ from __future__ import annotations
 from typing import Literal
 
 from src.infrastructure.rest.contracts.assurance_analyses import AssuranceAnalysisSummary
+from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.verification import AssuranceVerificationFinding
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
@@ -116,7 +117,8 @@ class AssuranceVerificationIssue(Closed):
 
     severity: Literal["error", "warning", "info"]
     code: str
-    message: str
+    #: The key of this finding's message in the page's ``messages``: one sentence per rule, stated once.
+    message_key: str
     #: The assurance node the finding is about; empty when the subject is the store itself.
     node_id: str
     #: The facts the finding rests on, so a claim about the graph is checkable rather than asserted.
@@ -125,13 +127,14 @@ class AssuranceVerificationIssue(Closed):
     subject_name: str
 
 
-class AssuranceVerifyResponse(Closed):
-    """The structural verification, as far as this reader may see.
+class AssuranceVerifyResponse(PageEnvelope):
+    """One page of the structural verification, as far as this reader may see.
 
     Every field describes the *visible* subgraph. The issues are filtered by exposure first and the
     counts and ``valid`` are then derived from what survived, so the response cannot disclose through a
     number what it withheld from the list, nor claim ``valid: false`` with no visible error to point at.
-    ``visibility_limited`` is how a reader knows the answer is partial.
+    ``visibility_limited`` is how a reader knows the answer is partial. ``valid`` and the counts describe
+    every visible finding, not the page; ``total`` counts the findings the pages walk.
     """
 
     #: No visible error. Under a ceiling this is "nothing wrong that you may see", which is why it
@@ -140,7 +143,9 @@ class AssuranceVerifyResponse(Closed):
     error_count: int
     warning_count: int
     info_count: int
-    issues: list[AssuranceVerificationIssue]
+    items: list[AssuranceVerificationIssue]
+    #: Each message key the page's findings use, and its sentence.
+    messages: dict[str, str]
     #: True when the reader's ceiling is below the store's maximum, so something may be withheld.
     visibility_limited: bool
 

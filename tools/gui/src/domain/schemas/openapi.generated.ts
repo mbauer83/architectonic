@@ -1482,7 +1482,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Assurance Verify */
+        /**
+         * Assurance Verify
+         * @description One page of the structural findings this reader may see, errors first, each message once.
+         */
         get: operations["assurance_verify_store"];
         put?: never;
         post?: never;
@@ -6378,8 +6381,8 @@ export interface components {
         AssuranceVerificationIssue: {
             /** Code */
             code: string;
-            /** Message */
-            message: string;
+            /** Message Key */
+            message_key: string;
             /** Node Id */
             node_id: string;
             /**
@@ -6394,20 +6397,29 @@ export interface components {
         };
         /**
          * AssuranceVerifyResponse
-         * @description The structural verification, as far as this reader may see.
+         * @description One page of the structural verification, as far as this reader may see.
          *
          *     Every field describes the *visible* subgraph. The issues are filtered by exposure first and the
          *     counts and ``valid`` are then derived from what survived, so the response cannot disclose through a
          *     number what it withheld from the list, nor claim ``valid: false`` with no visible error to point at.
-         *     ``visibility_limited`` is how a reader knows the answer is partial.
+         *     ``visibility_limited`` is how a reader knows the answer is partial. ``valid`` and the counts describe
+         *     every visible finding, not the page; ``total`` counts the findings the pages walk.
          */
         AssuranceVerifyResponse: {
             /** Error Count */
             error_count: number;
             /** Info Count */
             info_count: number;
-            /** Issues */
-            issues: components["schemas"]["AssuranceVerificationIssue"][];
+            /** Items */
+            items: components["schemas"]["AssuranceVerificationIssue"][];
+            /** Messages */
+            messages: {
+                [key: string]: string;
+            };
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
             /** Valid */
             valid: boolean;
             /** Visibility Limited */
@@ -22046,7 +22058,12 @@ export interface operations {
     };
     assurance_verify_store: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;

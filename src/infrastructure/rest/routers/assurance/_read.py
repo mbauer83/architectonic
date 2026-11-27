@@ -239,24 +239,21 @@ def assurance_coverage() -> JSONResponse:
 
 
 @read_router.get("/api/assurance/verify", response_model=AssuranceVerifyResponse)
-def assurance_verify() -> JSONResponse:
+def assurance_verify(page: PageQuery) -> JSONResponse:
+    """One page of the structural findings this reader may see, errors first, each message once."""
     ctx, pol = _policy()
     if pol.check_locked():
         raise _locked_response()
-    from src.application.verification.assurance_verifier import format_result, verify_store  # noqa: PLC0415
+    from src.application.verification.assurance_verification_page import (  # noqa: PLC0415
+        verification_page,
+        visible_verification,
+    )
     from src.infrastructure.assurance.reference_vocab import provisions_by_source  # noqa: PLC0415
-    all_nodes = ctx.store.list_nodes()
-    visible, _ = pol.filter_nodes(all_nodes)
-    visible_ids = frozenset(str(n["node_id"]) for n in visible)
-    result = pol.redact_verification(
-        verify_store(ctx.store, basis=current_architecture_basis(), provisions=provisions_by_source()),
-        visible_ids,
-        # Which ids are assurance nodes at all, so a finding whose subject is an *architecture*
-        # element is not mistaken for one held back above the ceiling.
-        known_node_ids=frozenset(str(n["node_id"]) for n in all_nodes),
+    result = visible_verification(
+        ctx.store, pol, basis=current_architecture_basis(), provisions=provisions_by_source(),
     )
     return _ok(
-        {**format_result(result), "visibility_limited": pol.scope().visibility_limited},
+        {**verification_page(result, page), "visibility_limited": pol.scope().visibility_limited},
         AssuranceVerifyResponse,
     )
 

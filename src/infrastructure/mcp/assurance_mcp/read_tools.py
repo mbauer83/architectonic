@@ -21,6 +21,7 @@ from __future__ import annotations
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.assurance.exposure import AssuranceExposurePolicy
+from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, PageRequest
 from src.infrastructure.assurance.architecture_basis import current_architecture_basis
 from src.infrastructure.mcp.assurance_mcp.context import (
     ANALYSIS_SCOPE_HINT,
@@ -30,6 +31,7 @@ from src.infrastructure.mcp.assurance_mcp.dashboard_tools import register_dashbo
 from src.infrastructure.mcp.assurance_mcp.fmea_read_tools import register_fmea_read_tools
 from src.infrastructure.mcp.assurance_mcp.node_list_tools import register_node_list_tools
 from src.infrastructure.mcp.assurance_mcp.security_read_tools import register_security_read_tools
+from src.infrastructure.mcp.read_tool_responses import page_size
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
 
 #: Said the same way on all three completeness profiles, because it is the same decision. The
@@ -152,24 +154,34 @@ def register_read_tools(server: MCPServer) -> None:
     @server.tool(
         name="assurance_verify",
         description=(
-            "Run the hard structural validity checks on all assurance entities in the store. "
-            "Returns errors (block sign-off) and warnings (informational). "
+            "Run the hard structural validity checks on all assurance entities in the store you may "
+            "see. valid and the error/warning/info counts describe every finding; items is one page "
+            "of them, errors first. Each finding names its sentence by message_key, and messages "
+            "states each key's sentence once. "
+            f"limit per answer (default {DEFAULT_LIMIT}, at most {MAX_LIMIT}); next_cursor, when not "
+            "null, is passed back as cursor for the next page. "
             "Also emits W501 modeling-gap findings for unbound-pending control-structure-nodes."
         ),
         annotations=READ_ONLY,
     )
-    def assurance_verify() -> dict[str, object]:
+    def assurance_verify(limit: int | None = None, cursor: str | None = None) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
-        from src.application.verification.assurance_verifier import format_result, verify_store  # noqa: PLC0415
+        from src.application.verification.assurance_verification_page import (  # noqa: PLC0415
+            verification_page,
+            visible_verification,
+        )
         from src.infrastructure.assurance.arch_ref_resolver import dangling_arch_refs  # noqa: PLC0415
         from src.infrastructure.assurance.architecture_basis import shared_artifact_lookup  # noqa: PLC0415
         from src.infrastructure.assurance.reference_vocab import provisions_by_source  # noqa: PLC0415
 
-        result = verify_store(
-            ctx.store, basis=current_architecture_basis(), provisions=provisions_by_source(),
+        result = visible_verification(
+            ctx.store, AssuranceExposurePolicy(ctx.max_classification, True),
+            basis=current_architecture_basis(), provisions=provisions_by_source(),
         )
-        payload = format_result(result)
+        payload = verification_page(
+            result, PageRequest(limit=page_size("assurance_verify", limit), cursor=cursor),
+        )
         # An assurance node citing an architecture artifact that no longer exists is a
         # modelling gap, and this is the read that surfaces gaps. Reported separately from
         # the store's own findings because it is a statement about the *pair* of models,

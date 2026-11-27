@@ -14,7 +14,7 @@ This is the one reader of a `fields=` argument. A tool or route passes the argum
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from types import MappingProxyType
 
 from src.domain.paging import Page
@@ -56,3 +56,23 @@ def page_body[T](page: Page[T]) -> dict[str, object]:
     exists. A read adds its own envelope fields beside these three; it never renames them.
     """
     return {"items": list(page.items), "next_cursor": page.next_cursor, "total": page.total}
+
+
+def text_keys(texts: Iterable[tuple[str, str]]) -> dict[tuple[str, str], str]:
+    """A short key for each distinct (family, text), so a repeated sentence is stated once.
+
+    A row that would repeat a sentence another row already carries — a verifier finding's message,
+    which is one template per rule — names it by key instead, and the envelope states each key's text
+    once (`{"messages": {key: text}}`). The first text of a family is keyed by the family itself (a
+    rule's code); a family with several texts numbers the rest (`code.2`, `code.3`). Keys follow the
+    order texts arrive in, so the same collection keys the same way on every page.
+    """
+    keys: dict[tuple[str, str], str] = {}
+    per_family: dict[str, int] = {}
+    for family, text in texts:
+        if (family, text) in keys:
+            continue
+        seen = per_family.get(family, 0) + 1
+        per_family[family] = seen
+        keys[(family, text)] = family if seen == 1 else f"{family}.{seen}"
+    return keys

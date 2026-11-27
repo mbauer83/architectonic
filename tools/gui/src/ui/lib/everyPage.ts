@@ -21,6 +21,15 @@ export type EveryPage<T, Envelope> =
   | { readonly ok: true, readonly status: number, readonly items: T[], readonly envelope: Envelope }
   | { readonly ok: false, readonly status: number }
 
+/** Fetches one page; `fetch` unless a test supplies its own. */
+export type PageFetcher = (input: string) => Promise<Response>
+
+/** How a page's items are read when they are not the items as served: resolved against the page's
+ *  own envelope (a finding's message key against that page's `messages`). */
+export type ItemsOf<T, Envelope> = (page: Envelope) => readonly T[]
+
+const fetchFromServer: PageFetcher = (input) => fetch(input)
+
 function pageUrl(url: string, cursor: string | null): string {
   const [path, query = ''] = url.split('?', 2)
   const params = new URLSearchParams(query)
@@ -30,24 +39,34 @@ function pageUrl(url: string, cursor: string | null): string {
 }
 
 /**
- * Walk `url`'s pages from the first to the last. A page that does not answer `ok` stops the walk and
- * its status is the outcome, so a locked store (423) reads as locked, never as an empty collection.
+ * Walk `url`'s pages from the first to the last, reading each page's items through `itemsOf`. A page
+ * that does not answer `ok` stops the walk and its status is the outcome, so a locked store (423)
+ * reads as locked, never as an empty collection.
  */
-export async function fetchEveryPage<T, Envelope extends PageEnvelope<T> = PageEnvelope<T>>(
+export async function fetchEveryPageOf<T, Envelope extends PageEnvelope<unknown>>(
   url: string,
-  fetchPage: (input: string) => Promise<Response> = (input) => fetch(input),
+  itemsOf: ItemsOf<T, Envelope>,
+  fetchPage: PageFetcher = fetchFromServer,
 ): Promise<EveryPage<T, Envelope>> {
   const first = await fetchPage(pageUrl(url, null))
   if (!first.ok) return { ok: false, status: first.status }
   const envelope = await first.json() as Envelope
-  const items: T[] = [...envelope.items]
+  const items: T[] = [...itemsOf(envelope)]
   let cursor = envelope.next_cursor
   while (cursor !== null) {
     const resp = await fetchPage(pageUrl(url, cursor))
     if (!resp.ok) return { ok: false, status: resp.status }
     const page = await resp.json() as Envelope
-    items.push(...page.items)
+    items.push(...itemsOf(page))
     cursor = page.next_cursor
   }
   return { ok: true, status: first.status, items, envelope }
+}
+
+/** Walk `url`'s pages, taking each page's items as served. */
+export function fetchEveryPage<T, Envelope extends PageEnvelope<T> = PageEnvelope<T>>(
+  url: string,
+  fetchPage: PageFetcher = fetchFromServer,
+): Promise<EveryPage<T, Envelope>> {
+  return fetchEveryPageOf<T, Envelope>(url, (page) => page.items, fetchPage)
 }
