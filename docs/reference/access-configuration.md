@@ -1,0 +1,207 @@
+# Accounts and Access: Configuration
+
+A backend runs in one of two modes. Without accounts it serves one person on the machine it runs
+on. With accounts it serves several people over a network: each logs in or presents a personal
+access token, and a role decides what each may read and write.
+
+This page lists every setting of the `auth:` section of `config/settings.yaml`, the secret a
+deployment with accounts needs, and the settings that decide which network addresses reach the
+backend.
+
+- [The two modes](#the-two-modes)
+- [The identity pepper](#the-identity-pepper)
+- [The first system owner](#the-first-system-owner)
+- [Every `auth.*` setting](#every-auth-setting)
+- [Which addresses reach the backend](#which-addresses-reach-the-backend)
+- [Scenarios](#scenarios)
+- [Backup and restore](#backup-and-restore)
+
+&nbsp;
+
+## The two modes
+
+| `auth.mode` | Who is served | Where it may listen |
+| --- | --- | --- |
+| `none` (default) | One local user, who owns everything. No login, no tokens. | The loopback address only, unless the deployment opts in with `--allow-remote-without-auth`. |
+| `required` | Accounts. Every request needs a session or a token. | Any address. |
+
+Switching an installation to `required` takes three steps: provide
+[the identity pepper](#the-identity-pepper), set the mode with its public origin, and create
+[the first system owner](#the-first-system-owner).
+
+```yaml
+auth:
+  mode: required
+  transport: https
+  public_origin: https://arch.example.org
+```
+
+&nbsp;
+
+## The identity pepper
+
+Session ids and personal access tokens are stored as keyed hashes. The key is the identity
+pepper: a secret that is not in the identity store, so a copy of the store alone yields no usable
+session or token.
+
+A backend with `auth.mode: required` does not start without it. It is given as a file, named by
+the environment variable `ARCH_IDENTITY_PEPPER_FILE`. The value itself in an environment variable
+(`ARCH_IDENTITY_PEPPER`) is refused, because the environment of a process is readable by its child
+processes and by `docker inspect`.
+
+Create it once and keep it for the life of the deployment:
+
+```bash
+install -d -m 0700 secrets
+head -c 48 /dev/urandom | base64 > secrets/identity-pepper
+chmod 0400 secrets/identity-pepper
+```
+
+It needs at least 32 characters. Keep it outside the volume or directory that holds the identity
+store, and include it in the deployment's secret backup. If it is lost or replaced, every session
+and token stops working; accounts and passwords are unaffected, so people log in again and make
+new tokens.
+
+Where to set the variable:
+
+| Deployment | How |
+| --- | --- |
+| Docker Compose | Mount the file as a secret and set `ARCH_IDENTITY_PEPPER_FILE` to its path in the container, as for the other secrets in [Docker Compose Deployment](docker-compose.md#secrets-are-files). |
+| A service on a host | Set `ARCH_IDENTITY_PEPPER_FILE` in the unit's environment, pointing at a file readable only by the service user. |
+| A local checkout | Export `ARCH_IDENTITY_PEPPER_FILE` in the shell that starts `arch-backend`. |
+| Upgrading an installation that ran without accounts | Nothing changes until `auth.mode` is set to `required`. Then follow the three steps above. |
+
+The same variable must be set for `arch-identity`, which reads the same store.
+
+&nbsp;
+
+## The first system owner
+
+A system owner administers the deployment: its accounts, their roles, and the tokens of others. A
+deployment with accounts always has at least one. The first is created on the
+machine itself:
+
+```bash
+arch-identity init-owner --login <name>          # asks for the password
+```
+
+In a container: `docker compose exec app arch-identity init-owner --login <name>`.
+
+When no owner can log in any more, the same command line recovers one:
+
+```bash
+arch-identity recover-owner --login <name>
+```
+
+It creates the account or resets its password, and every system owner is shown at their next
+login that this was done, and by which operating-system user.
+
+Passwords have at least 15 characters. No character classes are required.
+
+&nbsp;
+
+## Every `auth.*` setting
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `auth.mode` | `none` | `none` or `required`. Any other value stops the backend at start. |
+| `auth.transport` | `https` | `https` or `http`: how browsers reach the deployment. It decides the session cookie's attributes and is never guessed from a request. Under `http` the login page and every page state that the connection is not encrypted. |
+| `auth.public_origin` | — | Required with `mode: required`: `scheme://host[:port]` as browsers address the deployment. Its scheme must match `auth.transport`. A state-changing request from a session must name exactly this origin. |
+| `auth.session_idle_minutes` | `30` | A session ends after this long without a request. |
+| `auth.session_absolute_hours` | `12` | A session ends this long after login, however active. |
+| `auth.login_failure_limit` | `10` | Consecutive failed logins after which an account's logins are refused. At most 100. |
+| `auth.login_lock_minutes` | `15` | How long those logins stay refused after the last failure. |
+| `auth.client_networks` | `[]` | Address ranges (CIDR) from which requests are accepted. Empty means no restriction. See [below](#which-addresses-reach-the-backend). |
+| `auth.trusted_proxies` | `[]` | Addresses or ranges of reverse proxies whose forwarding header is believed. |
+| `auth.client_address_header` | `X-Forwarded-For` | The header a trusted proxy reports the client address in. |
+| `auth.identity_store` | `.arch/identity/` in the workspace | Directory (or file) of the identity store. |
+| `auth.revocation_journal` | `.arch/identity-journal/` in the workspace | Directory of the revocation journal. Keep it on a different volume than the identity store. |
+| `auth.token_default_days` | `30` | Lifetime of a token whose owner states none. |
+| `auth.token_max_days` | `90` | Longest lifetime a token may be given. At most 90. |
+| `auth.deactivated_retention_days` | `90` | After this long, a disabled account's name, e-mail address and password hash are removed. |
+| `auth.decision_log_retention_days` | `180` | How long the decision log keeps an entry. |
+| `auth.revocation_journal_retention_days` | as long as backups | How long revocation journal entries are kept. Unset, they are kept for `auth.declared_backup_retention_days`, or for good where that is unset too. |
+| `auth.declared_backup_retention_days` | — | How long the deployment keeps backups of the identity store. The backend warns at start when the journal is kept for less. |
+
+A value the backend cannot act on stops it at start with a message naming the setting. It is not
+replaced by a default.
+
+&nbsp;
+
+## Which addresses reach the backend
+
+Four settings decide this. They are independent, and each has a permissive default except the
+bind address.
+
+| Setting | Where | Default | Effect |
+| --- | --- | --- | --- |
+| Bind address | `arch-backend --host` | `127.0.0.1` | The interface the backend listens on. Another address needs `auth.mode: required`, or the explicit opt-in `--allow-remote-without-auth` (`backend.allow_remote_without_auth: true`). |
+| Host names | `ARCH_ALLOWED_HOSTS` | loopback names | The `Host` values the backend answers to, comma-separated (`arch.example.org`, `10.20.20.34:*`). A request for another name is refused. |
+| Client networks | `auth.client_networks` | no restriction | When set, requests from other addresses are refused, whatever credential they carry. The application's static files and `/health` stay reachable. |
+| Trusted proxies | `auth.trusted_proxies` | none | Without one, the client address is the address of the connection. Behind a reverse proxy, name the proxy here so the address it reports is used instead. |
+
+`auth.client_networks` is optional. A deployment whose firewall, VPN or reverse proxy already
+limits who can connect leaves it unset.
+
+`GET /api/access/me` answers the address the backend observes for the request. Use it to confirm
+the client-network settings after a change: behind a proxy that is not declared, it shows the
+proxy's address for every client.
+
+&nbsp;
+
+## Scenarios
+
+**One person, one machine.** Nothing to configure: `auth.mode` is `none` and the backend listens
+on the loopback address.
+
+**An intranet without TLS, reached from an office network and a VPN.**
+
+```yaml
+auth:
+  mode: required
+  transport: http
+  public_origin: http://arch.intranet.example:8000
+  client_networks: ["10.20.0.0/16", "10.99.0.0/24"]   # office, VPN
+```
+
+with `ARCH_ALLOWED_HOSTS=arch.intranet.example:*`. Passwords, sessions and tokens cross that
+network unencrypted. Use a host name that no other web application shares, and passwords that are
+used nowhere else.
+
+**Behind a TLS-terminating reverse proxy.**
+
+```yaml
+auth:
+  mode: required
+  transport: https
+  public_origin: https://arch.example.org
+  trusted_proxies: ["172.18.0.2"]
+```
+
+The proxy must set `X-Forwarded-For`. Moving an intranet deployment from HTTP to HTTPS changes
+`auth.transport` and `auth.public_origin` and nothing else; people log in again.
+
+&nbsp;
+
+## Backup and restore
+
+Back up the identity store, the revocation journal and the pepper file. The journal belongs on a
+different volume than the store.
+
+An identity store is restored with one command, after its backup file is put in place:
+
+```bash
+arch-identity restore
+```
+
+It applies every revocation recorded since the backup and ends every session and token, so people
+log in again and make new tokens. A backend does not start over a store that was copied back
+without this command; its message names the command.
+
+`arch-identity status` shows whether the store and the journal are in step.
+
+&nbsp;
+
+---
+
+*See also: [Configuration](configuration.md) · [CLI & backend](cli-and-backend.md) · [Docker Compose deployment](docker-compose.md)*

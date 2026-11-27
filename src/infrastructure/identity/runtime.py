@@ -49,6 +49,10 @@ PEPPER_VARIABLE = "ARCH_IDENTITY_PEPPER"
 RESTORE_COMMAND = "arch-identity restore"
 
 _MINIMUM_PEPPER_LENGTH = 32
+#: Where an operator reads what the pepper is and how each kind of deployment provides it. Every refusal
+#: about the pepper ends with this, and a test holds the page and the heading to exist.
+PEPPER_GUIDE = "docs/reference/access-configuration.md#the-identity-pepper"
+_SEE_THE_GUIDE = f" See {PEPPER_GUIDE}."
 _STORE_FILE = "identity.sqlite3"
 _DAY = 86400
 
@@ -173,18 +177,21 @@ def read_pepper() -> bytes:
         raise AccessUnavailable(
             f"{PEPPER_VARIABLE} is set in the environment. Give the pepper as a file instead: put it in a file "
             f"readable only by the backend's user and name that file in {secret_file_variable(PEPPER_VARIABLE)}."
+            + _SEE_THE_GUIDE
         )
     pepper = read_secret_file(secret_file_variable(PEPPER_VARIABLE))
     if pepper is None:
         raise AccessUnavailable(
             f"auth.mode: required needs {secret_file_variable(PEPPER_VARIABLE)}: the path of a file holding at "
             f"least {_MINIMUM_PEPPER_LENGTH} random characters, kept outside the identity store's volume. "
-            "Create one with: head -c 48 /dev/urandom | base64 > <file>; chmod 600 <file>"
+            "Create one with: head -c 48 /dev/urandom | base64 > <file>; chmod 600 <file>."
+            + _SEE_THE_GUIDE
         )
     if len(pepper) < _MINIMUM_PEPPER_LENGTH:
         raise AccessUnavailable(
             f"The pepper in {secret_file_variable(PEPPER_VARIABLE)} has {len(pepper)} characters; it needs at "
             f"least {_MINIMUM_PEPPER_LENGTH}."
+            + _SEE_THE_GUIDE
         )
     return pepper.encode("utf-8")
 

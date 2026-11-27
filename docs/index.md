@@ -81,6 +81,7 @@ New here? Start with the [Quickstart in the README](../README.md#quickstart), th
 ## Reference
 
 - [Configuration](reference/configuration.md)
+- [Accounts and access: configuration](reference/access-configuration.md)
 - [Diagram canvas](reference/diagram-canvas.md)
 - [CLI & backend](reference/cli-and-backend.md)
 - [Upgrading a deployment](reference/upgrade-guide.md)
