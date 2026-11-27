@@ -55,25 +55,35 @@ class TestTheValidator:
     def test_the_same_question_against_the_same_model_matches(self) -> None:
         request = _Request("/api/entities", "domain=application")
 
-        assert _entity_tag("gen-7", request) == _entity_tag("gen-7", _Request("/api/entities", "domain=application"))
+        again = _Request("/api/entities", "domain=application")
+
+        assert _entity_tag("gen-7", "ada", request) == _entity_tag("gen-7", "ada", again)
 
     def test_a_new_model_generation_invalidates(self) -> None:
         request = _Request("/api/entities", "domain=application")
 
-        assert _entity_tag("gen-7", request) != _entity_tag("gen-8", request)
+        assert _entity_tag("gen-7", "ada", request) != _entity_tag("gen-8", "ada", request)
+
+    def test_another_reader_or_another_state_of_their_access_invalidates(self) -> None:
+        """The middle part is the reader's scope-mask version: who they are and what they may reach."""
+        request = _Request("/api/entities", "domain=application")
+
+        assert _entity_tag("gen-7", "ada", request) != _entity_tag("gen-7", "grace", request)
 
     def test_a_different_query_is_a_different_answer(self) -> None:
         """Same generation, different question — sharing one tag would serve the wrong body."""
-        base = _entity_tag("gen-7", _Request("/api/entities", "domain=application"))
+        base = _entity_tag("gen-7", "ada", _Request("/api/entities", "domain=application"))
 
-        assert base != _entity_tag("gen-7", _Request("/api/entities", "domain=motivation"))
+        assert base != _entity_tag("gen-7", "ada", _Request("/api/entities", "domain=motivation"))
 
     def test_a_different_path_is_a_different_answer(self) -> None:
-        assert _entity_tag("gen-7", _Request("/api/entities")) != _entity_tag("gen-7", _Request("/api/stats"))
+        entities, stats = _Request("/api/entities"), _Request("/api/stats")
+
+        assert _entity_tag("gen-7", "ada", entities) != _entity_tag("gen-7", "ada", stats)
 
     def test_the_tag_is_marked_weak(self) -> None:
         """Byte-for-byte equality is not promised — only semantic equivalence."""
-        assert _entity_tag("gen-7", _Request("/api/stats")).startswith('W/"')
+        assert _entity_tag("gen-7", "ada", _Request("/api/stats")).startswith('W/"')
 
 
 # ── the promise an ETag makes, across processes ──────────────────────────────
