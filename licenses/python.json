@@ -1,6 +1,6 @@
 {
   "ecosystem": "python",
-  "count": 93,
+  "count": 95,
   "components": [
     {
       "name": "aiosqlite",
@@ -29,6 +29,18 @@
     {
       "name": "anyio",
       "version": "4.16.0",
+      "license": "MIT",
+      "bucket": "allow"
+    },
+    {
+      "name": "argon2-cffi",
+      "version": "25.1.0",
+      "license": "MIT",
+      "bucket": "allow"
+    },
+    {
+      "name": "argon2-cffi-bindings",
+      "version": "26.2.0",
       "license": "MIT",
       "bucket": "allow"
     },

@@ -1,0 +1,60 @@
+"""An identity context over a real store and journal in a temporary directory.
+
+The password hasher is a stand-in that keeps the port's contract and costs nothing; the real Argon2id
+hasher has its own test. Everything else is the product's.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from src.application.identity.accounts import create_account
+from src.application.identity.context import Identity, IdentityPeriods
+from src.application.identity.records import Account
+from src.infrastructure.identity.jsonl_journal import JsonlRevocationJournal
+from src.infrastructure.identity.sqlite_store import SqliteIdentityStore
+
+PASSWORD = "seven grey herons at dawn"
+NOW = 1_800_000_000
+
+
+@dataclass
+class CountingHasher:
+    """Keeps the port's contract in clear text, and counts the verifications it was asked for."""
+
+    verifications: int = 0
+    stale: set[str] = field(default_factory=set)
+
+    def hash(self, password: str) -> str:
+        return f"hashed:{password}"
+
+    def verifies(self, stored_hash: str, password: str) -> bool:
+        self.verifications += 1
+        return stored_hash in (f"hashed:{password}", f"old:{password}")
+
+    def needs_rehash(self, stored_hash: str) -> bool:
+        return stored_hash.startswith("old:")
+
+    def spend_a_verification(self) -> None:
+        self.verifications += 1
+
+
+def identity_in(
+    directory: Path, *, periods: IdentityPeriods = IdentityPeriods(), pepper: bytes = b"pepper",
+) -> Identity:
+    """An identity context whose store and journal live under `directory`, on separate paths."""
+    return Identity(
+        store=SqliteIdentityStore(directory / "identity" / "identity.sqlite3"),
+        journal=JsonlRevocationJournal(directory / "journal"),
+        hasher=CountingHasher(),
+        pepper=pepper,
+        periods=periods,
+    )
+
+
+def account(identity: Identity, login: str, *, owner: bool = False, now: int = NOW) -> Account:
+    return create_account(
+        identity, login=login, password=PASSWORD, display_name=login.title(), email=f"{login}@example.org",
+        system_owner=owner, actor="test", now=now,
+    )

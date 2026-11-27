@@ -1,0 +1,177 @@
+"""Accounts, groups and the owner role: creating them, and taking access away.
+
+Everything that takes access away — disabling an account, removing an owner or a membership — is written to
+the revocation journal in the same step, before the store commits, and so is its reversal: a restored backup
+is brought to the state the journal ends in.
+
+Disabling an account is one action that ends everything it holds: the account cannot log in, its sessions
+are deleted and its tokens are revoked, all in one transaction.
+"""
+
+from __future__ import annotations
+
+import secrets
+from collections.abc import Mapping
+from dataclasses import replace
+
+from src.application.identity.context import Identity, IdentityRefused
+from src.application.identity.owners import keeping_an_owner, owner_assignment
+from src.application.identity.ports import IdentityChange
+from src.application.identity.records import Account, Group, GroupScope, Membership
+from src.domain.identity.password_rule import password_refusal
+from src.domain.identity.principal import PrincipalId, new_principal_id
+
+
+def record(identity: Identity, change: IdentityChange, at: int, kind: str, subject: Mapping[str, str]) -> None:
+    """Append one journal entry for a change this transaction is about to commit."""
+    identity.journal.append(
+        at=at, kind=kind, subject=subject, generation=change.generation_after_commit(), epoch=change.meta().epoch,
+    )
+
+
+def _existing(change: IdentityChange, principal_id: PrincipalId) -> Account:
+    account = change.account(principal_id)
+    if account is None or account.state == "purged":
+        raise IdentityRefused("unknown_account", "There is no such account.")
+    return account
+
+
+def _acceptable(password: str, login: str) -> None:
+    if refusal := password_refusal(password, account_name=login):
+        raise IdentityRefused("password_unacceptable", refusal)
+
+
+def create_account(
+    identity: Identity,
+    *,
+    login: str,
+    password: str | None,
+    display_name: str | None = None,
+    email: str | None = None,
+    system_owner: bool = False,
+    expires_at: int | None = None,
+    actor: str,
+    now: int,
+) -> Account:
+    """A new account with a never-used id. `password=None` makes one that cannot log in with a password."""
+    name = login.strip()
+    if password is not None:
+        _acceptable(password, name)
+    account = Account(
+        id=new_principal_id(), login=name, display_name=display_name, email=email,
+        password_hash=identity.hasher.hash(password) if password is not None else None,
+        state="active", created_at=now, expires_at=expires_at,
+    )
+    with identity.store.writing() as change:
+        if not name or change.account_by_login(name) is not None:
+            raise IdentityRefused("login_taken", "That login name is not available.")
+        change.insert_account(account)
+        if system_owner:
+            change.put_assignment(owner_assignment(account.id), actor=actor, at=now)
+            record(identity, change, now, "assignment-added", _owner_subject(account.id))
+    return account
+
+
+def set_password(identity: Identity, principal_id: PrincipalId, password: str) -> None:
+    """Replace the account's password and end its sessions: whoever knew the old one is logged out."""
+    with identity.store.writing() as change:
+        account = _existing(change, principal_id)
+        _acceptable(password, account.login or "")
+        change.replace_account(replace(account, password_hash=identity.hasher.hash(password)))
+        change.delete_sessions_of(principal_id)
+        change.clear_login_failures(principal_id)
+
+
+def end_everything_of(change: IdentityChange, principal_id: PrincipalId, now: int) -> None:
+    """Delete the account's sessions and revoke its tokens."""
+    change.delete_sessions_of(principal_id)
+    for token in change.tokens_of(principal_id):
+        change.revoke_token(token.id, now)
+
+
+def disable_account(identity: Identity, principal_id: PrincipalId, *, now: int) -> None:
+    with identity.store.writing() as change:
+        account = _existing(change, principal_id)
+
+        def apply() -> None:
+            change.replace_account(replace(account, state="disabled", disabled_at=now))
+            end_everything_of(change, principal_id, now)
+
+        keeping_an_owner(change, now, apply)
+        record(identity, change, now, "account-disabled", {"account": principal_id})
+
+
+def enable_account(identity: Identity, principal_id: PrincipalId, *, now: int) -> None:
+    with identity.store.writing() as change:
+        account = _existing(change, principal_id)
+        change.replace_account(replace(account, state="active", disabled_at=None))
+        record(identity, change, now, "account-enabled", {"account": principal_id})
+
+
+def _owner_subject(principal_id: PrincipalId) -> dict[str, str]:
+    assignment = owner_assignment(principal_id)
+    return {
+        "subject_kind": assignment.subject_kind, "subject_id": assignment.subject_id,
+        "role": assignment.role, "resource": assignment.resource,
+    }
+
+
+def make_system_owner(identity: Identity, principal_id: PrincipalId, *, actor: str, now: int) -> None:
+    with identity.store.writing() as change:
+        _existing(change, principal_id)
+        change.put_assignment(owner_assignment(principal_id), actor=actor, at=now)
+        record(identity, change, now, "assignment-added", _owner_subject(principal_id))
+
+
+def demote_system_owner(identity: Identity, principal_id: PrincipalId, *, actor: str, now: int) -> None:
+    with identity.store.writing() as change:
+        keeping_an_owner(
+            change, now, lambda: change.remove_assignment(owner_assignment(principal_id), actor=actor, at=now)
+        )
+        record(identity, change, now, "assignment-removed", _owner_subject(principal_id))
+
+
+def create_group(identity: Identity, *, name: str, scope: GroupScope, engagement: str | None = None) -> Group:
+    group = Group(id=f"grp_{secrets.token_hex(16)}", name=name.strip(), scope=scope, engagement=engagement)
+    with identity.store.writing() as change:
+        change.insert_group(group)
+    return group
+
+
+def add_member(
+    identity: Identity, group_id: str, principal_id: PrincipalId, *, expires_at: int | None = None, now: int,
+) -> None:
+    with identity.store.writing() as change:
+        _existing(change, principal_id)
+        if change.group(group_id) is None:
+            raise IdentityRefused("unknown_group", "There is no such group.")
+        change.put_membership(Membership(group_id, principal_id, expires_at))
+        record(identity, change, now, "membership-added", {"group": group_id, "account": principal_id})
+
+
+def remove_member(identity: Identity, group_id: str, principal_id: PrincipalId, *, now: int) -> None:
+    with identity.store.writing() as change:
+        keeping_an_owner(change, now, lambda: change.remove_membership(group_id, principal_id))
+        record(identity, change, now, "membership-removed", {"group": group_id, "account": principal_id})
+
+
+def purge(change: IdentityChange, account: Account) -> None:
+    """Remove what identifies the person and keep the id, so it is never issued again."""
+    change.replace_account(
+        replace(account, login=None, display_name=None, email=None, password_hash=None, state="purged")
+    )
+    change.clear_login_failures(account.id)
+
+
+def purge_deactivated(identity: Identity, *, now: int) -> tuple[PrincipalId, ...]:
+    """Purge every account disabled for longer than the retention period; the journal keeps its entries."""
+    horizon = now - identity.periods.deactivated_retention_days * 86400
+    with identity.store.writing() as change:
+        due = tuple(
+            account for account in change.accounts()
+            if account.state == "disabled" and account.disabled_at is not None and account.disabled_at <= horizon
+        )
+        for account in due:
+            purge(change, account)
+            record(identity, change, now, "account-purged", {"account": account.id})
+    return tuple(account.id for account in due)

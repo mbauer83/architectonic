@@ -49,7 +49,7 @@ What follows is a disclosure inventory, for two purposes: to say what a build as
 - License text: licenses/texts/LGPL-3.0-or-later.txt + licenses/texts/GPL-3.0-or-later.txt
 - Obligation: Not conveyed by this project: it is a declared dependency that pip/uv installs from PyPI, so upstream is the distributor. Nothing is vendored and nothing is statically combined — cvss is an ordinary runtime import from site-packages, replaceable with a modified build by `pip install` alone. LGPLv3 §4's duties fall on whoever conveys a work containing the library; a redistributor who vendors or bundles it takes those on, including §4(a)-(b) notice and license texts.
 
-## Python dependencies (93)
+## Python dependencies (95)
 
 | Component | Version | License |
 |---|---|---|
@@ -58,6 +58,8 @@ What follows is a disclosure inventory, for two purposes: to say what a build as
 | annotated-doc | 0.0.5 | MIT |
 | annotated-types | 0.8.0 | MIT |
 | anyio | 4.16.0 | MIT |
+| argon2-cffi | 25.1.0 | MIT |
+| argon2-cffi-bindings | 26.2.0 | MIT |
 | attrs | 26.1.0 | MIT |
 | azure-core | 1.41.0 | MIT |
 | azure-identity | 1.27.0 | MIT |

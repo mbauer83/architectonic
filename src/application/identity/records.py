@@ -1,0 +1,127 @@
+"""What the identity store holds, as the use cases read and write it.
+
+Times are POSIX seconds from the one clock (`src.domain.clock`), compared on the server only.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal
+
+from src.domain.identity.principal import PrincipalId
+from src.domain.identity.token_scope import TokenScope
+
+AccountState = Literal["active", "disabled", "purged"]
+GroupScope = Literal["deployment", "engagement"]
+SubjectKind = Literal["account", "group"]
+
+#: The one role stage 1 assigns: administration of the deployment itself.
+SYSTEM_OWNER = "system-owner"
+#: The resource a deployment-wide assignment is made on.
+DEPLOYMENT = "deployment"
+
+
+@dataclass(frozen=True, slots=True)
+class StoreMeta:
+    """The store instance and how far its authority has moved.
+
+    `epoch` is random per store instance and replaced when a backup is restored; `generation` rises with
+    every change to who may do what. Together they never repeat, which is what a cache keyed on them needs.
+    """
+
+    epoch: str
+    generation: int
+
+
+@dataclass(frozen=True, slots=True)
+class Account:
+    id: PrincipalId
+    #: The name the account logs in with; None once the account's personal data has been purged.
+    login: str | None
+    display_name: str | None
+    email: str | None
+    password_hash: str | None
+    state: AccountState
+    created_at: int
+    disabled_at: int | None = None
+    expires_at: int | None = None
+
+    def usable_at(self, now: int) -> bool:
+        return self.state == "active" and (self.expires_at is None or now < self.expires_at)
+
+
+@dataclass(frozen=True, slots=True)
+class Group:
+    id: str
+    name: str
+    scope: GroupScope
+    engagement: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Membership:
+    group_id: str
+    principal_id: PrincipalId
+    expires_at: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class RoleAssignment:
+    subject_kind: SubjectKind
+    subject_id: str
+    role: str
+    resource: str
+    expires_at: int | None = None
+
+    def holds_at(self, now: int) -> bool:
+        return self.expires_at is None or now < self.expires_at
+
+
+@dataclass(frozen=True, slots=True)
+class SessionRecord:
+    ref: str
+    principal_id: PrincipalId
+    created_at: int
+    last_seen_at: int
+
+
+@dataclass(frozen=True, slots=True)
+class TokenRecord:
+    id: str
+    principal_id: PrincipalId
+    name: str
+    scope: TokenScope
+    created_at: int
+    expires_at: int
+    revoked_at: int | None = None
+    last_used_at: int | None = None
+    last_source: str | None = None
+
+    def usable_at(self, now: int) -> bool:
+        return self.revoked_at is None and now < self.expires_at
+
+
+@dataclass(frozen=True, slots=True)
+class TokenSource:
+    """One address a token was used from. The first address is expected; a later one is flagged until seen."""
+
+    token_id: str
+    source: str
+    first_seen_at: int
+    flagged: bool
+
+
+@dataclass(frozen=True, slots=True)
+class LoginFailures:
+    consecutive: int
+    last_failure_at: int
+
+
+@dataclass(frozen=True, slots=True)
+class Notice:
+    """Something every system owner is shown at their next login, such as a local recovery."""
+
+    id: int
+    at: int
+    kind: str
+    detail: str

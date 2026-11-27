@@ -23,6 +23,8 @@ dependencies = [
     "keyrings.alt>=4.0",
     "httpx>=0.25",
     "cryptography>=48.0.1",
+    # Password hashing for local accounts (Argon2id); nothing else in the tree hashes a password.
+    "argon2-cffi>=25.1.0",
     "defusedxml>=0.7.1",
     "lxml>=6.1.1",
     "cvss>=3.6",

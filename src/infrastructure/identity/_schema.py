@@ -1,0 +1,119 @@
+"""The identity store's tables.
+
+`accounts` keeps a row for ever: purging removes the name, the e-mail address and the password hash and
+leaves the id, so an id is never issued twice and a journal entry naming it still means that account.
+
+`role_assignments` and `assignment_history` hold who was given which role on what; the history is written in
+the same transaction as the change it records.
+"""
+
+from __future__ import annotations
+
+SCHEMA_VERSION = 1
+
+TABLES = """
+CREATE TABLE IF NOT EXISTS store_meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS accounts (
+    id TEXT PRIMARY KEY,
+    login TEXT UNIQUE COLLATE NOCASE,
+    display_name TEXT,
+    email TEXT,
+    password_hash TEXT,
+    state TEXT NOT NULL CHECK (state IN ('active', 'disabled', 'purged')),
+    created_at INTEGER NOT NULL,
+    disabled_at INTEGER,
+    expires_at INTEGER
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS groups (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    scope TEXT NOT NULL CHECK (scope IN ('deployment', 'engagement')),
+    engagement TEXT,
+    CHECK ((scope = 'engagement') = (engagement IS NOT NULL))
+) STRICT;
+CREATE UNIQUE INDEX IF NOT EXISTS groups_by_name ON groups (name, IFNULL(engagement, ''));
+
+CREATE TABLE IF NOT EXISTS memberships (
+    group_id TEXT NOT NULL REFERENCES groups (id),
+    principal_id TEXT NOT NULL REFERENCES accounts (id),
+    expires_at INTEGER,
+    PRIMARY KEY (group_id, principal_id)
+) STRICT;
+CREATE INDEX IF NOT EXISTS memberships_by_principal ON memberships (principal_id);
+
+CREATE TABLE IF NOT EXISTS role_assignments (
+    subject_kind TEXT NOT NULL CHECK (subject_kind IN ('account', 'group')),
+    subject_id TEXT NOT NULL,
+    role TEXT NOT NULL,
+    resource TEXT NOT NULL,
+    expires_at INTEGER,
+    PRIMARY KEY (subject_kind, subject_id, role, resource)
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS assignment_history (
+    sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+    at INTEGER NOT NULL,
+    actor TEXT NOT NULL,
+    change TEXT NOT NULL CHECK (change IN ('assigned', 'removed')),
+    subject_kind TEXT NOT NULL,
+    subject_id TEXT NOT NULL,
+    role TEXT NOT NULL,
+    resource TEXT NOT NULL,
+    expires_at INTEGER
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS sessions (
+    ref TEXT PRIMARY KEY,
+    id_hash TEXT NOT NULL UNIQUE,
+    principal_id TEXT NOT NULL REFERENCES accounts (id),
+    created_at INTEGER NOT NULL,
+    last_seen_at INTEGER NOT NULL
+) STRICT;
+CREATE INDEX IF NOT EXISTS sessions_by_principal ON sessions (principal_id);
+
+CREATE TABLE IF NOT EXISTS tokens (
+    id TEXT PRIMARY KEY,
+    secret_hash TEXT NOT NULL UNIQUE,
+    principal_id TEXT NOT NULL REFERENCES accounts (id),
+    name TEXT NOT NULL,
+    scope TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    revoked_at INTEGER,
+    last_used_at INTEGER,
+    last_source TEXT
+) STRICT;
+CREATE INDEX IF NOT EXISTS tokens_by_principal ON tokens (principal_id);
+
+CREATE TABLE IF NOT EXISTS token_sources (
+    token_id TEXT NOT NULL REFERENCES tokens (id),
+    source TEXT NOT NULL,
+    first_seen_at INTEGER NOT NULL,
+    flagged INTEGER NOT NULL CHECK (flagged IN (0, 1)),
+    PRIMARY KEY (token_id, source)
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS login_failures (
+    principal_id TEXT PRIMARY KEY REFERENCES accounts (id),
+    consecutive INTEGER NOT NULL,
+    last_failure_at INTEGER NOT NULL
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS notices (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    detail TEXT NOT NULL
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS notices_seen (
+    notice_id INTEGER NOT NULL REFERENCES notices (id),
+    principal_id TEXT NOT NULL REFERENCES accounts (id),
+    PRIMARY KEY (notice_id, principal_id)
+) STRICT;
+"""
