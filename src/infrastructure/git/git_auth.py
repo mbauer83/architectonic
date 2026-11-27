@@ -12,6 +12,8 @@ CI / non-interactive overrides (skips prompting):
                             sufficient (GitHub/GitLab ignore the username for token auth).
   ARCH_GIT_HTTPS_TOKEN_FILE — path to a file holding the PAT (docker/k8s secret, or the
                             `--git-token-file` CLI flag). Read when the inline token is unset.
+  Each secret above may be given the same way, as `<NAME>_FILE` naming a file that holds it
+  (`src.config.secret_files`), which keeps it out of the process environment.
 """
 
 from __future__ import annotations
@@ -264,7 +266,7 @@ def resolve_https_from_env() -> tuple[str | None, str | None]:
     that is named and cannot be read raises :class:`SecretFileUnreadable`.
     """
     username = os.environ.get("ARCH_GIT_HTTPS_USERNAME") or None
-    password = os.environ.get("ARCH_GIT_HTTPS_PASSWORD") or None
+    password = secret_from_environment("ARCH_GIT_HTTPS_PASSWORD") or None
     # A token file that is named and cannot be read is refused, not taken for "no token".
     token = secret_from_environment("ARCH_GIT_HTTPS_TOKEN")
     if token and not password:
@@ -294,7 +296,7 @@ def collect_credentials(targets: list[Path | str]) -> GitCredentials | None:
     is_tty = sys.stdin.isatty()
 
     if ssh_urls:
-        env_val = os.environ.get("ARCH_GIT_SSH_PASSWORD")
+        env_val = secret_from_environment("ARCH_GIT_SSH_PASSWORD")
         if env_val:
             creds.ssh_passphrase = env_val
         elif is_tty and any(_probe_url_needs_credential(url, _cwd_of(t)) for t, url in ssh_urls):
@@ -364,7 +366,7 @@ def verify_credentials(
 
 def has_env_credentials() -> bool:
     """True when git credentials come from the environment (so a rejection can't be re-prompted)."""
-    if os.environ.get("ARCH_GIT_SSH_PASSWORD"):
+    if secret_from_environment("ARCH_GIT_SSH_PASSWORD"):
         return True
     username, password = resolve_https_from_env()
     return bool(username or password)

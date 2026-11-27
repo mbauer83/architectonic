@@ -97,6 +97,7 @@ _HTTPS_CREDENTIAL_VARS = (
     "ARCH_GIT_HTTPS_TOKEN",
     "ARCH_GIT_HTTPS_TOKEN_FILE",
     "ARCH_GIT_HTTPS_PASSWORD",
+    "ARCH_GIT_HTTPS_PASSWORD_FILE",
 )
 
 _DOCS = "docs/reference/docker-compose.md"
@@ -112,8 +113,8 @@ _FAILURE_HINTS: tuple[tuple[tuple[str, ...], str], ...] = (
     (
         ("permission denied", "publickey"),
         "\nHINT: the SSH host is trusted but rejected the credential. Mount the correct private "
-        "key read-only, point ARCH_GIT_SSH_KEY at it, and set ARCH_GIT_SSH_PASSWORD if the key "
-        f"has a passphrase — see {_DOCS}, 'SSH remotes'.",
+        "key read-only, point ARCH_GIT_SSH_KEY at it, and name its passphrase file in "
+        f"ARCH_GIT_SSH_PASSWORD_FILE if it has one — see {_DOCS}, 'SSH remotes'.",
     ),
     (
         ("could not resolve host",),
@@ -157,9 +158,9 @@ def _authentication_hint(env: Mapping[str, str]) -> str:
             "  git ls-remote 'https://<user>:<token>@<host>/<path>' HEAD"
         )
     return (
-        "\nHINT: HTTPS authentication failed and no ARCH_GIT_HTTPS_* credential is set. Set "
-        "ARCH_GIT_HTTPS_TOKEN (or ARCH_GIT_HTTPS_USERNAME/ARCH_GIT_HTTPS_PASSWORD, or "
-        f"ARCH_GIT_HTTPS_TOKEN_FILE) in the deployment environment — see {_DOCS}."
+        "\nHINT: HTTPS authentication failed and no ARCH_GIT_HTTPS_* credential is set. Name "
+        "a file holding the token in ARCH_GIT_HTTPS_TOKEN_FILE (or set ARCH_GIT_HTTPS_TOKEN, or "
+        f"ARCH_GIT_HTTPS_USERNAME with ARCH_GIT_HTTPS_PASSWORD_FILE) — see {_DOCS}."
     )
 
 

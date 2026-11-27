@@ -19,6 +19,7 @@ _HTTPS_ENV_VARS = (
     "ARCH_GIT_HTTPS_PASSWORD",
     "ARCH_GIT_HTTPS_TOKEN",
     "ARCH_GIT_HTTPS_TOKEN_FILE",
+    "ARCH_GIT_HTTPS_PASSWORD_FILE",
 )
 
 
@@ -144,3 +145,21 @@ def test_a_named_token_file_that_cannot_be_read_is_refused(monkeypatch, tmp_path
     monkeypatch.setenv("ARCH_GIT_HTTPS_TOKEN_FILE", str(tmp_path / "absent"))
     with pytest.raises(SecretFileUnreadable, match="ARCH_GIT_HTTPS_TOKEN_FILE"):
         git_auth.resolve_https_from_env()
+
+
+def test_an_ssh_passphrase_and_an_https_password_can_each_be_a_file(monkeypatch, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """A container mounts every git secret as a file; none has to be in its environment."""
+    monkeypatch.delenv("ARCH_GIT_SSH_PASSWORD", raising=False)
+    monkeypatch.delenv("ARCH_GIT_SSH_PASSWORD_FILE", raising=False)
+    assert git_auth.has_env_credentials() is False
+
+    passphrase = tmp_path / "ssh-passphrase"
+    passphrase.write_text("key-passphrase\n")
+    monkeypatch.setenv("ARCH_GIT_SSH_PASSWORD_FILE", str(passphrase))
+    assert git_auth.has_env_credentials() is True
+
+    password = tmp_path / "https-password"
+    password.write_text("app-password\n")
+    monkeypatch.setenv("ARCH_GIT_HTTPS_USERNAME", "ci-bot")
+    monkeypatch.setenv("ARCH_GIT_HTTPS_PASSWORD_FILE", str(password))
+    assert git_auth.resolve_https_from_env() == ("ci-bot", "app-password")
