@@ -1,4 +1,5 @@
-"""The elements a diagram write is given, made fit to store: identified first, then their icons prepared.
+"""The elements a diagram write is given, made fit to store: identified first, then their icons prepared,
+then bound — their binding shorthand lifted into the explicit bindings the diagram stores.
 
 One step for create and edit, and it comes first, because everything a write stores — the entities, the
 connections, the bindings, the body drawn from them, the references collected from that body — is
@@ -14,7 +15,9 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from src.application.identifier_allocator import get_default_allocator
+from src.application.modeling.binding_normalize import normalize_bindings, strip_diagram_shorthand
 from src.application.verification._workspace_identity_rules import committed_workspace_entity_ids
+from src.domain.diagrams.bindings import Binding, bindings_to_raw
 
 from .diagram_body_preparation import with_icons_prepared
 from .diagram_entity_identity import normalize_diagram_entity_identities
@@ -73,3 +76,27 @@ def _held_ids(
     if module is None:
         return frozenset()
     return frozenset(committed_workspace_entity_ids(dict(stored_frontmatter), module))
+
+
+@dataclass(frozen=True)
+class BoundElements:
+    """Elements in the form a diagram stores them: the binding shorthand on its items lifted into explicit
+    bindings, and stripped from the items. The renderer is handed both, and restores what it needs."""
+
+    entities: dict[str, object] | None
+    bindings: list[Binding]
+
+    @property
+    def raw_bindings(self) -> list[dict[str, object]]:
+        return bindings_to_raw(self.bindings)
+
+    @property
+    def stored_bindings(self) -> list[dict[str, object]] | None:
+        """The `bindings:` block, absent where there is none."""
+        return self.raw_bindings or None
+
+
+def bound_elements(entities: object, bindings: list[dict[str, object]] | None) -> BoundElements:
+    """*entities* and the explicit *bindings* beside them, bound as the diagram stores them."""
+    stated = entities if isinstance(entities, dict) else None
+    return BoundElements(entities=strip_diagram_shorthand(stated), bindings=normalize_bindings(stated, bindings))

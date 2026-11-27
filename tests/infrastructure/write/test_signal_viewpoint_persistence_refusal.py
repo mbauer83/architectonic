@@ -11,7 +11,7 @@ from src.domain.viewpoints.viewpoint_bindings import DerivedAttribute
 from src.domain.viewpoints.viewpoint_criteria import EntityCriteriaGroup
 from src.domain.viewpoints.viewpoint_derived_attribute_deferral import declares_signal_source
 from src.domain.viewpoints.viewpoints import ExecutableViewpointQuery, ViewpointCatalog, ViewpointDefinition
-from src.infrastructure.write.artifact_write.diagram import _refuse_signal_viewpoint_persistence
+from src.infrastructure.write.artifact_write.diagram_viewpoint_application import refuse_signal_viewpoint_persistence
 
 SIGNAL_DEFINITION = ViewpointDefinition(
     slug="security-posture", version=1, name="Security Posture",
@@ -54,16 +54,16 @@ class TestDomainTrigger:
 class TestWritePathGuard:
     def test_applying_the_signal_viewpoint_is_refused_with_the_classification_message(self) -> None:
         with pytest.raises(ValueError, match="classification-bearing"):
-            _refuse_signal_viewpoint_persistence(
+            refuse_signal_viewpoint_persistence(
                 {"slug": "security-posture", "version": 1}, _Verifier(),  # type: ignore[arg-type]
             )
 
     def test_graph_viewpoints_and_absent_applications_pass(self) -> None:
-        _refuse_signal_viewpoint_persistence({"slug": "plain", "version": 1}, _Verifier())  # type: ignore[arg-type]
-        _refuse_signal_viewpoint_persistence(None, _Verifier())  # type: ignore[arg-type]
-        _refuse_signal_viewpoint_persistence({}, _Verifier())  # type: ignore[arg-type]
+        refuse_signal_viewpoint_persistence({"slug": "plain", "version": 1}, _Verifier())  # type: ignore[arg-type]
+        refuse_signal_viewpoint_persistence(None, _Verifier())  # type: ignore[arg-type]
+        refuse_signal_viewpoint_persistence({}, _Verifier())  # type: ignore[arg-type]
 
     def test_unknown_slug_is_not_this_guards_concern(self) -> None:
         # Slug resolution/validation failures surface through the normal
         # viewpoint-application validation, not the signal guard.
-        _refuse_signal_viewpoint_persistence({"slug": "missing", "version": 1}, _Verifier())  # type: ignore[arg-type]
+        refuse_signal_viewpoint_persistence({"slug": "missing", "version": 1}, _Verifier())  # type: ignore[arg-type]
