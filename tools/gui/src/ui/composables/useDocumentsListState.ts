@@ -11,6 +11,7 @@ import {
   type TierSelection,
 } from '../lib/tierUrlState'
 import { documentListParams, savedGroupToMerge } from './listRequestParams'
+import { collectionOf, countedCollections } from '../lib/collectionCounts'
 import { useQuery } from './useQuery'
 import { useTierFacet } from './useTierFacet'
 
@@ -65,26 +66,12 @@ export function useDocumentsListState(svc: ModelService) {
     void router.push('/documents/groups')
   }
 
-  const groupOptions = computed(() => {
-    const all = documentList.value?.items ?? []
-    const counts: Record<string, number> = {}
-    for (const item of all) {
-      const group = item.group ?? 'uncategorized'
-      counts[group] = (counts[group] ?? 0) + 1
-    }
-    const registry = groupsState.data.value?.['document-collections'] ?? []
-    if (registry.length > 0) {
-      // Whole-catalog member_count from the registry — the loaded list is group-filtered,
-      // so counting it shows zero for every non-active group.
-      return registry.map((group) => ({
-        slug: group.slug, name: group.name, count: group.member_count ?? 0,
-        archived: group.archived ?? false, type_filter: group.type_filter ?? [],
-      }))
-    }
-    return Object.entries(counts)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([slug, count]) => ({ slug, name: slug, count, type_filter: [] as string[] }))
-  })
+  const groupOptions = computed(() => countedCollections(
+    groupsState.data.value?.['document-collections'] ?? [],
+    documentList.value?.items ?? null,
+    (item, collection) => collectionOf(item) === collection.slug
+      && (collection.type_filter.length === 0 || collection.type_filter.includes(item.doc_type)),
+  ))
 
   const load = () => {
     loading.value = true
