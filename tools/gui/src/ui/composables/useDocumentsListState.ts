@@ -74,12 +74,22 @@ export function useDocumentsListState(svc: ModelService) {
     }
     const registry = groupsState.data.value?.['document-collections'] ?? []
     if (registry.length > 0) {
-      // Whole-catalog member_count from the registry — the loaded list is group-filtered,
-      // so counting it shows zero for every non-active group.
-      return registry.map((group) => ({
-        slug: group.slug, name: group.name, count: group.member_count ?? 0,
-        archived: group.archived ?? false, type_filter: group.type_filter ?? [],
-      }))
+      // The loaded list holds every collection's documents for the chosen tier and type (the collection
+      // itself is filtered here, in `filteredItems`), so counting it gives what each collection shows
+      // under the filters in force. The registry's whole-catalog member_count stands in only until the
+      // list has loaded; counting it under a type filter promised documents the list then did not show.
+      const loaded = documentList.value !== null
+      return registry.map((group) => {
+        const typeFilter = group.type_filter ?? []
+        const shown = loaded
+          ? all.filter((item) => (item.group ?? 'uncategorized') === group.slug
+            && (typeFilter.length === 0 || typeFilter.includes(item.doc_type))).length
+          : group.member_count ?? 0
+        return {
+          slug: group.slug, name: group.name, count: shown,
+          archived: group.archived ?? false, type_filter: typeFilter,
+        }
+      })
     }
     return Object.entries(counts)
       .sort(([a], [b]) => a.localeCompare(b))

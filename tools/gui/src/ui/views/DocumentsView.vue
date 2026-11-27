@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { inject } from 'vue'
+import { computed, inject } from 'vue'
 import ArtifactBadges from '../components/ArtifactBadges.vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { modelServiceKey } from '../keys'
@@ -19,6 +19,9 @@ const {
   activeGroup, setGroup, goToGroups,
   groupOptions, filteredItems, load, loadGroups,
 } = useDocumentsListState(svc)
+const activeGroupName = computed(
+  () => groupOptions.value.find((g) => g.slug === activeGroup.value)?.name ?? activeGroup.value,
+)
 </script>
 
 <template>
@@ -168,7 +171,17 @@ const {
                   colspan="4"
                   class="empty-row"
                 >
-                  <template v-if="activeGroup">
+                  <template v-if="docTypeFilter || titleFilter.trim()">
+                    No documents{{ activeGroup ? ` in "${activeGroupName}"` : '' }} match the filters.
+                    <button
+                      type="button"
+                      class="link-btn"
+                      @click="docTypeFilter = ''; titleFilter = ''"
+                    >
+                      Clear filters
+                    </button>
+                  </template>
+                  <template v-else-if="activeGroup">
                     No documents in "{{ groupOptions.find(g => g.slug === activeGroup)?.name ?? activeGroup }}" yet.
                   </template>
                   <template v-else>
@@ -262,5 +275,9 @@ const {
 .status--rejected { background: var(--danger-soft); color: var(--danger-strong); }
 .status--superseded { background: var(--warn-soft); color: var(--warn-text); }
 .empty-row, .state-msg { color: var(--muted); }
+.link-btn {
+  background: none; border: none; padding: 0; margin-left: 6px;
+  color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline;
+}
 .state-msg--error { color: var(--danger); }
 </style>
