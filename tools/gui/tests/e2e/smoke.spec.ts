@@ -345,7 +345,7 @@ test('assurance rows render and visible TLP values have distinct colours', async
   const { problems } = watch(page)
   const response = await request.get('/api/assurance/nodes')
   expect(response.ok()).toBeTruthy()
-  const body = await response.json() as { nodes: Array<{ tlp?: string }> }
+  const body = await response.json() as { items: Array<{ tlp?: string }>, total: number }
 
   await page.goto('/assurance', { waitUntil: 'load' })
   await page.waitForTimeout(500)
@@ -355,9 +355,9 @@ test('assurance rows render and visible TLP values have distinct colours', async
   // this line — with the store locked the API returns no nodes, so the count was skipped and the
   // test passed while asserting nothing. Unconditional now, and the emptiness is stated as its own
   // expectation so a locked store fails here rather than quietly agreeing.
-  expect(body.nodes.length, 'unlock the store: this assertion is vacuous without content')
+  expect(body.total, 'unlock the store: this assertion is vacuous without content')
     .toBeGreaterThan(0)
-  await expect(page.locator('.data-table__row')).toHaveCount(body.nodes.length)
+  await expect(page.locator('.data-table__row')).toHaveCount(body.total)
 
   const chips = page.locator('.node-tlp')
   const coloursByTlp = new Map<string, string>()

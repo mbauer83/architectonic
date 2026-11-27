@@ -1,0 +1,53 @@
+/**
+ * Every item of a paged collection, read by following its cursor.
+ *
+ * A read that grows with the model answers one page — `{items, next_cursor, total}` — and a view
+ * that needs the whole collection (a wizard's node list, a graph's edges) walks the pages at the
+ * largest size the server serves. The walk is the one place a view follows a cursor, so none of them
+ * re-implements it, and a page is never mistaken for the whole.
+ */
+
+/** The largest page the server serves (`src.domain.paging.MAX_LIMIT`). */
+export const LARGEST_PAGE = 200
+
+export interface PageEnvelope<T> {
+  readonly items: readonly T[]
+  readonly next_cursor: string | null
+  readonly total: number
+}
+
+/** The outcome of a walk: the first page's envelope fields, and every item; or the status that stopped it. */
+export type EveryPage<T, Envelope> =
+  | { readonly ok: true, readonly status: number, readonly items: T[], readonly envelope: Envelope }
+  | { readonly ok: false, readonly status: number }
+
+function pageUrl(url: string, cursor: string | null): string {
+  const [path, query = ''] = url.split('?', 2)
+  const params = new URLSearchParams(query)
+  params.set('limit', String(LARGEST_PAGE))
+  if (cursor !== null) params.set('cursor', cursor)
+  return `${path}?${params.toString()}`
+}
+
+/**
+ * Walk `url`'s pages from the first to the last. A page that does not answer `ok` stops the walk and
+ * its status is the outcome, so a locked store (423) reads as locked, never as an empty collection.
+ */
+export async function fetchEveryPage<T, Envelope extends PageEnvelope<T> = PageEnvelope<T>>(
+  url: string,
+  fetchPage: (input: string) => Promise<Response> = (input) => fetch(input),
+): Promise<EveryPage<T, Envelope>> {
+  const first = await fetchPage(pageUrl(url, null))
+  if (!first.ok) return { ok: false, status: first.status }
+  const envelope = await first.json() as Envelope
+  const items: T[] = [...envelope.items]
+  let cursor = envelope.next_cursor
+  while (cursor !== null) {
+    const resp = await fetchPage(pageUrl(url, cursor))
+    if (!resp.ok) return { ok: false, status: resp.status }
+    const page = await resp.json() as Envelope
+    items.push(...page.items)
+    cursor = page.next_cursor
+  }
+  return { ok: true, status: first.status, items, envelope }
+}

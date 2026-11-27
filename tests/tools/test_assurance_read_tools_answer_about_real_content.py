@@ -86,18 +86,18 @@ class TestListAnalyses:
 class TestListEdges:
     def test_lists_the_edge_the_store_holds(self, store: Any) -> None:
         answer = _call("assurance_list_edges")
-        assert answer["count"] == 1
-        assert str(answer["edges"][0]["conn_type"]) == "leads-to"
+        assert answer["total"] == 1
+        assert str(answer["items"][0]["conn_type"]) == "leads-to"
 
     def test_the_conn_type_filter_selects(self, store: Any) -> None:
-        assert _call("assurance_list_edges", conn_type="leads-to")["count"] == 1
-        assert _call("assurance_list_edges", conn_type="derives")["count"] == 0
+        assert _call("assurance_list_edges", conn_type="leads-to")["total"] == 1
+        assert _call("assurance_list_edges", conn_type="derives")["total"] == 0
 
     def test_the_endpoint_filters_are_not_interchangeable(self, store: Any) -> None:
         """`source_id` and `target_id` filter different ends — swapping them must not both match."""
-        assert _call("assurance_list_edges", source_id=store.hazard)["count"] == 1
-        assert _call("assurance_list_edges", source_id=store.loss)["count"] == 0
-        assert _call("assurance_list_edges", target_id=store.loss)["count"] == 1
+        assert _call("assurance_list_edges", source_id=store.hazard)["total"] == 1
+        assert _call("assurance_list_edges", source_id=store.loss)["total"] == 0
+        assert _call("assurance_list_edges", target_id=store.loss)["total"] == 1
 
 
 class TestCompletenessProfiles:

@@ -20,6 +20,7 @@ from typing import Any, Literal
 from pydantic import Field, RootModel
 
 from src.infrastructure.rest.contracts.assurance_analyses import AssuranceAnalysisSummary
+from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.verification import AssuranceVerificationFinding
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
@@ -73,11 +74,13 @@ class AssuranceNodeWithDegrees(AssuranceNodeRecord):
     conn_out: int
 
 
-class AssuranceNodeListResponse(Closed):
-    """The nodes this reader may see, with their degrees over the edges this reader may see."""
+class AssuranceNodeListResponse(PageEnvelope):
+    """One page of the nodes this reader may see, with their degrees over the edges this reader may see.
 
-    nodes: list[AssuranceNodeWithDegrees]
-    count: int
+    ``total`` counts the visible nodes the filter selects, never the withheld ones.
+    """
+
+    items: list[AssuranceNodeWithDegrees]
     visibility_limited: bool
 
 
@@ -106,11 +109,10 @@ class AssuranceEnrichedEdge(AssuranceEdgeRecord):
     target_type: str
 
 
-class AssuranceEdgeListResponse(Closed):
-    """The visible edges, enriched. ``count`` is the length of the list after filtering."""
+class AssuranceEdgeListResponse(PageEnvelope):
+    """One page of the visible edges, enriched, by edge id. ``total`` counts them after filtering."""
 
-    edges: list[AssuranceEnrichedEdge]
-    count: int
+    items: list[AssuranceEnrichedEdge]
     visibility_limited: bool
 
 

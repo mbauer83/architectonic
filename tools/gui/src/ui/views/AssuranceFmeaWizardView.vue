@@ -11,6 +11,7 @@
  * one. Both matter: a wizard here once declared a relation that did not exist, and its step had no
  * linking UI at all, so the chain it was supposed to close could not be closed.
  */
+import { fetchEveryPage } from '../lib/everyPage'
 import { computed, onMounted, ref, watch } from 'vue'
 import AssuranceRelationLinker from '../components/AssuranceRelationLinker.vue'
 import { failureGuidewordLabel } from '../lib/failureGuidewords'
@@ -54,11 +55,11 @@ async function loadGuidance(topic: string) {
 }
 
 async function loadModel() {
-  const resp = await fetch('/api/assurance/nodes')
-  if (resp.status === 423) { locked.value = true; return }
-  if (resp.ok) nodes.value = ((await resp.json()) as { nodes: WizardNode[] }).nodes
-  const edgeResp = await fetch('/api/assurance/edges')
-  if (edgeResp.ok) edges.value = ((await edgeResp.json()) as { edges: WizardEdge[] }).edges
+  const read = await fetchEveryPage<WizardNode>('/api/assurance/nodes')
+  if (!read.ok && read.status === 423) { locked.value = true; return }
+  if (read.ok) nodes.value = read.items
+  const edgeRead = await fetchEveryPage<WizardEdge>('/api/assurance/edges')
+  if (edgeRead.ok) edges.value = edgeRead.items
   stepKey.value = firstIncompleteStep(nodes.value, edges.value)
 }
 

@@ -20,16 +20,18 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Query
 from fastapi.responses import JSONResponse
 
 from src.application.assurance.edge_enrichment import enrich_edges, visible_nodes_by_id
 from src.application.assurance.exposure import AssuranceExposurePolicy, Visible
 from src.application.assurance.fmea_lens import failure_mode_summary
 from src.application.assurance.node_degrees import with_degrees
+from src.application.assurance.node_listing import EdgeFilter, NodeFilter, list_visible_edges, list_visible_nodes
 from src.application.assurance.node_sorting import MOST_RECENTLY_UPDATED_FIRST
 from src.application.assurance.provenance import analyses_by_id, author_of, provenance
 from src.application.assurance.queries import coverage_gaps, risk_register
+from src.application.response_shaping import page_body
 from src.domain.artifact_id import canonical_entity_key
 from src.infrastructure.assurance.architecture_basis import current_architecture_basis
 from src.infrastructure.mcp.assurance_mcp.context import AssuranceContext, get_assurance_context
@@ -48,6 +50,7 @@ from src.infrastructure.rest.contracts.assurance_queries import (
 )
 from src.infrastructure.rest.contracts.assurance_signals import ArchLensResponse
 from src.infrastructure.rest.routers._openapi import TAG_ASSURANCE_NODES
+from src.infrastructure.rest.routers._paging import PageQuery
 from src.infrastructure.rest.routers.assurance._http import locked_response as _locked_response
 from src.infrastructure.rest.routers.assurance._http import not_found_response as _not_found_response
 from src.infrastructure.rest.routers.assurance._http import ok as _ok
@@ -116,6 +119,7 @@ def search_assurance_nodes(
 
 @read_router.get("/api/assurance/nodes", response_model=AssuranceNodeListResponse)
 def list_assurance_nodes(
+    page: PageQuery,
     node_type: str | None = None,
     status: str | None = None,
     concern_class: str | None = None,
@@ -124,37 +128,32 @@ def list_assurance_nodes(
     analysis_id: str | None = None,
     sort: str = MOST_RECENTLY_UPDATED_FIRST[0],
     order: str = MOST_RECENTLY_UPDATED_FIRST[1],
-    response: Response = Response(),
 ) -> JSONResponse:
+    """One page of the assurance nodes this reader may see, filtered, in the requested order."""
     ctx, pol = _policy()
     if pol.check_locked():
         raise _locked_response()
-    # Ordered by the store, ahead of the exposure filter below: filtering preserves the
-    # relative order of what survives, so sorting can neither change which nodes a reader
-    # sees nor reveal the withheld count.
-    nodes = ctx.store.list_nodes(
-        node_type=node_type,
-        status=status,
-        concern_class=concern_class,
-        tlp=tlp,
-        analysis_id=analysis_id,
-        sort=sort,
-        order=order,
+    listing = list_visible_nodes(
+        ctx.store, pol,
+        NodeFilter(
+            node_type=node_type, status=status, concern_class=concern_class, tlp=tlp,
+            binding_status=binding_status or None, analysis_id=analysis_id,
+        ),
+        sort=sort, order=order, page=page,
     )
-    if binding_status:
-        nodes = [n for n in nodes if str(n.get("binding_status", "")) == binding_status]
-    visible, withheld = pol.filter_nodes(nodes)
     scope = pol.scope()
-    if withheld:
-        logger.info("list_nodes: ceiling=%s returned=%d withheld=%d", scope.ceiling, len(visible), withheld)
+    if listing.withheld:
+        logger.info("list_nodes: ceiling=%s withheld=%d", scope.ceiling, listing.withheld)
     # Degrees over the policy-filtered edge set, never the raw one: a count taken before the
     # filter would publish the existence of above-ceiling neighbours. See
     # `assurance_node_degrees`.
-    visible_ids = frozenset(str(n.get("node_id", "")) for n in visible)
-    visible_edges = pol.filter_edges(ctx.store.list_edges(), visible_ids)
+    visible_nodes, _ = pol.filter_nodes(ctx.store.list_nodes())
+    visible_edges = pol.filter_edges(
+        ctx.store.list_edges(), frozenset(str(n.get("node_id", "")) for n in visible_nodes),
+    )
     return _ok({
-        "nodes": with_degrees(visible, visible_edges),
-        "count": len(visible),
+        **page_body(listing.page),
+        "items": with_degrees(list(listing.page.items), visible_edges),
         "visibility_limited": scope.visibility_limited,
     }, AssuranceNodeListResponse)
 
@@ -196,21 +195,23 @@ def read_assurance_node(node_id: str) -> JSONResponse:
 
 @read_router.get("/api/assurance/edges", response_model=AssuranceEdgeListResponse)
 def list_assurance_edges(
+    page: PageQuery,
     source_id: str | None = None,
     target_id: str | None = None,
     conn_type: str | None = None,
 ) -> JSONResponse:
+    """One page of the edges whose both ends this reader may see, by edge id, endpoints named."""
     ctx, pol = _policy()
     if pol.check_locked():
         raise _locked_response()
-    edges = ctx.store.list_edges(source_id=source_id, target_id=target_id, conn_type=conn_type)
-    visible_nodes, _ = pol.filter_nodes(ctx.store.list_nodes())
-    nodes_by_id = visible_nodes_by_id(visible_nodes)
-    filtered = enrich_edges(pol.filter_edges(edges, frozenset(nodes_by_id)), nodes_by_id)
-    return _ok(
-        {"edges": filtered, "count": len(filtered), "visibility_limited": pol.scope().visibility_limited},
-        AssuranceEdgeListResponse,
+    listing = list_visible_edges(
+        ctx.store, pol, EdgeFilter(source_id=source_id, target_id=target_id, conn_type=conn_type), page=page,
     )
+    return _ok({
+        **page_body(listing.page),
+        "items": enrich_edges(list(listing.page.items), listing.visible_nodes),
+        "visibility_limited": pol.scope().visibility_limited,
+    }, AssuranceEdgeListResponse)
 
 
 # ── Aggregates ────────────────────────────────────────────────────────────────

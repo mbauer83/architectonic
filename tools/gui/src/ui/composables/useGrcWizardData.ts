@@ -1,3 +1,4 @@
+import { fetchAnalysisGraph } from '../lib/analysisGraph'
 import { computed, reactive, ref, watch, type InjectionKey, type Ref } from 'vue'
 import {
   GRC_STEPS, ACCOUNTABLE_REF_TYPE,
@@ -36,17 +37,11 @@ export function useGrcWizardData(analysisId: Ref<string | null>, stepKey: Ref<st
 
   const loadNodes = async (): Promise<void> => {
     if (!analysisId.value) { nodes.value = []; edges.value = []; return }
-    const aid = encodeURIComponent(analysisId.value)
-    const [nResp, eResp] = await Promise.all([
-      fetch(`/api/assurance/nodes?analysis_id=${aid}`),
-      fetch('/api/assurance/edges'),
-    ])
-    if (nResp.status === 423) { error.value = 'The assurance store is locked.'; return }
-    const nBody = await nResp.json() as { nodes: AssuranceNode[] }
-    nodes.value = nBody.nodes
-    const ids = new Set(nodes.value.map((n) => n.node_id))
-    const eBody = await eResp.json() as { edges: AssuranceEdge[] }
-    edges.value = eBody.edges.filter((e) => ids.has(e.source_id) && ids.has(e.target_id))
+    const graph = await fetchAnalysisGraph<AssuranceNode, AssuranceEdge>(analysisId.value)
+    if (graph.state === 'locked') { error.value = 'The assurance store is locked.'; return }
+    if (graph.state === 'failed') { error.value = `Failed to load the analysis (HTTP ${graph.status})`; return }
+    nodes.value = graph.nodes
+    edges.value = graph.edges
   }
 
   const loadGuidance = async (): Promise<void> => {

@@ -20,6 +20,7 @@ from typing import Any
 
 import pytest
 
+from src.domain.paging import MAX_LIMIT
 from tools.quality.fixture_backend import FixtureBackend, fixture_backend, state_dir_for
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -223,10 +224,8 @@ class TestItKeepsOutOfTheDevelopersBackendState:
                 "assurance_bound_node",
             )
         }
-        # `nodes`, not `items`: the assurance list contracts name their own collection, so the generic
-        # `_items` helper falls through to the envelope and iterating it yields keys.
-        payload = _get(backend, "/api/assurance/nodes")
-        served = {str(node["node_id"]) for node in payload["nodes"]}
+        payload = _get(backend, f"/api/assurance/nodes?limit={MAX_LIMIT}")
+        served = {str(node["node_id"]) for node in payload["items"]}
         assert served == expected, sorted(served ^ expected)
 
     def test_the_content_it_serves_is_populated_where_a_read_needs_content(

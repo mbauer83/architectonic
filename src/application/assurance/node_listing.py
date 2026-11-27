@@ -1,0 +1,151 @@
+"""The assurance store's nodes and edges as a reader may see them, one page at a time.
+
+Both transports list the same collections, and each used to assemble its own: REST filtered by
+binding status and analysis and hid edges to withheld nodes, MCP did neither, and neither paged. One
+use case now answers both, so a filter, an exposure rule or a cursor means the same on each.
+
+**Filter, then expose, then page.** The cursor walks the population the reader may see; a page cut
+before the exposure filter would come back short, and a total counted before it would publish how
+many records are withheld.
+
+**The order is total.** Nodes run by the requested column and then by node id, in the requested
+direction; edges by edge id. A cursor over an order with ties skips the tied rows
+(`src.domain.paging`).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from src.application.assurance.exposure import AssuranceExposurePolicy
+from src.application.assurance.node_sorting import SortOrder, resolve_node_sort
+from src.application.assurance.ports import ConfidentialAssuranceStore
+from src.domain.paging import Direction, Page, PageRequest, SortKey, page_after
+
+Record = dict[str, object]
+
+_DIRECTIONS: dict[SortOrder, Direction] = {"asc": "ascending", "desc": "descending"}
+
+
+@dataclass(frozen=True)
+class NodeFilter:
+    """Which nodes a listing is about. Every field narrows; none set is the whole visible store."""
+
+    node_type: str | None = None
+    status: str | None = None
+    concern_class: str | None = None
+    tlp: str | None = None
+    binding_status: str | None = None
+    analysis_id: str | None = None
+
+
+@dataclass(frozen=True)
+class EdgeFilter:
+    """Which edges a listing is about."""
+
+    source_id: str | None = None
+    target_id: str | None = None
+    conn_type: str | None = None
+
+
+@dataclass(frozen=True)
+class NodeListing:
+    page: Page[Record]
+    #: How many nodes matched the filter and are above the reader's ceiling. Logged, never answered.
+    withheld: int
+
+
+@dataclass(frozen=True)
+class EdgeListing:
+    page: Page[Record]
+    #: The visible nodes by id, so a transport can name an edge's endpoints without a second read.
+    visible_nodes: dict[str, Record]
+
+
+def _node_key(column: str) -> Callable[[Record], SortKey]:
+    def key(node: Record) -> SortKey:
+        return (str(node.get(column) or ""), str(node.get("node_id", "")))
+
+    return key
+
+
+def list_visible_nodes(
+    store: ConfidentialAssuranceStore,
+    policy: AssuranceExposurePolicy,
+    narrowed_by: NodeFilter,
+    *,
+    sort: str | None,
+    order: str | None,
+    page: PageRequest,
+) -> NodeListing:
+    """One page of the nodes `narrowed_by` selects that the reader may see, in the requested order."""
+    column, sort_order = resolve_node_sort(sort, order)
+    matched = [
+        node for node in store.list_nodes(
+            node_type=narrowed_by.node_type, status=narrowed_by.status,
+            concern_class=narrowed_by.concern_class, tlp=narrowed_by.tlp,
+            analysis_id=narrowed_by.analysis_id,
+        )
+        if narrowed_by.binding_status is None or str(node.get("binding_status") or "") == narrowed_by.binding_status
+    ]
+    visible, withheld = policy.filter_nodes(matched)
+    key = _node_key(column)
+    ordered = sorted(visible, key=key, reverse=sort_order == "desc")
+    return NodeListing(
+        page=page_after(ordered, key=key, limit=page.limit, cursor=page.cursor, direction=_DIRECTIONS[sort_order]),
+        withheld=withheld,
+    )
+
+
+def _edge_key(edge: Record) -> SortKey:
+    return (str(edge.get("edge_id", "")),)
+
+
+def list_visible_edges(
+    store: ConfidentialAssuranceStore,
+    policy: AssuranceExposurePolicy,
+    narrowed_by: EdgeFilter,
+    *,
+    page: PageRequest,
+) -> EdgeListing:
+    """One page of the edges `narrowed_by` selects whose both ends the reader may see, by edge id.
+
+    An edge to a withheld node would disclose that node through the shape of the graph, so it is
+    not in the collection at all — not in the page, and not in the total.
+    """
+    visible_nodes, _ = policy.filter_nodes(store.list_nodes())
+    by_id = {str(node["node_id"]): node for node in visible_nodes}
+    edges = policy.filter_edges(
+        store.list_edges(
+            source_id=narrowed_by.source_id, target_id=narrowed_by.target_id, conn_type=narrowed_by.conn_type,
+        ),
+        frozenset(by_id),
+    )
+    return EdgeListing(
+        page=page_after(sorted(edges, key=_edge_key), key=_edge_key, limit=page.limit, cursor=page.cursor),
+        visible_nodes=by_id,
+    )
+
+
+#: What a node row of a listing names: identity, kind, standing and the discriminators a list is
+#: compared on. Its content and attributes are what `assurance_read_node` describes; a listing that
+#: carried them was a whole store's text in one answer.
+NODE_ROW_FIELDS = (
+    "node_id", "node_type", "name", "status", "tlp", "analysis_id", "binding_status",
+    "concern_class", "disposition", "uca_type", "failure_type", "mode", "node_role", "updated_at",
+)
+#: What an edge row names. Its attributes are stated only where it has some.
+EDGE_ROW_FIELDS = ("edge_id", "source_id", "target_id", "conn_type")
+
+
+def node_row(node: Record) -> Record:
+    """A node as a listing row names it."""
+    return {field: node[field] for field in NODE_ROW_FIELDS if field in node}
+
+
+def edge_row(edge: Record) -> Record:
+    """An edge as a listing row names it: its attributes only where it has any."""
+    row = {field: edge[field] for field in EDGE_ROW_FIELDS if field in edge}
+    attributes = str(edge.get("attributes_json") or "{}")
+    return row if attributes.strip() in ("", "{}") else {**row, "attributes_json": attributes}

@@ -11,8 +11,10 @@ string or a tool argument unescaped and nobody is invited to compute one. A toke
 read starts from the beginning rather than failing: it is a continuation the server issued, and a
 stale bookmark is not an error a reader can act on.
 
-The caller supplies the order. Items must already be sorted by `key`, and `key` must be total and
-unique across the collection — a cursor over an order with ties silently skips the tied rows.
+The caller supplies the order. Items must already be sorted by `key` in the page's `Direction`, and
+`key` must be total and unique across the collection — a cursor over an order with ties silently skips
+the tied rows. A descending order (most recently updated first) is the same order read backwards, so
+"after the cursor" means a smaller key, not a larger one.
 
 **A ranking has no key of its own.** A relevance-ranked search orders its hits by a score computed
 for this request, so the only position a hit has is its rank. `page_of_ranking` pages such a list by
@@ -30,6 +32,7 @@ import binascii
 import json
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from typing import Literal
 
 #: The page size a caller gets when it asks for none.
 DEFAULT_LIMIT = 50
@@ -40,6 +43,8 @@ MAX_LIMIT = 200
 #: token compares with a key computed from an item without either side knowing the other's types; a
 #: caller ordering on a number or a flag states it as text that sorts the same way.
 SortKey = tuple[str, ...]
+#: Which way the items run through their key order: smallest key first, or largest first.
+Direction = Literal["ascending", "descending"]
 
 
 @dataclass(frozen=True)
@@ -51,6 +56,14 @@ class Page[T]:
     """Null on the last page. Present on every page, so a reader never has to ask whether it exists."""
     total: int
     """The size of the whole collection the page was cut from, not of the page."""
+
+
+@dataclass(frozen=True)
+class PageRequest:
+    """What a caller asks of a page read: at most `limit` items, after the item `cursor` names."""
+
+    limit: int | None = None
+    cursor: str | None = None
 
 
 def effective_limit(requested: int | None) -> int:
@@ -85,15 +98,17 @@ def page_after[T](
     key: Callable[[T], SortKey],
     limit: int | None = None,
     cursor: str | None = None,
+    direction: Direction = "ascending",
 ) -> Page[T]:
     """The page of `items` that follows `cursor`, at most `limit` long.
 
-    `items` are in `key` order. The comparison is on the key, so an item inserted before the cursor
-    since the last page is not served on this one, and an item deleted is not missed.
+    `items` are in `key` order, running in `direction`. The comparison is on the key, so an item
+    inserted before the cursor since the last page is not served on this one, and an item deleted is
+    not missed.
     """
     size = effective_limit(limit)
     after = decode_cursor(cursor)
-    remaining = [item for item in items if after is None or key(item) > after]
+    remaining = [item for item in items if after is None or _follows(key(item), after, direction)]
     page = tuple(remaining[:size])
     more = len(remaining) > size
     return Page(
@@ -102,6 +117,14 @@ def page_after[T](
         total=len(items),
     )
 
+
+def _follows(key: SortKey, cursor: SortKey, direction: Direction) -> bool:
+    """Whether an item at `key` comes after the item at `cursor`, in the order the page runs."""
+    match direction:
+        case "ascending":
+            return key > cursor
+        case "descending":
+            return key < cursor
 
 
 def _rank_key(rank: int) -> SortKey:

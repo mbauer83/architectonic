@@ -21,15 +21,14 @@ from __future__ import annotations
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.assurance.exposure import AssuranceExposurePolicy
-from src.application.assurance.node_sorting import MOST_RECENTLY_UPDATED_FIRST
 from src.infrastructure.assurance.architecture_basis import current_architecture_basis
 from src.infrastructure.mcp.assurance_mcp.context import (
     ANALYSIS_SCOPE_HINT,
-    _exposure_log,
     get_assurance_context,
 )
 from src.infrastructure.mcp.assurance_mcp.dashboard_tools import register_dashboard_tools
 from src.infrastructure.mcp.assurance_mcp.fmea_read_tools import register_fmea_read_tools
+from src.infrastructure.mcp.assurance_mcp.node_list_tools import register_node_list_tools
 from src.infrastructure.mcp.assurance_mcp.security_read_tools import register_security_read_tools
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
 
@@ -49,6 +48,7 @@ def register_read_tools(server: MCPServer) -> None:
     register_security_read_tools(server)
     register_dashboard_tools(server)
     register_fmea_read_tools(server)
+    register_node_list_tools(server)
     ctx = get_assurance_context()
 
     @server.tool(
@@ -84,44 +84,6 @@ def register_read_tools(server: MCPServer) -> None:
                 )
             ),
         }
-
-    @server.tool(
-        name="assurance_list_nodes",
-        description=(
-            "List assurance entities (losses, hazards, UCAs, constraints, etc.). "
-            "Filter by node_type, status, concern_class, or tlp. "
-            "sort: updated_at (default) | created_at | name | node_type; order: desc (default) | asc."
-        ),
-        annotations=READ_ONLY,
-    )
-    def assurance_list_nodes(
-        node_type: str | None = None,
-        status: str | None = None,
-        concern_class: str | None = None,
-        tlp: str | None = None,
-        sort: str = MOST_RECENTLY_UPDATED_FIRST[0],
-        order: str = MOST_RECENTLY_UPDATED_FIRST[1],
-    ) -> dict[str, object]:
-        if not ctx.is_available():
-            return ctx.locked_response()
-        policy = AssuranceExposurePolicy(ctx.max_classification, True)
-        # Ordered in the store, ahead of the exposure filter: filtering is order-preserving,
-        # so sorting cannot change which nodes are exposed nor leak the withheld count.
-        nodes = ctx.store.list_nodes(
-            node_type=node_type,
-            status=status,
-            concern_class=concern_class,
-            tlp=tlp,
-            sort=sort,
-            order=order,
-        )
-        exposed, withheld_count = policy.filter_nodes(nodes)
-        if withheld_count:
-            _exposure_log.info(
-                "list_nodes: ceiling=%s returned=%d withheld=%d",
-                ctx.max_classification, len(exposed), withheld_count,
-            )
-        return {"nodes": exposed, "count": len(exposed), "withheld": withheld_count}
 
     @server.tool(
         name="assurance_read_node",
@@ -171,23 +133,6 @@ def register_read_tools(server: MCPServer) -> None:
                 report.payload() if isinstance(report, FailureModeFactors) else None
             )
         return payload
-
-    @server.tool(
-        name="assurance_list_edges",
-        description=(
-            "List assurance connections. Filter by source_id, target_id, or conn_type."
-        ),
-        annotations=READ_ONLY,
-    )
-    def assurance_list_edges(
-        source_id: str | None = None,
-        target_id: str | None = None,
-        conn_type: str | None = None,
-    ) -> dict[str, object]:
-        if not ctx.is_available():
-            return ctx.locked_response()
-        edges = ctx.store.list_edges(source_id=source_id, target_id=target_id, conn_type=conn_type)
-        return {"edges": edges, "count": len(edges)}
 
     @server.tool(
         name="assurance_stats",

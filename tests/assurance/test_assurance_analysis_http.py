@@ -248,7 +248,7 @@ def test_node_listing_is_analysis_scoped(scoped: str, expected: int, monkeypatch
     store.add_node("A@1")
     resp = client.get(f"/api/assurance/nodes?analysis_id={scoped}")
     assert resp.status_code == 200
-    assert resp.json()["count"] == expected
+    assert resp.json()["total"] == expected
 
 
 # ── method support (guidance + stpa-complete) ────────────────────────────────────

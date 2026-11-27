@@ -94,9 +94,9 @@ judgement whose basis has since moved is marked stale rather than left silently 
 | Store administration | `assurance_store_status` | Read-only | Return the current status of the confidential assurance store: whether it is configured, locked, or unlocked. |
 | Store administration | `assurance_stats` | Read-only | Return counts of assurance nodes and edges by type. |
 | Store administration | `assurance_list_analyses` | Read-only | List assurance analyses — the aggregate roots for units of STPA/CAST/GRC work. |
-| Store administration | `assurance_list_nodes` | Read-only | List assurance entities (losses, hazards, UCAs, constraints, etc.). |
+| Store administration | `assurance_list_nodes` | Read-only | List assurance entities (losses, hazards, UCAs, constraints, etc.), one page at a time. |
 | Store administration | `assurance_read_node` | Read-only | Read a single assurance entity by node_id. |
-| Store administration | `assurance_list_edges` | Read-only | List assurance connections. |
+| Store administration | `assurance_list_edges` | Read-only | List assurance connections whose both ends you may see, by edge id, one page at a time. |
 | Other | `assurance_vulnerability_impact` | Read-only | Find every architecture entity currently affected by ONE vulnerability — the reverse of the per-anchor listings. |
 <!-- mcp-tools:end assurance-read -->
 

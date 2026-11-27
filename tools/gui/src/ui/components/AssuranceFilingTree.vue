@@ -14,6 +14,7 @@
  * A locked store is not an error here. The nav sits beside content that says so already, and a
  * second red message in the sidebar adds nothing.
  */
+import { fetchEveryPage } from '../lib/everyPage'
 import { computed, onMounted, ref } from 'vue'
 import NavTree from './NavTree.vue'
 import { decodeAnalysisList, decodeGroupList } from '../../domain/schemas/assurance-analyses'
@@ -49,12 +50,12 @@ async function readBody(url: string): Promise<unknown> {
   return response.ok ? await response.json() : null
 }
 
-/** The nodes list has no contract yet, so this one still asserts its shape. Named so, rather than
- *  looking like the decoded reads beside it. */
-async function readUncheckedList<T>(url: string, key: string): Promise<T[]> {
-  const body = await readBody(url) as Record<string, unknown> | null
-  const list = body?.[key]
-  return Array.isArray(list) ? list as T[] : []
+/** The nodes list has no decoder yet, so this one still asserts its shape. Named so, rather than
+ *  looking like the decoded reads beside it. A page: every one is walked, so the tree files them all. */
+async function readUncheckedPages<T>(url: string): Promise<T[]> {
+  const read = await fetchEveryPage<T>(url)
+  if (!read.ok && read.status === 423) locked.value = true
+  return read.ok ? read.items : []
 }
 
 async function readDecoded<T>(url: string, decode: (body: unknown) => T[]): Promise<T[]> {
@@ -67,7 +68,7 @@ onMounted(async () => {
     const [loadedGroups, loadedAnalyses, loadedNodes] = await Promise.all([
       readDecoded<AssuranceGroup>('/api/assurance/groups', decodeGroupList),
       readDecoded<AssuranceAnalysis>('/api/assurance/analyses', decodeAnalysisList),
-      readUncheckedList<AssuranceTreeNode>('/api/assurance/nodes', 'nodes'),
+      readUncheckedPages<AssuranceTreeNode>('/api/assurance/nodes'),
     ])
     groups.value = loadedGroups
     analyses.value = loadedAnalyses

@@ -1034,7 +1034,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Assurance Edges */
+        /**
+         * List Assurance Edges
+         * @description One page of the edges whose both ends this reader may see, by edge id, endpoints named.
+         */
         get: operations["assurance_list_edges"];
         put?: never;
         /** Add Edge */
@@ -1145,7 +1148,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Assurance Nodes */
+        /**
+         * List Assurance Nodes
+         * @description One page of the assurance nodes this reader may see, filtered, in the requested order.
+         */
         get: operations["assurance_list_nodes"];
         put?: never;
         post?: never;
@@ -5659,13 +5665,15 @@ export interface components {
         };
         /**
          * AssuranceEdgeListResponse
-         * @description The visible edges, enriched. ``count`` is the length of the list after filtering.
+         * @description One page of the visible edges, enriched, by edge id. ``total`` counts them after filtering.
          */
         AssuranceEdgeListResponse: {
-            /** Count */
-            count: number;
-            /** Edges */
-            edges: components["schemas"]["AssuranceEnrichedEdge"][];
+            /** Items */
+            items: components["schemas"]["AssuranceEnrichedEdge"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
             /** Visibility Limited */
             visibility_limited: boolean;
         };
@@ -5953,13 +5961,17 @@ export interface components {
         };
         /**
          * AssuranceNodeListResponse
-         * @description The nodes this reader may see, with their degrees over the edges this reader may see.
+         * @description One page of the nodes this reader may see, with their degrees over the edges this reader may see.
+         *
+         *     ``total`` counts the visible nodes the filter selects, never the withheld ones.
          */
         AssuranceNodeListResponse: {
-            /** Count */
-            count: number;
-            /** Nodes */
-            nodes: components["schemas"]["AssuranceNodeWithDegrees"][];
+            /** Items */
+            items: components["schemas"]["AssuranceNodeWithDegrees"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
             /** Visibility Limited */
             visibility_limited: boolean;
         };
@@ -21004,6 +21016,10 @@ export interface operations {
         parameters: {
             query?: {
                 conn_type?: string | null;
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 source_id?: string | null;
                 target_id?: string | null;
             };
@@ -21328,6 +21344,10 @@ export interface operations {
                 analysis_id?: string | null;
                 binding_status?: string | null;
                 concern_class?: string | null;
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 node_type?: string | null;
                 order?: string;
                 sort?: string;

@@ -212,21 +212,21 @@ def test_list_nodes_secret_name_absent(leak_client: TestClient) -> None:
     r = leak_client.get("/api/assurance/nodes")
     assert r.status_code == 200
     body = r.json()
-    names = {n["name"] for n in body["nodes"]}
+    names = {n["name"] for n in body["items"]}
     assert "SECRET HAZARD NAME" not in names
 
 
 def test_list_nodes_secret_id_absent(leak_client: TestClient) -> None:
     r = leak_client.get("/api/assurance/nodes")
     body = r.json()
-    ids = {n["node_id"] for n in body["nodes"]}
+    ids = {n["node_id"] for n in body["items"]}
     assert "HAZ@secret-node" not in ids
 
 
 def test_list_nodes_count_is_visible_only(leak_client: TestClient) -> None:
     r = leak_client.get("/api/assurance/nodes")
     body = r.json()
-    assert body["count"] == 1  # only the WHITE node
+    assert body["total"] == 1  # only the WHITE node
 
 
 def test_stats_count_excludes_secret(leak_client: TestClient) -> None:
