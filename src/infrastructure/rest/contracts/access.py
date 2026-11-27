@@ -183,8 +183,16 @@ class ReadCountResponse(Closed):
     count: int
 
 
-class DecisionLogResponse(Closed):
-    """A page of the decision log, newest first, and the read counts of the days asked for."""
+class DecisionPageResponse(Closed):
+    """A page of the decision log, newest first. ``next_cursor`` is null on the last page; ``total``
+    counts every decision the log holds."""
 
-    decisions: list[DecisionResponse]
+    items: list[DecisionResponse]
+    next_cursor: str | None
+    total: int
+
+
+class ReadCountsResponse(Closed):
+    """The allowed reads of the days asked for, counted per day, principal and resource."""
+
     read_counts: list[ReadCountResponse]

@@ -45,7 +45,6 @@ NOT_PAGED_YET_REST: dict[str, str] = {
     "diagrams_discover_diagram_entities": _LIMIT_ONLY,
     "assurance_search_nodes": _LIMIT_ONLY,
     "assurance_scan_aibom_candidates": _LIMIT_ONLY,
-    "access_list_decisions": _LIMIT_ONLY,
     "viewpoints_execute_viewpoint": _IN_THE_BODY,
     "connections_list_connections": _UNPAGED,
     "connections_list_connections_among": _UNPAGED,

@@ -13,6 +13,7 @@ import threading
 from pathlib import Path
 
 from src.application.access.decision_log import ReadCount, RecordedDecision
+from src.domain.paging import Page, decode_cursor, effective_limit, encode_cursor
 
 DECISION_LOG_FILE = "access-decisions.sqlite3"
 
@@ -38,6 +39,14 @@ _TABLES = (
         PRIMARY KEY (day, principal_id, resource)
     ) STRICT""",
 )
+
+
+def _position(cursor: str | None) -> tuple[int, int] | None:
+    """The time and sequence a cursor continues after; None for no cursor or one this log did not issue."""
+    key = decode_cursor(cursor)
+    if key is None or len(key) != 2 or not all(part.isdigit() for part in key):
+        return None
+    return int(key[0]), int(key[1])
 
 
 class SqliteDecisionLog:
@@ -72,21 +81,36 @@ class SqliteDecisionLog:
                 (day, principal_id, resource),
             )
 
-    def decisions(self, *, limit: int, before: int | None = None) -> tuple[RecordedDecision, ...]:
-        """The newest decisions first; `before` is the sequence-free cursor: entries strictly older than it."""
+    def decisions(self, *, limit: int | None = None, cursor: str | None = None) -> Page[RecordedDecision]:
+        """One page of the log, newest first, cut after the decision `cursor` names.
+
+        The order is time, then the order of recording within a second — the row's sequence — so it is
+        total, and a decision recorded while a reader pages is never served into a page already passed.
+        """
+        size = effective_limit(limit)
+        after = _position(cursor)
         with self._lock:
             rows = self._db.execute(
-                "SELECT at, principal_id, token_id, operation_id, action, resource, outcome, reason, determining "
-                "FROM decisions WHERE (? IS NULL OR at < ?) ORDER BY at DESC, sequence DESC LIMIT ?",
-                (before, before, limit),
+                "SELECT sequence, at, principal_id, token_id, operation_id, action, resource, outcome, reason, "
+                "determining FROM decisions WHERE (? IS NULL OR (at, sequence) < (?, ?)) "
+                "ORDER BY at DESC, sequence DESC LIMIT ?",
+                (None if after is None else 1, *(after or (0, 0)), size + 1),
             ).fetchall()
-        return tuple(
-            RecordedDecision(
-                at=row["at"], principal_id=row["principal_id"], token_id=row["token_id"],
-                operation_id=row["operation_id"], action=row["action"], resource=row["resource"],
-                outcome=row["outcome"], reason=row["reason"], determining=tuple(json.loads(row["determining"])),
-            )
-            for row in rows
+            total = self._db.execute("SELECT COUNT(*) FROM decisions").fetchone()[0]
+        page = rows[:size]
+        return Page(
+            items=tuple(
+                RecordedDecision(
+                    at=row["at"], principal_id=row["principal_id"], token_id=row["token_id"],
+                    operation_id=row["operation_id"], action=row["action"], resource=row["resource"],
+                    outcome=row["outcome"], reason=row["reason"], determining=tuple(json.loads(row["determining"])),
+                )
+                for row in page
+            ),
+            next_cursor=(
+                encode_cursor((str(page[-1]["at"]), str(page[-1]["sequence"]))) if len(rows) > size else None
+            ),
+            total=int(total),
         )
 
     def read_counts(self, *, since_day: int) -> tuple[ReadCount, ...]:

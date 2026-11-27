@@ -106,7 +106,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The decision log: writes and refusals one by one, reads as counts
+         * The decision log: every write, administration and refusal, newest first
          * @description Who was allowed or refused what. Personal data: for system owners only.
          */
         get: operations["access_list_decisions"];
@@ -163,6 +163,26 @@ export interface paths {
          * @description Take the role away. It stops holding at the next request.
          */
         delete: operations["access_remove_engagement_role"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api/access/read-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How much each principal read of what, per day
+         * @description Allowed reads are counted, not listed. Personal data: for system owners only.
+         */
+        get: operations["access_list_read_counts"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -8803,14 +8823,17 @@ export interface components {
             usages: components["schemas"]["DatatypeTypeUsage"][];
         };
         /**
-         * DecisionLogResponse
-         * @description A page of the decision log, newest first, and the read counts of the days asked for.
+         * DecisionPageResponse
+         * @description A page of the decision log, newest first. ``next_cursor`` is null on the last page; ``total``
+         *     counts every decision the log holds.
          */
-        DecisionLogResponse: {
-            /** Decisions */
-            decisions: components["schemas"]["DecisionResponse"][];
-            /** Read Counts */
-            read_counts: components["schemas"]["ReadCountResponse"][];
+        DecisionPageResponse: {
+            /** Items */
+            items: components["schemas"]["DecisionResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
         };
         /**
          * DecisionResponse
@@ -15392,6 +15415,14 @@ export interface components {
             resource: string;
         };
         /**
+         * ReadCountsResponse
+         * @description The allowed reads of the days asked for, counted per day, principal and resource.
+         */
+        ReadCountsResponse: {
+            /** Read Counts */
+            read_counts: components["schemas"]["ReadCountResponse"][];
+        };
+        /**
          * RebasedChange
          * @description Where one change stood when the rebase rehearsed it, and what was done about it.
          *
@@ -18501,12 +18532,10 @@ export interface operations {
     access_list_decisions: {
         parameters: {
             query?: {
-                /** @description Only decisions made before this POSIX second */
-                before?: number | null;
-                /** @description How many days of read counts, counted back from today */
-                days?: number;
-                /** @description How many decisions, newest first */
-                limit?: number;
+                /** @description The `next_cursor` of the page before this one */
+                cursor?: string | null;
+                /** @description How many decisions on this page */
+                limit?: number | null;
             };
             header?: never;
             path?: never;
@@ -18520,7 +18549,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DecisionLogResponse"];
+                    "application/json": components["schemas"]["DecisionPageResponse"];
                 };
             };
             /** @description Request validation failed */
@@ -18728,6 +18757,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_list_read_counts: {
+        parameters: {
+            query?: {
+                /** @description How many days, counted back from today */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadCountsResponse"];
                 };
             };
             /** @description Request validation failed */

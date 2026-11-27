@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from src.application.access.decision_log import day_of
 from src.application.access.default_policies import ADMIN, READER, WRITER
 from src.application.identity.tokens import mint_token
@@ -30,7 +32,7 @@ def _session(served: ServedAccounts, login: str, *, role: str | None, owner: boo
 
 
 def _recorded(served: ServedAccounts, operation_id: str) -> list[Any]:
-    return [found for found in _log(served).decisions(limit=500) if found.operation_id == operation_id]
+    return [found for found in _log(served).decisions().items if found.operation_id == operation_id]
 
 
 def _log(served: ServedAccounts) -> SqliteDecisionLog:
@@ -57,7 +59,7 @@ class TestWhatIsRecorded:
 
         browser.put("/api/diagrams/ARC@1.x", json={}, headers=served.page_headers)
 
-        (entry,) = [found for found in _log(served).decisions(limit=50) if found.outcome == "deny"]
+        (entry,) = [found for found in _log(served).decisions().items if found.outcome == "deny"]
         assert (entry.principal_id, entry.operation_id) == (ada_id, "diagrams_replace_diagram")
         assert entry.reason == "not_permitted"
         assert entry.determining == ("nobody-writes-diagrams",)
@@ -68,7 +70,7 @@ class TestWhatIsRecorded:
 
         browser.get("/api/entities")
 
-        (entry,) = [found for found in _log(served).decisions(limit=50) if found.outcome == "deny"]
+        (entry,) = [found for found in _log(served).decisions().items if found.outcome == "deny"]
         assert (entry.principal_id, entry.action, entry.reason) == (ada_id, "read", "not_permitted")
 
     def test_a_token_write_names_the_token(self, tmp_path: Path) -> None:
@@ -113,7 +115,7 @@ class TestWhatIsRecorded:
         for operation in CATALOG.by_id.values():
             served.access.would_permit(Principal(ada.id, SessionCredential("ses")), operation, Deployment)
 
-        assert _log(served).decisions(limit=10) == ()
+        assert _log(served).decisions().items == ()
         assert _log(served).read_counts(since_day=0) == ()
 
     def test_listing_the_tools_of_a_mount_records_nothing_and_calling_one_does(self, tmp_path: Path) -> None:
@@ -134,7 +136,7 @@ class TestWhatIsRecorded:
         principal = _principal_of(served, {"Authorization": f"Bearer {token.text}"})
 
         assert _listing(served, "write", principal)
-        assert _log(served).decisions(limit=10) == ()
+        assert _log(served).decisions().items == ()
         assert _log(served).read_counts(since_day=0) == ()
 
         async def the_tool(_ctx: Any) -> None:
@@ -143,7 +145,7 @@ class TestWhatIsRecorded:
         call = {"name": "artifact_create_entity", "arguments": {"artifact_type": "requirement", "name": "x"}}
         asyncio.run(enforce_tool_access(_context(served, "tools/call", principal, call), the_tool))
 
-        (entry,) = _log(served).decisions(limit=10)
+        (entry,) = _log(served).decisions().items
         assert (entry.operation_id, entry.outcome) == ("entities_create_entity", "allow")
         assert entry.token_id == token.record.id
 
@@ -162,18 +164,56 @@ class TestWhoReadsIt:
         reader.post("/api/entities", json={}, headers=served.page_headers)
 
         answer = owner.get("/admin/api/access/decisions")
+        counts = owner.get("/admin/api/access/read-counts")
+
+        assert (answer.status_code, counts.status_code) == (200, 200)
+        refused = [entry for entry in answer.json()["items"] if entry["principal_id"] == reader_id]
+        assert [(entry["operation_id"], entry["outcome"]) for entry in refused] == [("entities_create_entity", "deny")]
+        assert any(
+            count["principal_id"] == reader_id and count["count"] == 1 for count in counts.json()["read_counts"]
+        )
+
+    def test_the_log_is_read_a_page_at_a_time_newest_first_and_no_decision_twice(self, tmp_path: Path) -> None:
+        served = serving_accounts(tmp_path)
+        owner, _ = _session(served, "owner", role=None, owner=True)
+        reader, reader_id = _session(served, "ada", role=READER)
+        for _ in range(5):
+            reader.post("/api/entities", json={}, headers=served.page_headers)
+
+        seen: list[dict[str, Any]] = []
+        cursor: str | None = None
+        for _ in range(10):
+            asked = {"limit": 2} if cursor is None else {"limit": 2, "cursor": cursor}
+            body = owner.get("/admin/api/access/decisions", params=asked).json()
+            assert len(body["items"]) <= 2
+            seen += body["items"]
+            cursor = body["next_cursor"]
+            if cursor is None:
+                break
+
+        assert cursor is None
+        # Five refusals in one second: the order within it is the order of recording, so none repeats or is lost.
+        assert len([entry for entry in seen if entry["principal_id"] == reader_id]) == 5
+        assert [entry["at"] for entry in seen] == sorted((entry["at"] for entry in seen), reverse=True)
+        assert body["total"] >= 5
+
+    def test_a_cursor_the_log_did_not_issue_starts_from_the_newest(self, tmp_path: Path) -> None:
+        served = serving_accounts(tmp_path)
+        owner, _ = _session(served, "owner", role=None, owner=True)
+        reader, _ = _session(served, "ada", role=READER)
+        reader.post("/api/entities", json={}, headers=served.page_headers)
+
+        answer = owner.get("/admin/api/access/decisions", params={"cursor": "not-one"})
 
         assert answer.status_code == 200
-        body = answer.json()
-        refused = [entry for entry in body["decisions"] if entry["principal_id"] == reader_id]
-        assert [(entry["operation_id"], entry["outcome"]) for entry in refused] == [("entities_create_entity", "deny")]
-        assert any(count["principal_id"] == reader_id and count["count"] == 1 for count in body["read_counts"])
+        assert answer.json()["items"]
 
-    def test_nobody_else_does_not_even_an_admin_of_the_engagement(self, tmp_path: Path) -> None:
+    @pytest.mark.parametrize("path", ["/admin/api/access/decisions", "/admin/api/access/read-counts"])
+    def test_nobody_else_does_not_even_an_admin_of_the_engagement(self, tmp_path: Path, path: str) -> None:
         served = serving_accounts(tmp_path)
         admin, _ = _session(served, "admin", role=ADMIN)
 
-        refused = admin.get("/admin/api/access/decisions")
+        refused = admin.get(path)
 
         assert refused.status_code == 403
 
@@ -203,7 +243,7 @@ class TestRetention:
 
         dropped = _log(served).drop_before(NOW + 200 * _DAY - 180 * _DAY)
 
-        kept = [entry for entry in _log(served).decisions(limit=50) if entry.principal_id == ada_id]
+        kept = [entry for entry in _log(served).decisions().items if entry.principal_id == ada_id]
         assert dropped >= 2
         assert {entry.at for entry in kept} == {NOW + 200 * _DAY}
         assert {count.day for count in _log(served).read_counts(since_day=0)} == {day_of(NOW + 200 * _DAY)}
