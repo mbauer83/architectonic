@@ -29,10 +29,10 @@ from .diagram_body_preparation import (
     _prepare_diagram_puml_body,
     _with_instances_restated,
     icons_for,
-    with_icons_prepared,
 )
 from .diagram_confidentiality import ensure_confidential_gitignore, is_confidential_diagram_source
 from .diagram_edit import written_format_version
+from .diagram_elements import identified_elements
 from .diagram_references import (
     _collect_diagram_renderer_references,
     _infer_reference_ids_from_puml,
@@ -199,20 +199,11 @@ def create_diagram(
     last = last_updated or modification_stamp()
     purpose_lines = PurposeLines().restated(stakeholders=stakeholders, concerns=concerns)
     if diagram_entities is not None:
-        from src.application.identifier_allocator import get_default_allocator  # noqa: PLC0415
-        from src.infrastructure.write.artifact_write.diagram_entity_identity import (  # noqa: PLC0415
-            normalize_diagram_entity_identities,
+        stated = identified_elements(
+            diagram_type=diagram_type, entities=diagram_entities, connections=list(diagram_connections or []),
+            bindings=list(bindings or []), catalog=verifier.runtime_catalogs.diagram_types, stored_frontmatter=None,
         )
-        diagram_entities, diagram_connections, bindings = normalize_diagram_entity_identities(  # type: ignore[assignment]
-            diagram_type,
-            diagram_entities,  # type: ignore[arg-type]
-            list(diagram_connections or []),
-            list(bindings or []),
-            module_catalog=verifier.runtime_catalogs.diagram_types,
-            allocator=get_default_allocator(),
-        )
-    if diagram_entities is not None:
-        diagram_entities = with_icons_prepared(diagram_entities)
+        diagram_entities, diagram_connections, bindings = stated.entities, stated.connections, stated.bindings
     norm_bindings = normalize_bindings(diagram_entities, bindings)
     clean_entities = strip_diagram_shorthand(diagram_entities)
     norm_bindings_raw = bindings_to_raw(norm_bindings)

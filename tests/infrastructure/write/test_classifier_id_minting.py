@@ -1,7 +1,7 @@
 """WU-1.1 acceptance: workspace entity ids allocated via the allocator.
 
-Tests cover normalize_diagram_entity_identities directly (the core logic),
-plus a static import guard confirming the write paths wire it in.
+Tests cover normalize_diagram_entity_identities directly (the core logic), the step both write
+paths share (identified_elements), and a static guard that both call that step.
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 from src.application.identifier_allocator import DefaultIdentifierAllocator, get_default_allocator
+from src.infrastructure.write.artifact_write.diagram_elements import identified_elements
 from src.infrastructure.write.artifact_write.diagram_entity_identity import (
     normalize_diagram_entity_identities,
 )
@@ -119,17 +120,61 @@ def test_default_allocator_returns_valid_id() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Static import guard: write paths wire in normalization
+# kept ids: what the diagram already holds is not new
 # ---------------------------------------------------------------------------
 
 
-def test_create_diagram_imports_normalizer() -> None:
-    """diagram.py (create_diagram) references normalize_diagram_entity_identities."""
-    src = (Path(__file__).parents[3] / "src/infrastructure/write/artifact_write/diagram.py").read_text()
-    assert "normalize_diagram_entity_identities" in src
+def test_a_kept_id_is_not_reallocated_whatever_its_form() -> None:
+    """An id the stored diagram holds keeps its form; only a new one is allocated."""
+    entities, _, _ = normalize_diagram_entity_identities(
+        "datatype",
+        {"classifier": [{"id": "order", "label": "Order"}, {"id": "draft", "label": "Line"}]},
+        [],
+        [],
+        module_catalog=_mock_catalog(),
+        allocator=DefaultIdentifierAllocator(),
+        kept_ids=frozenset({"order"}),
+    )
+    assert entities["classifier"][0]["id"] == "order"
+    assert entities["classifier"][1]["id"].startswith("CLF@")
 
 
-def test_edit_diagram_imports_normalizer() -> None:
-    """diagram_edit.py (edit_diagram) references normalize_diagram_entity_identities."""
-    src = (Path(__file__).parents[3] / "src/infrastructure/write/artifact_write/diagram_edit.py").read_text()
-    assert "normalize_diagram_entity_identities" in src
+# ---------------------------------------------------------------------------
+# The shared step: identified_elements
+# ---------------------------------------------------------------------------
+
+
+def test_identified_elements_keeps_what_the_stored_diagram_holds() -> None:
+    """Delegation: the ids `committed_workspace_entity_ids` reads off the stored diagram are kept."""
+    stored = {"diagram-entities": {"classifier": [{"id": "order"}]}}
+    stated = identified_elements(
+        diagram_type="datatype",
+        entities={"classifier": [{"id": "order", "label": "Order"}, {"id": "draft", "label": "Line"}]},
+        connections=[{"source": "order", "target": "draft"}], bindings=None,
+        catalog=_mock_catalog(), stored_frontmatter=stored,
+    )
+    classifiers = stated.entities["classifier"]
+    assert isinstance(classifiers, list)
+    allocated = classifiers[1]["id"]
+    assert classifiers[0]["id"] == "order" and allocated.startswith("CLF@")
+    assert stated.connections == [{"source": "order", "target": allocated}]
+    assert stated.bindings is None
+
+
+def test_identified_elements_treats_every_id_of_a_new_diagram_as_new() -> None:
+    stated = identified_elements(
+        diagram_type="datatype", entities={"classifier": [{"id": "order", "label": "Order"}]},
+        connections=None, bindings=[], catalog=_mock_catalog(), stored_frontmatter=None,
+    )
+    classifiers = stated.entities["classifier"]
+    assert isinstance(classifiers, list) and classifiers[0]["id"].startswith("CLF@")
+    assert stated.connections is None and stated.bindings == []
+
+
+def test_both_write_paths_identify_through_the_one_step() -> None:
+    """create_diagram and edit_diagram call the shared step rather than each normalising on its own."""
+    root = Path(__file__).parents[3] / "src/infrastructure/write/artifact_write"
+    for module in ("diagram.py", "diagram_edit.py"):
+        source = (root / module).read_text(encoding="utf-8")
+        assert "identified_elements(" in source, module
+        assert "normalize_diagram_entity_identities" not in source, module

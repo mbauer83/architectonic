@@ -29,8 +29,8 @@ from .diagram_body_preparation import (
     _restate_generated_declarations,
     _with_instances_restated,
     icons_for,
-    with_icons_prepared,
 )
+from .diagram_elements import identified_elements
 from .diagram_references import (
     _collect_diagram_renderer_references,
     _infer_reference_ids_from_puml,
@@ -149,10 +149,6 @@ def edit_diagram(
     _fm_tlp = fm.get("tlp")
     eff_tlp = tlp if tlp is not None else (str(_fm_tlp) if isinstance(_fm_tlp, str) else None)
     eff_keywords = keywords if keywords is not KEYWORDS_UNSET else as_optional_str_list(fm.get("keywords"))
-    eff_diagram_entities = (
-        with_icons_prepared(diagram_entities) if diagram_entities is not None else fm.get("diagram-entities")
-    )
-    eff_diagram_connections = diagram_connections if diagram_connections is not None else fm.get("connections")
     diagram_type = diagram_type_of(fm)
     if (newer := newer_format_refusal(fm, written_format_version(verifier, diagram_type), diagram_type)) is not None:
         raise ValueError(newer)
@@ -180,18 +176,15 @@ def edit_diagram(
 
     eff_format_version = version_to_stamp(written_format_version(verifier, diagram_type))
     if diagram_entities is not None:
-        from src.application.identifier_allocator import get_default_allocator  # noqa: PLC0415
-        from src.infrastructure.write.artifact_write.diagram_entity_identity import (  # noqa: PLC0415
-            normalize_diagram_entity_identities,
+        # First, before anything that is stored is computed from the caller's elements: a new
+        # workspace-scoped element's id is allocated here, and everything below reads the allocated one.
+        stated = identified_elements(
+            diagram_type=diagram_type, entities=diagram_entities, connections=diagram_connections,
+            bindings=bindings, catalog=verifier.runtime_catalogs.diagram_types, stored_frontmatter=fm,
         )
-        diagram_entities, diagram_connections, bindings = normalize_diagram_entity_identities(  # type: ignore[assignment]
-            diagram_type,
-            diagram_entities,  # type: ignore[arg-type]
-            list(diagram_connections or []),
-            list(bindings or []),
-            module_catalog=verifier.runtime_catalogs.diagram_types,
-            allocator=get_default_allocator(),
-        )
+        diagram_entities, diagram_connections, bindings = stated.entities, stated.connections, stated.bindings
+    eff_diagram_entities = diagram_entities if diagram_entities is not None else fm.get("diagram-entities")
+    eff_diagram_connections = diagram_connections if diagram_connections is not None else fm.get("connections")
     eff_manual_layout = manual_layout if manual_layout is not None else fm.get("manual-layout") is True
     _raw_ag = fm.get("authored-groupings")
     _existing_ag = [g for g in _raw_ag if isinstance(g, dict)] if isinstance(_raw_ag, list) else []

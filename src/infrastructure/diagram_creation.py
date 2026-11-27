@@ -42,6 +42,7 @@ def create_composed_diagram(
 ) -> WriteResult:
     """Create a diagram drawing *body*, filed as *filing* says. Raises `CompositionRefused` for a composition
     the caller has to correct, and `ValueError` for anything the write refuses."""
+    body = body.identified(catalog=verifier.runtime_catalogs.diagram_types, stored_frontmatter=None)
     composed = render_composition(body, repo=repo, repo_root=repo_root)
     return create_diagram(
         repo_root=repo_root, verifier=verifier, clear_repo_caches=clear_caches,
