@@ -135,6 +135,8 @@ skinparam maxMessageSize 240
 title a loop whose body holds a decision
 
 |[[arch://lane_caller Caller]]|
+|[[arch://lane_service Service]]|
+|[[arch://lane_caller Caller]]|
 start
 
 :[[arch://receive receive the request]];
@@ -163,6 +165,7 @@ skinparam wrapWidth 240
 skinparam maxMessageSize 240
 title a fork inside a loop body
 
+|[[arch://lane_caller Caller]]|
 |[[arch://lane_service Service]]|
 start
 
@@ -236,6 +239,7 @@ skinparam wrapWidth 240
 skinparam maxMessageSize 240
 title cross level convergence across lanes
 
+|[[arch://author You]]|
 |[[arch://tool Architectonic]]|
 start
 
@@ -459,6 +463,8 @@ skinparam maxMessageSize 240
 title Working in a Scratchpad Area
 
 |[[arch://lane_you You]]|
+|[[arch://lane_sys Architectonic]]|
+|[[arch://lane_you You]]|
 start
 
 note right: A note is bound at creation only when the search found a fitting element and you picked it. Otherwise the binding is made by lifting.
@@ -505,6 +511,9 @@ skinparam wrapWidth 240
 skinparam maxMessageSize 240
 title Promote Engagement Work to the Enterprise Repository
 
+|[[arch://author Author / AI Agent]]|
+|[[arch://backend Architecture Backend]]|
+|[[arch://verifier Verifier]]|
 |[[arch://author Author / AI Agent]]|
 start
 

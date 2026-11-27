@@ -126,9 +126,25 @@ def test_swimlane_emitted_before_first_step_in_lane() -> None:
     start_pos = _re.search(r"^start$", puml, _re.MULTILINE).start()  # type: ignore[union-attr]
     customer_pos = puml.index(lane_header({"id": "sw-1", "label": "Customer"}))
     submit_pos = puml.index(":[[arch://a1 Submit]];")
-    system_pos = puml.index(lane_header({"id": "sw-2", "label": "System"}))
+    system_declared = puml.index(lane_header({"id": "sw-2", "label": "System"}))
+    system_entered = puml.rindex(lane_header({"id": "sw-2", "label": "System"}))
     process_pos = puml.index(":[[arch://a2 Process]];")
-    assert customer_pos < start_pos < submit_pos < system_pos < process_pos
+    assert customer_pos < system_declared < start_pos < submit_pos < system_entered < process_pos
+
+
+def test_every_lane_is_declared_in_array_order_before_the_flow_starts_in_its_own() -> None:
+    """Plan A14: columns follow the lane array, an empty lane is drawn, and the flow starts where
+    its first step is — even when that lane is not the first column."""
+    lanes = [{"id": "bee", "label": "Bee"}, {"id": "ant", "label": "Ant"}, {"id": "cat", "label": "Cat"}]
+    puml = _render(
+        diagram_entities={"swimlane": lanes, "action": [{"type": "action", "id": "a1", "label": "Go"}]},
+        diagram_connections=[_lane_kc("a1", "ant")],
+    )
+
+    before_start = puml.split("\nstart\n", 1)[0].splitlines()
+    assert [line for line in before_start if line.startswith("|")] == [
+        lane_header(lanes[0]), lane_header(lanes[1]), lane_header(lanes[2]), lane_header(lanes[1]),
+    ]
 
 
 def test_lane_not_repeated_for_consecutive_steps_in_same_lane() -> None:
@@ -153,7 +169,7 @@ def test_unknown_lane_id_emits_no_lane_marker() -> None:
         },
         diagram_connections=[_lane_kc("a1", "nonexistent")],
     )
-    after_start = puml.split("start", 1)[1]
+    after_start = puml.split("\nstart\n", 1)[1]
     assert "|" not in after_start
 
 
