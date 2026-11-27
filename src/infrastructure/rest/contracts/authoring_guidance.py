@@ -235,6 +235,12 @@ class DiagramTypeGuidance(NullsOmitted):
     allowed_bindings: AllowedBindings | None = None
     guidance_status: Literal["empty"] | None = None
     guidance_hint: str | None = None
+    #: Every rule the kind declares about a diagram's own content — kinds, what each lives in, bounds, ordering,
+    #: deletion — as `GET /api/diagram-types/{t}/structure` serves it (`DiagramStructureResponse`): the rules the
+    #: write path enforces, stated so an agent composes what the canvas would offer (plan §3.3). Served as that
+    #: route writes it rather than as a nested model, because this block omits nulls and the structure states
+    #: them (`role: null` is an unplaced bound, not an absent field).
+    structure: dict[str, Any] | None = None
 
 
 class AuthoringGuidanceResponse(NullsOmitted):

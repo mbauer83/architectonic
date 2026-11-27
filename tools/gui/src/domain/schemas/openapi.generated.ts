@@ -9235,6 +9235,10 @@ export interface components {
             own_entity_types?: components["schemas"]["OwnEntityTypeGuidance"][];
             /** Puml Notes */
             puml_notes?: string[];
+            /** Structure */
+            structure?: {
+                [key: string]: unknown;
+            };
             /** When Not To Use */
             when_not_to_use: string;
             /** When To Use */

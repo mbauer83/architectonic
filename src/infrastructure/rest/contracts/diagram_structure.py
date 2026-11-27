@@ -11,7 +11,6 @@ twenty facets would hide.
 from __future__ import annotations
 
 import operator
-import re
 from dataclasses import fields, is_dataclass
 from functools import cache, reduce
 from types import UnionType
@@ -28,15 +27,12 @@ from src.domain.diagrams.structure.declaration import (
     NodeDeletion,
     Ordinal,
     RefuseWhileConnected,
-    StructureDeclaration,
 )
 from src.domain.diagrams.structure.facets import Facet
+from src.infrastructure.diagram_structure_payload import structure_payload, tag_of
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
-
-def tag_of(value_type: type) -> str:
-    """A domain value's wire name: its class name in kebab case."""
-    return re.sub(r"(?<!^)(?=[A-Z])", "-", value_type.__name__).lower()
+__all__ = ["DiagramStructureResponse", "structure_payload", "tag_of"]
 
 
 def _wire_type(hint: object) -> object:
@@ -98,29 +94,3 @@ class DiagramStructureResponse(Closed):
     facets: list[FacetResponse]  # type: ignore[valid-type]
     on_target_delete: dict[str, TargetDeletionResponse]  # type: ignore[valid-type]
     on_delete: dict[str, NodeDeletion]
-
-
-def _plain(value: object, tag_key: str | None = None) -> object:
-    if is_dataclass(value) and not isinstance(value, type):
-        stated = {item.name: _plain(getattr(value, item.name)) for item in fields(value)}
-        return {tag_key: tag_of(type(value)), **stated} if tag_key is not None else stated
-    if isinstance(value, frozenset | set):
-        return sorted((_plain(item) for item in value), key=repr)
-    if isinstance(value, tuple | list):
-        return [_plain(item) for item in value]
-    if isinstance(value, dict) or hasattr(value, "items"):
-        return {str(key): _plain(item) for key, item in cast(dict[object, object], value).items()}
-    return value
-
-
-def structure_payload(diagram_type: str, declaration: StructureDeclaration) -> dict[str, object]:
-    """`declaration` as `DiagramStructureResponse` reads it."""
-    return {
-        "diagram_type": diagram_type,
-        "arrangement": _plain(declaration.arrangement, "arrangement") if declaration.arrangement else None,
-        "kinds": sorted(declaration.kinds),
-        "connection_types": sorted(declaration.connection_types),
-        "facets": [_plain(facet, "facet") for facet in declaration.facets],
-        "on_target_delete": {name: _plain(rule, "deletion") for name, rule in declaration.on_target_delete.items()},
-        "on_delete": dict(declaration.on_delete),
-    }
