@@ -20,7 +20,9 @@ ended for it, because in a shared process its stray text would become part of th
 from __future__ import annotations
 
 import atexit
+import logging
 import os
+import re
 import secrets
 import subprocess
 import threading
@@ -35,6 +37,8 @@ from src.application.verification.artifact_verifier_syntax import (
 )
 from src.infrastructure.rendering.plantuml_process import PlantUmlProcess
 
+logger = logging.getLogger(__name__)
+
 #: PlantUML's own security profile for every run. SANDBOX refuses local file reads and URL fetches
 #: by the preprocessor and by creole images, whatever spelling reaches it; the bundled standard
 #: library (`!include <C4/…>`) still works, because it is read from the jar. The product expands its
@@ -47,9 +51,14 @@ PLANTUML_SECURITY_PROFILE = "SANDBOX"
 #: quarter of the machine) a pipe-mode PlantUML grew to ~500 MB resident over 100 renders of this
 #: project's diagrams; with the serial collector, ~290 MB for SVG and ~430 MB for PNG, at the same
 #: speed. A JVM per render never lived long enough for this to matter. Not `TieredStopAtLevel=1`, which
-#: halves memory again but doubled the PNG render time; and no heap ceiling, because a 16384-pixel PNG
-#: legitimately needs the heap.
+#: halves memory again but doubled the PNG render time; and no heap ceiling by default, because a
+#: 16384-pixel PNG legitimately needs the heap — a deployment that must bound memory states one
+#: (`heap_ceiling`), and accepts that a picture too large for it is reported as not drawn.
 _LONG_LIVED_JVM = ("-XX:+UseSerialGC",)
+
+#: The variable that states a heap ceiling for every PlantUML JVM, in the JVM's own size form.
+MAX_HEAP_ENV = "ARCH_PLANTUML_MAX_HEAP"
+_HEAP_SIZE = re.compile(r"^[1-9][0-9]*[kKmMgG]$")
 
 #: How long a render may take, as before: a server answering one preview request.
 RENDER_SECONDS = 60.0
@@ -68,6 +77,25 @@ def idle_seconds() -> float:
         return max(1.0, float(override)) if override else _IDLE_SECONDS
     except ValueError:
         return _IDLE_SECONDS
+
+
+def heap_ceiling() -> tuple[str, ...]:
+    """The `-Xmx` every PlantUML JVM is started with, or nothing when no ceiling is stated.
+
+    `ARCH_PLANTUML_MAX_HEAP` states it, as the JVM writes a size (`512m`, `1g`). The container image sets
+    one, because up to three JVMs share the container's memory limit and each would otherwise size its
+    heap from that limit as though it were alone. A value that is not a size is refused with a warning
+    and no ceiling, rather than handed to `java`, which would refuse to start and take every render with
+    it.
+    """
+    stated = os.environ.get(MAX_HEAP_ENV, "").strip()
+    if not stated:
+        return ()
+    if not _HEAP_SIZE.match(stated):
+        logger.warning("%s=%r is not a heap size such as 512m or 1g; PlantUML runs without a ceiling",
+                       MAX_HEAP_ENV, stated)
+        return ()
+    return (f"-Xmx{stated}",)
 
 
 def plantuml_command(jar: Path, *arguments: str, system_properties: tuple[str, ...] = ()) -> list[str]:
@@ -112,7 +140,8 @@ class PlantUmlLaunch:
 
     def command(self) -> list[str]:
         return plantuml_command(
-            self.jar, *self.arguments, system_properties=(*_LONG_LIVED_JVM, *self.system_properties),
+            self.jar, *self.arguments,
+            system_properties=(*_LONG_LIVED_JVM, *heap_ceiling(), *self.system_properties),
         )
 
     def environment(self) -> dict[str, str] | None:

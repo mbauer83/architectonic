@@ -20,7 +20,7 @@ from src.application.verification.artifact_verifier_syntax import (
     find_plantuml_jar,
 )
 from src.config.settings import plantuml_limit_size, render_dpi
-from src.infrastructure.rendering.plantuml_runner import PlantUmlLaunch, PlantUmlRunner
+from src.infrastructure.rendering.plantuml_runner import MAX_HEAP_ENV, PlantUmlLaunch, PlantUmlRunner, heap_ceiling
 
 pytestmark = pytest.mark.skipif(find_plantuml_jar() is None, reason="plantuml.jar not found")
 
@@ -81,6 +81,47 @@ def test_a_launch_states_its_jvm_settings_before_the_jar(tmp_path: Path) -> None
     assert command.index("-DPLANTUML_SECURITY_PROFILE=SANDBOX") < command.index("-jar")
     assert command.index("-DPLANTUML_LIMIT_SIZE=4096") < command.index("-jar") < command.index("-tsvg")
     assert launch.environment() is None
+
+
+def test_no_heap_ceiling_is_stated_unless_the_deployment_states_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv(MAX_HEAP_ENV, raising=False)
+
+    command = PlantUmlLaunch(tmp_path / "plantuml.jar", "java", None, ("-tsvg",), ()).command()
+
+    assert not any(argument.startswith("-Xmx") for argument in command)
+
+
+def test_a_stated_heap_ceiling_reaches_the_jvm_before_the_jar(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(MAX_HEAP_ENV, "384m")
+
+    command = PlantUmlLaunch(tmp_path / "plantuml.jar", "java", None, ("-tsvg",), ()).command()
+
+    assert command.index("-Xmx384m") < command.index("-jar")
+
+
+@pytest.mark.parametrize("stated", ["lots", "512", "-1g", "512mb", "0m"])
+def test_a_heap_ceiling_that_is_not_a_size_is_not_handed_to_java(
+    stated: str, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """`java -Xmxlots` refuses to start, and with it every render; no ceiling is the lesser harm."""
+    monkeypatch.setenv(MAX_HEAP_ENV, stated)
+
+    assert heap_ceiling() == ()
+
+
+@pytest.mark.skipif(not Path("/proc/self/cmdline").exists(), reason="reads the JVM's arguments from /proc")
+def test_a_running_jvm_carries_the_stated_ceiling_and_still_draws(
+    runner: PlantUmlRunner, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(MAX_HEAP_ENV, "256m")
+
+    drawn = _drawn(runner.draw(_BODY, "svg"))
+    (pid,) = runner.process_ids()
+
+    assert drawn.picture is not None and drawn.picture.startswith(b"<svg")
+    assert "-Xmx256m" in Path(f"/proc/{pid}/cmdline").read_bytes().decode().split("\0")
 
 
 def test_a_refused_body_is_said_to_be_and_the_process_draws_on(runner: PlantUmlRunner) -> None:
