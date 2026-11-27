@@ -125,8 +125,8 @@ def test_model_query_mcp_projection_and_aggregate_tool(tmp_path: Path) -> None:
         include_record_types=["entities", "diagrams", "documents"],
         prefer_record_type="diagram",
     )
-    assert searched["hits"]
-    assert set(searched["hits"][0].keys()) <= {"artifact_id", "record_type", "score"}
+    assert searched["items"]
+    assert set(searched["items"][0].keys()) <= {"artifact_id", "record_type", "score"}
 
     grouped = tool_map["artifact_query_stats"].fn(
         group_by="diagram_type",

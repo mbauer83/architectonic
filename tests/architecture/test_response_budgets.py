@@ -43,7 +43,6 @@ NOT_PAGED_YET_REST: dict[str, str] = {
     "viewpoints_execute_viewpoint": _IN_THE_BODY,
 }
 NOT_PAGED_YET_MCP: dict[str, str] = {
-    "artifact_query_search_artifacts": _LIMIT_ONLY,
 }
 
 
