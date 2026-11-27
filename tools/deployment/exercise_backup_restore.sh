@@ -91,10 +91,11 @@ EOF
 
 # Every wait is bounded. A request gets --max-time, because a published port whose
 # container is restarting is accepted by Docker's proxy and then never answered: an
-# unbounded curl there waits forever. A first start clones the enterprise tier and
-# seeds the store, so it gets FIRST_START_SECONDS; any later start, START_SECONDS.
-FIRST_START_SECONDS="${FIRST_START_SECONDS:-300}"
-START_SECONDS="${START_SECONDS:-120}"
+# unbounded curl there waits forever. Every start runs `arch-repair upgrade` over the
+# bundled model before the backend listens, which takes minutes on this machine; a
+# first start also clones the enterprise tier and seeds the store.
+FIRST_START_SECONDS="${FIRST_START_SECONDS:-420}"
+START_SECONDS="${START_SECONDS:-300}"
 
 get() { curl -fsS --max-time 30 "$@"; }
 
