@@ -90,6 +90,9 @@ ErrorCode: TypeAlias = Literal[
     # revoked, or a login that was refused. One code for all of them, and no details: which of them it
     # was is not the caller's to learn.
     "unauthenticated",
+    # A write whose content carries a personal access token. Nothing was stored. No details: the token
+    # is not echoed back.
+    "credential_in_content",
 ]
 
 
@@ -322,6 +325,7 @@ class ViewpointReferencedDetails(_Details):
 ERROR_DETAIL_TYPES: dict[str, type[_Details] | None] = {
     "bad_request": None,
     "unauthenticated": None,
+    "credential_in_content": None,
     "forbidden": DenialDetails,
     "not_found": None,
     "conflict": None,

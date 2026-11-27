@@ -12,4 +12,10 @@ OPERATIONS = (
     Operation("access_read_state", "read", r.deployment),
     Operation("access_open_session", "write", r.deployment),
     Operation("access_close_session", "write", r.deployment),
+    Operation("access_list_tokens", "read", r.deployment),
+    Operation("access_create_token", "write", r.deployment, session_only=True),
+    Operation("access_revoke_token", "write", r.deployment, session_only=True),
+    Operation("access_acknowledge_token_addresses", "write", r.deployment, session_only=True),
+    Operation("access_list_all_tokens", "administer", r.deployment),
+    Operation("access_revoke_any_token", "administer", r.deployment),
 )

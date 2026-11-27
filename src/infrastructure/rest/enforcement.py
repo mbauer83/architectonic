@@ -14,6 +14,7 @@ from __future__ import annotations
 from fastapi import Request
 
 from src.application.access.authorization import Denied
+from src.application.identity.leaked_tokens import CREDENTIAL_IN_CONTENT, REFUSAL, carries_a_token
 from src.domain.operation_resource import ResourceReference
 from src.infrastructure.rest.contracts.errors import ApiError, DenialDetails
 from src.infrastructure.rest.dependencies import access_dependency, principal_of
@@ -41,3 +42,15 @@ def enforce_operation(request: Request) -> None:
     decision = access_dependency(request).decide(principal, operation, resource)
     if isinstance(decision, Denied):
         raise ApiError(403, "forbidden", decision.message, DenialDetails(reason_code=decision.reason))
+
+
+async def refuse_a_token_in_content(request: Request) -> None:
+    """Refuse a write to a repository or to the assurance store whose body carries a personal access token.
+
+    The body is read here and kept by the request, so the handler reads the same bytes.
+    """
+    row = BY_KEY.get((request.method, getattr(request.scope.get("route"), "path", "")))
+    if row is None or row.mutation_domain not in ("repository", "assurance"):
+        return
+    if carries_a_token(await request.body()):
+        raise ApiError(422, CREDENTIAL_IN_CONTENT, REFUSAL)

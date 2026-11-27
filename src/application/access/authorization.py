@@ -27,6 +27,7 @@ from src.domain.operation_resource import AssuranceResource, AssuranceStoreItem,
 
 DenialReason = Literal[
     "token_never_administers",
+    "session_required",
     "token_scope",
     "token_engagement",
     "token_assurance",
@@ -109,6 +110,8 @@ def _token_ceiling(
     scope = token.scope
     if operation.action == "administer":
         return Denied("token_never_administers", "Administration needs a browser session; a token cannot do it.")
+    if operation.session_only:
+        return Denied("session_required", "This is done in a browser session; a token cannot do it.")
     if not scope.admits_action(operation.action):
         return Denied("token_scope", f"This token may not {operation.action}.")
     if engagement is None or not scope.admits_engagement(engagement):

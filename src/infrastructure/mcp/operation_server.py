@@ -3,7 +3,8 @@
 Every tool is registered with its catalog identity, and every message passes one middleware that decides
 it for the principal of that message:
 
-* `tools/call` is refused unless the principal may perform the tool's operation;
+* `tools/call` is refused unless the principal may perform the tool's operation, and where the tool
+  writes and its arguments carry a personal access token;
 * `tools/list` answers with the tools the principal could call at all, so a token is never shown an
   administration tool and a read-only token is shown no write tool. Every call is still decided.
 
@@ -24,6 +25,7 @@ from mcp_types import Icon, ListToolsResult, ToolAnnotations
 
 from src.application.access.acting import acting_as, acting_principal
 from src.application.access.authorization import Decision, Denied
+from src.application.identity.leaked_tokens import CREDENTIAL_IN_CONTENT, REFUSAL, carries_a_token
 from src.application.operations import CATALOG
 from src.application.operations.entry import Operation
 from src.domain.identity.principal import Principal
@@ -81,6 +83,8 @@ async def enforce_tool_access(ctx: ServerRequestContext[Any, Any], call_next: Ca
     decision = decide_for(principal, operation, lambda: operation.resolve(arguments))
     if isinstance(decision, Denied):
         raise _refuse(decision)
+    if operation.action != "read" and carries_a_token(arguments):
+        raise MCPError(ACCESS_REFUSED, REFUSAL, {"code": CREDENTIAL_IN_CONTENT})
     with acting_as(principal):
         return await call_next(ctx)
 

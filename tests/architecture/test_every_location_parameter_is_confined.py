@@ -35,6 +35,7 @@ _LOCATION_NAME = re.compile(r"root|path|dir|file|folder|slug|group|location|url|
 #: REST parameters whose names look like locations and are not, keyed `(in, name)`.
 REST_NOT_LOCATIONS: dict[tuple[str, str], str] = {
     ("body", "authored_groupings"): "boxes drawn in a diagram's layout, stored in its frontmatter",
+    ("body", "destructive"): "a personal access token's opt-in to irreversible deletes, true or false",
     ("body", "grouping_intents"): "how a diagram's boxes are grouped, stored in its frontmatter",
     ("body", "group_id"): "an assurance group's id, looked up in the confidential store",
     ("body", "group_mapping_resolutions"): "how promotion maps engagement groups onto enterprise ones",

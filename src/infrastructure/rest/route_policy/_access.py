@@ -11,6 +11,8 @@ from src.infrastructure.rest.route_policy._types import BODYLESS, TYPED, RouteRo
 
 #: A login carries a name and a password and nothing else.
 _LOGIN_BODY_BYTES = 8 * 1024
+#: A token request names a few engagements and spaces.
+_TOKEN_BODY_BYTES = 64 * 1024
 
 ACCESS_ROWS: tuple[RouteRow, ...] = (
     RouteRow("GET", "/api/access/me", "singleton", "access_read_state", TYPED, gate="public"),
@@ -20,5 +22,25 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
     ),
     RouteRow(
         "DELETE", "/api/access/session", "singleton", "access_close_session", BODYLESS, mutation_domain="identity",
+    ),
+    RouteRow("GET", "/api/access/tokens", "collection", "access_list_tokens", TYPED),
+    RouteRow(
+        "POST", "/api/access/tokens", "collection", "access_create_token", TYPED,
+        mutation_domain="identity", max_body_bytes=_TOKEN_BODY_BYTES,
+    ),
+    RouteRow(
+        "DELETE", "/api/access/tokens/{token_id}", "detail", "access_revoke_token", BODYLESS,
+        identity_parameters=("token_id",), mutation_domain="identity",
+    ),
+    # Idempotent: the owner has seen the token's addresses. A relation asserted, so a PUT with no body.
+    RouteRow(
+        "PUT", "/api/access/tokens/{token_id}/addresses-seen", "subresource",
+        "access_acknowledge_token_addresses", BODYLESS,
+        identity_parameters=("token_id",), mutation_domain="identity",
+    ),
+    RouteRow("GET", "/admin/api/access/tokens", "collection", "access_list_all_tokens", TYPED),
+    RouteRow(
+        "DELETE", "/admin/api/access/tokens/{token_id}", "detail", "access_revoke_any_token", BODYLESS,
+        identity_parameters=("token_id",), mutation_domain="identity",
     ),
 )

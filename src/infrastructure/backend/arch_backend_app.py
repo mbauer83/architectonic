@@ -250,10 +250,11 @@ def _build_app(  # type: ignore[no-untyped-def]
     from src.infrastructure.rest.contracts.operation_ids import manifest_operation_id, verify_registered_operations
     from src.infrastructure.rest.contracts.wire_nulls import install_wire_null_policy
     from src.infrastructure.rest.dependencies import install_access
-    from src.infrastructure.rest.enforcement import enforce_operation
+    from src.infrastructure.rest.enforcement import enforce_operation, refuse_a_token_in_content
     from src.infrastructure.rest.routers._docs_views import documentation_pages, install_docs_views
     from src.infrastructure.rest.routers._openapi import APP_RESPONSES
     from src.infrastructure.rest.routers.access import router as access_router
+    from src.infrastructure.rest.routers.access_tokens import router as access_tokens_router
     from src.infrastructure.rest.routers.admin import router as admin_router
     from src.infrastructure.rest.routers.assurance.router import router as assurance_router
     from src.infrastructure.rest.routers.authoring_guidance import router as authoring_guidance_router
@@ -337,7 +338,10 @@ def _build_app(  # type: ignore[no-untyped-def]
         # than the one asked, hiding the caller's bug until something depends on the wrong answer.
         redirect_slashes=False,
         # `enforce_operation` on the application, so no route is served without it.
-        dependencies=[Depends(reject_repeated_scalar_query_parameters), Depends(enforce_operation)],
+        dependencies=[
+            Depends(reject_repeated_scalar_query_parameters), Depends(enforce_operation),
+            Depends(refuse_a_token_in_content),
+        ],
     )
     install_module_registry(app)
     access = access if access is not None else single_user_access()
@@ -382,7 +386,7 @@ def _build_app(  # type: ignore[no-untyped-def]
         exchange_router,
         scratchpads_router, icons_router, sync_router, admin_router, events_router, assurance_router,
         authoring_guidance_router,
-        viewpoints_router, viewpoint_authoring_router, access_router,
+        viewpoints_router, viewpoint_authoring_router, access_router, access_tokens_router,
     ):
         app.include_router(router)
     verify_registered_operations(app)

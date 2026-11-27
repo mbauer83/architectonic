@@ -17,6 +17,9 @@ class Operation:
     #: Deletes what no version history can restore (the assurance store is not versioned), so a personal
     #: access token needs its `destructive` opt-in to perform it.
     irreversible: bool = False
+    #: Performed only from a browser session, whatever the action group: making a credential with a
+    #: credential would let a leaked token renew or widen itself.
+    session_only: bool = False
 
     def __post_init__(self) -> None:
         if not callable(self.resolve):
