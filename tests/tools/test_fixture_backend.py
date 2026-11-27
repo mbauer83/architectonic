@@ -253,7 +253,7 @@ class TestItKeepsOutOfTheDevelopersBackendState:
 
         anchor = backend.workspace.assurance.security_anchor
         findings = _get(backend, f"/api/assurance/arch-artifacts/{anchor}/security-findings")
-        assert findings["findings"], findings
+        assert findings["items"], findings
 
     def test_the_architecture_references_join_back_through_the_lens(
         self, backend: FixtureBackend

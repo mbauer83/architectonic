@@ -108,11 +108,8 @@ async function load() {
   loading.value = true
   error.value = null
   try {
-    const read = await fetchEveryPageOf<AnalysisSummary, PageEnvelope<unknown>>(
-      '/api/assurance/analyses', decodeAnalysisList,
-    )
-    if (!read.ok && read.status === 423) { error.value = 'locked'; return }
-    if (!read.ok) { error.value = `HTTP ${read.status}`; return }
+    const read = await fetchEveryPageOf<AnalysisSummary, PageEnvelope<unknown>>('/api/assurance/analyses', decodeAnalysisList)
+    if (!read.ok) { error.value = read.status === 423 ? 'locked' : `HTTP ${read.status}`; return }
     analyses.value = read.items
   } catch (e) {
     error.value = String(e)

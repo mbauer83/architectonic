@@ -39,7 +39,10 @@ RANKINGS = frozenset({
     "diagrams_discover_diagram_entities", "assurance_search_nodes", "assurance_scan_aibom_candidates",
     "artifact_query_search_artifacts",
 })
-_REQUIRES_A_QUERY = 422
+#: 422: the route needs a query parameter this walk has no value for; 409: the route is not served by
+#: this deployment (the access lists on a backend without accounts). Not addressed, as the
+#: response-size report counts them, rather than broken.
+_NOT_ADDRESSED = frozenset({422, 409})
 #: Pages whose items travel under another name, each with why. The datatype catalogue answers
 #: `classifiers` beside `primitives` and states no total (a catalogue shape the palette reads); the
 #: FMEA matrix answers `rows` (its stage-P shape). Both continue by `next_cursor` like every page.
@@ -108,10 +111,8 @@ def test_every_rest_page_walks_each_item_once(backend: FixtureBackend) -> None:
         try:
             seen, total = _walk(operation, lambda cursor, path=path: _get(backend, _with_page(path, cursor)))
         except urllib.error.HTTPError as failed:
-            # 422: the route needs a query parameter this walk has no value for — not addressed, as the
-            # response-size report counts it, rather than broken.
             with failed:
-                if failed.code != _REQUIRES_A_QUERY:
+                if failed.code not in _NOT_ADDRESSED:
                     problems.append(f"{operation}: {failed}")
             continue
         except AssertionError as failed:
