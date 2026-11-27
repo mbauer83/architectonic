@@ -18,7 +18,8 @@ import pathlib
 from src.application.assurance import exposure, queries
 from src.application.verification import assurance_verification_page
 from src.infrastructure.rest.contracts.assurance_queries import (
-    AssuranceCoverageGaps,
+    AssuranceCoverageCounts,
+    AssuranceCoverageGap,
     AssuranceCoverageResponse,
     AssuranceNodeRef,
     AssuranceRiskRegisterResponse,
@@ -78,15 +79,17 @@ def test_the_stats_contract_matches_what_redact_stats_returns() -> None:
 
 # ── coverage ──────────────────────────────────────────────────────────────────
 
-def test_the_coverage_envelope_matches_what_coverage_gaps_returns() -> None:
-    assert _returned_keys(_QUERIES, "coverage_gaps") == _fields(AssuranceCoverageResponse)
+def test_the_coverage_envelope_matches_what_coverage_page_returns() -> None:
+    """The page's own three fields are spread in from `page_body`, whose keys the envelope declares."""
+    produced = _returned_keys(_QUERIES, "coverage_page") | set(_fields(PageEnvelope)) | {"items"}
+    assert produced == _fields(AssuranceCoverageResponse)
 
 
 def test_every_gap_category_the_producer_builds_is_a_declared_field() -> None:
     """Both directions, because the categories are named fields rather than an open map: a ninth
     category added to the producer would fail its own response, and a field no category fills would be
     a promise nothing keeps."""
-    categories = _fields(AssuranceCoverageGaps)
+    categories = _fields(AssuranceCoverageCounts)
     literals = _dict_literals(_QUERIES, "coverage_gaps")
     built = next((keys for keys in literals if keys & categories), frozenset())
     assert built == categories, (
@@ -98,6 +101,7 @@ def test_a_gap_entry_carries_exactly_the_node_reference_fields() -> None:
     """Every category's entries come from one of three comprehensions in that function, and all three
     build the same two-key shape. If one grows a key, this is what says so."""
     declared = _fields(AssuranceNodeRef)
+    assert _fields(AssuranceCoverageGap) == declared | {"category"}, "a gap row is a node reference and its category"
     entry_shapes = [
         keys for keys in _dict_literals(_QUERIES, "coverage_gaps") if "node_id" in keys
     ]
@@ -108,8 +112,8 @@ def test_a_gap_entry_carries_exactly_the_node_reference_fields() -> None:
 
 # ── risk register ─────────────────────────────────────────────────────────────
 
-def test_the_register_envelope_matches_what_risk_register_returns() -> None:
-    assert _returned_keys(_QUERIES, "risk_register") == _fields(AssuranceRiskRegisterResponse)
+def test_the_register_envelope_is_a_page_of_risk_rows() -> None:
+    assert _fields(AssuranceRiskRegisterResponse) == set(_fields(PageEnvelope)) | {"items"}
 
 
 def test_a_risk_row_matches_the_row_the_producer_appends() -> None:

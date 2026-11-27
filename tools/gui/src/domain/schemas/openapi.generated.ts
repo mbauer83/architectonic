@@ -977,7 +977,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Assurance Coverage */
+        /**
+         * Assurance Coverage
+         * @description One page of the coverage gaps this reader may see, with every category's count.
+         */
         get: operations["assurance_read_coverage"];
         put?: never;
         post?: never;
@@ -1311,7 +1314,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Assurance Risk Register */
+        /**
+         * Assurance Risk Register
+         * @description One page of the risk register this reader may see, by risk id.
+         */
         get: operations["assurance_read_risk_register"];
         put?: never;
         post?: never;
@@ -5547,46 +5553,65 @@ export interface components {
             summary: string;
         };
         /**
-         * AssuranceCoverageGaps
-         * @description The gap categories, each naming the nodes that fall into it.
+         * AssuranceCoverageCounts
+         * @description How many nodes fall into each gap category, over the whole visible store, not the page.
          *
          *     Eight named fields rather than a map keyed by category: the producer builds exactly these, and a
          *     caller rendering a coverage report needs to know which categories exist without waiting to see
          *     whether one appears in a response. A ninth category is then a contract change, which is correct —
          *     it is a new thing to report.
          */
-        AssuranceCoverageGaps: {
+        AssuranceCoverageCounts: {
             /** Constraints Without Evidence */
-            constraints_without_evidence: components["schemas"]["AssuranceNodeRef"][];
+            constraints_without_evidence: number;
             /** Failure Modes Without A Detection Control */
-            failure_modes_without_a_detection_control: components["schemas"]["AssuranceNodeRef"][];
+            failure_modes_without_a_detection_control: number;
             /** Failure Modes Without An Effect */
-            failure_modes_without_an_effect: components["schemas"]["AssuranceNodeRef"][];
+            failure_modes_without_an_effect: number;
             /** Hazards Without Constraints */
-            hazards_without_constraints: components["schemas"]["AssuranceNodeRef"][];
+            hazards_without_constraints: number;
             /** Obligations Without Constraints */
-            obligations_without_constraints: components["schemas"]["AssuranceNodeRef"][];
+            obligations_without_constraints: number;
             /** Orphan Corrective Actions */
-            orphan_corrective_actions: components["schemas"]["AssuranceNodeRef"][];
+            orphan_corrective_actions: number;
             /** Risks Without Treatment */
-            risks_without_treatment: components["schemas"]["AssuranceNodeRef"][];
+            risks_without_treatment: number;
             /** Unbound Pending Csns */
-            unbound_pending_csns: components["schemas"]["AssuranceNodeRef"][];
+            unbound_pending_csns: number;
+        };
+        /**
+         * AssuranceCoverageGap
+         * @description One node in one gap category: a row of the coverage report.
+         */
+        AssuranceCoverageGap: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "constraints_without_evidence" | "hazards_without_constraints" | "obligations_without_constraints" | "risks_without_treatment" | "unbound_pending_csns" | "orphan_corrective_actions" | "failure_modes_without_an_effect" | "failure_modes_without_a_detection_control";
+            /** Name */
+            name: string;
+            /** Node Id */
+            node_id: string;
         };
         /**
          * AssuranceCoverageResponse
-         * @description Where the analysis is incomplete.
+         * @description Where the analysis is incomplete: one page of gaps, by category and node id.
          *
          *     ``summary`` is prose the server composes so every surface phrases it identically — a GUI banner, a
          *     CLI line and an MCP tool result that each wrote their own would drift, and this sentence is the one
          *     a reader quotes.
          */
         AssuranceCoverageResponse: {
-            gaps: components["schemas"]["AssuranceCoverageGaps"];
+            counts: components["schemas"]["AssuranceCoverageCounts"];
+            /** Items */
+            items: components["schemas"]["AssuranceCoverageGap"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Summary */
             summary: string;
-            /** Total Gaps */
-            total_gaps: number;
+            /** Total */
+            total: number;
         };
         /**
          * AssuranceDiagramCatalogEntry
@@ -6214,13 +6239,15 @@ export interface components {
         };
         /**
          * AssuranceRiskRegisterResponse
-         * @description Every risk this reader may see, in a form a register renders directly.
+         * @description One page of the risks this reader may see, by id, in a form a register renders directly.
          */
         AssuranceRiskRegisterResponse: {
-            /** Count */
-            count: number;
-            /** Risks */
-            risks: components["schemas"]["AssuranceRiskRow"][];
+            /** Items */
+            items: components["schemas"]["AssuranceRiskRow"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
         };
         /**
          * AssuranceRiskRow
@@ -20912,7 +20939,12 @@ export interface operations {
     };
     assurance_read_coverage: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -21747,7 +21779,12 @@ export interface operations {
     };
     assurance_read_risk_register: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;

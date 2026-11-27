@@ -10,7 +10,9 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from src.application.response_shaping import page_body
 from src.domain.assurance.assurance_node_types import CONTROL_STRUCTURE_NODE
+from src.domain.paging import PageRequest, SortKey, page_after
 
 
 def coverage_gaps(
@@ -137,3 +139,38 @@ def risk_register(
             "owners": _refs(_sources_of(rid, "accountable-for")),
         })
     return {"risks": rows, "count": len(rows)}
+
+
+def _by_category(gap: dict[str, str]) -> SortKey:
+    return (gap["category"], gap["node_id"])
+
+
+def coverage_page(nodes: list[dict[str, Any]], edges: list[dict[str, Any]], page: PageRequest) -> dict[str, Any]:
+    """One page of the coverage gaps, one row per (category, node), with every category's count.
+
+    The gaps grow with the store, so they are a page; the counts and the summary describe all of them,
+    and name every category, empty ones included, so a reader learns which categories exist from any
+    page.
+    """
+    coverage = coverage_gaps(nodes, edges)
+    rows = sorted(
+        ({"category": category, **ref} for category, refs in coverage["gaps"].items() for ref in refs),
+        key=_by_category,
+    )
+    return {
+        **page_body(page_after(rows, key=_by_category, limit=page.limit, cursor=page.cursor)),
+        "counts": {category: len(refs) for category, refs in coverage["gaps"].items()},
+        "summary": coverage["summary"],
+    }
+
+
+def _by_risk(row: dict[str, Any]) -> SortKey:
+    return (str(row["node_id"]),)
+
+
+def risk_register_page(
+    nodes: list[dict[str, Any]], edges: list[dict[str, Any]], page: PageRequest,
+) -> dict[str, Any]:
+    """One page of the risk register, by risk id."""
+    rows = sorted(risk_register(nodes, edges)["risks"], key=_by_risk)
+    return page_body(page_after(rows, key=_by_risk, limit=page.limit, cursor=page.cursor))

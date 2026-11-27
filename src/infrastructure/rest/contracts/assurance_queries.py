@@ -45,8 +45,21 @@ class AssuranceStatsResponse(Closed):
     by_type: dict[str, int]
 
 
-class AssuranceCoverageGaps(Closed):
-    """The gap categories, each naming the nodes that fall into it.
+CoverageCategory = Literal[
+    "constraints_without_evidence", "hazards_without_constraints", "obligations_without_constraints",
+    "risks_without_treatment", "unbound_pending_csns", "orphan_corrective_actions",
+    "failure_modes_without_an_effect", "failure_modes_without_a_detection_control",
+]
+
+
+class AssuranceCoverageGap(AssuranceNodeRef):
+    """One node in one gap category: a row of the coverage report."""
+
+    category: CoverageCategory
+
+
+class AssuranceCoverageCounts(Closed):
+    """How many nodes fall into each gap category, over the whole visible store, not the page.
 
     Eight named fields rather than a map keyed by category: the producer builds exactly these, and a
     caller rendering a coverage report needs to know which categories exist without waiting to see
@@ -54,26 +67,26 @@ class AssuranceCoverageGaps(Closed):
     it is a new thing to report.
     """
 
-    constraints_without_evidence: list[AssuranceNodeRef]
-    hazards_without_constraints: list[AssuranceNodeRef]
-    obligations_without_constraints: list[AssuranceNodeRef]
-    risks_without_treatment: list[AssuranceNodeRef]
-    unbound_pending_csns: list[AssuranceNodeRef]
-    orphan_corrective_actions: list[AssuranceNodeRef]
-    failure_modes_without_an_effect: list[AssuranceNodeRef]
-    failure_modes_without_a_detection_control: list[AssuranceNodeRef]
+    constraints_without_evidence: int
+    hazards_without_constraints: int
+    obligations_without_constraints: int
+    risks_without_treatment: int
+    unbound_pending_csns: int
+    orphan_corrective_actions: int
+    failure_modes_without_an_effect: int
+    failure_modes_without_a_detection_control: int
 
 
-class AssuranceCoverageResponse(Closed):
-    """Where the analysis is incomplete.
+class AssuranceCoverageResponse(PageEnvelope):
+    """Where the analysis is incomplete: one page of gaps, by category and node id.
 
     ``summary`` is prose the server composes so every surface phrases it identically — a GUI banner, a
     CLI line and an MCP tool result that each wrote their own would drift, and this sentence is the one
     a reader quotes.
     """
 
-    total_gaps: int
-    gaps: AssuranceCoverageGaps
+    items: list[AssuranceCoverageGap]
+    counts: AssuranceCoverageCounts
     summary: str
 
 
@@ -100,11 +113,10 @@ class AssuranceRiskRow(Closed):
     owners: list[AssuranceNodeRef]
 
 
-class AssuranceRiskRegisterResponse(Closed):
-    """Every risk this reader may see, in a form a register renders directly."""
+class AssuranceRiskRegisterResponse(PageEnvelope):
+    """One page of the risks this reader may see, by id, in a form a register renders directly."""
 
-    risks: list[AssuranceRiskRow]
-    count: int
+    items: list[AssuranceRiskRow]
 
 
 class AssuranceVerificationIssue(Closed):

@@ -16,7 +16,13 @@ from collections.abc import Mapping
 from types import MappingProxyType
 
 from src.application.response_contract import CATALOG, EXPORT, ITEM, PAGE, ResponseContract
-from src.domain.paging import effective_limit
+from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, effective_limit
+
+#: How every page-class tool's description says it is continued, in one sentence.
+PAGE_HINT = (
+    f"limit per answer (default {DEFAULT_LIMIT}, at most {MAX_LIMIT}); total counts the whole "
+    "collection, and next_cursor, when not null, is passed back as cursor for the next page. "
+)
 
 #: The FMEA summary page that fits 32 KB over both halves of a tool result, with room for long names.
 FMEA_MATRIX_PAGE_SIZE = 25

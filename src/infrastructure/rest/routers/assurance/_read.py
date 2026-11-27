@@ -30,7 +30,7 @@ from src.application.assurance.node_degrees import with_degrees
 from src.application.assurance.node_listing import EdgeFilter, NodeFilter, list_visible_edges, list_visible_nodes
 from src.application.assurance.node_sorting import MOST_RECENTLY_UPDATED_FIRST
 from src.application.assurance.provenance import analyses_by_id, author_of, provenance
-from src.application.assurance.queries import coverage_gaps, risk_register
+from src.application.assurance.queries import coverage_page, risk_register_page
 from src.application.response_shaping import page_body
 from src.domain.artifact_id import canonical_entity_key
 from src.infrastructure.assurance.architecture_basis import current_architecture_basis
@@ -227,7 +227,8 @@ def assurance_stats() -> JSONResponse:
 
 
 @read_router.get("/api/assurance/coverage", response_model=AssuranceCoverageResponse)
-def assurance_coverage() -> JSONResponse:
+def assurance_coverage(page: PageQuery) -> JSONResponse:
+    """One page of the coverage gaps this reader may see, with every category's count."""
     ctx, pol = _policy()
     if pol.check_locked():
         raise _locked_response()
@@ -235,7 +236,7 @@ def assurance_coverage() -> JSONResponse:
     visible_ids = frozenset(str(n["node_id"]) for n in visible)
     all_edges = ctx.store.list_edges()
     visible_edges = pol.filter_edges(all_edges, visible_ids)
-    return _ok(coverage_gaps(visible, visible_edges), AssuranceCoverageResponse)
+    return _ok(coverage_page(visible, visible_edges, page), AssuranceCoverageResponse)
 
 
 @read_router.get("/api/assurance/verify", response_model=AssuranceVerifyResponse)
@@ -259,14 +260,15 @@ def assurance_verify(page: PageQuery) -> JSONResponse:
 
 
 @read_router.get("/api/assurance/risk-register", response_model=AssuranceRiskRegisterResponse)
-def assurance_risk_register() -> JSONResponse:
+def assurance_risk_register(page: PageQuery) -> JSONResponse:
+    """One page of the risk register this reader may see, by risk id."""
     ctx, pol = _policy()
     if pol.check_locked():
         raise _locked_response()
     visible, _ = pol.filter_nodes(ctx.store.list_nodes())
     visible_ids = frozenset(str(n["node_id"]) for n in visible)
     visible_edges = pol.filter_edges(ctx.store.list_edges(), visible_ids)
-    return _ok(risk_register(visible, visible_edges), AssuranceRiskRegisterResponse)
+    return _ok(risk_register_page(visible, visible_edges, page), AssuranceRiskRegisterResponse)
 
 
 # ── Baselines ─────────────────────────────────────────────────────────────────
