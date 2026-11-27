@@ -159,16 +159,14 @@ class TestDeploymentGroupsAreTheOwners:
 
         assert (created.status_code, added.status_code) == (201, 204)
 
-    def test_not_even_an_owner_changes_their_own_membership_of_a_deployment_group(self, tmp_path: Path) -> None:
+    def test_an_owner_may_join_one_themself_because_they_administer_all_it_holds(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
         owner, owner_account = _session(served, "owner", role=None, owner=True)
         group_id = owner.post(
             _GROUPS, json={"name": "platform", "scope": "deployment"}, headers=served.page_headers,
         ).json()["id"]
 
-        refused = _member(owner, served, group_id, owner_account.id)
-
-        assert (refused.status_code, _reason(refused)) == (403, "own_membership")
+        assert _member(owner, served, group_id, owner_account.id).status_code == 204
 
     def test_the_groups_are_listed_with_members_and_what_they_hold(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)

@@ -3,11 +3,12 @@
 A group is a subject of role assignments, so putting an account into a group gives it everything the group
 holds. Changing a group's membership is therefore allowed only to someone who administers **every scope the
 group holds a role on** — otherwise an admin of one engagement could add themself to a group that reaches
-another. Two more rules follow from the same idea:
+another. That one rule also covers a caller's own membership: an admin of one engagement cannot join a
+group that reaches further, and whoever administers all of it gains nothing by joining.
 
-* a deployment group is managed by system owners, and an engagement's group is created by an admin of that
-  engagement and holds roles only inside it (`roles.assign_role` refuses anything else);
-* nobody changes their own membership of a deployment group.
+A group that holds no role yet is managed by whoever administers the scope it was created in: the
+deployment, or one engagement. An engagement's group holds roles only inside that engagement
+(`roles.assign_role` refuses anything else).
 """
 
 from __future__ import annotations
@@ -39,14 +40,10 @@ def scopes_of(view: IdentityView, group: Group) -> frozenset[GrantScope]:
     return frozenset({home, *held})
 
 
-def membership_rule(actor: PrincipalId, target: PrincipalId, administers: Administers) -> MembershipRule:
-    """The rule a change of `target`'s membership by `actor` must pass."""
+def membership_rule(administers: Administers) -> MembershipRule:
+    """The rule a change of a group's membership must pass."""
 
     def rule(view: IdentityView, group: Group) -> None:
-        if group.scope == "deployment" and actor == target:
-            raise IdentityRefused(
-                "own_membership", "Nobody changes their own membership of a deployment group; another owner does.",
-            )
         if not all(administers(view, scope) for scope in scopes_of(view, group)):
             raise IdentityRefused(
                 "group_authority",

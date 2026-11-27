@@ -15,7 +15,7 @@ _FIELDS: dict[RefusalCode, str] = {
     "group_scope": "subject_id",
 }
 #: Refusals of authority: the caller is who they say, and may not do this.
-_NOT_THEIRS: frozenset[RefusalCode] = frozenset({"group_authority", "own_membership"})
+_NOT_THEIRS: frozenset[RefusalCode] = frozenset({"group_authority"})
 _ABSENT: frozenset[RefusalCode] = frozenset({"unknown_account", "unknown_group", "unknown_token"})
 
 

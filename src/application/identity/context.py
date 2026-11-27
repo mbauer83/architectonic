@@ -26,7 +26,6 @@ RefusalCode = Literal[
     "unknown_role",
     "group_scope",
     "group_authority",
-    "own_membership",
 ]
 
 

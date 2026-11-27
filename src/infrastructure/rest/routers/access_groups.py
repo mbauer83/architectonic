@@ -115,14 +115,13 @@ def add_group_member(
     access: AccessRuntime = Depends(access_dependency),
 ) -> None:
     """The account then holds every role the group holds. The caller must administer everything the group
-    holds a role on, and nobody changes their own membership of a deployment group. Repeating it changes
-    when the membership ends."""
+    holds a role on. Repeating it changes when the membership ends."""
     caller = account_caller(request, access)
     target = PrincipalId(account_id)
     try:
         add_member(
             access.accounts, group_id, target, expires_at=expires_at, now=epoch_seconds(),
-            rule=membership_rule(caller.id, target, _administers(access, caller, "access_add_group_member")),
+            rule=membership_rule(_administers(access, caller, "access_add_group_member")),
         )
     except IdentityRefused as refused:
         raise identity_refusal(refused) from refused
@@ -139,7 +138,7 @@ def remove_group_member(
     try:
         removed = remove_member(
             access.accounts, group_id, target, now=epoch_seconds(),
-            rule=membership_rule(caller.id, target, _administers(access, caller, "access_remove_group_member")),
+            rule=membership_rule(_administers(access, caller, "access_remove_group_member")),
         )
     except IdentityRefused as refused:
         raise identity_refusal(refused) from refused
