@@ -51,6 +51,15 @@ def _build_pre_plan_drift_fixture(root: Path) -> None:
         "---\n@startuml\n@enduml\n",
     )
 
+    # d16-sequence-deactivate-source: a message closing its sender's activation under the former name.
+    _write(
+        root,
+        "diagram-catalog/diagrams/uncategorized/SEQ@1700000000.eeeeee.s1.puml",
+        "---\nartifact-id: SEQ@1700000000.eeeeee.s1\nartifact-type: diagram\nname: S1\n"
+        "diagram-type: sequence\ndiagram-entities:\n  message:\n  - id: m1\n    deactivate_target: true\n"
+        "---\n@startuml\n@enduml\n",
+    )
+
     # viewpoint-application-scan: malformed viewpoint: value (missing slug).
     _write(
         root,
@@ -107,6 +116,7 @@ def test_default_registry_reports_every_applicable_finding(tmp_path: Path) -> No
     assert set(report.unapplied_required_steps) == {
         "d9-multiplicity-rename",
         "d12-grouping-ids-and-drawn-relation-keys",
+        "d16-sequence-deactivate-source",
         "viewpoint-application-scan",
         "unrecognized-structure-scan",
         "connection-metadata-scan",
