@@ -5,7 +5,8 @@
  * SQ-13, SQ-19, SQ-23, SQ-24, SQ-25, SQ-27, OD-refused-drop): an activation bar's foot snaps to a message its
  * lifeline sends; a fragment's edge snaps to a message boundary and is refused across another fragment; a message
  * drawn onto a destroyed lifeline is refused before it is released; "Note over…" lets the lifelines be chosen; a
- * box frames neighbouring heads and a head is not moved out of its middle.
+ * box frames neighbouring heads, is named in place where it is drawn, and a head is not moved out of its
+ * middle.
  *
  * Nothing here saves: every session is left with nothing written.
  */
@@ -154,18 +155,20 @@ test('neighbouring heads are boxed, and a head is not moved out of the box’s m
   const at = await centre(head(editor, 'publisher'))
   await page.mouse.click(at.x, at.y, { button: 'right' })
   await page.getByTestId('canvas-add-menu').getByRole('menuitem', { name: 'Box lifelines…' }).click()
+  const naming = page.getByTestId('canvas-in-place-name').getByRole('textbox')
+  await expect(naming).toBeFocused({ timeout: 15_000 })
+  await expect(naming).toHaveValue('Box')
+  await page.screenshot({ path: 'test-results/canvas-sequence-box-named.png' })
+  await naming.fill('Write path')
+  await naming.press('Enter')
   await expect(changes(page)).toHaveText('1 change')
-  const label = page.getByTestId('canvas-properties').getByRole('textbox')
-  await label.fill('Write path')
-  await label.press('Enter')
-  await expect(changes(page)).toHaveText('2 changes')
   await expect(editor.locator('svg')).toContainText('Write path')
 
   await drag(page, await centre(head(editor, 'verifier')), await centre(head(editor, 'author')))
   await expect(tag(page)).toHaveText('Model Verifier is in the box Write path; moving it there would split the box')
   await page.screenshot({ path: 'test-results/canvas-sequence-box-refused.png' })
   await page.mouse.up()
-  await expect(changes(page)).toHaveText('2 changes')
+  await expect(changes(page)).toHaveText('1 change')
 
   const verifier = await centre(head(editor, 'verifier'))
   await page.mouse.click(verifier.x, verifier.y, { button: 'right' })
