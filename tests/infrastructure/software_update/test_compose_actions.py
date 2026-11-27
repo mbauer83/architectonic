@@ -123,11 +123,11 @@ def test_migrate_stops_the_app_before_running_the_upgrade_inside_the_image(actio
     result = make("0.10.1").migrate()
 
     stop = next(i for i, c in enumerate(docker.calls) if "compose stop app" in c)
-    run = next(i for i, c in enumerate(docker.calls) if "--entrypoint arch-repair" in c)
+    run = next(i for i, c in enumerate(docker.calls) if "arch-repair upgrade --commit" in c)
     assert stop < run and result.checkpoint_set == "20261002T090100Z" and result.committed
     assert (
-        "run --rm --no-deps --entrypoint arch-repair app upgrade --commit --json "
-        "--settings /app/config/settings.yaml --workspace /app"
+        "run --rm --no-deps --entrypoint with-live-settings app arch-repair upgrade --commit --json "
+        "--settings /run/arch/settings.yaml --workspace /app"
     ) in docker.calls[run]
 
 
@@ -150,7 +150,10 @@ def test_restore_runs_inside_the_image_with_the_app_stopped(actions) -> None:  #
     make("0.10.1").restore_checkpoint("20261002T090100Z")
 
     assert "compose stop app" in docker.calls[0]
-    assert "--entrypoint arch-repair app upgrade --restore 20261002T090100Z --settings" in docker.calls[1]
+    assert (
+        "--entrypoint with-live-settings app arch-repair upgrade --restore 20261002T090100Z "
+        "--settings /run/arch/settings.yaml"
+    ) in docker.calls[1]
 
 
 def test_start_waits_for_the_container_and_verify_compares_the_served_version(actions) -> None:  # noqa: ANN001
@@ -177,3 +180,25 @@ def test_the_image_carries_gui_assets_and_credentials_so_those_phases_do_nothing
     subject.authorize_store()
 
     assert subject.reconcile_assets() == () and docker.calls == []
+
+
+def test_the_in_image_upgrade_reads_the_settings_document_the_wrapper_derives() -> None:
+    """A one-off container skips the entrypoint, so the live document exists only if the wrapper makes it.
+
+    Regression: the upgrade ran with `--settings /app/config/settings.yaml`, the image's template, in
+    which assurance is off whatever `.env` says, so the in-image upgrade never saw the assurance store
+    of a deployment that had one.
+    """
+    from tests.support.source_paths import REPO_ROOT
+
+    dockerfile = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
+    runtime = dockerfile.split(" AS runtime", 1)[1]
+    library = (REPO_ROOT / "docker" / "container-settings.sh").read_text(encoding="utf-8")
+    wrapper = (REPO_ROOT / "docker" / "with-live-settings.sh").read_text(encoding="utf-8")
+    settings = compose.CONTAINER_UPGRADE_ARGUMENTS[compose.CONTAINER_UPGRADE_ARGUMENTS.index("--settings") + 1]
+
+    assert f"ARCH_SETTINGS_PATH={settings}" in runtime
+    assert f"/usr/local/bin/{compose.CONTAINER_TOOL_WRAPPER}" in runtime
+    assert "derive_settings_document" in wrapper and "assert_assurance_backends" in wrapper
+    assert wrapper.rstrip().endswith('exec "$@"')
+    assert 'ARCH_SETTINGS_PATH="$SETTINGS_PATH"' in library

@@ -32,9 +32,13 @@ from src.infrastructure.software_update._commands import run_command
 from src.infrastructure.software_update._migration import migration_result
 from src.infrastructure.software_update.checkout import GitCheckout
 
-#: The arguments the container entrypoint gives `arch-repair upgrade`: its settings document and the
-#: workspace the mounted declaration sits in. The same identity, so the same operational targets.
-CONTAINER_UPGRADE_ARGUMENTS = ("--settings", "/app/config/settings.yaml", "--workspace", "/app")
+#: The arguments the container entrypoint gives `arch-repair upgrade`: its live settings document and
+#: the workspace the mounted declaration sits in. The same identity, so the same operational targets.
+CONTAINER_UPGRADE_ARGUMENTS = ("--settings", "/run/arch/settings.yaml", "--workspace", "/app")
+#: What a one-off container runs a tool through. `run` skips the entrypoint, so without it the live
+#: settings document would not exist and the deployment's `.env` toggles (assurance on, its storage
+#: backends) would apply nowhere: the upgrade would see a deployment without its assurance store.
+CONTAINER_TOOL_WRAPPER = "with-live-settings"
 IMAGE_REPOSITORY = "architectonic"
 APP_SERVICE = "app"
 CONTAINER_PORT = 8000
@@ -123,7 +127,8 @@ class ComposeProject:
         self, tool: str, *arguments: str, timeout: int = _MIGRATION_TIMEOUT,
     ) -> subprocess.CompletedProcess[str]:
         return self.compose(
-            "run", "--rm", "--no-deps", "--entrypoint", tool, APP_SERVICE, *arguments, timeout=timeout,
+            "run", "--rm", "--no-deps", "--entrypoint", CONTAINER_TOOL_WRAPPER, APP_SERVICE, tool, *arguments,
+            timeout=timeout,
         )
 
     def _run(self, command: list[str], timeout: int) -> subprocess.CompletedProcess[str]:
