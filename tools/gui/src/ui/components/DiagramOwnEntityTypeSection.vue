@@ -5,6 +5,7 @@ import EntityPickerInput from './EntityPickerInput.vue'
 import RowIconChip from './RowIconChip.vue'
 import RowIconPicker from './RowIconPicker.vue'
 import { diagramIconsKey } from '../composables/useDiagramIcons'
+import { propertyChoices, propertyType } from '../../domain/canvasProperties'
 
 type DiagramOnlyEntity = Record<string, unknown> & {
   id: string
@@ -71,16 +72,6 @@ const patchItem = (id: string, patch: Partial<DiagramOnlyEntity>) =>
   updateItems(items.value.map((item) => item.id === id ? { ...item, ...patch } : item))
 const setMapping = (id: string, entity: EntityDisplayInfo) =>
   patchItem(id, { entity_id: entity.artifact_id, label: entity.name })
-const propertyType = (schema: unknown): string => {
-  if (!schema || typeof schema !== 'object' || !('type' in schema)) return ''
-  const value = (schema as { type?: unknown }).type
-  return typeof value === 'string' ? value : ''
-}
-const propEnumValues = (schema: unknown): string[] => {
-  if (!schema || typeof schema !== 'object' || !('enum' in schema)) return []
-  const value = (schema as { enum?: unknown }).enum
-  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []
-}
 </script>
 
 <template>
@@ -155,13 +146,13 @@ const propEnumValues = (schema: unknown): string[] => {
             class="prop-label"
           >{{ prop.name }}</span>
           <select
-            v-if="propertyType(prop.schema) === 'string' && propEnumValues(prop.schema).length"
+            v-if="propertyType(prop.schema) === 'string' && propertyChoices(prop.schema).length"
             class="inp"
             :value="String(item[prop.name] ?? '')"
             @change="patchItem(item.id, { [prop.name]: ($event.target as HTMLSelectElement).value })"
           >
             <option
-              v-for="opt in propEnumValues(prop.schema)"
+              v-for="opt in propertyChoices(prop.schema)"
               :key="opt"
               :value="opt"
             >{{ opt || '(auto — infer from technology)' }}</option>

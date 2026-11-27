@@ -2,7 +2,9 @@
 /**
  * One label typed in place on the canvas — a box's, a relation's — with its text selected to type over.
  * Enter keeps it, Escape is the popover's to cancel. *before* is drawn ahead of the field and is never in
- * it: a relation's multiplicity, which its label is drawn after (02·5).
+ * it: a relation's multiplicity, which its label is drawn after (02·5). Where the part has a list to choose from as
+ * it is named (a lifeline's kinds, SQ-2), the list is under the field: `↑`/`↓` in the field move through it, and
+ * the choice is kept with the label.
  */
 import { nextTick, onMounted, ref } from 'vue'
 
@@ -15,17 +17,30 @@ const props = defineProps<{
   note?: string
   /** Whether an empty label may be kept: a relation's label may be cleared, a box's may not. */
   optional?: boolean
+  /** Values to choose one of while naming, and the one chosen now; none where the part has no such list. */
+  choices?: readonly string[]
+  chosen?: string
+  /** The list's accessible name ("Kind"). */
+  choiceField?: string
 }>()
-const emit = defineEmits<{ keep: [text: string]; cancel: [] }>()
+const emit = defineEmits<{ keep: [text: string, chosen: string | null]; cancel: [] }>()
 
 const text = ref(props.value)
+const choice = ref<string | null>(props.chosen ?? props.choices?.[0] ?? null)
+const step = (event: KeyboardEvent) => {
+  const values = props.choices ?? []
+  const by = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
+  if (!values.length || by === 0) return
+  event.preventDefault()
+  choice.value = values[(values.indexOf(choice.value ?? '') + by + values.length) % values.length]
+}
 const input = ref<HTMLInputElement | null>(null)
 onMounted(async () => {
   await nextTick()
   input.value?.select()
 })
 const keep = () => {
-  if (props.optional || text.value.trim()) emit('keep', text.value.trim())
+  if (props.optional || text.value.trim()) emit('keep', text.value.trim(), props.choices?.length ? choice.value : null)
 }
 </script>
 
@@ -48,8 +63,27 @@ const keep = () => {
         class="cp-input"
         :aria-label="field"
         :required="!optional"
+        @keydown="step"
       >
     </span></label>
+    <ul
+      v-if="choices?.length"
+      class="choices"
+      role="listbox"
+      :aria-label="choiceField"
+    >
+      <li
+        v-for="one in choices"
+        :key="one"
+        role="option"
+        :aria-selected="one === choice"
+        :class="{ current: one === choice }"
+        data-testid="label-form-choice"
+        @mousedown.prevent="choice = one"
+      >
+        {{ one }}
+      </li>
+    </ul>
     <p
       v-if="note"
       class="cp-note"
@@ -75,6 +109,10 @@ const keep = () => {
 </template>
 
 <style scoped>
+.choices { margin: 0; padding: 2px 0; list-style: none; max-height: 180px; overflow: auto; font-size: 12px;
+  border: 1px solid var(--hair, var(--border)); border-radius: 5px; }
+.choices li { padding: 3px 10px; cursor: pointer; }
+.choices li.current { background: var(--accent-soft, #eff6ff); color: var(--accent-strong, #1d4ed8); }
 .label-row { display: flex; gap: 6px; align-items: center; min-width: 0; }
 .label-before { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
 </style>

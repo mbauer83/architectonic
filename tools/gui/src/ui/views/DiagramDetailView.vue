@@ -134,10 +134,11 @@ const editing = computed(() => edit.active.value)
 // Either canvas is in edit mode: the arranging one, or the one over the diagram's own content.
 const inEditMode = computed(() => editing.value || structureCanvas.active.value)
 const enterEdit = () => (structureCanvas.offered.value ? structureCanvas.enter() : edit.enter())
-const leaveEdit = () => (structureCanvas.active.value ? structureEditor.value?.leave() : edit.done())
-// Opening another page — another diagram included — with unsaved edits asks first, in the edit bar;
-// saving or discarding there goes on to where the reader was going.
-const askBeforeLeaving = (to: RouteLocationNormalized) => edit.mayLeave(() => { void router.push(to.fullPath) })
+// The edit session the page is in: the structure canvas's while it is open, else the arranging one. Done and
+// opening another page — another diagram included — with unsaved edits ask first, in its edit bar; saving or
+// discarding there goes on to where the reader was going.
+const editSession = () => (structureCanvas.active.value ? structureEditor.value : null) ?? edit
+const askBeforeLeaving = (to: RouteLocationNormalized) => editSession().mayLeave(() => void router.push(to.fullPath))
 onBeforeRouteLeave(askBeforeLeaving)
 onBeforeRouteUpdate((to, from) => to.params.artifactId === from.params.artifactId || askBeforeLeaving(to))
 const drafts = useDiagramDrafts({
@@ -185,12 +186,12 @@ const executeDelete = () => {
       :is-global-diagram="isGlobalDiagram"
       :lens="lens"
       :edits-on-canvas="editsOnCanvas(detail, arranges) || structureCanvas.offered.value"
-      :lays-out-automatically="offersAutomaticLayout(detail, arranges)"
+      :lays-out-automatically="offersAutomaticLayout(detail, arranges) || structureCanvas.withheld.value"
       :editing="inEditMode"
       @sync="syncPanel?.requestSync()"
       @delete="deletePanel?.requestDelete()"
       @edit="enterEdit"
-      @done="leaveEdit"
+      @done="editSession().done()"
       @laid-out="load"
     />
 

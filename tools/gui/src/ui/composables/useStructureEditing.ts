@@ -16,8 +16,10 @@ import type { DiagramPartsPreview } from '../../domain/schemas/diagramParts'
 import { arrangementPolicy } from '../../domain/arrangementPolicy'
 import { membershipOf } from '../../domain/layout/diagramMembership'
 import { contentChanges } from '../../domain/layout/sessionChanges'
-import { kindWords } from '../../domain/partCommands'
+import { joinedStep, kindWords } from '../../domain/partCommands'
 import type { DiagramStructure } from '../../domain/schemas/diagramStructure'
+import type { DiagramOwnEntityTypeUiConfig } from '../../domain/schemas/diagram-types'
+import type { DeclaredKind } from '../../domain/canvasProperties'
 import { structureContent } from '../../domain/structureOffers'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
 
@@ -43,7 +45,7 @@ type Service = Pick<ModelService, 'getDiagramTypeStructure' | 'getDiagramTypeUiC
 
 export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDetail | null>>, onSaved: () => void) {
   const structure = shallowRef<DiagramStructure | null>(null)
-  const labels = shallowRef<ReadonlyMap<string, string>>(new Map())
+  const kinds = shallowRef<ReadonlyMap<string, DiagramOwnEntityTypeUiConfig>>(new Map())
   /** Each step the session took: the commands one choice proposed. Undo takes the last step back whole. */
   const steps = shallowRef<readonly (readonly PartCommand[])[]>([])
   const undone = shallowRef<readonly (readonly PartCommand[])[]>([])
@@ -57,7 +59,11 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
   const commands = computed(() => steps.value.flat())
   const content = computed(() => contentOf(preview.value?.diagram_entities ?? detail.value?.diagram_entities))
   const policy = computed(() => arrangementPolicy(structure.value?.arrangement ?? null))
-  const labelOf = (kind: string): string => labels.value.get(kind) ?? kindWords(kind)
+  const labelOf = (kind: string): string => kinds.value.get(kind)?.label ?? kindWords(kind)
+  const declared = (kind: string): DeclaredKind => {
+    const served = kinds.value.get(kind)
+    return { properties: served?.properties ?? [], represents: served?.permitted_mappings.entity_types ?? [] }
+  }
   const named = (id: string): string => {
     const node = content.value.nodes.find((one) => one.id === id)
     const label = node?.fields['label'] ?? node?.fields['name'] ?? node?.fields['text']
@@ -102,7 +108,7 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
         Effect.runPromise(svc.getDiagramTypeUiConfig(type)).catch(() => null),
       ])
       structure.value = declared
-      labels.value = new Map((ui?.diagram_only_types ?? []).map((one) => [one.entity_type, one.label]))
+      kinds.value = new Map((ui?.diagram_only_types ?? []).map((one) => [one.entity_type, one]))
     } catch (failure) {
       error.value = asMessage(failure)
       return false
@@ -117,6 +123,16 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
     if (!step.length) return
     error.value = null
     steps.value = [...steps.value, step]
+    undone.value = []
+    void draw()
+  }
+  /** Add commands to the last step, so one undo takes both back (a name typed in place joins its create, SQ-2). */
+  const amend = (more: readonly PartCommand[]) => {
+    const last = steps.value.at(-1)
+    if (!more.length) return
+    if (!last) return apply(more)
+    error.value = null
+    steps.value = [...steps.value.slice(0, -1), joinedStep(last, more)]
     undone.value = []
     void draw()
   }
@@ -169,8 +185,8 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
   }
 
   return {
-    structure, policy, content, changes, saving, drawing, error, open, apply, undo, redo, discard, save, mint,
-    labelOf, named,
+    structure, policy, content, changes, saving, drawing, error, open, apply, amend, undo, redo, discard, save, mint,
+    labelOf, declared, named,
     svg: computed(() => preview.value?.svg ?? null),
     findings: computed(() => preview.value?.findings ?? []),
     /** The kinds the Shapes panel lists: every kind the type declares. */

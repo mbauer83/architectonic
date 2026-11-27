@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import ActivityEntityPicker from '../activity/ActivityEntityPicker.vue'
+import EntityBindingPicker from '../../components/EntityBindingPicker.vue'
 import type { Attribute, Classifier, ClassifierKind, UniqueKey } from './useDatatypeModel'
 import { CLASSIFIER_KINDS } from './useDatatypeModel'
 import type { CatalogClassifier } from './ClassifierCard.helpers'
@@ -107,7 +107,7 @@ const onKindChange = (e: Event) => {
       </div>
       <div class="dob-row">
         <span class="field-label">Data Object binding</span>
-        <ActivityEntityPicker
+        <EntityBindingPicker
           :entity-id="classifier.entity_id"
           :accepted-types="['data-object']"
           @pick="(id) => emit('update', { entity_id: id ?? undefined })"

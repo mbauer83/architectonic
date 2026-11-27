@@ -1,10 +1,11 @@
 """The sequence picture the canvas reads is the one the renderer draws: the pair is held to one fixture.
 
 `tests/fixtures/sequence_picture.json` holds a sequence diagram with every message sort the ontology declares —
-and one message missing an end, which draws no arrow — and the SVG PlantUML draws for it through
-`SequencePumlRenderer`. This test holds the fixture to the renderer and the bundled PlantUML; the canvas's reader
-(`tools/gui/src/ui/diagram-types/sequence/__tests__/sequencePicture.test.ts`) and the viewer's element mapping
-read the same SVG, so a renderer that draws an arrow the reader does not expect (or the reverse) fails there.
+and one message missing an end, which draws no arrow — nested fragments, a reference and two notes, and the SVG
+PlantUML draws for it through `SequencePumlRenderer`. This test holds the fixture to the renderer and the bundled
+PlantUML; the canvas's reader (`tools/gui/src/ui/diagram-types/sequence/__tests__/sequencePicture.test.ts`) and
+the viewer's element mapping read the same SVG, so a renderer that draws something the reader does not expect (or
+the reverse) fails there.
 
     SEQUENCE_PICTURE_WRITE=1 uv run pytest tests/rendering/test_sequence_picture_fixture.py
 """
@@ -47,8 +48,15 @@ _ENTITIES: dict[str, Any] = {
         {"id": "m7", "label": "arrived", "arrow": "found"},
         {"id": "m8", "label": "ok", "arrow": "reply"},
     ],
-    "note": [{"id": "n1", "text": "validated", "lifeline_ids": ["b"], "after_message_id": "m2"}],
+    "note": [{"id": "n2", "text": "seen", "placement": "over", "lifeline_ids": ["a", "b"], "after_message_id": "m7"},
+             {"id": "n1", "text": "validated", "lifeline_ids": ["b"], "after_message_id": "m2"}],
     "divider": [{"id": "d1", "label": "Later", "after_message_id": "m4"}],
+    "grouping": [
+        {"id": "g2", "kind": "loop", "operands": [{"guard": "each", "start_message_id": "m2", "end_message_id": "m2"}]},
+        {"id": "g1", "kind": "alt", "operands": [{"guard": "fresh", "start_message_id": "m1", "end_message_id": "m2"},
+                                                 {"guard": "else", "start_message_id": "m3", "end_message_id": "m3"}]},
+    ],
+    "interaction_use": [{"id": "r1", "label": "Stage a change", "lifeline_ids": ["b", "c"], "after_message_id": "m5"}],
 }
 _CONNECTIONS = [*_ends("m1", "a", "b"), *_ends("m2", "b", "b"), *_ends("m3", "b", "c"), *_ends("m5", "a", None),
                 *_ends("m6", "b", None), *_ends("m7", None, "c"), *_ends("m8", "b", "a")]
