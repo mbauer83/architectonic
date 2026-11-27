@@ -18,7 +18,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolRequestParams, TextContent
 
 from src.infrastructure.mcp import mcp_artifact_server as mcp
-from src.infrastructure.mcp.artifact_mcp.name_normalization import install_call_tool_normalizer
+from src.infrastructure.mcp.call_tool_normalizer import install_call_tool_normalizer
 
 
 def _invoke(server: MCPServer, tool_name: str, arguments: dict[str, Any] | None = None):

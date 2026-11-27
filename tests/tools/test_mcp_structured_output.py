@@ -22,7 +22,7 @@ import yaml
 from mcp.server.context import ServerRequestContext
 from mcp.types import CallToolRequestParams, TextContent
 
-from src.infrastructure.mcp.artifact_mcp.name_normalization import install_call_tool_normalizer
+from src.infrastructure.mcp.call_tool_normalizer import install_call_tool_normalizer
 
 # ---------------------------------------------------------------------------
 # Helpers

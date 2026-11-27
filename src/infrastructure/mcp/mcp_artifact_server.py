@@ -39,7 +39,6 @@ from src.infrastructure.mcp.artifact_mcp.edit_tools import (  # noqa: F401
     artifact_edit_entity,
 )
 from src.infrastructure.mcp.artifact_mcp.layout_tools import register_layout_read_tools, register_layout_tools
-from src.infrastructure.mcp.artifact_mcp.name_normalization import install_call_tool_normalizer
 from src.infrastructure.mcp.artifact_mcp.scratchpad_tools import (
     register_scratchpad_read_tools,
     register_scratchpad_write_tools,
@@ -66,6 +65,7 @@ from src.infrastructure.mcp.artifact_mcp.write_tools import (  # noqa: F401
     artifact_promote_to_enterprise,
     artifact_viewpoint,
 )
+from src.infrastructure.mcp.call_tool_normalizer import install_call_tool_normalizer
 from src.infrastructure.mcp.operation_server import OperationServer
 from src.infrastructure.mcp.streamable_http_mount import log_level
 

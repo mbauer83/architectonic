@@ -20,7 +20,7 @@ from typing import Any
 
 import pytest
 
-from src.infrastructure.mcp.artifact_mcp.name_normalization import _dump_yaml_text
+from src.infrastructure.mcp.call_tool_normalizer import _dump_yaml_text
 from src.infrastructure.mcp.mcp_assurance_server import mcp_assurance_read
 from tests.support.fmea_grown_store import ROWS, grow, sibling_basis
 
