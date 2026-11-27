@@ -6,8 +6,8 @@ The load is what a team opening diagrams produces, all at once: every diagram th
 fetched as SVG and as PNG by several concurrent clients, which starts the SVG and the PNG PlantUML
 processes and keeps them busy, and `docker stats` is sampled throughout. The peak and the settled
 figure afterwards are what `ARCH_MEMORY_LIMIT` and `ARCH_PLANTUML_MAX_HEAP` are sized from. The
-pictures the backend has already drawn are served from its cache, so measure a freshly started
-container for the cold figure.
+requests carry a legend, so none is answered from a picture already on disk; measure a freshly
+started container for the cold figure.
 """
 
 from __future__ import annotations
@@ -75,7 +75,11 @@ def main() -> int:
 
     idle, limit = _sample(args.container)
     ids = _diagram_ids(base)
-    urls = [f"{base}/api/diagrams/{i}/svg" for i in ids] + [f"{base}/api/diagrams/{i}/download?format=png" for i in ids]
+    # With a legend: a lensed request is drawn for the reader, never served from the picture on disk,
+    # so every request reaches PlantUML. SVG is the display, PNG the export.
+    urls = [f"{base}/api/diagrams/{i}/svg?legend=true" for i in ids] + [
+        f"{base}/api/diagrams/{i}/download?format=png&legend=true" for i in ids
+    ]
 
     samples: list[int] = []
     jvm_peak = 0
