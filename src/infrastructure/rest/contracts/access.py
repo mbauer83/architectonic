@@ -192,7 +192,10 @@ class DecisionPageResponse(Closed):
     total: int
 
 
-class ReadCountsResponse(Closed):
-    """The allowed reads of the days asked for, counted per day, principal and resource."""
+class ReadCountPageResponse(Closed):
+    """A page of the allowed reads of the days asked for, counted per day, principal and resource:
+    newest day first. ``next_cursor`` is null on the last page; ``total`` counts every row of those days."""
 
-    read_counts: list[ReadCountResponse]
+    items: list[ReadCountResponse]
+    next_cursor: str | None
+    total: int

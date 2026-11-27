@@ -96,7 +96,7 @@ class TestWhatIsRecorded:
             tomorrow.get("/api/entities")
 
         counts = {
-            (count.day, count.count) for count in _log(served).read_counts(since_day=0)
+            (count.day, count.count) for count in _log(served).read_counts(since_day=0).items
             if count.principal_id == ada_id and count.resource == f'Collection::"{ENGAGEMENT}/-/entity/*"'
         }
         listed = _recorded(served, "entities_list_entities")
@@ -116,7 +116,7 @@ class TestWhatIsRecorded:
             served.access.would_permit(Principal(ada.id, SessionCredential("ses")), operation, Deployment)
 
         assert _log(served).decisions().items == ()
-        assert _log(served).read_counts(since_day=0) == ()
+        assert _log(served).read_counts(since_day=0).items == ()
 
     def test_listing_the_tools_of_a_mount_records_nothing_and_calling_one_does(self, tmp_path: Path) -> None:
         import asyncio
@@ -137,7 +137,7 @@ class TestWhatIsRecorded:
 
         assert _listing(served, "write", principal)
         assert _log(served).decisions().items == ()
-        assert _log(served).read_counts(since_day=0) == ()
+        assert _log(served).read_counts(since_day=0).items == ()
 
         async def the_tool(_ctx: Any) -> None:
             return None
@@ -170,7 +170,7 @@ class TestWhoReadsIt:
         refused = [entry for entry in answer.json()["items"] if entry["principal_id"] == reader_id]
         assert [(entry["operation_id"], entry["outcome"]) for entry in refused] == [("entities_create_entity", "deny")]
         assert any(
-            count["principal_id"] == reader_id and count["count"] == 1 for count in counts.json()["read_counts"]
+            count["principal_id"] == reader_id and count["count"] == 1 for count in counts.json()["items"]
         )
 
     def test_the_log_is_read_a_page_at_a_time_newest_first_and_no_decision_twice(self, tmp_path: Path) -> None:
@@ -196,6 +196,26 @@ class TestWhoReadsIt:
         assert len([entry for entry in seen if entry["principal_id"] == reader_id]) == 5
         assert [entry["at"] for entry in seen] == sorted((entry["at"] for entry in seen), reverse=True)
         assert body["total"] >= 5
+
+    def test_read_counts_are_read_a_page_at_a_time_and_no_count_twice(self, tmp_path: Path) -> None:
+        log = _log(serving_accounts(tmp_path))
+        day = day_of(epoch_seconds())
+        cells = [(day - back * _DAY, who, what) for back in (0, 1) for who in ("p1", "p2") for what in ("a", "b")]
+        for at, who, what in cells:
+            log.count_read(day=at, principal_id=who, resource=what)
+
+        seen: list[tuple[int, str, str]] = []
+        cursor: str | None = None
+        for _ in range(10):
+            page = log.read_counts(since_day=0, limit=3, cursor=cursor)
+            seen += [(count.day, count.principal_id, count.resource) for count in page.items]
+            cursor = page.next_cursor
+            if cursor is None:
+                break
+
+        assert seen == sorted(cells, key=lambda cell: (-cell[0], cell[1], cell[2]))
+        assert page.total == len(cells)
+        assert log.read_counts(since_day=day).total == 4
 
     def test_a_cursor_the_log_did_not_issue_starts_from_the_newest(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
@@ -246,7 +266,7 @@ class TestRetention:
         kept = [entry for entry in _log(served).decisions().items if entry.principal_id == ada_id]
         assert dropped >= 2
         assert {entry.at for entry in kept} == {NOW + 200 * _DAY}
-        assert {count.day for count in _log(served).read_counts(since_day=0)} == {day_of(NOW + 200 * _DAY)}
+        assert {count.day for count in _log(served).read_counts(since_day=0).items} == {day_of(NOW + 200 * _DAY)}
 
     def test_the_default_retention_is_180_days_and_is_a_setting(self) -> None:
         from src.config.auth_settings import auth_settings_from

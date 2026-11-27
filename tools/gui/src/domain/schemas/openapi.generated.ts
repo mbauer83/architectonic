@@ -15401,6 +15401,19 @@ export interface components {
             value: string;
         };
         /**
+         * ReadCountPageResponse
+         * @description A page of the allowed reads of the days asked for, counted per day, principal and resource:
+         *     newest day first. ``next_cursor`` is null on the last page; ``total`` counts every row of those days.
+         */
+        ReadCountPageResponse: {
+            /** Items */
+            items: components["schemas"]["ReadCountResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /**
          * ReadCountResponse
          * @description How many reads one principal was allowed on one resource during one day (UTC).
          */
@@ -15413,14 +15426,6 @@ export interface components {
             principal_id: string;
             /** Resource */
             resource: string;
-        };
-        /**
-         * ReadCountsResponse
-         * @description The allowed reads of the days asked for, counted per day, principal and resource.
-         */
-        ReadCountsResponse: {
-            /** Read Counts */
-            read_counts: components["schemas"]["ReadCountResponse"][];
         };
         /**
          * RebasedChange
@@ -18782,8 +18787,12 @@ export interface operations {
     access_list_read_counts: {
         parameters: {
             query?: {
+                /** @description The `next_cursor` of the page before this one */
+                cursor?: string | null;
                 /** @description How many days, counted back from today */
                 days?: number;
+                /** @description How many counts on this page */
+                limit?: number | null;
             };
             header?: never;
             path?: never;
@@ -18797,7 +18806,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReadCountsResponse"];
+                    "application/json": components["schemas"]["ReadCountPageResponse"];
                 };
             };
             /** @description Request validation failed */

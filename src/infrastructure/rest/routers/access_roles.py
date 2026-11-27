@@ -17,7 +17,7 @@ from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import (
     AccountGrantsResponse,
     DecisionPageResponse,
-    ReadCountsResponse,
+    ReadCountPageResponse,
 )
 from src.infrastructure.rest.contracts.errors import ApiError, NotConfiguredDetails
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
@@ -181,20 +181,26 @@ def list_decisions(
     }
 
 
-@router.get("/admin/api/access/read-counts", response_model=ReadCountsResponse,
+@router.get("/admin/api/access/read-counts", response_model=ReadCountPageResponse,
             summary="How much each principal read of what, per day")
 def list_read_counts(
     request: Request,
-    days: int = Query(default=7, ge=1, le=31, description="How many days, counted back from today"),
+    days: int = Query(default=7, ge=1, le=366, description="How many days, counted back from today"),
+    limit: int | None = Query(default=None, ge=1, description="How many counts on this page"),
+    cursor: str | None = Query(default=None, description="The `next_cursor` of the page before this one"),
     access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
     """Allowed reads are counted, not listed. Personal data: for system owners only."""
     _actor(request, access)
     log = access.decision_log
-    since = day_of(epoch_seconds()) - (days - 1) * 86400
+    if log is None:
+        return {"items": [], "next_cursor": None, "total": 0}
+    page = log.read_counts(since_day=day_of(epoch_seconds()) - (days - 1) * 86400, limit=limit, cursor=cursor)
     return {
-        "read_counts": [
+        "items": [
             {"day": count.day, "principal_id": count.principal_id, "resource": count.resource, "count": count.count}
-            for count in (log.read_counts(since_day=since) if log is not None else ())
+            for count in page.items
         ],
+        "next_cursor": page.next_cursor,
+        "total": page.total,
     }
