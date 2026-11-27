@@ -19,30 +19,23 @@ from src.domain.diagrams.layout.layout_block import LAYOUT_KEY
 from src.domain.purpose_lines import read_purpose_lines
 
 from ._diagram_edge_labels import merged_edge_labels
-from ._diagram_group_move import _verification_to_dict, commit_diagram_write
+from ._diagram_group_move import commit_diagram_write
 from ._diagram_layout_write import identified_groupings, layout_for_write
 from ._diagram_structure import refused_for_structure
 from ._workspace_id_refusal import refused_for_workspace_ids
 from .boundary import modification_stamp
-from .coerce import as_optional_str_list
-from .diagram_body_preparation import (
-    _prepare_diagram_puml_body,
-    _restate_generated_declarations,
-    _with_instances_restated,
-    icons_for,
-    with_icons_prepared,
-)
+from .coerce import as_optional_str_list, mapping_entries
+from .diagram_body_drawing import DiagramElements, DrawnBody, body_drawn_from_elements, body_from_supplied_puml
+from .diagram_body_preparation import _restate_generated_declarations, _with_instances_restated
+from .diagram_elements import bound_elements, identified_elements
 from .diagram_references import (
-    _collect_diagram_renderer_references,
-    _infer_reference_ids_from_puml,
     _merge_reference_ids,
     _prune_unknown_references,
     diagram_entities_are_authoritative,
     full_entity_spellings,
     reconcile_recorded_connections,
 )
-from .diagram_render import _render_diagram_entities_puml
-from .diagram_render_input import render_entities_restored
+from .diagram_viewpoint_application import applied_viewpoint
 from .enterprise_edit_arguments import EDGE_LABELS_UNSET, KEYWORDS_UNSET, VIEWPOINT_UNSET, Interception, diagram_change
 from .parse_existing import parse_diagram_file
 from .types import WriteResult
@@ -111,12 +104,7 @@ def edit_diagram(
     ``ValueError`` — use ``create_matrix`` (the ``artifact_create_matrix`` MCP
     tool) with ``artifact_id`` set instead.
     """
-    from src.application.modeling.binding_normalize import (
-        bindings_of_drawn_elements,
-        normalize_bindings,
-        strip_diagram_shorthand,
-    )
-    from src.domain.diagrams.bindings import bindings_to_raw
+    from src.application.modeling.binding_normalize import bindings_of_drawn_elements
     assert_write_root(repo_root)
 
     if (recorded := diagram_change(
@@ -150,10 +138,6 @@ def edit_diagram(
     _fm_tlp = fm.get("tlp")
     eff_tlp = tlp if tlp is not None else (str(_fm_tlp) if isinstance(_fm_tlp, str) else None)
     eff_keywords = keywords if keywords is not KEYWORDS_UNSET else as_optional_str_list(fm.get("keywords"))
-    eff_diagram_entities = (
-        with_icons_prepared(diagram_entities) if diagram_entities is not None else fm.get("diagram-entities")
-    )
-    eff_diagram_connections = diagram_connections if diagram_connections is not None else fm.get("connections")
     diagram_type = diagram_type_of(fm)
     if (newer := newer_format_refusal(fm, written_format_version(verifier, diagram_type), diagram_type)) is not None:
         raise ValueError(newer)
@@ -181,21 +165,17 @@ def edit_diagram(
 
     eff_format_version = version_to_stamp(written_format_version(verifier, diagram_type))
     if diagram_entities is not None:
-        from src.application.identifier_allocator import get_default_allocator  # noqa: PLC0415
-        from src.infrastructure.write.artifact_write.diagram_entity_identity import (  # noqa: PLC0415
-            normalize_diagram_entity_identities,
+        # First, before anything that is stored is computed from the caller's elements: a new
+        # workspace-scoped element's id is allocated here, and everything below reads the allocated one.
+        stated = identified_elements(
+            diagram_type=diagram_type, entities=diagram_entities, connections=diagram_connections,
+            bindings=bindings, catalog=verifier.runtime_catalogs.diagram_types, stored_frontmatter=fm,
         )
-        diagram_entities, diagram_connections, bindings = normalize_diagram_entity_identities(  # type: ignore[assignment]
-            diagram_type,
-            diagram_entities,  # type: ignore[arg-type]
-            list(diagram_connections or []),
-            list(bindings or []),
-            module_catalog=verifier.runtime_catalogs.diagram_types,
-            allocator=get_default_allocator(),
-        )
+        diagram_entities, diagram_connections, bindings = stated.entities, stated.connections, stated.bindings
+    eff_diagram_entities = diagram_entities if diagram_entities is not None else fm.get("diagram-entities")
+    eff_diagram_connections = diagram_connections if diagram_connections is not None else fm.get("connections")
     eff_manual_layout = manual_layout if manual_layout is not None else fm.get("manual-layout") is True
-    _raw_ag = fm.get("authored-groupings")
-    _existing_ag = [g for g in _raw_ag if isinstance(g, dict)] if isinstance(_raw_ag, list) else []
+    _existing_ag = mapping_entries(fm.get("authored-groupings"))
     stated_groupings = identified_groupings(authored_groupings, diagram_id=artifact_id, stored=_existing_ag)
     eff_authored_groupings = stated_groupings if stated_groupings is not None else _existing_ag
     # A caller may name an entity by its short id; recorded beside the full id the body's inference
@@ -213,26 +193,19 @@ def edit_diagram(
     )
 
     # view_derivations: caller replaces; keep existing from file if caller omits
-    _raw_vd = fm.get("view_derivations")
-    existing_vd = [v for v in _raw_vd if isinstance(v, dict)] if isinstance(_raw_vd, list) else []
+    existing_vd = mapping_entries(fm.get("view_derivations"))
     eff_view_derivations: list[dict[str, object]] | None = (
         view_derivations if view_derivations is not None else (existing_vd or None)
     )
 
     # Bindings: existing from file + new from caller, then normalize shorthand from entities
-    _raw_b = fm.get("bindings")
-    existing_raw_bindings = [b for b in _raw_b if isinstance(b, dict)] if isinstance(_raw_b, list) else []
+    existing_raw_bindings = mapping_entries(fm.get("bindings"))
     if diagram_entities is not None:
         # The caller replaced the elements: a stored binding of one it took away goes with it.
         existing_raw_bindings = bindings_of_drawn_elements(existing_raw_bindings, eff_diagram_entities)
     merged_raw_bindings = list(bindings or []) if replace_bindings else existing_raw_bindings + list(bindings or [])
-    norm_bindings = normalize_bindings(
-        eff_diagram_entities if isinstance(eff_diagram_entities, dict) else None,
-        merged_raw_bindings,
-    )
-    clean_entities = strip_diagram_shorthand(
-        eff_diagram_entities if isinstance(eff_diagram_entities, dict) else None
-    )
+    bound = bound_elements(eff_diagram_entities, merged_raw_bindings)
+    clean_entities = bound.entities
 
     # Workspace-id format check: validate any NEW workspace entity ids in this edit.
     if diagram_entities is not None and (refusal := refused_for_workspace_ids(
@@ -244,91 +217,54 @@ def edit_diagram(
     # Q3's delta rule: refused only for what this write breaks that the stored diagram did not.
     if (diagram_entities is not None or diagram_connections is not None) and (refusal := refused_for_structure(
         verifier=verifier, diagram_type=diagram_type, stored_frontmatter=fm, entities=clean_entities,
-        connections=eff_diagram_connections, bindings=bindings_to_raw(norm_bindings), path=diagram_path,
+        connections=eff_diagram_connections, bindings=bound.raw_bindings, path=diagram_path,
         artifact_id=artifact_id, warnings=warnings,
     )) is not None:
         return refusal
 
     # E334 reference-impact: detect removed classifiers still referenced by other diagrams.
     if committed_repo is not None and diagram_entities is not None and isinstance(clean_entities, dict):
-        from src.application.candidate_repository import candidate_with  # noqa: PLC0415
-        from src.application.verification._verifier_contribution_runner import (  # noqa: PLC0415
-            held_record_scopes_from_catalogs,
-            run_repository_contributions,
-        )
         from src.domain.ontology_representation.artifact_types import DiagramRecord  # noqa: PLC0415
-        _new_diag = DiagramRecord(
-            artifact_id=artifact_id, artifact_type="diagram",
-            name=eff_name, version=eff_version, status=eff_status,
-            diagram_type=diagram_type, path=diagram_path,
-            extra={"diagram-entities": clean_entities},
-        )
-        _catalogs = getattr(verifier, "_catalogs", None)
-        _scopes = held_record_scopes_from_catalogs(_catalogs) if _catalogs is not None else {}
-        _cand = candidate_with(committed_repo, changed_diagrams=[_new_diag], record_scopes=_scopes)
-        _rr = run_repository_contributions(
-            candidate=_cand, committed=committed_repo, runtime_catalogs=_catalogs, repo_path=repo_root,
-        )
-        if _rr is not None and not _rr.valid:
-            return WriteResult(
-                wrote=False, path=diagram_path, artifact_id=artifact_id,
-                content=None, warnings=warnings,
-                verification=_verification_to_dict(diagram_path, _rr),
-            )
 
-    norm_bindings_raw = bindings_to_raw(norm_bindings)
+        from ._reference_impact_refusal import refused_for_reference_impact  # noqa: PLC0415
+
+        edited = DiagramRecord(
+            artifact_id=artifact_id, artifact_type="diagram", name=eff_name, version=eff_version,
+            status=eff_status, diagram_type=diagram_type, path=diagram_path, extra={"diagram-entities": clean_entities},
+        )
+        if (refusal := refused_for_reference_impact(
+            edited, committed_repo=committed_repo, verifier=verifier, repo_root=repo_root, warnings=warnings,
+        )) is not None:
+            return refusal
 
     # Edge-label overrides: the caller's delta merged into the stored map, each keyed by its drawn relation.
     eff_edge_labels = merged_edge_labels(
         fm.get("edge-labels"), None if edge_labels is EDGE_LABELS_UNSET else edge_labels
     )
 
-    # Determine PUML body; the scope the persist path stripped is restored from the scoped-by
-    # binding so the C4 renderer uses model-backed mode.
-    body_drawn_connection_ids: list[str] | None = None
-    body_drawn_entity_ids: list[str] | None = None
-    undecided_pairs: frozenset[frozenset[str]] = frozenset()
+    # Determine PUML body: drawn from the elements, where they are the diagram's body; else the one supplied.
+    drawn: DrawnBody | None = None
     if (
-        eff_diagram_entities is not None
-        and isinstance(eff_diagram_entities, dict)
+        isinstance(eff_diagram_entities, dict)
         and puml is None
         and diagram_entities_are_authoritative(verifier, diagram_type)
     ):
-        render_entities = render_entities_restored(dict(eff_diagram_entities), norm_bindings, eff_view_derivations)
-        eff_diagram_conns = eff_diagram_connections if isinstance(eff_diagram_connections, list) else None
-        puml_body = _render_diagram_entities_puml(
-            diagram_type, eff_name, render_entities, eff_diagram_conns, repo_root,
-            edge_labels=eff_edge_labels, icon_source=icons_for(verifier, render_entities),
+        elements = DiagramElements(
+            entities=eff_diagram_entities, bindings=bound.bindings, view_derivations=eff_view_derivations,
+            connections=eff_diagram_connections if isinstance(eff_diagram_connections, list) else None,
         )
-        collected_entity_ids, collected_connection_ids = _collect_diagram_renderer_references(
-            diagram_type,
-            repo_root,
-            render_entities,
-            eff_diagram_conns,
-            bindings=norm_bindings_raw,
+        drawn = body_drawn_from_elements(
+            elements, diagram_type=diagram_type, name=eff_name, repo_root=repo_root, verifier=verifier,
+            edge_labels=eff_edge_labels,
         )
-        eff_entity_ids_used = _merge_reference_ids(eff_entity_ids_used, collected_entity_ids)
-        # The renderer reports what it drew, so there is nothing it was unsure about.
-        body_drawn_connection_ids = collected_connection_ids
-        body_drawn_entity_ids = collected_entity_ids
     elif puml is not None:
-        # Untrusted input: reject file/network preprocessor directives before the body is
-        # prepared, rendered (verification renders it), or stored — a submitted
-        # `!include /etc/passwd` would otherwise exfiltrate a server file into the SVG.
-        from src.infrastructure.rendering.puml_safety import assert_user_puml_safe  # noqa: PLC0415
-
-        assert_user_puml_safe(puml)
-        puml_body = puml.strip("\n") + "\n"
-        puml_body = _prepare_diagram_puml_body(puml_body, repo_root, diagram_type)
-        # Both are idempotent and both skip when [hidden] links are already present, so
-        # user-provided explicit hidden chains are preserved either way.
-        puml_body = rebuild_puml_layout(puml_body) if rebuild_layout else ensure_puml_layout(puml_body)
-        inferred_entity_ids, inferred_connection_ids, undecided_pairs = _infer_reference_ids_from_puml(
-            repo_root, puml_body
+        drawn = body_from_supplied_puml(
+            puml, diagram_type=diagram_type, repo_root=repo_root,
+            arrange=rebuild_puml_layout if rebuild_layout else ensure_puml_layout,
         )
-        eff_entity_ids_used = _merge_reference_ids(eff_entity_ids_used, inferred_entity_ids)
-        body_drawn_connection_ids = inferred_connection_ids
-        body_drawn_entity_ids = inferred_entity_ids
+    if drawn is not None:
+        puml_body = drawn.puml_body
+        eff_entity_ids_used = _merge_reference_ids(eff_entity_ids_used, drawn.entity_ids)
     else:
         # No body supplied. A sync asked for the picture to be rebuilt, so its generated
         # ranking is recomputed; every other edit — a rename, a binding, a status change —
@@ -346,13 +282,13 @@ def edit_diagram(
     # One reconcile, above both ways a body arrives. They differ only in how the fresh reference set
     # was obtained — rendered from `diagram-entities`, or read off a supplied `puml` — and both end
     # by handing it to the same question, so the answer is stated once.
-    if body_drawn_connection_ids is not None or body_drawn_entity_ids is not None:
+    if drawn is not None and (drawn.connection_ids is not None or drawn.entity_ids is not None):
         eff_connection_ids_used = reconcile_recorded_connections(
             caller_supplied=connection_ids_used,
             stored=stored_connection_ids_used,
-            drawn=body_drawn_connection_ids,
-            drawn_entity_ids=body_drawn_entity_ids,
-            undecided_pairs=undecided_pairs,
+            drawn=drawn.connection_ids,
+            drawn_entity_ids=drawn.entity_ids,
+            undecided_pairs=drawn.undecided_pairs,
         )
 
     # Drop references to entities/connections that no longer exist (e.g. after a rename or
@@ -363,15 +299,12 @@ def edit_diagram(
 
     from src.domain.viewpoints.viewpoint_application_parsing import normalize_viewpoint_frontmatter
 
-    eff_viewpoint_raw = fm.get("viewpoint") if viewpoint is VIEWPOINT_UNSET else viewpoint
-    eff_viewpoint = normalize_viewpoint_frontmatter(eff_viewpoint_raw, target_kind="diagram", target_id=artifact_id)
-    if viewpoint is not VIEWPOINT_UNSET:
-        # New applications only — an already-persisted value is a verifier concern.
-        from src.infrastructure.write.artifact_write.diagram import (  # noqa: PLC0415
-            _refuse_signal_viewpoint_persistence,
-        )
-
-        _refuse_signal_viewpoint_persistence(eff_viewpoint, verifier)
+    # A new application is refused where it must not be persisted; an already-persisted one is the verifier's.
+    eff_viewpoint = (
+        normalize_viewpoint_frontmatter(fm.get("viewpoint"), target_kind="diagram", target_id=artifact_id)
+        if viewpoint is VIEWPOINT_UNSET
+        else applied_viewpoint(viewpoint, artifact_id=artifact_id, verifier=verifier)
+    )
 
     eff_diagram_conns_raw = eff_diagram_connections if isinstance(eff_diagram_connections, list) else None
     eff_layout = layout_for_write(
@@ -379,7 +312,7 @@ def edit_diagram(
         diagram_type=diagram_type, warnings=warnings, entity_ids_used=eff_entity_ids_used,
         connection_ids_used=eff_connection_ids_used, diagram_entities=clean_entities,
         diagram_connections=eff_diagram_conns_raw, authored_groupings=eff_authored_groupings,
-        bindings=norm_bindings_raw,
+        bindings=bound.raw_bindings,
     )
 
     content = format_diagram_puml(
@@ -395,7 +328,7 @@ def edit_diagram(
         entity_ids_used=eff_entity_ids_used,
         connection_ids_used=eff_connection_ids_used,
         view_derivations=eff_view_derivations,
-        bindings=bindings_to_raw(norm_bindings) if norm_bindings else None,
+        bindings=bound.stored_bindings,
         edge_labels=eff_edge_labels or None,
         puml_body=puml_body,
         tlp=eff_tlp,
