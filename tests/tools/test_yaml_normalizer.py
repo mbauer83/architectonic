@@ -14,7 +14,7 @@ from mcp.server.context import ServerRequestContext
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolRequestParams, TextContent
 
-from src.infrastructure.mcp.artifact_mcp.name_normalization import (
+from src.infrastructure.mcp.call_tool_normalizer import (
     _dump_yaml_text,
     install_call_tool_normalizer,
     normalize_incoming_tool_name,

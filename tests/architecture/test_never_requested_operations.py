@@ -29,6 +29,7 @@ from datetime import UTC, datetime
 
 import pytest
 
+from src.application.response_contract import CATALOG, ITEM, PAGE
 from src.infrastructure.rest.route_policy import BY_OPERATION, ROUTE_POLICY, RouteRow
 from tools.quality.operation_execution import (
     REGISTER_TAKEN,
@@ -43,16 +44,16 @@ from tools.quality.operation_execution import (
 )
 
 _FIXTURE_ROWS: tuple[RouteRow, ...] = (
-    RouteRow("GET", "/api/things", "collection", "things_list_things", "typed"),
-    RouteRow("POST", "/api/things", "collection", "things_create_thing", "typed"),
+    RouteRow("GET", "/api/things", "collection", "things_list_things", "typed", response=PAGE),
+    RouteRow("POST", "/api/things", "collection", "things_create_thing", "typed", response=ITEM),
     RouteRow(
         "GET", "/api/things/{thing_id}", "detail", "things_read_thing", "typed",
-        identity_parameters=("thing_id",),
+        identity_parameters=("thing_id",), response=ITEM,
     ),
-    RouteRow("GET", "/api/things/pinned", "catalog", "things_list_pinned_things", "typed"),
+    RouteRow("GET", "/api/things/pinned", "catalog", "things_list_pinned_things", "typed", response=CATALOG),
     RouteRow(
         "PATCH", "/api/things/{thing_id}", "detail", "things_update_thing", "typed",
-        identity_parameters=("thing_id",),
+        identity_parameters=("thing_id",), response=ITEM,
     ),
 )
 

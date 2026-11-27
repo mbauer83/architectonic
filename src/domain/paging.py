@@ -13,6 +13,14 @@ stale bookmark is not an error a reader can act on.
 
 The caller supplies the order. Items must already be sorted by `key`, and `key` must be total and
 unique across the collection — a cursor over an order with ties silently skips the tied rows.
+
+**A ranking has no key of its own.** A relevance-ranked search orders its hits by a score computed
+for this request, so the only position a hit has is its rank. `page_of_ranking` pages such a list by
+rank, through the same token, and `ranking_depth` says how many ranked hits the next page needs, so
+a search asks for enough and no more. A rank is what it is: a write between two pages can move a hit
+across the boundary, which is the honest limit of paging a ranking at all.
+
+This is the one reader of a cursor. A transport passes the token through; a use case hands it here.
 """
 
 from __future__ import annotations
@@ -94,3 +102,32 @@ def page_after[T](
         total=len(items),
     )
 
+
+
+def _rank_key(rank: int) -> SortKey:
+    """A rank as text that sorts as the number does."""
+    return (f"{rank:010d}",)
+
+
+def _ranks_served(cursor: str | None) -> int:
+    """How many ranked hits the pages before `cursor` served; none where the token names no rank."""
+    after = decode_cursor(cursor)
+    if after is None or len(after) != 1 or not after[0].isdigit():
+        return 0
+    return int(after[0]) + 1
+
+
+def ranking_depth(limit: int | None, cursor: str | None) -> int:
+    """How many leading hits of a ranking the page after `cursor` needs: those served, a page, and one
+    more, which is how the page knows whether another follows it."""
+    return _ranks_served(cursor) + effective_limit(limit) + 1
+
+
+def page_of_ranking[T](ranked: Sequence[T], *, limit: int | None = None, cursor: str | None = None) -> Page[T]:
+    """The page of a ranked list that follows `cursor`, cut by rank.
+
+    `total` is how many hits were ranked, which for a search asked to `ranking_depth` is at least one
+    more than the pages so far whenever another page exists — not the size of everything that matches.
+    """
+    page = page_after(list(enumerate(ranked)), key=lambda hit: _rank_key(hit[0]), limit=limit, cursor=cursor)
+    return Page(items=tuple(item for _rank, item in page.items), next_cursor=page.next_cursor, total=page.total)

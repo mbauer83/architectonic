@@ -3,7 +3,7 @@
 An MCP client is untrusted input: a tool argument naming a directory or a file was absolutised and
 indexed, read or written as given, so `repo_root: "/"` made any read tool a way to read the server's
 filesystem. Every call now passes through `confined_arguments` before the tool runs (the one dispatch
-all four servers share, `name_normalization.install_call_tool_normalizer`), and the deciding is done
+all four servers share, `call_tool_normalizer.install_call_tool_normalizer`), and the deciding is done
 by `src.application.repository_confinement`, which the write path's authorization asks too.
 
 The tables below are a register. `tests/architecture/test_every_location_parameter_is_confined.py`

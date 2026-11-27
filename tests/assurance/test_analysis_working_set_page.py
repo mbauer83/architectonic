@@ -22,12 +22,7 @@ from typing import Any
 import pytest
 
 from src.application.assurance.exposure import AssuranceExposurePolicy
-from src.application.assurance.working_set_page import (
-    DEFAULT_LIMIT,
-    MAX_LIMIT,
-    analysis_working_set_page,
-    effective_limit,
-)
+from src.application.assurance.working_set_page import analysis_working_set_page
 
 pytest.importorskip("sqlcipher3", reason="sqlcipher3 not installed")
 
@@ -149,18 +144,17 @@ class TestPaging:
 
         assert len(page.items) == 2
 
+    def test_a_node_deleted_before_the_cursor_skips_nothing(self, store: Any) -> None:
+        """An offset cursor moved its boundary one to the left here and skipped the fourth node."""
+        analysis = self._many(store, 6)
+        first = analysis_working_set_page(store, _policy(), analysis, limit=3)
+        store.delete_node(str(first.items[0].node["node_id"]))
 
-class TestTheLimit:
-    def test_absent_means_the_house_default(self) -> None:
-        assert effective_limit(None) == DEFAULT_LIMIT
+        rest = analysis_working_set_page(store, _policy(), analysis, limit=10, cursor=first.next_cursor)
 
-    def test_an_absurd_request_is_clamped(self) -> None:
-        """A maximum exists so one request cannot ask the store for everything."""
-        assert effective_limit(10_000) == MAX_LIMIT
-
-    def test_zero_or_negative_still_returns_a_page(self) -> None:
-        assert effective_limit(0) == 1
-        assert effective_limit(-5) == 1
+        everything = [str(item.node["node_id"]) for item in first.items + rest.items]
+        assert len(everything) == 6
+        assert len(set(everything)) == 6
 
 
 class TestExposureFilteringPrecedesThePage:

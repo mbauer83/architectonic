@@ -112,6 +112,18 @@ class TestFindConnectionsWithFields:
         assert results
         assert set(results[0].keys()) == {"artifact_id"}
 
+    def test_id_names_the_connections_artifact_id_as_it_does_on_the_list_and_search_reads(
+        self, repo: Path,
+    ) -> None:
+        """This read filtered by a set of the names it was given and knew no alias, so `id` projected
+        an artifact id on the list and search reads and nothing at all here."""
+        src = _make(repo, "driver", "AliasSrc")
+        tgt = _make(repo, "assessment", "AliasTgt")
+        _connect(repo, src, tgt, "archimate-association")
+        results = _find(src, repo, fields=["id"])
+        assert results
+        assert list(results[0].keys()) == ["artifact_id"]
+
     def test_nonexistent_field_silently_excluded(self, repo: Path) -> None:
         src = _make(repo, "requirement", "SkipSrc")
         tgt = _make(repo, "outcome", "SkipTgt")

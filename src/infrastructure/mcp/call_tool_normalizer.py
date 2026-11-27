@@ -10,7 +10,9 @@ from mcp.types import CallToolRequestParams, CallToolResult, TextContent
 
 from src.application.mutation_authorization import MutationRejected
 from src.application.repository_confinement import LocationRefused
+from src.application.response_contract import observe_response_size
 from src.infrastructure.mcp.location_parameters import confined_arguments
+from src.infrastructure.mcp.read_tool_responses import tool_response
 
 logger = logging.getLogger(__name__)
 
@@ -92,6 +94,8 @@ def install_call_tool_normalizer(mcp: MCPServer) -> None:
     * **Answer in compact YAML.** The content block is what a model reads, and YAML of the same data
       is materially fewer tokens than JSON. Structured content is left exactly as the tool produced
       it, because that is what the output schema describes.
+    * **Measure the answer** against the tool's response class (`read_tool_responses`), over both
+      halves as sent. Observed only: an answer over its budget is logged, not refused.
 
     Registered through `Server.add_request_handler`, which is the sanctioned replacement in `mcp` 2.x
     for the `@server.call_tool()` decorator this used to reach for. The handler mirrors the SDK's own
@@ -102,7 +106,7 @@ def install_call_tool_normalizer(mcp: MCPServer) -> None:
         ctx: ServerRequestContext[Any], params: CallToolRequestParams
     ) -> CallToolResult:
         try:
-            return await _answer(ctx, params)
+            return _measured(await _answer(ctx, params))
         except MCPError:
             raise
         except LocationRefused as refused:
@@ -123,9 +127,14 @@ def install_call_tool_normalizer(mcp: MCPServer) -> None:
 
     async def _answer(
         ctx: ServerRequestContext[Any], params: CallToolRequestParams
-    ) -> CallToolResult:
+    ) -> tuple[str, CallToolResult]:
         known = {tool.name for tool in mcp._tool_manager.list_tools()}  # type: ignore[attr-defined]
         normalized = normalize_incoming_tool_name(params.name, known_tools=known)
+        return normalized, await _dispatched(ctx, params, normalized)
+
+    async def _dispatched(
+        ctx: ServerRequestContext[Any], params: CallToolRequestParams, normalized: str
+    ) -> CallToolResult:
         if normalized != params.name:
             logger.info("Normalized incoming tool name %r -> %r", params.name, normalized)
 
@@ -169,6 +178,17 @@ def install_call_tool_normalizer(mcp: MCPServer) -> None:
     mcp._lowlevel_server.add_request_handler(  # type: ignore[attr-defined]
         "tools/call", CallToolRequestParams, _call_tool_handler
     )
+
+
+def _measured(answered: tuple[str, CallToolResult]) -> CallToolResult:
+    """The answer, measured against its tool's budget as it is sent: both halves of the result, the
+    YAML text and the structured content, because both travel in one event. Observed, not refused;
+    a refusal is not an answer the budget describes and is not measured."""
+    name, result = answered
+    if not result.is_error:
+        sent = len(result.model_dump_json(by_alias=True, exclude_none=True).encode())
+        observe_response_size(name, "mcp", tool_response(name), sent)
+    return result
 
 
 def _refusal_in(failed: ToolError) -> str | None:

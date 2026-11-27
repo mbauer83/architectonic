@@ -258,7 +258,17 @@ class Report:
     notes: list[str] = field(default_factory=list)
 
 
-async def _walk_reads(url: str, report: Report) -> None:
+#: Called with each answer the read walk receives — the mount, the tool and the result — for a harness
+#: that measures what the walk calls rather than calling it all again.
+AnswerObserver = Callable[[str, str, Any], None]
+
+
+async def walk_reads(url: str, report: Report, *, observe: AnswerObserver | None = None) -> None:
+    """Call every read-mount tool once; `observe` sees each answer that came back."""
+    await _walk_reads(url, report, observe)
+
+
+async def _walk_reads(url: str, report: Report, observe: AnswerObserver | None = None) -> None:
     from mcp import ClientSession
     from mcp.client.streamable_http import streamable_http_client
 
@@ -325,6 +335,8 @@ async def _walk_reads(url: str, report: Report) -> None:
                     if getattr(result, "isError", False):
                         failures.append(f"{mount}/{name}: TOOL error result: {_text_of(result)[:300]}")
                         continue
+                    if observe is not None:
+                        observe(mount, name, result)
                     text = _text_of(result)
                     if not text.strip():
                         failures.append(f"{mount}/{name}: TOOL empty answer")

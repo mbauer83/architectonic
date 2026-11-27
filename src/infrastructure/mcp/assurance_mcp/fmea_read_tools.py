@@ -42,11 +42,12 @@ from src.application.assurance.fmea_matrix import (
     matrix_of_analysis,
     summary_rows,
 )
-from src.application.paging import DEFAULT_LIMIT, MAX_LIMIT
 from src.domain.artifact_id import canonical_entity_key
+from src.domain.paging import MAX_LIMIT
 from src.infrastructure.assurance.architecture_basis import current_architecture_basis
 from src.infrastructure.mcp.assurance_mcp import _refusals
 from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context
+from src.infrastructure.mcp.read_tool_responses import FMEA_MATRIX_PAGE_SIZE, page_size
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
 
 MatrixMode = Literal["summary", "full"]
@@ -65,7 +66,7 @@ def register_fmea_read_tools(server: MCPServer) -> None:
             "names the element, why it was nominated (control-structure), how many cells are "
             "answered and unanswered, and its worst action priority. A cell lists every failure "
             "mode written against its (element, guideword). Rows come in element-id order, at most "
-            f"limit per answer (default {DEFAULT_LIMIT}, at most {MAX_LIMIT}); total counts every "
+            f"limit per answer (default {FMEA_MATRIX_PAGE_SIZE}, at most {MAX_LIMIT}); total counts every "
             "row, and next_cursor, when not null, is passed back as cursor for the next page. "
             "mode='summary' (default): each cell reports its state — recorded, not-credible, or "
             "untouched — and, where it has failure modes, their node_ids, its action priority and "
@@ -102,7 +103,7 @@ def register_fmea_read_tools(server: MCPServer) -> None:
                 only_elements=(
                     None if element_id is None else frozenset({canonical_entity_key(element_id)})
                 ),
-                limit=limit,
+                limit=page_size("assurance_fmea_matrix", limit),
                 cursor=cursor,
             ),
         )

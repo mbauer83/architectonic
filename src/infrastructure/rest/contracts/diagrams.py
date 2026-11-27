@@ -213,7 +213,7 @@ class MatrixConfigResponse(Closed):
 class EntityDisplaySearchResponse(Closed):
     """A page of entities a user could place on a diagram.
 
-    ``next_cursor`` is an offset the caller passes back verbatim; null means this page is the last.
+    ``next_cursor`` is a token the caller passes back verbatim; null means this page is the last.
     The cursor is opaque by contract — the ordering it encodes is the server's to change.
     """
 

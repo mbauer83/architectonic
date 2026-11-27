@@ -8,15 +8,17 @@ and every one of them touches git, which is why none is cacheable and all are
 
 from __future__ import annotations
 
+from src.application.response_contract import CATALOG, ITEM
 from src.infrastructure.rest.route_policy._types import BODYLESS, TYPED, RouteRow
 
 _ARTIFACT = ("artifact_id",)
 
 SYNC_ROWS: tuple[RouteRow, ...] = (
-    RouteRow("GET", "/api/sync/status", "catalog", "sync_read_sync_status", TYPED),
+    RouteRow("GET", "/api/sync/status", "catalog", "sync_read_sync_status", TYPED, response=CATALOG),
     RouteRow(
         "GET", "/api/sync/changes", "catalog", "sync_read_sync_changes", TYPED,
         timeout_class="derived-graph",
+        response=CATALOG,
     ),
     RouteRow(
         "POST", "/api/sync/engagement/save", "operation", "sync_save_engagement",
@@ -51,6 +53,7 @@ PROMOTION_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "POST", "/api/promote/plan", "operation", "promotion_plan_promotion", TYPED,
         timeout_class="derived-graph",
+        response=ITEM,
     ),
     RouteRow(
         "POST", "/api/promote/execute", "operation", "promotion_execute_promotion",
@@ -62,6 +65,7 @@ ADMIN_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/admin/api/server-info", "catalog", "admin_read_server_info", TYPED,
         cache_directive="private",
+        response=CATALOG,
     ),
     RouteRow(
         "POST", "/admin/api/entities", "collection", "admin_create_entity", TYPED,

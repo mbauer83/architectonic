@@ -11,6 +11,9 @@ it for the principal of that message:
 The principal is read from the HTTP request each message arrived in — the authentication layer put it
 there — and bound as the acting principal while the message is handled. It is read per message, not per
 session: a long-lived MCP session handles later messages in a task its first request started.
+
+A read-only tool also needs its response class (`read_tool_responses`) to be registered at all, so a new
+read cannot arrive without saying how large its answer may be.
 """
 
 from __future__ import annotations
@@ -31,6 +34,7 @@ from src.application.operations import CATALOG
 from src.application.operations.entry import Operation
 from src.domain.identity.principal import Principal
 from src.domain.operation_resource import Deployment, ResourceReference
+from src.infrastructure.mcp.read_tool_responses import read_tool_response
 
 #: The JSON-RPC error a refused call is answered with; `data` carries the code and reason REST carries.
 ACCESS_REFUSED = -32001
@@ -147,6 +151,8 @@ class OperationServer(MCPServer):
     ) -> None:
         tool_name = name or fn.__name__
         operation = CATALOG.by_tool[tool_name]
+        if annotations is not None and annotations.read_only_hint:
+            read_tool_response(tool_name)
         super().add_tool(
             fn,
             name=tool_name,

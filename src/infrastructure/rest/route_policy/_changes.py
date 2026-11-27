@@ -17,6 +17,7 @@ answering 204 — the resource is still there, and it no longer changes anything
 
 from __future__ import annotations
 
+from src.application.response_contract import PAGE
 from src.infrastructure.rest.route_policy._types import TYPED, RouteRow
 
 _CHANGE = ("artifact_id",)
@@ -25,6 +26,7 @@ CHANGE_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/changes", "collection", "changes_list_changes", TYPED,
         cache_directive="no-cache",
+        response=PAGE,
     ),
     RouteRow(
         "DELETE", "/api/changes/{artifact_id}", "detail", "changes_discard_change",
