@@ -192,7 +192,9 @@ class ConnectionTypeInfo:
     bidirectional_sync: bool = False
     embedding: Literal["none", "array", "property"] = "none"
     embed_key: str | None = None
-    cascade_delete_source: bool = False
+    # What deleting a connection's target does to it is part of the diagram type's structure
+    # (`StructureDeclaration.on_target_delete`, read from `on_target_delete` or the older
+    # `cascade_delete_source`); a second copy here had no reader.
     #: What sort of relation this is, from `RELATIONSHIP_KINDS`. Schema vocabulary rather than any
     #: one ontology's type names, which is what lets a generic reader ask "which relations contain?"
     #: without spelling `archimate-composition`.

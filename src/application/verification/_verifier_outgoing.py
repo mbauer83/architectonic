@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from src.application.verification._verifier_snapshot import RepositorySnapshot
 
-import re
 from pathlib import Path
 from typing import Literal
 
@@ -29,6 +28,7 @@ from src.application.verification.artifact_verifier_types import (
     VerificationResult,
 )
 from src.domain.artifact_id import canonical_ids_by_stem, current_spelling_of, stable_id
+from src.domain.multiplicity import parse_multiplicity
 from src.domain.ontology_representation.specialization_values import applied_specialization_slugs
 from src.domain.ontology_representation.specializations import SpecializationCatalog
 from src.domain.repository.connection_declaration import (
@@ -36,8 +36,6 @@ from src.domain.repository.connection_declaration import (
     parse_connection_declarations,
     parse_connection_header,
 )
-
-_MULTIPLICITY_RE = re.compile(r"^\d+$|^\d+\.\.\d+$|^\d+\.\.\*$|^\*$")
 
 
 def _check_malformed_headers(content: str, result: VerificationResult, loc: str) -> None:
@@ -162,7 +160,7 @@ def _check_connection_block(
     if conn_type not in catalogs.ontology.all_connection_type_names():
         result.issues.append(Issue(Severity.ERROR, "E123", f"Unknown connection type '{conn_type}'", loc))
     for mult_label, mult_val in (("source", src_mult), ("target", tgt_mult)):
-        if mult_val and not _MULTIPLICITY_RE.match(mult_val):
+        if mult_val and parse_multiplicity(mult_val) is None:
             result.issues.append(
                 Issue(
                     Severity.ERROR,

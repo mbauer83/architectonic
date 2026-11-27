@@ -12,6 +12,7 @@ from src.domain.diagrams.diagram_type_config import (
     DiagramTypeWriteGuidance,
     diagram_type_ui_config_from_mapping,
 )
+from src.domain.diagrams.structure.declaration import ModuleRuleCheck, StructureDeclaration
 from src.domain.modules.bridges import BridgeDeclaration
 from src.domain.modules.module_types import ConnectionTypeName, EntityTypeName, _FreeOntologyType
 from src.domain.ontology_representation.ontology_protocol import ModuleClass, OntologyModule
@@ -140,6 +141,15 @@ class DiagramTypeBase:
         """Types that declare their own entity types render from them; a type that keeps its nodes in
         `diagram-entities` without declaring them as types says so by overriding this."""
         return bool(self.ui_config.diagram_only_types)
+
+    @property
+    def structure(self) -> StructureDeclaration:
+        """None, unless the type's ontology states it (a `structure:` block)."""
+        return StructureDeclaration.empty()
+
+    def structure_checks(self) -> Mapping[str, ModuleRuleCheck]:
+        """No module checks, unless the type supplies them for the module rules it names."""
+        return {}
 
     @property
     def hosts_candidates(self) -> bool:

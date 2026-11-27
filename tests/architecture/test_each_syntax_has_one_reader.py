@@ -199,6 +199,18 @@ _DIAGRAM_TYPE_FIELD = re.compile(r"\Adiagram-type\Z")
 _ID_SLUG_SEPARATOR = re.compile(r"\A\.\Z")
 _CUTS_AT_THE_SLUG = frozenset({"rsplit", "rpartition", "count"})
 
+#: The keys a diagram type states its structure under in its ontology, as something a mapping is
+#: asked for. The whole literal: `min` and `unique` are too common to mean this alone, so the probe
+#: names the keys no other configuration uses.
+_STRUCTURE_DECLARATION_KEY = re.compile(
+    r"\A(?:required_connections|connection_bounds|cascade_delete_source|on_target_delete|on_delete|"
+    r"paired_markers|occurrence_order|field_cardinality|kind_compatibility|end_multiplicity|value_form|"
+    r"module_rules|undrawn)\Z"
+)
+
+#: The range of a multiplicity as a pattern spells it: two escaped dots.
+_MULTIPLICITY_RANGE = re.compile(r"\\d\+\\\.\\\.")
+
 #: Two words only a reading of the layout block asks a mapping for: where a relation bends, and the
 #: section that sizes boxes. Whole literals, and deliberately not `layout` itself — a diagram type's
 #: configuration and a scratchpad's document each have a `layout` of their own that is not this one.
@@ -736,6 +748,38 @@ SYNTAX_READERS: tuple[SyntaxReader, ...] = (
             "GSN draft publishable"
         ),
         enumeration_probe=_TLP_LEVEL,
+    ),
+    SyntaxReader(
+        syntax="the structure a diagram type declares in its ontology — its end bounds, parts, order and deletions",
+        owners=(
+            Path("src/domain/diagrams/structure/declaration_reader.py"),
+            Path("src/domain/diagrams/structure/_reading_kinds.py"),
+            Path("src/domain/diagrams/structure/_reading_connections.py"),
+            Path("src/domain/diagrams/structure/_reading_structure.py"),
+        ),
+        instead=(
+            "`src.domain.diagrams.structure`: a module's `structure` (the `StructureDeclaration` the ontology "
+            "loader built), `required_connections_of` for the served form of the bounds"
+        ),
+        incident=(
+            "`required_connections` was parsed twice — by the ontology loader and again by the config parser "
+            "after a fold had written it back — and nothing enforced it; the declared `min`, "
+            "`cascade_delete_source` and `exclusive_target` of the three diagram-owned types had no reader "
+            "that acted on them, so a message could be stored without its lifelines"
+        ),
+        literal_probe=_STRUCTURE_DECLARATION_KEY,
+        also_located_by=_ATTRIBUTE_LOOKUPS,
+    ),
+    SyntaxReader(
+        syntax="a UML multiplicity — `n`, `n..m`, `n..*` or `*`",
+        owners=(Path("src/domain/multiplicity.py"),),
+        instead="`src.domain.multiplicity.parse_multiplicity`, which also gives the bounds",
+        incident=(
+            "the connection-file verifier and the connection REST route each compiled their own pattern for "
+            "it, both accepted `5..2`, and the data-type rules needed the bounds as well as the form — a third "
+            "reading was about to be written for relation ends"
+        ),
+        literal_probe=_MULTIPLICITY_RANGE,
     ),
     SyntaxReader(
         syntax="which diagram type a diagram's frontmatter states, and what one stating none is read as",
