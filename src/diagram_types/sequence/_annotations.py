@@ -17,6 +17,7 @@ from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 from src.infrastructure.rendering.puml_text_escaping import puml_line_text
+from src.infrastructure.rendering.sentinel_links import sentinel_link
 
 Record = Mapping[str, Any]
 Aliases = Mapping[str, str]
@@ -41,9 +42,12 @@ def _note(note: Record, aliases: Aliases) -> str | None:
 
 
 def _reference(reference: Record, aliases: Aliases) -> str | None:
+    """A reference over its lifelines; where it points at a stored diagram, its name is a link to it (OD-ref)."""
     over = _lifeline_aliases(reference, aliases)
     label = puml_line_text(str(reference.get("label") or ""))
-    return f"ref over {', '.join(over)} : {label}" if over and label else None
+    refers_to = str(reference.get("refers_to") or "")
+    named = sentinel_link(refers_to, label) if refers_to else label
+    return f"ref over {', '.join(over)} : {named}" if over and label else None
 
 
 def _delay(delay: Record, aliases: Aliases) -> str:
