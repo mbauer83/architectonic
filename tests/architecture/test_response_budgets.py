@@ -68,7 +68,6 @@ NOT_PAGED_YET_REST: dict[str, str] = {
     "assurance_list_security_findings": _UNPAGED,
     "assurance_list_vex_assessments": _UNPAGED,
     "assurance_list_analyses": _UNPAGED,
-    "assurance_read_gsn_draft": _UNPAGED,
     "assurance_list_gsn_publications": _UNPAGED,
     "assurance_list_groups": _UNPAGED,
     "assurance_list_participating_nodes": _UNPAGED,
@@ -85,7 +84,6 @@ NOT_PAGED_YET_MCP: dict[str, str] = {
     "candidate_list": _UNPAGED,
     "assurance_list_bom_components": _UNPAGED,
     "assurance_list_vulnerabilities": _UNPAGED,
-    "assurance_draft_gsn": _UNPAGED,
     "assurance_list_analyses": _UNPAGED,
 }
 

@@ -75,16 +75,25 @@ def register_dashboard_tools(server: MCPServer) -> None:
             "Queries losses, hazards, assurance-constraints, and evidenced-by edges to return a structured "
             "GSN dict with: top_goal (overall safety/security claim), sub_goals (one per hazard), "
             "strategies (constraint-derivation argument per hazard), solutions (evidence artifacts), "
-            "and gaps (constraints without evidence, hazards without constraints)."
+            "and gaps (constraints without evidence, hazards without constraints). top_goal and the "
+            "strategy_description every strategy shares are stated once; items is one page of the "
+            "sub-goals, strategies and solutions; gap_counts counts the gaps, which "
+            "assurance_case_completeness lists. " + PAGE_HINT
         ),
         annotations=READ_ONLY,
     )
-    def assurance_draft_gsn(analysis_id: str | None = None) -> dict[str, object]:
+    def assurance_draft_gsn(
+        analysis_id: str | None = None, limit: int | None = None, cursor: str | None = None,
+    ) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
         from src.application.verification.case_draft import draft_gsn_from_store  # noqa: PLC0415
+        from src.application.verification.gsn_draft_page import gsn_draft_page  # noqa: PLC0415
 
-        return draft_gsn_from_store(ctx.store, analysis_id=analysis_id)
+        return gsn_draft_page(
+            draft_gsn_from_store(ctx.store, analysis_id=analysis_id),
+            PageRequest(limit=page_size("assurance_draft_gsn", limit), cursor=cursor),
+        )
 
     @server.tool(
         name="assurance_case_completeness",

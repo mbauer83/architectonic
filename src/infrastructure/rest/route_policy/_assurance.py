@@ -100,7 +100,8 @@ ANALYSIS_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/assurance/analyses/{analysis_id}/gsn/draft", "subresource",
         "assurance_read_gsn_draft", TYPED, identity_parameters=_ANALYSIS,
-        response=PAGE,
+        # The body of one diagram, published whole — as its rendered sibling below is an item.
+        response=ITEM,
     ),
     RouteRow(
         "GET", "/api/assurance/analyses/{analysis_id}/gsn/rendered", "subresource",

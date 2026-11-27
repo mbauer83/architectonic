@@ -134,11 +134,11 @@ class TestDraftGsn:
         answer = _call("assurance_draft_gsn")
         # The losses and hazards it was given are what the scaffold argues over.
         assert "top_goal" in answer
-        assert "Insufficient deceleration" in str(answer["sub_goals"])
+        assert "Insufficient deceleration" in str(answer["items"])
 
     def test_a_scope_with_no_content_scaffolds_no_sub_goals(self, store: Any) -> None:
         answer = _call("assurance_draft_gsn", analysis_id="ANL@9999999999.zzzzzz.absent")
-        assert "Insufficient deceleration" not in str(answer.get("sub_goals"))
+        assert "Insufficient deceleration" not in str(answer.get("items"))
 
 
 def test_a_locked_store_refuses_every_one_of_these_reads(store: Any) -> None:
