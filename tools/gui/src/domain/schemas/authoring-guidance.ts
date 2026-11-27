@@ -1,3 +1,4 @@
+import { DiagramStructureSchema } from './diagramStructure'
 import { Schema } from 'effect'
 import { EntityAttributeDescriptorSchema } from './entities'
 
@@ -164,9 +165,8 @@ export const DiagramTypeGuidanceSchema = Schema.Struct({
   allowed_bindings: Schema.optional(AllowedBindingsSchema),
   guidance_status: Schema.optional(Schema.Literal('empty')),
   guidance_hint: Schema.optional(Schema.String),
-  /** The rules the kind declares about a diagram's own content, as the structure route serves them: decode it
-   *  with `DiagramStructureSchema` (served as written, since this block omits nulls and the structure states them). */
-  structure: Schema.optional(Schema.Record({ key: Schema.String, value: Schema.Unknown })),
+  /** The rules the kind declares about a diagram's own content: the structure route's own contract. */
+  structure: Schema.optional(DiagramStructureSchema),
 })
 export type DiagramTypeGuidance = typeof DiagramTypeGuidanceSchema.Type
 

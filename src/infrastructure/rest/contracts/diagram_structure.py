@@ -16,7 +16,17 @@ from functools import cache, reduce
 from types import UnionType
 from typing import Annotated, Any, Literal, TypeAliasType, Union, cast, get_args, get_origin, get_type_hints
 
-from pydantic import Field, create_model
+from pydantic import (
+    BaseModel,
+    Field,
+    GetJsonSchemaHandler,
+    SerializationInfo,
+    SerializerFunctionWrapHandler,
+    create_model,
+    model_serializer,
+)
+from pydantic.json_schema import JsonSchemaValue
+from pydantic_core import CoreSchema
 
 from src.domain.diagrams.structure.declaration import (
     BandedFlow,
@@ -94,3 +104,28 @@ class DiagramStructureResponse(Closed):
     facets: list[FacetResponse]  # type: ignore[valid-type]
     on_target_delete: dict[str, TargetDeletionResponse]  # type: ignore[valid-type]
     on_delete: dict[str, NodeDeletion]
+
+    @classmethod
+    def __get_pydantic_json_schema__(
+        cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler,
+    ) -> JsonSchemaValue:
+        """The fields' own schema: the serializer below changes which nulls survive, never the shape."""
+        return handler(cast(CoreSchema, {key: value for key, value in core_schema.items() if key != "serialization"}))
+
+    @model_serializer(mode="wrap")
+    def _every_rule_stated(self, handler: SerializerFunctionWrapHandler, info: SerializationInfo) -> Any:
+        """Written whole even where a route omits nulls: in a structure a null is a statement — `role: null` is a
+        bound that places nothing, `maximum: null` one without an upper limit — so the guidance route, which
+        omits its own unset fields, serves the same document `GET /api/diagram-types/{t}/structure` does."""
+        return _stated(self) if info.exclude_none else handler(self)
+
+
+def _stated(value: object) -> object:
+    """*value* as JSON, every field included: the structure's own serialisation, `exclude_none` ignored."""
+    if isinstance(value, BaseModel):
+        return {name: _stated(getattr(value, name)) for name in type(value).model_fields}
+    if isinstance(value, list | tuple):
+        return [_stated(item) for item in value]
+    if isinstance(value, dict):
+        return {str(key): _stated(item) for key, item in value.items()}
+    return value
