@@ -11,9 +11,10 @@
 #   6. Initialize absent optional stores at current version (not a migration).
 #   7. Only then start ordinary connectors: exec the unified backend as PID 1.
 #
-# No step ever prompts: git auth and the assurance passphrase come from the
-# environment, and the process has no TTY (isatty()==false), so the code paths
-# that would otherwise prompt are skipped by design. Startup deliberately has
+# No step ever prompts: git auth and the assurance passphrase come from mounted
+# secret files (or, discouraged, the environment), and the process has no TTY
+# (isatty()==false), so the code paths that would otherwise prompt are skipped by
+# design. Startup deliberately has
 # no --exclude-target mechanism: excluding a configured active target while
 # the software will immediately use it is a contradiction.
 # ─────────────────────────────────────────────────────────────────────────────
@@ -21,24 +22,17 @@ set -eu
 
 log() { printf '[entrypoint] %s\n' "$*" >&2; }
 
-is_enabled() {
-    case "$(printf '%s' "${1:-}" | tr '[:upper:]' '[:lower:]')" in
-        0 | false | no | off | "") return 1 ;;
-        *) return 0 ;;
-    esac
-}
+# The settings steps are shared with docker/with-live-settings.sh, which runs a maintenance
+# command (`arch-repair upgrade` from `arch-update`) against the same live document.
+# shellcheck source=docker/container-settings.sh
+. /usr/local/lib/architectonic/container-settings.sh
 
-# ── 0. Demo mode: one switch that turns on the three optional setup steps ────
-# Each is only DEFAULTED here, so an explicit environment variable still wins and
-# a real deployment that never sets ARCH_DEMO is unaffected.
+# ── Settings: derive the live document before any step reads it ──────────────
+apply_demo_defaults
+derive_settings_document
+
+# ── 0. Demo mode: seed the bundled model (its defaults were applied above) ───
 if is_enabled "${ARCH_DEMO:-false}"; then
-    ARCH_ENABLE_ASSURANCE="${ARCH_ENABLE_ASSURANCE:-true}"
-    ARCH_IMPORT_GUIDANCE="${ARCH_IMPORT_GUIDANCE:-true}"
-    ARCH_SEED_ASSURANCE="${ARCH_SEED_ASSURANCE:-true}"
-    ARCH_SEMANTIC_SEARCH="${ARCH_SEMANTIC_SEARCH:-true}"
-    export ARCH_ENABLE_ASSURANCE ARCH_IMPORT_GUIDANCE ARCH_SEED_ASSURANCE ARCH_SEMANTIC_SEARCH
-    log "Demo mode: assurance=$ARCH_ENABLE_ASSURANCE guidance-import=$ARCH_IMPORT_GUIDANCE seed=$ARCH_SEED_ASSURANCE semantic-search=$ARCH_SEMANTIC_SEARCH"
-
     # Populate the demo engagement from the read-only model mount, once per volume.
     # A copy rather than the mount itself, for two reasons that both have to hold: the
     # bundled model is a subdirectory of the source repository, not a git repo of its
@@ -107,66 +101,34 @@ else
     log "No workspace config at $WORKSPACE_CONFIG — relying on ARCH_REPO_ROOT/ARCH_ENTERPRISE_ROOT"
 fi
 
-# The container's live settings document is the deployment identity. Upgrade
-# discovery and the runtime read the SAME document through ARCH_SETTINGS_PATH,
-# so both resolve byte-identical canonical store/cache paths. (Distinct from
-# ARCH_SETTINGS_FILE, which is a host-side Compose bind-mount source.)
-SETTINGS_PATH="/app/config/settings.yaml"
-export ARCH_SETTINGS_PATH="$SETTINGS_PATH"
-
-# Reconcile the module-enabled flag with the toggle every start so the state is
-# deterministic regardless of what a previous run wrote to settings.yaml.
-ASSURANCE_ON="${ARCH_ENABLE_ASSURANCE:-false}"
-if [ -f "$SETTINGS_PATH" ]; then
-    ARCH_ASSURANCE_ON="$ASSURANCE_ON" \
-    ARCH_MAX_CLASSIFICATION="${ARCH_MAX_CLASSIFICATION:-}" \
-    ARCH_SEMANTIC_SEARCH="${ARCH_SEMANTIC_SEARCH:-}" \
-    python - "$SETTINGS_PATH" <<'PY'
-import os, sys, yaml
-path = sys.argv[1]
-data = yaml.safe_load(open(path, encoding="utf-8").read()) or {}
-data.setdefault("modules", {}).setdefault("assurance", {})["enabled"] = (
-    os.environ["ARCH_ASSURANCE_ON"] == "true"
-)
-tlp = os.environ.get("ARCH_MAX_CLASSIFICATION", "")
-if tlp:
-    data.setdefault("storage", {}).setdefault("assurance", {})["max_classification"] = tlp
-# Only when stated: unset leaves whatever a mounted settings document says.
-semantic = os.environ.get("ARCH_SEMANTIC_SEARCH", "").strip().lower()
-if semantic:
-    storage = data.setdefault("storage", {})
-    read_model = storage.get("read_model") or {}
-    read_model["semantic_search"] = semantic not in {"0", "false", "no", "off"}
-    storage["read_model"] = read_model
-with open(path, "w", encoding="utf-8") as fh:
-    yaml.safe_dump(data, fh, default_flow_style=False, allow_unicode=True)
-PY
-fi
-
-if [ "$ASSURANCE_ON" = "true" ]; then
-    store="${ARCH_ASSURANCE_STORE_BACKEND:-sqlcipher}"
-    signals="${ARCH_ASSURANCE_SIGNALS_BACKEND:-sqlcipher-colocated}"
-    archive="${ARCH_ASSURANCE_ARCHIVE_BACKEND:-standard}"
-    # 'persistent' rather than the code default 'manual', and the container is the reason. Under
-    # 'manual' a newly started process opens nothing until someone authorizes it — which is right on
-    # a workstation, where a restart is a human act. Here the process that starts is `arch-backend`
-    # at the end of this script, and there is nobody inside the container to authorize it, so the
-    # store would stay locked after every `docker compose up` and every restart. Set explicitly
-    # rather than inherited so the deployment states its own posture; override with
-    # ARCH_ASSURANCE_ACTIVATION_POLICY=manual to require a deliberate
-    # `docker compose exec … arch-assurance unlock` instead.
-    policy="${ARCH_ASSURANCE_ACTIVATION_POLICY:-persistent}"
-    log "Assurance enabled — store=$store signals=$signals archive=$archive activation=$policy"
-    # Assert the env-selected backends and activation policy into the settings document
-    # (merge: leaves max_classification and other declarative keys untouched).
-    arch-assurance use-backend "$store" --signals "$signals" --archive-backend "$archive" \
-        --activation-policy "$policy" >/dev/null
-fi
+# The backends and activation policy go in after arch-init, which they read the roots from.
+assert_assurance_backends
 
 # ── 2. Credentials (non-interactive; never logged) ───────────────────────────
+# Secrets are files: ARCH_<NAME>_FILE names a mounted secret (docker-compose.yml
+# mounts them under /run/secrets), and the product reads the file itself, so the
+# value never enters this environment, `docker inspect`, or /proc/1/environ. The
+# inline forms still work and are named here when used, because they do not keep
+# that promise.
+for inline in ARCH_ASSURANCE_MASTER_PASSWORD ARCH_GIT_HTTPS_TOKEN ARCH_GIT_HTTPS_PASSWORD ARCH_GIT_SSH_PASSWORD; do
+    if [ -n "$(printenv "$inline" 2>/dev/null || true)" ]; then
+        log "WARNING: $inline is set in the environment, where docker inspect shows it; prefer its _FILE form (docs/reference/docker-compose.md)"
+    fi
+done
+for named in ARCH_ASSURANCE_MASTER_PASSWORD_FILE ARCH_GIT_HTTPS_TOKEN_FILE ARCH_GIT_HTTPS_PASSWORD_FILE \
+    ARCH_GIT_SSH_PASSWORD_FILE; do
+    path="$(printenv "$named" 2>/dev/null || true)"
+    if [ -n "$path" ] && { [ ! -f "$path" ] || [ ! -r "$path" ]; }; then
+        log "ERROR: $named=$path is not a readable file in the container."
+        log "       Put the secret in the file compose mounts there (./secrets/ by default),"
+        log "       readable by uid $(id -u), or leave $named empty if this deployment does not need it."
+        exit 1
+    fi
+done
 if [ "$ASSURANCE_ON" = "true" ] && [ "${ARCH_ASSURANCE_STORE_BACKEND:-sqlcipher}" = "sqlcipher" ] \
-    && [ -z "${ARCH_ASSURANCE_MASTER_PASSWORD:-}" ]; then
-    log "ERROR: ARCH_ENABLE_ASSURANCE=true with sqlcipher requires ARCH_ASSURANCE_MASTER_PASSWORD"
+    && [ -z "${ARCH_ASSURANCE_MASTER_PASSWORD:-}" ] && [ -z "${ARCH_ASSURANCE_MASTER_PASSWORD_FILE:-}" ]; then
+    log "ERROR: ARCH_ENABLE_ASSURANCE=true with sqlcipher requires the master password,"
+    log "       as a mounted secret file named by ARCH_ASSURANCE_MASTER_PASSWORD_FILE"
     exit 1
 fi
 
@@ -319,9 +281,9 @@ fi
 
 log "Starting arch-backend on 0.0.0.0:${ARCH_PORT:-8000}"
 # All interfaces, because a published port cannot reach the container's loopback. The backend
-# refuses this bind unless backend.allow_remote_without_auth is true in the active settings, which
-# config/settings.server.yaml (baked into the image) sets: the deployment, not the backend, is the
-# access boundary. A settings.yaml mounted over it must keep the key.
+# refuses this bind unless the deployment states that it guards the address itself. The image does
+# not: docker-compose.yml passes --allow-remote-without-auth as the container's command, which
+# arrives here as "$@", and a `docker run` without it stops at start with a message naming the flag.
 # shellcheck disable=SC2086
 exec arch-backend --host 0.0.0.0 ${ARCH_PORT:+--port "$ARCH_PORT"} \
     ${ARCH_READ_ONLY:+--read-only} \

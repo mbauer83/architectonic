@@ -22,7 +22,10 @@ import yaml
 from src.infrastructure.bootstrap.embedding_model_asset import MODEL_RELPATH
 
 ROOT = Path(__file__).resolve().parents[2]
-ENTRYPOINT = (ROOT / "docker" / "entrypoint.sh").read_text(encoding="utf-8")
+#: The start script as it runs: the entrypoint, then the settings library it sources.
+ENTRYPOINT = (ROOT / "docker" / "entrypoint.sh").read_text(encoding="utf-8") + (
+    ROOT / "docker" / "container-settings.sh"
+).read_text(encoding="utf-8")
 MODELS_IN_CONTAINER = f"/app/{Path(MODEL_RELPATH).parts[0]}"
 
 

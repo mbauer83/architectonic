@@ -36,6 +36,21 @@ services:
       dockerfile: Dockerfile
     image: architectonic:demo
     restart: unless-stopped
+    # The backend has no sign-in yet and refuses to listen beyond the container's
+    # loopback unless told the deployment guards the address. The demo publishes its
+    # port on this machine only unless ARCH_DEMO_BIND says otherwise, so it says so
+    # here, visibly.
+    command: ["--allow-remote-without-auth"]
+    # The same hardening as docker-compose.yml: read-only root filesystem, writes only
+    # to the volumes below and to two tmpfs mounts.
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+      - /run/arch:size=1m,uid=10001,gid=10001,mode=0700
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     environment:
       ARCH_DEMO: "true"
       ARCH_WORKSPACE_CONFIG: /app/arch-workspace.demo.yaml
@@ -50,7 +65,9 @@ services:
       # deployment supplies its own via .env and never commits it.
       ARCH_ASSURANCE_MASTER_PASSWORD: "demo-only-not-a-secret"
     ports:
-      - "${ARCH_DEMO_PORT:-8000}:8000"
+      # This machine only, by default: the demo has no sign-in. ARCH_DEMO_BIND=0.0.0.0
+      # publishes it on every interface, for a demo others on the LAN should reach.
+      - "${ARCH_DEMO_BIND:-127.0.0.1}:${ARCH_DEMO_PORT:-8000}:8000"
     volumes:
       # The demo workspace declaration, and the model it seeds from. Both are
       # READ-ONLY: on first start the entrypoint copies the model into the demo's

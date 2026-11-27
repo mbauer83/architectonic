@@ -1,16 +1,20 @@
-# Caddy reverse proxy for Architectonic (profile: proxy).
+# Caddy reverse proxy for Architectonic (profile: https; `proxy` is its older name).
 #
 # Terminates TLS and forwards GUI + REST + all four MCP endpoints to the backend.
-# No application auth is configured — the VPN is the access boundary. Set the
-# site address via ARCH_SITE_ADDRESS in .env.
+# Set the site address via ARCH_SITE_ADDRESS in .env, and add its host to
+# ARCH_ALLOWED_HOSTS: Caddy passes the client's Host header through unchanged.
 #
-#   https://arch.internal   → internal/self-signed cert (Caddy's local CA)
-#   https://arch.example.com → set an email + real domain for automatic ACME TLS
+# The certificate comes from ARCH_CADDY_TLS:
+#   internal (default)     → Caddy's own CA issues it; distribute that CA's root
+#                            (/data/caddy/pki/authorities/local/root.crt in the
+#                            caddy-data volume) to the clients' trust stores
+#   an email address       → ACME (e.g. Let's Encrypt) for a publicly resolvable name
 #
 # Server-Sent Events (/api/events) and MCP streamable-HTTP need unbuffered,
 # long-lived connections; reverse_proxy passes these through by default.
 
 {$ARCH_SITE_ADDRESS} {
+	tls {$ARCH_CADDY_TLS:internal}
 	encode zstd gzip
 
 	# MCP streamable-HTTP endpoints — disable response buffering for streaming.

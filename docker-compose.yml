@@ -1,16 +1,17 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # Architectonic — docker-compose deployment
 #
-# Default (no profiles): single `app` container serving GUI + REST + MCP on :8000,
-# with assurance OFF. Opt into more via profiles and .env:
+# Default (no profiles): the intranet setup. A single `app` container serves GUI,
+# REST and MCP over plain HTTP on :8000, reached through the VPN or from the office
+# network, with assurance OFF. Opt into more via profiles and .env:
 #
-#   docker compose up -d                              # GUI + MCP, no assurance
-#   docker compose --profile proxy up -d              # + Caddy TLS reverse proxy
+#   docker compose up -d                              # intranet, plain HTTP
+#   docker compose --profile https up -d              # + Caddy, HTTPS (tls internal)
 #   docker compose --profile pocketbase up -d         # + PocketBase assurance store
 #
-# Or set COMPOSE_PROFILES=proxy,pocketbase in .env to make a profile set sticky.
-# All configuration is declarative: secrets/toggles in .env, repos in
-# arch-workspace.server.yaml, backend settings in config/settings.yaml.
+# Or set COMPOSE_PROFILES=https,pocketbase in .env to make a profile set sticky.
+# All configuration is declarative: toggles in .env, secrets as files in ./secrets,
+# repos in arch-workspace.server.yaml, backend settings in config/settings.server.yaml.
 # See docs/reference/docker-compose.md.
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -23,42 +24,77 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    # ── Intranet, plain HTTP ────────────────────────────────────────────────────
+    # The backend has no sign-in yet, and it refuses to listen beyond the loopback
+    # unless the deployment states that it guards the address itself. This line is
+    # that statement: the network (VPN, office LAN, firewall, ARCH_APP_BIND) is the
+    # access boundary. It is here rather than in the image so the choice is visible
+    # where the deployment is configured. Once the backend runs with `auth: required`
+    # (0.13.0), that setting replaces this flag, and this line is removed.
+    command: ["--allow-remote-without-auth"]
     environment:
       # Repos are resolved from the mounted workspace config (git-backed sync).
       ARCH_WORKSPACE_CONFIG: /app/arch-workspace.yaml
       ARCH_BACKEND_STATE_DIR: /app/.arch
+      # The names clients use to reach the app: the intranet host name, and with the
+      # https profile the host of ARCH_SITE_ADDRESS. Required, because a request
+      # addressed to any other name is refused (421). See .env.example.
+      ARCH_ALLOWED_HOSTS: ${ARCH_ALLOWED_HOSTS:?set ARCH_ALLOWED_HOSTS in .env to the intranet host name, e.g. arch.intranet.example:*}
       # SSH remotes (see .env.example): name the key, and the entrypoint composes
-      # GIT_SSH_COMMAND around it. Uncomment the key mount below to supply it.
+      # GIT_SSH_COMMAND around it.
       ARCH_GIT_SSH_KEY: ${ARCH_GIT_SSH_KEY:-}
-      ARCH_GIT_SSH_PASSWORD: ${ARCH_GIT_SSH_PASSWORD:-}
       # Escape hatch for a setup the composed flags do not fit; wins when set.
       ARCH_GIT_SSH_COMMAND: ${ARCH_GIT_SSH_COMMAND:-}
     ports:
-      # Direct access on the VPN. The backend has no authentication: this bind
-      # address is the access boundary, which is why the image's settings opt in to
-      # listening beyond the container's loopback (backend.allow_remote_without_auth).
-      # When fronting with the proxy profile, restrict this to the loopback
-      # (ARCH_APP_BIND=127.0.0.1) or firewall it.
+      # Direct access on the intranet. Without sign-in, this bind address is part of
+      # the access boundary. With the https profile, restrict it to the loopback
+      # (ARCH_APP_BIND=127.0.0.1) or firewall it, so clients reach the app only
+      # through Caddy.
       # ARCH_APP_PORT changes the PUBLISHED (host-side) port only; inside the
       # container the app always listens on :8000, which is why the healthcheck
       # below hardcodes it — it probes from inside the container's namespace.
       - "${ARCH_APP_BIND:-0.0.0.0}:${ARCH_APP_PORT:-8000}:8000"
+    # ── Hardening ───────────────────────────────────────────────────────────────
+    # The image runs as uid 10001 with a read-only root filesystem: it writes only
+    # to the volumes below and to two tmpfs mounts, /tmp (PlantUML and git scratch
+    # files) and /run/arch (the live settings document, derived on every start).
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+      - /run/arch:size=1m,uid=10001,gid=10001,mode=0700
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # Memory: the backend, its index, and up to three PlantUML JVMs (SVG, PNG and
+    # the syntax check), each capped by ARCH_PLANTUML_MAX_HEAP and stopped after
+    # ARCH_PLANTUML_IDLE_SECONDS without a render. The default limit leaves room
+    # for all three at once under a render load; see docs/reference/docker-compose.md.
+    deploy:
+      resources:
+        limits:
+          memory: ${ARCH_MEMORY_LIMIT:-3g}
     volumes:
       # Workspace declaration (operator-provided). Read-only: arch-init only reads
       # it, so host ownership doesn't matter.
       - ${ARCH_WORKSPACE_FILE:-./arch-workspace.server.yaml}:/app/arch-workspace.yaml:ro
-      # SSH deploy key for git remotes (uncomment for ssh:// workspace URLs, and set
-      # ARCH_GIT_SSH_KEY=/home/arch/.ssh/id_ed25519 in .env). ./secrets is gitignored.
-      # - ${ARCH_SSH_KEY_FILE:-./secrets/id_ed25519}:/home/arch/.ssh/id_ed25519:ro
-      # Backend settings are baked into the image (writable by the runtime user).
-      # To fully override them declaratively, mount a settings.yaml that is
-      # writable by the runtime uid (10001) and uncomment the next line:
-      # - ${ARCH_SETTINGS_FILE:-./config/settings.server.yaml}:/app/config/settings.yaml
-      # Writable state.
+      # Secrets, as files: the git token, the assurance master password, the SSH
+      # deploy key and its passphrase. Mounted read-only; the product reads each file
+      # itself, so no secret is in the container's environment or the image. Name
+      # each file in .env (ARCH_GIT_HTTPS_TOKEN_FILE, ARCH_ASSURANCE_MASTER_PASSWORD_FILE,
+      # ARCH_GIT_SSH_KEY, ARCH_GIT_SSH_PASSWORD_FILE). The files must be readable by
+      # uid 10001; ./secrets is gitignored. See docs/reference/docker-compose.md.
+      - ${ARCH_SECRETS_DIR:-./secrets}:/run/secrets:ro
+      # Backend settings: the image carries config/settings.server.yaml as the
+      # template. To replace it, mount your own read-only (it no longer needs to be
+      # writable by the runtime uid; the entrypoint derives a live copy on start):
+      # - ${ARCH_SETTINGS_FILE:-./config/settings.server.yaml}:/app/config/settings.yaml:ro
+      # Writable state. Each volume is backed up on its own: docker/backup-volumes.sh.
       - arch-state:/app/.arch              # init-state, pid (logs go to stdout)
-      - arch-data:/data                    # cloned engagement/enterprise repos
+      - arch-data:/data                    # cloned engagement/enterprise repos (cleartext)
       - arch-assurance:/app/.arch-assurance # encrypted assurance store (sqlcipher)
-      - arch-home:/home/arch               # credential vault ($HOME/.config/...)
+      - arch-identity:/app/.arch-identity  # identity store (accounts, sessions), reserved
+      - arch-home:/home/arch               # credential vault ($HOME/.config/...), git/ssh state
       - arch-models:/app/models            # embedding model, fetched once (ARCH_SEMANTIC_SEARCH)
     healthcheck:
       # Container-internal probe: :8000 here is intentionally NOT ARCH_APP_PORT.
@@ -68,10 +104,14 @@ services:
       start_period: 40s
       retries: 5
 
-  # ── Optional: TLS reverse proxy for VPN access (profile: proxy) ─────────────
+  # ── Optional: HTTPS in front of the app (profile: https, or its older name proxy) ──
+  # Caddy terminates TLS with a certificate from its own internal CA (`tls internal`)
+  # unless ARCH_CADDY_TLS names an ACME account email for a publicly resolvable name.
+  # Distribute the internal CA's root (docs/reference/docker-compose.md) so browsers
+  # trust it. Add the host of ARCH_SITE_ADDRESS to ARCH_ALLOWED_HOSTS.
   caddy:
     image: caddy:2-alpine
-    profiles: ["proxy"]
+    profiles: ["https", "proxy"]
     restart: unless-stopped
     depends_on:
       - app
@@ -80,6 +120,7 @@ services:
       - "${ARCH_HTTP_PORT:-80}:80"
     environment:
       ARCH_SITE_ADDRESS: ${ARCH_SITE_ADDRESS:-https://arch.internal}
+      ARCH_CADDY_TLS: ${ARCH_CADDY_TLS:-internal}
     volumes:
       - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
@@ -110,6 +151,7 @@ volumes:
   arch-state:
   arch-data:
   arch-assurance:
+  arch-identity:
   arch-home:
   arch-models:
   caddy-data:

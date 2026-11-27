@@ -81,16 +81,29 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # Non-root runtime user with a real, persistable HOME (the assurance Fernet vault
-# lives at $HOME/.config/arch-assurance/vault.enc).
+# lives at $HOME/.config/arch-assurance/vault.enc). The image runs with a read-only
+# root filesystem (docker-compose.yml: read_only); everything it writes is one of the
+# volumes or tmpfs mounts named below.
 ARG ARCH_UID=10001
 ARG ARCH_GID=10001
 RUN groupadd --gid ${ARCH_GID} arch \
     && useradd --uid ${ARCH_UID} --gid ${ARCH_GID} --create-home --home-dir /home/arch arch
 
+# ARCH_SETTINGS_PATH is the live settings document: the entrypoint derives it on every
+# start from /app/config/settings.yaml (baked, or mounted read-only by the operator)
+# and the .env toggles, in /run/arch, a tmpfs. Set here rather than in the entrypoint
+# so `docker compose exec app arch-assurance …` reads the same document the backend does.
+#
+# PlantUML: up to three long-lived JVMs share the container's memory limit, so each gets
+# a heap ceiling, and an idle one is stopped after a minute instead of five. Both are
+# ordinary environment variables; override them in .env.
 ENV PATH="/app/.venv/bin:${PATH}" \
     PYTHONUNBUFFERED=1 \
     HOME=/home/arch \
-    ARCH_BACKEND_STATE_DIR=/app/.arch
+    ARCH_BACKEND_STATE_DIR=/app/.arch \
+    ARCH_SETTINGS_PATH=/run/arch/settings.yaml \
+    ARCH_PLANTUML_MAX_HEAP=512m \
+    ARCH_PLANTUML_IDLE_SECONDS=60
 
 WORKDIR /app
 
@@ -107,27 +120,37 @@ COPY LICENSE THIRD-PARTY-NOTICES.md /app/
 COPY licenses/texts/ /app/licenses/texts/
 COPY src/ /app/src/
 COPY config/ /app/config/
-# Activate the server-oriented settings as the live config. It lives in the
-# image layer (owned by the runtime user) so the entrypoint and `arch-assurance`
-# can mutate it without bind-mount permission conflicts. Operators override
-# declarative values via .env, or by mounting a settings.yaml writable by the
-# runtime uid (see docs/reference/docker-compose.md). These settings opt in to the
-# non-loopback bind the entrypoint makes (backend.allow_remote_without_auth): the
-# container must listen on all interfaces for a published port to reach it.
+# The server-oriented settings are the template the entrypoint derives the live
+# document from (ARCH_SETTINGS_PATH, above). Operators override declarative values via
+# .env, or by mounting their own settings.yaml here read-only. They do not opt in to
+# the unauthenticated non-loopback bind: the compose file states that on the command
+# line, where it is visible (see docs/reference/docker-compose.md).
 RUN cp /app/config/settings.server.yaml /app/config/settings.yaml
 # Pre-built SPA, served by the backend at /.
 COPY --from=frontend /build/dist/ /app/tools/gui/dist/
 
-# Entrypoint orchestrates non-interactive init/unlock + backend start.
+# Entrypoint orchestrates non-interactive init/unlock + backend start. The settings steps
+# are a library it shares with `with-live-settings`, through which a one-off container
+# (`arch-update`'s in-image upgrade) reads the same live settings document.
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh
+COPY docker/with-live-settings.sh /usr/local/bin/with-live-settings
+COPY docker/container-settings.sh /usr/local/lib/architectonic/container-settings.sh
+RUN chmod 0755 /usr/local/bin/entrypoint.sh /usr/local/bin/with-live-settings \
+    && chmod 0644 /usr/local/lib/architectonic/container-settings.sh
 
-# Writable locations for state, cloned repos, the assurance store, the embedding model
-# (fetched on first start when semantic search is on), and the vault.
-# These are pre-created (and owned by the runtime user) so named volumes mounted
-# over them inherit the correct ownership instead of defaulting to root.
-RUN mkdir -p /app/.arch /app/.arch-assurance /app/models /data \
-    && chown -R arch:arch /app /home/arch /data
+# The source is compiled here, because at run time /app is read-only and every start
+# would otherwise compile it again in memory.
+RUN python -m compileall -q /app/src
+
+# Writable locations, and only these: state, cloned repos, the assurance store, the
+# identity store (reserved for accounts and sessions), the embedding model (fetched on
+# first start when semantic search is on), HOME (the vault, git and ssh state), and
+# /run/arch for the live settings document. They are pre-created and owned by the
+# runtime user so named volumes and tmpfs mounts over them inherit that ownership.
+# The code itself stays root-owned: the process that serves it cannot rewrite it.
+RUN mkdir -p /app/.arch /app/.arch-assurance /app/.arch-identity /app/models /data /run/arch \
+    && chown -R arch:arch /app/.arch /app/.arch-assurance /app/.arch-identity /app/models \
+        /data /run/arch /home/arch
 
 USER arch
 EXPOSE 8000

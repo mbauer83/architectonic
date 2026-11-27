@@ -93,16 +93,24 @@ def test_the_setting_is_read_only_as_a_literal_true(monkeypatch: pytest.MonkeyPa
         assert settings.backend_allows_remote_without_auth() is expected
 
 
-def test_the_container_opts_in_to_the_bind_its_entrypoint_makes() -> None:
-    """The image activates the server settings; its entrypoint listens on all interfaces."""
+def test_the_image_does_not_opt_in_and_the_compose_files_do_on_the_command_line() -> None:
+    """The entrypoint listens on all interfaces; the opt-in is stated where the deployment is configured.
+
+    The image's settings used to carry `allow_remote_without_auth: true`, so every container of it was
+    opted in whether its operator knew or not, and a settings document mounted for `auth: required`
+    would still have inherited a template that said otherwise. The flag is now on the compose file's
+    command line, where it is read, and goes away there when sign-in replaces it.
+    """
     import yaml
 
     from tests.support.source_paths import REPO_ROOT
 
     entrypoint = (REPO_ROOT / "docker" / "entrypoint.sh").read_text(encoding="utf-8")
     server_settings = yaml.safe_load((REPO_ROOT / "config" / "settings.server.yaml").read_text(encoding="utf-8"))
-    dockerfile = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
 
     assert "--host 0.0.0.0" in entrypoint
-    assert "cp /app/config/settings.server.yaml /app/config/settings.yaml" in dockerfile
-    assert server_settings["backend"]["allow_remote_without_auth"] is True
+    assert '"$@"' in entrypoint.split("exec arch-backend", 1)[1], "the entrypoint must forward the command"
+    assert "allow_remote_without_auth" not in server_settings.get("backend", {})
+    for compose in ("docker-compose.yml", "docker-compose.demo.yml"):
+        app = yaml.safe_load((REPO_ROOT / compose).read_text(encoding="utf-8"))["services"]["app"]
+        assert REMOTE_OPT_IN_FLAG in app.get("command", []), f"{compose} does not state the opt-in"

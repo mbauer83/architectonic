@@ -22,12 +22,15 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 ENTRYPOINT = ROOT / "docker" / "entrypoint.sh"
+#: The settings steps the entrypoint sources, shared with the wrapper one-off containers run through.
+SETTINGS_LIBRARY = ROOT / "docker" / "container-settings.sh"
 ENV_TEMPLATE = ROOT / ".env.example"
 
 
 @pytest.fixture(scope="module")
 def entrypoint() -> str:
-    return ENTRYPOINT.read_text(encoding="utf-8")
+    """The start script as it runs: the entrypoint, then the library it sources."""
+    return ENTRYPOINT.read_text(encoding="utf-8") + SETTINGS_LIBRARY.read_text(encoding="utf-8")
 
 
 class TestTheContainerAssertsItsOwnPosture:
@@ -46,7 +49,11 @@ class TestTheContainerAssertsItsOwnPosture:
     def test_the_policy_is_asserted_before_the_backend_starts(self, entrypoint: str) -> None:
         """Order is the whole defect: a policy written after `exec arch-backend` would never be read
         by the process it governs."""
-        assert entrypoint.index("--activation-policy") < entrypoint.index("exec arch-backend")
+        script = ENTRYPOINT.read_text(encoding="utf-8")
+        library = SETTINGS_LIBRARY.read_text(encoding="utf-8")
+        asserting = library[library.index("assert_assurance_backends() {"):]
+        assert "--activation-policy" in asserting.split("\n}\n", 1)[0]
+        assert script.index("\nassert_assurance_backends\n") < script.index("exec arch-backend")
 
 
 class TestTheEntrypointDoesNotClaimWhatItCannotDo:
