@@ -6,7 +6,8 @@
  * goes (the drag's tag). Names no type.
  */
 import { nextTick, ref, watch } from 'vue'
-import type { ChooserOption } from '../../domain/canvasMenu'
+import type { ChooserOption, LinkedDiagram } from '../../domain/canvasMenu'
+import CanvasDiagramLinkForm from './CanvasDiagramLinkForm.vue'
 import type { AddEntry } from '../../domain/partCommands'
 import type { OpenAtPointer } from '../composables/useCanvasMenus'
 import type { DragPreview } from '../composables/useShapesDrag'
@@ -16,7 +17,10 @@ import CanvasKindGlyph from './CanvasKindGlyph.vue'
 import CanvasTypeChooser from './CanvasTypeChooser.vue'
 
 const props = defineProps<{ open: OpenAtPointer | null; preview: DragPreview | null }>()
-const emit = defineEmits<{ choose: [entry: AddEntry]; option: [option: ChooserOption]; confirm: []; close: [] }>()
+const emit = defineEmits<{
+  choose: [entry: AddEntry]; option: [option: ChooserOption]; confirm: []; close: []
+  link: [parts: readonly string[], diagram: LinkedDiagram]
+}>()
 
 const popup = ref<HTMLElement | null>(null)
 const shift = ref({ x: 0, y: 0 })
@@ -54,6 +58,16 @@ watch(() => props.open, async () => {
         @choose="emit('option', $event)"
         @close="emit('close')"
       />
+      <div
+        v-else-if="'link' in open"
+        class="canvas-pop canvas-pop--form"
+      >
+        <CanvasDiagramLinkForm
+          :form="open.link"
+          @keep="(parts, diagram) => emit('link', parts, diagram)"
+          @close="emit('close')"
+        />
+      </div>
     </div>
     <div
       v-if="open && 'confirm' in open"
@@ -91,6 +105,8 @@ watch(() => props.open, async () => {
 
 <style scoped>
 .menu-at { position: fixed; z-index: 50; }
+/* A form opened here sits in the popup, which keeps it on the screen: not fixed on its own. */
+.menu-at .canvas-pop { position: static; }
 .modal { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(0, 0, 0, .25); }
 .drag-ghost { position: fixed; z-index: 60; display: flex; gap: 6px; align-items: center; padding: 4px 8px;
   border: 1px dashed var(--accent, #2563eb); border-radius: 6px; background: var(--surface); pointer-events: none;

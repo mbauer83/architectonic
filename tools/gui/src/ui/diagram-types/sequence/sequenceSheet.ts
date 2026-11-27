@@ -17,6 +17,7 @@ import {
 import { nameOf } from './sequencePicture'
 import { sortChoices } from './sequenceSorts'
 import { fragmentFields, fragmentHeading } from './sequenceFragmentMenus'
+import { REFERENCE, referenceFields } from './sequenceReferences'
 
 /** The field a kind is named by: what a note says, what anything else is called. */
 const nameField = (kind: string): string => (kind === 'note' ? 'text' : 'label')
@@ -99,6 +100,7 @@ export const sequenceProperties = (id: string, session: CanvasSession): Properti
         fields: messageSheet(node, session) }
     }
     case 'grouping': return { heading: fragmentHeading(node), kind, fields: fragmentFields(session, node) }
+    case REFERENCE: return { heading: nameOf(node), kind, fields: referenceFields(session, node) }
     default: {
       const field = nameField(node.kind)
       return { heading: typeof node.fields[field] === 'string' && node.fields[field] ? String(node.fields[field])

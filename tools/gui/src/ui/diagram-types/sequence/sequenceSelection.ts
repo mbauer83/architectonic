@@ -18,6 +18,7 @@ import {
 import { groupEntries } from './sequenceNodeMenus'
 import { nameOf } from './sequencePicture'
 import { sequenceMenuAt } from './sequenceMenus'
+import { REFERENCE, referenceEntry } from './sequenceReferences'
 
 const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`
 const short = (text: string): string => (text.length > 18 ? `${text.slice(0, 17)}…` : text)
@@ -53,8 +54,7 @@ const overLifelines = (session: CanvasSession, lifelines: readonly string[], aft
   return [
     { kind: 'note', label: `Note over ${words}`, commands: [createAnchored(session, 'note',
       { text: 'Note', placement: 'over', lifeline_ids: lifelines }, at)] },
-    { kind: 'interaction_use', label: `${session.labelOf('interaction_use')} over ${words}…`,
-      commands: [createAnchored(session, 'interaction_use', { label: 'Interaction', lifeline_ids: lifelines }, at)] },
+    referenceEntry(session, `${session.labelOf(REFERENCE)} over ${words}…`, lifelines, at),
   ]
 }
 

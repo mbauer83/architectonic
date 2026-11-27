@@ -13,6 +13,7 @@ import {
 } from './sequenceContent'
 import { headMenu, messageMenu } from './sequenceNodeMenus'
 import { annotationMenu, fragmentMenu } from './sequenceFragmentMenus'
+import { REFERENCE, aroundLifeline, referenceEntry } from './sequenceReferences'
 import { messageTargets } from './sequenceSorts'
 
 const offered = (session: CanvasSession, kind: string): boolean =>
@@ -50,8 +51,8 @@ const stemMenu = (session: CanvasSession, point: InsertionPoint, lifeline: Struc
     ] : []),
     ...anchored('note', `Note right of ${name}`, { text: 'Note', placement: 'right_of', lifeline_ids: [lifeline.id] }),
     ...anchored('note', `Note left of ${name}`, { text: 'Note', placement: 'left_of', lifeline_ids: [lifeline.id] }),
-    ...anchored('interaction_use', `${capitalised(session.labelOf('interaction_use'))} over ${name}`,
-      { label: 'Interaction', lifeline_ids: [lifeline.id] }),
+    ...(offered(session, REFERENCE) ? [referenceEntry(session,
+      `${capitalised(session.labelOf(REFERENCE))} over…`, aroundLifeline(session, index), at)] : []),
     ...(at && 'after' in at ? [
       ...anchored('divider', `${session.labelOf('divider')} here`, { label: 'Phase' }),
       ...anchored('delay', `${session.labelOf('delay')} here`, {}),

@@ -50,7 +50,7 @@ describe('the sequence canvas menus', () => {
     const menu = sequenceMenuAt({ place: null, point: stem('a', null) }, session(one))
 
     expect(labels(menu.entries)).toEqual(expect.arrayContaining(['Self message', 'Lost message', 'Found message',
-      'Note right of Shop', 'Reference over Shop', 'Lifeline to the right of Shop',
+      'Note right of Shop', 'Reference over…', 'Lifeline to the right of Shop',
       'Lifeline to the right, with a message to it']))
     expect(labels(menu.entries)).not.toContain('Message from Shop to…')
     const compound = menu.entries.find((entry) => entry.label.endsWith('with a message to it'))

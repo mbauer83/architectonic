@@ -10,6 +10,7 @@ import type { StructureNode } from '../../../domain/structureOffers'
 import type { CanvasMenu, CanvasSession } from '../../lib/structureCanvases'
 import { type Operand, editPart, messagesOf, operandsOf, removePart } from './sequenceContent'
 import { nameOf } from './sequencePicture'
+import { REFERENCE, refersToEntry } from './sequenceReferences'
 
 /** Operators that take one operand or more (S11); every other takes exactly one. */
 const SEVERAL = ['alt', 'par', 'seq', 'strict']
@@ -100,7 +101,10 @@ export const annotationMenu = (session: CanvasSession, node: StructureNode): Can
   const said = typeof node.fields['text'] === 'string' ? node.fields['text'] : nameOf(node)
   return {
     heading: `${words} ${quoted(said)}`,
-    entries: [{ kind: node.kind, label: `Delete ${words.toLowerCase()}`, key: 'Del', danger: true,
-      commands: [removePart(node.id)] }],
+    entries: [
+      ...(node.kind === REFERENCE ? [refersToEntry(session, node)] : []),
+      { kind: node.kind, label: `Delete ${words.toLowerCase()}`, key: 'Del', danger: true,
+        commands: [removePart(node.id)] },
+    ],
   }
 }

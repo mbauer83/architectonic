@@ -9,7 +9,7 @@
  *
  * Names no type: the reading of the picture, the menus, the sheets and the words are the registered type canvas's.
  */
-import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { DiagramDetail } from '../../domain/schemas/diagrams'
 import type { PictureBox } from '../../domain/canvasPicture'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
@@ -22,13 +22,16 @@ import { useStructurePicture } from '../composables/useStructurePicture'
 import { useStructureSelection } from '../composables/useStructureSelection'
 import { useStructureKeys } from '../composables/useStructureKeys'
 import { useStructureGesture } from '../composables/useStructureGesture'
+import { useEditSessionExits } from '../composables/useEditSessionExits'
+import { useStructureLinkOpening } from '../composables/useStructureLinkOpening'
+import { clearReturnPoint, returnPointFor } from '../lib/diagramReturn'
 import { type CanvasMenu, type CanvasSession, type CanvasWhere, structureCanvasFor } from '../lib/structureCanvases'
 import { sanitizeDiagramSvg } from '../lib/svgSanitize'
 import CanvasStructureBar from './CanvasStructureBar.vue'
 import CanvasShapesPanel from './CanvasShapesPanel.vue'
 import CanvasFindingMarks from './CanvasFindingMarks.vue'
 import CanvasPropertiesPanel from './CanvasPropertiesPanel.vue'
-import CanvasLabelForm from './CanvasLabelForm.vue'
+import CanvasNamingPopover from './CanvasNamingPopover.vue'
 import CanvasStructurePopups from './CanvasStructurePopups.vue'
 import CanvasStructureOverlay from './CanvasStructureOverlay.vue'
 import type { ShapeGroup } from './canvasShapes'
@@ -131,7 +134,8 @@ const sayAt = computed(() => {
 
 const keys = useStructureKeys({
   canvas: () => canvas.value, session: () => context.value, selection,
-  listening: () => ready.value && !menus.open.value && selection.naming.value === null,
+  listening: () => ready.value && !menus.open.value && selection.naming.value === null && !exits.leaving.value
+    && !exits.discarding.value,
   focused: () => document.activeElement === stage.value,
   apply: (entry) => {
     if (!entry.follow) return step(entry.commands, entry.names ?? null)
@@ -151,49 +155,53 @@ const keys = useStructureKeys({
   ordered: () => !session.policy.value.movesFreely,
 })
 
-/** What is typed and chosen in place joins the step that created the part (SQ-2), or is a step of its own (`F2`). */
-const named = (typed: string, chosen: string | null) => {
-  const naming = selection.nameNow.value
-  const joins = selection.naming.value?.joins ?? false
-  selection.stopNaming()
-  const commands = naming ? naming.edit(typed, chosen) : []
-  if (joins) session.amend(commands)
-  else session.apply(commands)
-  stage.value?.focus()
-}
-const unnamed = () => {
-  selection.stopNaming()
-  stage.value?.focus()
-}
-/** The naming opens over the part it names, on the screen (it is a popover of the page, as the canvas's others). */
-const namingAt = computed(() => {
-  const node = selection.nameNow.value?.node
-  const place = node ? selection.placeOf(node) : null
-  if (!place) return null
-  const at = picture.toClient(place.box.x, place.box.y)
-  return { left: `${Math.max(8, at.x - 6)}px`, top: `${Math.max(8, at.y - 6)}px` }
+/** Leaving never discards silently: with changes the edit bar asks first (owner, D15), as ArchiMate's does. */
+const exits = useEditSessionExits({
+  unsaved: () => session.changes.value.length > 0, save: () => session.save(), discard: session.discard,
+  close: () => emit('done'),
 })
-
-onMounted(async () => {
-  window.addEventListener('keydown', keys.onKey)
-  ready.value = await session.open()
-  if (!ready.value) emit('done')
-})
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', keys.onKey)
-  clearTimeout(unsay)
-})
-
-/** Leaving never discards silently: with changes it asks first (owner, D15). */
-const leave = () => {
-  const count = session.changes.value.length
-  if (count === 0 || window.confirm(`Discard ${plural(count).toLowerCase()} and leave edit mode?`)) emit('done')
-}
+const leave = () => exits.done()
 const save = async () => {
   if (await session.save()) emit('done')
 }
-const plural = (count: number) => (count === 0 ? 'No changes' : `${count} change${count === 1 ? '' : 's'}`)
-defineExpose({ leave })
+/** Opening the diagram a selected part links to (OD-ref): Open ↗, double-click, `Alt`+`Enter`. */
+const links = useStructureLinkOpening(exits, () => ({
+  diagramId: props.detail.artifact_id, editing: true, unsaved: session.changes.value.length > 0,
+  selection: selection.selected.value, scroll: { left: stage.value?.scrollLeft ?? 0, top: stage.value?.scrollTop ?? 0 },
+}))
+const linkOf = (node: string | null) => (node && canvas.value && context.value ? canvas.value.linkOf(node, context.value)
+  : null)
+const selectedLink = computed(() => (selection.selected.value.length === 1 ? linkOf(selection.focus.value) : null))
+const onDoubleClick = (event: MouseEvent) => {
+  const target = linkOf(picture.whereAt(event.clientX, event.clientY).place?.node ?? null)
+  if (target) links.open(target)
+}
+const onKey = (event: KeyboardEvent) => {
+  if (event.key === 'Escape' && exits.answerEscape()) event.preventDefault()
+  else if (event.key === 'Enter' && event.altKey && selectedLink.value) links.open(selectedLink.value)
+  else keys.onKey(event)
+}
+
+/** Back from a diagram a link opened: the selection and the scroll as they were left (SQ-ref4). */
+const restore = async () => {
+  const point = returnPointFor(props.detail.artifact_id, window.history.state?.forward)
+  clearReturnPoint()
+  if (!point) return
+  await nextTick()
+  selection.selected.value = point.selection
+  stage.value?.scrollTo(point.scroll.left, point.scroll.top)
+}
+onMounted(async () => {
+  window.addEventListener('keydown', onKey)
+  ready.value = await session.open()
+  if (!ready.value) emit('done')
+  else await restore()
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
+  clearTimeout(unsay)
+})
+defineExpose({ leave, mayLeave: exits.mayLeave })
 </script>
 
 <template>
@@ -205,9 +213,13 @@ defineExpose({ leave })
   >
     <CanvasStructureBar
       :session="session"
+      :exits="exits"
+      :opening="links.opening.value"
       :panel-open="panel.open.value"
       @shapes="panel.toggle"
       @save="save"
+      @new-tab="links.inNewTab"
+      @cancel-open="links.cancel"
     />
     <p
       v-if="session.error.value"
@@ -232,6 +244,7 @@ defineExpose({ leave })
         aria-label="The diagram; Tab through its parts, right-click or press Menu for what may be added"
         @contextmenu="onContextMenu"
         @click="onClick"
+        @dblclick="onDoubleClick"
         @pointerdown="gesture.press"
         @pointermove="shapes.track"
         @pointerleave="plus.clear"
@@ -253,6 +266,8 @@ defineExpose({ leave })
           :said="said"
           :frame="framed"
           :say-at="sayAt"
+          :opens="selectedLink ? selection.bounds.value : null"
+          @open="selectedLink && links.open(selectedLink)"
         />
         <button
           v-for="point in plus.shown.value"
@@ -290,33 +305,19 @@ defineExpose({ leave })
     >
       {{ canvas.hint }}
     </p>
-    <Teleport to="body">
-      <div
-        v-if="selection.nameNow.value && namingAt"
-        :key="selection.nameNow.value.node"
-        class="canvas-pop canvas-pop--form"
-        :style="namingAt"
-        data-testid="canvas-in-place-name"
-        @keydown.esc.stop="unnamed"
-      >
-        <CanvasLabelForm
-          :title="`Name ${selection.sheet.value?.kind ?? ''}`.trim()"
-          :value="selection.nameNow.value.value"
-          field="Name"
-          :choices="selection.nameNow.value.choice?.values"
-          :chosen="selection.nameNow.value.choice?.current"
-          choice-field="Kind"
-          @keep="named"
-          @cancel="unnamed"
-        />
-      </div>
-    </Teleport>
+    <CanvasNamingPopover
+      :selection="selection"
+      :picture="picture"
+      :steps="session"
+      @done="stage?.focus()"
+    />
     <CanvasStructurePopups
       :open="menus.open.value"
       :preview="drag.preview.value ?? gesture.preview.value"
       @choose="menus.choose"
       @option="menus.chooseOption"
       @confirm="menus.confirm"
+      @link="menus.link"
       @close="menus.close"
     />
   </div>

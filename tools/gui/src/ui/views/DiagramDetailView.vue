@@ -138,7 +138,10 @@ const enterEdit = () => (structureCanvas.offered.value ? structureCanvas.enter()
 const leaveEdit = () => (structureCanvas.active.value ? structureEditor.value?.leave() : edit.done())
 // Opening another page — another diagram included — with unsaved edits asks first, in the edit bar;
 // saving or discarding there goes on to where the reader was going.
-const askBeforeLeaving = (to: RouteLocationNormalized) => edit.mayLeave(() => { void router.push(to.fullPath) })
+const askBeforeLeaving = (to: RouteLocationNormalized) => {
+  const proceed = () => { void router.push(to.fullPath) }
+  return structureCanvas.active.value ? structureEditor.value?.mayLeave(proceed) ?? true : edit.mayLeave(proceed)
+}
 onBeforeRouteLeave(askBeforeLeaving)
 onBeforeRouteUpdate((to, from) => to.params.artifactId === from.params.artifactId || askBeforeLeaving(to))
 const drafts = useDiagramDrafts({

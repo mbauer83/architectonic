@@ -6,7 +6,9 @@
  * Names no type: menus, choosers and confirmations arrive built by the type's canvas.
  */
 import { shallowRef } from 'vue'
-import type { Chooser, ChooserOption, Confirmation, MenuFollow } from '../../domain/canvasMenu'
+import type {
+  Chooser, ChooserOption, Confirmation, DiagramLinkForm, LinkedDiagram, MenuFollow,
+} from '../../domain/canvasMenu'
 import type { AddEntry } from '../../domain/partCommands'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
 
@@ -21,6 +23,7 @@ export type OpenAtPointer = { readonly x: number; readonly y: number } & (
   | { readonly menu: OpenMenu }
   | { readonly chooser: Chooser }
   | { readonly confirm: Confirmation }
+  | { readonly link: DiagramLinkForm }
 )
 
 /** Apply one step; `names` is the node the step creates that is then named in place (SQ-2), else null. */
@@ -55,5 +58,11 @@ export function useCanvasMenus(apply: ApplyStep) {
     close()
     apply(confirmed, null)
   }
-  return { open, show, follow, choose, chooseOption, confirm, close }
+  /** The parts and the diagram a link form was answered with. */
+  const link = (parts: readonly string[], diagram: LinkedDiagram) => {
+    const made = open.value && 'link' in open.value ? open.value.link.make(parts, diagram) : []
+    close()
+    apply(made, null)
+  }
+  return { open, show, follow, choose, chooseOption, confirm, link, close }
 }

@@ -5,10 +5,12 @@
  * (`structureCanvasFor`), the diagram is this engagement's, and its body is not kept as written by hand (CC-L4).
  * Anywhere else *Edit* keeps opening the type's editor page. Names no type.
  */
-import { computed, ref, type Ref } from 'vue'
+import { computed, ref, watch, type Ref } from 'vue'
 import { structureCanvasFor } from '../lib/structureCanvases'
+import { returnPointFor } from '../lib/diagramReturn'
 
 interface Edited {
+  readonly artifact_id: string
   readonly diagram_type: string
   readonly is_global: boolean
   readonly extra?: Readonly<Record<string, unknown>>
@@ -26,6 +28,12 @@ export function useStructureCanvasEntry(
   const byHand = computed(() => detail.value?.extra?.['manual-layout'] === true)
   const offered = computed(() => canvasType.value && !byHand.value)
   const enter = () => { if (offered.value) opened.value = true }
+  // Back from a diagram a link opened (SQ-ref4): edit mode again only where it was left in edit mode with nothing
+  // unsaved; the editor restores the selection and the scroll.
+  watch(() => detail.value?.artifact_id, (id) => {
+    const point = id ? returnPointFor(id, window.history.state?.forward) : null
+    if (point?.editing && !point.unsaved) enter()
+  }, { immediate: true })
   const leave = () => { opened.value = false }
   return {
     offered,

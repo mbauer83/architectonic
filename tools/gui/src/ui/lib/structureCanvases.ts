@@ -8,7 +8,7 @@
  * in by registering, without the core being rebuilt.
  */
 import type { InsertionPoint, PictureBox, PicturePlace, PictureReading } from '../../domain/canvasPicture'
-import type { MenuFollow } from '../../domain/canvasMenu'
+import type { LinkedDiagram, MenuFollow } from '../../domain/canvasMenu'
 import type { AddEntry, MintId } from '../../domain/partCommands'
 import type { DeclaredKind, InPlaceNaming, PropertiesSheet } from '../../domain/canvasProperties'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
@@ -85,6 +85,8 @@ export interface StructureCanvas {
   /** A drag pressed at a place of the picture (moving a part, drawing a connection), or null where none starts. */
   readonly pressAt: (where: CanvasWhere, at: PicturePoint, reading: PictureReading, session: CanvasSession)
     => CanvasGesture | null
+  /** The stored diagram a node opens (a reference, owner OD-ref): opened explicitly in edit mode. */
+  readonly linkOf: (node: string, session: CanvasSession) => LinkedDiagram | null
 }
 
 /** A point of the picture (picture units). */

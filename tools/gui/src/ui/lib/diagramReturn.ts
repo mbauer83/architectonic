@@ -1,0 +1,50 @@
+/**
+ * Where a reader was on a diagram when a link took them to another (owner OD-ref, SQ-ref4): so that Back comes
+ * back to the picture as it was left — its selection and scroll — and to edit mode only where it was left in edit
+ * mode with nothing unsaved.
+ *
+ * Kept for this tab only (`sessionStorage`), and read only on the way back: the router records, on the entry Back
+ * returns to, where it came back from (`history.state.forward`), and that must be the page the link opened. A
+ * storage that refuses leaves Back plain.
+ */
+const KEY = 'arch.diagram-return'
+
+export interface ReturnPoint {
+  readonly diagramId: string
+  /** The page the link opened, as the router writes it. */
+  readonly to: string
+  readonly editing: boolean
+  readonly unsaved: boolean
+  readonly selection: readonly string[]
+  readonly scroll: { readonly left: number; readonly top: number }
+}
+
+const isPoint = (value: unknown): value is ReturnPoint =>
+  typeof value === 'object' && value !== null && typeof (value as ReturnPoint).diagramId === 'string'
+  && typeof (value as ReturnPoint).to === 'string' && Array.isArray((value as ReturnPoint).selection)
+
+export const leaveReturnPoint = (point: ReturnPoint): void => {
+  try {
+    window.sessionStorage.setItem(KEY, JSON.stringify(point))
+  } catch {
+    // No storage: Back is plain.
+  }
+}
+
+/** The point left on `diagramId`, where this arrival is the way back from the page its link opened. */
+export const returnPointFor = (diagramId: string, cameBackFrom: unknown): ReturnPoint | null => {
+  try {
+    const stored: unknown = JSON.parse(window.sessionStorage.getItem(KEY) ?? 'null')
+    return isPoint(stored) && stored.diagramId === diagramId && stored.to === cameBackFrom ? stored : null
+  } catch {
+    return null
+  }
+}
+
+export const clearReturnPoint = (): void => {
+  try {
+    window.sessionStorage.removeItem(KEY)
+  } catch {
+    // Nothing to clear.
+  }
+}

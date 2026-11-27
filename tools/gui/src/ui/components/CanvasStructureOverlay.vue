@@ -10,14 +10,23 @@
 import type { PictureBox, PicturePlace } from '../../domain/canvasPicture'
 import type { GestureMark } from '../lib/structureCanvases'
 
-defineProps<{
+const props = defineProps<{
   outlines: readonly PicturePlace[]
   marks: readonly GestureMark[]
   said: string | null
   /** Where a box of the picture sits within the stage, as a style. */
   frame: (box: PictureBox, pad: number) => Readonly<Record<string, string>>
   sayAt: Readonly<Record<string, string>>
+  /** Where the selected part that opens another diagram is drawn: *Open ↗* sits at its top right (SQ-ref2). */
+  opens: PictureBox | null
 }>()
+const emit = defineEmits<{ open: [] }>()
+
+/** The top right corner of a box, where *Open ↗* is drawn (moved left and up by its own size in the style). */
+const topRight = (box: PictureBox): Readonly<Record<string, string>> => {
+  const framed = props.frame(box, 0)
+  return { left: `calc(${framed['left'] ?? '0px'} + ${framed['width'] ?? '0px'})`, top: framed['top'] ?? '0px' }
+}
 
 /** An axis-aligned line as the box it spans, at least one unit across. */
 const lineBox = (line: { x1: number; y1: number; x2: number; y2: number }): PictureBox => ({
@@ -44,6 +53,18 @@ const lineBox = (line: { x1: number; y1: number; x2: number; y2: number }): Pict
     data-testid="canvas-gesture-mark"
     :data-tone="mark.tone"
   />
+  <button
+    v-if="opens"
+    type="button"
+    class="open-link"
+    :style="topRight(opens)"
+    data-testid="canvas-open-link"
+    title="Open the diagram it refers to · Alt+Enter"
+    @pointerdown.stop
+    @click.stop="emit('open')"
+  >
+    Open ↗
+  </button>
   <span
     v-if="said"
     class="said"
@@ -61,6 +82,9 @@ const lineBox = (line: { x1: number; y1: number; x2: number; y2: number }): Pict
 .mark.target { border: 2px solid var(--ok, #16a34a); border-radius: 4px; }
 .mark.zone { background: color-mix(in srgb, var(--accent, #2563eb) 7%, transparent); }
 .mark.dim { background: color-mix(in srgb, var(--surface, #fff) 60%, transparent); }
+.open-link { position: absolute; z-index: 16; padding: 1px 8px; border: 1px solid var(--accent, #2563eb);
+  border-radius: 5px; background: var(--surface, #fff); color: var(--accent, #2563eb); font-size: 12px; cursor: pointer;
+  white-space: nowrap; transform: translate(-100%, -110%); }
 .said { position: absolute; z-index: 15; max-width: 360px; padding: 2px 7px; border-radius: 4px;
   background: var(--text, #111); color: var(--surface, #fff); font-size: 11.5px; pointer-events: none; }
 </style>

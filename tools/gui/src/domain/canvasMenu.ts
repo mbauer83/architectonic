@@ -39,11 +39,33 @@ export interface Confirmation {
   readonly commands: readonly PartCommand[]
 }
 
+/** A stored diagram a part links to (owner OD-ref): what opens it, and what it is called. */
+export interface LinkedDiagram {
+  readonly id: string
+  readonly name: string
+}
+
+/**
+ * Linking a part to another stored diagram, over some of the diagram's parts (a reference over lifelines, SQ-26):
+ * the parts to check — those it should cover checked to begin with — and a type-ahead over the stored diagrams of
+ * one type. Choosing makes the commands `make` proposes.
+ */
+export interface DiagramLinkForm {
+  readonly title: string
+  /** What the checked parts are, in a word ("Over"). */
+  readonly partsLabel: string
+  readonly parts: readonly { readonly id: string; readonly label: string; readonly checked: boolean }[]
+  readonly diagramType: string
+  readonly current: LinkedDiagram | null
+  readonly make: (parts: readonly string[], diagram: LinkedDiagram) => readonly PartCommand[]
+}
+
 /** What choosing an entry opens instead of applying commands. */
 export type MenuFollow =
   | { readonly menu: { readonly heading: string; readonly entries: readonly AddEntry[] } }
   | { readonly chooser: Chooser }
   | { readonly confirm: Confirmation }
+  | { readonly link: DiagramLinkForm }
 
 /** A chooser's choices as it shows them: the permitted ones in their order, then the refused ones, never mixed. */
 export const chooserGroups = (chooser: Chooser): {
