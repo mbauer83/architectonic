@@ -3,10 +3,10 @@
  *
  * Canvas stage 4b, sequence, the drags at an edge and what is refused while it is drawn (ACCEPTANCE-0.13.0-canvas
  * SQ-13, SQ-19, SQ-23, SQ-24, SQ-25, SQ-27, OD-refused-drop): an activation bar's foot snaps to a message its
- * lifeline sends; a fragment's edge snaps to a message boundary and is refused across another fragment; a message
- * drawn onto a destroyed lifeline is refused before it is released; "Note over…" lets the lifelines be chosen; a
- * box frames neighbouring heads, is named in place where it is drawn, and a head is not moved out of its
- * middle.
+ * lifeline sends; a fragment's edge snaps to a message boundary and is refused across another fragment — both show
+ * the resize cursor where the pointer rests on them; a message drawn onto a destroyed lifeline is refused before it
+ * is released; "Note over…" lets the lifelines be chosen; a box frames neighbouring heads, is named in place where
+ * it is drawn, and a head is not moved out of its middle.
  *
  * Nothing here saves: every session is left with nothing written.
  */
@@ -76,6 +76,11 @@ test('an activation bar’s foot is dragged onto a later message its lifeline se
   await expect(editor.getByTestId('canvas-notice')).toHaveCount(1)
 
   const line = await boxOf(stem(editor, 'verifier'))
+  const picture = editor.getByTestId('structure-canvas-picture')
+  await page.mouse.move(line.x + line.width / 2, line.y + line.height - 1)
+  await expect(picture).toHaveCSS('cursor', 'ns-resize')
+  await page.mouse.move(line.x + line.width / 2, await lineY(editor, 2))
+  await expect(picture).not.toHaveCSS('cursor', 'ns-resize')
   await drag(page, { x: line.x + line.width / 2, y: line.y + line.height - 1 },
     { x: line.x + line.width / 2, y: await lineY(editor, 1) })
   await expect(tag(page)).toHaveText('an activation of Model Verifier closes on a message Model Verifier sends')
@@ -93,6 +98,12 @@ test('a fragment’s edge snaps to a message boundary, and is refused across ano
   await group(page, editor, 3, 4, 'alt', 1)
   await expect(changes(page)).toHaveText('1 change')
   const alt = await boxOf(frames(editor).first())
+  const picture = editor.getByTestId('structure-canvas-picture')
+  await page.mouse.move(alt.x + 40, alt.y + alt.height)
+  await expect(picture).toHaveCSS('cursor', 'ns-resize')
+  await page.screenshot({ path: 'test-results/canvas-sequence-fragment-edge-cursor.png' })
+  await page.mouse.move(alt.x + 40, alt.y)
+  await expect(picture).toHaveCSS('cursor', 'ns-resize')
 
   await drag(page, { x: alt.x + 40, y: alt.y + alt.height }, { x: alt.x + 40, y: await lineY(editor, 5) + 12 })
   await expect(tag(page)).toContainText('alt [ok] → ‘verify')

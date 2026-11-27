@@ -242,6 +242,7 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
         ref="stage"
         class="picture"
         :class="{ admits: drag.target.value !== null, drawing: session.drawing.value }"
+        :style="{ cursor: gesture.cursor.value ?? undefined }"
         data-testid="structure-canvas-picture"
         tabindex="0"
         aria-label="The diagram; Tab through its parts, right-click or press Menu for what may be added"
@@ -249,7 +250,7 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
         @click="onClick"
         @dblclick="onDoubleClick"
         @pointerdown="gesture.press"
-        @pointermove="shapes.track"
+        @pointermove="shapes.track($event); gesture.hover($event)"
         @pointerleave="plus.clear"
       >
         <div

@@ -12,8 +12,8 @@ import type { useStructurePicture } from '../useStructurePicture'
 
 const moveTo = { op: 'diagram.part.move', node: 'h', at: { index: 2 } } as const
 
-const setup = (meaning: (x: number) => GestureAt | null) => {
-  const gesture: CanvasGesture = { over: (_where, at) => meaning(at.x) }
+const setup = (meaning: (x: number) => GestureAt | null, cursor?: CanvasGesture['cursor']) => {
+  const gesture: CanvasGesture = { over: (_where, at) => meaning(at.x), ...(cursor ? { cursor } : {}) }
   const picture = {
     reading: shallowRef({ places: [], points: [] }),
     whereAt: () => ({ place: null, point: null }),
@@ -27,6 +27,7 @@ const setup = (meaning: (x: number) => GestureAt | null) => {
   const pointer = (type: string, x: number) => {
     const event = new MouseEvent(type, { clientX: x, clientY: 10, button: 0, cancelable: true }) as PointerEvent
     if (type === 'pointerdown') drag.press(event)
+    else if (type === 'hover') drag.hover(event)
     else window.dispatchEvent(event)
   }
   return { drag, apply, follow, pointer }
@@ -76,5 +77,15 @@ describe('dragging on a structure canvas', () => {
 
     expect(apply).not.toHaveBeenCalled()
     expect(drag.ownsClick()).toBe(false)
+  })
+
+  it('shows the cursor a drag declares while the pointer rests where it would start, and none elsewhere', () => {
+    const { drag, pointer } = setup(() => null, 'ns-resize')
+    pointer('hover', 10)
+
+    expect(drag.cursor.value).toBe('ns-resize')
+    const plain = setup(() => null)
+    plain.pointer('hover', 10)
+    expect(plain.drag.cursor.value).toBeNull()
   })
 })
