@@ -9,6 +9,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 
+from src.application.artifact_order import by_artifact_id
 from src.application.artifacts.document_part_edits import RowChangedSinceRead
 from src.application.artifacts.document_schema import (
     REQUIRED_CONNECTIONS_KEY,
@@ -47,7 +48,7 @@ from src.infrastructure.rest.routers._openapi import (
     DocumentTableWriteResponse,
     WriteResultResponse,
 )
-from src.infrastructure.rest.routers._paging import PageQuery, by_artifact_id
+from src.infrastructure.rest.routers._paging import PageQuery
 from src.infrastructure.write.artifact_write.boundary import assert_engagement_write_root
 
 router = APIRouter()

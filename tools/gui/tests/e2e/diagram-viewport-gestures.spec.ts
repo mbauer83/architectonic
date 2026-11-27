@@ -54,7 +54,7 @@ const pressableEntity = async (page: Page): Promise<Press | null> => {
  * regression the day it is renamed.
  */
 const openADiagramWithEntities = async (page: Page): Promise<Press> => {
-  const response = await page.request.get('/api/diagrams')
+  const response = await page.request.get('/api/diagrams?limit=200')
   expect(response.ok()).toBeTruthy()
   const { items } = await response.json() as { items: DiagramSummary[] }
   const candidates = items.filter((d) => d.diagram_type.startsWith('archimate'))

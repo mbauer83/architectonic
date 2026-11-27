@@ -6,6 +6,7 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends
 
+from src.application.artifact_order import by_artifact_id
 from src.application.entity_type_predicates import is_internal_entity_type
 from src.application.modeling.enterprise_reference import (
     GLOBAL_ARTIFACT_ENTITY_TYPE,
@@ -42,7 +43,7 @@ from src.infrastructure.rest.routers._openapi import (
     TAG_ENTITIES,
     TAG_TAXONOMY,
 )
-from src.infrastructure.rest.routers._paging import PageQuery, by_artifact_id
+from src.infrastructure.rest.routers._paging import PageQuery
 from src.infrastructure.rest.routers._search_hits import search_hit_to_dict
 
 

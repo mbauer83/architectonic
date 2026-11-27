@@ -130,7 +130,7 @@ def test_a_candidate_is_deleted_only_when_nothing_depends_on_it(client: TestClie
     planned = mcp.candidate_delete(loose, repo_root=str(root))
     assert (planned["dry_run"], planned["deleted"]) == (True, False)
     assert mcp.candidate_delete(loose, dry_run=False, repo_root=str(root))["deleted"] is True
-    assert [c["id"] for c in client.get("/api/candidates").json()["candidates"]] == [naive]
+    assert [c["id"] for c in client.get("/api/candidates").json()["items"]] == [naive]
 
 
 def test_a_delete_is_a_dry_run_unless_asked_and_refuses_a_version_it_was_not_read_at(client: TestClient) -> None:

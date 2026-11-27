@@ -8,7 +8,7 @@ both parameters, their descriptions and their bounds itself; a route that takes 
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Annotated, Protocol
+from typing import Annotated
 
 from fastapi import Depends, Query
 
@@ -31,18 +31,7 @@ def _page_request(
 PageQuery = Annotated[PageRequest, Depends(_page_request)]
 
 
-class Identified(Protocol):
-    """A record a reader looks up by its artifact id."""
+def row_by_id(row: Mapping[str, object]) -> SortKey:
+    """A served row's place in a collection ordered by its own `id` (an account, a token)."""
+    return (str(row.get("id", "")),)
 
-    @property
-    def artifact_id(self) -> str: ...
-
-
-def by_artifact_id(record: Identified) -> SortKey:
-    """A record's place in a collection with no order of its own: its artifact id."""
-    return (record.artifact_id,)
-
-
-def row_by_artifact_id(row: Mapping[str, object]) -> SortKey:
-    """A served row's place in a collection with no order of its own: its artifact id."""
-    return (str(row.get("artifact_id", "")),)

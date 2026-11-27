@@ -60,7 +60,7 @@ def test_a_dry_run_lists_each_conflict_with_the_actions_it_permits_and_writes_no
     client: TestClient, adaptations: tuple[str, str, str],
 ) -> None:
     _parent, ours, theirs = adaptations
-    before = client.get("/api/candidates").json()["candidates"]
+    before = client.get("/api/candidates").json()["items"]
 
     planned = client.post("/api/candidate-integrations", json={"candidates": [ours, theirs], "name": "Integration"})
 
@@ -69,7 +69,7 @@ def test_a_dry_run_lists_each_conflict_with_the_actions_it_permits_and_writes_no
     assert (conflict["kind"], conflict["actions"]) == ("same-key", ["take", "drop", "merge"])
     assert {party["set_id"] for party in conflict["parties"]} == {ours, theirs}
     assert "integration" not in planned.json()
-    assert client.get("/api/candidates").json()["candidates"] == before
+    assert client.get("/api/candidates").json()["items"] == before
 
 
 def test_integrating_while_a_conflict_stands_is_refused(client: TestClient, adaptations: tuple[str, str, str]) -> None:

@@ -1,4 +1,5 @@
 import { Schema } from 'effect'
+import { pageFields } from './page'
 
 import { TraceTableSchema } from './viewpointTrace'
 
@@ -287,7 +288,7 @@ export const ViewpointReferencerSchema = Schema.Struct({
 export type ViewpointReferencer = typeof ViewpointReferencerSchema.Type
 
 export const ViewpointReferencerListSchema = Schema.Struct({
-  referencers: Schema.Array(ViewpointReferencerSchema),
+  ...pageFields(ViewpointReferencerSchema),
 })
 
 /** `pruned` slugs were pinned but have since dropped out of the effective catalog (e.g. a

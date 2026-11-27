@@ -31,7 +31,7 @@ const load = () => {
     return
   }
   Effect.runPromise(svc.listChanges())
-    .then((list) => { changes.value = list.changes })
+    .then((list) => { changes.value = list.items })
     // A panel that cannot load is a panel that shows nothing: the badge has already said the
     // artifact carries a change, and an error here would be a second, louder statement of a
     // problem the reader cannot act on.

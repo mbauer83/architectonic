@@ -29,7 +29,7 @@ const createMutation = useMutation<Scratchpad, RepoError>()
 
 const newName = ref('')
 
-const scratchpads = computed(() => listQuery.data.value?.scratchpads ?? [])
+const scratchpads = computed(() => listQuery.data.value?.items ?? [])
 const canCreate = computed(() => newName.value.trim().length > 0)
 
 const load = (): void => {

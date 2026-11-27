@@ -21,12 +21,13 @@ from pydantic import BaseModel, ValidationError  # type: ignore[import-not-found
 from src.application.modeling.artifact_write import generate_entity_id
 from src.application.scratchpad.document import (
     lift_to_document,
-    summary_to_document,
+    scratchpads_page,
 )
 from src.application.scratchpad.edit import ScratchpadEdit
 from src.application.scratchpad.ports import ScratchpadNotFoundError, ScratchpadVersionConflictError
 from src.application.scratchpad.requests import from_request_document
 from src.application.scratchpad.service import ScratchpadService
+from src.domain.paging import PageRequest
 from src.domain.repository.artifact_location import own_id_prefix
 from src.domain.repository.groups import UNCATEGORIZED
 from src.domain.scratchpad import ScratchpadError
@@ -40,6 +41,7 @@ from src.infrastructure.mcp.artifact_mcp.scratchpad_tool_descriptions import (
     READ_DESCRIPTION,
     REPLACE_DESCRIPTION,
 )
+from src.infrastructure.mcp.read_tool_responses import page_size
 from src.infrastructure.mcp.tool_annotations import (
     DESTRUCTIVE_LOCAL_WRITE,
     LOCAL_WRITE,
@@ -108,10 +110,11 @@ def register_scratchpad_read_tools(mcp: MCPServer) -> None:
         structured_output=True,
     )
     def scratchpad_list(
-        *, group: str | None = None, status: str | None = None, repo_root: str | None = None
+        *, group: str | None = None, status: str | None = None, repo_root: str | None = None,
+        limit: int | None = None, cursor: str | None = None,
     ) -> dict[str, Any]:
         summaries = _service(repo_root).list_scratchpads(group=group, status=status)
-        return {"ok": True, "scratchpads": [summary_to_document(summary) for summary in summaries]}
+        return {"ok": True, **scratchpads_page(summaries, PageRequest(page_size("scratchpad_list", limit), cursor))}
 
     @mcp.tool(
         name="scratchpad_read",

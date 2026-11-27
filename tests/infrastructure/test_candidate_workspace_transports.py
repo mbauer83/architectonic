@@ -48,7 +48,7 @@ def test_agents_and_canvas_share_versions_and_composed_diffs(tmp_path: Path, mon
         diff = mcp.candidate_compare(ref, repo_root=str(root))
         assert client.get(path + "/diff").json() == diff
         assert diff["diff"][0]["fields"]["name"] == {"before": None, "after": "Queue"}
-        (listed,) = client.get("/api/candidates").json()["candidates"]
+        (listed,) = client.get("/api/candidates").json()["items"]
         assert (listed["scope"], listed["operations"]) == ([], 1)
         assert client.post("/api/candidate-checks", json={"candidates": [ref]}).json() == mcp.candidate_check(
             [ref], str(root)

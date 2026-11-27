@@ -59,7 +59,7 @@ export const documentAndChangeMethods = (): DocumentRepository & ChangeRepositor
   deleteDocument: (id) =>
     deleteNoContent(buildUrl(`/documents/${encodeIdentitySegment(id)}`, { dry_run: false })),
 
-  listChanges: () => fetchJson(buildUrl('/changes', {}), ChangeListSchema),
+  listChanges: () => fetchEveryPage('/changes', {}, ChangeListSchema),
 
   // A DELETE that answers rather than 204ing: the record is kept in a terminal state, so the reply
   // says what happened to it instead of implying it is gone.

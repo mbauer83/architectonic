@@ -40,6 +40,7 @@ from src.application.modeling.proposal_standing import (
 )
 from src.application.modeling.proposed_change import PROPOSED_CHANGE_TYPE
 from src.domain.baseline_standing import ChangeCondition, Proposed
+from src.domain.paging import Page, PageRequest, SortKey, page_after
 
 if TYPE_CHECKING:
     from src.application.artifacts.query import ArtifactRepository
@@ -107,7 +108,39 @@ def recorded_changes(repo: "ArtifactRepository | None") -> tuple[RecordedChange,
         for target, proposals in pending.items()
         for proposal in proposals
     ]
-    return tuple(sorted(rows, key=lambda row: (row.target_name.casefold(), row.change_id)))
+    return tuple(sorted(rows, key=change_position))
+
+
+def change_position(change: RecordedChange) -> SortKey:
+    """Where a change sits in the order `recorded_changes` answers: by the artifact's name, then id."""
+    return (change.target_name.casefold(), change.change_id)
+
+
+def changes_page(repo: "ArtifactRepository | None", request: PageRequest) -> Page[RecordedChange]:
+    """One page of the live changes, in the order `recorded_changes` answers them."""
+    return page_after(
+        recorded_changes(repo), key=change_position, limit=request.limit, cursor=request.cursor,
+    )
+
+
+def change_row(change: RecordedChange) -> dict[str, object]:
+    """A change as both surfaces list it: the change's id, what it changes, and how it stands."""
+    return {
+        "artifact_id": change.change_id,
+        "target_id": change.target_id,
+        "target_name": change.target_name,
+        "kind": change.kind,
+        "changed_fields": list(change.changed_fields),
+        "state": change.state,
+        "condition": change.condition,
+        "divergence": [
+            {
+                "field": d.field, "proposed": d.proposed, "current": d.current,
+                "moved_upstream": d.moved_upstream,
+            }
+            for d in change.divergence
+        ],
+    }
 
 
 def _name_of(repo: "ArtifactRepository", target: str, reference_id: str) -> str:

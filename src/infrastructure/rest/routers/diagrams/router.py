@@ -6,6 +6,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from src.application.artifact_order import by_artifact_id, row_by_artifact_id
 from src.application.artifacts.entity_references import diagram_reference_dicts
 from src.application.artifacts.parsing import parse_diagram_source
 from src.application.assurance.diagrams import assurance_surface_diagram_types
@@ -27,7 +28,7 @@ from src.infrastructure.rest.contracts.diagrams import (
 from src.infrastructure.rest.dependencies import runtime_catalogs_dependency
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers._openapi import READ_RESPONSES, TAG_DIAGRAMS
-from src.infrastructure.rest.routers._paging import PageQuery, by_artifact_id, row_by_artifact_id
+from src.infrastructure.rest.routers._paging import PageQuery
 from src.infrastructure.rest.routers.diagrams._context import (
     diagram_context_payload,
     diagram_entities_and_puml,
