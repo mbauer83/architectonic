@@ -19,6 +19,7 @@ from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.application.verification.artifact_verifier_types import VerificationResult
 from src.domain.concept_scope import ConceptScope
 from src.domain.diagrams.diagram_verification import BaseDiagramVerificationContext
+from src.domain.diagrams.structure.declaration import StructureDeclaration
 
 # ── Minimal stubs ─────────────────────────────────────────────────────────────
 
@@ -78,6 +79,14 @@ class _FakeModule:
     @property
     def body_is_rendered_from_diagram_entities(self) -> bool:
         return False
+
+    @property
+    def structure(self) -> StructureDeclaration:
+        """The type states no structure, as a type without a `structure:` block does."""
+        return StructureDeclaration.empty()
+
+    def structure_checks(self) -> dict:
+        return {}
 
     @property
     def held_record_keys(self) -> frozenset[str]:
