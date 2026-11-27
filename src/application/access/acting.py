@@ -20,10 +20,32 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
+from dataclasses import dataclass
 
 from src.domain.identity.principal import LOCAL_OWNER, Principal
 
-_bound: ContextVar[Principal | None] = ContextVar("acting_principal", default=None)
+
+@dataclass(frozen=True, slots=True)
+class CommitAttribution:
+    """How a change this principal asked for is attributed in version history.
+
+    Resolved from the identity store when a write is submitted and carried by the job, so the name and
+    address are read once, for the commit, and are held nowhere else.
+    """
+
+    author_name: str
+    author_email: str
+    #: Who asked, as the trailer states it: the login, and the token's name where a token carried the request.
+    requested_by: str
+
+
+@dataclass(frozen=True, slots=True)
+class _Acting:
+    principal: Principal
+    attribution: CommitAttribution | None
+
+
+_bound: ContextVar[_Acting | None] = ContextVar("acting_principal", default=None)
 _when_unbound: Principal | None = LOCAL_OWNER
 
 
@@ -44,8 +66,8 @@ def serve_the_local_owner() -> None:
 
 
 @contextmanager
-def acting_as(principal: Principal) -> Iterator[None]:
-    token = _bound.set(principal)
+def acting_as(principal: Principal, attribution: CommitAttribution | None = None) -> Iterator[None]:
+    token = _bound.set(_Acting(principal, attribution))
     try:
         yield
     finally:
@@ -53,7 +75,14 @@ def acting_as(principal: Principal) -> Iterator[None]:
 
 
 def acting_principal() -> Principal:
-    principal = _bound.get() or _when_unbound
+    bound = _bound.get()
+    principal = bound.principal if bound is not None else _when_unbound
     if principal is None:
         raise NoActingPrincipal("No principal is bound to this unit of work.")
     return principal
+
+
+def acting_attribution() -> CommitAttribution | None:
+    """How a commit made now is attributed; None where the service identity is the author."""
+    bound = _bound.get()
+    return bound.attribution if bound is not None else None

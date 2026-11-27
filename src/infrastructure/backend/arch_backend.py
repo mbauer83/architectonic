@@ -359,16 +359,18 @@ def _run_foreground(args: argparse.Namespace, parser: argparse.ArgumentParser, r
         parser.error(
             "No --repo-root given, ARCH_REPO_ROOT not set, and no .arch/init-state.yaml found. Run arch-init first.")
 
+    # Before anything is indexed: a backend that must not serve accounts as configured should say so at once.
+    access = _open_access(parser)
     repo = initialise_repo(repo_root_path, enterprise_root_path, args)
     run_startup_validations(repo)
-    _configure_server_state(repo, repo_root_path, enterprise_root_path, args)
+    _configure_server_state(repo, repo_root_path, enterprise_root_path, args, access)
 
     # Started here rather than from the application's lifespan: rotation re-points *this process's*
     # descriptors, which the entry point owns and an app object does not. It is a no-op unless stdout
     # already is the log, so a foreground run on a terminal keeps its console.
     keep_bounded(backend_log_path(Path.cwd()), policy_from_settings())
 
-    app = _build_app(credentials=_get_git_credentials(), access=_open_access(parser))
+    app = _build_app(credentials=_get_git_credentials(), access=access)
     write_backend_state(port=resolved_port)
     logger.info("Backend state file written for pid=%s port=%s", os.getpid(), resolved_port)
     try:
@@ -403,7 +405,8 @@ def _open_access(parser: argparse.ArgumentParser) -> "AccessRuntime":
 
 
 def _configure_server_state(
-    repo: "ArtifactRepository", repo_root_path: Path, enterprise_root_path: Path | None, args: argparse.Namespace
+    repo: "ArtifactRepository", repo_root_path: Path, enterprise_root_path: Path | None, args: argparse.Namespace,
+    access: "AccessRuntime",
 ) -> None:
     from src.application.artifacts.document_schema import load_document_schemata
     from src.infrastructure.mcp.artifact_mcp.mutation_registration import install_mutation_executor
@@ -431,7 +434,8 @@ def _configure_server_state(
                 read_only=args.read_only,
                 gate=get_workspace_gate(),
                 **health_kwargs,
-            )
+            ),
+            attribution=access.attribution_of,
         )
     )
     if args.read_only:

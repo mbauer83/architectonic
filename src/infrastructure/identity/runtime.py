@@ -12,7 +12,9 @@ import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlsplit
 
+from src.application.access.acting import CommitAttribution
 from src.application.access.authorization import (
     AccountRoleAuthorizer,
     Authorizer,
@@ -45,6 +47,14 @@ RESTORE_COMMAND = "arch-identity restore"
 _MINIMUM_PEPPER_LENGTH = 32
 _STORE_FILE = "identity.sqlite3"
 _DAY = 86400
+
+
+def _one_line(text: str) -> str:
+    """`text` as it may stand in an author line or a trailer: no line breaks, no angle brackets or quotes."""
+    return " ".join(text.translate(_UNSAFE_IN_ATTRIBUTION).split()) or "unnamed"
+
+
+_UNSAFE_IN_ATTRIBUTION = str.maketrans({"<": None, ">": None, '"': "'", "\r": " ", "\n": " ", "\x00": None})
 
 
 class AccessUnavailable(RuntimeError):
@@ -80,6 +90,27 @@ class AccessRuntime:
             return PrincipalFacts(
                 system_owner=is_system_owner(view, principal.id, now), groups=groups_of(view, principal.id, now),
             )
+
+    def attribution_of(self, principal: Principal) -> CommitAttribution | None:
+        """How a change the principal asks for is attributed in version history; None for the service.
+
+        The name and address are the account's own where it has them. An account without an e-mail address
+        is given one made from its opaque id and the deployment's host, so the author line is well formed
+        and names nobody else. Everything is flattened to one line: a display name or a token name is
+        the user's own text, and a line break in it would start a trailer of the user's choosing.
+        """
+        if self.identity is None or isinstance(principal.credential, ImplicitCredential):
+            return None
+        with self.identity.store.reading() as view:
+            account = view.account(principal.id)
+        login = _one_line(account.login if account and account.login else principal.id)
+        host = urlsplit(self.settings.public_origin or "").hostname or "localhost"
+        via = f' via token "{_one_line(principal.token.name)}"' if principal.token is not None else ""
+        return CommitAttribution(
+            author_name=_one_line(account.display_name if account and account.display_name else login),
+            author_email=_one_line(account.email if account and account.email else f"{principal.id}@{host}"),
+            requested_by=f"{login}{via}",
+        )
 
     def decide(
         self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],
