@@ -17,6 +17,7 @@ surface that led with them would mis-frame the method. Every surface works fully
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
@@ -62,9 +63,29 @@ class OccurrenceEvidence:
         """
         return tuple(sorted(f"{fact.kind}:{fact.text}" for fact in self.facts))
 
-    def rationale_draft(self) -> str:
-        """The pre-populated rationale text: cited facts, one per line, and nothing else."""
-        return "\n".join(f"- {fact.text}" for fact in self.facts)
+    def rationale_draft(self, *, per_kind: int | None = None) -> str:
+        """The pre-populated rationale text: cited facts, one per line, and nothing else.
+
+        `per_kind` states at most that many facts of each kind, in their order; `capped_kinds` says
+        how many of each were left out. None states every fact — what the recording surface quotes.
+        """
+        return "\n".join(f"- {fact.text}" for fact in self._shown(per_kind))
+
+    def capped_kinds(self, *, per_kind: int) -> dict[str, dict[str, int]]:
+        """Each kind with more facts than `per_kind`: how many it has, and how many are stated."""
+        counts = Counter(fact.kind for fact in self.facts)
+        return {kind: {"count": count, "shown": per_kind} for kind, count in counts.items() if count > per_kind}
+
+    def _shown(self, per_kind: int | None) -> tuple[CitedFact, ...]:
+        if per_kind is None:
+            return self.facts
+        seen: Counter[str] = Counter()
+        shown = []
+        for fact in self.facts:
+            seen[fact.kind] += 1
+            if seen[fact.kind] <= per_kind:
+                shown.append(fact)
+        return tuple(shown)
 
 
 def _structural_facts(element_id: str, edges: Sequence[TypedEdge]) -> list[CitedFact]:

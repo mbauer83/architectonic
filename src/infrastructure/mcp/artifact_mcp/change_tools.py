@@ -12,10 +12,12 @@ from typing import Any
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
-from src.application.modeling.change_overview import recorded_changes
+from src.application.modeling.change_overview import change_row, changes_page
 from src.application.modeling.proposed_change import (
     PROPOSED_CHANGE_TYPE,
 )
+from src.application.response_shaping import page_body
+from src.domain.paging import PageRequest
 from src.infrastructure.mcp.artifact_mcp.context import (
     authoritative_callbacks_for,
     registry_cached,
@@ -25,6 +27,7 @@ from src.infrastructure.mcp.artifact_mcp.context import (
     verifier_for,
 )
 from src.infrastructure.mcp.artifact_mcp.mutation_registration import register_mutation_tool
+from src.infrastructure.mcp.read_tool_responses import page_size
 from src.infrastructure.mcp.tool_annotations import (
     DESTRUCTIVE_LOCAL_WRITE,
     OPEN_WORLD_WRITE,
@@ -39,6 +42,8 @@ _LIST_DESCRIPTION = (
     "\n\nstate: 'draft' has been put to nobody yet; 'submitted' is under review. "
     "\n\ncondition: 'stale' means the enterprise artifact has moved since the change was written; "
     "divergence then carries, per field, what the change asks for and what the artifact says now."
+    "\n\nOne page at a time, by the changed artifact's name: limit per answer (default 50, at most "
+    "200); total counts every change, and next_cursor, when not null, is passed back as cursor."
 )
 
 _DISCARD_DESCRIPTION = (
@@ -56,29 +61,12 @@ def _repo_for(repo_root: str | None):  # noqa: ANN202 — the repository type is
     return roots[0], repo_cached(roots_key(roots))
 
 
-def artifact_list_changes(*, repo_root: str | None = None) -> dict[str, Any]:
+def artifact_list_changes(
+    *, repo_root: str | None = None, limit: int | None = None, cursor: str | None = None,
+) -> dict[str, Any]:
     _root, repo = _repo_for(repo_root)
-    return {
-        "changes": [
-            {
-                "artifact_id": change.change_id,
-                "target_id": change.target_id,
-                "target_name": change.target_name,
-                "kind": change.kind,
-                "changed_fields": list(change.changed_fields),
-                "state": change.state,
-                "condition": change.condition,
-                "divergence": [
-                    {
-                        "field": d.field, "proposed": d.proposed, "current": d.current,
-                        "moved_upstream": d.moved_upstream,
-                    }
-                    for d in change.divergence
-                ],
-            }
-            for change in recorded_changes(repo)
-        ]
-    }
+    cut = changes_page(repo, PageRequest(page_size("artifact_list_changes", limit), cursor))
+    return {**page_body(cut), "items": [change_row(change) for change in cut.items]}
 
 
 def artifact_discard_change(*, artifact_id: str, repo_root: str | None = None) -> dict[str, Any]:

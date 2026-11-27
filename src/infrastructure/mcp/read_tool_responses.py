@@ -16,10 +16,18 @@ from collections.abc import Mapping
 from types import MappingProxyType
 
 from src.application.response_contract import CATALOG, EXPORT, ITEM, PAGE, ResponseContract
-from src.domain.paging import effective_limit
+from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, effective_limit
 
-#: The FMEA summary page that fits 32 KB over both halves of a tool result, with room for long names.
-FMEA_MATRIX_PAGE_SIZE = 25
+#: How every page-class tool's description says it is continued, in one sentence.
+PAGE_HINT = (
+    f"limit per answer (default {DEFAULT_LIMIT}, at most {MAX_LIMIT}); total counts the whole "
+    "collection, and next_cursor, when not null, is passed back as cursor for the next page. "
+)
+
+#: The FMEA summary page that fits 32 KB over both halves of a tool result. A summary row of the grown
+#: fixture costs about 2.1 KB as the transport frames it (the YAML text, escaped, beside the structured
+#: content), so 25 rows were 52 KB; 15 rows leave room for longer names than the fixture's.
+FMEA_MATRIX_PAGE_SIZE = 15
 
 READ_TOOL_RESPONSES: Mapping[str, ResponseContract] = MappingProxyType({
     # ── architecture repository ─────────────────────────────────────────────

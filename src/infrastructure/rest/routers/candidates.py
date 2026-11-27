@@ -36,6 +36,7 @@ from src.infrastructure.rest.dependencies import runtime_catalogs_dependency
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers._candidate_access import refusals, service
 from src.infrastructure.rest.routers._openapi import READ_RESPONSES, TAG_CANDIDATES, TAG_DOCUMENTS, WRITE_RESPONSES
+from src.infrastructure.rest.routers._paging import PageQuery
 
 router = APIRouter()
 
@@ -48,9 +49,10 @@ router = APIRouter()
     response_model=CandidateList,
     responses=READ_RESPONSES,
 )
-def candidates_list_candidates() -> dict[str, Any]:
+def candidates_list_candidates(page: PageQuery) -> dict[str, Any]:
+    """One page of the candidate architectures, by id."""
     with refusals():
-        return {"candidates": service().list()}
+        return service().list_page(page)
 
 
 @router.post(

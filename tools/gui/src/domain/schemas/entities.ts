@@ -62,7 +62,6 @@ export const EntitySummarySchema = Schema.Struct({
   status: Schema.String,
   domain: Schema.String,
   subdomain: Schema.String,
-  path: Schema.String,
   is_global: Schema.Boolean,
   baseline_standing: BaselineStandingSchema,
   host_diagram_id: Schema.optional(Schema.String),
@@ -75,9 +74,11 @@ export const EntitySummarySchema = Schema.Struct({
 })
 export type EntitySummary = typeof EntitySummarySchema.Type
 
+/** One page of entities. `next_cursor` is absent on the last page: this read omits its nulls. */
 export const EntityListSchema = Schema.Struct({
   total: Schema.Number,
   items: Schema.Array(EntitySummarySchema),
+  next_cursor: Schema.optional(Schema.String),
 })
 export type EntityList = typeof EntityListSchema.Type
 

@@ -27,12 +27,12 @@ const CHANGE = {
 }
 
 const serve = async (page: import('@playwright/test').Page, changes: unknown[]) => {
-  await page.route('**/api/changes', async (route) => {
+  await page.route('**/api/changes?*', async (route) => {
     if (route.request().method() !== 'GET') return route.fallback()
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ changes, total: changes.length }),
+      body: JSON.stringify({ items: changes, next_cursor: null, total: changes.length }),
     })
   })
 }
@@ -197,9 +197,9 @@ test.describe('taking a change back', () => {
       })
     })
     let served = [CHANGE] as unknown[]
-    await page.route('**/api/changes', async (route) => {
+    await page.route('**/api/changes?*', async (route) => {
       if (route.request().method() !== 'GET') return route.fallback()
-      const body = JSON.stringify({ changes: served, total: served.length })
+      const body = JSON.stringify({ items: served, next_cursor: null, total: served.length })
       served = []
       await route.fulfill({ status: 200, contentType: 'application/json', body })
     })

@@ -83,6 +83,30 @@ export const FmeaOccurrenceEvidenceSchema = Schema.Struct({
 })
 export type FmeaOccurrenceEvidence = typeof FmeaOccurrenceEvidenceSchema.Type
 
+/** Evidence as a matrix page states it: the first facts of each kind, and how many each kind holds
+ *  where some were left out. The whole draft is the failure mode's own factor read. */
+export const FmeaMatrixEvidenceSchema = Schema.Struct({
+  ...FmeaOccurrenceEvidenceSchema.fields,
+  capped_kinds: Schema.optional(Schema.NullOr(Schema.Record({
+    key: Schema.String,
+    value: Schema.Struct({ count: Schema.Number, shown: Schema.Number }),
+  }))),
+})
+
+/** The occurrence evidence of one failure mode, as its factor read states it: every fact. */
+const FmeaFactorsEvidenceSchema = Schema.Struct({
+  occurrence_evidence: Schema.NullOr(Schema.Struct({
+    ...FmeaOccurrenceEvidenceSchema.fields,
+    key: Schema.String,
+  })),
+})
+
+/** The whole drafted rationale for one failure mode, read from its own factor answer. Empty where
+ *  the failure mode has no element to know anything about. */
+export const decodeFactorsRationale = (body: unknown): string =>
+  Schema.decodeUnknownSync(FmeaFactorsEvidenceSchema, { onExcessProperty: 'ignore' })(body)
+    .occurrence_evidence?.rationale_draft ?? ''
+
 export const FmeaMatrixRowSchema = Schema.Struct({
   element_id: Schema.String,
   // Empty when the architecture model cannot describe the element. The row still exists, keyed by id.
@@ -106,7 +130,7 @@ export const FmeaMatrixSchema = Schema.Struct({
   total: Schema.Number,
   next_cursor: Schema.NullOr(Schema.String),
   next_actions: Schema.Record({ key: Schema.String, value: Schema.String }),
-  evidence: Schema.Record({ key: Schema.String, value: FmeaOccurrenceEvidenceSchema }),
+  evidence: Schema.Record({ key: Schema.String, value: FmeaMatrixEvidenceSchema }),
   // Travels with the matrix: a recording surface offers the members of the scale and nothing else,
   // and restating an ordinal set whose order is load-bearing would be a second source of truth.
   occurrence_scale: Schema.Array(Schema.String),

@@ -145,7 +145,7 @@ def test_list_diagrams_offers_each_analysis_its_applicable_types(
     r = _make_client(_FakeContext(store), monkeypatch).get("/api/assurance/diagrams")
 
     assert r.status_code == 200
-    entries = r.json()["diagrams"]
+    entries = r.json()["items"]
     by_analysis = {
         analysis_id: {e["diagram_type"] for e in entries if e["analysis_id"] == analysis_id}
         for analysis_id in (_STPA_ID, _FMEA_ID)
@@ -158,7 +158,7 @@ def test_list_diagrams_offers_each_analysis_its_applicable_types(
 def test_list_diagrams_titles_each_entry_for_its_analysis(monkeypatch: pytest.MonkeyPatch) -> None:
     r = _make_client(_FakeContext(_stpa_store()), monkeypatch).get("/api/assurance/diagrams")
 
-    assert {e["title"] for e in r.json()["diagrams"]} == {"Key availability"}
+    assert {e["title"] for e in r.json()["items"]} == {"Key availability"}
 
 
 def test_list_diagrams_omits_an_above_ceiling_analysis(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -172,14 +172,14 @@ def test_list_diagrams_omits_an_above_ceiling_analysis(monkeypatch: pytest.Monke
         "/api/assurance/diagrams"
     )
 
-    assert {e["analysis_id"] for e in r.json()["diagrams"]} == {_STPA_ID}
+    assert {e["analysis_id"] for e in r.json()["items"]} == {_STPA_ID}
 
 
 def test_list_diagrams_of_an_empty_store_is_empty(monkeypatch: pytest.MonkeyPatch) -> None:
     r = _make_client(_FakeContext(_FakeStore()), monkeypatch).get("/api/assurance/diagrams")
 
     assert r.status_code == 200
-    assert r.json()["diagrams"] == []
+    assert r.json()["items"] == []
 
 
 def test_list_diagrams_locked_returns_423(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -431,8 +431,8 @@ def test_baselines_empty_store(monkeypatch: pytest.MonkeyPatch) -> None:
     r = _make_client(_FakeContext(_FakeStore()), monkeypatch).get("/api/assurance/baselines")
 
     assert r.status_code == 200
-    assert r.json()["baselines"] == []
-    assert r.json()["count"] == 0
+    assert r.json()["items"] == []
+    assert r.json()["total"] == 0
     assert r.headers.get("cache-control") == "no-store"
 
 
@@ -451,8 +451,8 @@ def test_baselines_populated(monkeypatch: pytest.MonkeyPatch) -> None:
     r = _make_client(ctx, monkeypatch).get("/api/assurance/baselines")
 
     assert r.status_code == 200
-    assert r.json()["count"] == 1
-    sealed = r.json()["baselines"][0]
+    assert r.json()["total"] == 1
+    sealed = r.json()["items"][0]
     # Both halves of the seal: a baseline claims the log up to `head_seq` hashed to `head_hash`, and
     # without the sequence nobody can re-verify the claim.
     assert sealed["head_hash"] == "abc123"

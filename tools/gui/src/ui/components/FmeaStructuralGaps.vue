@@ -11,20 +11,19 @@
  * one place, and a second implementation in the client would eventually disagree with it.
  */
 import { computed, onMounted, ref } from 'vue'
-import { GAPS_EXPLANATION, gapSummary, structuralGaps } from './FmeaStructuralGaps.helpers'
-import type { VerificationIssue } from './FmeaStructuralGaps.helpers'
+import { fetchEveryPageOf } from '../lib/everyPage'
+import { GAPS_EXPLANATION, gapSummary, resolvedIssues, structuralGaps } from './FmeaStructuralGaps.helpers'
+import type { ResolvedIssue, VerificationPage } from './FmeaStructuralGaps.helpers'
 
-const issues = ref<VerificationIssue[]>([])
+const issues = ref<ResolvedIssue[]>([])
 const loaded = ref(false)
 
 const gaps = computed(() => structuralGaps(issues.value))
 const summary = computed(() => gapSummary(gaps.value))
 
 async function load() {
-  const resp = await fetch('/api/assurance/verify')
-  if (resp.ok) {
-    issues.value = ((await resp.json()) as { issues: VerificationIssue[] }).issues
-  }
+  const read = await fetchEveryPageOf<ResolvedIssue, VerificationPage>('/api/assurance/verify', resolvedIssues)
+  if (read.ok) issues.value = read.items
   loaded.value = true
 }
 

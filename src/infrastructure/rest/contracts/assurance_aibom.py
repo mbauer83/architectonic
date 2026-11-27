@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
 
@@ -34,15 +35,15 @@ class AiBomCandidate(Closed):
     reasons: list[str]
 
 
-class AiBomScanResponse(Closed):
+class AiBomScanResponse(PageEnvelope):
     """The ranked candidates, with the caveat attached to the response rather than to the docs.
 
     ``note`` travels in the body because this is assistive output: the surface that renders it has to
     say so where the operator is looking, not where a schema reader is.
     """
 
-    candidates: list[AiBomCandidate]
-    count: int
+    #: One page of the candidates, in rank order.
+    items: list[AiBomCandidate]
     note: str
 
 

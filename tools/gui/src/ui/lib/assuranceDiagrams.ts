@@ -15,6 +15,7 @@
  * separately, and re-deriving them by splitting a composite id would be a second implementation
  * of a key we were given.
  */
+import { fetchEveryPage } from './everyPage'
 import { assuranceAnalysisDiagramRoute } from '../router/artifactRoutes'
 
 export interface AssuranceDiagramMeta {
@@ -41,11 +42,10 @@ export const STORE_LOCKED = 'Store is locked.'
 
 export async function fetchAssuranceDiagrams(): Promise<AssuranceDiagramCatalog> {
   try {
-    const response = await fetch('/api/assurance/diagrams')
-    if (response.status === 423) return { diagrams: [], error: STORE_LOCKED }
-    if (!response.ok) return { diagrams: [], error: `HTTP ${response.status}` }
-    const body = await response.json() as { diagrams?: AssuranceDiagramMeta[] }
-    return { diagrams: body.diagrams ?? [], error: null }
+    const read = await fetchEveryPage<AssuranceDiagramMeta>('/api/assurance/diagrams')
+    if (!read.ok && read.status === 423) return { diagrams: [], error: STORE_LOCKED }
+    if (!read.ok) return { diagrams: [], error: `HTTP ${read.status}` }
+    return { diagrams: read.items, error: null }
   } catch (cause) {
     return { diagrams: [], error: String(cause) }
   }

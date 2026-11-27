@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.application.record_sorting import ENTITY_SORT_FIELDS, sort_entity_records
+from src.application.record_sorting import ENTITY_SORT_FIELDS, entity_order, sort_entity_records
 from src.domain.ontology_representation.artifact_types import EntityRecord
 
 
@@ -84,12 +84,22 @@ def test_type_is_accepted_as_the_browse_column_name() -> None:
     assert "artifact_type" in ENTITY_SORT_FIELDS
 
 
-def test_unknown_field_leaves_the_repository_order_untouched() -> None:
-    assert _ids(sort_entity_records(_STAMPED, "conn_total", "desc")) == _ids(_STAMPED)
+def test_unknown_field_orders_by_id() -> None:
+    """A page is continued after a key, so even "no particular order" has to be a total one."""
+    assert _ids(sort_entity_records(list(reversed(_STAMPED)), "conn_total", "desc")) == sorted(_ids(_STAMPED))
 
 
-def test_no_sort_leaves_the_repository_order_untouched() -> None:
-    assert _ids(sort_entity_records(_STAMPED, None)) == _ids(_STAMPED)
+def test_no_sort_orders_by_id() -> None:
+    assert _ids(sort_entity_records(list(reversed(_STAMPED)), None)) == sorted(_ids(_STAMPED))
+
+
+def test_the_order_is_a_key_a_cursor_can_continue_after() -> None:
+    """Every record sits at a different key, and the sorted list runs through the keys one way."""
+    order = entity_order("last_updated", "desc")
+    keys = [order.key(record) for record in order.sorted(_STAMPED)]
+
+    assert len(set(keys)) == len(keys)
+    assert keys == sorted(keys, reverse=True)
 
 
 def test_equal_values_tie_break_deterministically_on_id() -> None:

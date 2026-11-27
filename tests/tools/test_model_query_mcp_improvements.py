@@ -111,10 +111,11 @@ def test_model_query_mcp_projection_and_aggregate_tool(tmp_path: Path) -> None:
         repo_root=str(repo_root),
         repo_scope="engagement",
         include_record_types=["entities"],
-        fields=["artifact_id", "path"],
+        fields=["artifact_id", "name", "path"],
     )
-    assert listed
-    assert set(listed[0].keys()) == {"artifact_id", "path"}
+    assert listed["items"]
+    # A row carries no file path: the read describes the file, so `path` projects nothing.
+    assert set(listed["items"][0].keys()) == {"artifact_id", "name"}
 
     searched = tool_map["artifact_query_search_artifacts"].fn(
         "event",
@@ -176,7 +177,7 @@ def test_list_and_read_carry_the_modification_stamp(tmp_path: Path) -> None:
         include_record_types=["entities", "diagrams"],
         fields=["artifact_id", "last_updated"],
     )
-    stamps = {row["artifact_id"]: row["last_updated"] for row in listed}
+    stamps = {row["artifact_id"]: row["last_updated"] for row in listed["items"]}
     assert stamps["APP@1712870400.kRZYOA.event-store"] == "2026-04-14"
 
     read = tool_map["artifact_query_read_artifact"].fn(

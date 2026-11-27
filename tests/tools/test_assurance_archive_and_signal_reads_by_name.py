@@ -101,8 +101,8 @@ class TestListBomComponents:
 
         answer = _call("assurance_list_bom_components", anchor_entity_id=ANCHOR)
 
-        assert answer["count"] == 1
-        assert {str(c["name"]) for c in answer["components"]} == {"urllib3"}
+        assert answer["total"] == 1
+        assert {str(c["name"]) for c in answer["items"]} == {"urllib3"}
 
     def test_it_does_not_answer_with_another_anchor_s_components(self, bundle: Any) -> None:
         """`anchor_entity_id` is the whole input; a read ignoring it would return everything."""
@@ -110,22 +110,22 @@ class TestListBomComponents:
         _ingest(bundle.snapshots, "SNAP@2", anchor=OTHER_ANCHOR, component="requests")
 
         assert {str(c["name"]) for c in _call(
-            "assurance_list_bom_components", anchor_entity_id=ANCHOR)["components"]} == {"urllib3"}
+            "assurance_list_bom_components", anchor_entity_id=ANCHOR)["items"]} == {"urllib3"}
         assert {str(c["name"]) for c in _call(
-            "assurance_list_bom_components", anchor_entity_id=OTHER_ANCHOR)["components"]} == {"requests"}
+            "assurance_list_bom_components", anchor_entity_id=OTHER_ANCHOR)["items"]} == {"requests"}
 
     def test_an_anchor_with_no_snapshot_answers_empty(self, bundle: Any) -> None:
         answer = _call("assurance_list_bom_components", anchor_entity_id=ANCHOR)
-        assert answer["count"] == 0
-        assert answer["components"] == []
+        assert answer["total"] == 0
+        assert answer["items"] == []
 
 
 def _anchors(answer: dict[str, Any]) -> set[str]:
-    return {str(f["assessed_entity_id"]) for f in answer["findings"]}
+    return {str(f["assessed_entity_id"]) for f in answer["items"]}
 
 
 def _components(answer: dict[str, Any]) -> set[str]:
-    return {str(f["component_name"]) for f in answer["findings"]}
+    return {str(f["component_name"]) for f in answer["items"]}
 
 
 class TestListVulnerabilities:
@@ -136,10 +136,10 @@ class TestListVulnerabilities:
 
         answer = _call("assurance_list_vulnerabilities", assessed_entity_id=ANCHOR)
 
-        assert answer["count"] == 1
+        assert answer["total"] == 1
         assert _anchors(answer) == {CANONICAL_ANCHOR}
         assert _components(answer) == {"urllib3"}
-        assert str(answer["findings"][0]["canonical_vulnerability_id"]).startswith("VID@")
+        assert str(answer["items"][0]["canonical_vulnerability_id"]).startswith("VID@")
 
     def test_scoping_to_one_entity_excludes_the_other(self, bundle: Any) -> None:
         _ingest(bundle.snapshots, "SNAP@1", anchor=ANCHOR)
@@ -158,7 +158,7 @@ class TestListVulnerabilities:
 
         everything = _call("assurance_list_vulnerabilities")
 
-        assert everything["count"] == 2
+        assert everything["total"] == 2
         assert _anchors(everything) == {CANONICAL_ANCHOR, CANONICAL_OTHER}
 
     def test_the_scoped_and_unscoped_reads_agree_on_the_entity_id(self, bundle: Any) -> None:

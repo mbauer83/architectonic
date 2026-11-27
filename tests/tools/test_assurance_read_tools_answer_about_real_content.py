@@ -62,16 +62,16 @@ def _call(tool: str, **arguments: object) -> dict[str, Any]:
 class TestListAnalyses:
     def test_lists_what_the_store_holds(self, store: Any) -> None:
         answer = _call("assurance_list_analyses")
-        assert answer["count"] == 2
-        assert {str(a["name"]) for a in answer["analyses"]} == {"Braking safety", "Filed review"}
+        assert answer["total"] == 2
+        assert {str(a["name"]) for a in answer["items"]} == {"Braking safety", "Filed review"}
 
     def test_the_method_filter_selects_rather_than_being_ignored(self, store: Any) -> None:
         answer = _call("assurance_list_analyses", method=STPA)
-        assert {str(a["name"]) for a in answer["analyses"]} == {"Braking safety"}
+        assert {str(a["name"]) for a in answer["items"]} == {"Braking safety"}
 
     def test_the_status_filter_selects_rather_than_being_ignored(self, store: Any) -> None:
         answer = _call("assurance_list_analyses", status="filed")
-        assert {str(a["name"]) for a in answer["analyses"]} == {"Filed review"}
+        assert {str(a["name"]) for a in answer["items"]} == {"Filed review"}
 
     def test_one_analysis_is_answered_as_itself_not_as_a_list(self, store: Any) -> None:
         answer = _call("assurance_list_analyses", analysis_id=store.analysis_id)
@@ -86,18 +86,18 @@ class TestListAnalyses:
 class TestListEdges:
     def test_lists_the_edge_the_store_holds(self, store: Any) -> None:
         answer = _call("assurance_list_edges")
-        assert answer["count"] == 1
-        assert str(answer["edges"][0]["conn_type"]) == "leads-to"
+        assert answer["total"] == 1
+        assert str(answer["items"][0]["conn_type"]) == "leads-to"
 
     def test_the_conn_type_filter_selects(self, store: Any) -> None:
-        assert _call("assurance_list_edges", conn_type="leads-to")["count"] == 1
-        assert _call("assurance_list_edges", conn_type="derives")["count"] == 0
+        assert _call("assurance_list_edges", conn_type="leads-to")["total"] == 1
+        assert _call("assurance_list_edges", conn_type="derives")["total"] == 0
 
     def test_the_endpoint_filters_are_not_interchangeable(self, store: Any) -> None:
         """`source_id` and `target_id` filter different ends — swapping them must not both match."""
-        assert _call("assurance_list_edges", source_id=store.hazard)["count"] == 1
-        assert _call("assurance_list_edges", source_id=store.loss)["count"] == 0
-        assert _call("assurance_list_edges", target_id=store.loss)["count"] == 1
+        assert _call("assurance_list_edges", source_id=store.hazard)["total"] == 1
+        assert _call("assurance_list_edges", source_id=store.loss)["total"] == 0
+        assert _call("assurance_list_edges", target_id=store.loss)["total"] == 1
 
 
 class TestCompletenessProfiles:
@@ -134,11 +134,11 @@ class TestDraftGsn:
         answer = _call("assurance_draft_gsn")
         # The losses and hazards it was given are what the scaffold argues over.
         assert "top_goal" in answer
-        assert "Insufficient deceleration" in str(answer["sub_goals"])
+        assert "Insufficient deceleration" in str(answer["items"])
 
     def test_a_scope_with_no_content_scaffolds_no_sub_goals(self, store: Any) -> None:
         answer = _call("assurance_draft_gsn", analysis_id="ANL@9999999999.zzzzzz.absent")
-        assert "Insufficient deceleration" not in str(answer.get("sub_goals"))
+        assert "Insufficient deceleration" not in str(answer.get("items"))
 
 
 def test_a_locked_store_refuses_every_one_of_these_reads(store: Any) -> None:

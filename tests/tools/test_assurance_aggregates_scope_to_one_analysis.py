@@ -67,7 +67,7 @@ def _call(tool: str, **arguments: object) -> dict[str, Any]:
 
 
 def _risk_names(answer: dict[str, Any]) -> set[str]:
-    return {str(row["name"]) for row in answer["risks"]}
+    return {str(row["name"]) for row in answer["items"]}
 
 
 class TestRiskRegister:
@@ -88,13 +88,13 @@ class TestRiskRegister:
     def test_an_edge_leaving_the_scope_is_dropped_with_its_node(self, store: Any) -> None:
         """Scoping is by node; the edge filter follows, so no edge points out of the analysis."""
         scoped = _call("assurance_risk_register", analysis_id=BETA)
-        treatments = [row for r in scoped["risks"] for row in r.get("treated_by", [])]
+        treatments = [row for r in scoped["items"] for row in r.get("treated_by", [])]
         assert treatments, "the Beta risk is treated — a scoped read must keep its own edge"
         assert all("Alpha" not in str(t) for t in treatments)
 
 
 def _gap_names(answer: dict[str, Any], gap: str) -> set[str]:
-    return {str(row["name"]) for row in answer["gaps"][gap]}
+    return {str(row["name"]) for row in answer["items"] if row["category"] == gap}
 
 
 class TestCoverage:

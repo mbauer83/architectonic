@@ -139,9 +139,9 @@ class TestIngestOutcomes:
 
         findings = client.get("/api/assurance/arch-artifacts/APP@1/security-findings").json()
 
-        assert findings["count"] == 1
-        assert findings["findings"][0]["component_purl"] == "pkg:pypi/urllib3@1.26.0"
-        assert findings["findings"][0]["component_directness"] == "direct"
+        assert findings["total"] == 1
+        assert findings["items"][0]["component_purl"] == "pkg:pypi/urllib3@1.26.0"
+        assert findings["items"][0]["component_directness"] == "direct"
 
     def test_replayed_request_id_is_200_and_writes_nothing_new(self, ctx: Any) -> None:
         client = _client(ctx)

@@ -26,7 +26,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from src.application.scratchpad.document import (
     lift_to_document,
-    summary_to_document,
+    scratchpads_page,
 )
 from src.application.scratchpad.edit import ScratchpadEdit
 from src.application.scratchpad.ports import ScratchpadNotFoundError, ScratchpadVersionConflictError
@@ -47,6 +47,7 @@ from src.infrastructure.rest.routers._openapi import (
     TAG_SCRATCHPADS,
     WRITE_RESPONSES,
 )
+from src.infrastructure.rest.routers._paging import PageQuery
 from src.infrastructure.scratchpad.composition import scratchpad_service, served
 from src.infrastructure.scratchpad_wire import (
     LayoutPatchWire,
@@ -170,11 +171,11 @@ def _refuse(exc: Exception) -> HTTPException:
     response_model=ScratchpadListResponse, response_model_exclude_none=True,
 )
 def list_scratchpads(
+    page: PageQuery,
     group: str | None = Query(default=None, description="Restrict to one collection"),
     status_filter: str | None = Query(default=None, alias="status", description="Restrict to one status"),
 ) -> dict[str, Any]:
-    summaries = _service().list_scratchpads(group=group, status=status_filter)
-    return {"scratchpads": [summary_to_document(summary) for summary in summaries]}
+    return scratchpads_page(_service().list_scratchpads(group=group, status=status_filter), page)
 
 
 @router.get(

@@ -13,15 +13,21 @@ from src.application.verification.artifact_verifier_types import (
     count_severities,
 )
 from src.application.verification.evaluation import PassCancellation
+from src.domain.paging import PageRequest
 from src.domain.repository.artifact_location import ArtifactKindName, artifact_kind_at
 from src.infrastructure.mcp.artifact_mcp.context import RepoScope, resolve_repo_roots, roots_key, verifier_for
-from src.infrastructure.mcp.artifact_mcp.formatting import as_issue_dict, as_verification_result_dict
+from src.infrastructure.mcp.artifact_mcp.formatting import as_verification_result_dict
+from src.infrastructure.mcp.artifact_mcp.verify_page import results_page
+from src.infrastructure.mcp.read_tool_responses import page_size
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
 from src.infrastructure.verification.pass_runner import (
     VerificationAlreadyRunning,
     run_verification_pass,
 )
 from src.infrastructure.workspace.mutation_gate import get_workspace_gate
+
+#: A pass that answered no files: the page envelope, empty, so every answer has the same shape.
+_NO_RESULTS: dict[str, Any] = {"items": [], "next_cursor": None, "total": 0}
 
 
 def _kind_at(path: Path, roots: Sequence[Path]) -> ArtifactKindName | None:
@@ -41,6 +47,8 @@ async def artifact_verify(
     confirm_full_pass: bool = False,
     repo_root: str | None = None,
     repo_scope: RepoScope = "both",
+    limit: int | None = None,
+    cursor: str | None = None,
 ) -> dict[str, Any]:
     roots = resolve_repo_roots(
         repo_scope=repo_scope,
@@ -100,7 +108,7 @@ async def artifact_verify(
                     "takes minutes on a cold cache. Re-call with confirm_full_pass=true, or set "
                     "ARCH_MODEL_VERIFY_MODE=full for callers that cannot confirm."
                 ),
-                "results": [],
+                **_NO_RESULTS,
             }
 
     # Batch verify: every resolved root — the description promises repo_scope
@@ -124,7 +132,7 @@ async def artifact_verify(
                 "queued: a second pass would wait minutes to report what the first is about to say. "
                 "Re-call once it has answered."
             ),
-            "results": [],
+            **_NO_RESULTS,
         }
     # Advice is reported apart: the results say what is wrong, and the advice section says what may be
     # a deliberate choice — listed by element status in the summary, every one in full.
@@ -136,22 +144,11 @@ async def artifact_verify(
     files_by_type: dict[str, int] = {}
     for r in results:
         files_by_type[r.file_type] = files_by_type.get(r.file_type, 0) + 1
-    if return_mode == "full":
-        payload: Any = [
-            dict(as_verification_result_dict(r), outcome=r.outcome) for r in report.results if r.issues or not r.valid
-        ]
-    else:
-        payload = [
-            {
-                "path": str(r.path),
-                "file_type": r.file_type,
-                "valid": r.valid,
-                "outcome": r.outcome,
-                "issues": [as_issue_dict(i) for i in r.issues],
-            }
-            for r in report.results
-            if r.issues or not r.valid
-        ]
+    page = results_page(
+        [r for r in report.results if r.issues or not r.valid],
+        roots=roots, repo_scope=repo_scope, return_mode=return_mode,
+        request=PageRequest(page_size("artifact_verify", limit), cursor),
+    )
     return {
         "repo_roots": [str(r) for r in roots],
         "repo_scope": repo_scope,
@@ -177,7 +174,7 @@ async def artifact_verify(
             "advice": counted.advice,
             "advice_by_status": report.advice_by_status(),
         },
-        "results": payload,
+        **page,
         "advice": report.advice_payload("all" if return_mode == "full" else "by-status"),
     }
 
@@ -248,7 +245,10 @@ def register_verify_tools(mcp: MCPServer) -> None:
             "(absolute or relative to repo_root; "
             "file_type is inferred if omitted). "
             "Omit path to verify the entire repository — returns issue "
-            "counts and a list of files with errors/warnings. "
+            "counts and, one page at a time, the files with errors/warnings, each named by its "
+            "repository and its path inside it (limit per answer, default 50, at most 200; "
+            "next_cursor, when not null, is passed back as cursor). A message every finding of a code "
+            "on the page repeats is stated once in messages, keyed by code. "
             "Advice (modelling heuristics that may be deliberate, codes A…) is reported apart, under "
             "'advice', and never makes a file invalid: counts.advice and counts.advice_by_status count "
             "it all; the summary lists only advice on active elements, 'full' lists every one. "

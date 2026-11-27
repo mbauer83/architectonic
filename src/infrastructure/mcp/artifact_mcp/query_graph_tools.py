@@ -2,6 +2,9 @@ from typing import Literal
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
+from src.application.response_shaping import hoisted_page_body
+from src.domain.ontology_representation.artifact_types import ConnectionRecord
+from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, SortKey, page_after
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.derived_neighbors import DerivationLimitError, derive_neighbors
 from src.infrastructure.mcp import execution_failure as failures
@@ -13,7 +16,15 @@ from src.infrastructure.mcp.artifact_mcp.context import (
     roots_key,
 )
 from src.infrastructure.mcp.artifact_mcp.record_projection import project_artifact_record
+from src.infrastructure.mcp.read_tool_responses import page_size
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
+
+#: What a row is looked up by: never hoisted into `every_row`.
+_IDENTITY = frozenset({"artifact_id"})
+
+
+def _by_id(connection: ConnectionRecord) -> SortKey:
+    return (connection.artifact_id,)
 
 
 def _allowed_bindings_for(diagram_type: str | None):  # type: ignore[return]
@@ -33,9 +44,13 @@ def register_query_graph_tools(mcp: MCPServer) -> None:
         name="artifact_query_find_connections_for",
         title="Artifact Query: Find Connections",
         description=(
-            "Find connection records that touch a given entity_id. "
+            "Find connection records that touch a given entity_id, one page at a time, by artifact_id. "
             "direction: any|outbound|inbound; optionally filter by conn_type. "
             "Results include source_name and target_name alongside source/target artifact_ids. "
+            f"limit per answer (default {DEFAULT_LIMIT}, at most {MAX_LIMIT}); total counts every "
+            "connection, and next_cursor, when not null, is passed back as cursor for the next page. "
+            "A field every row on the page has alike (the source of an outbound list, say) is stated "
+            "once in every_row instead of on each row. "
             "fields: optional list of keys to project — e.g. "
             "['source','target','source_name','target_name','conn_type'] for fast dedup checks."
             "\n\nAccepts both full (PREFIX@epoch.random.slug) and short (PREFIX@epoch.random) form."
@@ -52,7 +67,9 @@ def register_query_graph_tools(mcp: MCPServer) -> None:
         fields: list[str] | None = None,
         repo_root: str | None = None,
         repo_scope: RepoScope = "both",
-    ) -> list[dict[str, object]]:
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> dict[str, object]:
         roots = resolve_repo_roots(
             repo_scope=repo_scope,
             repo_root=repo_root,
@@ -68,11 +85,17 @@ def register_query_graph_tools(mcp: MCPServer) -> None:
             direction=direction,
             conn_type=conn_type,
         )
+        page = page_after(
+            sorted(conns, key=_by_id), key=_by_id,
+            limit=page_size("artifact_query_find_connections_for", limit), cursor=cursor,
+        )
 
         out: list[dict[str, object]] = []
-        for c in conns:
+        for c in page.items:
             d = repo.read_artifact(c.artifact_id, mode="summary")
             if d is not None:
+                # A row names the connection; the machine-local file is the detail read's to state.
+                d.pop("path", None)
                 src_summary = repo.summarize_artifact(c.source)
                 tgt_summary = repo.summarize_artifact(c.target)
                 if src_summary is not None:
@@ -80,7 +103,8 @@ def register_query_graph_tools(mcp: MCPServer) -> None:
                 if tgt_summary is not None:
                     d["target_name"] = tgt_summary.name
                 out.append(project_artifact_record(d, fields))
-        return out
+        # A field the caller named stays on the row: it asked for it there.
+        return hoisted_page_body(page, out, keep=_IDENTITY | frozenset(fields or ()))
 
     @mcp.tool(
         name="artifact_query_find_neighbors",

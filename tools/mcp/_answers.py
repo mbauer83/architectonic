@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from src.application.response_shaping import EVERY_ROW
 from src.domain.yaml_documents import parse_yaml
 
 
@@ -45,12 +46,16 @@ def rows_of(payload: object) -> list[Mapping[str, Any]]:
 
     Some tools wrap their payload in ``result``; others answer a mapping directly. Both are read
     rather than assumed, so a seed does not silently come back empty because the envelope moved.
+    A page states what every row has alike once, under ``every_row``; it is put back on each row
+    here, so a reader asking a row for its record type gets it whether or not the page hoisted it.
     """
     if isinstance(payload, Mapping):
+        common = payload.get(EVERY_ROW)
+        shared = dict(common) if isinstance(common, Mapping) else {}
         for key in ("result", "artifacts", "items", "nodes", "results", "scratchpads"):
             inner = payload.get(key)
             if isinstance(inner, list):
-                return [row for row in inner if isinstance(row, Mapping)]
+                return [{**shared, **row} for row in inner if isinstance(row, Mapping)]
     if isinstance(payload, list):
         return [row for row in payload if isinstance(row, Mapping)]
     return []

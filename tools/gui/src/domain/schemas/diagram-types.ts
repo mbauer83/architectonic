@@ -1,5 +1,6 @@
 import { Schema } from 'effect'
 import { BaselineStandingSchema } from './baselineStanding'
+import { pageFields } from './page'
 
 export const DiagramSummarySchema = Schema.Struct({
   artifact_id: Schema.String,
@@ -7,7 +8,6 @@ export const DiagramSummarySchema = Schema.Struct({
   diagram_type: Schema.String,
   version: Schema.String,
   status: Schema.String,
-  path: Schema.String,
   // Nullable rather than merely absent: the diagram list is served permissively, so an ungrouped
   // diagram arrives as `group: null` and a decoder accepting only absence dropped the row.
   group: Schema.optional(Schema.NullOr(Schema.String)),
@@ -18,8 +18,7 @@ export const DiagramSummarySchema = Schema.Struct({
 export type DiagramSummary = typeof DiagramSummarySchema.Type
 
 export const DiagramListSchema = Schema.Struct({
-  total: Schema.Number,
-  items: Schema.Array(DiagramSummarySchema),
+  ...pageFields(DiagramSummarySchema),
 })
 export type DiagramList = typeof DiagramListSchema.Type
 
@@ -164,7 +163,7 @@ export const DatatypeTypeUsageSchema = Schema.Struct({
 
 export const DatatypeTypeUsagesSchema = Schema.Struct({
   type_id: Schema.String,
-  usages: Schema.Array(DatatypeTypeUsageSchema),
+  ...pageFields(DatatypeTypeUsageSchema),
 })
 export type DatatypeTypeUsages = typeof DatatypeTypeUsagesSchema.Type
 
@@ -224,5 +223,9 @@ export type DiagramRefs = typeof DiagramRefsSchema.Type
  * `DiagramReferenceListResponse`, and the bare array beside it looked like the response while being
  * only its contents.
  */
-export const DiagramRefListSchema = Schema.Struct({ items: DiagramRefsSchema })
+export const DiagramRefListSchema = Schema.Struct({
+  items: DiagramRefsSchema,
+  next_cursor: Schema.NullOr(Schema.String),
+  total: Schema.Number,
+})
 export type DiagramRefList = typeof DiagramRefListSchema.Type

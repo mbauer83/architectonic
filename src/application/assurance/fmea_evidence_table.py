@@ -28,6 +28,9 @@ from src.application.assurance.fmea_occurrence_evidence import (
     occurrence_evidence,
 )
 
+#: How many facts of one kind a matrix page states per evidence entry; the rest are counted.
+FACTS_PER_KIND = 10
+
 
 @dataclass(frozen=True)
 class KeyedEvidence:
@@ -40,12 +43,29 @@ class KeyedEvidence:
     evidence: OccurrenceEvidence
 
     def payload(self) -> dict[str, object]:
+        """The whole evidence: every fact, as the failure mode's own factor read answers it."""
         return {
             "element_id": self.element_id,
             "concern_class": self.concern_class,
             # Facts, never a value: what the model already knows, offered to whoever is about to
             # judge. Nothing here suggests a rank.
             "rationale_draft": self.evidence.rationale_draft(),
+        }
+
+    def summary(self) -> dict[str, object]:
+        """The evidence as a matrix page states it: at most `FACTS_PER_KIND` facts of each kind.
+
+        A hub's draft grows with its neighbourhood — every sibling sharing a provider is a
+        common-cause line — so the grid states the first few of each kind and says how many there are
+        (`capped_kinds`); the whole draft is the failure mode's factor read, which is what the
+        recording surface opens.
+        """
+        capped = self.evidence.capped_kinds(per_kind=FACTS_PER_KIND)
+        return {
+            "element_id": self.element_id,
+            "concern_class": self.concern_class,
+            "rationale_draft": self.evidence.rationale_draft(per_kind=FACTS_PER_KIND),
+            **({"capped_kinds": capped} if capped else {}),
         }
 
 
@@ -97,5 +117,6 @@ class EvidenceTable:
         )
 
     def payload(self) -> dict[str, dict[str, object]]:
-        """The table as an answer states it: key → whose evidence, and the drafted rationale."""
-        return {key: entry.payload() for key, entry in sorted(self._entries.items())}
+        """The table as a matrix page states it: key → whose evidence, and the drafted rationale capped
+        per kind of fact."""
+        return {key: entry.summary() for key, entry in sorted(self._entries.items())}

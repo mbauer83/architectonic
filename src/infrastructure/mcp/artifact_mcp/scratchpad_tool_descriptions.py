@@ -20,7 +20,8 @@ _AGGREGATE_NOTE = (
 LIST_DESCRIPTION = (
     "List scratchpads with their metadata — id, name, status, version, collection and note "
     "count, never the notes themselves. Filter by `group` (the collection it lives in) or "
-    "`status`." + _AGGREGATE_NOTE
+    "`status`. One page at a time, by id: `limit` per answer (default 50, at most 200); `total` "
+    "counts every match, and `next_cursor`, when not null, is passed back as `cursor`." + _AGGREGATE_NOTE
 )
 
 READ_DESCRIPTION = (

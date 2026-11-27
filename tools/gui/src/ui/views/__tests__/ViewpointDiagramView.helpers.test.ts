@@ -93,7 +93,7 @@ describe('toDiagramConnectionStub', () => {
 describe('markDerivedConnections', () => {
   const stubConnection = (overrides: Partial<DiagramConnection>): DiagramConnection => ({
     artifact_id: 'c1', source: 'a', target: 'b', conn_type: 'serving',
-    version: '', status: '', path: '', content_text: '', source_name: 'a', target_name: 'b',
+    version: '', status: '', content_text: '', source_name: 'a', target_name: 'b',
     source_alias: null, target_alias: null, certainty: null, hops: null, via_connection_ids: [], ...overrides,
   })
 

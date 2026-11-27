@@ -1,4 +1,5 @@
 import { Schema } from 'effect'
+import { pageFields } from './page'
 
 /**
  * One local change: an edit to an artifact this repository does not own, held here until it is
@@ -39,8 +40,7 @@ export const ChangeSummarySchema = Schema.Struct({
 export type ChangeSummary = typeof ChangeSummarySchema.Type
 
 export const ChangeListSchema = Schema.Struct({
-  changes: Schema.Array(ChangeSummarySchema),
-  total: Schema.Number,
+  ...pageFields(ChangeSummarySchema),
 })
 export type ChangeList = typeof ChangeListSchema.Type
 

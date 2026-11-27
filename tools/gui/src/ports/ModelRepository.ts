@@ -6,6 +6,7 @@ import type { GitCredentialRepository } from './GitCredentialRepository'
 import type { DocumentRepository } from './DocumentRepository'
 import type { DiagramReadingRepository } from './DiagramReadingRepository'
 import type { Effect } from 'effect'
+import type { ListParams } from './ListParams'
 import type {
   DiagramComposition, DiagramPartsPreviewBody, DiagramReplaceBody, DiagramWriteBody, EntityEditBody,
 } from './diagramWriteBodies'
@@ -78,25 +79,9 @@ export type Direction = 'any' | 'outbound' | 'inbound'
 
 export type RepoScope = 'engagement' | 'global'
 
-export interface ListParams {
-  readonly domain?: string
-  readonly artifactType?: string
-  readonly status?: string
-  readonly scope?: RepoScope
-  readonly limit?: number
-  readonly offset?: number
-  readonly group?: string
-  readonly metaOntology?: string
-  /** Server-side ordering over the whole filtered population, applied before the page slice. */
-  readonly sort?: string
-  readonly order?: 'asc' | 'desc'
-}
-
-export type { RepoError }
+export type { DiagramComposition, DiagramWriteBody, ListParams, RepoError }
 
 /** Outbound port: the application's view of the model backend. */
-export type { DiagramComposition, DiagramWriteBody }
-
 export interface ModelRepository
   extends EnterpriseAdminRepository, ScratchpadRepository, IconRepository, DiagramReadingRepository,
     DiagramLayoutRepository, GitCredentialRepository,
@@ -105,6 +90,8 @@ export interface ModelRepository
   readonly listModules: () => Effect.Effect<readonly ModuleSummary[], RepoError>
   readonly getStats: () => Effect.Effect<Stats, RepoError>
   readonly listEntities: (params?: ListParams) => Effect.Effect<EntityList, RepoError>
+  /** Every entity the filters select, all pages walked: for a view that shows the whole population. */
+  readonly listEveryEntity: (params?: ListParams) => Effect.Effect<EntityList, RepoError>
   readonly listEntityTaxonomy: (params?: ListParams) => Effect.Effect<EntityTaxonomy, RepoError>
   readonly getEntity: (id: string) => Effect.Effect<RenderedEntityDetail, RepoError | NotFoundError | MarkdownError>
   readonly getEntityContext: (

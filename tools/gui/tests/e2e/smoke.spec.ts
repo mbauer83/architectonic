@@ -258,7 +258,7 @@ test('disabled SysML module is not offered in frontend module surfaces', async (
 
 test('every stored diagram instance renders (exercises each diagram type)', async ({ context, request }) => {
   test.setTimeout(180_000)
-  const response = await request.get('/api/diagrams')
+  const response = await request.get('/api/diagrams?limit=200')
   expect(response.ok()).toBeTruthy()
   const diagrams = (await response.json() as DiagramList).items
   expect(diagrams.length, 'route walk needs at least one stored diagram').toBeGreaterThan(0)
@@ -291,7 +291,7 @@ test('every stored diagram instance renders (exercises each diagram type)', asyn
 
 test('C4 rendered labels contain names, retain person labels, and omit descriptions', async ({ page, request }) => {
   test.setTimeout(120_000)
-  const response = await request.get('/api/diagrams')
+  const response = await request.get('/api/diagrams?limit=200')
   const diagrams = (await response.json() as DiagramList).items
     .filter((diagram) => diagram.diagram_type.startsWith('c4-'))
   expect(diagrams.length, 'C4 assertions require at least one stored C4 diagram').toBeGreaterThan(0)
@@ -345,7 +345,7 @@ test('assurance rows render and visible TLP values have distinct colours', async
   const { problems } = watch(page)
   const response = await request.get('/api/assurance/nodes')
   expect(response.ok()).toBeTruthy()
-  const body = await response.json() as { nodes: Array<{ tlp?: string }> }
+  const body = await response.json() as { items: Array<{ tlp?: string }>, total: number }
 
   await page.goto('/assurance', { waitUntil: 'load' })
   await page.waitForTimeout(500)
@@ -355,9 +355,9 @@ test('assurance rows render and visible TLP values have distinct colours', async
   // this line — with the store locked the API returns no nodes, so the count was skipped and the
   // test passed while asserting nothing. Unconditional now, and the emptiness is stated as its own
   // expectation so a locked store fails here rather than quietly agreeing.
-  expect(body.nodes.length, 'unlock the store: this assertion is vacuous without content')
+  expect(body.total, 'unlock the store: this assertion is vacuous without content')
     .toBeGreaterThan(0)
-  await expect(page.locator('.data-table__row')).toHaveCount(body.nodes.length)
+  await expect(page.locator('.data-table__row')).toHaveCount(body.total)
 
   const chips = page.locator('.node-tlp')
   const coloursByTlp = new Map<string, string>()
@@ -460,7 +460,7 @@ test('GSN diagram renders and nodes are selectable in the generic viewer', async
   expect(typeKeys.has('gsn')).toBe(true)
 
   // Find the stored GSN diagram
-  const diagsResp = await request.get('/api/diagrams?diagram_type=gsn')
+  const diagsResp = await request.get('/api/diagrams?diagram_type=gsn&limit=200')
   expect(diagsResp.ok()).toBeTruthy()
   const { items } = await diagsResp.json() as DiagramList
   expect(items.length, 'T16 requires at least one stored GSN diagram').toBeGreaterThan(0)
@@ -500,7 +500,7 @@ test('C4 edit-view shows model-backed panel with derived entities', async ({ pag
   const { problems } = watch(page)
 
   // Find a model-backed C4 diagram (one with _scope_entity_id in diagram_entities)
-  const diagsResp = await request.get('/api/diagrams?diagram_type=c4-container')
+  const diagsResp = await request.get('/api/diagrams?diagram_type=c4-container&limit=200')
   expect(diagsResp.ok()).toBeTruthy()
   const { items } = await diagsResp.json() as DiagramList
   expect(items.length, 'T17 requires at least one stored C4 container diagram').toBeGreaterThan(0)
@@ -539,7 +539,7 @@ test('C4 container create-view exposes shape selector for containers', async ({ 
   const { problems } = watch(page)
 
   // Find a stored C4 container diagram to use its edit view (shape selector is in the edit UI)
-  const diagsResp = await request.get('/api/diagrams?diagram_type=c4-container')
+  const diagsResp = await request.get('/api/diagrams?diagram_type=c4-container&limit=200')
   expect(diagsResp.ok()).toBeTruthy()
   const { items } = await diagsResp.json() as DiagramList
   expect(items.length, 'T19 requires at least one stored C4 container diagram').toBeGreaterThan(0)
@@ -584,7 +584,7 @@ test('SVG node and edge click populates the detail sidebar (C4 + GSN)', async ({
   const { problems } = watch(page)
 
   // ── C4: click derived entity node in rendered SVG ──────────────────────────
-  const c4Resp = await request.get('/api/diagrams?diagram_type=c4-container')
+  const c4Resp = await request.get('/api/diagrams?diagram_type=c4-container&limit=200')
   expect(c4Resp.ok()).toBeTruthy()
   const { items: c4Items } = await c4Resp.json() as DiagramList
   expect(c4Items.length, 'T18 requires at least one C4 container diagram').toBeGreaterThan(0)
@@ -607,7 +607,7 @@ test('SVG node and edge click populates the detail sidebar (C4 + GSN)', async ({
   }
 
   // ── GSN: click diagram-only node in rendered SVG ──────────────────────────
-  const gsnResp = await request.get('/api/diagrams?diagram_type=gsn')
+  const gsnResp = await request.get('/api/diagrams?diagram_type=gsn&limit=200')
   expect(gsnResp.ok()).toBeTruthy()
   const { items: gsnItems } = await gsnResp.json() as DiagramList
   expect(gsnItems.length, 'T18 requires at least one GSN diagram').toBeGreaterThan(0)
@@ -632,7 +632,7 @@ test('C4 person labels render in system-context and container diagrams (T20)', a
   const { problems } = watch(page)
 
   // ── system-context ────────────────────────────────────────────────────────
-  const ctxResp = await request.get('/api/diagrams?diagram_type=c4-system-context')
+  const ctxResp = await request.get('/api/diagrams?diagram_type=c4-system-context&limit=200')
   expect(ctxResp.ok()).toBeTruthy()
   const { items: ctxItems } = await ctxResp.json() as DiagramList
   expect(ctxItems.length, 'T20 requires at least one stored C4 system-context diagram').toBeGreaterThan(0)
@@ -662,7 +662,7 @@ test('C4 person labels render in system-context and container diagrams (T20)', a
   await testInfo.attach('T20 C4 system-context person labels', { path: ctxScreenshot, contentType: 'image/png' })
 
   // ── container ─────────────────────────────────────────────────────────────
-  const ctnResp = await request.get('/api/diagrams?diagram_type=c4-container')
+  const ctnResp = await request.get('/api/diagrams?diagram_type=c4-container&limit=200')
   expect(ctnResp.ok()).toBeTruthy()
   const { items: ctnItems } = await ctnResp.json() as DiagramList
   expect(ctnItems.length, 'T20 requires at least one stored C4 container diagram').toBeGreaterThan(0)
@@ -696,7 +696,7 @@ test('C4 person→container edges anchor at nodes without gap (T21)', async ({ p
   const { problems } = watch(page)
 
   // Use the stored container diagram (has person→container connections)
-  const resp = await request.get('/api/diagrams?diagram_type=c4-container')
+  const resp = await request.get('/api/diagrams?diagram_type=c4-container&limit=200')
   expect(resp.ok()).toBeTruthy()
   const { items } = await resp.json() as DiagramList
   expect(items.length, 'T21 requires at least one stored C4 container diagram').toBeGreaterThan(0)

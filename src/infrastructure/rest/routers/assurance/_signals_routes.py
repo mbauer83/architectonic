@@ -18,6 +18,7 @@ from fastapi import APIRouter, status
 from pydantic import BaseModel, ConfigDict
 
 from src.application.assurance.exposure import AssuranceExposurePolicy
+from src.application.response_shaping import records_page
 from src.application.security_signals.capability import SignalMutationDenied
 from src.application.security_signals.metrics import compute_security_metrics
 from src.application.security_signals.read_token import AvailabilityState, evaluate_pinned
@@ -50,6 +51,7 @@ from src.infrastructure.rest.contracts.errors import (
     ValidationErrorDetails,
 )
 from src.infrastructure.rest.routers._openapi import TAG_ASSURANCE_SECURITY
+from src.infrastructure.rest.routers._paging import PageQuery
 from src.infrastructure.rest.routers.assurance._http import not_found as _not_found
 from src.infrastructure.rest.routers.assurance._http import store_locked as _store_locked
 
@@ -139,16 +141,16 @@ def security_metrics(arch_artifact_id: str) -> dict[str, Any]:
     summary="Components of an anchor's active snapshot",
     response_model=SecurityComponentListResponse,
     response_model_exclude_unset=True)
-def security_components(arch_artifact_id: str) -> dict[str, Any]:
+def security_components(arch_artifact_id: str, page: PageQuery) -> dict[str, Any]:
     """Components of the anchor's active signal snapshot (exposure-filtered)."""
     from src.application.security_signals.signals_read import list_active_components  # noqa: PLC0415
 
     ctx, pol = _readable_context()
     snapshot_store = ctx.snapshot_store
     if snapshot_store is None:
-        return {"components": [], "count": 0, "reason": _NO_SIGNALS_STORE}
+        return {**records_page([], page, by=("component_id",)), "reason": _NO_SIGNALS_STORE}
     components, withheld = list_active_components(arch_artifact_id, snapshot_store=snapshot_store, policy=pol)
-    return {"components": components, "count": len(components), "withheld": withheld}
+    return {**records_page(components, page, by=("component_id",)), "withheld": withheld}
 
 
 @signals_router.get("/api/assurance/security-components/{component_id}",
@@ -182,7 +184,7 @@ def security_component(component_id: str) -> dict[str, Any]:
     summary="Findings of an anchor's active snapshot", response_model=SecurityFindingListResponse,
     response_model_exclude_unset=True)
 def security_findings(
-    arch_artifact_id: str, purl: str | None = None, component_id: str | None = None,
+    arch_artifact_id: str, page: PageQuery, purl: str | None = None, component_id: str | None = None,
 ) -> dict[str, Any]:
     """Vulnerability findings of the anchor's active snapshot, optionally scoped to one
     component by purl or component_id (the component-details view). Exposure-filtered."""
@@ -191,10 +193,10 @@ def security_findings(
     ctx, pol = _readable_context()
     snapshot_store = ctx.snapshot_store
     if snapshot_store is None:
-        return {"findings": [], "count": 0, "reason": _NO_SIGNALS_STORE}
+        return {**records_page([], page, by=("finding_id",)), "reason": _NO_SIGNALS_STORE}
     findings, withheld = list_active_findings(
         arch_artifact_id, snapshot_store=snapshot_store, policy=pol, purl=purl, component_id=component_id)
-    return {"findings": findings, "count": len(findings), "withheld": withheld}
+    return {**records_page(findings, page, by=("finding_id",)), "withheld": withheld}
 
 
 @signals_router.get("/api/assurance/security-stats", summary="Signal-snapshot aggregates",
@@ -336,22 +338,23 @@ def list_vex(
     arch_artifact_id: str,
     canonical_component_id: str,
     canonical_vulnerability_id: str,
+    page: PageQuery,
 ) -> dict[str, Any]:
     ctx, pol = _readable_context()
     vex_store = ctx.vex_store
     if vex_store is None:
-        return {"revisions": [], "count": 0, "visibility_limited": pol.scope().visibility_limited}
+        return {**records_page([], page, by=_VEX_ORDER), "visibility_limited": pol.scope().visibility_limited}
     rows = vex_store.list_vex_revisions(
         anchor_entity_id=arch_artifact_id,
         canonical_component_id=canonical_component_id,
         canonical_vulnerability_id=canonical_vulnerability_id,
     )
     visible, _withheld = pol.filter_security_records(rows)
-    return {
-        "revisions": visible,
-        "count": len(visible),
-        "visibility_limited": pol.scope().visibility_limited,
-    }
+    return {**records_page(visible, page, by=_VEX_ORDER), "visibility_limited": pol.scope().visibility_limited}
+
+
+#: A pair's revisions in the order they were recorded.
+_VEX_ORDER = ("revision", "assessment_id")
 
 
 @signals_router.get("/api/assurance/vulnerabilities/{identifier}/impact",

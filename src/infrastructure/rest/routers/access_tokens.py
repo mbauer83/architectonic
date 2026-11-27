@@ -17,8 +17,10 @@ from src.application.identity.tokens import (
     revoke_token,
     tokens_of,
 )
+from src.application.response_shaping import page_body
 from src.domain.clock import epoch_seconds
 from src.domain.identity.token_scope import TokenScope
+from src.domain.paging import page_in_order
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import (
     AllTokensResponse,
@@ -30,6 +32,7 @@ from src.infrastructure.rest.contracts.errors import ApiError
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS, error_response
+from src.infrastructure.rest.routers._paging import PageQuery, row_by_id
 
 router = APIRouter(tags=[TAG_ACCESS])
 
@@ -75,10 +78,13 @@ def _token(listing: TokenListing) -> dict[str, Any]:
 
 @router.get("/api/access/tokens", response_model=TokenListResponse, responses=_NO_ACCOUNTS,
             summary="The caller's own tokens")
-def list_own_tokens(request: Request, access: AccessRuntime = Depends(access_dependency)) -> dict[str, Any]:
-    """Every token of the caller, with when and from where each was last used."""
+def list_own_tokens(
+    request: Request, page: PageQuery, access: AccessRuntime = Depends(access_dependency),
+) -> dict[str, Any]:
+    """The caller's tokens, one page at a time by id, with when and from where each was last used."""
     caller = account_caller(request, access)
-    return {"tokens": [_token(listing) for listing in tokens_of(access.accounts, caller.id)]}
+    rows = [_token(listing) for listing in tokens_of(access.accounts, caller.id)]
+    return page_body(page_in_order(rows, key=row_by_id, request=page))
 
 
 @router.post("/api/access/tokens", response_model=MintedTokenResponse, status_code=201, responses=_NO_ACCOUNTS,
@@ -156,20 +162,23 @@ def acknowledge_token_addresses(
 
 @router.get("/admin/api/access/tokens", response_model=AllTokensResponse, responses=_NO_ACCOUNTS,
             summary="Every account's tokens")
-def list_all_tokens(request: Request, access: AccessRuntime = Depends(access_dependency)) -> dict[str, Any]:
-    """Every token of every account, with its owner. For system owners."""
+def list_all_tokens(
+    request: Request, page: PageQuery, access: AccessRuntime = Depends(access_dependency),
+) -> dict[str, Any]:
+    """Every account's tokens, one page at a time by id, with their owners. For system owners."""
     account_caller(request, access)
     listings = all_tokens(access.accounts)
     with access.accounts.store.reading() as view:
         logins = {listing.record.principal_id: view.account(listing.record.principal_id) for listing in listings}
-    return {"tokens": [
+    rows = [
         {
             **_token(listing),
             "owner_id": listing.record.principal_id,
             "owner_login": account.login if (account := logins[listing.record.principal_id]) else None,
         }
         for listing in listings
-    ]}
+    ]
+    return page_body(page_in_order(rows, key=row_by_id, request=page))
 
 
 @router.delete("/admin/api/access/tokens/{token_id}", status_code=204,

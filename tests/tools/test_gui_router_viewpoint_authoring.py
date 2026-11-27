@@ -81,7 +81,7 @@ class TestReferencers:
         client.post("/api/viewpoints", json={"definition": _MINIMAL_DEFINITION, "dry_run": False})
         resp = client.get("/api/viewpoints/test-viewpoint/referencers")
         assert resp.status_code == 200
-        assert resp.json() == {"referencers": []}
+        assert resp.json() == {"items": [], "next_cursor": None, "total": 0}
 
     def test_lists_referencing_diagram(self, client, engagement_root: Path) -> None:
         client.post("/api/viewpoints", json={"definition": _MINIMAL_DEFINITION, "dry_run": False})
@@ -108,7 +108,11 @@ title Referencing Diagram
         )
         gui_state.maybe_get_repo().refresh()
         resp = client.get("/api/viewpoints/test-viewpoint/referencers")
-        assert resp.json() == {"referencers": [{"artifact_id": "ARC@1000000042.DiagSch.ref", "target_kind": "diagram"}]}
+        assert resp.json() == {
+            "items": [{"artifact_id": "ARC@1000000042.DiagSch.ref", "target_kind": "diagram"}],
+            "next_cursor": None,
+            "total": 1,
+        }
 
 
 class TestSummarize:

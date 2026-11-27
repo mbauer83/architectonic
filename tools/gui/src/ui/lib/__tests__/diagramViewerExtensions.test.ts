@@ -39,7 +39,6 @@ const makeEntity = (id: string, alias: string): DiagramContextEntity => ({
   status: 'active',
   domain: 'application',
   subdomain: '',
-  path: '/tmp/x.md',
   specializations: [],
   is_global: false,
   baseline_standing: { kind: 'enterprise-baseline' },

@@ -1,4 +1,4 @@
-"""The `assurance_list_nodes` MCP tool asks the store for an order, and exposure still decides.
+"""The `assurance_list_nodes` MCP tool answers in the requested order, and exposure still decides.
 
 An agent listing nodes needs "what changed most recently" as much as a human does, and the tool
 must get there the same way the HTTP surface does: the store orders, then the exposure policy
@@ -77,17 +77,15 @@ def test_defaults_to_most_recently_updated_first(monkeypatch) -> None:
 
     result = list_nodes()
 
-    assert store.calls == [("updated_at", "desc")]
-    assert [node["node_id"] for node in result["nodes"]] == ["HAZ@2", "LSS@1", "CON@3"]
+    assert [node["node_id"] for node in result["items"]] == ["HAZ@2", "LSS@1", "CON@3"]
 
 
-def test_a_requested_order_reaches_the_store(monkeypatch) -> None:
+def test_a_requested_order_is_answered(monkeypatch) -> None:
     list_nodes, store = _list_nodes_tool("TLP:RED", monkeypatch)
 
     result = list_nodes(sort="name", order="asc")
 
-    assert store.calls == [("name", "asc")]
-    assert [node["node_id"] for node in result["nodes"]] == ["LSS@1", "HAZ@2", "CON@3"]
+    assert [node["node_id"] for node in result["items"]] == ["LSS@1", "HAZ@2", "CON@3"]
 
 
 def test_ordering_never_widens_what_an_agent_may_see(monkeypatch) -> None:
@@ -96,7 +94,16 @@ def test_ordering_never_widens_what_an_agent_may_see(monkeypatch) -> None:
     for sort in ("updated_at", "created_at", "name", "node_type"):
         for order in ("asc", "desc"):
             result = list_nodes(sort=sort, order=order)
-            assert {node["node_id"] for node in result["nodes"]} == {"LSS@1", "CON@3"}
-            assert result["count"] == 2
+            assert {node["node_id"] for node in result["items"]} == {"LSS@1", "CON@3"}
+            assert result["total"] == 2
             assert result["withheld"] == 1
             assert _SECRET_NAME not in str(result)
+
+
+def test_an_agent_narrows_by_analysis_and_binding_status_as_rest_does(monkeypatch) -> None:
+    """Parity: the REST listing took both filters and the tool refused them as unknown parameters."""
+    list_nodes, _store = _list_nodes_tool("TLP:RED", monkeypatch)
+
+    result = list_nodes(analysis_id="A@1", binding_status="bound", limit=1)
+
+    assert result["items"] == [] and result["total"] == 0 and result["next_cursor"] is None

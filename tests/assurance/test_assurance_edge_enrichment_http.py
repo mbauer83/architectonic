@@ -126,8 +126,8 @@ class TestEdgeListEnrichment:
         store, ids, _edges = seeded
         client = _client(store, "TLP:AMBER")
         body = client.get("/api/assurance/edges").json()
-        assert body["count"] == 1
-        edge = body["edges"][0]
+        assert body["total"] == 1
+        edge = body["items"][0]
         assert edge["source_name"] == "White Hazard"
         assert edge["target_name"] == "White Loss"
         assert ids["red_loss"] not in client.get("/api/assurance/edges").text

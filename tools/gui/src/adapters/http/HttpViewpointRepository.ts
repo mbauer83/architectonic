@@ -18,6 +18,7 @@ import {
   buildUrl,
   deleteNoContent,
   deleteReq,
+  fetchEveryPage,
   fetchJson,
   fetchWithTimeout,
   postJson,
@@ -94,8 +95,8 @@ export const viewpointMethods = (): Pick<
   deleteViewpointDefinition: (slug) =>
     deleteNoContent(buildUrl(`/viewpoints/${encodeIdentitySegment(slug)}`, { dry_run: false })),
   getViewpointReferencers: (slug: string) =>
-    fetchJson(buildUrl(`/viewpoints/${encodeURIComponent(slug)}/referencers`), ViewpointReferencerListSchema).pipe(
-      Effect.map((r) => r.referencers),
+    fetchEveryPage(`/viewpoints/${encodeURIComponent(slug)}/referencers`, {}, ViewpointReferencerListSchema).pipe(
+      Effect.map((r) => r.items),
     ),
   getViewpointPins: () => fetchJson(buildUrl('/viewpoints/pins'), ViewpointPinsSchema),
   setViewpointPins: (slugs: readonly string[]) =>

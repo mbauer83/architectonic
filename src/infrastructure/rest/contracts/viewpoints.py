@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from typing import Literal
 
+from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.wire_nulls import NullsOmitted
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
@@ -71,7 +72,7 @@ class ViewpointPersistResponse(Closed):
     referencers: list[ViewpointReferencerDto] = []
 
 
-class ViewpointReferencerListResponse(Closed):
+class ViewpointReferencerListResponse(PageEnvelope):
     """Every diagram or matrix pinning one viewpoint definition.
 
     The management view reads this before offering a semantic edit: a version bump leaves every
@@ -79,7 +80,7 @@ class ViewpointReferencerListResponse(Closed):
     name them.
     """
 
-    referencers: list[ViewpointReferencerDto]
+    items: list[ViewpointReferencerDto]
 
 
 class ViewpointPinsResponse(NullsOmitted):

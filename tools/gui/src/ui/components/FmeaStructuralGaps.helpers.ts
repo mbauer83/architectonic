@@ -26,6 +26,15 @@ export const LOAD_BEARING_UNANALYSED = 'W511'
  * the drift a restated contract accumulates, and what typing the response is for.
  */
 export type VerificationIssue = components['schemas']['AssuranceVerificationIssue']
+/** One page of the verification: findings name their sentence by key, and the page states each once. */
+export type VerificationPage = components['schemas']['AssuranceVerifyResponse']
+/** A finding with its sentence looked up in the page it came on. */
+export type ResolvedIssue = VerificationIssue & { readonly message: string }
+
+/** A page's findings, each with its message resolved against that page's `messages`. */
+export function resolvedIssues(page: VerificationPage): ResolvedIssue[] {
+  return page.items.map((issue) => ({ ...issue, message: page.messages[issue.message_key] ?? '' }))
+}
 
 export interface StructuralGap {
   elementId: string
@@ -72,7 +81,7 @@ export function gapHeading(elementId: string, name: string): { heading: string; 
  * analyse next would want and the panel would otherwise present a hundred equals. Ties fall back to
  * the id so the list is stable between reloads rather than shuffling under the reader.
  */
-export function structuralGaps(issues: readonly VerificationIssue[]): StructuralGap[] {
+export function structuralGaps(issues: readonly ResolvedIssue[]): StructuralGap[] {
   return issues
     .filter((issue) => issue.code === LOAD_BEARING_UNANALYSED)
     .map((issue) => ({

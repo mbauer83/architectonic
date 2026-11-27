@@ -119,6 +119,23 @@ class FmeaOccurrenceEvidence(Closed):
     rationale_draft: str
 
 
+class FmeaCappedKind(Closed):
+    """How many facts of one kind the evidence holds, and how many a matrix page states."""
+
+    count: int
+    shown: int
+
+
+class FmeaMatrixEvidence(FmeaOccurrenceEvidence):
+    """Evidence as a matrix page states it: the first facts of each kind, and the count of the rest.
+
+    ``capped_kinds`` is absent where every fact is stated. The whole draft is the failure mode's own
+    factor read (``GET /api/assurance/nodes/{id}/factors``), which the recording surface opens.
+    """
+
+    capped_kinds: dict[str, FmeaCappedKind] | None = None
+
+
 class FmeaMatrixRow(Closed):
     """One candidate element, crossed with every guideword.
 
@@ -165,7 +182,7 @@ class FmeaMatrixResponse(Closed):
     total: int
     next_cursor: str | None
     next_actions: dict[str, str]
-    evidence: dict[str, FmeaOccurrenceEvidence]
+    evidence: dict[str, FmeaMatrixEvidence]
     occurrence_scale: list[str]
 
 

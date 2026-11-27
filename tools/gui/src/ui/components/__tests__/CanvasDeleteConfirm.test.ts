@@ -15,7 +15,7 @@ import { DIAGRAM_WORDS } from '../canvasWords'
 const ID = 'BOB@1.abc.proposed-change'
 const link = (source: string, sourceName: string, type: string, target: string, targetName: string): ConnectionRecord => ({
   artifact_id: `${source}---${target}@@${type}`, source, target, source_name: sourceName, target_name: targetName,
-  conn_type: type, version: '1', status: 'active', path: '', content_text: '', specializations: [], metadata: {},
+  conn_type: type, version: '1', status: 'active', content_text: '', specializations: [], metadata: {},
   associated_entities: [],
 })
 

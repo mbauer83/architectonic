@@ -12,10 +12,12 @@ So: `to_document` and `from_document` here, `yaml.safe_dump` in the repository, 
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING, Any
 
+from src.application.response_shaping import page_body
 from src.application.scratchpad.ports import ScratchpadSummary
+from src.domain.paging import PageRequest, page_in_order
 
 if TYPE_CHECKING:
     from src.application.scratchpad.lift import LiftPlan, LiftReceipt
@@ -201,6 +203,12 @@ def from_document(raw: Mapping[str, Any], *, artifact_id: str | None = None) -> 
         ],
         layout=Layout(areas=rects("areas"), notes=points, groups=rects("groups")),
     )
+
+
+def scratchpads_page(summaries: Iterable[ScratchpadSummary], request: PageRequest) -> dict[str, Any]:
+    """One page of list rows, by artifact id: what both surfaces answer for a listing."""
+    cut = page_in_order(summaries, key=lambda summary: (summary.artifact_id,), request=request)
+    return {**page_body(cut), "items": [summary_to_document(summary) for summary in cut.items]}
 
 
 def summary_to_document(summary: ScratchpadSummary) -> dict[str, Any]:

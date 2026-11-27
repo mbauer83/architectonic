@@ -1,5 +1,7 @@
 import { Schema } from 'effect'
 
+import { pageFields } from './page'
+
 /**
  * The methods and statuses an analysis may have, in one place on this side of the wire.
  *
@@ -32,8 +34,7 @@ export type AssuranceAnalysisRecord = typeof AssuranceAnalysisRecordSchema.Type
 
 /** The analyses this reader may see. `visibility_limited` says the view is partial, never by how much. */
 export const AssuranceAnalysisListSchema = Schema.Struct({
-  analyses: Schema.Array(AssuranceAnalysisRecordSchema),
-  count: Schema.Number,
+  ...pageFields(AssuranceAnalysisRecordSchema),
   visibility_limited: Schema.Boolean,
 })
 export type AssuranceAnalysisList = typeof AssuranceAnalysisListSchema.Type
@@ -65,26 +66,23 @@ export type AssuranceAnalysisSummary = typeof AssuranceAnalysisSummarySchema.Typ
  * it optional, and an absent key there would have read as "no analysis" rather than "not shown".
  */
 export const AssuranceSearchHitSchema = Schema.Struct({
-  score: Schema.Number,
   record_type: Schema.Literal('assurance-node'),
   artifact_id: Schema.String,
   name: Schema.String,
   artifact_type: Schema.String,
   status: Schema.String,
-  path: Schema.String,
   analysis: Schema.NullOr(AssuranceAnalysisSummarySchema),
 })
 export type AssuranceSearchHit = typeof AssuranceSearchHitSchema.Type
 
 export const AssuranceSearchSchema = Schema.Struct({
   query: Schema.String,
-  hits: Schema.Array(AssuranceSearchHitSchema),
-  count: Schema.Number,
+  ...pageFields(AssuranceSearchHitSchema),
 })
 export type AssuranceSearch = typeof AssuranceSearchSchema.Type
 
 export const decodeSearchHits = (body: unknown): AssuranceSearchHit[] => [
-  ...Schema.decodeUnknownSync(AssuranceSearchSchema)(body).hits,
+  ...Schema.decodeUnknownSync(AssuranceSearchSchema)(body).items,
 ]
 
 /** A filing group. No classification of its own — the store's ceiling governs what is filed in it. */
@@ -98,32 +96,32 @@ export const AssuranceGroupRecordSchema = Schema.Struct({
 export type AssuranceGroupRecord = typeof AssuranceGroupRecordSchema.Type
 
 export const AssuranceGroupListSchema = Schema.Struct({
-  groups: Schema.Array(AssuranceGroupRecordSchema),
+  ...pageFields(AssuranceGroupRecordSchema),
 })
 export type AssuranceGroupList = typeof AssuranceGroupListSchema.Type
 
 /** Which participations an analysis holds — ids, because the working-set page serves the nodes. */
 export const AssuranceParticipatingNodesSchema = Schema.Struct({
   analysis_id: Schema.String,
-  participating_node_ids: Schema.Array(Schema.String),
-  count: Schema.Number,
+  ...pageFields(Schema.String),
   visibility_limited: Schema.Boolean,
 })
 export type AssuranceParticipatingNodes = typeof AssuranceParticipatingNodesSchema.Type
 
 /**
- * Decoders over the two collection bodies, so a caller reads a list rather than casting one.
+ * Decoders over one page of each collection, so a caller reads a list rather than casting one; the
+ * walk over the pages is `fetchEveryPageOf`'s.
  *
  * Here rather than beside each component: three surfaces read the analyses (the picker, the filing
  * tree, the browse view) and each had its own cast to its own looser interface. The array copy is
  * because effect decodes to a `ReadonlyArray` and the components hold their lists in a `ref`.
  */
 export const decodeAnalysisList = (body: unknown): AssuranceAnalysisRecord[] => [
-  ...Schema.decodeUnknownSync(AssuranceAnalysisListSchema)(body).analyses,
+  ...Schema.decodeUnknownSync(AssuranceAnalysisListSchema)(body).items,
 ]
 
 export const decodeGroupList = (body: unknown): AssuranceGroupRecord[] => [
-  ...Schema.decodeUnknownSync(AssuranceGroupListSchema)(body).groups,
+  ...Schema.decodeUnknownSync(AssuranceGroupListSchema)(body).items,
 ]
 
 /**
@@ -173,7 +171,14 @@ export const decodeEdgeCatalog = (body: unknown): AssuranceEdgeCatalog =>
 export const AssuranceCompletenessCheckSchema = Schema.Struct({
   passed: Schema.Boolean,
   gap_count: Schema.Number,
-  gaps: Schema.Array(Schema.Struct({ node_id: Schema.String, name: Schema.String })),
+})
+
+/** One node a check found wanting: a row of the report's page. An argument-completeness check beside
+ *  a method's own is named `case.<key>`. */
+export const AssuranceCompletenessGapSchema = Schema.Struct({
+  check: Schema.String,
+  node_id: Schema.String,
+  name: Schema.String,
 })
 
 export const AssuranceCompletenessReportSchema = Schema.Struct({
@@ -192,6 +197,7 @@ export const AssuranceCompletenessReportSchema = Schema.Struct({
  * found" are different claims, and `method` is what tells them apart.
  */
 export const AssuranceAnalysisCompletenessSchema = Schema.Struct({
+  ...pageFields(AssuranceCompletenessGapSchema),
   analysis_id: Schema.String,
   method: Schema.Literal('STPA', 'CAST', 'GRC'),
   passed: Schema.Boolean,

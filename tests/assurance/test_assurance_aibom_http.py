@@ -87,7 +87,7 @@ def test_scan_ranks_ai_entities_and_excludes_diagram_only(monkeypatch: pytest.Mo
     assert r.status_code == 200
     assert r.headers.get("cache-control") == "no-store"
     body = r.json()
-    ids = {c["entity_id"] for c in body["candidates"]}
+    ids = {c["entity_id"] for c in body["items"]}
     assert "APP@1" in ids  # AI name pattern matched
     assert "APP@2" not in ids  # no AI signal
     assert "GSN@n" not in ids  # diagram-only excluded despite AI name
@@ -99,7 +99,10 @@ def test_scan_honours_limit(monkeypatch: pytest.MonkeyPatch) -> None:
     ])
     ctx = _FakeContext(unlocked=True)
     r = _client(ctx, monkeypatch, repo=repo).get("/api/assurance/aibom/scan?limit=2")
-    assert r.json()["count"] == 2
+    body = r.json()
+    assert len(body["items"]) == 2
+    assert body["total"] == 5, "total is every ranked candidate, not the page"
+    assert body["next_cursor"] is not None
 
 
 def test_scan_without_a_repository_is_not_configured(monkeypatch: pytest.MonkeyPatch) -> None:

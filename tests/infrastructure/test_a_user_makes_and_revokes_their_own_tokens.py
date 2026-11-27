@@ -54,7 +54,7 @@ class TestMakingAToken:
 
         assert listed.status_code == 200
         assert token not in listed.text
-        (record,) = listed.json()["tokens"]
+        (record,) = listed.json()["items"]
         assert record["name"] == "agent" and record["last_used_at"] is not None
 
     def test_several_engagements_are_chosen_explicitly(self, tmp_path: Path) -> None:
@@ -75,7 +75,7 @@ class TestMakingAToken:
 
         assert refused.status_code == 422
         assert refused.json()["detail"]["details"]["field_errors"][0]["field"] == "lifetime_days"
-        assert browser.get("/api/access/tokens").json()["tokens"] == []
+        assert browser.get("/api/access/tokens").json()["items"] == []
 
     def test_a_token_cannot_ask_for_administration_because_the_request_has_no_such_field(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
@@ -150,7 +150,7 @@ class TestRevoking:
         made = _mint(served, ada).json()
 
         assert ada.get("/admin/api/access/tokens").status_code == 403
-        listed = owner.get("/admin/api/access/tokens").json()["tokens"]
+        listed = owner.get("/admin/api/access/tokens").json()["items"]
         revoked = owner.delete(f"/admin/api/access/tokens/{made['record']['id']}", headers=served.page_headers)
 
         assert [(token["id"], token["owner_login"]) for token in listed] == [(made["record"]["id"], "ada")]
@@ -167,10 +167,10 @@ class TestAUseFromANewAddressIsShown:
         bearer = {"Authorization": f"Bearer {made['token']}"}
 
         served.client(address="10.20.1.5").get("/api/modules", headers=bearer)
-        (first,) = browser.get("/api/access/tokens").json()["tokens"]
+        (first,) = browser.get("/api/access/tokens").json()["items"]
         served.client(address="10.20.9.9").get("/api/modules", headers=bearer)
-        (second,) = browser.get("/api/access/tokens").json()["tokens"]
-        (seen_by_owner,) = owner.get("/admin/api/access/tokens").json()["tokens"]
+        (second,) = browser.get("/api/access/tokens").json()["items"]
+        (seen_by_owner,) = owner.get("/admin/api/access/tokens").json()["items"]
 
         assert (first["last_address"], first["used_from_a_new_address"]) == ("10.20.1.5", False)
         assert (second["last_address"], second["used_from_a_new_address"]) == ("10.20.9.9", True)
@@ -180,7 +180,7 @@ class TestAUseFromANewAddressIsShown:
         acknowledged = browser.put(
             f"/api/access/tokens/{made['record']['id']}/addresses-seen", headers=served.page_headers,
         )
-        (third,) = browser.get("/api/access/tokens").json()["tokens"]
+        (third,) = browser.get("/api/access/tokens").json()["items"]
         assert acknowledged.status_code == 204 and third["used_from_a_new_address"] is False
 
 

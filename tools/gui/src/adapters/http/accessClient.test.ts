@@ -67,7 +67,7 @@ describe('the session', () => {
 
 describe("the caller's tokens", () => {
   it('lists them', async () => {
-    answer(200, { tokens: [token] })
+    answer(200, { items: [token], next_cursor: null, total: 1 })
 
     expect((await listTokens()).map((listed) => listed.name)).toEqual(['agent'])
   })

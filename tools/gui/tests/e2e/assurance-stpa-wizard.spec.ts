@@ -61,9 +61,9 @@ async function stage(request: APIRequestContext): Promise<Fixture> {
 }
 
 async function discard(request: APIRequestContext, analysisId: string): Promise<void> {
-  const listed = await request.get(`/api/assurance/nodes?analysis_id=${encodeURIComponent(analysisId)}`)
+  const listed = await request.get(`/api/assurance/nodes?limit=200&analysis_id=${encodeURIComponent(analysisId)}`)
   if (listed.ok()) {
-    const { nodes } = await listed.json() as { nodes: { node_id: string }[] }
+    const { items: nodes } = await listed.json() as { items: { node_id: string }[] }
     for (const node of nodes) {
       await request.delete(`/api/assurance/nodes/${encodeURIComponent(node.node_id)}`)
     }
@@ -88,8 +88,8 @@ test('the wizard links an unsafe control action to its hazard against a live bac
 
     const edges = await request.get(`/api/assurance/edges?source_id=${encodeURIComponent(ucaId)}`)
     expect(edges.status()).toBe(200)
-    const body = await edges.json() as { edges: { target_id: string; conn_type: string }[] }
-    expect(body.edges).toContainEqual(
+    const body = await edges.json() as { items: { target_id: string; conn_type: string }[] }
+    expect(body.items).toContainEqual(
       expect.objectContaining({ target_id: hazardId, conn_type: 'leads-to' }),
     )
   } finally {

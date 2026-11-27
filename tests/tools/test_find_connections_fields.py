@@ -33,9 +33,13 @@ def _connect(repo: Path, src: str, tgt: str, conn_type: str) -> None:
     )
 
 
-def _find(entity_id: str, repo: Path, **kwargs):
+def _answer(entity_id: str, repo: Path, **kwargs):
     fn = mcp.mcp_read._tool_manager._tools["artifact_query_find_connections_for"].fn
     return fn(entity_id, repo_root=str(repo), repo_scope="engagement", **kwargs)
+
+
+def _find(entity_id: str, repo: Path, **kwargs):
+    return _answer(entity_id, repo, **kwargs)["items"]
 
 
 class TestFindConnectionsNoFields:
@@ -151,3 +155,33 @@ class TestFindConnectionsWithFields:
         results = _find(src, repo, direction="outbound", fields=["source", "conn_type"])
         assert results
         assert set(results[0].keys()) == {"source", "conn_type"}
+
+
+class TestAPageStatesWhatEveryRowShares:
+    def test_an_outbound_list_states_its_source_once(self, repo: Path) -> None:
+        """R.12 — the hub's answer repeated its source, name and type on every row."""
+        src = _make(repo, "goal", "HubSrc")
+        for name in ("HubTgt1", "HubTgt2", "HubTgt3"):
+            _connect(repo, src, _make(repo, "requirement", name), "archimate-influence")
+
+        answer = _answer(src, repo, direction="outbound")
+
+        assert answer["every_row"]["source"] == src
+        assert answer["every_row"]["conn_type"] == "archimate-influence"
+        assert all("source" not in row and "path" not in row for row in answer["items"])
+        assert len({row["artifact_id"] for row in answer["items"]}) == 3
+
+    def test_the_cursor_walks_a_hub_whole_and_once(self, repo: Path) -> None:
+        src = _make(repo, "goal", "WalkSrc")
+        for name in ("W1", "W2", "W3"):
+            _connect(repo, src, _make(repo, "requirement", name), "archimate-influence")
+        seen: list[str] = []
+        cursor = None
+        while True:
+            answer = _answer(src, repo, limit=2, cursor=cursor)
+            seen.extend(str(row["artifact_id"]) for row in answer["items"])
+            cursor = answer["next_cursor"]
+            if cursor is None:
+                break
+
+        assert len(seen) == len(set(seen)) == answer["total"] == 3

@@ -114,6 +114,40 @@ export const fetchJson = <A, I>(
       e instanceof NetworkError ? e : new NetworkError({ status: 0, message: String(e) }),
   }).pipe(Effect.flatMap(Schema.decodeUnknown(schema)))
 
+/** The largest page a paged read serves (`src.domain.paging.MAX_LIMIT`). */
+export const LARGEST_PAGE = 200
+
+/** What a paged read answers: some items, and the cursor that continues them — null, or absent on a
+ *  null-omitting read, on the last page. */
+interface PageOf {
+  readonly items: readonly unknown[]
+  readonly next_cursor?: string | null
+}
+
+type UrlParams = Readonly<Record<string, string | number | boolean | readonly string[] | undefined>>
+
+/**
+ * Every page of a paged read, as one: the first page's envelope, carrying every page's items and no
+ * cursor. For a port method whose callers want the whole collection — a facet count, a picker — so
+ * the walk is the transport's, written once, and no view mistakes a page for the whole.
+ */
+export const fetchEveryPage = <A extends PageOf, I>(
+  path: string,
+  params: UrlParams,
+  schema: Schema.Schema<A, I>,
+): Effect.Effect<A, NetworkError | ParseResult.ParseError> => {
+  const from = (cursor: string | undefined, before: readonly unknown[]): Effect.Effect<A, NetworkError | ParseResult.ParseError> =>
+    fetchJson(buildUrl(path, { ...params, limit: LARGEST_PAGE, cursor }), schema).pipe(
+      Effect.flatMap((page) => {
+        const items = [...before, ...page.items]
+        return page.next_cursor
+          ? from(page.next_cursor, items)
+          : Effect.succeed({ ...page, items, next_cursor: null })
+      }),
+    )
+  return from(undefined, [])
+}
+
 export const fetchJsonNotFound = <A, I>(
   url: string,
   schema: Schema.Schema<A, I>,

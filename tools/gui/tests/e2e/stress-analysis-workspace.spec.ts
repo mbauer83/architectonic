@@ -44,7 +44,7 @@ const analysisOf = async (request: APIRequestContext, title: string): Promise<st
   (await startAnalysis(request, title)).document
 
 const listedCandidates = async (request: APIRequestContext): Promise<string[]> =>
-  ((await (await request.get('/api/candidates')).json()) as { candidates: { id: string }[] }).candidates.map((c) => c.id)
+  ((await (await request.get('/api/candidates?limit=200')).json()) as { items: { id: string }[] }).items.map((c) => c.id)
 
 const operationsOf = async (request: APIRequestContext, id: string): Promise<unknown[]> =>
   ((await (await request.get(`/api/candidates/${encodeURIComponent(id)}`)).json()) as
@@ -501,8 +501,8 @@ test('an adaptation stacked with its core idea shows it on its card and in the i
   await page.getByTestId('new-candidate-description').fill('Rules move out of the code into a versioned rule set.')
   await page.getByRole('button', { name: /^Stack on/ }).click()
   await expect.poll(async () => (await listedCandidates(request)).length).toBeGreaterThan(1)
-  const stacked = ((await (await request.get('/api/candidates')).json()) as
-    { candidates: { id: string; parent: string | null; description: string }[] }).candidates
+  const stacked = ((await (await request.get('/api/candidates?limit=200')).json()) as
+    { items: { id: string; parent: string | null; description: string }[] }).items
     .find((one) => one.parent === naive.record.id)
   expect(stacked?.description).toBe('Rules move out of the code into a versioned rule set.')
   candidates.unshift(stacked?.id ?? '')

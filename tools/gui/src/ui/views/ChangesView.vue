@@ -76,7 +76,7 @@ const load = () => {
   loading.value = true
   error.value = null
   Effect.runPromise(svc.listChanges())
-    .then((list) => { changes.value = list.changes })
+    .then((list) => { changes.value = list.items })
     .catch((event: unknown) => { error.value = String(event) })
     .finally(() => { loading.value = false })
 }

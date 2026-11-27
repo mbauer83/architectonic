@@ -55,7 +55,7 @@ class TestMcpRawAccessKeepsGar:
             include_record_types=["entities"],
             fields=["artifact_id"],
         )
-        assert [row["artifact_id"] for row in listed] == [GAR_ID]
+        assert [row["artifact_id"] for row in listed["items"]] == [GAR_ID]
 
     def test_read_artifact_still_returns_gar(self, tmp_path: Path) -> None:
         root = build_engagement_repo(tmp_path)

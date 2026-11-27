@@ -22,6 +22,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from src.infrastructure.rest.contracts.assurance_nodes import AssuranceNodeRecord
+from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.verification import AssuranceVerificationFinding
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
@@ -53,9 +54,10 @@ class FieldRejection(Closed):
     message: str
 
 
-class SecurityComponentListResponse(Closed):
-    components: list[SecurityComponentRecord] = []
-    count: int = 0
+class SecurityComponentListResponse(PageEnvelope):
+    """One page of an anchor's active components, by component id; ``reason`` where there is no store."""
+
+    items: list[SecurityComponentRecord] = []
     withheld: int = 0
     reason: str | None = None
 
@@ -72,9 +74,10 @@ class SecurityComponentResponse(Closed):
     component: SecurityComponentRecord
 
 
-class SecurityFindingListResponse(Closed):
-    findings: list[SecurityFindingRecord] = []
-    count: int = 0
+class SecurityFindingListResponse(PageEnvelope):
+    """One page of an anchor's active findings, by finding id; ``reason`` where there is no store."""
+
+    items: list[SecurityFindingRecord] = []
     withheld: int = 0
     reason: str | None = None
 
@@ -128,9 +131,10 @@ class SecuritySignalStatsResponse(Closed):
     active_snapshot_findings: int | None = None
 
 
-class VexAssessmentListResponse(Closed):
-    revisions: list[VexRevisionRecord] = []
-    count: int = 0
+class VexAssessmentListResponse(PageEnvelope):
+    """One page of one pair's VEX revisions, oldest revision first."""
+
+    items: list[VexRevisionRecord] = []
     visibility_limited: bool = False
 
 
@@ -275,6 +279,8 @@ class AnalysisNodePageResponse(Closed):
 
     items: list[WorkingSetNodeItem]
     next_cursor: str | None
+    #: The size of the collection the page was cut from — the role asked for, or the whole working set.
+    total: int
     authored_total: int
     referenced_total: int
     visibility_limited: bool = False
@@ -332,7 +338,7 @@ class GsnPublication(Closed):
     source_bindings: list[GsnSourceBinding]
 
 
-class GsnPublicationListResponse(Closed):
+class GsnPublicationListResponse(PageEnvelope):
     """Every GSN publication of one analysis.
 
     Derived from the ``gsn-source`` arch-refs that recording leaves behind rather than from a
@@ -340,7 +346,8 @@ class GsnPublicationListResponse(Closed):
     with no bindings the reader may see is absent rather than listed with a count of zero.
     """
 
-    publications: list[GsnPublication]
+    #: One page of the publications, by diagram id.
+    items: list[GsnPublication]
     visibility_limited: bool = False
 
 

@@ -17,8 +17,10 @@ from src.application.assurance import analysis as uc
 from src.application.assurance.exposure import NotFound, Visible
 from src.application.assurance.guidance import lookup as guidance_lookup
 from src.application.assurance.legacy_invalid import LegacyInvalidNode
+from src.application.response_shaping import records_page
 from src.application.verification.case_draft import case_completeness_from_records
 from src.application.verification.cast_complete import run_cast_complete
+from src.application.verification.completeness_page import completeness_page
 from src.application.verification.grc_complete import run_grc_complete
 from src.application.verification.stpa_complete import run_stpa_complete
 from src.infrastructure.assurance.write_serialization import run_write
@@ -39,6 +41,7 @@ from src.infrastructure.rest.contracts.errors import (
     UnknownGuidanceTopicDetails,
 )
 from src.infrastructure.rest.routers._openapi import TAG_ASSURANCE_ANALYSES
+from src.infrastructure.rest.routers._paging import PageQuery
 from src.infrastructure.rest.routers.assurance._http import (
     build_policy,
     deleted,
@@ -98,7 +101,8 @@ def _visible_gsn_graph(
 
 
 @analysis_router.get("/api/assurance/analyses", response_model=AssuranceAnalysisListResponse)
-def list_analyses(method: str | None = None, status: str | None = None) -> JSONResponse:
+def list_analyses(page: PageQuery, method: str | None = None, status: str | None = None) -> JSONResponse:
+    """One page of the analyses this reader may see, by id."""
     ctx, pol = build_policy()
     if pol.check_locked():
         raise locked_response()
@@ -106,8 +110,7 @@ def list_analyses(method: str | None = None, status: str | None = None) -> JSONR
     visible, _withheld = pol.filter_analyses(analyses)
     scope = pol.scope()
     return ok({
-        "analyses": visible,
-        "count": len(visible),
+        **records_page(visible, page, by=("analysis_id",)),
         "visibility_limited": scope.visibility_limited,
     }, AssuranceAnalysisListResponse)
 
@@ -229,7 +232,7 @@ def get_guidance(topic: str) -> JSONResponse:
 
 @analysis_router.get("/api/assurance/analyses/{analysis_id}/completeness",
     response_model=AssuranceAnalysisCompletenessResponse)
-def analysis_completeness(analysis_id: str) -> JSONResponse:
+def analysis_completeness(analysis_id: str, page: PageQuery) -> JSONResponse:
     """The completeness report for one analysis, discriminated by the analysis's own method.
 
     Four endpoints used to answer this — ``stpa-complete``, ``grc-complete``, ``cast-complete`` and
@@ -242,6 +245,9 @@ def analysis_completeness(analysis_id: str) -> JSONResponse:
     any method, so its completeness is a second view of the same analysis rather than a second
     resource. An analysis whose method defines no completeness report — FMEA, whose projection is
     its ``/matrix`` — is a typed 409 rather than an empty report.
+
+    The checks' verdicts and counts describe both reports whole; their gaps grow with the analysis
+    and are one page of ``items``, the argument pass's checks named ``case.<key>``.
     """
     ctx, pol = build_policy()
     if pol.check_locked():
@@ -257,8 +263,7 @@ def analysis_completeness(analysis_id: str) -> JSONResponse:
     return ok({
         "analysis_id": analysis_id,
         "method": method,
-        **report,
-        "case": case_completeness_from_records(nodes, edges),
+        **completeness_page(report, page, case=case_completeness_from_records(nodes, edges)),
         "visibility_limited": visibility_limited,
     }, AssuranceAnalysisCompletenessResponse)
 

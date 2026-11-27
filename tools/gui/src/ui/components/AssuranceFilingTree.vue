@@ -14,6 +14,7 @@
  * A locked store is not an error here. The nav sits beside content that says so already, and a
  * second red message in the sidebar adds nothing.
  */
+import { fetchEveryPage, fetchEveryPageOf, type PageEnvelope } from '../lib/everyPage'
 import { computed, onMounted, ref } from 'vue'
 import NavTree from './NavTree.vue'
 import { decodeAnalysisList, decodeGroupList } from '../../domain/schemas/assurance-analyses'
@@ -37,29 +38,19 @@ const locked = ref(false)
 
 const tree = computed(() => buildFilingTree(groups.value, analyses.value, nodes.value))
 
-/** The body, or null when the store is locked or the read failed — both of which leave the tree empty
- *  rather than saying anything: the content beside it already reports a locked store. Typed `unknown`
- *  because null is one of its inhabitants, and this surface never receives a bare null body. */
-async function readBody(url: string): Promise<unknown> {
-  const response = await fetch(url)
-  if (response.status === 423) {
-    locked.value = true
-    return null
-  }
-  return response.ok ? await response.json() : null
+/** The nodes list has no decoder yet, so this one still asserts its shape. Named so, rather than
+ *  looking like the decoded reads beside it. A page: every one is walked, so the tree files them all. */
+async function readUncheckedPages<T>(url: string): Promise<T[]> {
+  const read = await fetchEveryPage<T>(url)
+  if (!read.ok && read.status === 423) locked.value = true
+  return read.ok ? read.items : []
 }
 
-/** The nodes list has no contract yet, so this one still asserts its shape. Named so, rather than
- *  looking like the decoded reads beside it. */
-async function readUncheckedList<T>(url: string, key: string): Promise<T[]> {
-  const body = await readBody(url) as Record<string, unknown> | null
-  const list = body?.[key]
-  return Array.isArray(list) ? list as T[] : []
-}
-
+/** Every page of a decoded collection; empty when the store is locked or a page failed. */
 async function readDecoded<T>(url: string, decode: (body: unknown) => T[]): Promise<T[]> {
-  const body = await readBody(url)
-  return body === null ? [] : decode(body)
+  const read = await fetchEveryPageOf<T, PageEnvelope<unknown>>(url, decode)
+  if (!read.ok && read.status === 423) locked.value = true
+  return read.ok ? read.items : []
 }
 
 onMounted(async () => {
@@ -67,7 +58,7 @@ onMounted(async () => {
     const [loadedGroups, loadedAnalyses, loadedNodes] = await Promise.all([
       readDecoded<AssuranceGroup>('/api/assurance/groups', decodeGroupList),
       readDecoded<AssuranceAnalysis>('/api/assurance/analyses', decodeAnalysisList),
-      readUncheckedList<AssuranceTreeNode>('/api/assurance/nodes', 'nodes'),
+      readUncheckedPages<AssuranceTreeNode>('/api/assurance/nodes'),
     ])
     groups.value = loadedGroups
     analyses.value = loadedAnalyses

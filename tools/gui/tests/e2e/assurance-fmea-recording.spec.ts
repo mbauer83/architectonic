@@ -79,9 +79,9 @@ async function stage(request: APIRequestContext): Promise<Fixture> {
 }
 
 async function discard(request: APIRequestContext, analysisId: string): Promise<void> {
-  const listed = await request.get(`/api/assurance/nodes?analysis_id=${encodeURIComponent(analysisId)}`)
+  const listed = await request.get(`/api/assurance/nodes?limit=200&analysis_id=${encodeURIComponent(analysisId)}`)
   if (listed.ok()) {
-    const { nodes } = await listed.json() as { nodes: { node_id: string }[] }
+    const { items: nodes } = await listed.json() as { items: { node_id: string }[] }
     for (const node of nodes) {
       await request.delete(`/api/assurance/nodes/${encodeURIComponent(node.node_id)}`)
     }

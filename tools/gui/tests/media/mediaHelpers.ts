@@ -197,7 +197,7 @@ export async function diagramById(
   request: APIRequestContext,
   artifactId: string,
 ): Promise<DiagramSummary> {
-  const response = await request.get('/api/diagrams')
+  const response = await request.get('/api/diagrams?limit=200')
   expect(response.ok()).toBeTruthy()
   const match = (await response.json() as DiagramList).items
     .find((diagram) => diagram.artifact_id === artifactId)

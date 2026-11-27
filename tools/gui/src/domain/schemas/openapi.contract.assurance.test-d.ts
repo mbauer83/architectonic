@@ -36,7 +36,7 @@ import type {
   FmeaCellSchema,
   FmeaFailureModeSchema,
   FmeaMatrixRowSchema,
-  FmeaOccurrenceEvidenceSchema,
+  FmeaMatrixEvidenceSchema,
   FmeaMatrixSchema,
 } from './assurance-fmea'
 import type {
@@ -159,8 +159,8 @@ describe('assurance analyses', () => {
     expectTypeOf<SchemaType<typeof FmeaFailureModeSchema>>().toEqualTypeOf<
       Immutable<components['schemas']['FmeaFailureModeView']>
     >()
-    expectTypeOf<SchemaType<typeof FmeaOccurrenceEvidenceSchema>>().toEqualTypeOf<
-      Immutable<components['schemas']['FmeaOccurrenceEvidence']>
+    expectTypeOf<SchemaType<typeof FmeaMatrixEvidenceSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['FmeaMatrixEvidence']>
     >()
   })
 

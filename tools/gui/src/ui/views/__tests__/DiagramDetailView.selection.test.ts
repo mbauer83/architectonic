@@ -33,7 +33,6 @@ const makeConn = (
   content_text: '',
   version: '0.1.0',
   status: 'active',
-  path: '/tmp/x.md',
   edge_label_override: null,
   edge_key: null,
 })
@@ -47,7 +46,6 @@ const makeEntity = (id: string, alias: string, hostDiagramId?: string): DiagramC
   status: 'active',
   domain: 'application',
   subdomain: '',
-  path: '/tmp/x.md',
   is_global: false,
   baseline_standing: { kind: 'enterprise-baseline' },
   group: 'uncategorized',

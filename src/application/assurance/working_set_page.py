@@ -48,6 +48,8 @@ class WorkingSetPage:
 
     items: list[WorkingSetItem]
     next_cursor: str | None
+    total: int
+    """The size of the collection the page was cut from: the role asked for, or the whole working set."""
     authored_total: int
     referenced_total: int
 
@@ -94,6 +96,7 @@ def analysis_working_set_page(
     return WorkingSetPage(
         items=list(page.items),
         next_cursor=page.next_cursor,
+        total=page.total,
         authored_total=authored_total,
         referenced_total=referenced_total,
     )

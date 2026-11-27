@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fetchEveryPage, type PageEnvelope } from '../lib/everyPage'
 import { ref, computed } from 'vue'
 import EntityPickerInput from '../components/EntityPickerInput.vue'
 import AssuranceAibomPanel from './AssuranceAibomPanel.vue'
@@ -14,6 +15,15 @@ import {
   type VulnRecord,
 } from './AssuranceSupplyChainWizard.helpers'
 import SecurityPostureDashboard from '../components/SecurityPostureDashboard.vue'
+
+/** A finding as the findings surface names its fields, for the snapshot model. */
+interface ServedFinding {
+  canonical_vulnerability_id: string
+  severity_band?: string | null
+  component_purl?: string | null
+  component_name?: string | null
+  provenance?: string | null
+}
 
 const stepKey = ref<string>('scope')
 const currentStep = computed<SupplyStep>(
@@ -63,34 +73,23 @@ function goToStep(key: string) {
 
 async function loadComponents() {
   if (!hasAnchor.value) return
-  const resp = await fetch(
+  const read = await fetchEveryPage<BomComponent, PageEnvelope<BomComponent> & { withheld?: number }>(
     `/api/assurance/arch-artifacts/${encodeURIComponent(anchorId.value)}/security-components`)
-  if (resp.status === 423) { error.value = 'Assurance signals are not available (store locked).'; return }
-  if (!resp.ok) { components.value = []; return }
-  const body = await resp.json() as { components: BomComponent[]; withheld?: number }
-  components.value = body.components ?? []
-  withheld.value = body.withheld ?? 0
+  if (!read.ok && read.status === 423) { error.value = 'Assurance signals are not available (store locked).'; return }
+  if (!read.ok) { components.value = []; return }
+  components.value = read.items
+  withheld.value = read.envelope.withheld ?? 0
 }
 
 async function loadVulns() {
   if (!hasAnchor.value) return
-  const resp = await fetch(
+  const read = await fetchEveryPage<ServedFinding, PageEnvelope<ServedFinding> & { withheld?: number }>(
     `/api/assurance/arch-artifacts/${encodeURIComponent(anchorId.value)}/security-findings`)
-  if (resp.status === 423) { error.value = 'Assurance signals are not available (store locked).'; return }
-  if (!resp.ok) { vulns.value = []; return }
+  if (!read.ok && read.status === 423) { error.value = 'Assurance signals are not available (store locked).'; return }
+  if (!read.ok) { vulns.value = []; return }
   // The findings surface names its fields for the snapshot model; map them onto the
   // table's shape rather than reshaping the endpoint for one view.
-  const body = await resp.json() as {
-    findings: {
-      canonical_vulnerability_id: string
-      severity_band?: string | null
-      component_purl?: string | null
-      component_name?: string | null
-      provenance?: string | null
-    }[]
-    withheld?: number
-  }
-  vulns.value = (body.findings ?? []).map((f) => {
+  vulns.value = read.items.map((f) => {
     let osvId: string | undefined
     try {
       const provenance = f.provenance ? JSON.parse(f.provenance) as Record<string, string> : {}
@@ -104,7 +103,7 @@ async function loadVulns() {
       summary: f.component_name ?? '',
     }
   })
-  withheld.value = body.withheld ?? 0
+  withheld.value = read.envelope.withheld ?? 0
 }
 
 </script>

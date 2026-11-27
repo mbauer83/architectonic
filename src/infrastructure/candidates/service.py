@@ -34,11 +34,13 @@ from src.application.change_sets.stacking import drawn_on, stack_of
 from src.application.identifier_allocator import get_default_allocator
 from src.application.modeling.artifact_write import generate_entity_id
 from src.application.modeling.diagram_layout_statement import DeclaresElementKinds
+from src.application.response_shaping import page_body
 from src.application.verification.artifact_verifier_registry import ArtifactRegistry
 from src.application.viewpoints.placed_occurrences import resolve_placed_entities
 from src.domain.artifact_id import canonical_entity_key
 from src.domain.modules.module_types import EntityTypeName
 from src.domain.ontology_representation.artifact_types import DiagramRecord
+from src.domain.paging import PageRequest, SortKey, page_in_order
 from src.domain.repository.repo_default_stress_analysis import NAIVE_CANDIDATE, STRESS_ANALYSIS
 from src.infrastructure.app_bootstrap import get_module_registry
 from src.infrastructure.artifact_index import notify_paths_changed, shared_artifact_index
@@ -64,6 +66,10 @@ class CandidateService:
         return [{"id": c.id, "name": c.name, "description": c.description, "state": c.state, "parent": c.parent_id,
                  "scope": list(c.scope), "diagram": c.diagram, "operations": len(c.changes.operations)}
                 for c in self.store.list()]
+
+    def list_page(self, request: PageRequest) -> dict[str, Any]:
+        """One page of the candidates, by id: what both surfaces answer for a listing."""
+        return page_body(page_in_order(self.list(), key=_candidate_position, request=request))
 
     def resolved(self, ref: str) -> str:
         """The id the candidate is stored under, for *ref* in either spelling; refused as not found."""
@@ -346,3 +352,8 @@ def minted_entity_id(artifact_type: str, name: str) -> str:
 def _rows_of(tables: DocumentTables, name: str) -> tuple[Any, ...]:
     table = tables.table(name)
     return tuple(table.rows) if table else ()
+
+
+def _candidate_position(row: dict[str, Any]) -> SortKey:
+    """A listed candidate's place: its id, the total order a page of candidates is cut in."""
+    return (str(row["id"]),)

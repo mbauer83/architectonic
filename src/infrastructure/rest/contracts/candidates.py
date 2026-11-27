@@ -4,6 +4,7 @@ from pydantic import Field, JsonValue, model_serializer
 from src.infrastructure.artifact_home_wire import PathComponent
 from src.infrastructure.candidate_wire import CandidateHeader, CandidatePatch, IntegrationResolution, RecordedEdit
 from src.infrastructure.rest.contracts.diagram_layout_editing import DiagramLayoutGeometryResponse
+from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.wire_nulls import NullsOmitted
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
@@ -89,8 +90,10 @@ class CandidateSummary(Closed):
     operations: int = Field(description="How many operations it records itself, not counting what it stacks on.")
 
 
-class CandidateList(Closed):
-    candidates: list[CandidateSummary]
+class CandidateList(PageEnvelope):
+    """One page of the candidate architectures, by id."""
+
+    items: list[CandidateSummary]
 
 
 class ScopedEntity(NullsOmitted):
