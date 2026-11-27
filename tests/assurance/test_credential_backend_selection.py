@@ -53,3 +53,36 @@ def test_linux_without_session_bus_is_not_routed_to_secretservice(
     # for the wrong reason is how the ban would hide a real regression here.
     with pytest.raises(RuntimeError, match="No secure credential backend is available"):
         cs._get_backend()
+
+
+def test_master_password_file_selects_fernet_vault_with_the_files_password(
+    monkeypatch: pytest.MonkeyPatch, selection_allowed: None, tmp_path,  # type: ignore[no-untyped-def]
+) -> None:
+    """A container mounts the master password as a secret file, so it never enters the environment."""
+    secret = tmp_path / "master-password"
+    secret.write_text("from-a-mounted-secret\n", encoding="utf-8")
+    monkeypatch.setattr(cs, "_backend", None)
+    monkeypatch.delenv(cs._MASTER_PW_ENV, raising=False)
+    monkeypatch.setenv(cs._MASTER_PW_FILE_ENV, str(secret))
+    monkeypatch.setattr(cs.platform, "system", lambda: "Linux")
+    monkeypatch.delenv("DBUS_SESSION_BUS_ADDRESS", raising=False)
+
+    backend = cs._get_backend()
+
+    assert isinstance(backend, cs._FernetVault)
+    assert backend._pw == "from-a-mounted-secret"
+
+
+def test_a_master_password_file_that_cannot_be_read_is_refused_not_skipped(
+    monkeypatch: pytest.MonkeyPatch, selection_allowed: None, tmp_path,  # type: ignore[no-untyped-def]
+) -> None:
+    """Falling through to a keychain would open a different store's key, or report "not configured"."""
+    from src.config.secret_files import SecretFileUnreadable
+
+    monkeypatch.setattr(cs, "_backend", None)
+    monkeypatch.delenv(cs._MASTER_PW_ENV, raising=False)
+    monkeypatch.setenv(cs._MASTER_PW_FILE_ENV, str(tmp_path / "absent"))
+    monkeypatch.setattr(cs.platform, "system", lambda: "Darwin")
+
+    with pytest.raises(SecretFileUnreadable, match="ARCH_ASSURANCE_MASTER_PASSWORD_FILE"):
+        cs._get_backend()

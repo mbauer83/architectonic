@@ -6,8 +6,10 @@ Backend selection order:
                              tied to Windows user login; cannot be decrypted by any
                              other user or on any other machine)
   3. SecretService D-Bus   — native Linux with a running desktop session
-  4. Fernet-encrypted vault — headless Linux / CI; requires ARCH_ASSURANCE_MASTER_PASSWORD
-                             env var; AES-128-CBC via PBKDF2-derived key
+  4. Fernet-encrypted vault — headless Linux / CI / containers; requires the master password,
+                             as ARCH_ASSURANCE_MASTER_PASSWORD or as a file named by
+                             ARCH_ASSURANCE_MASTER_PASSWORD_FILE (a mounted secret, which keeps it
+                             out of the process environment); AES-128-CBC via PBKDF2-derived key
 
 Fails loudly with actionable instructions if no secure backend is available.
 Never falls back to plaintext storage.
@@ -21,6 +23,8 @@ import platform
 import stat
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
+
+from src.config.secret_files import secret_file_variable, secret_from_environment
 
 if TYPE_CHECKING:
     from cryptography.fernet import Fernet
@@ -52,6 +56,8 @@ class _Backend(Protocol):
 
 _SERVICE = "arch-assurance"
 _MASTER_PW_ENV = "ARCH_ASSURANCE_MASTER_PASSWORD"
+#: The file form of the master password: the path of a mounted secret holding it.
+_MASTER_PW_FILE_ENV = secret_file_variable(_MASTER_PW_ENV)
 _CREDENTIALS_DIR_ENV = "ARCH_ASSURANCE_CREDENTIALS_DIR"
 
 
@@ -98,7 +104,9 @@ _NO_BACKEND_MSG = (
     "                            PowerShell interop is enabled\n"
     "  Linux desktop (D-Bus):    automatic (SecretService / gnome-keyring)\n"
     "  Headless Linux / CI:      set ARCH_ASSURANCE_MASTER_PASSWORD env var\n"
-    "                            (add to ~/.bashrc or systemd unit)\n"
+    "                            (add to ~/.bashrc or systemd unit), or\n"
+    "                            ARCH_ASSURANCE_MASTER_PASSWORD_FILE to the path\n"
+    "                            of a file holding it (a mounted secret)\n"
 )
 
 
@@ -378,8 +386,11 @@ def _get_backend() -> _Backend:
     # Fernet vault is selected deterministically, even on platforms where a keyring backend
     # imports cleanly but cannot actually reach its secret service (e.g. Linux without a
     # session D-Bus, where SecretService would crash with DBUS_SESSION_BUS_ADDRESS unset).
-    if pw := os.environ.get(_MASTER_PW_ENV):
-        logger.debug("credential store: Fernet-encrypted vault (master password from env)")
+    # The file form is read here too, so a container can keep the password out of its
+    # environment; a file that is named and cannot be read raises instead of falling through
+    # to a keychain the operator did not choose.
+    if pw := secret_from_environment(_MASTER_PW_ENV):
+        logger.debug("credential store: Fernet-encrypted vault (master password from env or file)")
         _backend = _FernetVault(pw)
     elif platform.system() == "Darwin":
         logger.debug("credential store: macOS Keychain")

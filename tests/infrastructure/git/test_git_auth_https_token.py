@@ -135,3 +135,12 @@ def test_askpass_script_prefers_explicit_username(tmp_path) -> None:  # type: ig
         assert _run_askpass(script, "Password for 'https://x': ", env) == "ghp_secret"
     finally:
         script.unlink(missing_ok=True)
+
+
+def test_a_named_token_file_that_cannot_be_read_is_refused(monkeypatch, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """A mounted secret at the wrong path used to read as "no token", and the backend started anyway."""
+    from src.config.secret_files import SecretFileUnreadable
+
+    monkeypatch.setenv("ARCH_GIT_HTTPS_TOKEN_FILE", str(tmp_path / "absent"))
+    with pytest.raises(SecretFileUnreadable, match="ARCH_GIT_HTTPS_TOKEN_FILE"):
+        git_auth.resolve_https_from_env()

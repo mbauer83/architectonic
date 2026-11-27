@@ -26,6 +26,8 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit, urlunsplit
 
+from src.config.secret_files import secret_from_environment
+
 #: The protocols this module supplies a credential for.
 RemoteProtocol = Literal["ssh", "https"]
 
@@ -242,17 +244,6 @@ def is_authentication_failure(git_output: str) -> bool:
 _DEFAULT_TOKEN_USERNAME = "x-access-token"
 
 
-def _read_secret_file(env_var: str) -> str | None:
-    """Read a secret from the file path held in *env_var* (trailing whitespace stripped)."""
-    path = os.environ.get(env_var)
-    if not path:
-        return None
-    try:
-        return Path(path).read_text(encoding="utf-8").strip() or None
-    except OSError:
-        return None
-
-
 def register_token_file(path: str | None) -> None:
     """Wire a ``--git-token-file`` CLI value into the shared, env-based resolver.
 
@@ -269,11 +260,13 @@ def resolve_https_from_env() -> tuple[str | None, str | None]:
     ``ARCH_GIT_HTTPS_TOKEN`` (inline) or ``ARCH_GIT_HTTPS_TOKEN_FILE`` (a file path, e.g. a
     docker/k8s secret or ``--git-token-file``) is a personal access token: it becomes the
     password when no explicit ``ARCH_GIT_HTTPS_PASSWORD`` is set, and supplies a default
-    username when none is given. Explicit username/password always take precedence.
+    username when none is given. Explicit username/password always take precedence. A token file
+    that is named and cannot be read raises :class:`SecretFileUnreadable`.
     """
     username = os.environ.get("ARCH_GIT_HTTPS_USERNAME") or None
     password = os.environ.get("ARCH_GIT_HTTPS_PASSWORD") or None
-    token = os.environ.get("ARCH_GIT_HTTPS_TOKEN") or _read_secret_file("ARCH_GIT_HTTPS_TOKEN_FILE")
+    # A token file that is named and cannot be read is refused, not taken for "no token".
+    token = secret_from_environment("ARCH_GIT_HTTPS_TOKEN")
     if token and not password:
         password = token
         username = username or _DEFAULT_TOKEN_USERNAME
