@@ -62,10 +62,10 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
         "PATCH", "/admin/api/access/accounts/{account_id}", "detail", "access_update_account", TYPED,
         identity_parameters=("account_id",), mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
     ),
-    RouteRow("GET", "/admin/api/access/decisions", "collection", "access_list_decisions", TYPED),
+    RouteRow("GET", "/admin/api/access/decisions", "collection", "access_list_decisions", TYPED, response=PAGE),
     RouteRow(
         "GET", "/admin/api/access/accounts/{account_id}/grants", "subresource", "access_list_account_grants",
-        TYPED, identity_parameters=("account_id",),
+        TYPED, identity_parameters=("account_id",), response=ITEM,
     ),
     RouteRow(
         "PUT", "/admin/api/access/engagement-roles/{subject_kind}/{subject_id}/{role}", "detail",
