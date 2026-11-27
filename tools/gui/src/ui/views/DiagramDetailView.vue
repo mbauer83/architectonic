@@ -44,6 +44,7 @@ import { useDiagramDrafts } from '../composables/useDiagramDrafts'
 import PumlSourceToggle from '../components/PumlSourceToggle.vue'
 import DiagramMetaLine from '../components/DiagramMetaLine.vue'
 import StructureCanvasEditor from '../components/StructureCanvasEditor.vue'
+import DiagramCanvasWithheldNotice from '../components/DiagramCanvasWithheldNotice.vue'
 import CanvasShapesDock from '../components/CanvasShapesDock.vue'
 import { useStructureCanvasEntry } from '../composables/useStructureCanvasEntry'
 
@@ -185,7 +186,7 @@ const executeDelete = () => {
       :is-global-diagram="isGlobalDiagram"
       :lens="lens"
       :edits-on-canvas="editsOnCanvas(detail, arranges) || structureCanvas.offered.value"
-      :lays-out-automatically="offersAutomaticLayout(detail, arranges)"
+      :lays-out-automatically="offersAutomaticLayout(detail, arranges) || structureCanvas.withheld.value"
       :editing="inEditMode"
       @sync="syncPanel?.requestSync()"
       @delete="deletePanel?.requestDelete()"
@@ -224,6 +225,7 @@ const executeDelete = () => {
         v-if="editing && detail.written_by_hand"
         :hand-drawn="detail.hand_drawn"
       />
+      <DiagramCanvasWithheldNotice v-if="structureCanvas.withheld.value" />
 
       <DiagramC4Navigation
         v-if="c4Nav"

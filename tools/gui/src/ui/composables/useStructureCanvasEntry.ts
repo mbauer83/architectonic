@@ -18,12 +18,19 @@ export function useStructureCanvasEntry(
   editsContent: (diagramType: string) => boolean, detail: Readonly<Ref<Edited | null>>,
 ) {
   const opened = ref(false)
-  const offered = computed(() => {
+  /** The type is edited on its canvas, here, whatever its body: what remains is whether the body is the canvas's. */
+  const canvasType = computed(() => {
     const one = detail.value
-    return one !== null && !one.is_global && one.extra?.['manual-layout'] !== true
-      && editsContent(one.diagram_type) && structureCanvasFor(one.diagram_type) !== null
+    return one !== null && !one.is_global && editsContent(one.diagram_type) && structureCanvasFor(one.diagram_type) !== null
   })
+  const byHand = computed(() => detail.value?.extra?.['manual-layout'] === true)
+  const offered = computed(() => canvasType.value && !byHand.value)
   const enter = () => { if (offered.value) opened.value = true }
   const leave = () => { opened.value = false }
-  return { offered, active: computed(() => opened.value && offered.value), enter, leave }
+  return {
+    offered,
+    /** A body written by hand is not offered the canvas, which would replace it (CC-L4): the page says so. */
+    withheld: computed(() => canvasType.value && byHand.value),
+    active: computed(() => opened.value && offered.value), enter, leave,
+  }
 }

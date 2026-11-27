@@ -2,7 +2,7 @@
  * @verifies REQ@1795678685.0iGUiHR  edit a diagram on its canvas
  *
  * Canvas stage 4b, sequence, selection and keyboard (ACCEPTANCE-0.13.0-canvas SQ-2, SQ-7, SQ-8, SQ-16, SQ-20, SQ-22,
- * SQ-29, CC-K1, CC-K4, CC-K5, CC-K7, CC-K8, CC-L8): a new lifeline is named where it is drawn, its kinds listed under
+ * SQ-29, CC-K1, CC-K4, CC-K5, CC-K7, CC-K8, CC-L4, CC-L8): a new lifeline is named where it is drawn, its kinds listed under
  * the name; a click selects and the Properties panel follows; `Tab` reads heads then messages; `Alt`+arrows reorder
  * and say where; `F2` names; consecutive messages are grouped from their menu, the guard typed in place.
  *
@@ -158,4 +158,23 @@ test('consecutive messages are grouped from their menu, the guard typed in place
   await fragment.getByRole('menuitem', { name: 'Ungroup' }).click()
   await expect(changes(page)).toHaveText('2 changes')
   await expect(editor.locator('svg')).not.toContainText('[schema valid]')
+})
+
+test('a body written by hand is not offered the canvas, and the page says why (CC-L4)', async ({ page }) => {
+  // The repository holds no hand-written sequence diagram: the read is marked so on its way to the page.
+  await page.route('**/api/diagrams/*/context*', async (route) => {
+    const response = await route.fetch()
+    const json = await response.json() as { diagram: { extra?: Record<string, unknown> } }
+    json.diagram.extra = { ...json.diagram.extra, 'manual-layout': true }
+    await route.fulfill({ response, json })
+  })
+  await page.goto(`/diagrams/${encodeURIComponent(sequence)}`)
+  await expect(page.locator('.svg-wrap svg')).toBeVisible({ timeout: 30_000 })
+
+  await expect(page.getByTestId('canvas-withheld')).toContainText(
+    'This diagram\'s body was written by hand. The canvas would replace it, so it is not offered here.')
+  await expect(page.getByTestId('diagram-lay-out')).toBeVisible()
+  await expect(page.getByTestId('diagram-edit')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Edit', exact: true })).toHaveCount(0)
+  await page.screenshot({ path: 'test-results/canvas-sequence-withheld.png' })
 })

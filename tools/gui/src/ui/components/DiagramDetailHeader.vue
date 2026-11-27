@@ -98,7 +98,7 @@ const laidOut = () => {
         Edit
       </button>
       <RouterLink
-        v-else
+        v-else-if="!laysOutAutomatically"
         :to="{ path: editPath, query: { id: diagramId } }"
         class="edit-btn"
       >
