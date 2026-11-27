@@ -1,0 +1,254 @@
+"""`arch-identity`, and the backend's refusal to start over a store that is behind its journal
+(acceptance 1.1, 1.8a, 1.8b, 1.8c; SC04, SC05, SC06).
+
+Old behaviour: none — there was no identity store. The refusals are tested against the restore they guard:
+a store file copied back by hand used to be indistinguishable from the live one.
+"""
+
+from __future__ import annotations
+
+import getpass
+import logging
+import shutil
+from pathlib import Path
+
+import pytest
+
+from src.application.identity.accounts import create_account, disable_account
+from src.application.identity.context import Identity
+from src.application.identity.sessions import log_in
+from src.application.identity.tokens import mint_token, principal_of_token
+from src.config import settings
+from src.config.auth_settings import auth_settings
+from src.domain.clock import epoch_seconds
+from src.domain.identity.token_scope import TokenScope
+from src.infrastructure.cli import arch_identity
+from src.infrastructure.identity.runtime import (
+    PEPPER_VARIABLE,
+    AccessUnavailable,
+    open_access,
+    open_identity,
+)
+
+_PASSWORD = "seven grey herons at dawn"
+_SCOPE = TokenScope(engagements=frozenset({"ENG-A"}))
+
+
+@pytest.fixture
+def deployment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A workspace configured to serve accounts: settings, a pepper file, and separate store and journal paths."""
+    pepper = tmp_path / "secrets" / "pepper"
+    pepper.parent.mkdir()
+    pepper.write_text("p" * 48 + "\n")
+    password = tmp_path / "secrets" / "password"
+    password.write_text(_PASSWORD + "\n")
+    auth = {
+        "mode": "required", "transport": "http", "public_origin": "http://arch.internal",
+        "identity_store": str(tmp_path / "identity"), "revocation_journal": str(tmp_path / "journal"),
+    }
+    monkeypatch.setattr(settings, "load_settings", lambda: {**settings._DEFAULTS, "auth": auth})
+    monkeypatch.setenv(f"{PEPPER_VARIABLE}_FILE", str(pepper))
+    monkeypatch.delenv(PEPPER_VARIABLE, raising=False)
+    monkeypatch.chdir(tmp_path)
+    return tmp_path
+
+
+def _identity(deployment: Path) -> Identity:
+    return open_identity(auth_settings(), deployment)
+
+
+def _run(*argv: str) -> None:
+    arch_identity.main(list(argv))
+
+
+def _password_file(deployment: Path) -> str:
+    return str(deployment / "secrets" / "password")
+
+
+class TestTheFirstOwner:
+    def test_init_owner_creates_an_owner_who_can_log_in(self, deployment: Path) -> None:
+        _run("init-owner", "--login", "owner", "--password-file", _password_file(deployment))
+
+        logged_in = log_in(_identity(deployment), login="owner", password=_PASSWORD, now=epoch_seconds())
+
+        assert logged_in is not None
+
+    def test_it_is_refused_once_an_owner_exists(self, deployment: Path, capsys: pytest.CaptureFixture[str]) -> None:
+        _run("init-owner", "--login", "owner", "--password-file", _password_file(deployment))
+
+        with pytest.raises(SystemExit) as refused:
+            _run("init-owner", "--login", "second", "--password-file", _password_file(deployment))
+
+        assert "recover-owner" in str(refused.value)
+
+    def test_a_weak_password_is_refused(self, deployment: Path) -> None:
+        weak = deployment / "secrets" / "weak"
+        weak.write_text("short\n")
+
+        with pytest.raises(SystemExit) as refused:
+            _run("init-owner", "--login", "owner", "--password-file", str(weak))
+
+        assert "15 characters" in str(refused.value)
+
+
+class TestRecovery:
+    def test_an_owner_whose_password_is_lost_is_reset_and_every_owner_is_told(self, deployment: Path) -> None:
+        identity = _identity(deployment)
+        now = epoch_seconds()
+        create_account(identity, login="lost", password="a password nobody remembers", system_owner=True,
+                       actor="test", now=now)
+        other = create_account(identity, login="other", password=_PASSWORD, system_owner=True, actor="test", now=now)
+        identity.store.close()  # type: ignore[attr-defined]
+
+        _run("recover-owner", "--login", "lost", "--password-file", _password_file(deployment))
+
+        identity = _identity(deployment)
+        assert log_in(identity, login="lost", password=_PASSWORD, now=epoch_seconds()) is not None
+        with identity.store.reading() as view:
+            (notice,) = view.notices_unseen_by(other.id)
+        assert notice.kind == "owner-recovered" and getpass.getuser() in notice.detail
+        entry = identity.journal.entries()[-1]
+        assert entry.kind == "owner-recovered" and entry.subject["by"] == getpass.getuser()
+        assert abs(entry.at - epoch_seconds()) < 60
+
+    def test_recovery_creates_the_owner_where_there_is_no_such_account(self, deployment: Path) -> None:
+        _run("recover-owner", "--login", "rescue", "--password-file", _password_file(deployment))
+
+        assert log_in(_identity(deployment), login="rescue", password=_PASSWORD, now=epoch_seconds()) is not None
+
+    def test_recovery_does_not_act_on_a_store_that_is_behind_its_journal(self, deployment: Path) -> None:
+        identity = _identity(deployment)
+        now = epoch_seconds()
+        create_account(identity, login="owner", password=_PASSWORD, system_owner=True, actor="test", now=now)
+        ada = create_account(identity, login="ada", password=_PASSWORD, actor="test", now=now)
+        identity.store.close()  # type: ignore[attr-defined]
+        shutil.copytree(deployment / "identity", deployment / "backup")
+        identity = _identity(deployment)
+        disable_account(identity, ada.id, now=now + 1)
+        identity.store.close()  # type: ignore[attr-defined]
+        shutil.rmtree(deployment / "identity")
+        shutil.copytree(deployment / "backup", deployment / "identity")
+
+        with pytest.raises(SystemExit) as refused:
+            _run("recover-owner", "--login", "owner", "--password-file", _password_file(deployment))
+
+        assert "arch-identity restore" in str(refused.value)
+
+
+class TestRestoreAndStartup:
+    def _backed_up_then_revoked(self, deployment: Path) -> tuple[str, str]:
+        """An owner with two tokens; a backup; then one token revoked and an account disabled."""
+        identity = _identity(deployment)
+        now = epoch_seconds()
+        owner = create_account(identity, login="owner", password=_PASSWORD, system_owner=True, actor="test", now=now)
+        ada = create_account(identity, login="ada", password=_PASSWORD, actor="test", now=now)
+        kept = mint_token(identity, owner.id, name="kept", scope=_SCOPE, now=now)
+        identity.store.close()  # type: ignore[attr-defined]
+        shutil.copytree(deployment / "identity", deployment / "backup")
+        identity = _identity(deployment)
+        disable_account(identity, ada.id, now=now + 1)
+        identity.store.close()  # type: ignore[attr-defined]
+        shutil.rmtree(deployment / "identity")
+        shutil.copytree(deployment / "backup", deployment / "identity")
+        return kept.text, ada.id
+
+    def test_a_backend_does_not_start_over_a_store_copied_back_by_hand_and_names_the_command(
+        self, deployment: Path,
+    ) -> None:
+        self._backed_up_then_revoked(deployment)
+
+        with pytest.raises(AccessUnavailable) as refused:
+            open_access(auth_settings(), workspace=deployment, engagement="ENG-A")
+
+        assert "arch-identity restore" in str(refused.value)
+        assert "older than revocations already made" in str(refused.value)
+
+    def test_after_the_restore_command_it_starts_and_every_earlier_credential_is_refused(
+        self, deployment: Path, capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        token, ada_id = self._backed_up_then_revoked(deployment)
+
+        _run("restore")
+        access = open_access(auth_settings(), workspace=deployment, engagement="ENG-A")
+
+        assert "Every session and every personal access token has ended" in capsys.readouterr().out
+        assert principal_of_token(access.accounts, token, source=None, now=epoch_seconds()) is None
+        with access.accounts.store.reading() as view:
+            assert view.account(ada_id).state == "disabled"  # type: ignore[union-attr, arg-type]
+
+    def test_status_says_whether_the_two_are_in_step(
+        self, deployment: Path, capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        self._backed_up_then_revoked(deployment)
+
+        _run("status")
+        before = capsys.readouterr().out
+        _run("restore")
+        _run("status")
+        after = capsys.readouterr().out
+
+        assert "in step    : no" in before
+        assert "in step    : yes" in after
+
+
+class TestWhatABackendNeedsToServeAccounts:
+    def test_without_a_pepper_file_it_does_not_start_and_says_how_to_make_one(
+        self, deployment: Path, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.delenv(f"{PEPPER_VARIABLE}_FILE")
+
+        with pytest.raises(AccessUnavailable, match="ARCH_IDENTITY_PEPPER_FILE"):
+            open_access(auth_settings(), workspace=deployment, engagement=None)
+
+    def test_a_pepper_in_the_environment_is_refused(self, deployment: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """[I-6] An environment variable is readable by `docker inspect` and by every child process."""
+        monkeypatch.setenv(PEPPER_VARIABLE, "p" * 48)
+
+        with pytest.raises(AccessUnavailable, match="as a file"):
+            open_access(auth_settings(), workspace=deployment, engagement=None)
+
+    def test_a_short_pepper_is_refused(self, deployment: Path) -> None:
+        (deployment / "secrets" / "pepper").write_text("too short\n")
+
+        with pytest.raises(AccessUnavailable, match="at least 32"):
+            open_access(auth_settings(), workspace=deployment, engagement=None)
+
+    def test_a_journal_kept_shorter_than_backups_is_warned_about(
+        self, deployment: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """[Q-B] Retention is the deployment's to set; the product says when the two disagree."""
+        auth = {**settings.load_settings()["auth"], "declared_backup_retention_days": 60,
+                "revocation_journal_retention_days": 30}
+        monkeypatch.setattr(settings, "load_settings", lambda: {**settings._DEFAULTS, "auth": auth})
+
+        with caplog.at_level(logging.WARNING):
+            open_access(auth_settings(), workspace=deployment, engagement=None)
+
+        assert any("shorter than auth.declared_backup_retention_days" in record.message for record in caplog.records)
+
+    def test_a_journal_on_the_stores_filesystem_is_warned_about(
+        self, deployment: Path, caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        with caplog.at_level(logging.WARNING):
+            open_access(auth_settings(), workspace=deployment, engagement=None)
+
+        assert any("volume of its own" in record.message for record in caplog.records)
+
+    def test_a_single_user_backend_opens_no_store_and_needs_no_pepper(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr(settings, "load_settings", lambda: dict(settings._DEFAULTS))
+        monkeypatch.delenv(f"{PEPPER_VARIABLE}_FILE", raising=False)
+
+        access = open_access(auth_settings(), workspace=tmp_path, engagement="ENG-A")
+
+        assert access.identity is None
+        assert not (tmp_path / ".arch" / "identity").exists()
+
+    def test_the_command_says_so_where_no_accounts_are_served(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr(settings, "load_settings", lambda: dict(settings._DEFAULTS))
+
+        with pytest.raises(SystemExit, match="auth.mode"):
+            _run("status")

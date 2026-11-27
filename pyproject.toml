@@ -59,6 +59,7 @@ arch-import-guidance = "src.infrastructure.cli.arch_import_guidance:main"
 arch-exchange = "src.infrastructure.cli.arch_exchange:main"
 arch-update = "src.infrastructure.cli.arch_update:main"
 arch-icons = "src.infrastructure.cli.arch_icons:main"
+arch-identity = "src.infrastructure.cli.arch_identity:main"
 
 [build-system]
 requires = ["hatchling"]
