@@ -76,10 +76,23 @@ const isPrerequisite = (bound: StructureEndBound): boolean =>
   bound.direction === 'out' && bound.minimum >= 1 && bound.ends.length > 0
   && (bound.role !== null || bound.ends.length === 1)
 
-/** Everything a node of `kind` needs on the diagram first, in declaration order, once each. */
+type SpanFacet = Extract<StructureFacet, { readonly facet: 'span' }>
+type ReferenceFacet = Extract<StructureFacet, { readonly facet: 'reference' }>
+
+/** What `kind`'s own fields must name — a required reference's target, a span's spanned kind — each under its field. */
+const throughFields = (structure: DiagramStructure, kind: string): readonly Prerequisite[] => [
+  ...structure.facets.filter((facet): facet is ReferenceFacet => facet.facet === 'reference' && facet.kind === kind
+    && facet.minimum >= 1 && facet.to.length > 0)
+    .map((ref) => ({ kind: ref.to[0], connection: ref.path, metBy: ref.to })),
+  ...structure.facets.filter((facet): facet is SpanFacet => facet.facet === 'span' && facet.kind === kind)
+    .map((span) => ({ kind: span.over, connection: span.start, metBy: [span.over] })),
+]
+
+/** Everything a node of `kind` needs on the diagram first: what it connects to, then what its fields name; once each. */
 export const prerequisites = (structure: DiagramStructure, kind: string): readonly Prerequisite[] =>
-  endBounds(structure, kind).filter(isPrerequisite)
-    .map((bound) => ({ kind: bound.ends[0], connection: bound.connection, metBy: bound.ends }))
+  [...endBounds(structure, kind).filter(isPrerequisite)
+    .map((bound) => ({ kind: bound.ends[0], connection: bound.connection, metBy: bound.ends })),
+  ...throughFields(structure, kind)]
     .filter((need, index, all) => all.findIndex((other) =>
       other.kind === need.kind && other.connection === need.connection
       && other.metBy.join('\u0000') === need.metBy.join('\u0000')) === index)

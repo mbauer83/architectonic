@@ -5,6 +5,10 @@ first: an action needs a lane, a note the step it is about, a partition a step t
 other outgoing bound with a minimum of one to a single kind (a message's lifeline). A bound to a class
 of kinds (`@step`) is met by any of them. A part needs its owner, which the subpart commands ask of
 the node they name.
+
+A field states the same need where it names nodes rather than connecting to them: a reference with a
+minimum of one (a note names the lifelines it sits against) and a span over a kind (a fragment groups
+messages, a box frames lifelines) cannot be satisfied until a node of that kind is there.
 """
 
 from __future__ import annotations
@@ -13,7 +17,7 @@ from dataclasses import dataclass
 
 from src.domain.diagrams.structure.content import DiagramContent
 from src.domain.diagrams.structure.declaration import StructureDeclaration
-from src.domain.diagrams.structure.facets import EndBound
+from src.domain.diagrams.structure.facets import EndBound, Reference, Span
 
 
 @dataclass(frozen=True)
@@ -49,14 +53,36 @@ def _reason(kind: str, bound: EndBound) -> str:
             return f"each {kind} connects to a {far}"
 
 
-def prerequisites(declaration: StructureDeclaration, kind: str) -> tuple[Prerequisite, ...]:
-    """Everything a node of `kind` needs to exist first, in declaration order."""
-    found = (
+def _through_connections(declaration: StructureDeclaration, kind: str) -> tuple[Prerequisite, ...]:
+    return tuple(
         Prerequisite(kind=bound.ends[0], connection=bound.connection, reason=_reason(kind, bound), met_by=bound.ends)
         for bound in declaration.end_bounds_of(kind)
         if _is_prerequisite(bound)
     )
-    return tuple(dict.fromkeys(found))
+
+
+def _through_fields(declaration: StructureDeclaration, kind: str) -> tuple[Prerequisite, ...]:
+    """What `kind`'s own fields must name: a required reference's target, a span's spanned kind. Each names its
+    field where a connection-borne need names its connection."""
+    named = tuple(
+        Prerequisite(kind=ref.to[0], connection=ref.path, reason=f"each {kind} names a {'/'.join(ref.to)}",
+                     met_by=ref.to)
+        for ref in declaration.of_type(Reference)
+        if ref.kind == kind and ref.minimum >= 1 and ref.to
+    )
+    spanned = tuple(
+        Prerequisite(kind=span.over, connection=span.start, reason=f"each {kind} spans a {span.over}",
+                     met_by=(span.over,))
+        for span in declaration.of_type(Span)
+        if span.kind == kind
+    )
+    return (*named, *spanned)
+
+
+def prerequisites(declaration: StructureDeclaration, kind: str) -> tuple[Prerequisite, ...]:
+    """Everything a node of `kind` needs to exist first, in declaration order: what it connects to, then what its
+    fields name."""
+    return tuple(dict.fromkeys((*_through_connections(declaration, kind), *_through_fields(declaration, kind))))
 
 
 def missing_prerequisite(content: DiagramContent, declaration: StructureDeclaration, kind: str) -> Prerequisite | None:

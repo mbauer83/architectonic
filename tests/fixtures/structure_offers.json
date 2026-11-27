@@ -2110,10 +2110,7 @@
       "": [
        "delay",
        "divider",
-       "grouping",
-       "interaction_use",
-       "lifeline",
-       "note"
+       "lifeline"
       ]
      },
      "name": "empty",
@@ -2127,12 +2124,12 @@
        "prerequisite": null
       },
       "grouping": {
-       "offered": true,
-       "prerequisite": null
+       "offered": false,
+       "prerequisite": "message"
       },
       "interaction_use": {
-       "offered": true,
-       "prerequisite": null
+       "offered": false,
+       "prerequisite": "lifeline"
       },
       "lifeline": {
        "offered": true,
@@ -2143,12 +2140,12 @@
        "prerequisite": "lifeline"
       },
       "note": {
-       "offered": true,
-       "prerequisite": null
+       "offered": false,
+       "prerequisite": "lifeline"
       },
       "participant_box": {
-       "offered": true,
-       "prerequisite": null
+       "offered": false,
+       "prerequisite": "lifeline"
       }
      }
     },
@@ -2166,7 +2163,6 @@
       "": [
        "delay",
        "divider",
-       "grouping",
        "interaction_use",
        "lifeline",
        "note"
@@ -2186,8 +2182,8 @@
        "prerequisite": null
       },
       "grouping": {
-       "offered": true,
-       "prerequisite": null
+       "offered": false,
+       "prerequisite": "message"
       },
       "interaction_use": {
        "offered": true,
