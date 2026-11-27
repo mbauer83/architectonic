@@ -10,12 +10,11 @@ every tool returns a structured locked error rather than raising.
 
 from __future__ import annotations
 
-from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
-
 from src.infrastructure.mcp.artifact_mcp.name_normalization import install_call_tool_normalizer
 from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context
 from src.infrastructure.mcp.assurance_mcp.read_tools import register_read_tools
 from src.infrastructure.mcp.assurance_mcp.write_tools import register_write_tools
+from src.infrastructure.mcp.operation_server import OperationServer
 from src.infrastructure.mcp.streamable_http_mount import log_level
 
 _READ_INSTRUCTIONS = (
@@ -29,13 +28,13 @@ _WRITE_INSTRUCTIONS = (
     "Write scope: assurance only — use arch-repo-write for architecture edits."
 )
 
-mcp_assurance_read = MCPServer(
+mcp_assurance_read = OperationServer(
     name="arch_assurance_read",
     instructions=_READ_INSTRUCTIONS,
     log_level=log_level(),  # type: ignore[arg-type]
 )
 
-mcp_assurance_write = MCPServer(
+mcp_assurance_write = OperationServer(
     name="arch_assurance_write",
     instructions=_WRITE_INSTRUCTIONS,
     log_level=log_level(),  # type: ignore[arg-type]
