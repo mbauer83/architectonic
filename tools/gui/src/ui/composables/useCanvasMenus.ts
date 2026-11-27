@@ -1,0 +1,55 @@
+/**
+ * What a structure canvas has open at the pointer, and what choosing in it does (canvas stage 4): a menu whose
+ * entries apply their commands as one step or open what follows them in the same place — a further menu, a chooser
+ * (OD-chooser), a counted deletion (CC-B10). One thing is open at a time; choosing, `Esc` or Cancel closes it.
+ *
+ * Names no type: menus, choosers and confirmations arrive built by the type's canvas.
+ */
+import { shallowRef } from 'vue'
+import type { Chooser, ChooserOption, Confirmation, MenuFollow } from '../../domain/canvasMenu'
+import type { AddEntry } from '../../domain/partCommands'
+import type { PartCommand } from '../../ports/diagramWriteBodies'
+
+/** A menu: the heading naming the place, and its entries. */
+export interface OpenMenu {
+  readonly heading: string
+  readonly entries: readonly AddEntry[]
+}
+
+/** What is open, and where on the screen. */
+export type OpenAtPointer = { readonly x: number; readonly y: number } & (
+  | { readonly menu: OpenMenu }
+  | { readonly chooser: Chooser }
+  | { readonly confirm: Confirmation }
+)
+
+export function useCanvasMenus(apply: (commands: readonly PartCommand[]) => void) {
+  const open = shallowRef<OpenAtPointer | null>(null)
+  const close = () => { open.value = null }
+  const at = (): { x: number; y: number } => ({ x: open.value?.x ?? 0, y: open.value?.y ?? 0 })
+
+  const show = (x: number, y: number, menu: OpenMenu) => { open.value = { x, y, menu } }
+  /** Open what an entry leads to, where the pointer is. */
+  const follow = (x: number, y: number, next: MenuFollow) => { open.value = { x, y, ...next } }
+
+  /** Choose an entry: apply it as one step, or open what follows it in the same place. */
+  const choose = (entry: AddEntry) => {
+    if (entry.follow) {
+      const { x, y } = at()
+      follow(x, y, entry.follow)
+      return
+    }
+    apply(entry.commands)
+    close()
+  }
+  const chooseOption = (option: ChooserOption) => {
+    if (option.refused !== null) return
+    apply(option.commands)
+    close()
+  }
+  const confirm = () => {
+    if (open.value && 'confirm' in open.value) apply(open.value.confirm.commands)
+    close()
+  }
+  return { open, show, follow, choose, chooseOption, confirm, close }
+}

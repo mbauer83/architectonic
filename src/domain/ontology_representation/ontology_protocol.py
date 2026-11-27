@@ -247,6 +247,13 @@ class DiagramTypeModule(Protocol):
         ...
 
     @property
+    def edits_content_on_canvas(self) -> bool:
+        """Whether a diagram of this type has its own content edited on its page by part commands: its type
+        declares how that content is arranged (`structure.arrangement`), and it is not arranged on the canvas.
+        The GUI's *Edit* opens that canvas where it also reads the type's picture."""
+        ...
+
+    @property
     def draws_occurrences(self) -> bool:
         """Whether a diagram of this type may draw one element more than once and label each drawing on its own.
 

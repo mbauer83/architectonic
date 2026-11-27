@@ -1,0 +1,148 @@
+{
+ "diagram_entities": {
+  "_connections": [
+   {
+    "conn_type": "seq-from",
+    "id": "m1f",
+    "source": "m1",
+    "target": "a"
+   },
+   {
+    "conn_type": "seq-to",
+    "id": "m1t",
+    "source": "m1",
+    "target": "b"
+   },
+   {
+    "conn_type": "seq-from",
+    "id": "m2f",
+    "source": "m2",
+    "target": "b"
+   },
+   {
+    "conn_type": "seq-to",
+    "id": "m2t",
+    "source": "m2",
+    "target": "b"
+   },
+   {
+    "conn_type": "seq-from",
+    "id": "m3f",
+    "source": "m3",
+    "target": "b"
+   },
+   {
+    "conn_type": "seq-to",
+    "id": "m3t",
+    "source": "m3",
+    "target": "c"
+   },
+   {
+    "conn_type": "seq-from",
+    "id": "m5f",
+    "source": "m5",
+    "target": "a"
+   },
+   {
+    "conn_type": "seq-from",
+    "id": "m6f",
+    "source": "m6",
+    "target": "b"
+   },
+   {
+    "conn_type": "seq-to",
+    "id": "m7t",
+    "source": "m7",
+    "target": "c"
+   },
+   {
+    "conn_type": "seq-from",
+    "id": "m8f",
+    "source": "m8",
+    "target": "b"
+   },
+   {
+    "conn_type": "seq-to",
+    "id": "m8t",
+    "source": "m8",
+    "target": "a"
+   }
+  ],
+  "divider": [
+   {
+    "after_message_id": "m4",
+    "id": "d1",
+    "label": "Later"
+   }
+  ],
+  "lifeline": [
+   {
+    "id": "a",
+    "label": "Author",
+    "participant_type": "actor"
+   },
+   {
+    "id": "b",
+    "label": "Write Surface"
+   },
+   {
+    "id": "c",
+    "label": "Store",
+    "participant_type": "database"
+   }
+  ],
+  "message": [
+   {
+    "activate_target": true,
+    "id": "m1",
+    "label": "create"
+   },
+   {
+    "arrow": "self",
+    "id": "m2",
+    "label": "check"
+   },
+   {
+    "arrow": "async",
+    "id": "m3",
+    "label": "persist"
+   },
+   {
+    "arrow": "return",
+    "id": "m4",
+    "label": "stored"
+   },
+   {
+    "arrow": "sync",
+    "id": "m5",
+    "label": "half"
+   },
+   {
+    "arrow": "lost",
+    "id": "m6",
+    "label": "dropped"
+   },
+   {
+    "arrow": "found",
+    "id": "m7",
+    "label": "arrived"
+   },
+   {
+    "arrow": "reply",
+    "id": "m8",
+    "label": "ok"
+   }
+  ],
+  "note": [
+   {
+    "after_message_id": "m2",
+    "id": "n1",
+    "lifeline_ids": [
+     "b"
+    ],
+    "text": "validated"
+   }
+  ]
+ },
+ "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" contentStyleType=\"text/css\" data-diagram-type=\"SEQUENCE\" height=\"516px\" preserveAspectRatio=\"none\" style=\"width:241px;height:516px;background:#FFFFFF;\" version=\"1.1\" viewBox=\"0 0 241 516\" width=\"241px\" zoomAndPan=\"magnify\"><?plantuml 1.2026.3?><defs/><g><g class=\"title\" data-source-line=\"3\"><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"14\" font-weight=\"700\" lengthAdjust=\"spacing\" textLength=\"80.6367\" x=\"77.0913\" y=\"27.9951\">Every sort</text></g><g><title>Write Surface</title><rect fill=\"#FFFFFF\" height=\"135.5313\" style=\"stroke:#181818;stroke-width:1;\" width=\"10\" x=\"117.8213\" y=\"149.7266\"/></g><g class=\"participant-lifeline\" data-entity-uid=\"part1\" data-qualified-name=\"a\" data-source-line=\"5\" id=\"part1-lifeline\"><g><title>Author</title><rect fill=\"#000000\" fill-opacity=\"0.00000\" height=\"315.1953\" width=\"8\" x=\"27.5669\" y=\"118.5938\"/><line style=\"stroke:#181818;stroke-width:0.5;stroke-dasharray:5,5;\" x1=\"31\" x2=\"31\" y1=\"118.5938\" y2=\"433.7891\"/></g></g><g class=\"participant-lifeline\" data-entity-uid=\"part2\" data-qualified-name=\"b\" data-source-line=\"6\" id=\"part2-lifeline\"><g><title>Write Surface</title><rect fill=\"#000000\" fill-opacity=\"0.00000\" height=\"315.1953\" width=\"8\" x=\"118.8213\" y=\"118.5938\"/><line style=\"stroke:#181818;stroke-width:0.5;stroke-dasharray:5,5;\" x1=\"122.1338\" x2=\"122.1338\" y1=\"118.5938\" y2=\"433.7891\"/></g></g><g class=\"participant-lifeline\" data-entity-uid=\"part3\" data-qualified-name=\"c\" data-source-line=\"7\" id=\"part3-lifeline\"><g><title>Store</title><rect fill=\"#000000\" fill-opacity=\"0.00000\" height=\"315.1953\" width=\"8\" x=\"205.1641\" y=\"118.5938\"/><line style=\"stroke:#181818;stroke-width:0.5;stroke-dasharray:5,5;\" x1=\"208.5088\" x2=\"208.5088\" y1=\"118.5938\" y2=\"433.7891\"/></g></g><g class=\"participant participant-head\" data-entity-uid=\"part1\" data-qualified-name=\"a\" data-source-line=\"5\" id=\"part1-head\"><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"14\" lengthAdjust=\"spacing\" textLength=\"47.1338\" x=\"5\" y=\"115.292\">Author</text><ellipse cx=\"31.5669\" cy=\"50.7969\" fill=\"#E2E2F0\" rx=\"8\" ry=\"8\" style=\"stroke:#181818;stroke-width:0.5;\"/><path d=\"M31.5669,58.7969 L31.5669,85.7969 M18.5669,66.7969 L44.5669,66.7969 M31.5669,85.7969 L18.5669,100.7969 M31.5669,85.7969 L44.5669,100.7969\" fill=\"none\" style=\"stroke:#181818;stroke-width:0.5;\"/></g><g class=\"participant participant-tail\" data-entity-uid=\"part1\" data-qualified-name=\"a\" data-source-line=\"5\" id=\"part1-tail\"><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"14\" lengthAdjust=\"spacing\" textLength=\"47.1338\" x=\"5\" y=\"445.7842\">Author</text><ellipse cx=\"31.5669\" cy=\"457.5859\" fill=\"#E2E2F0\" rx=\"8\" ry=\"8\" style=\"stroke:#181818;stroke-width:0.5;\"/><path d=\"M31.5669,465.5859 L31.5669,492.5859 M18.5669,473.5859 L44.5669,473.5859 M31.5669,492.5859 L18.5669,507.5859 M31.5669,492.5859 L44.5669,507.5859\" fill=\"none\" style=\"stroke:#181818;stroke-width:0.5;\"/></g><g class=\"participant participant-head\" data-entity-uid=\"part2\" data-qualified-name=\"b\" data-source-line=\"6\" id=\"part2-head\"><rect fill=\"#E2E2F0\" height=\"30.2969\" rx=\"2.5\" ry=\"2.5\" style=\"stroke:#181818;stroke-width:0.5;\" width=\"109.375\" x=\"68.1338\" y=\"87.2969\"/><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"14\" lengthAdjust=\"spacing\" textLength=\"95.375\" x=\"75.1338\" y=\"107.292\">Write Surface</text></g><g class=\"participant participant-tail\" data-entity-uid=\"part2\" data-qualified-name=\"b\" data-source-line=\"6\" id=\"part2-tail\"><rect fill=\"#E2E2F0\" height=\"30.2969\" rx=\"2.5\" ry=\"2.5\" style=\"stroke:#181818;stroke-width:0.5;\" width=\"109.375\" x=\"68.1338\" y=\"432.7891\"/><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"14\" lengthAdjust=\"spacing\" textLength=\"95.375\" x=\"75.1338\" y=\"452.7842\">Write Surface</text></g><g class=\"participant participant-head\" data-entity-uid=\"part3\" data-qualified-name=\"c\" data-source-line=\"7\" id=\"part3-head\"><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"14\" lengthAdjust=\"spacing\" textLength=\"37.3105\" x=\"187.5088\" y=\"115.292\">Store</text><path d=\"M191.1641,66.2969 C191.1641,56.2969 209.1641,56.2969 209.1641,56.2969 C209.1641,56.2969 227.1641,56.2969 227.1641,66.2969 L227.1641,92.2969 C227.1641,102.2969 209.1641,102.2969 209.1641,102.2969 C209.1641,102.2969 191.1641,102.2969 191.1641,92.2969 L191.1641,66.2969\" fill=\"#E2E2F0\" style=\"stroke:#181818;stroke-width:0.5;\"/><path d=\"M191.1641,66.2969 C191.1641,76.2969 209.1641,76.2969 209.1641,76.2969 C209.1641,76.2969 227.1641,76.2969 227.1641,66.2969\" fill=\"none\" style=\"stroke:#181818;stroke-width:0.5;\"/></g><g class=\"participant participant-tail\" data-entity-uid=\"part3\" data-qualified-name=\"c\" data-source-line=\"7\" id=\"part3-tail\"><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"14\" lengthAdjust=\"spacing\" textLength=\"37.3105\" x=\"187.5088\" y=\"445.7842\">Store</text><path d=\"M191.1641,459.0859 C191.1641,449.0859 209.1641,449.0859 209.1641,449.0859 C209.1641,449.0859 227.1641,449.0859 227.1641,459.0859 L227.1641,485.0859 C227.1641,495.0859 209.1641,495.0859 209.1641,495.0859 C209.1641,495.0859 191.1641,495.0859 191.1641,485.0859 L191.1641,459.0859\" fill=\"#E2E2F0\" style=\"stroke:#181818;stroke-width:0.5;\"/><path d=\"M191.1641,459.0859 C191.1641,469.0859 209.1641,469.0859 209.1641,469.0859 C209.1641,469.0859 227.1641,469.0859 227.1641,459.0859\" fill=\"none\" style=\"stroke:#181818;stroke-width:0.5;\"/></g><g><title>Write Surface</title><rect fill=\"#FFFFFF\" height=\"135.5313\" style=\"stroke:#181818;stroke-width:1;\" width=\"10\" x=\"117.8213\" y=\"149.7266\"/></g><g class=\"message\" data-entity-1=\"part1\" data-entity-2=\"part2\" data-source-line=\"9\" id=\"msg1\"><polygon fill=\"#181818\" points=\"105.8213,145.7266,115.8213,149.7266,105.8213,153.7266,109.8213,149.7266\" style=\"stroke:#181818;stroke-width:1;\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"31.5669\" x2=\"111.8213\" y1=\"149.7266\" y2=\"149.7266\"/><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"13\" lengthAdjust=\"spacing\" textLength=\"41.5518\" x=\"38.5669\" y=\"144.6606\">create</text></g><g class=\"message\" data-entity-1=\"part2\" data-entity-2=\"part2\" data-source-line=\"10\" id=\"msg2\"><line style=\"stroke:#181818;stroke-width:1;\" x1=\"127.8213\" x2=\"169.8213\" y1=\"178.8594\" y2=\"178.8594\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"169.8213\" x2=\"169.8213\" y1=\"178.8594\" y2=\"191.8594\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"128.8213\" x2=\"169.8213\" y1=\"191.8594\" y2=\"191.8594\"/><polygon fill=\"#181818\" points=\"138.8213,187.8594,128.8213,191.8594,138.8213,195.8594,134.8213,191.8594\" style=\"stroke:#181818;stroke-width:1;\"/><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"13\" lengthAdjust=\"spacing\" textLength=\"38.0605\" x=\"134.8213\" y=\"173.7935\">check</text></g><path d=\"M132,204.8594 L132,229.8594 L213,229.8594 L213,214.8594 L203,204.8594 L132,204.8594\" fill=\"#FEFFDD\" style=\"stroke:#181818;stroke-width:0.5;\"/><path d=\"M203,204.8594 L203,214.8594 L213,214.8594 L203,204.8594\" fill=\"#FEFFDD\" style=\"stroke:#181818;stroke-width:0.5;\"/><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"13\" lengthAdjust=\"spacing\" textLength=\"60.4487\" x=\"138\" y=\"221.9263\">validated</text><g class=\"message\" data-entity-1=\"part2\" data-entity-2=\"part3\" data-source-line=\"12\" id=\"msg3\"><line style=\"stroke:#181818;stroke-width:1;\" x1=\"207.1641\" x2=\"197.1641\" y1=\"256.125\" y2=\"252.125\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"207.1641\" x2=\"197.1641\" y1=\"256.125\" y2=\"260.125\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"127.8213\" x2=\"208.1641\" y1=\"256.125\" y2=\"256.125\"/><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"13\" lengthAdjust=\"spacing\" textLength=\"43.8496\" x=\"134.8213\" y=\"251.0591\">persist</text></g><g class=\"message\" data-entity-1=\"part2\" data-entity-2=\"part1\" data-source-line=\"13\" id=\"msg4\"><polygon fill=\"#181818\" points=\"42.5669,281.2578,32.5669,285.2578,42.5669,289.2578,38.5669,285.2578\" style=\"stroke:#181818;stroke-width:1;\"/><line style=\"stroke:#181818;stroke-width:1;stroke-dasharray:2,2;\" x1=\"36.5669\" x2=\"121.8213\" y1=\"285.2578\" y2=\"285.2578\"/><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"13\" lengthAdjust=\"spacing\" textLength=\"41.4185\" x=\"48.5669\" y=\"280.1919\">stored</text></g><rect fill=\"#EEEEEE\" height=\"3\" style=\"stroke:#EEEEEE;stroke-width:1;\" width=\"235.8193\" x=\"0\" y=\"313.8242\"/><line style=\"stroke:#000000;stroke-width:1;\" x1=\"0\" x2=\"235.8193\" y1=\"313.8242\" y2=\"313.8242\"/><line style=\"stroke:#000000;stroke-width:1;\" x1=\"0\" x2=\"235.8193\" y1=\"316.8242\" y2=\"316.8242\"/><rect fill=\"#EEEEEE\" height=\"23.1328\" style=\"stroke:#000000;stroke-width:2;\" width=\"57.0244\" x=\"89.3975\" y=\"303.2578\"/><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"13\" font-weight=\"700\" lengthAdjust=\"spacing\" textLength=\"38.4985\" x=\"95.3975\" y=\"319.3247\">Later</text><g class=\"message\" data-entity-1=\"part2\" data-entity-2=\"part2\" data-source-line=\"16\" id=\"msg5\"><ellipse cx=\"227.3193\" cy=\"356.7734\" fill=\"#000000\" rx=\"4\" ry=\"4\" style=\"stroke:#181818;stroke-width:1.5;\"/><polygon fill=\"#181818\" points=\"210.3193,353.5234,220.3193,357.5234,210.3193,361.5234,214.3193,357.5234\" style=\"stroke:#181818;stroke-width:1;\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"122.8213\" x2=\"216.3193\" y1=\"357.5234\" y2=\"357.5234\"/><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"13\" lengthAdjust=\"spacing\" textLength=\"54.3042\" x=\"129.8213\" y=\"352.4575\">dropped</text></g><g class=\"message\" data-entity-1=\"part3\" data-entity-2=\"part3\" data-source-line=\"17\" id=\"msg6\"><ellipse cx=\"7.5\" cy=\"385.9063\" fill=\"#000000\" rx=\"4\" ry=\"4\" style=\"stroke:#181818;stroke-width:1.5;\"/><polygon fill=\"#181818\" points=\"197.1641,382.6563,207.1641,386.6563,197.1641,390.6563,201.1641,386.6563\" style=\"stroke:#181818;stroke-width:1;\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"12\" x2=\"203.1641\" y1=\"386.6563\" y2=\"386.6563\"/><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"13\" lengthAdjust=\"spacing\" textLength=\"46.2109\" x=\"15\" y=\"381.5903\">arrived</text></g><g class=\"message\" data-entity-1=\"part2\" data-entity-2=\"part1\" data-source-line=\"18\" id=\"msg7\"><polygon fill=\"#181818\" points=\"42.5669,411.7891,32.5669,415.7891,42.5669,419.7891,38.5669,415.7891\" style=\"stroke:#181818;stroke-width:1;\"/><line style=\"stroke:#181818;stroke-width:1;stroke-dasharray:2,2;\" x1=\"36.5669\" x2=\"121.8213\" y1=\"415.7891\" y2=\"415.7891\"/><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"13\" lengthAdjust=\"spacing\" textLength=\"15.4819\" x=\"48.5669\" y=\"410.7231\">ok</text></g><?plantuml-src FOoxRiCm34LtViM5bmv1WABePC01EdHh9myPYWwqHCU27KkWQFVnzLKKe2CFpprv3cjYvIk-bDCvU9lmzFn8-PzV-VjTSkQBzE5NwjE2BOBNNVG7EQeHiREeQ5uscw8su0ocChVWGkBLq9mrcA3VT6GdLHZ8i_70MT3qPNsdhhHmF670uT32gR093PMKSn8tqnfBISDbCiJnXdTUGcc9h-89haKIpI4RgTYcA_Ajxwdhy5OyHTVH0oPUnhg8dosynfIAyX6FDS2gORyN2-0MSQO_?></g></svg>"
+}

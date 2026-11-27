@@ -150,6 +150,7 @@ OPEN_RESPONSE_FIELDS: dict[str, OpenReason] = {
     # classifier's attributes are not shaped like a C4 container's boundary.
     "DiagramDetailResponse.diagram_entities": MODULE_OWNED,
     "PictureStartResponse.diagram_entities": MODULE_OWNED,
+    "DiagramPartsPreviewResponse.diagram_entities": MODULE_OWNED,
     # The diagram type's own `project_store_graph` decides these. A bowtie's placement data is not
     # shaped like a control structure's, and enumerating both would make the ontology's extensibility
     # depend on this package.

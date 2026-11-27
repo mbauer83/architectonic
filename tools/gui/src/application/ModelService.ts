@@ -86,6 +86,8 @@ export const makeModelService = (repo: ModelRepository) =>
     discoverDiagramEntities: (params: Parameters<ModelRepository['discoverDiagramEntities']>[0]) =>
       repo.discoverDiagramEntities(params),
     previewDiagram: (body: Parameters<ModelRepository['previewDiagram']>[0]) => repo.previewDiagram(body),
+    previewDiagramParts: (...args: Parameters<ModelRepository['previewDiagramParts']>) =>
+      repo.previewDiagramParts(...args),
     createDiagram: (body: Parameters<ModelRepository['createDiagram']>[0]) => repo.createDiagram(body),
     editDiagram: (id: string, body: Parameters<ModelRepository['editDiagram']>[1]) =>
       repo.editDiagram(id, body),

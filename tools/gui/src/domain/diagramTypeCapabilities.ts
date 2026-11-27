@@ -7,7 +7,8 @@
 import type { DiagramTypeSummary } from './schemas/diagram-types'
 
 /** A capability the catalogue states of each diagram type. */
-export type DiagramTypeCapability = 'hosts_candidates' | 'draws_occurrences' | 'arranges_on_canvas'
+export type DiagramTypeCapability =
+  'hosts_candidates' | 'draws_occurrences' | 'arranges_on_canvas' | 'edits_content_on_canvas'
 
 /** Whether *diagramType* has *capability* as *types* state it; false for a type they do not list. */
 export const typeCan = (

@@ -33,6 +33,8 @@ export const DiagramTypeSummarySchema = Schema.Struct({
   draws_occurrences: Schema.Boolean,
   /** Whether a diagram of this type is arranged on the canvas; the layout writes refuse one that is not. */
   arranges_on_canvas: Schema.Boolean,
+  /** Whether a diagram of this type has its own content edited on its page by part commands. */
+  edits_content_on_canvas: Schema.Boolean,
 })
 export type DiagramTypeSummary = typeof DiagramTypeSummarySchema.Type
 

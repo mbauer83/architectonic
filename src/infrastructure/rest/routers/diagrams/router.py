@@ -34,6 +34,7 @@ from src.infrastructure.rest.routers.diagrams._edge_label import router as _edge
 from src.infrastructure.rest.routers.diagrams._layout import router as _layout_router
 from src.infrastructure.rest.routers.diagrams._matrix_write import router as _matrix_write_router
 from src.infrastructure.rest.routers.diagrams._palette import router as _palette_router
+from src.infrastructure.rest.routers.diagrams._parts import router as _parts_router
 from src.infrastructure.rest.routers.diagrams._serving import router as _serving_router
 from src.infrastructure.rest.routers.diagrams._sub_entity import router as _sub_entity_router
 from src.infrastructure.rest.routers.diagrams._write import router as _write_router
@@ -45,6 +46,7 @@ router.include_router(_matrix_write_router)
 router.include_router(_palette_router)
 router.include_router(_edge_label_router)
 router.include_router(_layout_router)
+router.include_router(_parts_router)
 router.include_router(_serving_router)
 router.include_router(_sub_entity_router)
 

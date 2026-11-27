@@ -45,7 +45,7 @@ import PumlSourceToggle from '../components/PumlSourceToggle.vue'
 import DiagramMetaLine from '../components/DiagramMetaLine.vue'
 import StructureCanvasEditor from '../components/StructureCanvasEditor.vue'
 import CanvasShapesDock from '../components/CanvasShapesDock.vue'
-import { useStructureCanvasRoute } from '../composables/useStructureCanvasRoute'
+import { useStructureCanvasEntry } from '../composables/useStructureCanvasEntry'
 
 const svc = inject(modelServiceKey)!
 const toast = inject(toastKey, () => undefined)
@@ -65,7 +65,8 @@ const detail = computed(() => contextQuery.data.value?.diagram ?? null)
 const typeCan = useDiagramTypeCapabilities(svc)
 /** Whether this diagram's type is arranged on the canvas, as the diagram-type catalogue says. */
 const arranges = computed(() => typeCan(detail.value?.diagram_type, 'arranges_on_canvas'))
-const structureCanvas = useStructureCanvasRoute(route, router, arranges, detail)
+const structureCanvas = useStructureCanvasEntry((type) => typeCan(type, 'edits_content_on_canvas'), detail)
+const structureEditor = ref<InstanceType<typeof StructureCanvasEditor> | null>(null)
 const c4Nav = computed<C4Navigation | null>(() => c4NavigationOf(contextQuery.data.value?.type_extras))
 const drilldownByEntityId = computed(() => buildDrilldownByEntityId(c4Nav.value))
 const diagramEntities = computed(() => byDomainTypeAndName(contextQuery.data.value?.entities ?? []))
@@ -130,6 +131,10 @@ const edit = useDiagramEditMode(
   }, load, toast,
 )
 const editing = computed(() => edit.active.value)
+// Either canvas is in edit mode: the arranging one, or the one over the diagram's own content.
+const inEditMode = computed(() => editing.value || structureCanvas.active.value)
+const enterEdit = () => (structureCanvas.offered.value ? structureCanvas.enter() : edit.enter())
+const leaveEdit = () => (structureCanvas.active.value ? structureEditor.value?.leave() : edit.done())
 // Opening another page — another diagram included — with unsaved edits asks first, in the edit bar;
 // saving or discarding there goes on to where the reader was going.
 const askBeforeLeaving = (to: RouteLocationNormalized) => edit.mayLeave(() => { void router.push(to.fullPath) })
@@ -179,13 +184,13 @@ const executeDelete = () => {
       :edit-path="editPath"
       :is-global-diagram="isGlobalDiagram"
       :lens="lens"
-      :edits-on-canvas="editsOnCanvas(detail, arranges)"
+      :edits-on-canvas="editsOnCanvas(detail, arranges) || structureCanvas.offered.value"
       :lays-out-automatically="offersAutomaticLayout(detail, arranges)"
-      :editing="editing"
+      :editing="inEditMode"
       @sync="syncPanel?.requestSync()"
       @delete="deletePanel?.requestDelete()"
-      @edit="edit.enter()"
-      @done="edit.done()"
+      @edit="enterEdit"
+      @done="leaveEdit"
       @laid-out="load"
     />
 
@@ -207,7 +212,7 @@ const executeDelete = () => {
     <template v-else-if="detail">
       <DiagramMetaLine
         :detail="detail"
-        :editing="editing"
+        :editing="inEditMode"
       />
 
       <DiagramEditBar
@@ -234,7 +239,7 @@ const executeDelete = () => {
         @update:lens="lens = $event"
       />
 
-      <DiagramSplitLayout :sidebar-collapsed="editing && !edit.panel.open.value">
+      <DiagramSplitLayout :sidebar-collapsed="(editing && !edit.panel.open.value) || structureCanvas.active.value">
         <template #canvas>
           <DiagramMatrixView
             v-if="detail?.diagram_type === 'matrix' && matrixHtml"
@@ -242,8 +247,8 @@ const executeDelete = () => {
           />
           <StructureCanvasEditor
             v-else-if="structureCanvas.active.value"
+            ref="structureEditor"
             :detail="detail"
-            :svg-html="svgHtml"
             @done="structureCanvas.leave"
             @saved="load"
           />
@@ -330,7 +335,7 @@ const executeDelete = () => {
               :marks="editing ? edit.marks.value : reader.marks.value"
               :reading="reader.marks.value"
               :boxes="reader.boxes.value"
-              :edit="!editing && editsOnCanvas(detail, arranges) ? edit.enter : null"
+              :edit="!editing && (editsOnCanvas(detail, arranges) || structureCanvas.offered.value) ? enterEdit : null"
               :is-fullscreen="fullscreen.isFullscreen.value"
               :can-fullscreen="fullscreen.isSupported"
               :hint="viewportHint(editing)"

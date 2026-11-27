@@ -142,8 +142,7 @@ entity_types:
         required: false
         description: Message ID after which the note appears; omit to append at end
 
-  # Declared for full notation coverage (owner decision Q5); `structure.undrawn` holds them back
-  # until the renderer draws them.
+  # Declared for full notation coverage (owner decision Q5) and drawn by the renderer.
   interaction_use:
     classes: [annotation]
     create_when: >-
@@ -212,10 +211,3 @@ structure:
   arrangement: {kind: ordinal, axes: {x: lifeline, y: message}}
   module_rules:
     - {code: A450, severity: advise}
-  undrawn:
-    - {kind: message, field: arrow, values: [lost, found, return]}
-    - {kind: grouping, field: kind, values: [seq, strict, neg, assert, ignore, consider]}
-    - {kind: interaction_use}
-    - {kind: participant_box}
-    - {kind: divider}
-    - {kind: delay}

@@ -75,6 +75,13 @@ export type CanvasCommand =
 /** A command a save carries: a model command, or a change of the diagram's own content (plan §3.6). */
 export type SaveCommand = CanvasCommand | PartCommand
 
+/** A canvas session's part commands, and the membership the diagram is drawn with, to preview them. */
+export interface DiagramPartsPreviewBody {
+  readonly commands: readonly PartCommand[]
+  readonly entity_ids: readonly string[]
+  readonly connection_ids: readonly string[]
+}
+
 /** A connection a part command gives its node: of `connection`, to (`out`) or from (`in`) `node`, id `link`. */
 export interface PartEnd {
   readonly connection: string
@@ -106,6 +113,12 @@ export type PartCommand =
       readonly target: string
     }
   | { readonly op: 'diagram.part.disconnect'; readonly link: string }
+  | {
+      readonly op: 'diagram.part.move'
+      readonly node: string
+      readonly at?: { readonly after: string } | { readonly index: number }
+      readonly ends?: readonly PartEnd[]
+    }
 
 /**
  * An element's details as its entity form edits them, kept in a canvas session until Save: the fields

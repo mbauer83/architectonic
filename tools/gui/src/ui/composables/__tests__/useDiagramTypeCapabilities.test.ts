@@ -12,6 +12,7 @@ import { diagramsHostingCandidates, useDiagramTypeCapabilities } from '../useDia
 
 const kind = (key: string, hosts: boolean, again = hosts): DiagramTypeSummary => ({
   key, label: key, description: '', hosts_candidates: hosts, draws_occurrences: again, arranges_on_canvas: again,
+  edits_content_on_canvas: false,
 })
 const TYPES = [kind('archimate-layered', true), kind('c4-container', false), kind('own-sketch', true, false)]
 

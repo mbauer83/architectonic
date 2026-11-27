@@ -2108,9 +2108,9 @@
      "entities": {},
      "here": {
       "": [
-       "grouping",
-       "lifeline",
-       "note"
+       "delay",
+       "divider",
+       "lifeline"
       ]
      },
      "name": "empty",
@@ -2124,12 +2124,12 @@
        "prerequisite": null
       },
       "grouping": {
-       "offered": true,
-       "prerequisite": null
+       "offered": false,
+       "prerequisite": "message"
       },
       "interaction_use": {
-       "offered": true,
-       "prerequisite": null
+       "offered": false,
+       "prerequisite": "lifeline"
       },
       "lifeline": {
        "offered": true,
@@ -2140,12 +2140,12 @@
        "prerequisite": "lifeline"
       },
       "note": {
-       "offered": true,
-       "prerequisite": null
+       "offered": false,
+       "prerequisite": "lifeline"
       },
       "participant_box": {
-       "offered": true,
-       "prerequisite": null
+       "offered": false,
+       "prerequisite": "lifeline"
       }
      }
     },
@@ -2161,7 +2161,9 @@
      },
      "here": {
       "": [
-       "grouping",
+       "delay",
+       "divider",
+       "interaction_use",
        "lifeline",
        "note"
       ],
@@ -2180,8 +2182,8 @@
        "prerequisite": null
       },
       "grouping": {
-       "offered": true,
-       "prerequisite": null
+       "offered": false,
+       "prerequisite": "message"
       },
       "interaction_use": {
        "offered": true,
@@ -2600,71 +2602,6 @@
       "code": "A450",
       "facet": "module-rule",
       "severity": "advise"
-     },
-     {
-      "facet": "undrawn",
-      "field": "arrow",
-      "severity": "refuse",
-      "subject": {
-       "kind": "message"
-      },
-      "values": [
-       "found",
-       "lost",
-       "return"
-      ]
-     },
-     {
-      "facet": "undrawn",
-      "field": "kind",
-      "severity": "refuse",
-      "subject": {
-       "kind": "grouping"
-      },
-      "values": [
-       "assert",
-       "consider",
-       "ignore",
-       "neg",
-       "seq",
-       "strict"
-      ]
-     },
-     {
-      "facet": "undrawn",
-      "field": null,
-      "severity": "refuse",
-      "subject": {
-       "kind": "interaction_use"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": null,
-      "severity": "refuse",
-      "subject": {
-       "kind": "participant_box"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": null,
-      "severity": "refuse",
-      "subject": {
-       "kind": "divider"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": null,
-      "severity": "refuse",
-      "subject": {
-       "kind": "delay"
-      },
-      "values": []
      }
     ],
     "kinds": [
