@@ -72,3 +72,15 @@ describe('document collection counts', () => {
     app.unmount()
   })
 })
+
+describe('the shared collection counting', () => {
+  it('counts with the list predicate once loaded, and with the registry until then', async () => {
+    const { countedCollections, collectionOf } = await import('../../lib/collectionCounts')
+    const entries = registry['document-collections']
+    const items = [{ group: 'platform-core', kind: 'adr' }, { group: 'assurance', kind: 'sequence' }]
+    const onlySequences = (item: { group: string; kind: string }, c: { slug: string }) =>
+      collectionOf(item) === c.slug && item.kind === 'sequence'
+    expect(countedCollections(entries, null, onlySequences).map((c) => c.count)).toEqual([3, 1])
+    expect(countedCollections(entries, items, onlySequences).map((c) => c.count)).toEqual([0, 1])
+  })
+})
