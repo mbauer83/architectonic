@@ -27,7 +27,9 @@ from src.domain.diagrams.structure.deletion import (
     Blocked,
     ClearReferences,
     Consequences,
+    KeepArm,
     MoveHeldTo,
+    RemoveArms,
     RetargetReferences,
     consequences,
 )
@@ -66,19 +68,60 @@ def test_q6_a_step_in_a_plain_chain_is_joined_to_its_successor() -> None:
     assert outcome.content.link("f2") is None and outcome.content.node("a2") is None
 
 
-def test_q6_a_decision_leaves_loose_ends() -> None:
-    content = _built(activity, [
-        CreatePart("you", "swimlane", {"label": "You"}), _action("a1"), _action("t"), _action("e"),
+def _decision() -> DiagramContent:
+    """a1 → d, d then t1 → t2, d else e, d → after."""
+    return _built(activity, [
+        CreatePart("you", "swimlane", {"label": "You"}), _action("a1"), _action("t1"), _action("t2"),
+        _action("e"), _action("after"),
         CreatePart("d", "decision", {"condition": "?", "then_label": "y", "else_label": "n"},
-                   (EndLink("step-in-lane", "you", "dl"), EndLink("step-then", "t", "dt"),
+                   (EndLink("step-in-lane", "you", "dl"), EndLink("step-then", "t1", "dt"),
                     EndLink("step-else", "e", "de"))),
-        ConnectParts("f", "step-flow", "a1", "d"),
+        ConnectParts("f", "step-flow", "a1", "d"), ConnectParts("ft", "step-flow", "t1", "t2"),
+        ConnectParts("fd", "step-flow", "d", "after"),
+        CreatePart("n", "note", {"text": "t"}, (EndLink("step-note-of", "e", "nl"),)),
     ])
 
-    outcome = consequences(content, activity.structure, "d")
+
+def test_q7_a_decision_with_steps_in_its_arms_waits_for_a_choice() -> None:
+    blocked = consequences(_decision(), activity.structure, "d")
+
+    assert isinstance(blocked, Blocked) and blocked.code == "E447"
+    assert blocked.holding == ("dt", "de") and blocked.resolutions == ("keep-arm", "remove-arms")
+
+
+def test_q7_keeping_the_then_arm_puts_it_inline_and_takes_the_other_arm() -> None:
+    outcome = consequences(_decision(), activity.structure, "d", KeepArm("dt"))
 
     assert isinstance(outcome, Consequences)
-    assert outcome.joined == () and set(outcome.loose_ends) == {"a1", "t", "e"}
+    assert set(outcome.removed) == {"d", "e", "n"} and outcome.loose_ends == ()
+    flows = {(link.source, link.target) for link in outcome.content.links if link.connection_type == "step-flow"}
+    assert flows == {("a1", "t1"), ("t1", "t2"), ("t2", "after")}
+
+
+def test_q7_removing_the_arms_takes_their_steps_and_joins_the_flow() -> None:
+    outcome = consequences(_decision(), activity.structure, "d", RemoveArms())
+
+    assert isinstance(outcome, Consequences)
+    assert set(outcome.removed) == {"d", "t1", "t2", "e", "n"} and outcome.loose_ends == ()
+    flows = {(link.source, link.target) for link in outcome.content.links if link.connection_type == "step-flow"}
+    assert flows == {("a1", "after")}
+
+
+def test_q7_a_node_with_one_arm_keeps_it() -> None:
+    """Removing a partition ungroups its steps: its one arm stays in the flow."""
+    content = _built(activity, [
+        CreatePart("you", "swimlane", {"label": "You"}), _action("a1"), _action("in1"), _action("in2"),
+        _action("after"),
+        CreatePart("p", "partition", {"label": "P"}, (EndLink("step-contains", "in1", "pc"),)),
+        ConnectParts("f", "step-flow", "a1", "p"), ConnectParts("fi", "step-flow", "in1", "in2"),
+        ConnectParts("fp", "step-flow", "p", "after"),
+    ])
+
+    outcome = consequences(content, activity.structure, "p")
+
+    assert isinstance(outcome, Consequences) and outcome.removed == ("p",)
+    flows = {(link.source, link.target) for link in outcome.content.links if link.connection_type == "step-flow"}
+    assert flows == {("a1", "in1"), ("in1", "in2"), ("in2", "after")}
 
 
 def test_q1_a_lane_holding_steps_waits_until_they_move() -> None:

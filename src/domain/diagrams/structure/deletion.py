@@ -7,7 +7,8 @@ declaration — a connection's `on_target_delete`, a kind's `on_delete`, a refer
 
 Owner decisions this states generically: a step in a plain chain is joined to its successor and any
 other shape leaves loose ends (Q6); a container holding nodes is deleted only once they move (Q1);
-what a deleted node types is cleared or retargeted by the author's choice, never silently (Q10).
+what a deleted node types is cleared or retargeted by the author's choice, never silently (Q10); a
+node whose arms hold nodes keeps one arm inline or takes them all, by the author's choice (Q7).
 """
 
 from __future__ import annotations
@@ -15,13 +16,21 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+from src.domain.diagrams.structure._deletion_arms import (
+    ArmChoice,
+    ArmsUnchosen,
+    KeepArm,
+    RemoveArms,
+    prepared_arms,
+    removal_closure,
+)
 from src.domain.diagrams.structure._deletion_rewrites import (
     held_by,
     referenced_by_asking,
     rewrite_references,
 )
 from src.domain.diagrams.structure.content import DiagramContent, Link
-from src.domain.diagrams.structure.declaration import Bridge, Cascade, RefuseWhileConnected, StructureDeclaration
+from src.domain.diagrams.structure.declaration import Bridge, RefuseWhileConnected, StructureDeclaration
 from src.domain.diagrams.structure.findings import STRUCTURE_CODES
 
 
@@ -44,9 +53,9 @@ class RetargetReferences:
     to: str
 
 
-type Resolution = MoveHeldTo | ClearReferences | RetargetReferences
+type Resolution = MoveHeldTo | ClearReferences | RetargetReferences | ArmChoice
 
-ResolutionName = Literal["move-held", "clear-references", "retarget-references"]
+ResolutionName = Literal["move-held", "clear-references", "retarget-references", "keep-arm", "remove-arms"]
 
 
 @dataclass(frozen=True)
@@ -89,8 +98,17 @@ def consequences(
         if isinstance(declaration.target_deletion(link.connection_type), RefuseWhileConnected)
     ):
         return Blocked(f"'{node_id}' is still connected from {', '.join(refused)}", refused, ())
-    moved = _moved_into(content, declaration, node_id, resolution)
-    removed = _removal_closure(moved, declaration, node_id)
+    arms = prepared_arms(
+        _moved_into(content, declaration, node_id, resolution), declaration, node_id,
+        resolution if isinstance(resolution, KeepArm | RemoveArms) else None,
+    )
+    if isinstance(arms, ArmsUnchosen):
+        return Blocked(
+            f"'{node_id}' has arms holding steps: {', '.join(arms.arms)}; keep one inline or remove them all",
+            arms.arms, ("keep-arm", "remove-arms"),
+        )
+    moved = arms.content
+    removed = (*removal_closure(moved, declaration, node_id), *arms.removed)
     joins, loose = _joins(moved, declaration, node_id)
     rewritten, survivors = rewrite_references(moved, declaration, removed, resolution_target(resolution))
     kept = {node.id for node in survivors}
@@ -166,20 +184,6 @@ def _moved_into(
         if link.target == node_id and link.source in held else link
         for link in content.links
     ))
-
-
-def _removal_closure(content: DiagramContent, declaration: StructureDeclaration, node_id: str) -> tuple[str, ...]:
-    """The node and everything that goes with it by a cascading connection, transitively."""
-    removed = [node_id]
-    pending = [node_id]
-    while pending:
-        current = pending.pop()
-        for link in content.links_to(current):
-            cascades = isinstance(declaration.target_deletion(link.connection_type), Cascade)
-            if cascades and content.node(link.source) is not None and link.source not in removed:
-                removed.append(link.source)
-                pending.append(link.source)
-    return tuple(removed)
 
 
 def _joins(
