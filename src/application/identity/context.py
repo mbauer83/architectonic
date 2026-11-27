@@ -55,6 +55,12 @@ class Identity:
     hasher: PasswordHasher
     pepper: bytes
     periods: IdentityPeriods = IdentityPeriods()
+    #: The login names that may log in with a password; None admits every account. Set where a deployment
+    #: keeps passwords for its break-glass owners only and sends everyone else through its identity provider.
+    password_logins: frozenset[str] | None = None
+
+    def admits_a_password_for(self, login: str) -> bool:
+        return self.password_logins is None or login.strip().casefold() in self.password_logins
 
     def keyed_digest(self, epoch: str, secret: str) -> str:
         """The stored form of a session id or a token: HMAC-SHA-256 under a key of the pepper and the epoch.
