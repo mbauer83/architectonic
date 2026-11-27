@@ -23,7 +23,8 @@ export function useStructureCanvasEntry(
   /** The type is edited on its canvas, here, whatever its body: what remains is whether the body is the canvas's. */
   const canvasType = computed(() => {
     const one = detail.value
-    return one !== null && !one.is_global && editsContent(one.diagram_type) && structureCanvasFor(one.diagram_type) !== null
+    return one !== null && !one.is_global && editsContent(one.diagram_type)
+      && structureCanvasFor(one.diagram_type) !== null
   })
   const byHand = computed(() => detail.value?.extra?.['manual-layout'] === true)
   const offered = computed(() => canvasType.value && !byHand.value)

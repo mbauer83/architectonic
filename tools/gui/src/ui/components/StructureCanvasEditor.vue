@@ -94,7 +94,8 @@ const empty = computed(() => session.content.value.nodes.length === 0)
 
 const shapes = useStructureShapesDrop({
   stage, picture, canvas: () => canvas.value, session: () => context.value, menuAt,
-  dropped: (entry, x, y) => (entry.follow ? menus.follow(x, y, entry.follow) : step(entry.commands, entry.names ?? null)),
+  dropped: (entry, x, y) => (entry.follow ? menus.follow(x, y, entry.follow)
+    : step(entry.commands, entry.names ?? null)),
 })
 const { drag, plus } = shapes
 const clickPlus = (event: MouseEvent, point: CanvasWhere['point']) =>
@@ -169,8 +170,8 @@ const links = useStructureLinkOpening(exits, () => ({
   diagramId: props.detail.artifact_id, editing: true, unsaved: session.changes.value.length > 0,
   selection: selection.selected.value, scroll: { left: stage.value?.scrollLeft ?? 0, top: stage.value?.scrollTop ?? 0 },
 }))
-const linkOf = (node: string | null) => (node && canvas.value && context.value ? canvas.value.linkOf(node, context.value)
-  : null)
+const linkOf = (node: string | null) =>
+  (node && canvas.value && context.value ? canvas.value.linkOf(node, context.value) : null)
 const notices = computed(() => (canvas.value && context.value && picture.reading.value
   ? canvas.value.notices(picture.reading.value, context.value) : []))
 const selectedLink = computed(() => (selection.selected.value.length === 1 ? linkOf(selection.focus.value) : null))
@@ -203,7 +204,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
   clearTimeout(unsay)
 })
-defineExpose({ leave, mayLeave: exits.mayLeave })
+defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
 </script>
 
 <template>

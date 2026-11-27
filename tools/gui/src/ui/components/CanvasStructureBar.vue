@@ -39,7 +39,7 @@ const count = computed(() => {
       :label="`Open ${opening.name}`"
       data-testid="open-choice"
     >
-      <!-- Nothing is discarded without the word Discard on its button; the new tab loses nothing, so it has the focus. -->
+      <!-- Nothing is discarded without the word Discard on its button; a new tab loses nothing: it has the focus. -->
       <strong>Open “{{ opening.name }}”?</strong> This diagram has {{ count.toLowerCase() }} unsaved.
       <button
         type="button"

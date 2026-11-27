@@ -17,13 +17,14 @@ interface Sources {
   readonly reading: () => PictureReading | null
 }
 
-/** One node to name in place, and whether what is typed joins the step that created it (SQ-2) or is a step of its own. */
+/** One node to name in place, and whether what is typed joins the step that created it (SQ-2) or is a step itself. */
 interface Naming { readonly node: string; readonly joins: boolean }
 
 const union = (boxes: readonly PictureBox[]): PictureBox | null => boxes.length === 0 ? null : boxes.reduce((a, b) => {
   const x = Math.min(a.x, b.x)
   const y = Math.min(a.y, b.y)
-  return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y }
+  return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x,
+    height: Math.max(a.y + a.height, b.y + b.height) - y }
 })
 
 export function useStructureSelection({ canvas, session, reading }: Sources) {
@@ -71,7 +72,9 @@ export function useStructureSelection({ canvas, session, reading }: Sources) {
   watch(() => session()?.content, (content) => {
     if (!content) return
     const present = new Set(content.nodes.map((node) => node.id))
-    if (selected.value.some((one) => !present.has(one))) selected.value = selected.value.filter((one) => present.has(one))
+    if (selected.value.some((one) => !present.has(one))) {
+      selected.value = selected.value.filter((one) => present.has(one))
+    }
   })
 
   return {

@@ -68,7 +68,9 @@ const refusalOf = (place: Placement, sort: string): string | null => {
 }
 
 const adviceOf = (place: Placement, sort: string, answers: boolean): string | null => {
-  if (sort === 'reply' && !answers) return `answers no earlier call from ${named(place.content, place.to)} — A450 · advice`
+  if (sort === 'reply' && !answers) {
+    return `answers no earlier call from ${named(place.content, place.to)} — A450 · advice`
+  }
   if (sort === RETURN) return `returns to the caller and closes ${named(place.content, place.from)}’s activation`
   return null
 }
@@ -130,7 +132,9 @@ export const sortChoices = (session: CanvasSession, message: StructureNode): rea
  * Why a message may not be placed at `position` among the others, keeping its sort and its two lifelines: nothing
  * after a lifeline's destroy, a create first on its receiver, a destroy last (S6, S7); null where it may.
  */
-export const placementRefusal = (content: StructureContent, message: StructureNode, position: number): string | null => {
+export const placementRefusal = (
+  content: StructureContent, message: StructureNode, position: number,
+): string | null => {
   const from = endOf(content, message.id, FROM)
   const to = endOf(content, message.id, TO)
   if (from === null || to === null) return null

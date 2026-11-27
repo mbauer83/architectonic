@@ -65,7 +65,8 @@ const activationFields = (session: CanvasSession, message: StructureNode): reado
         ? 'an activation opens on the message’s receiver' : null,
       edit: (on) => [editPart(message.id, { activate_target: on ? true : null })] },
     { control: 'check', key: 'deactivate_source', label: `close ${named(session.content, source)}’s activation`,
-      value: closes, unavailable: closes || open ? null : `${named(session.content, source)} has no open activation here`,
+      value: closes,
+      unavailable: closes || open ? null : `${named(session.content, source)} has no open activation here`,
       edit: (on) => [editPart(message.id, { deactivate_source: on ? true : null })] },
   ]
 }

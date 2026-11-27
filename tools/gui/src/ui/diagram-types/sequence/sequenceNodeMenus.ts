@@ -10,7 +10,8 @@ import type { StructureNode } from '../../../domain/structureOffers'
 import type { InsertionAt } from '../../../domain/canvasPicture'
 import type { CanvasMenu, CanvasSession } from '../../lib/structureCanvases'
 import {
-  FROM, LIFELINE, MESSAGE, TO, createAnchored, createLifeline, createMessage, editPart, endOf, lifelinesOf, messageWords,
+  FROM, LIFELINE, MESSAGE, TO, createAnchored, createLifeline, createMessage, editPart, endOf, lifelinesOf,
+  messageWords,
   messagesOf, named, openActivations, removePart, sortOf, touches,
 } from './sequenceContent'
 import { changeSort, messageTargets, sortChooser } from './sequenceSorts'

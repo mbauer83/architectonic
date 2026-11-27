@@ -13,6 +13,7 @@ import { useRouter } from 'vue-router'
 import PermittedButton from './PermittedButton.vue'
 import DiagramDownloadMenu from './DiagramDownloadMenu.vue'
 import DiagramAutoLayoutDialog from './DiagramAutoLayoutDialog.vue'
+import DiagramCanvasWithheldNotice from './DiagramCanvasWithheldNotice.vue'
 import { toastKey } from '../keys'
 import { useCan, useCommandPermission } from '../composables/usePermissions'
 import { useArtifactWrites } from '../composables/useArtifactWrites'
@@ -141,6 +142,8 @@ const laidOut = () => {
       @laid-out="laidOut"
     />
   </div>
+  <!-- Edited on its canvas, but the body was written by hand: why neither Edit is here (CC-L4). -->
+  <DiagramCanvasWithheldNotice v-if="laysOutAutomatically && !editsOnCanvas" />
 </template>
 
 <style scoped>

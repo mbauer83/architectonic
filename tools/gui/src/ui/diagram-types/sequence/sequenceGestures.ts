@@ -20,7 +20,12 @@ import { sortChooser } from './sequenceSorts'
 const REACH = 24
 const SELF_TRAVEL = 10
 
-interface Head { readonly node: StructureNode; readonly head: PictureBox; readonly stem: PictureBox; readonly x: number }
+interface Head {
+  readonly node: StructureNode
+  readonly head: PictureBox
+  readonly stem: PictureBox
+  readonly x: number
+}
 interface Drawn { readonly node: StructureNode; readonly box: PictureBox; readonly y: number }
 
 /** Where the reading draws each head and each message. */
