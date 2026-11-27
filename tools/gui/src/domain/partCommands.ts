@@ -84,6 +84,8 @@ export interface AddEntry {
   readonly key?: string
   readonly danger?: boolean
   readonly follow?: MenuFollow
+  /** The node this entry creates that is named in place once it is drawn (SQ-2): the name typed joins its step. */
+  readonly names?: string
 }
 
 /**
@@ -111,3 +113,19 @@ const withThen = (then: string, count: number): string =>
   `, with ${article(then)} ${kindWords(then)} in ${count === 1 ? 'it' : 'the first'}`
 const numberWord = (count: number): string => ['', 'one', 'two', 'three', 'four'][count] ?? String(count)
 const article = (kind: string): string => (/^[aeiou]/i.test(kind) ? 'an' : 'a')
+
+/**
+ * A step with more commands joined to it (a name typed in place joins the create it names, SQ-2): an edit of a node
+ * the step creates is folded into that create's fields — a field set to null leaves them — so the change list says
+ * one thing; anything else follows the step's commands.
+ */
+export const joinedStep = (step: readonly PartCommand[], more: readonly PartCommand[]): readonly PartCommand[] =>
+  more.reduce<readonly PartCommand[]>((now, command) => {
+    const created = command.op === 'diagram.part.edit'
+      ? now.findIndex((one) => one.op === 'diagram.part.create' && one.node === command.node) : -1
+    const target = now[created]
+    if (command.op !== 'diagram.part.edit' || target?.op !== 'diagram.part.create') return [...now, command]
+    const fields = Object.fromEntries(Object.entries({ ...target.fields, ...command.fields })
+      .filter(([, value]) => value !== null))
+    return now.map((one, index) => (index === created ? { ...target, fields } : one))
+  }, step)

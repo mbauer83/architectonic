@@ -40,7 +40,7 @@ def test_the_generation_rises_with_authority_and_not_with_bookkeeping(tmp_path: 
             return view.meta().generation
 
     start = generation()
-    ada = account(identity, "ada")
+    ada = account(identity, "ada", role=None)
     after_account = generation()
     with identity.store.writing() as change:
         change.record_login_failure(ada.id, NOW)

@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { byWhatTheyChange, stepName } from '../sessionSteps'
+import { contentChanges } from '../sessionChanges'
 
 const created = { key: 'create:X', text: 'Create element: X', model: true }
 const removed = { key: 'removed:A', text: 'Removed from the diagram: A — it stays in the model' }
@@ -35,5 +36,14 @@ describe('the list of what Save will write', () => {
     const lane = { key: 'part:0', text: 'Add swimlane', content: true }
 
     expect(byWhatTheyChange([removed, lane, created])).toEqual({ model: [created], content: [lane], diagram: [removed] })
+  })
+
+  it('has no Layout group for a session of part commands alone: a structure canvas writes no layout (CC-B13)', () => {
+    const rows = contentChanges({ commands: [
+      { op: 'diagram.part.create', node: 'l1', kind: 'lifeline', fields: { label: 'Shop' } },
+      { op: 'diagram.part.move', node: 'l1', at: { index: 0 } },
+    ] }, new Set(), (id) => id, (id) => id, (id) => id)
+
+    expect(byWhatTheyChange(rows)).toEqual({ model: [], content: rows, diagram: [] })
   })
 })

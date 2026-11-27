@@ -28,6 +28,29 @@ class AccessNoticeResponse(Closed):
     detail: str
 
 
+class MaskCellResponse(Closed):
+    """What the caller may do with one kind of artifact in one place. `space` is null for the repository
+    as a whole; `type` is empty for every type of the kind."""
+
+    repository: str
+    space: str | None
+    kind: str
+    type: str
+    read: bool
+    write: bool
+
+
+class ScopeMaskResponse(Closed):
+    """What the caller may read and write, cell by cell — what a page hides and disables by.
+
+    A cell that is absent is not permitted. `version` changes whenever the answer may have: a client
+    holding another version reads this again.
+    """
+
+    version: str
+    cells: list[MaskCellResponse]
+
+
 class AccessStateResponse(Closed):
     """How this deployment is reached and who the caller is.
 
@@ -42,6 +65,8 @@ class AccessStateResponse(Closed):
     #: The address the server observes this request to come from; what a client-network rule is checked on.
     client_address: str | None
     notices: list[AccessNoticeResponse]
+    #: Null until the caller is known.
+    mask: ScopeMaskResponse | None
 
 
 class TokenScopeResponse(Closed):
@@ -129,3 +154,126 @@ class ClientSnippetResponse(Closed):
 
 class ClientConfigurationResponse(Closed):
     snippets: list[ClientSnippetResponse]
+
+
+class GrantResponse(Closed):
+    """One role held on one scope. `engagement` and `space` both null is the whole deployment."""
+
+    subject_kind: Literal["account", "group"]
+    subject_id: str
+    role: str
+    engagement: str | None
+    space: str | None
+    expires_at: int | None
+
+
+class HeldTokenResponse(Closed):
+    """A working token of the account: a way to act as it, within the token's own scope."""
+
+    id: str
+    name: str
+    scope: TokenScopeResponse
+    expires_at: int
+
+
+class AccountGrantsResponse(Closed):
+    """Everything through which one account reaches anything."""
+
+    system_owner: bool
+    direct: list[GrantResponse]
+    through_groups: list[GrantResponse]
+    groups: list[str]
+    tokens: list[HeldTokenResponse]
+
+
+class DecisionResponse(Closed):
+    """One recorded decision: a write, an administration, or a refusal of anything."""
+
+    at: int
+    principal_id: str
+    token_id: str | None
+    operation_id: str
+    action: str
+    resource: str
+    outcome: Literal["allow", "deny"]
+    reason: str | None
+    determining: list[str]
+
+
+class ReadCountResponse(Closed):
+    """How many reads one principal was allowed on one resource during one day (UTC)."""
+
+    day: int
+    principal_id: str
+    resource: str
+    count: int
+
+
+class DecisionPageResponse(Closed):
+    """A page of the decision log, newest first. ``next_cursor`` is null on the last page; ``total``
+    counts every decision the log holds."""
+
+    items: list[DecisionResponse]
+    next_cursor: str | None
+    total: int
+
+
+class ReadCountPageResponse(Closed):
+    """A page of the allowed reads of the days asked for, counted per day, principal and resource:
+    newest day first. ``next_cursor`` is null on the last page; ``total`` counts every row of those days."""
+
+    items: list[ReadCountResponse]
+    next_cursor: str | None
+    total: int
+
+
+class HeldBackCellResponse(Closed):
+    """A place where the active set answers more than when it was activated, after a change nobody made
+    to it. Denied to everyone until the set is activated again."""
+
+    repository: str
+    space: str | None
+    kind: str
+    type: str
+    action: Literal["read", "write"]
+
+
+class PolicySetResponse(Closed):
+    """The deployment's own policies as they are in force, beside the shipped ones."""
+
+    policies: str
+    #: Null for a set nobody activated.
+    activated_at: int | None
+    #: The account that activated it; `system` for the shipped set taken up at first start.
+    activated_by: str | None
+    #: Changes whenever what is answered may: the policies, the schema, the engine, or what is held back.
+    activation_id: str
+    engine_version: str
+    awaiting_reactivation: list[HeldBackCellResponse]
+
+
+class GroupMemberResponse(Closed):
+    account_id: str
+    #: When the membership ends by itself; null where it has no end.
+    expires_at: int | None
+
+
+class GroupResponse(Closed):
+    """A group: a subject roles are given to, and the accounts that hold them through it."""
+
+    id: str
+    name: str
+    scope: Literal["deployment", "engagement"]
+    #: The engagement an engagement's group belongs to; null for a deployment group.
+    engagement: str | None
+    members: list[GroupMemberResponse]
+    #: Every scope the group holds a role on: `deployment`, `engagement:<name>` or `space:<name>/<space>`.
+    holds_roles_on: list[str]
+
+
+class GroupPageResponse(Closed):
+    """A page of groups by name. ``next_cursor`` is null on the last page."""
+
+    items: list[GroupResponse]
+    next_cursor: str | None
+    total: int

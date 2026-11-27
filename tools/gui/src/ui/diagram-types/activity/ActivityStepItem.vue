@@ -5,7 +5,7 @@ export default { name: 'ActivityStepItem' }
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import ActivityEntityPicker from './ActivityEntityPicker.vue'
+import EntityBindingPicker from '../../components/EntityBindingPicker.vue'
 import NoteSection from './NoteSection.vue'
 import StepAddRow from './StepAddRow.vue'
 import { REJOIN } from './activityStepGraph'
@@ -141,7 +141,7 @@ const addPartStep = (type: StepType) =>
         :note="stepNote()"
         @update="setNote"
       />
-      <ActivityEntityPicker
+      <EntityBindingPicker
         :entity-id="String(step.entity_id ?? '')"
         :accepted-types="ACTION_TYPES"
         @pick="patch({ entity_id: $event ?? undefined })"
@@ -174,7 +174,7 @@ const addPartStep = (type: StepType) =>
           </option>
         </select>
       </div>
-      <ActivityEntityPicker
+      <EntityBindingPicker
         :entity-id="String(step.entity_id ?? '')"
         :accepted-types="DECISION_TYPES"
         @pick="patch({ entity_id: $event ?? undefined })"
@@ -229,7 +229,7 @@ const addPartStep = (type: StepType) =>
 
     <!-- ── fork ───────────────────────────────────────────────────────────── -->
     <template v-else-if="step.type === 'fork'">
-      <ActivityEntityPicker
+      <EntityBindingPicker
         :entity-id="String(step.entity_id ?? '')"
         :accepted-types="FORK_TYPES"
         @pick="patch({ entity_id: $event ?? undefined })"

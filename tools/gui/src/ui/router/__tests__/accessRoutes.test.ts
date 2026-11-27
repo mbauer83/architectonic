@@ -8,6 +8,7 @@ import { loginRedirect } from '../accessRoutes'
 
 const access = (over: Partial<AccessState>): AccessState => ({
   mode: 'required', transport: 'http', authenticated: false, principal: null, client_address: null, notices: [],
+  mask: null,
   ...over,
 })
 

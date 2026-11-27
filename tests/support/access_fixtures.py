@@ -15,13 +15,13 @@ from fastapi.testclient import TestClient
 from src.application.identity.context import Identity, IdentityPeriods
 from src.config.auth_settings import auth_settings_from
 from src.domain.identity.client_networks import ClientNetworks
+from src.infrastructure.access.sqlite_decision_log import SqliteDecisionLog
 from src.infrastructure.backend.arch_backend_app import _build_app
 from src.infrastructure.backend.authentication import REQUEST_HEADER, REQUEST_HEADER_VALUE
-from src.infrastructure.identity.runtime import AccessRuntime
-from tests.support.identity_fixtures import PASSWORD, identity_in
+from src.infrastructure.identity.runtime import AccessRuntime, with_the_policy_engine
+from tests.support.identity_fixtures import ENGAGEMENT, PASSWORD, identity_in
 
 ORIGIN = "http://localhost:8000"
-ENGAGEMENT = "ENG-A"
 #: A client inside the ranges the network tests configure.
 OFFICE_ADDRESS = "10.20.1.5"
 
@@ -48,18 +48,19 @@ class ServedAccounts:
 
 
 def serving_accounts(
-    directory: Path, *, periods: IdentityPeriods = IdentityPeriods(), **auth: object,
+    directory: Path, *, periods: IdentityPeriods = IdentityPeriods(), deployment_policies: str = "", **auth: object,
 ) -> ServedAccounts:
     """An application under `auth.mode: required`, with `auth` overriding the section's other values."""
     stated = {"mode": "required", "transport": "http", "public_origin": ORIGIN, **auth}
     settings = auth_settings_from(stated)
     identity = identity_in(directory, periods=periods)
-    access = AccessRuntime(
+    access = with_the_policy_engine(AccessRuntime(
         settings=settings,
         networks=ClientNetworks.of(accepted=settings.client_networks, proxies=settings.trusted_proxies),
         identity=identity,
         engagement=ENGAGEMENT,
-    )
+        decision_log=SqliteDecisionLog(directory / "identity" / "access-decisions.sqlite3"),
+    ), deployment_policies=deployment_policies)
     assert settings.public_origin is not None
     return ServedAccounts(
         app=_build_app(access=access), identity=identity, access=access, origin=settings.public_origin,

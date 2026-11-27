@@ -12,6 +12,7 @@ import type {
   InsertionPoint, PictureBox, PicturePlace, PictureReading,
 } from '../../../domain/canvasPicture'
 import type { StructureContent, StructureNode } from '../../../domain/structureOffers'
+import { readAnnotations } from './sequenceAnnotations'
 
 const LIFELINE = 'lifeline'
 const MESSAGE = 'message'
@@ -151,6 +152,7 @@ export const readSequencePicture = (svg: Element, content: StructureContent): Pi
       { node: one.node.id, kind: LIFELINE, box: { ...one.stem, x: one.stem.x - 8, width: one.stem.width + 16 } },
     ]),
     ...messages.map((one) => ({ node: one.node.id, kind: MESSAGE, box: one.box })),
+    ...readAnnotations(svg, content),
   ]
   return { places, points: [...headPoints(lifelines), ...stemPoints(lifelines, messages)] }
 }

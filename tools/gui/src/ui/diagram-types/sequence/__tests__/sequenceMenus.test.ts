@@ -30,7 +30,8 @@ const diagram = (): StructureContent => structureContent(
 
 const session = (content: StructureContent): CanvasSession => {
   let next = 0
-  return { content, structure, findings: [], mint: (kind) => `${kind}-${++next}`, labelOf: (kind) =>
+  return { content, structure, findings: [], mint: (kind) => `${kind}-${++next}`,
+    declared: () => ({ properties: [], represents: [] }), labelOf: (kind) =>
     ({ lifeline: 'Lifeline', interaction_use: 'Reference', divider: 'Divider', delay: 'Delay' })[kind] ?? kind }
 }
 const stem = (container: string, after: string | null): InsertionPoint => ({ id: 's', x: 0, y: 0, container,
@@ -49,7 +50,7 @@ describe('the sequence canvas menus', () => {
     const menu = sequenceMenuAt({ place: null, point: stem('a', null) }, session(one))
 
     expect(labels(menu.entries)).toEqual(expect.arrayContaining(['Self message', 'Lost message', 'Found message',
-      'Note right of Shop', 'Reference over Shop', 'Lifeline to the right of Shop',
+      'Note right of Shop', 'Reference over…', 'Lifeline to the right of Shop',
       'Lifeline to the right, with a message to it']))
     expect(labels(menu.entries)).not.toContain('Message from Shop to…')
     const compound = menu.entries.find((entry) => entry.label.endsWith('with a message to it'))
@@ -110,7 +111,7 @@ describe('the sort chooser (SQ-11, OD-chooser)', () => {
     const { permitted, refused } = chooserGroups(chooser)
 
     expect(chooser.title).toBe('Bank → Shop · message 3 of 3')
-    expect(refused.map((one) => one.label)).toEqual(['Create'])
+    expect(refused.map((one) => one.label)).toEqual(['Create', 'Return'])
     expect(permitted.map((one) => one.label)).toEqual(['Synchronous call', 'Asynchronous', 'Reply', 'Destroy'])
     expect(initialChoice(chooser)?.label).toBe('Reply')
   })

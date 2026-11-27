@@ -1,12 +1,19 @@
 /**
  * The sequence diagram's canvas (canvas stage 4b): its picture read by `readSequencePicture`, its menus by
  * `sequenceMenuAt`, its Shapes panel in the sketch's groups (—, Over time, Around lifelines, On a message), the short
- * text a refused drag shows (OD-refused-drop), and its hint line (CC-L11).
+ * text a refused drag shows (OD-refused-drop), its hint line (CC-L11), its reading order and steps along its axes,
+ * its selection menus and its Properties panel.
  */
 import type { StructureCanvas } from '../../lib/structureCanvases'
 import { LIFELINE } from './sequenceContent'
 import { sequenceMenuAt } from './sequenceMenus'
 import { readSequencePicture } from './sequencePicture'
+import { neighbourOf, readingOrder, stepOf } from './sequenceOrder'
+import { sequenceNaming, sequenceProperties } from './sequenceSheet'
+import { sequencePressAt } from './sequenceGestures'
+import { linkOf } from './sequenceReferences'
+import { openNotices } from './sequenceActivations'
+import { sequenceKeyRefusal, sequenceNewAt, sequenceSelectionMenu } from './sequenceSelection'
 
 interface Group { readonly key: string; readonly heading: string | null; readonly kinds: readonly string[] }
 
@@ -36,6 +43,20 @@ export const sequenceCanvas: StructureCanvas = {
     return GOES[kind] ?? `a ${session.labelOf(kind).toLowerCase()} goes on a lifeline’s stem${
       where.point ? '' : ', between two messages'}`
   },
-  hint: 'Right-click a lifeline, a message or the gap between two heads for what fits there · '
-    + 'hover a stem or a gap for its + · ▤ Shapes to drag new kinds in',
+  hint: 'Drag from a lifeline to another to draw a message · drag a head to reorder · drag a message up or down · '
+    + 'right-click for what fits there · Alt+arrows reorder',
+  order: readingOrder,
+  neighbour: neighbourOf,
+  step: stepOf,
+  selectionMenu: sequenceSelectionMenu,
+  newAt: sequenceNewAt,
+  keyRefusal: sequenceKeyRefusal,
+  properties: sequenceProperties,
+  naming: sequenceNaming,
+  pressAt: sequencePressAt,
+  notices: openNotices,
+  linkOf: (node, session) => {
+    const found = session.content.nodes.find((one) => one.id === node)
+    return found ? linkOf(found) : null
+  },
 }

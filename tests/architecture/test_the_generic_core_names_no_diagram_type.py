@@ -39,7 +39,8 @@ _GUI_COMPOSABLES = (
     "useCanvasEditorKeys", "useCanvasHostKeys", "useCanvasFocus", "useContentGestures", "useShapeGesture",
     "useLineGesture", "usePanGesture", "useWheelZoom", "useFittedPanZoom", "useDropFeedback", "useArrangementSession",
     "useStructureEditing", "useStructurePicture", "useStructureCanvasEntry", "useInsertionPlus", "useCanvasMenus",
-    "useShapesDrag", "useShapesPanel",
+    "useShapesDrag", "useShapesPanel", "useStructureSelection", "useStructureKeys", "useStructureShapesDrop",
+    "useStructureGesture", "useStructureLinkOpening",
 )
 _DISTINCTIVE_PLAIN_KINDS = frozenset({"swimlane", "lifeline", "classifier"})
 

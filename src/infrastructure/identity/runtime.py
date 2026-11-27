@@ -7,24 +7,39 @@ journal: the refusal names the command that brings the two back in step.
 
 from __future__ import annotations
 
+import functools
 import logging
 import os
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from src.application.access.acting import CommitAttribution
-from src.application.access.authorization import (
-    AccountRoleAuthorizer,
-    Authorizer,
-    Decision,
-    PrincipalFacts,
-    decide,
+from src.application.access.activation import (
+    ActivationRecord,
+    ActivePolicySet,
+    PolicyEngine,
+    Subject,
+    account_subjects,
+    reference_subjects,
+)
+from src.application.access.authorization import Decision, PrincipalFacts, decide
+from src.application.access.decision_log import DecisionLog, log_decision
+from src.application.access.grants import current_grants
+from src.application.access.principal_facts import facts_at
+from src.application.access.scope_mask import (
+    Cell,
+    MaskCache,
+    MaskKey,
+    ScopeMask,
+    compute_mask,
+    credential_ceiling,
+    grid_cells,
 )
 from src.application.identity.accounts import purge_deactivated
 from src.application.identity.context import Identity, IdentityPeriods
-from src.application.identity.owners import groups_of, is_system_owner
+from src.application.identity.ports import IdentityView
 from src.application.identity.restoration import store_behind_journal
 from src.application.operations.entry import Operation
 from src.config.auth_settings import AuthSettings, auth_settings_from
@@ -33,7 +48,10 @@ from src.domain.clock import epoch_seconds
 from src.domain.identity.client_networks import ClientNetworks
 from src.domain.identity.principal import ImplicitCredential, Principal
 from src.domain.operation_resource import ResourceReference
+from src.domain.repository.artifact_location import ARTIFACT_KIND_NAMES
 from src.domain.repository.repo_layout import RUNTIME_STATE_DIR
+from src.infrastructure.access.sqlite_decision_log import DECISION_LOG_FILE, SqliteDecisionLog
+from src.infrastructure.access.sqlite_policy_activations import POLICY_ACTIVATIONS_FILE, SqlitePolicyActivations
 from src.infrastructure.identity.argon2_hasher import Argon2idHasher
 from src.infrastructure.identity.jsonl_journal import JsonlRevocationJournal
 from src.infrastructure.identity.sqlite_store import SqliteIdentityStore
@@ -45,6 +63,10 @@ PEPPER_VARIABLE = "ARCH_IDENTITY_PEPPER"
 RESTORE_COMMAND = "arch-identity restore"
 
 _MINIMUM_PEPPER_LENGTH = 32
+#: Where an operator reads what the pepper is and how each kind of deployment provides it. Every refusal
+#: about the pepper ends with this, and a test holds the page and the heading to exist.
+PEPPER_GUIDE = "docs/reference/access-configuration.md#the-identity-pepper"
+_SEE_THE_GUIDE = f" See {PEPPER_GUIDE}."
 _STORE_FILE = "identity.sqlite3"
 _DAY = 86400
 
@@ -55,6 +77,24 @@ def _one_line(text: str) -> str:
 
 
 _UNSAFE_IN_ATTRIBUTION = str.maketrans({"<": None, ">": None, '"': "'", "\r": " ", "\n": " ", "\x00": None})
+
+
+@dataclass(frozen=True, slots=True)
+class _FactsIn:
+    """A principal's facts from a view the caller already holds."""
+
+    view: IdentityView
+
+    def facts_of(self, principal: Principal) -> PrincipalFacts:
+        if isinstance(principal.credential, ImplicitCredential):
+            return PrincipalFacts(system_owner=True)
+        return facts_at(self.view, principal.id, epoch_seconds())
+
+
+def _cedar(policies: str) -> PolicyEngine:
+    from src.infrastructure.access.cedar_authorizer import CedarAuthorizer  # noqa: PLC0415
+
+    return CedarAuthorizer(deployment_policies=policies)
 
 
 class AccessUnavailable(RuntimeError):
@@ -69,8 +109,11 @@ class AccessRuntime:
     identity: Identity | None
     #: The engagement this process serves, by its name in the workspace; what a token's scope must name.
     engagement: str | None = None
-    #: The policy adapter. Account roles until a policy set is activated.
-    authorizer: Authorizer = AccountRoleAuthorizer()
+    #: Where decisions are recorded; None in a backend without accounts, which has one user and no log.
+    decision_log: DecisionLog | None = None
+    #: The policy adapter: the shipped policies and the deployment's own, over the grants that hold now.
+    authorizer: ActivePolicySet = field(default_factory=lambda: ActivePolicySet(_cedar))
+    masks: MaskCache = field(default_factory=MaskCache)
 
     @property
     def accounts(self) -> Identity:
@@ -85,11 +128,62 @@ class AccessRuntime:
             return PrincipalFacts(system_owner=True)
         if self.identity is None:
             return PrincipalFacts(system_owner=False)
-        now = epoch_seconds()
         with self.identity.store.reading() as view:
-            return PrincipalFacts(
-                system_owner=is_system_owner(view, principal.id, now), groups=groups_of(view, principal.id, now),
-            )
+            return facts_at(view, principal.id, epoch_seconds())
+
+    def mask_of(self, principal: Principal) -> ScopeMask:
+        """What `principal` may read and write here, cell by cell: cached under the state it was computed
+        from, and computed again as soon as the store, the policy set or the clock has left that state."""
+        now = epoch_seconds()
+        epoch, generation = "", 0
+        if self.identity is not None and not isinstance(principal.credential, ImplicitCredential):
+            with self.identity.store.reading() as view:
+                meta = view.meta()
+            epoch, generation = meta.epoch, meta.generation
+        key = MaskKey(
+            self.engagement, principal.id, credential_ceiling(principal), self.authorizer.activation_id,
+            epoch, generation,
+        )
+        if (held := self.masks.get(key, now)) is not None:
+            return held
+        facts = self.facts_of(principal)
+        spaces = {grant.scope.space for grant in facts.grants if grant.scope.space is not None}
+        mask = compute_mask(
+            principal, facts, engagement=self.engagement,
+            cells=grid_cells(self.engagement, spaces, ARTIFACT_KIND_NAMES), authorizer=self.authorizer,
+        )
+        self.masks.put(mask)
+        return mask
+
+    def grid(self) -> tuple[Cell, ...]:
+        """Every cell this deployment decides over now: the wholes, and each space a grant names."""
+        spaces: set[str] = set()
+        if self.identity is not None:
+            with self.identity.store.reading() as view:
+                spaces = {
+                    grant.scope.space for grant in current_grants(view, epoch_seconds())
+                    if grant.scope.space is not None
+                }
+        return grid_cells(self.engagement, spaces, ARTIFACT_KIND_NAMES)
+
+    def subjects(self) -> tuple[Subject, ...]:
+        """Whom a policy set is evaluated for: the kinds of subject every deployment has, and its accounts."""
+        if self.identity is None:
+            return reference_subjects(self.engagement)
+        with self.identity.store.reading() as view:
+            return (*reference_subjects(self.engagement), *account_subjects(view, epoch_seconds()))
+
+    def problems_of(self, policies: str) -> tuple[str, ...]:
+        return self.authorizer.problems_of(
+            policies, subjects=self.subjects(), cells=self.grid(), engagement=self.engagement,
+        )
+
+    def activate(self, policies: str, *, by: str) -> ActivationRecord:
+        """Put `policies` in force for this deployment; raises `PolicySetInvalid` and changes nothing."""
+        return self.authorizer.activate(
+            policies, by=by, now=epoch_seconds(), subjects=self.subjects(), cells=self.grid(),
+            engagement=self.engagement,
+        )
 
     def attribution_of(self, principal: Principal) -> CommitAttribution | None:
         """How a change the principal asks for is attributed in version history; None for the service.
@@ -112,17 +206,52 @@ class AccessRuntime:
             requested_by=f"{login}{via}",
         )
 
-    def decide(
+    def would_permit(
         self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],
     ) -> Decision:
-        """Whether `principal` may perform `operation` here: the one decision routes and tools ask for."""
+        """Whether `principal` could perform `operation` here — asked to decide what to offer, and not logged."""
         return decide(
             principal, operation, resource, directory=self, authorizer=self.authorizer, engagement=self.engagement,
         )
 
+    def would_permit_in(
+        self, view: IdentityView, principal: Principal, operation: Operation,
+        resource: Callable[[], ResourceReference],
+    ) -> Decision:
+        """`would_permit`, judged on the state of the store `view` holds — for a rule that is checked
+        inside the change it guards, where reading the store again would be reading another state."""
+        return decide(
+            principal, operation, resource, directory=_FactsIn(view), authorizer=self.authorizer,
+            engagement=self.engagement,
+        )
 
+    def decide(
+        self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],
+    ) -> Decision:
+        """Whether `principal` may perform `operation` here: the one decision routes and tools ask for
+        before acting. Recorded in the decision log where there is one."""
+        decision = self.would_permit(principal, operation, resource)
+        if self.decision_log is not None:
+            log_decision(
+                self.decision_log, principal, operation, resource, decision, engagement=self.engagement,
+                now=epoch_seconds(),
+            )
+        return decision
+
+
+def with_the_policy_engine(access: AccessRuntime, *, deployment_policies: str = "") -> AccessRuntime:
+    """`access`, deciding by the shipped policies and `deployment_policies` as given — not verified, the
+    way a set is in force that was activated before something under it changed."""
+    return replace(access, authorizer=ActivePolicySet(_cedar, policies=deployment_policies), masks=MaskCache())
+
+
+@functools.cache
 def single_user_access() -> AccessRuntime:
-    """A backend without accounts, whatever the settings document says about the rest."""
+    """A backend without accounts, whatever the settings document says about the rest.
+
+    The same engine and the same shipped policies decide here as where accounts are served: the one user is
+    a system owner, and owners reach everything. Built once per process; it holds no state.
+    """
     return AccessRuntime(
         settings=auth_settings_from({}), networks=ClientNetworks.of(accepted=(), proxies=()), identity=None,
     )
@@ -134,18 +263,21 @@ def read_pepper() -> bytes:
         raise AccessUnavailable(
             f"{PEPPER_VARIABLE} is set in the environment. Give the pepper as a file instead: put it in a file "
             f"readable only by the backend's user and name that file in {secret_file_variable(PEPPER_VARIABLE)}."
+            + _SEE_THE_GUIDE
         )
     pepper = read_secret_file(secret_file_variable(PEPPER_VARIABLE))
     if pepper is None:
         raise AccessUnavailable(
             f"auth.mode: required needs {secret_file_variable(PEPPER_VARIABLE)}: the path of a file holding at "
             f"least {_MINIMUM_PEPPER_LENGTH} random characters, kept outside the identity store's volume. "
-            "Create one with: head -c 48 /dev/urandom | base64 > <file>; chmod 600 <file>"
+            "Create one with: head -c 48 /dev/urandom | base64 > <file>; chmod 600 <file>."
+            + _SEE_THE_GUIDE
         )
     if len(pepper) < _MINIMUM_PEPPER_LENGTH:
         raise AccessUnavailable(
             f"The pepper in {secret_file_variable(PEPPER_VARIABLE)} has {len(pepper)} characters; it needs at "
             f"least {_MINIMUM_PEPPER_LENGTH}."
+            + _SEE_THE_GUIDE
         )
     return pepper.encode("utf-8")
 
@@ -220,5 +352,31 @@ def open_access(settings: AuthSettings, *, workspace: Path, engagement: str | No
         return AccessRuntime(settings=settings, networks=networks, identity=None, engagement=engagement)
     identity = open_identity(settings, workspace)
     _refuse_a_store_behind_its_journal(identity)
-    _keep_to_the_retention_periods(identity, settings, identity_paths(settings, workspace)[0])
-    return AccessRuntime(settings=settings, networks=networks, identity=identity, engagement=engagement)
+    store_path = identity_paths(settings, workspace)[0]
+    _keep_to_the_retention_periods(identity, settings, store_path)
+    decision_log = open_decision_log(settings, workspace)
+    decision_log.drop_before(epoch_seconds() - settings.decision_log_retention_days * _DAY)
+    activations = SqlitePolicyActivations(store_path.parent / POLICY_ACTIVATIONS_FILE)
+    access = AccessRuntime(
+        settings=settings, networks=networks, identity=identity, engagement=engagement, decision_log=decision_log,
+        authorizer=ActivePolicySet(_cedar, activations=activations),
+    )
+    _resume_the_policy_set(access)
+    return access
+
+
+def _resume_the_policy_set(access: AccessRuntime) -> None:
+    """Take up the set last activated, and leave system owners a notice where it holds something back."""
+    now = epoch_seconds()
+    told = access.authorizer.resume(
+        now=now, subjects=access.subjects(), cells=access.grid(), engagement=access.engagement,
+    )
+    if told is not None:
+        logger.warning("%s", told)
+        with access.accounts.store.writing() as change:
+            change.add_notice(at=now, kind="policy-set", detail=told)
+
+
+def open_decision_log(settings: AuthSettings, workspace: Path) -> SqliteDecisionLog:
+    """The decision log of this deployment: a file of its own beside the identity store."""
+    return SqliteDecisionLog(identity_paths(settings, workspace)[0].parent / DECISION_LOG_FILE)

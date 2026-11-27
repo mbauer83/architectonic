@@ -3,16 +3,20 @@
  * reply, create, destroy — the permitted ones first; a sort the declaration refuses at that time (a create after the
  * receiver already appears, a destroy with something after it, anything after a lifeline's destroy: occurrence
  * order, S7) collapsed at the bottom with its reason. A reply that answers no earlier call is permitted with advice
- * (A450); one that answers the receiver's call is preselected. A self message is never a sort to choose (Q9).
+ * (A450); one that answers the receiver's call is preselected. A `return` (SQ-21) is offered where the sender has an
+ * activation open, and refused "nothing to return from" where it has none: it has no ends of its own and closes the
+ * sender's innermost activation. A self message is never a sort to choose (Q9).
  */
 import type { Chooser, ChooserOption } from '../../../domain/canvasMenu'
+import type { FieldChoice } from '../../../domain/canvasProperties'
 import type { InsertionAt } from '../../../domain/canvasPicture'
 import type { AddEntry } from '../../../domain/partCommands'
 import type { CanvasSession } from '../../lib/structureCanvases'
 import type { StructureContent, StructureNode } from '../../../domain/structureOffers'
 import type { PartCommand } from '../../../ports/diagramWriteBodies'
 import {
-  FROM, MESSAGE, TO, createMessage, endOf, lifelinesOf, messagesOf, named, positionOf, sortOf, touches,
+  FROM, MESSAGE, TO, createMessage, editPart, endOf, lifelinesOf, messagesOf, named, openActivations, positionOf,
+  sortOf, touches,
 } from './sequenceContent'
 
 interface Sort { readonly sort: string; readonly label: string; readonly key: string }
@@ -23,7 +27,9 @@ const SORTS: readonly Sort[] = [
   { sort: 'reply', label: 'Reply', key: 'R' },
   { sort: 'create', label: 'Create', key: 'C' },
   { sort: 'destroy', label: 'Destroy', key: 'D' },
+  { sort: 'return', label: 'Return', key: 'T' },
 ]
+export const RETURN = 'return'
 
 /** A message between `from` and `to` placed at `position` among `others` (the messages it is not). */
 interface Placement {
@@ -55,6 +61,17 @@ const refusalOf = (place: Placement, sort: string): string | null => {
   const later = place.others.slice(place.position).some((one) => touches(place.content, one.id, place.to))
   if (sort === 'create' && earlier) return `${to} already appears above; a create message comes first on its lifeline`
   if (sort === 'destroy' && later) return `${to} has messages below; nothing follows a destroy`
+  if (sort === RETURN && (openActivations(place.content, place.position).get(place.from) ?? 0) === 0) {
+    return `nothing to return from: ${from} has no open activation here`
+  }
+  return null
+}
+
+const adviceOf = (place: Placement, sort: string, answers: boolean): string | null => {
+  if (sort === 'reply' && !answers) {
+    return `answers no earlier call from ${named(place.content, place.to)} — A450 · advice`
+  }
+  if (sort === RETURN) return `returns to the caller and closes ${named(place.content, place.from)}’s activation`
   return null
 }
 
@@ -72,8 +89,7 @@ export const sortChooser = (
     const refused = refusalOf(place, sort)
     return {
       label, key, refused, commands: refused === null ? make(sort) : [], preselected: sort === preselect,
-      advice: sort === 'reply' && !answers
-        ? `answers no earlier call from ${named(content, ends.to)} — A450 · advice` : null,
+      advice: adviceOf(place, sort, answers),
     }
   })
   const total = others.length + 1
@@ -89,5 +105,39 @@ export const messageTargets = (session: CanvasSession, from: string, at: Inserti
     kind: MESSAGE, label: `To ${named(session.content, target.id)}`, commands: [],
     follow: { chooser: sortChooser(session.content, { from, to: target.id },
       { position: positionOf(session.content, at), excluding: null, current: null },
-      (sort) => [createMessage(session, { from, to: target.id }, { arrow: sort }, at)]) },
+      (sort) => [createMessage(session, sort === RETURN ? { from: null, to: null } : { from, to: target.id },
+        { arrow: sort }, at)]) },
   }))
+
+/** Making a message a `return`: it keeps no ends of its own (the declaration's bounds for `return`). */
+export const changeSort = (content: StructureContent, message: string, sort: string): readonly PartCommand[] => [
+  editPart(message, { arrow: sort }),
+  ...(sort === RETURN ? content.links.filter((link) => link.source === message)
+    .map((link): PartCommand => ({ op: 'diagram.part.disconnect', link: link.id })) : []),
+]
+
+/** The sorts a message between two lifelines may be changed to, as the panel's Sort lists them (current first). */
+export const sortChoices = (session: CanvasSession, message: StructureNode): readonly FieldChoice[] => {
+  const from = endOf(session.content, message.id, FROM)
+  const to = endOf(session.content, message.id, TO)
+  if (from === null || to === null || from === to) return []
+  const position = messagesOf(session.content).indexOf(message)
+  const chooser = sortChooser(session.content, { from, to }, { position, excluding: message.id,
+    current: sortOf(message) }, (sort) => changeSort(session.content, message.id, sort))
+  return chooser.options.flatMap((option, index) => option.refused === null
+    ? [{ value: SORTS[index].sort, label: option.label, commands: option.commands }] : [])
+}
+
+/**
+ * Why a message may not be placed at `position` among the others, keeping its sort and its two lifelines: nothing
+ * after a lifeline's destroy, a create first on its receiver, a destroy last (S6, S7); null where it may.
+ */
+export const placementRefusal = (
+  content: StructureContent, message: StructureNode, position: number,
+): string | null => {
+  const from = endOf(content, message.id, FROM)
+  const to = endOf(content, message.id, TO)
+  if (from === null || to === null) return null
+  const others = messagesOf(content).filter((one) => one.id !== message.id)
+  return refusalOf({ content, others, position, from, to }, sortOf(message))
+}

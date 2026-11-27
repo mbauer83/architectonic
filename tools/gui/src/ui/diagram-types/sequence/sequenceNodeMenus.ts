@@ -7,12 +7,18 @@
 import type { AddEntry } from '../../../domain/partCommands'
 import type { Confirmation } from '../../../domain/canvasMenu'
 import type { StructureNode } from '../../../domain/structureOffers'
+import type { InsertionAt } from '../../../domain/canvasPicture'
 import type { CanvasMenu, CanvasSession } from '../../lib/structureCanvases'
 import {
-  FROM, LIFELINE, MESSAGE, TO, createAnchored, createLifeline, editPart, endOf, lifelinesOf, messageWords,
+  FROM, LIFELINE, MESSAGE, TO, createAnchored, createLifeline, createMessage, editPart, endOf, lifelinesOf,
+  messageWords,
   messagesOf, named, openActivations, removePart, sortOf, touches,
 } from './sequenceContent'
-import { messageTargets, sortChooser } from './sequenceSorts'
+import { changeSort, messageTargets, sortChooser } from './sequenceSorts'
+import { outOfBox } from './sequenceOrder'
+import { messageDeletion } from './sequenceActivations'
+
+const offers = (session: CanvasSession, kind: string): boolean => session.structure.kinds.includes(kind)
 
 /** UML's interaction operators, as the declaration names them: the common ones first, the rest under "More". */
 const OPERATORS = ['alt', 'opt', 'loop', 'par', 'break', 'critical', 'group'] as const
@@ -38,12 +44,24 @@ const lifelineDeletion = (session: CanvasSession, lifeline: StructureNode): AddE
     ...(going.length ? { follow: { confirm } } : {}) }
 }
 
+/** "Message from X to…" (`C`): itself first, for a self message, then every other lifeline (SQ-29). */
+export const messageFrom = (session: CanvasSession, from: string, at: InsertionAt | null): AddEntry => ({
+  kind: MESSAGE, label: `Message from ${named(session.content, from)} to…`, key: 'C', commands: [],
+  follow: { menu: { heading: `${named(session.content, from)} to…`, entries: [
+    { kind: MESSAGE, label: 'Itself (self message)', commands: [createMessage(session, { from, to: from },
+      { arrow: 'self' }, at)] },
+    ...messageTargets(session, from, at),
+  ] } },
+})
+
 export const headMenu = (session: CanvasSession, lifeline: StructureNode): CanvasMenu => {
   const name = named(session.content, lifeline.id)
   const index = lifelinesOf(session.content).indexOf(lifeline)
   return {
     heading: name,
     entries: [
+      ...(offers(session, MESSAGE) ? [messageFrom(session, lifeline.id, null)] : []),
+      ...outOfBox(session, lifeline.id),
       { kind: LIFELINE, label: `${session.labelOf(LIFELINE)} to the left of ${name}`,
         commands: [createLifeline(session, index, null)] },
       { kind: LIFELINE, label: `${session.labelOf(LIFELINE)} to the right of ${name}`,
@@ -53,12 +71,27 @@ export const headMenu = (session: CanvasSession, lifeline: StructureNode): Canva
   }
 }
 
-const groupEntry = (session: CanvasSession, message: StructureNode, kind: string): AddEntry => ({
-  kind: 'grouping', label: kind, commands: [{
-    op: 'diagram.part.create', node: session.mint('grouping'), kind: 'grouping',
-    fields: { kind, operands: [{ guard: '', start_message_id: message.id, end_message_id: message.id }] },
-  }],
-})
+/** A message run from `start` to `end` grouped as an operator: one operand, its guard typed in place (SQ-23). */
+const groupEntry = (session: CanvasSession, span: Span, kind: string, prefix: string): AddEntry => {
+  const node = session.mint('grouping')
+  return {
+    kind: 'grouping', label: `${prefix}${kind}`, names: node, commands: [{
+      op: 'diagram.part.create', node, kind: 'grouping',
+      fields: { kind, operands: [{ guard: '', start_message_id: span.start, end_message_id: span.end }] },
+    }],
+  }
+}
+
+/** The first and last message of a consecutive run. */
+export interface Span { readonly start: string; readonly end: string }
+
+/** "Group as alt", …, "More operators ▸" over a run of messages (SQ-22). */
+export const groupEntries = (session: CanvasSession, span: Span, prefix: string): AddEntry[] => [
+  ...OPERATORS.map((kind, index) => ({ ...groupEntry(session, span, kind, prefix),
+    ...(index === 0 ? { key: 'G' } : {}) })),
+  { kind: 'grouping', label: 'More operators ▸', commands: [], follow: { menu: { heading: 'More operators',
+    entries: MORE_OPERATORS.map((kind) => groupEntry(session, span, kind, '')) } } },
+]
 
 const activationEntries = (session: CanvasSession, message: StructureNode, index: number): AddEntry[] => {
   const target = endOf(session.content, message.id, TO)
@@ -68,9 +101,12 @@ const activationEntries = (session: CanvasSession, message: StructureNode, index
     && message.fields['activate_target'] !== true
   const open = source !== null && (openActivations(session.content, index).get(source) ?? 0) > 0
     && message.fields['deactivate_source'] !== true
+  const activated = message.fields['activate_target'] === true
   return [
     ...(opens ? [{ kind: MESSAGE, label: `Activate ${named(session.content, target)}`, key: 'A',
       commands: [editPart(message.id, { activate_target: true })] }] : []),
+    ...(activated ? [{ kind: MESSAGE, label: `Do not activate ${named(session.content, target)}`, key: 'A',
+      commands: [editPart(message.id, { activate_target: null })] }] : []),
     ...(open ? [{ kind: MESSAGE, label: `Close ${named(session.content, source)}’s activation`, key: '⇧A',
       commands: [editPart(message.id, { deactivate_source: true })] }] : []),
   ]
@@ -82,7 +118,7 @@ const sortEntry = (session: CanvasSession, message: StructureNode, index: number
   if (from === null || to === null || from === to) return []
   return [{ kind: MESSAGE, label: 'Change sort ▸', commands: [], follow: { chooser: sortChooser(session.content,
     { from, to }, { position: index, excluding: message.id, current: sortOf(message) },
-    (sort) => [editPart(message.id, { arrow: sort })]) } }]
+    (sort) => changeSort(session.content, message.id, sort)) } }]
 }
 
 export const messageMenu = (session: CanvasSession, message: StructureNode, index: number): CanvasMenu => {
@@ -97,16 +133,14 @@ export const messageMenu = (session: CanvasSession, message: StructureNode, inde
       ...activationEntries(session, message, index),
       ...sortEntry(session, message, index),
       { kind: 'grouping', label: 'Group as…', key: 'G', commands: [], follow: { menu: { heading: 'Group as',
-        entries: [...OPERATORS.map((kind) => groupEntry(session, message, kind)), { kind: 'grouping',
-          label: 'More operators ▸', commands: [], follow: { menu: { heading: 'More operators',
-            entries: MORE_OPERATORS.map((kind) => groupEntry(session, message, kind)) } } }] } } },
+        entries: groupEntries(session, { start: message.id, end: message.id }, '') } } },
       ...(over.length ? [{ kind: 'note', label: `Note over ${over.map((one) => named(session.content, one))
         .join(', ')}`, commands: [createAnchored(session, 'note', { text: 'Note', placement: 'over',
         lifeline_ids: over }, after)] }] : []),
       ...(from ? [{ kind: MESSAGE, label: 'New message after this…', key: 'C', commands: [],
         follow: { menu: { heading: `${named(session.content, from)} to…`,
           entries: messageTargets(session, from, after) } } }] : []),
-      { kind: MESSAGE, label: 'Delete message', key: 'Del', danger: true, commands: [removePart(message.id)] },
+      messageDeletion(session, message),
     ],
   }
 }

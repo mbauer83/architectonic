@@ -42,8 +42,9 @@ ACCESS_REFUSED = -32001
 _DecideFor = Callable[[Principal, Operation, Callable[[], ResourceReference]], Decision]
 
 
-def _served_by(ctx: ServerRequestContext[Any, Any]) -> tuple[Principal, _DecideFor]:
-    """Who this message acts as, and the decision function of the application that received it."""
+def _served_by(ctx: ServerRequestContext[Any, Any]) -> tuple[Principal, _DecideFor, _DecideFor]:
+    """Who this message acts as, and the application's two questions: the decision before acting, which is
+    recorded, and whether something could be done at all, which is asked to build a listing and is not."""
     from src.infrastructure.backend.authentication import PRINCIPAL_KEY  # noqa: PLC0415
     from src.infrastructure.identity.runtime import single_user_access  # noqa: PLC0415
     from src.infrastructure.rest.dependencies import access_dependency  # noqa: PLC0415
@@ -52,11 +53,13 @@ def _served_by(ctx: ServerRequestContext[Any, Any]) -> tuple[Principal, _DecideF
     if request is None:
         # No HTTP request: the server is driven in-process. It acts as whoever this unit of work acts as,
         # which in a process that serves accounts is nobody unless bound.
-        return acting_principal(), single_user_access().decide
+        local = single_user_access()
+        return acting_principal(), local.decide, local.would_permit
     principal = request.scope.get("state", {}).get(PRINCIPAL_KEY)
     if principal is None:
         raise MCPError(ACCESS_REFUSED, "This connection carries no credential.", {"code": "unauthenticated"})
-    return principal, access_dependency(request).decide
+    access = access_dependency(request)
+    return principal, access.decide, access.would_permit
 
 
 def _refuse(decision: Denied) -> MCPError:
@@ -67,11 +70,11 @@ async def enforce_tool_access(ctx: ServerRequestContext[Any, Any], call_next: Ca
     """The one middleware of every mount: decide a call, filter a listing, and bind the acting principal."""
     if ctx.method not in ("tools/call", "tools/list"):
         return await call_next(ctx)
-    principal, decide_for = _served_by(ctx)
+    principal, decide_for, would_permit = _served_by(ctx)
     if ctx.method == "tools/list":
         with acting_as(principal):
             listed = await call_next(ctx)
-        return _only_the_reachable(listed, lambda operation: decide_for(principal, operation, Deployment))
+        return _only_the_reachable(listed, lambda operation: would_permit(principal, operation, Deployment))
     params: Mapping[str, Any] = ctx.params or {}
     operation = CATALOG.by_tool.get(str(params.get("name", "")))
     if operation is None:

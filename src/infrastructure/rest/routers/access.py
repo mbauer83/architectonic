@@ -65,6 +65,24 @@ def _state(
         "principal": _principal(access, principal, epoch_seconds()) if principal is not None else None,
         "client_address": client_address_of(request),
         "notices": [{"at": notice.at, "kind": notice.kind, "detail": notice.detail} for notice in notices],
+        "mask": _mask(access, principal) if principal is not None else None,
+    }
+
+
+def _mask(access: AccessRuntime, principal: Principal) -> dict[str, Any]:
+    mask = access.mask_of(principal)
+    return {
+        "version": mask.key.version,
+        "cells": [
+            {
+                "repository": cell.repository, "space": cell.space, "kind": cell.kind, "type": cell.artifact_type,
+                "read": cell in mask.readable, "write": cell in mask.writable,
+            }
+            for cell in sorted(
+                mask.readable | mask.writable,
+                key=lambda cell: (cell.repository, cell.space or "", cell.kind, cell.artifact_type),
+            )
+        ],
     }
 
 

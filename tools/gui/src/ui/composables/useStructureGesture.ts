@@ -1,0 +1,97 @@
+/**
+ * Dragging what is already on a structure canvas (canvas stage 4, OD-refused-drop): a press on the picture asks the
+ * type's canvas what drag starts there; once the pointer has travelled, every move asks what the drag means at the
+ * pointer — the tag that says where it goes and the marks it draws, or why it cannot go there, in a short text that
+ * follows the pointer beside the `not-allowed` cursor — and releasing applies it, or opens what follows (a chooser,
+ * a menu) at the pointer. A refused release does nothing. A press that does not travel stays a click.
+ *
+ * Names no type: every answer is the registered canvas's.
+ */
+import { onBeforeUnmount, shallowRef } from 'vue'
+import type { MenuFollow } from '../../domain/canvasMenu'
+import type { PartCommand } from '../../ports/diagramWriteBodies'
+import type { CanvasGesture, CanvasSession, GestureAt, StructureCanvas } from '../lib/structureCanvases'
+import type { DragPreview } from './useShapesDrag'
+import type { useStructurePicture } from './useStructurePicture'
+
+interface Sources {
+  readonly picture: ReturnType<typeof useStructurePicture>
+  readonly canvas: () => StructureCanvas | null
+  readonly session: () => CanvasSession | null
+  readonly apply: (commands: readonly PartCommand[]) => void
+  readonly follow: (x: number, y: number, next: MenuFollow) => void
+}
+
+/** A press becomes a drag after this much travel; shorter, it is a click (as `useShapesDrag`). */
+const TRAVEL = 4
+
+export function useStructureGesture({ picture, canvas, session, apply, follow }: Sources) {
+  /** What the drag means where the pointer is now; null while nothing is dragged or nothing is meant there. */
+  const meaning = shallowRef<GestureAt | null>(null)
+  const preview = shallowRef<DragPreview | null>(null)
+  let pressed: { gesture: CanvasGesture; x: number; y: number; travelled: boolean } | null = null
+  /** The click that ends a drag is the drag's, not a selection. */
+  let swallowClick = false
+
+  const at = (event: PointerEvent): GestureAt | null => {
+    if (!pressed) return null
+    return pressed.gesture.over(picture.whereAt(event.clientX, event.clientY),
+      picture.toPicture(event.clientX, event.clientY))
+  }
+
+  const move = (event: PointerEvent) => {
+    if (!pressed) return
+    if (!pressed.travelled && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < TRAVEL) return
+    pressed.travelled = true
+    const now = at(event)
+    meaning.value = now
+    preview.value = now === null ? null : { kind: '', label: '', x: event.clientX, y: event.clientY,
+      admitted: 'says' in now, reason: 'says' in now ? now.says : now.refused }
+    document.body.style.cursor = now === null || 'says' in now ? 'grabbing' : 'not-allowed'
+  }
+
+  const stop = () => {
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', end)
+    pressed = null
+    meaning.value = null
+    preview.value = null
+    document.body.style.cursor = ''
+  }
+
+  const end = (event: PointerEvent) => {
+    const travelled = pressed?.travelled ?? false
+    const now = travelled ? at(event) : null
+    stop()
+    swallowClick = travelled
+    if (now === null || !('says' in now)) return
+    if ('commands' in now.release) apply(now.release.commands)
+    else follow(event.clientX, event.clientY, now.release.follow)
+  }
+
+  /** A press on the picture: the drag the type starts there, if any. */
+  const press = (event: PointerEvent) => {
+    const type = canvas()
+    const now = session()
+    const reading = picture.reading.value
+    if (event.button !== 0 || !type || !now || !reading) return
+    const gesture = type.pressAt(picture.whereAt(event.clientX, event.clientY),
+      picture.toPicture(event.clientX, event.clientY), reading, now)
+    if (!gesture) return
+    // The press is the drag's: no text selection across the picture while it is under way.
+    event.preventDefault()
+    pressed = { gesture, x: event.clientX, y: event.clientY, travelled: false }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', end)
+  }
+
+  /** Whether the click that follows a release is the drag's own (and so selects nothing). */
+  const ownsClick = (): boolean => {
+    const owns = swallowClick
+    swallowClick = false
+    return owns
+  }
+
+  onBeforeUnmount(stop)
+  return { meaning, preview, press, ownsClick, cancel: stop }
+}

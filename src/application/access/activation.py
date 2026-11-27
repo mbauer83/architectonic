@@ -1,0 +1,354 @@
+"""The active policy set: what a system owner verified and activated, and what holds until they do again.
+
+A deployment decides by the shipped policies and by a set of its own that system owners write. That set
+takes effect only through **activation**, which refuses a set that
+
+* does not parse or validate against the schema,
+* would deny a system owner an administration operation — the owner floor already ignores such a policy,
+  so accepting it would store a rule that reads as in force and is not,
+* has a policy whose evaluation fails on any cell of the grid: Cedar skips an erroring policy, a `forbid`
+  included, so every cell it errors on would silently answer without it.
+
+**A change no person made cannot widen.** Activation records what the set answers over the grid for a set
+of subjects, with the facts those answers were computed from. The answers depend on three things: the
+policies, the schema and the engine. When the schema or the engine changes under the same policies — an
+upgrade — the same subjects are asked again with the same facts. A cell that answers less applies at once.
+A cell that answers more is denied to everyone until a system owner activates again, and owners are told.
+
+With no usable set at all — the stored policies no longer validate — nothing is permitted except what the
+owner floor gives system owners, which is what they need to activate one.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import threading
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from typing import Final, Protocol
+
+from src.application.access.authorization import AccessRequest, Authorizer, PolicyAnswer, PrincipalFacts
+from src.application.access.default_policies import ADMIN, READER, WRITER
+from src.application.access.grants import Grant
+from src.application.access.principal_facts import facts_at
+from src.application.access.scope_mask import MASK_ACTIONS, Cell, GridAuthorizer, MaskAction, cell_of
+from src.application.identity.ports import IdentityView
+from src.domain.identity.grant_scope import GrantScope
+from src.domain.identity.principal import PrincipalId
+from src.domain.operation_resource import Deployment, RepositoryResource, ResourceReference
+
+AWAITING_REACTIVATION: Final = "awaiting-reactivation"
+NO_POLICY_SET: Final = "no-policy-set"
+
+Pair = tuple[Cell, MaskAction]
+
+
+class PolicySetInvalid(ValueError):
+    """The policy set is refused; `problems` says why, one sentence each, naming the policy where one is at fault."""
+
+    def __init__(self, problems: Sequence[str]) -> None:
+        self.problems = tuple(problems)
+        super().__init__("; ".join(problems))
+
+
+@dataclass(frozen=True, slots=True)
+class Activation:
+    """What a set of answers is an answer of: the policies, the schema and the engine that evaluated them."""
+
+    policy_digest: str
+    schema_digest: str
+    engine_version: str
+
+    @property
+    def id(self) -> str:
+        return hashlib.sha256(
+            "\x00".join((self.policy_digest, self.schema_digest, self.engine_version)).encode()
+        ).hexdigest()[:24]
+
+
+class PolicyEngine(Authorizer, GridAuthorizer, Protocol):
+    """A policy adapter over one policy text: it decides a request and a principal's grid, and says what
+    its answers are answers of."""
+
+    @property
+    def activation(self) -> Activation: ...
+
+
+@dataclass(frozen=True, slots=True)
+class Subject:
+    """Someone the grid is evaluated for, with the facts the evaluation used — kept, so the same question
+    can be asked again later."""
+
+    label: str
+    principal_id: PrincipalId
+    system_owner: bool = False
+    groups: frozenset[str] = frozenset()
+    grants: tuple[Grant, ...] = ()
+
+    @property
+    def facts(self) -> PrincipalFacts:
+        return PrincipalFacts(self.system_owner, self.groups, self.grants)
+
+
+@dataclass(frozen=True, slots=True)
+class ActivationRecord:
+    policies: str
+    activation: Activation
+    by: str
+    at: int
+    cells: tuple[Cell, ...]
+    #: What each subject was permitted when the set was activated.
+    snapshot: tuple[tuple[Subject, frozenset[Pair]], ...]
+    #: Cells that a later change of schema or engine widened; denied until the set is activated again.
+    awaiting: frozenset[Pair] = frozenset()
+    #: The activation id the snapshot was last compared under.
+    evaluated_as: str = ""
+
+
+class PolicyActivations(Protocol):
+    """Where activations are kept, newest last. Nothing is removed: the history is the record of who
+    changed what the deployment permits."""
+
+    def latest(self) -> ActivationRecord | None: ...
+    def record(self, record: ActivationRecord) -> None: ...
+    def amend_latest(self, *, awaiting: frozenset[Pair], evaluated_as: str) -> None: ...
+
+
+_OWNER = PrincipalId("reference:owner")
+
+
+def reference_subjects(engagement: str | None) -> tuple[Subject, ...]:
+    """Subjects every deployment has in kind, whoever its accounts are: an owner, an account with no role,
+    and a holder of each role on the engagement."""
+    subjects = [Subject("an owner", _OWNER, system_owner=True), Subject("an account with no role", _nobody())]
+    if engagement:
+        subjects += [
+            Subject(
+                f"a {role} of the engagement", PrincipalId(f"reference:{role}"),
+                grants=(Grant("account", f"reference:{role}", role, GrantScope(engagement)),),
+            )
+            for role in (READER, WRITER, ADMIN)
+        ]
+    return tuple(subjects)
+
+
+def _nobody() -> PrincipalId:
+    return PrincipalId("reference:nobody")
+
+
+def account_subjects(view: IdentityView, now: int) -> tuple[Subject, ...]:
+    """Every account that can be used now, with the facts the store holds about it."""
+    subjects = []
+    for account in view.accounts():
+        if not account.usable_at(now):
+            continue
+        facts = facts_at(view, account.id, now)
+        subjects.append(Subject(f"account {account.id}", account.id, facts.system_owner, facts.groups, facts.grants))
+    return tuple(subjects)
+
+
+def _evaluated(
+    engine: PolicyEngine, subjects: Iterable[Subject], cells: Sequence[Cell],
+) -> tuple[tuple[tuple[Subject, frozenset[Pair]], ...], tuple[str, ...]]:
+    """What each subject is permitted over `cells`, and every policy whose evaluation failed somewhere."""
+    snapshot, errors = [], set()
+    for subject in subjects:
+        answers = engine.answer_cells(subject.principal_id, subject.facts, cells)
+        errors.update(error for answer in answers.values() for error in answer.errors)
+        snapshot.append((subject, frozenset(
+            pair for pair, answer in answers.items() if answer.permitted and not answer.errors
+        )))
+    return tuple(snapshot), tuple(sorted(errors))
+
+
+def _owner_floor_problems(engine: PolicyEngine, engagement: str | None) -> list[str]:
+    """Administration operations the set would deny a system owner."""
+    from src.application.operations import CATALOG  # noqa: PLC0415
+
+    owner = PrincipalFacts(system_owner=True)
+    places: tuple[ResourceReference, ...] = (Deployment(), RepositoryResource("engagement"))
+    problems = []
+    for operation in sorted(CATALOG.by_id.values(), key=lambda operation: operation.operation_id):
+        if operation.action != "administer":
+            continue
+        for place in places:
+            asked = AccessRequest(
+                _OWNER, owner, "administer", operation.operation_id, lambda place=place: place, engagement,
+            )
+            answer = engine.answer(asked)
+            if answer.errors or not answer.permitted:
+                blamed = ", ".join(answer.errors or answer.determining) or "no policy permits it"
+                problems.append(
+                    f"It would deny a system owner `{operation.operation_id}` ({blamed}). System owners always "
+                    "reach the administration operations."
+                )
+                break
+    return problems
+
+
+class NoPolicySet:
+    """Permits nothing. What decides when the stored set cannot be used; the owner floor is outside it."""
+
+    activation = Activation(NO_POLICY_SET, "", "")
+    activation_id = activation.id
+
+    def answer(self, request: AccessRequest) -> PolicyAnswer:
+        return PolicyAnswer(False, (NO_POLICY_SET,))
+
+    def answer_cells(
+        self, principal_id: PrincipalId, facts: PrincipalFacts, cells: Sequence[Cell],
+    ) -> Mapping[Pair, PolicyAnswer]:
+        return {(cell, action): PolicyAnswer(False, (NO_POLICY_SET,)) for cell in cells for action in MASK_ACTIONS}
+
+
+class ActivePolicySet:
+    """The policy set in force, replaced only by `activate`. It is the runtime's authorizer."""
+
+    def __init__(
+        self,
+        build: Callable[[str], PolicyEngine],
+        *,
+        policies: str = "",
+        activations: PolicyActivations | None = None,
+    ) -> None:
+        self._build = build
+        self._activations = activations
+        self._lock = threading.Lock()
+        self._policies = policies
+        self._engine: PolicyEngine = build(policies)
+        self._awaiting: frozenset[Pair] = frozenset()
+        self._record: ActivationRecord | None = None
+
+    # -- deciding ---------------------------------------------------------------------------------
+
+    @property
+    def policies(self) -> str:
+        return self._policies
+
+    @property
+    def awaiting(self) -> frozenset[Pair]:
+        return self._awaiting
+
+    @property
+    def record(self) -> ActivationRecord | None:
+        """Who put this set in force and when; None for a set nobody activated (no store of activations)."""
+        return self._record
+
+    @property
+    def activation(self) -> Activation:
+        return self._engine.activation
+
+    @property
+    def activation_id(self) -> str:
+        """The engine's activation and the cells held back: both change what is answered."""
+        held = json.dumps(sorted((*cell_key(cell), action) for cell, action in self._awaiting))
+        return hashlib.sha256(f"{self._engine.activation.id}\x00{held}".encode()).hexdigest()[:24]
+
+    def answer(self, request: AccessRequest) -> PolicyAnswer:
+        engine, awaiting = self._engine, self._awaiting
+        if awaiting and request.action != "administer":
+            try:
+                cell = cell_of(request.resource(), request.engagement)
+            except ValueError:
+                cell = None
+            if cell is not None and (cell, request.action) in awaiting:
+                return PolicyAnswer(False, (AWAITING_REACTIVATION,))
+        return engine.answer(request)
+
+    def answer_cells(
+        self, principal_id: PrincipalId, facts: PrincipalFacts, cells: Sequence[Cell],
+    ) -> Mapping[Pair, PolicyAnswer]:
+        engine, awaiting = self._engine, self._awaiting
+        answers = dict(engine.answer_cells(principal_id, facts, cells))
+        for pair in awaiting & answers.keys():
+            answers[pair] = PolicyAnswer(False, (AWAITING_REACTIVATION,))
+        return answers
+
+    # -- changing ---------------------------------------------------------------------------------
+
+    def problems_of(
+        self, policies: str, *, subjects: Sequence[Subject], cells: Sequence[Cell], engagement: str | None,
+    ) -> tuple[str, ...]:
+        """Why `policies` may not be activated; empty where it may."""
+        try:
+            engine = self._build(policies)
+        except PolicySetInvalid as invalid:
+            return invalid.problems
+        return self._problems(engine, subjects, cells, engagement)
+
+    def _problems(
+        self, engine: PolicyEngine, subjects: Sequence[Subject], cells: Sequence[Cell], engagement: str | None,
+    ) -> tuple[str, ...]:
+        _, errors = _evaluated(engine, subjects, cells)
+        failing = [
+            f"A policy fails to evaluate, and a policy that fails is skipped, a forbid included: {error}"
+            for error in errors
+        ]
+        return (*_owner_floor_problems(engine, engagement), *failing)
+
+    def activate(
+        self, policies: str, *, by: str, now: int, subjects: Sequence[Subject], cells: Sequence[Cell],
+        engagement: str | None,
+    ) -> ActivationRecord:
+        """Put `policies` in force, or raise `PolicySetInvalid` and leave the set in force as it was."""
+        engine = self._build(policies)
+        if problems := self._problems(engine, subjects, cells, engagement):
+            raise PolicySetInvalid(problems)
+        snapshot, _ = _evaluated(engine, subjects, cells)
+        record = ActivationRecord(
+            policies=policies, activation=engine.activation, by=by, at=now, cells=tuple(cells), snapshot=snapshot,
+            evaluated_as=engine.activation.id,
+        )
+        with self._lock:
+            if self._activations is not None:
+                self._activations.record(record)
+            self._policies, self._engine, self._awaiting, self._record = policies, engine, frozenset(), record
+        return record
+
+    def resume(
+        self, *, now: int, subjects: Sequence[Subject], cells: Sequence[Cell], engagement: str | None,
+    ) -> str | None:
+        """Take up the set that was last activated, at start-up. Returns what system owners must be told,
+        if anything: that cells are held back, or that the stored set can no longer be used."""
+        if self._activations is None:
+            return None
+        record = self._activations.latest()
+        if record is None:
+            # A deployment that never activated a set of its own runs the shipped one; recording it gives
+            # the next upgrade something to compare against.
+            self.activate(self._policies, by="system", now=now, subjects=subjects, cells=cells, engagement=engagement)
+            return None
+        try:
+            engine = self._build(record.policies)
+        except PolicySetInvalid as invalid:
+            with self._lock:
+                self._policies, self._engine, self._awaiting = record.policies, NoPolicySet(), frozenset()
+                self._record = record
+            return (
+                "The active policy set is no longer valid under this version, so nothing is permitted except "
+                f"administration by system owners. Correct and activate it again: {invalid}"
+            )
+        awaiting, told = record.awaiting, None
+        if engine.activation.id != record.evaluated_as:
+            now_permitted, _ = _evaluated(engine, [subject for subject, _ in record.snapshot], record.cells)
+            widened = frozenset(
+                pair
+                for (_, before), (_, after) in zip(record.snapshot, now_permitted, strict=True)
+                for pair in after - before
+            )
+            awaiting = record.awaiting | widened
+            self._activations.amend_latest(awaiting=awaiting, evaluated_as=engine.activation.id)
+            if widened:
+                told = (
+                    "After an upgrade the active policy set permits more than when it was activated, in "
+                    f"{len({cell for cell, _ in widened})} place(s). Those stay denied until a system owner "
+                    "activates the policy set again."
+                )
+        with self._lock:
+            self._policies, self._engine, self._awaiting, self._record = record.policies, engine, awaiting, record
+        return told
+
+
+def cell_key(cell: Cell) -> tuple[str, str, str, str]:
+    return (cell.repository, cell.space or "", cell.kind, cell.artifact_type)

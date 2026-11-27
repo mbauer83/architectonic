@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { EntityDisplayInfo } from '../../../domain'
-import ActivityEntityPicker from '../activity/ActivityEntityPicker.vue'
+import EntityBindingPicker from '../../components/EntityBindingPicker.vue'
 import type { Lifeline } from './useSequenceModel'
 
 const PARTICIPANT_TYPES = ['participant', 'actor', 'boundary', 'control', 'entity', 'database', 'queue'] as const
@@ -101,7 +101,7 @@ function onDrop(targetIndex: number) {
             ×
           </button>
         </div>
-        <ActivityEntityPicker
+        <EntityBindingPicker
           :entity-id="ll.entity_id"
           :accepted-types="['role', 'business-actor', 'application-component', 'application-service', 'node']"
           @pick="(id) => emit('update', { id: ll.id, patch: { entity_id: id ?? undefined } })"

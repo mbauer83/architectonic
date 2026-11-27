@@ -23,13 +23,13 @@ from src.application.identity.ports import IdentityView
 from src.application.identity.records import Account
 from src.application.response_shaping import page_body
 from src.domain.clock import epoch_seconds
-from src.domain.identity.principal import Principal, PrincipalId
+from src.domain.identity.principal import PrincipalId
 from src.domain.paging import page_in_order
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import AccountListResponse, AccountResponse
-from src.infrastructure.rest.contracts.errors import ApiError, NotConfiguredDetails
+from src.infrastructure.rest.contracts.errors import ApiError
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
-from src.infrastructure.rest.dependencies import access_dependency, principal_of
+from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS, error_response
 from src.infrastructure.rest.routers._paging import PageQuery, row_by_id
 
@@ -71,16 +71,6 @@ class OwnPasswordChange(BaseModel):
     new: str = _PASSWORD
 
 
-def _caller(request: Request, access: AccessRuntime) -> Principal:
-    principal = principal_of(request)
-    if access.identity is None or principal is None:
-        raise ApiError(
-            409, "not_configured", "This backend runs without accounts.",
-            NotConfiguredDetails(capability="accounts", remedy="Set auth.mode: required to serve accounts."),
-        )
-    return principal
-
-
 def _account(account: Account, owners: frozenset[PrincipalId]) -> dict[str, Any]:
     return {
         "id": account.id, "login": account.login, "display_name": account.display_name, "email": account.email,
@@ -102,7 +92,7 @@ def replace_own_password(
     body: OwnPasswordChange, request: Request, access: AccessRuntime = Depends(access_dependency),
 ) -> None:
     """Replace the caller's password. Every session of the account ends, this one included."""
-    caller = _caller(request, access)
+    caller = account_caller(request, access)
     try:
         changed = change_own_password(access.accounts, caller.id, current=body.current, new=body.new)
     except IdentityRefused as refused:
@@ -117,7 +107,7 @@ def list_accounts(
 ) -> dict[str, Any]:
     """The deployment's accounts, purged ones included (they keep their id), one page at a time by id.
     For system owners."""
-    _caller(request, access)
+    account_caller(request, access)
     now = epoch_seconds()
     with access.accounts.store.reading() as view:
         owners = system_owners(view, now)
@@ -131,7 +121,7 @@ def create_an_account(
     body: NewAccount, request: Request, access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
     """A new account with an id never used before. For system owners."""
-    caller = _caller(request, access)
+    caller = account_caller(request, access)
     now = epoch_seconds()
     try:
         account = create_account(
@@ -153,7 +143,7 @@ def update_an_account(
 
     Refused with 409 where it would leave the deployment without a system owner. For system owners.
     """
-    caller = _caller(request, access)
+    caller = account_caller(request, access)
     identity, target, now = access.accounts, PrincipalId(account_id), epoch_seconds()
     try:
         if "expires_at" in body.model_fields_set:
@@ -178,7 +168,7 @@ def replace_account_password(
     account_id: str, body: NewPassword, request: Request, access: AccessRuntime = Depends(access_dependency),
 ) -> None:
     """Give the account a new password. Its sessions end. For system owners."""
-    _caller(request, access)
+    account_caller(request, access)
     try:
         set_password(access.accounts, PrincipalId(account_id), body.password)
     except IdentityRefused as refused:

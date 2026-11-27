@@ -90,4 +90,31 @@ describe('reading a sequence picture', () => {
     expect(ids.filter((id) => nodes.has(`MSG@${id}`))).toEqual(['m1', 'm2', 'm3', 'm4', 'm6', 'm7', 'm8'])
     expect(nodes.get('MSG@m7')?.[0]).toBe(arrows[5])
   })
+
+  it('finds the fragments, the reference and the notes, an outer fragment around the one it holds (SQ-23)', () => {
+    const places = readSequencePicture(svg(), content())?.places ?? []
+    const box = (node: string) => places.find((place) => place.node === node)?.box
+
+    expect(places.filter((place) => ['grouping', 'interaction_use', 'note'].includes(place.kind))
+      .map((place) => place.node).sort()).toEqual(['g1', 'g2', 'n1', 'n2', 'r1'])
+    const [outer, inner] = [box('g1'), box('g2')]
+    expect(outer && inner && outer.y < inner.y && outer.y + outer.height > inner.y + inner.height).toBe(true)
+    expect((box('n1')?.y ?? 0) < (box('n2')?.y ?? 0)).toBe(true)
+  })
+
+  it('selects a fragment where only it is under the pointer, and a message inside it where the message is', () => {
+    const reading = readSequencePicture(svg(), content())
+    const message = reading?.places.find((place) => place.node === 'm3')?.box
+    const fragment = reading?.places.find((place) => place.node === 'g1')?.box
+
+    expect(reading && message && pointAt(reading, message.x + message.width / 2, message.y + 2)?.node).toBe('m3')
+    expect(reading && fragment && pointAt(reading, fragment.x + 4, fragment.y + 4)?.node).toBe('g1')
+  })
+
+  it('reads no fragment at all where the drawn ones do not match the content', () => {
+    const { _connections: links, ...entities } = fixture.diagram_entities
+    const fewer = structureContent({ ...entities, grouping: [] }, links)
+
+    expect(readSequencePicture(svg(), fewer)?.places.some((place) => place.kind === 'grouping')).toBe(false)
+  })
 })

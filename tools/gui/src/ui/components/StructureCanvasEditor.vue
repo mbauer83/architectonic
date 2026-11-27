@@ -3,32 +3,38 @@
  * Editing a diagram's own content on its page, for a type that declares its structure and registers a canvas
  * (canvas stages 3–4): the picture Save would write, redrawn after every step; adding at the pointer — a
  * right-click / `Menu` / `Shift`+`F10` / `N` menu offering only what fits there, a hover "+" at the nearest insertion
- * point, the optional Shapes panel whose drags drop only where the menu there would offer the kind; one undo history
- * and one Save. *Done* is the page header's; `Esc` leaves too.
+ * point, the optional Shapes panel whose drags drop only where the menu there would offer the kind; selecting with a
+ * click (several with `Shift`/`Ctrl`), the Properties panel following the selection, naming in place, the keyboard
+ * of `useStructureKeys`; one undo history and one Save. *Done* is the page header's; `Esc` leaves too.
  *
- * Names no type: the reading of the picture, the menus and the words are the registered type canvas's.
+ * Names no type: the reading of the picture, the menus, the sheets and the words are the registered type canvas's.
  */
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { DiagramDetail } from '../../domain/schemas/diagrams'
-import type { AddEntry } from '../../domain/partCommands'
+import type { PictureBox } from '../../domain/canvasPicture'
+import type { PartCommand } from '../../ports/diagramWriteBodies'
 import { modelServiceKey } from '../keys'
 import { useStructureEditing } from '../composables/useStructureEditing'
-import { useShapesDrag } from '../composables/useShapesDrag'
 import { useShapesPanel } from '../composables/useShapesPanel'
-import { useInsertionPlus } from '../composables/useInsertionPlus'
+import { useStructureShapesDrop } from '../composables/useStructureShapesDrop'
 import { useCanvasMenus } from '../composables/useCanvasMenus'
 import { useStructurePicture } from '../composables/useStructurePicture'
-import { type CanvasSession, type CanvasWhere, structureCanvasFor } from '../lib/structureCanvases'
-import { isTypingIn } from '../lib/keyboardScheme'
+import { useStructureSelection } from '../composables/useStructureSelection'
+import { useStructureKeys } from '../composables/useStructureKeys'
+import { useStructureGesture } from '../composables/useStructureGesture'
+import { useEditSessionExits } from '../composables/useEditSessionExits'
+import { useStructureLinkOpening } from '../composables/useStructureLinkOpening'
+import { clearReturnPoint, returnPointFor } from '../lib/diagramReturn'
+import { type CanvasMenu, type CanvasSession, type CanvasWhere, structureCanvasFor } from '../lib/structureCanvases'
 import { sanitizeDiagramSvg } from '../lib/svgSanitize'
-import CanvasAddMenu from './CanvasAddMenu.vue'
 import CanvasStructureBar from './CanvasStructureBar.vue'
 import CanvasShapesPanel from './CanvasShapesPanel.vue'
-import CanvasTypeChooser from './CanvasTypeChooser.vue'
-import CanvasCountedDeletion from './CanvasCountedDeletion.vue'
 import CanvasFindingMarks from './CanvasFindingMarks.vue'
+import CanvasPropertiesPanel from './CanvasPropertiesPanel.vue'
+import CanvasNamingPopover from './CanvasNamingPopover.vue'
+import CanvasStructurePopups from './CanvasStructurePopups.vue'
+import CanvasStructureOverlay from './CanvasStructureOverlay.vue'
 import type { ShapeGroup } from './canvasShapes'
-import CanvasKindGlyph from './CanvasKindGlyph.vue'
 
 const props = defineProps<{ detail: DiagramDetail }>()
 const emit = defineEmits<{ done: []; saved: [] }>()
@@ -38,7 +44,6 @@ const canvas = computed(() => structureCanvasFor(props.detail.diagram_type))
 const ready = ref(false)
 const stage = ref<HTMLElement | null>(null)
 const panel = useShapesPanel(() => ready.value)
-const menus = useCanvasMenus(session.apply)
 /** The picture as the server drew it, sanitised before it is inserted (as every diagram picture is). */
 const pictureSvg = computed(() => (session.svg.value ? sanitizeDiagramSvg(session.svg.value) : null))
 const picture = useStructurePicture(stage, () => canvas.value,
@@ -46,8 +51,17 @@ const picture = useStructurePicture(stage, () => canvas.value,
 
 const context = computed((): CanvasSession | null => session.structure.value ? {
   content: session.content.value, structure: session.structure.value, findings: session.findings.value,
-  mint: session.mint, labelOf: session.labelOf,
+  mint: session.mint, labelOf: session.labelOf, declared: session.declared,
 } : null)
+const selection = useStructureSelection({
+  canvas: () => canvas.value, session: () => context.value, reading: () => picture.reading.value,
+})
+/** One step; a part it creates to be named in place gets its naming once it is drawn (SQ-2). */
+const step = (commands: readonly PartCommand[], names: string | null) => {
+  session.apply(commands)
+  if (names) selection.name(names, true)
+}
+const menus = useCanvasMenus(step)
 const menuAt = (where: CanvasWhere) =>
   (canvas.value && context.value ? canvas.value.menuAt(where, context.value) : null)
 
@@ -60,107 +74,137 @@ const openMenuAt = (clientX: number, clientY: number, where: CanvasWhere) => {
 }
 const onContextMenu = (event: MouseEvent) => {
   event.preventDefault()
-  openMenuAt(event.clientX, event.clientY, picture.whereAt(event.clientX, event.clientY))
+  const where = picture.whereAt(event.clientX, event.clientY)
+  if (where.place && selection.selected.value.length > 1 && selection.selected.value.includes(where.place.node)) {
+    const together = keys.selectionMenu()
+    if (together) return menus.show(event.clientX, event.clientY, together)
+  }
+  openMenuAt(event.clientX, event.clientY, where)
 }
-/** On an empty picture a click opens the same menu (SQ-1: "click to add one"). */
+/** A click selects what is under it (`Shift`/`Ctrl` adds); on the paper it clears; on an empty picture it opens the
+ * menu (SQ-1: "click to add one"). */
 const onClick = (event: MouseEvent) => {
-  if (empty.value) openMenuAt(event.clientX, event.clientY, { place: null, point: null })
+  if (gesture.ownsClick()) return
+  if (empty.value) return openMenuAt(event.clientX, event.clientY, { place: null, point: null })
+  const { place } = picture.whereAt(event.clientX, event.clientY)
+  selection.select(place?.node ?? null, event.shiftKey || event.ctrlKey || event.metaKey)
+  stage.value?.focus()
 }
 const empty = computed(() => session.content.value.nodes.length === 0)
 
-const drag = useShapesDrag<{ where: CanvasWhere; entry: AddEntry }>(
-  (kind, x, y) => {
-    const where = dropWhere(x, y)
-    const entry = where ? menuAt(where)?.entries.find((one) => one.kind === kind) : undefined
-    return where && entry ? { where, entry } : null
-  },
-  (_kind, { entry }) => {
-    if (entry.follow) menus.follow(drag.preview.value?.x ?? 0, drag.preview.value?.y ?? 0, entry.follow)
-    else session.apply(entry.commands)
-  },
-  (kind, x, y) => (canvas.value && context.value && overPicture(x, y)
-    ? canvas.value.refusal(kind, picture.whereAt(x, y), context.value) : null),
-)
-const plus = useInsertionPlus(() => picture.reading.value?.points ?? [], () => {
-  const kind = drag.preview.value?.kind
-  return drag.dragging.value && kind
-    ? (point) => Boolean(menuAt({ place: null, point })?.entries.some((one) => one.kind === kind)) : null
+const shapes = useStructureShapesDrop({
+  stage, picture, canvas: () => canvas.value, session: () => context.value, menuAt,
+  dropped: (entry, x, y) => (entry.follow ? menus.follow(x, y, entry.follow)
+    : step(entry.commands, entry.names ?? null)),
 })
-
-/** During a Shapes drag the insertion points are the only drop targets; with none drawn yet, the paper is. */
-const dropWhere = (x: number, y: number): CanvasWhere | null => {
-  if (!overPicture(x, y)) return null
-  const at = picture.toPicture(x, y)
-  const points = picture.reading.value?.points ?? []
-  if (!points.length) return { place: null, point: null }
-  const point = plus.dropAt(at.x, at.y)
-  return point ? { place: null, point } : null
-}
-const overPicture = (x: number, y: number): boolean => {
-  const box = stage.value?.getBoundingClientRect()
-  return Boolean(box && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom)
-}
-const onPointerMove = (event: PointerEvent) => {
-  const at = picture.toPicture(event.clientX, event.clientY)
-  plus.track(at.x, at.y)
-}
+const { drag, plus } = shapes
 const clickPlus = (event: MouseEvent, point: CanvasWhere['point']) =>
   openMenuAt(event.clientX, event.clientY, { place: null, point })
 const placed = (x: number, y: number) => {
   const at = picture.toStage(x, y)
   return { left: `${at.left}px`, top: `${at.top}px` }
 }
-const target = computed(() => drag.target.value?.where.point ?? null)
+const framed = (box: PictureBox, pad: number) => {
+  const from = picture.toStage(box.x, box.y)
+  const to = picture.toStage(box.x + box.width, box.y + box.height)
+  return { left: `${from.left - pad}px`, top: `${from.top - pad}px`, width: `${to.left - from.left + 2 * pad}px`,
+    height: `${to.top - from.top + 2 * pad}px` }
+}
+const gesture = useStructureGesture({ picture, canvas: () => canvas.value, session: () => context.value,
+  apply: session.apply, follow: menus.follow })
 
-/** What is open at the pointer is kept on the screen: moved up and left by what would fall off its edges. */
-const popup = ref<HTMLElement | null>(null)
-const shift = ref({ x: 0, y: 0 })
-watch(() => menus.open.value, async () => {
-  shift.value = { x: 0, y: 0 }
-  await nextTick()
-  const box = popup.value?.getBoundingClientRect()
-  if (box) {
-    shift.value = {
-      x: Math.min(0, window.innerWidth - 8 - box.right), y: Math.min(0, window.innerHeight - 8 - box.bottom),
-    }
-  }
+/** Where a menu for the selection opens: beside it, or at the picture's centre where nothing is selected. */
+const selectionPoint = () => {
+  const box = selection.bounds.value
+  if (box) return picture.toClient(box.x + box.width, box.y + Math.min(box.height, 40))
+  const stageBox = stage.value?.getBoundingClientRect()
+  return { x: stageBox ? stageBox.left + stageBox.width / 2 : 0, y: stageBox ? stageBox.top + stageBox.height / 3 : 0 }
+}
+/** A short line beside the selection: where a step put it, or why a key does nothing there. */
+const said = ref<string | null>(null)
+let unsay: ReturnType<typeof setTimeout> | undefined
+const say = (text: string) => {
+  said.value = text
+  clearTimeout(unsay)
+  unsay = setTimeout(() => { said.value = null }, 3000)
+}
+const sayAt = computed(() => {
+  const box = selection.bounds.value
+  return box ? placed(box.x, box.y + box.height + 6) : { left: '12px', top: '12px' }
 })
 
-/** `Menu`, `Shift`+`F10` and `N` open the menu at the picture's centre; `Ctrl`+`Z` / `Ctrl`+`Y` step the history. */
+const keys = useStructureKeys({
+  canvas: () => canvas.value, session: () => context.value, selection,
+  listening: () => ready.value && !menus.open.value && selection.naming.value === null && !exits.leaving.value
+    && !exits.discarding.value,
+  focused: () => document.activeElement === stage.value,
+  apply: (entry) => {
+    if (!entry.follow) return step(entry.commands, entry.names ?? null)
+    const { x, y } = selectionPoint()
+    menus.follow(x, y, entry.follow)
+  },
+  openMenu: (menu: CanvasMenu) => {
+    const { x, y } = selectionPoint()
+    menus.show(x, y, menu)
+  },
+  menuAtNode: (node) => menuAt({ place: selection.placeOf(node), point: null }),
+  paperMenu: () => {
+    const { x, y } = selectionPoint()
+    openMenuAt(x, y, { place: null, point: null })
+  },
+  say, undo: session.undo, redo: session.redo, leave: () => leave(),
+  ordered: () => !session.policy.value.movesFreely,
+})
+
+/** Leaving never discards silently: with changes the edit bar asks first (owner, D15), as ArchiMate's does. */
+const exits = useEditSessionExits({
+  unsaved: () => session.changes.value.length > 0, save: () => session.save(), discard: session.discard,
+  close: () => emit('done'),
+})
+const leave = () => exits.done()
+const save = async () => {
+  if (await session.save()) emit('done')
+}
+/** Opening the diagram a selected part links to (OD-ref): Open ↗, double-click, `Alt`+`Enter`. */
+const links = useStructureLinkOpening(exits, () => ({
+  diagramId: props.detail.artifact_id, editing: true, unsaved: session.changes.value.length > 0,
+  selection: selection.selected.value, scroll: { left: stage.value?.scrollLeft ?? 0, top: stage.value?.scrollTop ?? 0 },
+}))
+const linkOf = (node: string | null) =>
+  (node && canvas.value && context.value ? canvas.value.linkOf(node, context.value) : null)
+const notices = computed(() => (canvas.value && context.value && picture.reading.value
+  ? canvas.value.notices(picture.reading.value, context.value) : []))
+const selectedLink = computed(() => (selection.selected.value.length === 1 ? linkOf(selection.focus.value) : null))
+const onDoubleClick = (event: MouseEvent) => {
+  const target = linkOf(picture.whereAt(event.clientX, event.clientY).place?.node ?? null)
+  if (target) links.open(target)
+}
 const onKey = (event: KeyboardEvent) => {
-  if (!ready.value || isTypingIn(event.target) || menus.open.value) return
-  const mod = event.ctrlKey || event.metaKey
-  const opens = event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')
-    || (!mod && !event.altKey && !event.shiftKey && (event.key === 'n' || event.key === 'N'))
-  if (opens) {
-    const box = stage.value?.getBoundingClientRect()
-    openMenuAt(box ? box.left + box.width / 2 : 0, box ? box.top + box.height / 3 : 0, { place: null, point: null })
-  } else if (mod && (event.key === 'z' || event.key === 'Z')) {
-    if (event.shiftKey) session.redo()
-    else session.undo()
-  } else if (mod && (event.key === 'y' || event.key === 'Y')) session.redo()
-  else if (event.key === 'Escape') leave()
-  else return
-  event.preventDefault()
+  if (event.key === 'Escape' && exits.answerEscape()) event.preventDefault()
+  else if (event.key === 'Enter' && event.altKey && selectedLink.value) links.open(selectedLink.value)
+  else keys.onKey(event)
 }
 
+/** Back from a diagram a link opened: the selection and the scroll as they were left (SQ-ref4). */
+const restore = async () => {
+  const point = returnPointFor(props.detail.artifact_id, window.history.state?.forward)
+  clearReturnPoint()
+  if (!point) return
+  await nextTick()
+  selection.selected.value = point.selection
+  stage.value?.scrollTo(point.scroll.left, point.scroll.top)
+}
 onMounted(async () => {
   window.addEventListener('keydown', onKey)
   ready.value = await session.open()
   if (!ready.value) emit('done')
+  else await restore()
 })
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
-
-/** Leaving never discards silently: with changes it asks first (owner, D15). */
-const leave = () => {
-  const count = session.changes.value.length
-  if (count === 0 || window.confirm(`Discard ${plural(count).toLowerCase()} and leave edit mode?`)) emit('done')
-}
-const save = async () => {
-  if (await session.save()) emit('done')
-}
-const plural = (count: number) => (count === 0 ? 'No changes' : `${count} change${count === 1 ? '' : 's'}`)
-defineExpose({ leave })
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
+  clearTimeout(unsay)
+})
+defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
 </script>
 
 <template>
@@ -172,9 +216,13 @@ defineExpose({ leave })
   >
     <CanvasStructureBar
       :session="session"
+      :exits="exits"
+      :opening="links.opening.value"
       :panel-open="panel.open.value"
       @shapes="panel.toggle"
       @save="save"
+      @new-tab="links.inNewTab"
+      @cancel-open="links.cancel"
     />
     <p
       v-if="session.error.value"
@@ -196,10 +244,12 @@ defineExpose({ leave })
         :class="{ admits: drag.target.value !== null, drawing: session.drawing.value }"
         data-testid="structure-canvas-picture"
         tabindex="0"
-        aria-label="The diagram; right-click or press Menu for what may be added"
+        aria-label="The diagram; Tab through its parts, right-click or press Menu for what may be added"
         @contextmenu="onContextMenu"
         @click="onClick"
-        @pointermove="onPointerMove"
+        @dblclick="onDoubleClick"
+        @pointerdown="gesture.press"
+        @pointermove="shapes.track"
         @pointerleave="plus.clear"
       >
         <div
@@ -213,12 +263,22 @@ defineExpose({ leave })
         >
           This diagram is empty — right-click, or click, to add one.
         </p>
+        <CanvasStructureOverlay
+          :outlines="selection.outlines.value"
+          :marks="gesture.meaning.value?.marks ?? []"
+          :said="said"
+          :frame="framed"
+          :say-at="sayAt"
+          :opens="selectedLink ? selection.bounds.value : null"
+          :notices="notices"
+          @open="selectedLink && links.open(selectedLink)"
+        />
         <button
           v-for="point in plus.shown.value"
           :key="point.id"
           type="button"
           class="plus"
-          :class="{ target: target?.id === point.id }"
+          :class="{ target: shapes.target.value?.id === point.id }"
           :style="placed(point.x, point.y)"
           :aria-label="`Add: ${point.heading}`"
           data-testid="insertion-plus"
@@ -233,6 +293,14 @@ defineExpose({ leave })
           :placed="placed"
         />
       </div>
+      <CanvasPropertiesPanel
+        v-if="ready"
+        :sheet="selection.sheet.value"
+        :count="selection.selected.value.length"
+        :node="selection.focus.value"
+        :findings="session.findings.value"
+        @apply="session.apply"
+      />
     </div>
     <p
       v-if="canvas"
@@ -241,62 +309,25 @@ defineExpose({ leave })
     >
       {{ canvas.hint }}
     </p>
-    <Teleport to="body">
-      <div
-        v-if="menus.open.value"
-        ref="popup"
-        class="menu-at"
-        :style="{ left: `${Math.max(8, menus.open.value.x + shift.x)}px`,
-                  top: `${Math.max(8, menus.open.value.y + shift.y)}px` }"
-      >
-        <CanvasAddMenu
-          v-if="'menu' in menus.open.value"
-          :key="menus.open.value.menu.heading"
-          :heading="menus.open.value.menu.heading"
-          :entries="menus.open.value.menu.entries"
-          @choose="menus.choose"
-          @close="menus.close"
-        />
-        <CanvasTypeChooser
-          v-else-if="'chooser' in menus.open.value"
-          :chooser="menus.open.value.chooser"
-          @choose="menus.chooseOption"
-          @close="menus.close"
-        />
-      </div>
-      <div
-        v-if="menus.open.value && 'confirm' in menus.open.value"
-        class="modal"
-      >
-        <CanvasCountedDeletion
-          :confirmation="menus.open.value.confirm"
-          @confirm="menus.confirm"
-          @cancel="menus.close"
-        />
-      </div>
-      <div
-        v-if="drag.preview.value"
-        class="drag-ghost"
-        :class="{ refused: !drag.preview.value.admitted }"
-        :style="{ left: `${drag.preview.value.x + 8}px`, top: `${drag.preview.value.y + 8}px` }"
-        data-testid="shapes-drag-preview"
-      >
-        <CanvasKindGlyph
-          :type="drag.preview.value.kind"
-          :size="14"
-        />{{ drag.preview.value.label }}
-      </div>
-      <div
-        v-if="drag.preview.value?.reason"
-        class="drag-reason"
-        :style="{ left: `${drag.preview.value.x + 14}px`, top: `${drag.preview.value.y + 34}px` }"
-        data-testid="shapes-drag-reason"
-      >
-        {{ drag.preview.value.reason }}
-      </div>
-    </Teleport>
+    <CanvasNamingPopover
+      :selection="selection"
+      :picture="picture"
+      :steps="session"
+      @done="stage?.focus()"
+    />
+    <CanvasStructurePopups
+      :open="menus.open.value"
+      :preview="drag.preview.value ?? gesture.preview.value"
+      @choose="menus.choose"
+      @option="menus.chooseOption"
+      @confirm="menus.confirm"
+      @link="menus.link"
+      @close="menus.close"
+    />
   </div>
 </template>
+
+<style src="./canvasPopover.css"></style>
 
 <style scoped>
 .structure-editor { display: flex; flex-direction: column; gap: 8px; }
@@ -304,6 +335,7 @@ defineExpose({ leave })
 .body { display: flex; gap: 10px; align-items: stretch; }
 .picture { position: relative; flex: 1; min-height: 420px; overflow: auto; border: 1px solid var(--border);
   border-radius: 8px; background: var(--surface); }
+.picture:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: -2px; }
 .picture.admits { outline: 2px dashed var(--ok, #16a34a); outline-offset: -4px; }
 .picture.drawing .svg-wrap { opacity: .7; }
 .svg-wrap { display: inline-block; padding: 8px; }
@@ -314,12 +346,4 @@ defineExpose({ leave })
   cursor: pointer; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
 .plus.target { outline: 2px dashed var(--ok, #16a34a); outline-offset: 3px; }
 .hint { margin: 0; color: var(--text-muted); font-size: 12px; }
-.menu-at { position: fixed; z-index: 50; }
-.modal { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(0, 0, 0, .25); }
-.drag-ghost { position: fixed; z-index: 60; display: flex; gap: 6px; align-items: center; padding: 4px 8px;
-  border: 1px dashed var(--accent, #2563eb); border-radius: 6px; background: var(--surface); pointer-events: none;
-  font-size: 12px; }
-.drag-ghost.refused { opacity: .4; }
-.drag-reason { position: fixed; z-index: 60; padding: 2px 6px; border-radius: 4px; background: var(--text, #111);
-  color: var(--surface, #fff); font-size: 11.5px; pointer-events: none; }
 </style>

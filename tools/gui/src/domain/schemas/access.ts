@@ -20,6 +20,22 @@ export const AccessNoticeSchema = Schema.Struct({
   detail: Schema.String,
 })
 
+export const MaskCellSchema = Schema.Struct({
+  repository: Schema.String,
+  space: Schema.NullOr(Schema.String),
+  kind: Schema.String,
+  type: Schema.String,
+  read: Schema.Boolean,
+  write: Schema.Boolean,
+})
+export type MaskCell = typeof MaskCellSchema.Type
+
+export const ScopeMaskSchema = Schema.Struct({
+  version: Schema.String,
+  cells: Schema.Array(MaskCellSchema),
+})
+export type ScopeMask = typeof ScopeMaskSchema.Type
+
 export const AccessStateSchema = Schema.Struct({
   mode: Schema.Literal('none', 'required'),
   transport: Schema.Literal('http', 'https'),
@@ -27,6 +43,7 @@ export const AccessStateSchema = Schema.Struct({
   principal: Schema.NullOr(AccessPrincipalSchema),
   client_address: Schema.NullOr(Schema.String),
   notices: Schema.Array(AccessNoticeSchema),
+  mask: Schema.NullOr(ScopeMaskSchema),
 })
 export type AccessState = typeof AccessStateSchema.Type
 export type AccessNotice = typeof AccessNoticeSchema.Type
