@@ -135,7 +135,7 @@ class TestASecondPassIsRefused:
 
         out = asyncio.run(scenario())
         assert set(out["pass_mode"].values()) == {"already-running"}
-        assert out["results"] == []
+        assert out["items"] == []
         assert "already running" in out["message"]
 
 

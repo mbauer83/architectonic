@@ -82,6 +82,30 @@ def hoist_common(
     return common, [{key: value for key, value in row.items() if key not in common} for row in rows]
 
 
+def state_once(
+    rows: Sequence[Mapping[str, object]], *, key: str, field: str,
+) -> tuple[dict[str, object], list[dict[str, object]]]:
+    """Text rows repeat for the same `key`, stated once in a table keyed by it, and the rows without it.
+
+    A verifier's message is a template per code, and a page of findings repeated it on every one. A
+    `key` value goes to the table only where at least two rows carry it and all of them say the same
+    `field`; a row whose text differs from its siblings' keeps its own, so nothing is lost. A reader
+    finds a row's text under `table[row[key]]` where the row has none.
+    """
+    seen: dict[object, list[object]] = {}
+    for row in rows:
+        if key in row and field in row:
+            seen.setdefault(row[key], []).append(row[field])
+    table = {
+        str(value): texts[0] for value, texts in seen.items()
+        if len(texts) > 1 and all(text == texts[0] for text in texts)
+    }
+    return table, [
+        {name: value for name, value in row.items() if not (name == field and str(row.get(key)) in table)}
+        for row in rows
+    ]
+
+
 def hoisted_page_body[T](
     page: Page[T], rows: Sequence[Mapping[str, object]], *, keep: frozenset[str] = frozenset(),
 ) -> dict[str, object]:

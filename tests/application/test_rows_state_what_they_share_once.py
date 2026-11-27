@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from src.application.response_shaping import EVERY_ROW, hoist_common, hoisted_page_body
+from src.application.response_shaping import EVERY_ROW, hoist_common, hoisted_page_body, state_once
 from src.domain.paging import Page
 from tools.mcp._answers import rows_of
 
@@ -34,3 +34,20 @@ def test_the_reader_puts_what_was_hoisted_back_on_each_row() -> None:
 
     assert EVERY_ROW in body
     assert rows_of(body) == rows
+
+
+def test_a_message_every_finding_of_a_code_repeats_is_stated_once() -> None:
+    """R.12 — a verifier's message is a template per code; a page stated it on every finding."""
+    findings = [
+        {"code": "E1", "message": "missing name", "location": "a"},
+        {"code": "E1", "message": "missing name", "location": "b"},
+        {"code": "W2", "message": "one of a kind", "location": "c"},
+        {"code": "E3", "message": "x is wrong", "location": "d"},
+        {"code": "E3", "message": "y is wrong", "location": "e"},
+    ]
+
+    table, slimmed = state_once(findings, key="code", field="message")
+
+    assert table == {"E1": "missing name"}
+    assert [("message" in finding) for finding in slimmed] == [False, False, True, True, True]
+    assert [table.get(f["code"], f.get("message")) for f in slimmed] == [f["message"] for f in findings]
