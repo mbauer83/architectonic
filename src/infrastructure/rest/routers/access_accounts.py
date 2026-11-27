@@ -21,14 +21,17 @@ from src.application.identity.context import IdentityRefused
 from src.application.identity.owners import system_owners
 from src.application.identity.ports import IdentityView
 from src.application.identity.records import Account
+from src.application.response_shaping import page_body
 from src.domain.clock import epoch_seconds
 from src.domain.identity.principal import Principal, PrincipalId
+from src.domain.paging import page_in_order
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import AccountListResponse, AccountResponse
 from src.infrastructure.rest.contracts.errors import ApiError, NotConfiguredDetails
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
 from src.infrastructure.rest.dependencies import access_dependency, principal_of
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS, error_response
+from src.infrastructure.rest.routers._paging import PageQuery, row_by_id
 
 router = APIRouter(tags=[TAG_ACCESS])
 
@@ -109,13 +112,17 @@ def replace_own_password(
 
 
 @router.get("/admin/api/access/accounts", response_model=AccountListResponse, summary="Every account")
-def list_accounts(request: Request, access: AccessRuntime = Depends(access_dependency)) -> dict[str, Any]:
-    """Every account of the deployment, purged ones included (they keep their id). For system owners."""
+def list_accounts(
+    request: Request, page: PageQuery, access: AccessRuntime = Depends(access_dependency),
+) -> dict[str, Any]:
+    """The deployment's accounts, purged ones included (they keep their id), one page at a time by id.
+    For system owners."""
     _caller(request, access)
     now = epoch_seconds()
     with access.accounts.store.reading() as view:
         owners = system_owners(view, now)
-        return {"accounts": [_account(account, owners) for account in view.accounts()]}
+        rows = [_account(account, owners) for account in view.accounts()]
+    return page_body(page_in_order(rows, key=row_by_id, request=page))
 
 
 @router.post("/admin/api/access/accounts", response_model=AccountResponse, status_code=201,
