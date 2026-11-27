@@ -1,4 +1,5 @@
 import { DiagramStructureSchema } from '../../domain/schemas/diagramStructure'
+import { DiagramPartsPreviewSchema } from '../../domain/schemas/diagramParts'
 import { Effect, Schema, Either } from 'effect'
 import type { ModelRepository, ListParams, Direction } from '../../ports/ModelRepository'
 import { NetworkError } from '../../domain/errors'
@@ -321,6 +322,8 @@ export const makeHttpModelRepository = (): ModelRepository => ({
       included_entity_ids: includedEntityIds.join(','), viewpoint,
     }), DiagramEntityDiscoverySchema),
 
+  previewDiagramParts: (id, body) =>
+    postJson(buildUrl(`/diagrams/${encodeIdentitySegment(id)}/parts/preview`), body, DiagramPartsPreviewSchema),
   previewDiagram: (body) =>
     postJson(buildUrl('/diagrams/preview'), body, DiagramPreviewResultSchema),
 

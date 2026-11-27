@@ -1,0 +1,61 @@
+/**
+ * What a canvas menu entry may lead to besides applying its commands at once (canvas stage 4): a further menu
+ * ("Message from X to…" lists the lifelines), a chooser (owner OD-chooser: permitted choices first, the refused
+ * ones only in a collapsed group at the bottom, each with its reason), or a confirmation that counts first what
+ * goes with a deletion (CC-B10).
+ *
+ * Names no diagram type: each type's canvas builds these from its declaration and its own words.
+ */
+import type { AddEntry } from './partCommands'
+import type { PartCommand } from '../ports/diagramWriteBodies'
+
+/** One choice of a chooser: what it says, its key, the commands it makes — or, refused, why not. */
+export interface ChooserOption {
+  readonly label: string
+  readonly key: string | null
+  readonly commands: readonly PartCommand[]
+  /** Why this choice is not possible here; null where it is. */
+  readonly refused: string | null
+  /** A line of advice beside a permitted choice (a reply that answers no call): never a refusal. */
+  readonly advice: string | null
+  readonly preselected: boolean
+}
+
+export interface Chooser {
+  readonly title: string
+  readonly options: readonly ChooserOption[]
+}
+
+/** A deletion that takes other things with it, counted before it is made (CC-B10). */
+export interface Confirmation {
+  readonly title: string
+  /** "2 messages go with it — a message cannot have a missing end:" */
+  readonly lead: string
+  readonly items: readonly string[]
+  /** What stays, where saying so helps ("Model Verifier stays; its other messages are kept."). */
+  readonly remains: string | null
+  /** The red button, named after what it does ("Delete lifeline and 2 messages"). */
+  readonly action: string
+  readonly commands: readonly PartCommand[]
+}
+
+/** What choosing an entry opens instead of applying commands. */
+export type MenuFollow =
+  | { readonly menu: { readonly heading: string; readonly entries: readonly AddEntry[] } }
+  | { readonly chooser: Chooser }
+  | { readonly confirm: Confirmation }
+
+/** A chooser's choices as it shows them: the permitted ones in their order, then the refused ones, never mixed. */
+export const chooserGroups = (chooser: Chooser): {
+  readonly permitted: readonly ChooserOption[]
+  readonly refused: readonly ChooserOption[]
+} => ({
+  permitted: chooser.options.filter((option) => option.refused === null),
+  refused: chooser.options.filter((option) => option.refused !== null),
+})
+
+/** The choice a chooser opens on: the preselected permitted one, else the first permitted one. */
+export const initialChoice = (chooser: Chooser): ChooserOption | null => {
+  const { permitted } = chooserGroups(chooser)
+  return permitted.find((option) => option.preselected) ?? permitted[0] ?? null
+}

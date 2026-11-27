@@ -9,6 +9,7 @@ import type { CanvasCommand, PartCommand, PartEnd, SaveCommand } from '../ports/
 import type { DiagramStructure } from './schemas/diagramStructure'
 import type { StructureContent } from './structureOffers'
 import { startingCount } from './structureOffers'
+import type { MenuFollow } from './canvasMenu'
 
 export const isPartCommand = (command: SaveCommand): command is PartCommand => command.op.startsWith('diagram.')
 export const isModelCommand = (command: SaveCommand): command is CanvasCommand => !isPartCommand(command)
@@ -29,6 +30,7 @@ export const partCommandText = (command: PartCommand, named: (node: string) => s
     case 'diagram.part.remove': return `Delete ${named(command.node)}`
     case 'diagram.part.connect': return `Connect ${named(command.source)} to ${named(command.target)}`
     case 'diagram.part.disconnect': return 'Remove a connection'
+    case 'diagram.part.move': return `Move ${named(command.node)}`
   }
 }
 
@@ -46,7 +48,7 @@ export const proposedContent = (content: StructureContent, commands: readonly Sa
         links: now.links.filter((link) => link.source !== command.node && link.target !== command.node),
       }
       case 'diagram.part.disconnect': return { ...now, links: now.links.filter((link) => link.id !== command.link) }
-      case 'diagram.part.edit': return now
+      case 'diagram.part.edit': case 'diagram.part.move': return now
     }
   }, content)
 
@@ -70,11 +72,18 @@ export const createIn = (
   return { op: 'diagram.part.create', node, kind, ...(ends.length ? { ends } : {}) }
 }
 
-/** One entry of the add menu: what it says, and the commands choosing it proposes as one undoable step. */
+/**
+ * One entry of a canvas menu: the kind whose glyph it shows, what it says, and the commands choosing it proposes as
+ * one undoable step — or, with `follow`, what it opens instead (a further menu, a chooser, a confirmation).
+ * `key` is the key hint shown at its right; `danger` draws it red (a deletion).
+ */
 export interface AddEntry {
   readonly kind: string
   readonly label: string
   readonly commands: readonly PartCommand[]
+  readonly key?: string
+  readonly danger?: boolean
+  readonly follow?: MenuFollow
 }
 
 /**

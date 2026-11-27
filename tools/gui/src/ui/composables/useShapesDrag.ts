@@ -3,8 +3,12 @@
  * admits the kind, the target highlights and the cursor is the ordinary copy cursor; anywhere else the cursor is
  * `not-allowed`, the preview dims to about 40 %, and releasing there does nothing — no text.
  *
+ * Where the canvas can say why (owner OD-refused-drop), a refused point also gets a short text that follows the
+ * pointer beside the dimmed preview, appearing when the cursor changes and gone over a place that admits the drop
+ * (`refusal`). No popover after release.
+ *
  * Pointer events rather than the browser's drag and drop, whose drag image cannot change while it moves. The page
- * says what a point admits (`admits`); the canvas names no type.
+ * says what a point admits (`admits`) and why not (`refusal`); the canvas names no type.
  */
 import { onBeforeUnmount, ref, shallowRef } from 'vue'
 
@@ -18,12 +22,19 @@ export interface DragPreview {
   readonly x: number
   readonly y: number
   readonly admitted: boolean
+  /** Why it may not be dropped here: the short text that follows the pointer; null where it may, or none is said. */
+  readonly reason: string | null
 }
+
+/** Why the point under the pointer does not admit the dragged kind, in a few words; null to say nothing. */
+export type DropRefusal = (kind: string, clientX: number, clientY: number) => string | null
 
 /** A press becomes a drag after this much travel; shorter, it is a click (as `usePanGesture`). */
 const TRAVEL = 4
 
-export function useShapesDrag<Place>(admits: DropTarget<Place>, dropped: (kind: string, place: Place) => void) {
+export function useShapesDrag<Place>(
+  admits: DropTarget<Place>, dropped: (kind: string, place: Place) => void, refusal: DropRefusal = () => null,
+) {
   const preview = shallowRef<DragPreview | null>(null)
   /** The place the pointer is over that admits the kind: what the page highlights. */
   const target = shallowRef<Place | null>(null)
@@ -38,7 +49,8 @@ export function useShapesDrag<Place>(admits: DropTarget<Place>, dropped: (kind: 
     dragging.value = true
     target.value = admits(start.kind, event.clientX, event.clientY)
     const admitted = target.value !== null
-    preview.value = { kind: start.kind, label: start.label, x: event.clientX, y: event.clientY, admitted }
+    const reason = admitted ? null : refusal(start.kind, event.clientX, event.clientY)
+    preview.value = { kind: start.kind, label: start.label, x: event.clientX, y: event.clientY, admitted, reason }
     setCursor(admitted ? 'copy' : 'not-allowed')
   }
 

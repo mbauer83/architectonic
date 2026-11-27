@@ -1,24 +1,24 @@
 /**
- * An edit session over a diagram's own content, for a type that declares its structure but whose picture the
- * canvas does not read yet (sequence, activity, data-type until stages 4a–4c give each its reader).
+ * An edit session over a diagram's own content, for a type that declares its structure (canvas stages 3–4).
  *
  * It holds the session's part commands in one undo history — one step per menu entry, so a missing prerequisite
- * created together with the thing asked for is undone together — offers what the declaration admits at a place
- * (`addEntries`), and writes everything in one Save through the diagram write, which applies the commands in
- * order and refuses what the type's rules refuse (`diagram_part_save.py`).
+ * created together with the thing asked for is undone together — and after every step asks the server for the
+ * picture Save would write (`parts/preview`): the content, the SVG and the findings the type's rules give. Its places
+ * and offers are read from that answer, never from a second application of the rules here. Save writes every step in
+ * one diagram write, which applies the commands in order and refuses what the type's rules refuse.
  */
 import { computed, ref, shallowRef } from 'vue'
 import type { Ref } from 'vue'
 import { Effect } from 'effect'
 import type { ModelService } from '../../application/ModelService'
 import type { DiagramDetail } from '../../domain/schemas/diagrams'
-import { addEntries } from '../../domain/addMenuEntries'
+import type { DiagramPartsPreview } from '../../domain/schemas/diagramParts'
 import { arrangementPolicy } from '../../domain/arrangementPolicy'
 import { membershipOf } from '../../domain/layout/diagramMembership'
 import { contentChanges } from '../../domain/layout/sessionChanges'
-import { type AddEntry, kindWords, proposedContent } from '../../domain/partCommands'
+import { kindWords } from '../../domain/partCommands'
 import type { DiagramStructure } from '../../domain/schemas/diagramStructure'
-import { paletteOffer, placementOffers, structureContent } from '../../domain/structureOffers'
+import { structureContent } from '../../domain/structureOffers'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
 
 /** The diagram-local connections a detail carries, beside its node arrays. */
@@ -31,81 +31,114 @@ const minter = () => {
   return (kind: string): string => `${kind.replace(/[^a-z0-9]+/gi, '-')}-${stamp}-${++next}`
 }
 
-export function useStructureEditing(
-  svc: Pick<ModelService, 'getDiagramTypeStructure' | 'editDiagram'>,
-  detail: Readonly<Ref<DiagramDetail | null>>,
-  onSaved: () => void,
-) {
+const asMessage = (failure: unknown): string => (failure instanceof Error ? failure.message : String(failure))
+
+const contentOf = (entities: Readonly<Record<string, unknown>> | null | undefined) => {
+  const { [CONNECTIONS]: links, ...nodes } = entities ?? {}
+  return structureContent(nodes, links)
+}
+
+type Service = Pick<ModelService, 'getDiagramTypeStructure' | 'getDiagramTypeUiConfig' | 'editDiagram'
+  | 'previewDiagramParts'>
+
+export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDetail | null>>, onSaved: () => void) {
   const structure = shallowRef<DiagramStructure | null>(null)
+  const labels = shallowRef<ReadonlyMap<string, string>>(new Map())
   /** Each step the session took: the commands one choice proposed. Undo takes the last step back whole. */
   const steps = shallowRef<readonly (readonly PartCommand[])[]>([])
   const undone = shallowRef<readonly (readonly PartCommand[])[]>([])
+  const preview = shallowRef<DiagramPartsPreview | null>(null)
   const saving = ref(false)
+  const drawing = ref(false)
   const error = ref<string | null>(null)
   const mint = minter()
+  let asked = 0
 
-  const stored = computed(() => {
-    const { [CONNECTIONS]: links, ...entities } = detail.value?.diagram_entities ?? {}
-    return structureContent(entities, links)
-  })
   const commands = computed(() => steps.value.flat())
-  const content = computed(() => proposedContent(stored.value, commands.value))
+  const content = computed(() => contentOf(preview.value?.diagram_entities ?? detail.value?.diagram_entities))
   const policy = computed(() => arrangementPolicy(structure.value?.arrangement ?? null))
+  const labelOf = (kind: string): string => labels.value.get(kind) ?? kindWords(kind)
   const named = (id: string): string => {
     const node = content.value.nodes.find((one) => one.id === id)
-    const label = node?.fields['label'] ?? node?.fields['name']
-    return typeof label === 'string' && label ? label : node ? kindWords(node.kind) : id
+    const label = node?.fields['label'] ?? node?.fields['name'] ?? node?.fields['text']
+    return typeof label === 'string' && label ? label : node ? labelOf(node.kind) : id
   }
   const changes = computed(() => contentChanges({ commands: commands.value }, new Set(), named, named, named))
 
-  /** Read what the diagram's type declares; false where it declares no arrangement the canvas can edit by. */
+  /** Ask for the picture the steps make; a refused step is taken back, and the refusal said. */
+  const draw = async (): Promise<boolean> => {
+    const drawn = membershipOf(detail.value)
+    if (!drawn || !detail.value) return false
+    const ask = ++asked
+    drawing.value = true
+    try {
+      const answer = await Effect.runPromise(svc.previewDiagramParts(detail.value.artifact_id, {
+        commands: commands.value, entity_ids: drawn.entity_ids, connection_ids: drawn.connection_ids,
+      }))
+      if (ask !== asked) return true
+      if (answer.refusal) {
+        error.value = `Not possible: ${answer.refusal.message}`
+        steps.value = steps.value.slice(0, -1)
+        return draw()
+      }
+      preview.value = answer
+      return true
+    } catch (failure) {
+      if (ask === asked) error.value = asMessage(failure)
+      return false
+    } finally {
+      if (ask === asked) drawing.value = false
+    }
+  }
+
+  /** Read what the diagram's type declares and draw the diagram as stored; false where it cannot be edited here. */
   const open = async (): Promise<boolean> => {
     const type = detail.value?.diagram_type
     if (!type) return false
     error.value = null
     try {
-      structure.value = await Effect.runPromise(svc.getDiagramTypeStructure(type))
+      const [declared, ui] = await Promise.all([
+        Effect.runPromise(svc.getDiagramTypeStructure(type)),
+        Effect.runPromise(svc.getDiagramTypeUiConfig(type)).catch(() => null),
+      ])
+      structure.value = declared
+      labels.value = new Map((ui?.diagram_only_types ?? []).map((one) => [one.entity_type, one.label]))
     } catch (failure) {
-      error.value = failure instanceof Error ? failure.message : String(failure)
+      error.value = asMessage(failure)
       return false
     }
     steps.value = []
     undone.value = []
-    return structure.value.arrangement !== null
+    return structure.value.arrangement !== null && await draw()
   }
 
-  /** What may be created at `container` (null: the paper), each one step. */
-  const entriesAt = (container: string | null): readonly AddEntry[] =>
-    structure.value ? addEntries(content.value, structure.value, container, mint) : []
-
-  /** The kinds the Shapes panel lists: every kind the type declares that may be created at all, yet or later. */
-  const shapes = computed(() => structure.value ? [...structure.value.kinds].sort() : [])
-  /** Whether a dragged kind may be dropped at `container`: the Shapes panel's drop answers as the menu would. */
-  const admits = (kind: string, container: string | null): boolean =>
-    structure.value !== null && placementOffers(content.value, structure.value, container).includes(kind)
-  /** Whether a kind could be created now anywhere — a panel entry is never disabled, this only orders it. */
-  const creatable = (kind: string): boolean =>
-    structure.value !== null && paletteOffer(content.value, structure.value, kind).offered
-
-  const choose = (entry: AddEntry) => {
-    steps.value = [...steps.value, entry.commands]
+  /** Take one step: the commands one menu entry, drop or choice proposes. */
+  const apply = (step: readonly PartCommand[]) => {
+    if (!step.length) return
+    error.value = null
+    steps.value = [...steps.value, step]
     undone.value = []
+    void draw()
   }
   const undo = () => {
     const last = steps.value.at(-1)
     if (!last) return
     steps.value = steps.value.slice(0, -1)
     undone.value = [last, ...undone.value]
+    void draw()
   }
   const redo = () => {
     const [next, ...rest] = undone.value
     if (!next) return
     steps.value = [...steps.value, next]
     undone.value = rest
+    void draw()
   }
   const discard = () => {
     steps.value = []
     undone.value = []
+    error.value = null
+    void draw()
   }
 
   /** Write the session's commands in one save; the diagram as stored is what they apply to. */
@@ -123,11 +156,12 @@ export function useStructureEditing(
         error.value = `The diagram was not written: ${written.warnings.join(' ') || 'it was refused'}`
         return false
       }
-      discard()
+      steps.value = []
+      undone.value = []
       onSaved()
       return true
     } catch (failure) {
-      error.value = failure instanceof Error ? failure.message : String(failure)
+      error.value = asMessage(failure)
       return false
     } finally {
       saving.value = false
@@ -135,8 +169,12 @@ export function useStructureEditing(
   }
 
   return {
-    structure, policy, content, changes, saving, error, open, entriesAt, shapes, admits, creatable, choose,
-    undo, redo, discard, save,
+    structure, policy, content, changes, saving, drawing, error, open, apply, undo, redo, discard, save, mint,
+    labelOf, named,
+    svg: computed(() => preview.value?.svg ?? null),
+    findings: computed(() => preview.value?.findings ?? []),
+    /** The kinds the Shapes panel lists: every kind the type declares. */
+    shapes: computed(() => structure.value ? [...structure.value.kinds].sort() : []),
     canUndo: computed(() => steps.value.length > 0),
     canRedo: computed(() => undone.value.length > 0),
     /** The step Undo would take back, named as the change list names its first row. */

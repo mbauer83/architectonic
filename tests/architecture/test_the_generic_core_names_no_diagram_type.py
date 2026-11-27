@@ -38,6 +38,8 @@ _GUI = REPO_ROOT / "tools" / "gui" / "src"
 _GUI_COMPOSABLES = (
     "useCanvasEditorKeys", "useCanvasHostKeys", "useCanvasFocus", "useContentGestures", "useShapeGesture",
     "useLineGesture", "usePanGesture", "useWheelZoom", "useFittedPanZoom", "useDropFeedback", "useArrangementSession",
+    "useStructureEditing", "useStructurePicture", "useStructureCanvasEntry", "useInsertionPlus", "useCanvasMenus",
+    "useShapesDrag", "useShapesPanel",
 )
 _DISTINCTIVE_PLAIN_KINDS = frozenset({"swimlane", "lifeline", "classifier"})
 
@@ -89,7 +91,10 @@ def _gui_files() -> list[Path]:
                   and p.suffix in (".ts", ".vue")]
     composables = [_GUI / "ui" / "composables" / f"{name}.ts" for name in _GUI_COMPOSABLES]
     layout = list((_GUI / "domain" / "layout").glob("*.ts"))
-    return sorted(p for p in (*canvas, *components, *composables, *layout) if not p.name.endswith(".test.ts"))
+    seams = [_GUI / "ui" / "components" / "StructureCanvasEditor.vue", _GUI / "ui" / "lib" / "structureCanvases.ts",
+             *(_GUI / "domain").glob("canvas*.ts"), _GUI / "domain" / "structureOffers.ts",
+             _GUI / "domain" / "addMenuEntries.ts", _GUI / "domain" / "partCommands.ts"]
+    return sorted(p for p in (*canvas, *components, *composables, *layout, *seams) if not p.name.endswith(".test.ts"))
 
 
 _IMPORT = re.compile(r"^\s*import\b[^\n]*", re.M)

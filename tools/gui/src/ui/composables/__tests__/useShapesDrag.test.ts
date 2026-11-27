@@ -13,12 +13,12 @@ const pointer = (type: string, x: number, y: number) =>
 let app: App | null = null
 afterEach(() => { app?.unmount(); app = null })
 
-const harness = (dropped: (kind: string, place: string) => void) => {
+const harness = (dropped: (kind: string, place: string) => void, why: string | null = null) => {
   let drag!: ReturnType<typeof useShapesDrag<string>>
   app = createApp(defineComponent({
     setup() {
       // The right half of the screen admits the kind; the left half does not.
-      drag = useShapesDrag<string>((_kind, x) => (x > 100 ? 'paper' : null), dropped)
+      drag = useShapesDrag<string>((_kind, x) => (x > 100 ? 'paper' : null), dropped, () => why)
       return () => h('div')
     },
   }))
@@ -54,6 +54,18 @@ describe('dragging a kind from the Shapes panel', () => {
     window.dispatchEvent(pointer('pointerup', 200, 10))
     expect(dropped).toHaveBeenCalledWith('lane', 'paper')
     expect(document.body.style.cursor).toBe('')
+  })
+
+  it('says why beside the pointer where it refuses, and nothing where it admits (OD-refused-drop)', () => {
+    const drag = harness(vi.fn(), 'a lifeline goes between two heads')
+
+    drag.press(pointer('pointerdown', 10, 10), 'lifeline', 'Lifeline')
+    window.dispatchEvent(pointer('pointermove', 40, 10))
+    expect(drag.preview.value?.reason).toBe('a lifeline goes between two heads')
+
+    window.dispatchEvent(pointer('pointermove', 200, 10))
+    expect(drag.preview.value?.reason).toBeNull()
+    window.dispatchEvent(pointer('pointerup', 200, 10))
   })
 
   it('is a click, not a drag, under four pixels of travel', () => {

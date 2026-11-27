@@ -1,0 +1,33 @@
+/**
+ * A canvas session's picture (`POST /api/diagrams/{id}/parts/preview`): the stored diagram with the session's part
+ * commands applied as Save applies them — its content, the SVG drawn from it, the type's findings — or the first
+ * command the rules refuse.
+ */
+import { Schema } from 'effect'
+
+export const DiagramPartFindingSchema = Schema.Struct({
+  code: Schema.String,
+  severity: Schema.Literal('error', 'warning', 'advice'),
+  subjects: Schema.Array(Schema.String),
+  message: Schema.String,
+  /** Whether the stored diagram already gave it: such a finding never blocks Save. */
+  stored: Schema.Boolean,
+})
+export type DiagramPartFinding = typeof DiagramPartFindingSchema.Type
+
+export const DiagramPartRefusalSchema = Schema.Struct({
+  command: Schema.Number,
+  op: Schema.String,
+  code: Schema.String,
+  message: Schema.String,
+  subjects: Schema.Array(Schema.String),
+})
+
+export const DiagramPartsPreviewSchema = Schema.Struct({
+  diagram_entities: Schema.NullOr(Schema.Record({ key: Schema.String, value: Schema.Unknown })),
+  svg: Schema.NullOr(Schema.String),
+  warnings: Schema.Array(Schema.String),
+  findings: Schema.Array(DiagramPartFindingSchema),
+  refusal: Schema.NullOr(DiagramPartRefusalSchema),
+})
+export type DiagramPartsPreview = typeof DiagramPartsPreviewSchema.Type

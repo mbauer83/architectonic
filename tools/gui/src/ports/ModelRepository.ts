@@ -1,4 +1,5 @@
 import type { DiagramStructure } from '../domain/schemas/diagramStructure'
+import type { DiagramPartsPreview } from '../domain/schemas/diagramParts'
 import type { ClassificationLevelsResponse } from '../domain/schemas/ontology'
 import type { ChangeRepository } from './ChangeRepository'
 import type { GitCredentialRepository } from './GitCredentialRepository'
@@ -6,7 +7,7 @@ import type { DocumentRepository } from './DocumentRepository'
 import type { DiagramReadingRepository } from './DiagramReadingRepository'
 import type { Effect } from 'effect'
 import type {
-  DiagramComposition, DiagramReplaceBody, DiagramWriteBody, EntityEditBody,
+  DiagramComposition, DiagramPartsPreviewBody, DiagramReplaceBody, DiagramWriteBody, EntityEditBody,
 } from './diagramWriteBodies'
 import type { EnterpriseAdminRepository } from './EnterpriseAdminRepository'
 import type { IconRepository } from './IconRepository'
@@ -225,6 +226,9 @@ export interface ModelRepository
     viewpoint?: string
   }) => Effect.Effect<DiagramEntityDiscovery, RepoError>
   /** The same composition the writes take, so the preview is of the diagram they would make. */
+  /** The stored diagram drawn with a canvas session's part commands applied, as Save applies them; writes nothing. */
+  readonly previewDiagramParts: (id: string, body: DiagramPartsPreviewBody) =>
+    Effect.Effect<DiagramPartsPreview, RepoError>
   readonly previewDiagram: (body: DiagramComposition) =>
     Effect.Effect<DiagramPreviewResult, RepoError>
   readonly createDiagram: (body: DiagramWriteBody & { keywords?: string[] }) =>

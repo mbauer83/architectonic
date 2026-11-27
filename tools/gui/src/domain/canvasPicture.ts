@@ -46,12 +46,13 @@ export interface PictureReading {
 
 export const EMPTY_READING: PictureReading = { places: [], points: [] }
 
-const contains = (box: PictureBox, x: number, y: number): boolean =>
+/** Whether a box holds a point. */
+export const boxContains = (box: PictureBox, x: number, y: number): boolean =>
   x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height
 
 /** The innermost place at a point — the smallest box that contains it — or null where only the paper is. */
 export const pointAt = (reading: PictureReading, x: number, y: number): PicturePlace | null =>
-  reading.places.filter((place) => contains(place.box, x, y))
+  reading.places.filter((place) => boxContains(place.box, x, y))
     .reduce<PicturePlace | null>((best, place) =>
       best === null || place.box.width * place.box.height < best.box.width * best.box.height ? place : best, null)
 

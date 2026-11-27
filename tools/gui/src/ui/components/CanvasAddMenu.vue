@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The add menu at the pointer (owner 2026-11-27): a heading naming the place, then only what may be created
- * there, each entry one step. No refusal lines and no disabled entries. The arrows move (and wrap), `Home`/`End`
+ * there, each entry one step — its glyph, its sentence, and its key at the right; a deletion is drawn red. No refusal lines and no disabled entries. The arrows move (and wrap), `Home`/`End`
  * jump, `Enter` or `Space` chooses, `Esc` closes — as the canvas's other menus.
  */
 import { nextTick, onMounted, ref } from 'vue'
@@ -60,12 +60,13 @@ onMounted(async () => {
       type="button"
       role="menuitem"
       class="add-menu__entry"
+      :class="{ danger: entry.danger }"
       @click="emit('choose', entry)"
     >
       <CanvasKindGlyph
         :type="entry.kind"
         :size="14"
-      />{{ entry.label }}
+      /><span class="add-menu__label">{{ entry.label }}</span><kbd v-if="entry.key">{{ entry.key }}</kbd>
     </button>
   </div>
 </template>
@@ -78,6 +79,10 @@ onMounted(async () => {
 .add-menu__none { margin: 4px 8px 6px; color: var(--text-muted); }
 .add-menu__entry { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: none;
   border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.add-menu__entry.danger { color: var(--danger, #b91c1c); }
+.add-menu__label { flex: 1; }
+.add-menu__entry kbd { padding: 0 5px; border: 1px solid var(--border); border-radius: 3px; background: var(--surface);
+  color: var(--text-muted); font: 11px ui-monospace, monospace; }
 .add-menu__entry:hover, .add-menu__entry:focus-visible { background: var(--surface-hover, rgba(37, 99, 235, .08));
   outline: none; }
 </style>

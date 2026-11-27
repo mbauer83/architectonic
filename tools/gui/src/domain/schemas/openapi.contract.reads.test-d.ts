@@ -23,6 +23,7 @@ import type {
 import type { DocumentDetailSchema, DocumentListSchema } from './documents'
 import type { DiagramListSchema, DiagramSummarySchema } from './diagram-types'
 import type { DiagramStructureSchema } from './diagramStructure'
+import type { DiagramPartsPreviewSchema } from './diagramParts'
 import type {
   ConnectionListResponseSchema,
   ConnectionListSchema,
@@ -205,6 +206,14 @@ describe('the local changes this repository holds', () => {
     >()
     expectTypeOf<SchemaType<typeof ChangeSubmittedSchema>>().toEqualTypeOf<
       Immutable<components['schemas']['ChangeSubmittedResponse']>
+    >()
+  })
+})
+
+describe('a canvas session previewed', () => {
+  it('decodes the content, picture, findings and refusal of a parts preview', () => {
+    expectTypeOf<SchemaType<typeof DiagramPartsPreviewSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['DiagramPartsPreviewResponse']>
     >()
   })
 })
