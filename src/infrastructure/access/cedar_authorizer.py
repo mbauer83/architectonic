@@ -17,19 +17,24 @@ links. Not partial evaluation.
 
 from __future__ import annotations
 
+import hashlib
+import importlib.metadata
 import json
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Mapping, Sequence
 
 import cedarpy
 
 from src.application.access import policy_model as m
-from src.application.access.authorization import AccessRequest, PolicyAnswer
+from src.application.access.authorization import AccessRequest, PolicyAnswer, PrincipalFacts
 from src.application.access.default_policies import DEFAULT_POLICIES, ROLES, role_template_id
 from src.application.access.grants import Grant
 from src.application.access.policy_schema import current_schema
+from src.application.access.scope_mask import MASK_ACTIONS, Cell, MaskAction
+from src.domain.identity.principal import PrincipalId
 from src.domain.operation_resource import RepositoryResource
 
+_ENGINE_VERSION = importlib.metadata.version("cedarpy")
 _ERRORING_POLICY = re.compile(r"policy `([^`]+)`")
 
 
@@ -67,20 +72,21 @@ def _named(text: str, names: dict[str, str]) -> str:
 
 
 class CedarAuthorizer:
-    """Answers from the shipped policies, `deployment_policies`, and the grants `grants()` returns now."""
+    """Answers from the shipped policies, `deployment_policies`, and the grants a request's facts carry."""
 
-    def __init__(
-        self, grants: Callable[[], Sequence[Grant]], *, deployment_policies: str = "", schema: str | None = None,
-    ) -> None:
-        self._grants = grants
+    def __init__(self, *, deployment_policies: str = "", schema: str | None = None) -> None:
         self._schema_text = schema if schema is not None else current_schema()
         policies = f"{DEFAULT_POLICIES}\n{deployment_policies}"
         validated(policies, self._schema_text)
         self._names = _annotated_ids(policies)
         self._base = cedarpy.PolicySet.from_str(policies)
         self._schema = cedarpy.Schema.from_str(self._schema_text)
+        #: What a cached answer of this adapter is an answer of: the policies, the schema and the engine.
+        self.activation_id = hashlib.sha256(
+            "\x00".join((policies, self._schema_text, _ENGINE_VERSION)).encode()
+        ).hexdigest()[:24]
 
-    def _linked(self) -> cedarpy.PolicySet:
+    def _linked(self, grants: Sequence[Grant]) -> cedarpy.PolicySet:
         links = [
             {
                 "template_id": role_template_id(grant.role),
@@ -90,7 +96,7 @@ class CedarAuthorizer:
                     "?resource": m.scope_uid(grant.scope),
                 },
             }
-            for grant in self._grants()
+            for grant in grants
             if grant.role in ROLES
         ]
         return self._base.with_linked_batch(links) if links else self._base
@@ -117,13 +123,42 @@ class CedarAuthorizer:
                 "context": {},
             },
             # As JSON text: the binding's signature takes plain dicts, and these are typed ones.
-            self._linked(), json.dumps(_unique(entities)), self._schema,
+            self._linked(request.facts.grants), json.dumps(_unique(entities)), self._schema,
         )
+        return self._answer(result)
+
+    def _answer(self, result: cedarpy.AuthzResult) -> PolicyAnswer:
         return PolicyAnswer(
             permitted=bool(result.allowed),
             determining=tuple(self._names.get(reason, reason) for reason in result.diagnostics.reasons),
             errors=tuple(_named(error, self._names) for error in result.diagnostics.errors),
         )
+
+    def answer_cells(
+        self, principal_id: PrincipalId, facts: PrincipalFacts, cells: Sequence[Cell],
+    ) -> Mapping[tuple[Cell, MaskAction], PolicyAnswer]:
+        """Each cell's answer for reading and for writing, from one call to the engine."""
+        asked = [(cell, action) for cell in cells for action in MASK_ACTIONS]
+        collections = {cell: m.collection(cell.repository, cell.space, cell.kind, cell.artifact_type) for cell in cells}
+        entities = [
+            *m.principal_entities(principal_id, sorted(facts.groups), system_owner=facts.system_owner),
+            *(item for collection in collections.values() for item in collection.entities),
+        ]
+        if not asked:
+            return {}
+        results = cedarpy.is_authorized_batch(
+            [
+                {
+                    "principal": m.uid(m.USER, principal_id),
+                    "action": m.uid(m.ACTION, action),
+                    "resource": collections[cell].resource,
+                    "context": {},
+                }
+                for cell, action in asked
+            ],
+            self._linked(facts.grants), json.dumps(_unique(entities)), self._schema,
+        )
+        return {question: self._answer(result) for question, result in zip(asked, results, strict=True)}
 
 
 def _unique(entities: Sequence[m.Entity]) -> list[m.Entity]:

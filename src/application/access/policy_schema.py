@@ -41,7 +41,8 @@ def cedar_schema(kinds: Sequence[str], operations: Iterable[Operation]) -> str:
         f"entity {m.ANALYSIS} in [{m.ASSURANCE_STORE}];",
     ]
     applies = f"appliesTo {{ principal: [{m.USER}], resource: [{', '.join(_RESOURCES)}], context: {{}} }}"
-    actions = [f"action {_quoted(_GROUPS)};"] + [
+    # The groups apply too: a scope-mask cell is asked about the group itself, not about one operation.
+    actions = [f"action {_quoted(_GROUPS)} {applies};"] + [
         f'action "{operation.operation_id}" in ["{operation.action}"] {applies};'
         for operation in sorted(operations, key=lambda operation: operation.operation_id)
     ]

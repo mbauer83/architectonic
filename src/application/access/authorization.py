@@ -22,6 +22,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
+from src.application.access.grants import Grant
 from src.application.operations.entry import ActionGroup, Operation
 from src.domain.identity.principal import Principal, PrincipalId, TokenCredential
 from src.domain.operation_resource import AssuranceResource, AssuranceStoreItem, ResourceReference
@@ -40,10 +41,22 @@ DenialReason = Literal[
 
 @dataclass(frozen=True, slots=True)
 class PrincipalFacts:
-    """What the identity store says about a principal now, read in one snapshot."""
+    """What the identity store says about a principal now, read in one snapshot.
+
+    Everything a decision uses of the store is here, so the role assignments it is decided on are the ones
+    that held at the generation it names — never a later reading of the same store.
+    """
 
     system_owner: bool
     groups: frozenset[str] = frozenset()
+    #: The role assignments the principal holds itself or through `groups`.
+    grants: tuple[Grant, ...] = ()
+    #: The store instance and generation these facts were read at; empty where there is no store.
+    epoch: str = ""
+    generation: int = 0
+    #: The first second at which one of these facts ends by itself — an account's, a membership's or an
+    #: assignment's expiry — with no write to announce it. None where nothing here expires.
+    valid_until: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,7 +81,7 @@ class PolicyAnswer:
 
 
 class Authorizer(Protocol):
-    """The policy adapter. Stage 1 answers from account roles; the Cedar adapter replaces it."""
+    """The policy adapter: what the shipped policies, the deployment's own and the principal's grants say."""
 
     def answer(self, request: AccessRequest) -> PolicyAnswer: ...
 
@@ -152,15 +165,3 @@ def decide(
     if not answer.permitted:
         return Denied("not_permitted", "You are not permitted to do this.", answer.determining)
     return Permitted(answer.determining)
-
-
-class AccountRoleAuthorizer:
-    """The policy of a deployment with no policy set yet: an account reads and writes, an owner administers.
-
-    This is what a single-user backend has always allowed its one user, extended to every account. The
-    Cedar adapter's default policies give the same answers.
-    """
-
-    def answer(self, request: AccessRequest) -> PolicyAnswer:
-        permitted = request.action != "administer" or request.facts.system_owner
-        return PolicyAnswer(permitted, ("default:accounts-read-and-write",))

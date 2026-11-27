@@ -11,23 +11,26 @@ import functools
 import logging
 import os
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
+from typing import Protocol
 from urllib.parse import urlsplit
 
 from src.application.access.acting import CommitAttribution
-from src.application.access.authorization import (
-    AccountRoleAuthorizer,
-    Authorizer,
-    Decision,
-    PrincipalFacts,
-    decide,
-)
+from src.application.access.authorization import Authorizer, Decision, PrincipalFacts, decide
 from src.application.access.decision_log import DecisionLog, log_decision
-from src.application.access.grants import Grant, current_grants
+from src.application.access.principal_facts import facts_at
+from src.application.access.scope_mask import (
+    GridAuthorizer,
+    MaskCache,
+    MaskKey,
+    ScopeMask,
+    compute_mask,
+    credential_ceiling,
+    grid_cells,
+)
 from src.application.identity.accounts import purge_deactivated
 from src.application.identity.context import Identity, IdentityPeriods
-from src.application.identity.owners import groups_of, is_system_owner
 from src.application.identity.restoration import store_behind_journal
 from src.application.operations.entry import Operation
 from src.config.auth_settings import AuthSettings, auth_settings_from
@@ -36,6 +39,7 @@ from src.domain.clock import epoch_seconds
 from src.domain.identity.client_networks import ClientNetworks
 from src.domain.identity.principal import ImplicitCredential, Principal
 from src.domain.operation_resource import ResourceReference
+from src.domain.repository.artifact_location import ARTIFACT_KIND_NAMES
 from src.domain.repository.repo_layout import RUNTIME_STATE_DIR
 from src.infrastructure.access.sqlite_decision_log import DECISION_LOG_FILE, SqliteDecisionLog
 from src.infrastructure.identity.argon2_hasher import Argon2idHasher
@@ -65,6 +69,16 @@ def _one_line(text: str) -> str:
 _UNSAFE_IN_ATTRIBUTION = str.maketrans({"<": None, ">": None, '"': "'", "\r": " ", "\n": " ", "\x00": None})
 
 
+class PolicyEngine(Authorizer, GridAuthorizer, Protocol):
+    """The policy adapter as the runtime holds it: it decides one request, and a principal's whole grid."""
+
+
+def _shipped_policies() -> PolicyEngine:
+    from src.infrastructure.access.cedar_authorizer import CedarAuthorizer  # noqa: PLC0415
+
+    return CedarAuthorizer()
+
+
 class AccessUnavailable(RuntimeError):
     """The backend cannot serve accounts as configured; the message says what to do."""
 
@@ -80,14 +94,8 @@ class AccessRuntime:
     #: Where decisions are recorded; None in a backend without accounts, which has one user and no log.
     decision_log: DecisionLog | None = None
     #: The policy adapter: the shipped policies and the deployment's own, over the grants that hold now.
-    authorizer: Authorizer = AccountRoleAuthorizer()
-
-    def current_grants(self) -> tuple[Grant, ...]:
-        """The role assignments that hold now; none in a backend without accounts."""
-        if self.identity is None:
-            return ()
-        with self.identity.store.reading() as view:
-            return current_grants(view, epoch_seconds())
+    authorizer: PolicyEngine = field(default_factory=_shipped_policies)
+    masks: MaskCache = field(default_factory=MaskCache)
 
     @property
     def accounts(self) -> Identity:
@@ -102,11 +110,32 @@ class AccessRuntime:
             return PrincipalFacts(system_owner=True)
         if self.identity is None:
             return PrincipalFacts(system_owner=False)
-        now = epoch_seconds()
         with self.identity.store.reading() as view:
-            return PrincipalFacts(
-                system_owner=is_system_owner(view, principal.id, now), groups=groups_of(view, principal.id, now),
-            )
+            return facts_at(view, principal.id, epoch_seconds())
+
+    def mask_of(self, principal: Principal) -> ScopeMask:
+        """What `principal` may read and write here, cell by cell: cached under the state it was computed
+        from, and computed again as soon as the store, the policy set or the clock has left that state."""
+        now = epoch_seconds()
+        epoch, generation = "", 0
+        if self.identity is not None and not isinstance(principal.credential, ImplicitCredential):
+            with self.identity.store.reading() as view:
+                meta = view.meta()
+            epoch, generation = meta.epoch, meta.generation
+        key = MaskKey(
+            self.engagement, principal.id, credential_ceiling(principal), self.authorizer.activation_id,
+            epoch, generation,
+        )
+        if (held := self.masks.get(key, now)) is not None:
+            return held
+        facts = self.facts_of(principal)
+        spaces = {grant.scope.space for grant in facts.grants if grant.scope.space is not None}
+        mask = compute_mask(
+            principal, facts, engagement=self.engagement,
+            cells=grid_cells(self.engagement, spaces, ARTIFACT_KIND_NAMES), authorizer=self.authorizer,
+        )
+        self.masks.put(mask)
+        return mask
 
     def attribution_of(self, principal: Principal) -> CommitAttribution | None:
         """How a change the principal asks for is attributed in version history; None for the service.
@@ -152,11 +181,10 @@ class AccessRuntime:
 
 
 def with_the_policy_engine(access: AccessRuntime, *, deployment_policies: str = "") -> AccessRuntime:
-    """`access`, answering from the policy engine over its own current grants."""
+    """`access`, answering from the shipped policies and `deployment_policies`."""
     from src.infrastructure.access.cedar_authorizer import CedarAuthorizer  # noqa: PLC0415
 
-    engine = CedarAuthorizer(access.current_grants, deployment_policies=deployment_policies)
-    return replace(access, authorizer=engine)
+    return replace(access, authorizer=CedarAuthorizer(deployment_policies=deployment_policies), masks=MaskCache())
 
 
 @functools.cache
@@ -166,9 +194,9 @@ def single_user_access() -> AccessRuntime:
     The same engine and the same shipped policies decide here as where accounts are served: the one user is
     a system owner, and owners reach everything. Built once per process; it holds no state.
     """
-    return with_the_policy_engine(AccessRuntime(
+    return AccessRuntime(
         settings=auth_settings_from({}), networks=ClientNetworks.of(accepted=(), proxies=()), identity=None,
-    ))
+    )
 
 
 def read_pepper() -> bytes:
@@ -263,18 +291,16 @@ def open_access(settings: AuthSettings, *, workspace: Path, engagement: str | No
     """The access runtime for a backend starting now. Raises `AccessUnavailable` where it must not start."""
     networks = ClientNetworks.of(accepted=settings.client_networks, proxies=settings.trusted_proxies)
     if not settings.required:
-        return with_the_policy_engine(
-            AccessRuntime(settings=settings, networks=networks, identity=None, engagement=engagement)
-        )
+        return AccessRuntime(settings=settings, networks=networks, identity=None, engagement=engagement)
     identity = open_identity(settings, workspace)
     _refuse_a_store_behind_its_journal(identity)
     store_path = identity_paths(settings, workspace)[0]
     _keep_to_the_retention_periods(identity, settings, store_path)
     decision_log = open_decision_log(settings, workspace)
     decision_log.drop_before(epoch_seconds() - settings.decision_log_retention_days * _DAY)
-    return with_the_policy_engine(AccessRuntime(
+    return AccessRuntime(
         settings=settings, networks=networks, identity=identity, engagement=engagement, decision_log=decision_log,
-    ))
+    )
 
 
 def open_decision_log(settings: AuthSettings, workspace: Path) -> SqliteDecisionLog:

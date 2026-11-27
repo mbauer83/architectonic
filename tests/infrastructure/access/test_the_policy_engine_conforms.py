@@ -44,10 +44,11 @@ def _answer(
     engagement: str = "ENG-A",
     policies: str = "",
 ) -> PolicyAnswer:
-    authorizer = CedarAuthorizer(lambda: grants, deployment_policies=policies)
+    authorizer = CedarAuthorizer(deployment_policies=policies)
     operation = CATALOG.by_id[operation_id]
+    facts = PrincipalFacts(owner, groups, tuple(grants))
     return authorizer.answer(
-        AccessRequest(_ADA, PrincipalFacts(owner, groups), operation.action, operation_id, lambda: resource, engagement)
+        AccessRequest(_ADA, facts, operation.action, operation_id, lambda: resource, engagement)
     )
 
 
@@ -186,7 +187,7 @@ class TestAPolicyTheSchemaDoesNotKnowIsRefused:
     )
     def test_an_unknown_operation_kind_or_attribute_fails_validation(self, policy: str, names: str) -> None:
         with pytest.raises(PolicySetInvalid) as refused:
-            CedarAuthorizer(lambda: (), deployment_policies=policy)
+            CedarAuthorizer(deployment_policies=policy)
 
         assert names in str(refused.value)
 
@@ -194,7 +195,7 @@ class TestAPolicyTheSchemaDoesNotKnowIsRefused:
         policy = '@id("my-typo") permit(principal, action == Action::"nope", resource);'
 
         with pytest.raises(PolicySetInvalid) as refused:
-            CedarAuthorizer(lambda: (), deployment_policies=policy)
+            CedarAuthorizer(deployment_policies=policy)
 
         assert "my-typo" in str(refused.value)
 
@@ -249,12 +250,12 @@ class TestAnEvaluationErrorIsReportedNotSwallowed:
 
         class _Directory:
             def facts_of(self, _principal: Principal) -> PrincipalFacts:
-                return PrincipalFacts(system_owner=False)
+                return PrincipalFacts(system_owner=False, grants=(_grant(READER),))
 
         decision = decide(
             Principal(_ADA, SessionCredential("ses_1")), CATALOG.by_id["entities_read_entity"], lambda: _AN_ENTITY,
             directory=_Directory(),
-            authorizer=CedarAuthorizer(lambda: (_grant(READER),), deployment_policies=self._ERRORING_FORBID),
+            authorizer=CedarAuthorizer(deployment_policies=self._ERRORING_FORBID),
             engagement="ENG-A",
         )
 

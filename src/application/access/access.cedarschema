@@ -10,7 +10,7 @@ entity Configuration in [Repository] { family: String };
 entity AssuranceStore in [Deployment];
 entity Analysis in [AssuranceStore];
 
-action "read", "write", "administer";
+action "read", "write", "administer" appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };
 action "access_acknowledge_token_addresses" in ["write"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };
 action "access_assign_deployment_role" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };
 action "access_assign_engagement_role" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };
