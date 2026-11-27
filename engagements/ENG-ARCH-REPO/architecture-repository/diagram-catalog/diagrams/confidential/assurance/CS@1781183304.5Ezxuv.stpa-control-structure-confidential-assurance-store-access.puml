@@ -1,29 +1,198 @@
 ---
 artifact-id: CS@1781183304.5Ezxuv.stpa-control-structure-confidential-assurance-store-access
 artifact-type: diagram
-name: "STPA Control Structure \u2014 Confidential Assurance Store Access"
-version: 0.1.0
+name: "STPA Control Structure \u2014 Access Control and the Confidential Assurance\
+  \ Store"
+version: 0.2.0
 status: draft
 diagram-type: control-structure
 diagram-entities:
   nodes:
   - node_id: csn-backend
-    name: Architecture Backend (assurance access controller)
+    name: Assurance access controller (Architecture Backend)
     node_type: control-structure-node
-    node_role: controller
-    binding_status: bound
-  - node_id: csn-cred
-    name: OS Credential Backend (Keychain/DPAPI)
-    node_type: control-structure-node
-    node_role: controlled-process
+    role: controller
     binding_status: bound
   - node_id: csn-store
     name: Confidential Assurance Store (SQLCipher)
     node_type: control-structure-node
-    node_role: controlled-process
+    role: controlled-process
+    binding_status: bound
+  - node_id: csn-cred
+    name: Credential backend / key file
+    node_type: control-structure-node
+    role: actuator
     binding_status: bound
   - node_id: ca-unlock
     name: Open store / release key
+    node_type: control-action
+  - node_id: usr
+    name: Colleague (reader / writer)
+    node_type: control-structure-node
+    role: controller
+    binding_status: bound
+  - node_id: eadm
+    name: Engagement admin
+    node_type: control-structure-node
+    role: controller
+    binding_status: bound
+  - node_id: so
+    name: System owner
+    node_type: control-structure-node
+    role: controller
+    binding_status: bound
+  - node_id: op
+    name: Host operator (shell or Docker access)
+    node_type: control-structure-node
+    role: controller
+    binding_status: bound
+  - node_id: gui
+    name: GUI (SPA in the user's browser)
+    node_type: control-structure-node
+    role: controller
+    binding_status: bound
+  - node_id: agt
+    name: MCP client / AI agent on a colleague's machine
+    node_type: control-structure-node
+    role: controller
+    binding_status: bound
+  - node_id: conn
+    name: MCP connection carrying a token (HTTP client or stdio bridge)
+    node_type: control-structure-node
+    role: actuator
+    binding_status: bound
+  - node_id: rcli
+    name: Recovery CLI (`arch-identity`)
+    node_type: control-structure-node
+    role: controller
+    binding_status: bound
+  - node_id: authn
+    name: Authentication (session and token resolution)
+    node_type: control-structure-node
+    role: controller
+    binding_status: bound
+  - node_id: enf
+    name: Enforcement point (operation catalog check, read scope, conditional reads)
+    node_type: control-structure-node
+    role: controller
+    binding_status: bound
+  - node_id: authz
+    name: Authorizer (owner floor, Cedar, scope-mask cache)
+    node_type: control-structure-node
+    role: controller
+    binding_status: bound
+  - node_id: act
+    name: Policy activation
+    node_type: control-structure-node
+    role: controller
+    binding_status: bound
+  - node_id: idadm
+    name: Identity administration
+    node_type: control-structure-node
+    role: controller
+    binding_status: bound
+  - node_id: engreg
+    name: Engagement registry
+    node_type: control-structure-node
+    role: controller
+    binding_status: bound
+  - node_id: gita
+    name: Git adapter (service credential)
+    node_type: control-structure-node
+    role: controller
+    binding_status: bound
+  - node_id: ids
+    name: Identity store
+    node_type: control-structure-node
+    role: controlled-process
+    binding_status: unbound-pending
+  - node_id: pol
+    name: Active policy set
+    node_type: control-structure-node
+    role: controlled-process
+    binding_status: unbound-pending
+  - node_id: jrn
+    name: Revocation journal
+    node_type: control-structure-node
+    role: controlled-process
+    binding_status: unbound-pending
+  - node_id: dlog
+    name: Decision log
+    node_type: control-structure-node
+    role: controlled-process
+    binding_status: unbound-pending
+  - node_id: repo
+    name: Engagement and enterprise checkouts
+    node_type: control-structure-node
+    role: controlled-process
+    binding_status: bound
+  - node_id: rem
+    name: Git remotes
+    node_type: control-structure-node
+    role: controlled-process
+    binding_status: bound
+  - node_id: ca-invoke-s
+    name: Invoke an operation with the session
+    node_type: control-action
+  - node_id: ca-instruct
+    name: Instruct the agent
+    node_type: control-action
+  - node_id: ca-mint
+    name: Mint or revoke one's own token
+    node_type: control-action
+  - node_id: ca-invoke-t
+    name: Invoke a tool or REST operation with a token
+    node_type: control-action
+  - node_id: ca-forward
+    name: Forward with the bearer token
+    node_type: control-action
+  - node_id: ca-admit
+    name: Admit the request as a principal
+    node_type: control-action
+  - node_id: ca-decide
+    name: Decide permit or deny; provide the scope mask
+    node_type: control-action
+  - node_id: ca-exec
+    name: Execute or queue the operation on its resource
+    node_type: control-action
+  - node_id: ca-scope
+    name: Bind reads to the principal's read scope
+    node_type: control-action
+  - node_id: ca-304
+    name: Answer a conditional read as unchanged (304)
+    node_type: control-action
+  - node_id: ca-activate
+    name: Activate a verified policy set
+    node_type: control-action
+  - node_id: ca-polset
+    name: Put a policy set into effect
+    node_type: control-action
+  - node_id: ca-admin
+    name: Assign roles, change membership, create groups, disable users
+    node_type: control-action
+  - node_id: ca-idwrite
+    name: Write an identity change and its journal entry
+    node_type: control-action
+  - node_id: ca-engadd
+    name: Add or detach an engagement
+    node_type: control-action
+  - node_id: ca-checkout
+    name: Check out and attach an engagement
+    node_type: control-action
+  - node_id: ca-push
+    name: Push, submit or promote with the service credential
+    node_type: control-action
+  - node_id: ca-unlock-store
+    name: Unlock or lock the assurance store
+    node_type: control-action
+  - node_id: ca-restore
+    name: Restore the identity store from a backup
+    node_type: control-action
+  - node_id: ca-recover
+    name: Create or reset a system owner offline
+    node_type: control-action
+  - node_id: ca-rcli
+    name: Rewrite the identity store offline
     node_type: control-action
   edges:
   - source_id: csn-backend
@@ -32,13 +201,199 @@ diagram-entities:
   - source_id: ca-unlock
     target_id: csn-store
     conn_type: acts-on
+  - source_id: ca-unlock
+    target_id: csn-cred
+    conn_type: acts-through
   - source_id: csn-store
     target_id: csn-backend
     conn_type: feedback
   - source_id: csn-cred
     target_id: csn-backend
     conn_type: feedback
-last-updated: '2026-08-13T13:57:58Z'
+  - source_id: gui
+    target_id: ca-invoke-s
+    conn_type: issues
+  - source_id: ca-invoke-s
+    target_id: enf
+    conn_type: acts-on
+  - source_id: usr
+    target_id: ca-instruct
+    conn_type: issues
+  - source_id: ca-instruct
+    target_id: agt
+    conn_type: acts-on
+  - source_id: usr
+    target_id: ca-mint
+    conn_type: issues
+  - source_id: ca-mint
+    target_id: idadm
+    conn_type: acts-on
+  - source_id: agt
+    target_id: ca-invoke-t
+    conn_type: issues
+  - source_id: ca-invoke-t
+    target_id: conn
+    conn_type: acts-on
+  - source_id: conn
+    target_id: ca-forward
+    conn_type: issues
+  - source_id: ca-forward
+    target_id: enf
+    conn_type: acts-on
+  - source_id: authn
+    target_id: ca-admit
+    conn_type: issues
+  - source_id: ca-admit
+    target_id: enf
+    conn_type: acts-on
+  - source_id: authz
+    target_id: ca-decide
+    conn_type: issues
+  - source_id: ca-decide
+    target_id: enf
+    conn_type: acts-on
+  - source_id: enf
+    target_id: ca-exec
+    conn_type: issues
+  - source_id: ca-exec
+    target_id: repo
+    conn_type: acts-on
+  - source_id: ca-exec
+    target_id: idadm
+    conn_type: acts-on
+  - source_id: ca-exec
+    target_id: gita
+    conn_type: acts-on
+  - source_id: enf
+    target_id: ca-scope
+    conn_type: issues
+  - source_id: ca-scope
+    target_id: repo
+    conn_type: acts-on
+  - source_id: enf
+    target_id: ca-304
+    conn_type: issues
+  - source_id: ca-304
+    target_id: gui
+    conn_type: acts-on
+  - source_id: so
+    target_id: ca-activate
+    conn_type: issues
+  - source_id: ca-activate
+    target_id: act
+    conn_type: acts-on
+  - source_id: act
+    target_id: ca-polset
+    conn_type: issues
+  - source_id: ca-polset
+    target_id: pol
+    conn_type: acts-on
+  - source_id: eadm
+    target_id: ca-admin
+    conn_type: issues
+  - source_id: ca-admin
+    target_id: idadm
+    conn_type: acts-on
+  - source_id: idadm
+    target_id: ca-idwrite
+    conn_type: issues
+  - source_id: ca-idwrite
+    target_id: ids
+    conn_type: acts-on
+  - source_id: ca-idwrite
+    target_id: jrn
+    conn_type: acts-on
+  - source_id: so
+    target_id: ca-engadd
+    conn_type: issues
+  - source_id: ca-engadd
+    target_id: engreg
+    conn_type: acts-on
+  - source_id: engreg
+    target_id: ca-checkout
+    conn_type: issues
+  - source_id: ca-checkout
+    target_id: repo
+    conn_type: acts-on
+  - source_id: gita
+    target_id: ca-push
+    conn_type: issues
+  - source_id: ca-push
+    target_id: rem
+    conn_type: acts-on
+  - source_id: so
+    target_id: ca-unlock-store
+    conn_type: issues
+  - source_id: ca-unlock-store
+    target_id: csn-backend
+    conn_type: acts-on
+  - source_id: op
+    target_id: ca-restore
+    conn_type: issues
+  - source_id: ca-restore
+    target_id: rcli
+    conn_type: acts-on
+  - source_id: op
+    target_id: ca-recover
+    conn_type: issues
+  - source_id: ca-recover
+    target_id: rcli
+    conn_type: acts-on
+  - source_id: rcli
+    target_id: ca-rcli
+    conn_type: issues
+  - source_id: ca-rcli
+    target_id: ids
+    conn_type: acts-on
+  - source_id: ca-rcli
+    target_id: jrn
+    conn_type: acts-on
+  - source_id: enf
+    target_id: gui
+    conn_type: feedback
+  - source_id: enf
+    target_id: conn
+    conn_type: feedback
+  - source_id: conn
+    target_id: agt
+    conn_type: feedback
+  - source_id: agt
+    target_id: usr
+    conn_type: feedback
+  - source_id: gui
+    target_id: usr
+    conn_type: feedback
+  - source_id: ids
+    target_id: authn
+    conn_type: feedback
+  - source_id: jrn
+    target_id: authn
+    conn_type: feedback
+  - source_id: pol
+    target_id: authz
+    conn_type: feedback
+  - source_id: ids
+    target_id: authz
+    conn_type: feedback
+  - source_id: act
+    target_id: so
+    conn_type: feedback
+  - source_id: dlog
+    target_id: so
+    conn_type: feedback
+  - source_id: engreg
+    target_id: so
+    conn_type: feedback
+  - source_id: idadm
+    target_id: eadm
+    conn_type: feedback
+  - source_id: rem
+    target_id: gita
+    conn_type: feedback
+  - source_id: rcli
+    target_id: op
+    conn_type: feedback
+last-updated: '2026-11-27T15:40:48Z'
 ---
 @startuml STPA_Control_Structure_Confidential_Assurance_Store_Access
 title STPA Control Structure — Confidential Assurance Store Access
