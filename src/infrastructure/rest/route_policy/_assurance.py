@@ -19,6 +19,7 @@ indistinguishable from a read of an absent one, and an ETag would leak the diffe
 
 from __future__ import annotations
 
+from src.application.response_contract import CATALOG, EXPORT, ITEM, PAGE
 from src.infrastructure.rest.route_policy._types import BODYLESS, TYPED, RouteRow
 
 _ANALYSIS = ("analysis_id",)
@@ -27,7 +28,7 @@ _ARCH = ("arch_artifact_id",)
 _PARTICIPATION = ("analysis_id", "node_id")
 
 ANALYSIS_ROWS: tuple[RouteRow, ...] = (
-    RouteRow("GET", "/api/assurance/analyses", "collection", "assurance_list_analyses", TYPED),
+    RouteRow("GET", "/api/assurance/analyses", "collection", "assurance_list_analyses", TYPED, response=PAGE),
     RouteRow(
         "POST", "/api/assurance/analyses", "collection", "assurance_create_analysis",
         TYPED, mutation_domain="assurance",
@@ -35,6 +36,7 @@ ANALYSIS_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/assurance/analyses/{analysis_id}", "detail", "assurance_read_analysis",
         TYPED, identity_parameters=_ANALYSIS,
+        response=ITEM,
     ),
     RouteRow(
         "PATCH", "/api/assurance/analyses/{analysis_id}", "detail", "assurance_update_analysis",
@@ -51,6 +53,7 @@ ANALYSIS_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/assurance/analyses/{analysis_id}/nodes", "subresource",
         "assurance_list_analysis_nodes", TYPED, identity_parameters=_ANALYSIS,
+        response=PAGE,
     ),
     RouteRow(
         "POST", "/api/assurance/analyses/{analysis_id}/nodes", "subresource",
@@ -61,6 +64,7 @@ ANALYSIS_ROWS: tuple[RouteRow, ...] = (
         "GET", "/api/assurance/analyses/{analysis_id}/participating-nodes", "subresource",
         "assurance_list_participating_nodes", TYPED,
         identity_parameters=_ANALYSIS,
+        response=PAGE,
     ),
     RouteRow(
         "PUT", "/api/assurance/analyses/{analysis_id}/participating-nodes/{node_id}", "subresource",
@@ -75,15 +79,18 @@ ANALYSIS_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/assurance/analyses/{analysis_id}/matrix", "subresource",
         "assurance_read_analysis_matrix", TYPED, identity_parameters=_ANALYSIS,
+        response=PAGE,
     ),
     RouteRow(
         "GET", "/api/assurance/analyses/{analysis_id}/completeness", "subresource",
         "assurance_read_analysis_completeness", TYPED,
         identity_parameters=_ANALYSIS,
+        response=PAGE,
     ),
     RouteRow(
         "GET", "/api/assurance/analyses/{analysis_id}/gsn/publications", "subresource",
         "assurance_list_gsn_publications", TYPED, identity_parameters=_ANALYSIS,
+        response=PAGE,
     ),
     RouteRow(
         "POST", "/api/assurance/analyses/{analysis_id}/gsn/publications", "subresource",
@@ -93,26 +100,31 @@ ANALYSIS_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/assurance/analyses/{analysis_id}/gsn/draft", "subresource",
         "assurance_read_gsn_draft", TYPED, identity_parameters=_ANALYSIS,
+        response=PAGE,
     ),
     RouteRow(
         "GET", "/api/assurance/analyses/{analysis_id}/gsn/rendered", "subresource",
         "assurance_read_gsn_render", TYPED,
         identity_parameters=_ANALYSIS, timeout_class="derived-graph",
+        response=ITEM,
     ),
     RouteRow(
         "GET", "/api/assurance/analyses/{analysis_id}/diagrams/{diagram_type}/rendered", "subresource",
         "assurance_render_analysis_diagram", TYPED,
         identity_parameters=("analysis_id", "diagram_type"), timeout_class="derived-graph",
+        response=ITEM,
     ),
 )
 
 NODE_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/assurance/nodes", "collection", "assurance_list_nodes", TYPED,
+        response=PAGE,
     ),
     RouteRow(
         "GET", "/api/assurance/nodes/{node_id}", "detail", "assurance_read_node",
         TYPED, identity_parameters=_NODE,
+        response=ITEM,
     ),
     RouteRow(
         "PATCH", "/api/assurance/nodes/{node_id}", "detail", "assurance_update_node",
@@ -138,14 +150,17 @@ NODE_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/assurance/nodes/{node_id}/factors", "subresource",
         "assurance_read_failure_mode_factors", TYPED, identity_parameters=_NODE,
+        response=ITEM,
     ),
     RouteRow(
         "GET", "/api/assurance/nodes/{node_id}/neighbors", "subresource",
         "assurance_read_node_neighbors", TYPED,
         identity_parameters=_NODE, timeout_class="derived-graph",
+        response=ITEM,
     ),
     RouteRow(
         "GET", "/api/assurance/edges", "collection", "assurance_list_edges", TYPED,
+        response=PAGE,
     ),
     RouteRow(
         "POST", "/api/assurance/edges", "collection", "assurance_create_edge", TYPED,
@@ -158,10 +173,12 @@ NODE_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/assurance/edge-catalog", "catalog", "assurance_read_edge_catalog",
         TYPED,
+        response=CATALOG,
     ),
     RouteRow(
         "GET", "/api/assurance/groups", "collection", "assurance_list_groups",
         TYPED,
+        response=PAGE,
     ),
     RouteRow(
         "POST", "/api/assurance/groups", "collection", "assurance_create_group",
@@ -174,28 +191,33 @@ NODE_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/assurance/search", "collection", "assurance_search_nodes",
         TYPED,
+        response=PAGE,
     ),
     RouteRow(
         "GET", "/api/assurance/guidance/{topic}", "detail", "assurance_read_guidance",
         TYPED, identity_parameters=("topic",),
+        response=CATALOG,
     ),
     RouteRow(
         "GET", "/api/assurance/diagrams", "collection", "assurance_list_diagrams",
         TYPED,
+        response=PAGE,
     ),
 )
 
 STORE_ROWS: tuple[RouteRow, ...] = (
-    RouteRow("GET", "/api/assurance/status", "catalog", "assurance_read_store_status", TYPED),
-    RouteRow("GET", "/api/assurance/stats", "catalog", "assurance_read_stats", TYPED),
-    RouteRow("GET", "/api/assurance/coverage", "catalog", "assurance_read_coverage", TYPED),
-    RouteRow("GET", "/api/assurance/risk-register", "catalog", "assurance_read_risk_register", TYPED),
+    RouteRow("GET", "/api/assurance/status", "catalog", "assurance_read_store_status", TYPED, response=CATALOG),
+    RouteRow("GET", "/api/assurance/stats", "catalog", "assurance_read_stats", TYPED, response=CATALOG),
+    RouteRow("GET", "/api/assurance/coverage", "catalog", "assurance_read_coverage", TYPED, response=PAGE),
+    RouteRow("GET", "/api/assurance/risk-register", "catalog", "assurance_read_risk_register", TYPED, response=PAGE),
     RouteRow(
         "GET", "/api/assurance/verify", "catalog", "assurance_verify_store", TYPED,
         timeout_class="derived-graph",
+        response=PAGE,
     ),
     RouteRow(
         "GET", "/api/assurance/baselines", "collection", "assurance_list_baselines", TYPED,
+        response=PAGE,
     ),
     RouteRow(
         "POST", "/api/assurance/baselines", "collection", "assurance_seal_baseline", TYPED,
@@ -219,10 +241,12 @@ SIGNAL_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/assurance/arch-artifacts/{arch_artifact_id}/lens", "subresource",
         "assurance_read_arch_lens", TYPED, identity_parameters=_ARCH,
+        response=ITEM,
     ),
     RouteRow(
         "GET", "/api/assurance/arch-artifacts/{arch_artifact_id}/security-components", "subresource",
         "assurance_list_security_components", TYPED, identity_parameters=_ARCH,
+        response=PAGE,
     ),
     RouteRow(
         # Addressed by the internal ``SCM@…`` id, never by a PURL or a ``bom_ref``. Those are the
@@ -231,18 +255,22 @@ SIGNAL_ROWS: tuple[RouteRow, ...] = (
         "GET", "/api/assurance/security-components/{component_id}", "detail",
         "assurance_read_security_component", TYPED,
         identity_parameters=("component_id",),
+        response=ITEM,
     ),
     RouteRow(
         "GET", "/api/assurance/arch-artifacts/{arch_artifact_id}/security-findings", "subresource",
         "assurance_list_security_findings", TYPED, identity_parameters=_ARCH,
+        response=PAGE,
     ),
     RouteRow(
         "GET", "/api/assurance/arch-artifacts/{arch_artifact_id}/security-metrics", "subresource",
         "assurance_read_security_metrics", TYPED, identity_parameters=_ARCH,
+        response=ITEM,
     ),
     RouteRow(
         "GET", "/api/assurance/arch-artifacts/{arch_artifact_id}/vex-assessments", "subresource",
         "assurance_list_vex_assessments", TYPED, identity_parameters=_ARCH,
+        response=PAGE,
     ),
     RouteRow(
         "POST", "/api/assurance/arch-artifacts/{arch_artifact_id}/vex-assessments", "subresource",
@@ -267,30 +295,37 @@ SIGNAL_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/assurance/security-stats", "catalog", "assurance_read_security_stats",
         TYPED,
+        response=CATALOG,
     ),
     RouteRow(
         "GET", "/api/assurance/signal-anchor-types", "catalog", "assurance_list_signal_anchor_types",
         TYPED,
+        response=CATALOG,
     ),
     RouteRow(
         "GET", "/api/assurance/vulnerabilities/{identifier}/impact", "subresource",
         "assurance_read_vulnerability_impact", TYPED,
         identity_parameters=("identifier",),
+        response=ITEM,
     ),
     RouteRow(
         "GET", "/api/assurance/aibom/coverage", "catalog", "assurance_read_aibom_coverage",
         TYPED,
+        response=CATALOG,
     ),
     RouteRow(
         "GET", "/api/assurance/aibom/roles", "catalog", "assurance_list_aibom_roles",
         TYPED,
+        response=CATALOG,
     ),
     RouteRow(
         "GET", "/api/assurance/aibom/scan", "collection", "assurance_scan_aibom_candidates",
         TYPED, timeout_class="derived-graph",
+        response=PAGE,
     ),
     RouteRow(
         "POST", "/api/assurance/aibom/export", "operation", "assurance_export_aibom",
         TYPED, timeout_class="derived-graph",
+        response=EXPORT,
     ),
 )

@@ -1,0 +1,107 @@
+"""Every MCP read tool's response class: the MCP half of the response contract.
+
+The REST half is a column on the route-policy row; MCP has no per-tool row for reads beyond the
+safety presets, so this table is it. `OperationServer` refuses to register a read-only tool that has
+no row here, on any of the four mounts, so a new read arrives with its class or not at all. A tool
+that writes answers its receipt, an `item`, and needs no row.
+
+A `page` row may name its own default page size where the house default would not fit the budget —
+`assurance_fmea_matrix`, whose summary row is around a kilobyte of YAML and as much again of
+structured content, both of which the budget counts.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from types import MappingProxyType
+
+from src.application.response_contract import CATALOG, EXPORT, ITEM, PAGE, ResponseContract
+from src.domain.paging import effective_limit
+
+#: The FMEA summary page that fits 32 KB over both halves of a tool result, with room for long names.
+FMEA_MATRIX_PAGE_SIZE = 25
+
+READ_TOOL_RESPONSES: Mapping[str, ResponseContract] = MappingProxyType({
+    # ── architecture repository ─────────────────────────────────────────────
+    "artifact_query_stats": CATALOG,
+    "artifact_query_list_artifacts": PAGE,
+    "artifact_query_read_artifact": ITEM,
+    "artifact_query_document_tables": ITEM,
+    "artifact_query_search_artifacts": PAGE,
+    "artifact_query_find_connections_for": PAGE,
+    "artifact_query_find_neighbors": ITEM,
+    "artifact_diagram_scaffold": ITEM,
+    "artifact_query_datatype_types": PAGE,
+    "artifact_query_viewpoint": CATALOG,
+    "artifact_query_icons": PAGE,
+    "artifact_query_diagram_layout": ITEM,
+    "artifact_aibom_export": EXPORT,
+    "artifact_aibom_coverage": CATALOG,
+    "artifact_verify": PAGE,
+    "artifact_list_changes": PAGE,
+    "artifact_help": CATALOG,
+    "artifact_authoring_guidance": CATALOG,
+    "artifact_get_operation": ITEM,
+    "scratchpad_list": PAGE,
+    "scratchpad_read": ITEM,
+    "candidate_list": PAGE,
+    "candidate_read": ITEM,
+    "candidate_standing": ITEM,
+    "candidate_compare": ITEM,
+    "candidate_check": ITEM,
+    "analysis_progress": ITEM,
+    "analysis_incidence": ITEM,
+    "analysis_test_set": ITEM,
+    "analysis_residuality": ITEM,
+    "analysis_perspectives": CATALOG,
+    # ── assurance ───────────────────────────────────────────────────────────
+    "assurance_store_status": CATALOG,
+    "assurance_stats": CATALOG,
+    "assurance_security_stats": CATALOG,
+    "assurance_guidance": CATALOG,
+    "assurance_list_analyses": PAGE,
+    "assurance_list_nodes": PAGE,
+    "assurance_read_node": ITEM,
+    "assurance_list_edges": PAGE,
+    "assurance_verify": PAGE,
+    "assurance_risk_register": PAGE,
+    "assurance_coverage": PAGE,
+    "assurance_case_completeness": PAGE,
+    "assurance_stpa_complete": PAGE,
+    "assurance_cast_complete": PAGE,
+    "assurance_grc_complete": PAGE,
+    "assurance_draft_gsn": PAGE,
+    "assurance_fmea_matrix": PAGE.with_page_size(FMEA_MATRIX_PAGE_SIZE),
+    "assurance_fmea_factors": ITEM,
+    "assurance_list_bom_components": PAGE,
+    "assurance_list_vulnerabilities": PAGE,
+    "assurance_vulnerability_impact": ITEM,
+    "assurance_security_metrics": ITEM,
+    "assurance_scan_ai_candidates": ITEM,
+    "assurance_aibom_export": EXPORT,
+    "assurance_reconcile_aibom": ITEM,
+    "assurance_model_this": ITEM,
+    "assurance_promotion_preflight": ITEM,
+})
+
+
+def read_tool_response(tool_name: str) -> ResponseContract:
+    """A read tool's contract, or `LookupError` naming where to declare it — never a silent default."""
+    contract = READ_TOOL_RESPONSES.get(tool_name)
+    if contract is None:
+        raise LookupError(
+            f"No response class for the read tool {tool_name!r} — declare it in "
+            "src/infrastructure/mcp/read_tool_responses.py (item, page, catalog or export)."
+        )
+    return contract
+
+
+def tool_response(tool_name: str) -> ResponseContract:
+    """What any tool's answer may be: a read's declared contract, and a write's receipt."""
+    return READ_TOOL_RESPONSES.get(tool_name, ITEM)
+
+
+def page_size(tool_name: str, requested: int | None) -> int:
+    """The page a read tool serves: what the caller asked for, or its row's default, clamped."""
+    default = read_tool_response(tool_name).default_page_size
+    return effective_limit(requested if requested is not None else default)

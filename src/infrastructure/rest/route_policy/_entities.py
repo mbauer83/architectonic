@@ -9,6 +9,7 @@ removing it returns the whole collection.
 
 from __future__ import annotations
 
+from src.application.response_contract import CATALOG, ITEM, PAGE
 from src.infrastructure.rest.route_policy._types import STREAM, TYPED, RouteRow
 
 ENTITY_ROWS: tuple[RouteRow, ...] = (
@@ -19,6 +20,7 @@ ENTITY_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/entities", "collection", "entities_list_entities", TYPED,
         cache_directive="no-cache", conditional_read="etag",
+        response=PAGE,
     ),
     RouteRow(
         "POST", "/api/entities", "collection", "entities_create_entity", TYPED,
@@ -27,6 +29,7 @@ ENTITY_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/entities/{artifact_id}", "detail", "entities_read_entity", TYPED,
         identity_parameters=("artifact_id",), cache_directive="no-cache", conditional_read="etag",
+        response=ITEM,
     ),
     RouteRow(
         "PATCH", "/api/entities/{artifact_id}", "detail", "entities_update_entity", TYPED,
@@ -40,22 +43,26 @@ ENTITY_ROWS: tuple[RouteRow, ...] = (
         "GET", "/api/entities/{artifact_id}/context", "subresource", "entities_read_entity_context",
         TYPED,
         identity_parameters=("artifact_id",), cache_directive="no-cache", conditional_read="etag",
+        response=ITEM,
     ),
     RouteRow(
         "GET", "/api/entities/{artifact_id}/neighbors", "subresource", "connections_read_entity_neighbors",
         TYPED,
         identity_parameters=("artifact_id",), cache_directive="no-cache", conditional_read="etag",
         timeout_class="derived-graph",
+        response=ITEM,
     ),
     RouteRow(
         "GET", "/api/entities/{artifact_id}/display-item", "subresource", "diagrams_read_entity_display_item",
         TYPED,
         identity_parameters=("artifact_id",), cache_directive="no-cache",
+        response=ITEM,
     ),
     RouteRow(
         "GET", "/api/entity-schemata/{artifact_type}", "detail", "entities_read_entity_schema",
         TYPED,
         identity_parameters=("artifact_type",), cache_directive="no-cache",
+        response=CATALOG,
     ),
 )
 
@@ -63,6 +70,7 @@ CONNECTION_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/connections", "collection", "connections_list_connections", TYPED,
         cache_directive="no-cache", conditional_read="etag",
+        response=PAGE,
     ),
     RouteRow(
         # The induced subgraph over a set of entities, as distinct from one entity's star above.
@@ -71,6 +79,7 @@ CONNECTION_ROWS: tuple[RouteRow, ...] = (
         # to answer two — see `/api/ontology/classification` and `/api/ontology/pairs`.
         "GET", "/api/connections/among", "collection", "connections_list_connections_among", TYPED,
         cache_directive="no-cache", conditional_read="etag", timeout_class="derived-graph",
+        response=PAGE,
     ),
     RouteRow(
         "POST", "/api/connections", "collection", "connections_create_connection", TYPED,
@@ -102,18 +111,22 @@ SEARCH_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/search", "collection", "entities_search_artifacts", TYPED,
         cache_directive="no-cache", conditional_read="etag",
+        response=PAGE,
     ),
     RouteRow(
         "GET", "/api/artifact-search", "collection", "entities_search_display_artifacts",
         TYPED, cache_directive="no-cache",
+        response=PAGE,
     ),
     RouteRow(
         "GET", "/api/entity-display-search", "collection", "diagrams_search_entity_display_items",
         TYPED, cache_directive="no-cache",
+        response=PAGE,
     ),
     RouteRow(
         "GET", "/api/reference-search", "collection", "documents_search_reference_artifacts",
         TYPED, cache_directive="no-cache", conditional_read="etag",
+        response=PAGE,
     ),
 )
 
@@ -121,52 +134,64 @@ TAXONOMY_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/stats", "catalog", "taxonomy_read_repository_stats", TYPED,
         cache_directive="no-cache", conditional_read="etag",
+        response=CATALOG,
     ),
     RouteRow(
         "GET", "/api/backend-identity", "catalog", "taxonomy_read_backend_identity",
         TYPED, cache_directive="private",
+        response=CATALOG,
     ),
     RouteRow(
         "GET", "/api/entity-taxonomy", "catalog", "taxonomy_read_entity_taxonomy",
         TYPED, cache_directive="no-cache",
+        response=CATALOG,
     ),
     RouteRow(
         "GET", "/api/authoring-guidance", "catalog", "taxonomy_read_authoring_guidance",
         TYPED, cache_directive="no-cache",
+        response=CATALOG,
     ),
     RouteRow(
         "GET", "/api/write-help", "catalog", "taxonomy_read_write_help", TYPED,
         cache_directive="private",
+        response=CATALOG,
     ),
     RouteRow(
         "GET", "/api/modules", "catalog", "taxonomy_list_modules", TYPED,
         cache_directive="private",
+        response=CATALOG,
     ),
     RouteRow(
         "GET", "/api/ontology/classification", "catalog", "connections_read_ontology_classification",
         TYPED, cache_directive="private",
+        response=CATALOG,
     ),
     RouteRow(
         # Its own address because `/api/ontology/classification` is taken and means what one type
         # may connect to. Two questions, two addresses.
         "GET", "/api/ontology/classification-levels", "catalog",
         "taxonomy_read_classification_levels", TYPED, cache_directive="private",
+        response=CATALOG,
     ),
     RouteRow(
         "GET", "/api/ontology/element-appearance", "catalog", "taxonomy_read_element_appearance",
         TYPED, cache_directive="private",
+        response=CATALOG,
     ),
     RouteRow(
         "GET", "/api/ontology/pairs", "catalog", "connections_read_ontology_pair", TYPED,
         cache_directive="private",
+        response=CATALOG,
     ),
     RouteRow(
         "GET", "/api/relation-notations", "catalog", "connections_read_relation_notations",
         TYPED, cache_directive="private",
+        response=CATALOG,
     ),
     RouteRow(
         "POST", "/api/identifiers/allocate", "operation", "entities_allocate_identifiers",
         TYPED,
+        response=ITEM,
     ),
     RouteRow("GET", "/api/events", "stream", "events_stream_events", STREAM, timeout_class="streaming"),
 )

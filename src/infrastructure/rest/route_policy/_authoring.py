@@ -11,6 +11,7 @@ canonical method is ``PUT``; the document edit contract is field-wise optional, 
 
 from __future__ import annotations
 
+from src.application.response_contract import CATALOG, EXPORT, ITEM, PAGE
 from src.infrastructure.rest.route_policy._types import BODYLESS, MEDIA, TYPED, RouteRow
 
 _ARTIFACT = ("artifact_id",)
@@ -21,6 +22,7 @@ DOCUMENT_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/documents", "collection", "documents_list_documents", TYPED,
         cache_directive="no-cache", conditional_read="etag",
+        response=PAGE,
     ),
     RouteRow(
         "POST", "/api/documents", "collection", "documents_create_document", TYPED,
@@ -29,6 +31,7 @@ DOCUMENT_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/documents/{artifact_id}", "detail", "documents_read_document",
         TYPED, identity_parameters=_ARTIFACT, cache_directive="no-cache", conditional_read="etag",
+        response=ITEM,
     ),
     RouteRow(
         "PATCH", "/api/documents/{artifact_id}", "detail", "documents_update_document",
@@ -40,6 +43,7 @@ DOCUMENT_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/documents/{artifact_id}/tables", "subresource", "documents_list_document_tables",
         TYPED, identity_parameters=_ARTIFACT, cache_directive="no-cache",
+        response=ITEM,
     ),
     RouteRow(
         "PATCH", "/api/documents/{artifact_id}/tables/{table}", "subresource",
@@ -55,14 +59,17 @@ DOCUMENT_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/document-types", "catalog", "documents_list_document_types",
         TYPED, cache_directive="private",
+        response=CATALOG,
     ),
     RouteRow(
         "GET", "/api/document-schemata", "catalog", "documents_read_document_schemata",
         TYPED, cache_directive="no-cache",
+        response=CATALOG,
     ),
     RouteRow(
         "GET", "/api/document-types/{doc_type}/free-title", "subresource", "documents_read_free_document_title",
         TYPED, identity_parameters=("doc_type",), cache_directive="no-cache",
+        response=ITEM,
     ),
 )
 
@@ -70,6 +77,7 @@ GROUP_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/groups", "collection", "groups_list_groups", TYPED,
         cache_directive="no-cache",
+        response=PAGE,
     ),
     RouteRow(
         "POST", "/api/groups", "collection", "groups_create_group", TYPED,
@@ -101,6 +109,7 @@ VIEWPOINT_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/viewpoints", "collection", "viewpoints_list_viewpoints",
         TYPED, cache_directive="no-cache",
+        response=CATALOG,
     ),
     RouteRow(
         "POST", "/api/viewpoints", "collection", "viewpoints_create_viewpoint",
@@ -121,10 +130,12 @@ VIEWPOINT_ROWS: tuple[RouteRow, ...] = (
         "GET", "/api/viewpoints/{slug}/referencers", "subresource",
         "viewpoints_list_viewpoint_referencers", TYPED,
         identity_parameters=_SLUG, cache_directive="no-cache",
+        response=PAGE,
     ),
     RouteRow(
         "GET", "/api/viewpoints/pins", "singleton", "viewpoints_read_viewpoint_pins",
         TYPED, cache_directive="no-cache",
+        response=ITEM,
     ),
     RouteRow(
         "PUT", "/api/viewpoints/pins", "singleton", "viewpoints_replace_viewpoint_pins",
@@ -133,30 +144,37 @@ VIEWPOINT_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/viewpoints/criteria-catalog", "catalog", "viewpoints_read_criteria_catalog",
         TYPED, cache_directive="private",
+        response=CATALOG,
     ),
     RouteRow(
         "POST", "/api/viewpoints/execute", "operation", "viewpoints_execute_viewpoint",
         TYPED, timeout_class="derived-graph",
+        response=PAGE,
     ),
     RouteRow(
         "POST", "/api/viewpoints/execute-diagram", "operation", "viewpoints_execute_viewpoint_diagram",
         TYPED, timeout_class="derived-graph",
+        response=ITEM,
     ),
     RouteRow(
         "POST", "/api/viewpoints/execute-projection", "operation",
         "viewpoints_execute_viewpoint_projection", TYPED,
         timeout_class="derived-graph",
+        response=ITEM,
     ),
     RouteRow(
         "POST", "/api/viewpoints/export-csv", "operation", "viewpoints_export_viewpoint_csv", MEDIA,
         timeout_class="derived-graph",
+        response=EXPORT,
     ),
     RouteRow(
         "POST", "/api/viewpoints/export-render", "operation", "viewpoints_export_viewpoint_render", MEDIA,
         timeout_class="derived-graph",
+        response=EXPORT,
     ),
     RouteRow(
         "POST", "/api/viewpoints/summarize", "operation", "viewpoints_summarize_viewpoint",
         TYPED, timeout_class="derived-graph",
+        response=ITEM,
     ),
 )

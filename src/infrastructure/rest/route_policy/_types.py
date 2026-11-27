@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from src.application.operations import CATALOG, Operation
+from src.application.response_contract import ITEM, ResponseContract
 
 #: What the operation addresses. Load-bearing for the addressing fitness functions:
 #: ``detail``/``subresource`` rows must carry identity in the path, ``collection``/``catalog``
@@ -115,6 +116,11 @@ class RouteRow:
     #: The largest request body this operation reads, in bytes; None takes `DEFAULT_MAX_BODY_BYTES`.
     #: Set lower where the body is bounded by what the operation does with it, as an upload is.
     max_body_bytes: int | None = None
+    #: How large a success body may be: its response class and any budget override. Declared on every
+    #: row that reads — a GET, and a write-shaped operation that mutates nothing — and on no stream,
+    #: which has no one body to measure. A write that mutates answers its receipt, an `item`, unless
+    #: it says otherwise.
+    response: ResponseContract | None = None
 
     def __post_init__(self) -> None:
         if self.method not in _METHODS:
@@ -155,6 +161,29 @@ class RouteRow:
                 f"{self.operation_id}: response_kind must be one of {sorted(RESPONSE_KINDS)}, "
                 f"not {self.response_kind!r}"
             )
+        self._check_response()
+
+    def _check_response(self) -> None:
+        if self.response_kind == STREAM:
+            if self.response is not None:
+                raise RoutePolicyError(f"{self.operation_id}: a stream has no one body to budget")
+            return
+        if self.response is None and (self.method == "GET" or self.mutation_domain == "none"):
+            raise RoutePolicyError(
+                f"{self.operation_id}: a read declares its response class (item, page, catalog or export)"
+            )
+        if self.response_kind == MEDIA and self.response is not None and self.response.response_class != "export":
+            raise RoutePolicyError(
+                f"{self.operation_id}: a media answer is an export, not {self.response.response_class}"
+            )
+
+    @property
+    def response_contract(self) -> ResponseContract | None:
+        """What a success body may be: the declared contract, a receipt for a write that declares
+        none, and nothing for a stream."""
+        if self.response_kind == STREAM:
+            return None
+        return self.response if self.response is not None else ITEM
 
     @property
     def operation(self) -> Operation:
