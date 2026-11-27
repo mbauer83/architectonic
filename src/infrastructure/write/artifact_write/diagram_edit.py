@@ -21,6 +21,7 @@ from src.domain.purpose_lines import read_purpose_lines
 from ._diagram_edge_labels import merged_edge_labels
 from ._diagram_group_move import _verification_to_dict, commit_diagram_write
 from ._diagram_layout_write import identified_groupings, layout_for_write
+from ._diagram_structure import refused_for_structure
 from ._workspace_id_refusal import refused_for_workspace_ids
 from .boundary import modification_stamp
 from .coerce import as_optional_str_list
@@ -238,6 +239,13 @@ def edit_diagram(
         verifier=verifier, diagram_type=diagram_type, entities=clean_entities, stored_frontmatter=fm,
         path=diagram_path, artifact_id=artifact_id, verified_as=str(diagram_path),
         issue_location=str(diagram_path), warnings=warnings,
+    )) is not None:
+        return refusal
+    # Q3's delta rule: refused only for what this write breaks that the stored diagram did not.
+    if (diagram_entities is not None or diagram_connections is not None) and (refusal := refused_for_structure(
+        verifier=verifier, diagram_type=diagram_type, stored_frontmatter=fm, entities=clean_entities,
+        connections=eff_diagram_connections, bindings=bindings_to_raw(norm_bindings), path=diagram_path,
+        artifact_id=artifact_id, warnings=warnings,
     )) is not None:
         return refusal
 

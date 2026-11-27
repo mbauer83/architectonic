@@ -59,7 +59,7 @@ from src.domain.diagrams.structure.facets import (
     Unique,
     ValueForm,
 )
-from src.domain.diagrams.structure.findings import FindingNature, StructureFinding
+from src.domain.diagrams.structure.findings import FindingNature, StructureFinding, introduced
 from src.domain.verification_findings import SeverityLiteral
 
 _MODULE_SEVERITY: Mapping[str, SeverityLiteral] = {"refuse": "error", "warn": "warning", "advise": "advice"}
@@ -131,3 +131,21 @@ def _module_findings(
             rule=None, code=rule.code, severity=_MODULE_SEVERITY[rule.severity], nature=nature,
             subjects=subjects, message=message,
         )
+
+
+def introduced_refusals(
+    before: DiagramContent,
+    after: DiagramContent,
+    declaration: StructureDeclaration,
+    module_checks: Mapping[str, ModuleRuleCheck] | None = None,
+) -> tuple[StructureFinding, ...]:
+    """The refusing findings `after` has that `before` did not — what a save may not introduce (Q3).
+
+    A save refuses gaps as well as contradictions: unlike a single part command, nothing follows it
+    that could fill them. What the stored content already broke stays a warning in the verifier.
+    """
+    return tuple(
+        finding for finding in introduced(findings(before, declaration, module_checks),
+                                          findings(after, declaration, module_checks))
+        if finding.refuses
+    )

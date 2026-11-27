@@ -23,6 +23,7 @@ from src.domain.repository.groups import UNCATEGORIZED
 
 from ._artifact_deduplication import extract_friendly_slug, get_repository, validate_diagram_unique
 from ._diagram_layout_write import identified_groupings, layout_for_write
+from ._diagram_structure import refused_for_structure, with_starting_content
 from ._workspace_id_refusal import refused_for_workspace_ids
 from .boundary import assert_engagement_write_root
 from .diagram_body_preparation import (
@@ -198,6 +199,8 @@ def create_diagram(
     warnings: list[str] = []
     last = last_updated or modification_stamp()
     purpose_lines = PurposeLines().restated(stakeholders=stakeholders, concerns=concerns)
+    if not puml:
+        diagram_entities = with_starting_content(verifier, diagram_type, diagram_entities, diagram_connections)
     if diagram_entities is not None:
         from src.application.identifier_allocator import get_default_allocator  # noqa: PLC0415
         from src.infrastructure.write.artifact_write.diagram_entity_identity import (  # noqa: PLC0415
@@ -223,6 +226,12 @@ def create_diagram(
         verifier=verifier, diagram_type=diagram_type, entities=clean_entities, stored_frontmatter=None,
         path=repo_root / "diagram-catalog" / "diagrams" / f"{_named}.puml", artifact_id=_named,
         verified_as=f"{_named}.puml", issue_location=_named, warnings=warnings,
+    )) is not None:
+        return refusal
+    if diagram_entities is not None and (refusal := refused_for_structure(
+        verifier=verifier, diagram_type=diagram_type, stored_frontmatter=None, entities=clean_entities,
+        connections=diagram_connections, bindings=norm_bindings_raw, path=repo_root / f"{_named}.puml",
+        artifact_id=_named, warnings=warnings,
     )) is not None:
         return refusal
 
