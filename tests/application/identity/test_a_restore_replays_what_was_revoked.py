@@ -204,19 +204,20 @@ def test_the_journal_holds_opaque_ids_only(tmp_path: Path) -> None:
         identity, login="grace.hopper", password=PASSWORD, display_name="Grace Hopper",
         email="grace@example.org", system_owner=True, actor="test", now=NOW,
     )
-    ada = account(identity, "ada")
-    token = mint_token(identity, ada.id, name="ada's laptop", scope=_SCOPE, now=NOW)
-    revoke_token(identity, token.record.id, on_behalf_of=ada.id, now=NOW + 1)
-    disable_account(identity, ada.id, now=NOW + 2)
+    zoltan = account(identity, "zoltan")
+    token = mint_token(identity, zoltan.id, name="zoltan's laptop", scope=_SCOPE, now=NOW)
+    revoke_token(identity, token.record.id, on_behalf_of=zoltan.id, now=NOW + 1)
+    disable_account(identity, zoltan.id, now=NOW + 2)
     purge_deactivated(identity, now=NOW + 91 * _DAY)
     demote_target = account(identity, "second", owner=True)
     demote_system_owner(identity, owner.id, actor="grace.hopper", now=NOW + 3)
 
     journal = (tmp_path / "journal" / "revocations.jsonl").read_text()
 
-    for personal in ("grace", "Grace", "Hopper", "ada", "Ada", "example.org", "laptop", "second"):
+    # Names with letters no hexadecimal id can spell, so a hit is the name and not a coincidence.
+    for personal in ("grace", "Grace", "Hopper", "zoltan", "Zoltan", "example.org", "laptop", "second"):
         assert personal not in journal, personal
-    assert ada.id in journal and token.record.id in journal and demote_target.id in journal
+    assert zoltan.id in journal and token.record.id in journal and demote_target.id in journal
 
 
 def test_disable_purge_then_restore_an_older_backup_leaves_the_account_disabled_and_purged(tmp_path: Path) -> None:

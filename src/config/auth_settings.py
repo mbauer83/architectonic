@@ -14,6 +14,7 @@ misspelt `mode: requierd` must not start a backend without authentication.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal, cast
 from urllib.parse import urlsplit
@@ -93,11 +94,6 @@ class AuthSettings:
         return kept is not None and backups is not None and kept < backups
 
 
-def _section() -> dict[str, object]:
-    # Through the module, so a test that replaces `settings.load_settings` is read here too.
-    raw = settings.load_settings().get("auth")
-    return {**_DEFAULTS, **(raw if isinstance(raw, dict) else {})}
-
 
 def _choice(section: dict[str, object], key: str, allowed: tuple[str, ...]) -> str:
     value = section[key]
@@ -155,7 +151,14 @@ def _origin(section: dict[str, object], transport: Transport, *, needed: bool) -
 
 def auth_settings() -> AuthSettings:
     """The `auth:` section as configured now. Raises `AuthSettingsInvalid` on a value it cannot act on."""
-    section = _section()
+    # Through the module, so a test that replaces `settings.load_settings` is read here too.
+    raw = settings.load_settings().get("auth")
+    return auth_settings_from(raw if isinstance(raw, dict) else {})
+
+
+def auth_settings_from(stated: Mapping[str, object]) -> AuthSettings:
+    """The settings a section stating `stated` gives; an empty one is a single-user installation."""
+    section = {**_DEFAULTS, **stated}
     mode = cast(AuthMode, _choice(section, "mode", ("none", "required")))
     transport = cast(Transport, _choice(section, "transport", ("http", "https")))
     token_max_days = _positive(section, "token_max_days", ceiling=TOKEN_LIFETIME_CEILING_DAYS)

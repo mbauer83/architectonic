@@ -1,0 +1,120 @@
+"""The access surface: logging in and out, and the caller's own access state."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import APIRouter, Depends, Request, Response
+from pydantic import BaseModel, Field
+
+from src.application.identity.owners import is_system_owner
+from src.application.identity.records import Notice
+from src.application.identity.sessions import log_in, log_out
+from src.domain.clock import epoch_seconds
+from src.domain.identity.principal import Principal, SessionCredential, TokenCredential
+from src.infrastructure.backend.session_cookie import clear_session_cookie, session_id_in, set_session_cookie
+from src.infrastructure.identity.runtime import AccessRuntime
+from src.infrastructure.rest.contracts.access import AccessStateResponse
+from src.infrastructure.rest.contracts.errors import ApiError
+from src.infrastructure.rest.dependencies import access_dependency, client_address_of, principal_of
+from src.infrastructure.rest.routers._openapi import TAG_ACCESS, error_response
+
+router = APIRouter(tags=[TAG_ACCESS])
+
+_LOGIN_REFUSED = "The name or password is not right, or the account cannot log in now."
+
+
+class LoginBody(BaseModel):
+    # Bounded here as well as by the body limit: a password is hashed, and hashing megabytes is the cost.
+    login: str = Field(min_length=1, max_length=256)
+    password: str = Field(min_length=1, max_length=1024)
+
+
+def _credential(principal: Principal) -> str:
+    match principal.credential:
+        case SessionCredential():
+            return "session"
+        case TokenCredential():
+            return "token"
+        case _:
+            return "implicit"
+
+
+def _principal(access: AccessRuntime, principal: Principal, now: int) -> dict[str, Any]:
+    if access.identity is None:
+        return {"id": principal.id, "login": None, "display_name": None, "system_owner": True, "credential": "implicit"}
+    with access.identity.store.reading() as view:
+        account = view.account(principal.id)
+        owner = is_system_owner(view, principal.id, now)
+    return {
+        "id": principal.id,
+        "login": account.login if account else None,
+        "display_name": account.display_name if account else None,
+        "system_owner": owner,
+        "credential": _credential(principal),
+    }
+
+
+def _state(
+    access: AccessRuntime, request: Request, principal: Principal | None, notices: tuple[Notice, ...] = (),
+) -> dict[str, Any]:
+    return {
+        "mode": access.settings.mode,
+        "transport": access.settings.transport,
+        "authenticated": principal is not None,
+        "principal": _principal(access, principal, epoch_seconds()) if principal is not None else None,
+        "client_address": client_address_of(request),
+        "notices": [{"at": notice.at, "kind": notice.kind, "detail": notice.detail} for notice in notices],
+    }
+
+
+def _owner_notices(access: AccessRuntime, principal: Principal, now: int) -> tuple[Notice, ...]:
+    """What this owner has not been told yet; telling them marks it told."""
+    with access.accounts.store.writing() as change:
+        if not is_system_owner(change, principal.id, now):
+            return ()
+        notices = change.notices_unseen_by(principal.id)
+        change.mark_notices_seen(principal.id)
+    return notices
+
+
+@router.get("/api/access/me", response_model=AccessStateResponse, summary="How the deployment is reached, and who asks")
+def read_access_state(request: Request, access: AccessRuntime = Depends(access_dependency)) -> dict[str, Any]:
+    """The mode and transport of this deployment, and the caller if there is one. Needs no login."""
+    return _state(access, request, principal_of(request))
+
+
+@router.post(
+    "/api/access/session", response_model=AccessStateResponse, summary="Log in",
+    responses={401: error_response("The login was refused; the answer does not say why"),
+               409: error_response("This backend runs without accounts")},
+)
+def log_in_to_a_session(
+    body: LoginBody, request: Request, response: Response, access: AccessRuntime = Depends(access_dependency),
+) -> dict[str, Any]:
+    """Start a browser session. Any session the browser already held is ended, whether this login succeeds or not."""
+    if access.identity is None:
+        raise ApiError(409, "conflict", "This backend runs without accounts; there is nothing to log in to.")
+    transport, now = access.settings.transport, epoch_seconds()
+    logged_in = log_in(
+        access.identity, login=body.login, password=body.password,
+        replacing_session_id=session_id_in(request.headers.get("cookie"), transport), now=now,
+    )
+    if logged_in is None:
+        raise ApiError(401, "unauthenticated", _LOGIN_REFUSED, headers={"Set-Cookie": clear_session_cookie(transport)})
+    response.headers["Set-Cookie"] = set_session_cookie(
+        transport, logged_in.session_id, max_age_seconds=access.settings.session_absolute_seconds,
+    )
+    return _state(access, request, logged_in.principal, _owner_notices(access, logged_in.principal, now))
+
+
+@router.delete("/api/access/session", status_code=204, summary="Log out")
+def log_out_of_the_session(
+    request: Request, response: Response, access: AccessRuntime = Depends(access_dependency),
+) -> None:
+    """End the session this request carries. A request carrying none has nothing to end and is answered alike."""
+    transport = access.settings.transport
+    session_id = session_id_in(request.headers.get("cookie"), transport)
+    if access.identity is not None and session_id:
+        log_out(access.identity, session_id)
+    response.headers["Set-Cookie"] = clear_session_cookie(transport)

@@ -18,6 +18,7 @@ is still served under its old address and what is not served yet.
 
 from __future__ import annotations
 
+from src.infrastructure.rest.route_policy._access import ACCESS_ROWS
 from src.infrastructure.rest.route_policy._assurance import (
     ANALYSIS_ROWS,
     NODE_ROWS,
@@ -84,6 +85,7 @@ ROUTE_POLICY: tuple[RouteRow, ...] = (
     *SYNC_ROWS,
     *PROMOTION_ROWS,
     *ADMIN_ROWS,
+    *ACCESS_ROWS,
     *ANALYSIS_ROWS,
     *NODE_ROWS,
     *STORE_ROWS,

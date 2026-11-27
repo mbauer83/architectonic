@@ -3,7 +3,7 @@
 from collections.abc import Iterable, Mapping
 from types import MappingProxyType
 
-from src.application.operations import assurance, platform, repository, tool_operations
+from src.application.operations import access, assurance, platform, repository, tool_operations
 from src.application.operations.entry import Operation
 
 
@@ -27,6 +27,7 @@ CATALOG = OperationCatalog(
     (
         *repository.OPERATIONS,
         *platform.OPERATIONS,
+        *access.OPERATIONS,
         *assurance.OPERATIONS,
         *tool_operations.OPERATIONS,
     )

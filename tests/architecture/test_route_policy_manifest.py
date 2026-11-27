@@ -45,8 +45,8 @@ def _operations(*, mutation_domain: str, under_assurance: bool | None = None) ->
     }
 
 _TAGS = frozenset({
-    "admin", "assurance", "candidates", "changes", "connections", "diagrams", "documents", "entities", "events",
-    "groups", "icons", "matrices", "promotion", "scratchpads", "sync", "taxonomy", "viewpoints",
+    "access", "admin", "assurance", "candidates", "changes", "connections", "diagrams", "documents", "entities",
+    "events", "groups", "icons", "matrices", "promotion", "scratchpads", "sync", "taxonomy", "viewpoints",
 })
 
 _OPERATION_ID_RE = re.compile(r"^(?P<tag>[a-z]+)_(?P<verb>[a-z]+)_(?P<resource>[a-z0-9_]+)$")

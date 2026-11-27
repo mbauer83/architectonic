@@ -1,0 +1,160 @@
+"""Who each request acts as, decided before anything handles it.
+
+One layer for the REST API, the event stream, the documentation pages and the four MCP mounts, installed
+directly inside the host guard. A single-user backend (`auth.mode: none`) admits every request as the local
+owner and checks nothing else, so an existing installation behaves as it did.
+
+A backend that serves accounts admits a request in this order:
+
+1. **The client address** is observed (`ClientNetworks`). Where client ranges are configured, a request from
+   outside them is refused, whatever it carries.
+2. **A bearer token** is the credential if one is presented, and it alone: a request carrying an unusable
+   token is refused, never retried as a session. An `Mcp-Session-Id` is not looked at; it authenticates
+   nothing.
+3. **Otherwise the session cookie.** A session is ambient — the browser attaches it to any request it is
+   asked to make — so a state-changing request that is not token-authenticated must also carry the request
+   header a page of another origin cannot send, and name this deployment's exact origin in `Origin`.
+4. **Otherwise nobody**, which only the operations the route policy declares public, the health check and
+   the application's own files accept.
+
+The principal is put on the request (`scope["state"]`) and bound as the acting principal for its duration.
+"""
+
+from __future__ import annotations
+
+import re
+import uuid
+from collections.abc import Awaitable, Callable, MutableMapping
+from dataclasses import dataclass
+from typing import Any
+
+from src.application.access.acting import acting_as
+from src.application.identity.sessions import principal_of_session
+from src.application.identity.tokens import principal_of_token
+from src.domain.clock import epoch_seconds
+from src.domain.identity.principal import LOCAL_OWNER, Principal
+from src.infrastructure.backend.session_cookie import session_id_in
+from src.infrastructure.identity.runtime import AccessRuntime
+from src.infrastructure.rest.contracts.error_responses import api_error_response
+from src.infrastructure.rest.contracts.errors import ApiError, DenialDetails
+
+Scope = MutableMapping[str, Any]
+Message = MutableMapping[str, Any]
+Receive = Callable[[], Awaitable[Message]]
+Send = Callable[[Message], Awaitable[None]]
+ASGIApp = Callable[[Scope, Receive, Send], Awaitable[None]]
+
+#: The header a browser page of this origin attaches to a state-changing request, and no other origin can
+#: without a preflight this backend does not grant.
+REQUEST_HEADER = "X-Arch-Request"
+REQUEST_HEADER_VALUE = "1"
+
+#: Where on the request the principal and the observed client address are kept.
+PRINCIPAL_KEY = "principal"
+CLIENT_ADDRESS_KEY = "client_address"
+
+_STATE_CHANGING = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+_BEARER = re.compile(r"Bearer +(\S+)", re.IGNORECASE)
+
+#: Everything under these needs a principal unless the route policy declares the operation public. What is
+#: outside them is the application's own files, which carry no repository content.
+PROTECTED_PREFIXES: tuple[str, ...] = ("/api/", "/admin/api/", "/mcp/", "/docs", "/redoc", "/openapi.json")
+HEALTH_PATH = "/health"
+
+
+@dataclass(frozen=True, slots=True)
+class _Refusal:
+    status: int
+    reason: str
+    message: str
+
+    def response(self) -> Any:
+        headers = {"WWW-Authenticate": "Bearer"} if self.status == 401 else None
+        error = (
+            ApiError(401, "unauthenticated", self.message, headers=headers)
+            if self.status == 401
+            else ApiError(403, "forbidden", self.message, DenialDetails(reason_code=self.reason))
+        )
+        return api_error_response(error, request_id=uuid.uuid4().hex)
+
+
+def _header(scope: Scope, name: bytes) -> str | None:
+    for key, value in scope.get("headers", []):
+        if key == name:
+            return str(value.decode("latin-1"))
+    return None
+
+
+def is_protected(path: str) -> bool:
+    return path != HEALTH_PATH and any(
+        path == prefix.rstrip("/") or path.startswith(prefix) for prefix in PROTECTED_PREFIXES
+    )
+
+
+class Authentication:
+    """ASGI middleware resolving each request's principal, or refusing the request."""
+
+    def __init__(self, app: ASGIApp, *, access: AccessRuntime, is_public: Callable[[str, str], bool]) -> None:
+        self.app = app
+        self._access = access
+        self._is_public = is_public
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        admitted = self._admit(scope)
+        if isinstance(admitted, _Refusal):
+            await admitted.response()(scope, receive, send)
+            return
+        scope.setdefault("state", {})[PRINCIPAL_KEY] = admitted
+        if admitted is None:
+            await self.app(scope, receive, send)
+            return
+        with acting_as(admitted):
+            await self.app(scope, receive, send)
+
+    def _admit(self, scope: Scope) -> Principal | None | _Refusal:
+        """The principal, None for a request that needs none, or why the request is refused."""
+        access = self._access
+        if access.identity is None:
+            return LOCAL_OWNER
+        method, path = scope["method"], scope["path"]
+        peer = scope.get("client")
+        client = access.networks.client_address(
+            peer[0] if peer else None, _header(scope, access.settings.client_address_header.lower().encode()),
+        )
+        scope.setdefault("state", {})[CLIENT_ADDRESS_KEY] = client
+        if not is_protected(path):
+            return None
+        if not access.networks.admits(client):
+            return _Refusal(403, "client_network", "This deployment is not reachable from your network address.")
+        now = epoch_seconds()
+        if bearer := _BEARER.fullmatch(_header(scope, b"authorization") or ""):
+            principal = principal_of_token(access.identity, bearer.group(1), source=client, now=now)
+            return principal or _Refusal(401, "token", "The access token is not valid.")
+        session_id = session_id_in(_header(scope, b"cookie"), access.settings.transport)
+        principal = principal_of_session(access.identity, session_id, now=now) if session_id else None
+        if principal is None and not self._is_public(method, path):
+            return _Refusal(401, "session", "Log in to use this deployment.")
+        # Reached by a session, or by nobody on a public operation: either way a browser may have been made
+        # to send it, and a login made that way would put the victim into the attacker's account.
+        if method in _STATE_CHANGING and (refusal := self._cross_site(scope)):
+            return refusal
+        return principal
+
+    def _cross_site(self, scope: Scope) -> _Refusal | None:
+        """Why a state-changing request without a token is not this deployment's own page asking."""
+        if _header(scope, REQUEST_HEADER.lower().encode()) != REQUEST_HEADER_VALUE:
+            return _Refusal(403, "request_header_required", f"A changing request carries `{REQUEST_HEADER}: 1`.")
+        if (_header(scope, b"origin") or "").lower() != self._access.settings.public_origin:
+            return _Refusal(403, "origin_mismatch", "The request does not come from this deployment's own address.")
+        return None
+
+
+def is_public_operation(method: str, path: str) -> bool:
+    """Whether the request addresses an operation the route policy declares reachable without a principal."""
+    from src.infrastructure.rest.route_policy import row_for_request  # noqa: PLC0415
+
+    row = row_for_request(method, path)
+    return row is not None and row.gate == "public"

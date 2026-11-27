@@ -13,10 +13,12 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from src.application.artifacts.query import ArtifactRepository
+    from src.infrastructure.identity.runtime import AccessRuntime
 
 import uvicorn
 
 from src.config.auth_settings import AuthSettingsInvalid, auth_settings
+from src.config.secret_files import SecretFileUnreadable
 from src.config.settings import backend_allows_remote_without_auth, backend_min_log_level
 from src.infrastructure.backend import _lifecycle_cli, backend_control, server_roots
 from src.infrastructure.backend._lifecycle_cli import (
@@ -366,7 +368,7 @@ def _run_foreground(args: argparse.Namespace, parser: argparse.ArgumentParser, r
     # already is the log, so a foreground run on a terminal keeps its console.
     keep_bounded(backend_log_path(Path.cwd()), policy_from_settings())
 
-    app = _build_app(credentials=_get_git_credentials())
+    app = _build_app(credentials=_get_git_credentials(), access=_open_access(parser))
     write_backend_state(port=resolved_port)
     logger.info("Backend state file written for pid=%s port=%s", os.getpid(), resolved_port)
     try:
@@ -379,6 +381,27 @@ def _run_foreground(args: argparse.Namespace, parser: argparse.ArgumentParser, r
         # this teardown without being that one must not take a live backend's pointer with it.
         logger.info("Removing this process's backend state file")
         remove_own_backend_state()
+def _open_access(parser: argparse.ArgumentParser) -> "AccessRuntime":
+    """The access runtime the settings ask for; a backend that must not serve accounts as configured exits."""
+    from src.application.access.acting import serve_accounts_only
+    from src.config.workspace_paths import active_engagement_name, load_workspace_config
+    from src.infrastructure.identity.runtime import AccessUnavailable, open_access
+
+    workspace = load_workspace_config(Path.cwd())
+    engagement = active_engagement_name(workspace[1]) if workspace is not None else None
+    try:
+        access = open_access(auth_settings(), workspace=Path.cwd(), engagement=engagement)
+    except (AccessUnavailable, AuthSettingsInvalid, SecretFileUnreadable) as exc:
+        parser.error(str(exc))
+    if access.identity is not None:
+        serve_accounts_only()
+        logger.info(
+            "Serving accounts (auth.mode: required) over %s at %s",
+            access.settings.transport, access.settings.public_origin,
+        )
+    return access
+
+
 def _configure_server_state(
     repo: "ArtifactRepository", repo_root_path: Path, enterprise_root_path: Path | None, args: argparse.Namespace
 ) -> None:

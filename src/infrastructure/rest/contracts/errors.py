@@ -86,6 +86,10 @@ ErrorCode: TypeAlias = Literal[
     # A git operation that reaches the remote was refused for want of a credential. It names the
     # protocol and the remote, so a client can ask for the right secret, and never carries one.
     "git_credentials_required",
+    # No usable credential: not logged in, a session that has ended, a token that is unknown, expired or
+    # revoked, or a login that was refused. One code for all of them, and no details: which of them it
+    # was is not the caller's to learn.
+    "unauthenticated",
 ]
 
 
@@ -317,6 +321,7 @@ class ViewpointReferencedDetails(_Details):
 #: returned, because ``ApiError`` validates against it.
 ERROR_DETAIL_TYPES: dict[str, type[_Details] | None] = {
     "bad_request": None,
+    "unauthenticated": None,
     "forbidden": DenialDetails,
     "not_found": None,
     "conflict": None,
