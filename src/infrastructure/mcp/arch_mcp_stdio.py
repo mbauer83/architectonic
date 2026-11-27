@@ -36,9 +36,9 @@ from mcp.server.stdio import stdio_server
 from mcp.shared._stream_protocols import ReadStream, WriteStream
 from mcp.shared.message import SessionMessage
 
-from src.config.secret_files import secret_from_environment
 from src.infrastructure.backend.backend_launch import ensure_backend_running
 from src.infrastructure.backend.backend_probe import backend_url, configured_backend_url
+from src.infrastructure.backend.local_tooling import presented_token
 from src.infrastructure.mcp.bridge_replies import OutstandingReplies, failure_reason
 
 # `ReadStream` / `WriteStream` are the SDK's own stream protocols. Both ends of this bridge are typed
@@ -54,16 +54,6 @@ ENV_WORKSPACE = "ARCH_MCP_WORKSPACE"
 #: Exit status for a connection that was established and then failed. Distinct from the refusal at
 #: startup, so a client's log separates "never reached a backend" from "lost the one it had".
 EXIT_CONNECTION_LOST = 3
-
-
-#: The personal access token this bridge presents, inline or — preferred — as the path of a file holding it.
-ENV_TOKEN = "ARCH_TOKEN"
-
-
-def presented_token() -> str | None:
-    """The token from `ARCH_TOKEN`, else from the file `ARCH_TOKEN_FILE` names; None for a backend that
-    needs none."""
-    return secret_from_environment(ENV_TOKEN)
 
 
 class BearerForOneOrigin(httpx2.Auth):
