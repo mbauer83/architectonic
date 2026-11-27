@@ -1,4 +1,5 @@
 import { Schema } from 'effect'
+import { pageFields } from './page'
 import { DiagramLayoutGeometrySchema } from './diagramLayoutGeometry'
 import { WriteVerificationSchema } from './write-results'
 
@@ -31,7 +32,7 @@ export type CandidateSummary = typeof CandidateSummarySchema.Type
  */
 export const DESCRIPTION_LIMIT = 300
 
-export const CandidateListSchema = Schema.Struct({ candidates: Schema.Array(CandidateSummarySchema) })
+export const CandidateListSchema = Schema.Struct({ ...pageFields(CandidateSummarySchema) })
 
 /** A candidate's record and the version an edit of it states as `based_on`. */
 export const CandidateResponseSchema = Schema.Struct({ record: FieldsSchema, version: Schema.String })

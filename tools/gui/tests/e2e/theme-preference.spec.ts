@@ -55,7 +55,7 @@ test('the theme control switches the interface and is remembered across a reload
 })
 
 test('a diagram stays on light paper in the dark theme', async ({ page }) => {
-  const response = await page.request.get('/api/diagrams')
+  const response = await page.request.get('/api/diagrams?limit=200')
   expect(response.ok()).toBe(true)
   const { items } = await response.json() as { items: DiagramSummary[] }
   const diagram = items.find((d) => d.diagram_type.startsWith('archimate')) ?? items[0]

@@ -15,8 +15,9 @@ export interface DocumentRepository {
   readonly listDocumentTypes: () => Effect.Effect<DocumentType[], RepoError>
   /** *title*, or it numbered, as the first name a new document of *docType* would not be refused for. */
   readonly freeDocumentTitle: (docType: string, title: string) => Effect.Effect<FreeDocumentTitle, RepoError>
+  /** Every document the filters select, all pages walked. */
   readonly listDocuments: (params?: {
-    doc_type?: string; status?: string; limit?: number; offset?: number; group?: string; scope?: string;
+    doc_type?: string; status?: string; group?: string; scope?: string;
   }) => Effect.Effect<DocumentList, RepoError>
   readonly getDocument: (id: string) => Effect.Effect<DocumentDetail, RepoError | NotFoundError>
   readonly createDocument: (body: {

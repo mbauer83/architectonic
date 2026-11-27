@@ -64,8 +64,18 @@ export const logOut = async (): Promise<void> => {
   await send('/access/session', 'DELETE')
 }
 
-export const listTokens = async (): Promise<readonly Token[]> =>
-  (await decoded(await send('/access/tokens', 'GET'), TokenListSchema)).tokens
+/** Every token of the caller: the list is a page, so every page is read, following its cursor. */
+export const listTokens = async (): Promise<readonly Token[]> => {
+  const tokens: Token[] = []
+  let cursor: string | null = null
+  do {
+    const query: string = cursor === null ? '?limit=200' : `?limit=200&cursor=${encodeURIComponent(cursor)}`
+    const page = await decoded(await send(`/access/tokens${query}`, 'GET'), TokenListSchema)
+    tokens.push(...page.items)
+    cursor = page.next_cursor
+  } while (cursor !== null)
+  return tokens
+}
 
 export const createToken = async (request: TokenRequest): Promise<MintedToken> =>
   decoded(await send('/access/tokens', 'POST', request), MintedTokenSchema)

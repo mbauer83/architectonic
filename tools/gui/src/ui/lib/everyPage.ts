@@ -12,7 +12,8 @@ export const LARGEST_PAGE = 200
 
 export interface PageEnvelope<T> {
   readonly items: readonly T[]
-  readonly next_cursor: string | null
+  /** Null — or absent, on a route that omits nulls — on the last page. */
+  readonly next_cursor?: string | null
   readonly total: number
 }
 
@@ -52,13 +53,13 @@ export async function fetchEveryPageOf<T, Envelope extends PageEnvelope<unknown>
   if (!first.ok) return { ok: false, status: first.status }
   const envelope = await first.json() as Envelope
   const items: T[] = [...itemsOf(envelope)]
-  let cursor = envelope.next_cursor
+  let cursor = envelope.next_cursor ?? null
   while (cursor !== null) {
     const resp = await fetchPage(pageUrl(url, cursor))
     if (!resp.ok) return { ok: false, status: resp.status }
     const page = await resp.json() as Envelope
     items.push(...itemsOf(page))
-    cursor = page.next_cursor
+    cursor = page.next_cursor ?? null
   }
   return { ok: true, status: first.status, items, envelope }
 }

@@ -29,6 +29,7 @@ from src.infrastructure.rest.contracts.entities import (
     EntityDisplayItemResponse,
     EntitySummary,
 )
+from src.infrastructure.rest.contracts.paging import PageEnvelope, PageEnvelopeNullsOmitted
 from src.infrastructure.rest.contracts.viewpoints import ViewpointApplicationResponse
 from src.infrastructure.rest.contracts.wire_nulls import NullsOmitted
 from src.infrastructure.rest.contracts.wire_shape import Closed
@@ -45,7 +46,7 @@ class _ModuleShaped(BaseModel):
     model_config = ConfigDict(extra="allow")
 
 
-class DiagramReferenceListResponse(Closed):
+class DiagramReferenceListResponse(PageEnvelope):
     """Which diagrams draw a given pair — what a rename or removal has to warn about."""
 
     items: list[DiagramReference]
@@ -81,7 +82,6 @@ class DiagramSummary(Closed):
     name: str
     version: str
     status: str
-    path: str
     is_global: bool
     #: How this artifact stands relative to the enterprise baseline. Required, not optional: absence
     #: would read as the baseline, which is exactly the reading that hides a pending local change.
@@ -90,10 +90,9 @@ class DiagramSummary(Closed):
     last_updated: str | None = None
 
 
-class DiagramListResponse(Closed):
+class DiagramListResponse(PageEnvelope):
     """A page of diagrams, with the count of the *filtered* population."""
 
-    total: int
     items: list[DiagramSummary]
 
 
@@ -146,7 +145,7 @@ class DatatypeTypeUsage(Closed):
     attr_name: str
 
 
-class DatatypeTypeUsageResponse(Closed):
+class DatatypeTypeUsageResponse(PageEnvelope):
     """Everywhere one classifier type is used.
 
     ``type_id`` is echoed although the caller supplied it in the path: a client that fans out over
@@ -155,7 +154,7 @@ class DatatypeTypeUsageResponse(Closed):
     """
 
     type_id: str
-    usages: list[DatatypeTypeUsage]
+    items: list[DatatypeTypeUsage]
 
 
 class MatrixConnTypeConfig(Closed):
@@ -428,7 +427,7 @@ class DiagramContextConnection(ConnectionSummary, NullsOmitted):
     edge_label_override: str | None = None
 
 
-class DiagramEntityListResponse(NullsOmitted):
+class DiagramEntityListResponse(PageEnvelopeNullsOmitted):
     """Entities placed on one diagram.
 
     The rows are :class:`DiagramContextEntity` because they are *the same rows* — the list route and
@@ -445,7 +444,7 @@ class DiagramEntityListResponse(NullsOmitted):
     items: list[DiagramContextEntity]
 
 
-class DiagramConnectionListResponse(NullsOmitted):
+class DiagramConnectionListResponse(PageEnvelopeNullsOmitted):
     """Connections drawn on one diagram — literally ``diagram_context_payload``'s ``connections``."""
 
     items: list[DiagramContextConnection]

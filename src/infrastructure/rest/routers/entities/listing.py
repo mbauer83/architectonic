@@ -12,9 +12,10 @@ from typing import Any
 from src.application.artifacts.query import ArtifactRepository
 from src.application.entity_type_predicates import is_assurance_entity_type, is_internal_entity_type
 from src.application.modeling.proposal_standing import standing_subject
-from src.application.record_sorting import sort_entity_records
+from src.application.record_sorting import entity_order
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.ontology_representation.artifact_types import EntityRecord
+from src.domain.paging import Page, PageRequest, page_after
 from src.infrastructure.rest.routers import state as s
 
 
@@ -70,11 +71,13 @@ def select_entity_population(
     allowed_types: frozenset[str] | None,
     sort: str | None,
     order: str,
-) -> list[EntityRecord]:
-    """The filtered, ordered population a list request describes — before any page slice.
+    page: PageRequest,
+) -> Page[EntityRecord]:
+    """The page of the filtered, ordered population a list request describes.
 
-    Ordering last and paging afterwards is what makes a sorted column mean "the newest in the
-    repository" rather than "the newest on this page".
+    Ordering over the whole population and cutting the page afterwards is what makes a sorted column
+    mean "the newest in the repository" rather than "the newest on this page"; the cursor continues
+    after the last record's key in that order, so a write between pages repeats and skips nothing.
     """
     records = browsable_entities(
         repo.list_entities(domain=domain, artifact_type=artifact_type, status=status, group=group),
@@ -83,7 +86,11 @@ def select_entity_population(
     )
     if allowed_types is not None:
         records = [record for record in records if record.artifact_type in allowed_types]
-    return sort_entity_records(records, sort, order)
+    ordering = entity_order(sort, order)
+    return page_after(
+        ordering.sorted(records), key=ordering.key, limit=page.limit, cursor=page.cursor,
+        direction=ordering.direction,
+    )
 
 
 def build_entity_list_rows(entities: list[EntityRecord], repo: ArtifactRepository) -> list[dict[str, Any]]:

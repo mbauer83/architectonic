@@ -37,40 +37,16 @@ _IN_THE_BODY = "takes its limit in the request body and truncates; stage 2 decid
 #: Page-class reads that do not take `limit` and `cursor` yet, and why, by surface — an MCP tool and a
 #: REST operation may share a name. Shrink-only.
 NOT_PAGED_YET_REST: dict[str, str] = {
-    "entities_list_entities": _BY_OFFSET,
-    "documents_list_documents": _BY_OFFSET,
     "entities_search_artifacts": _LIMIT_ONLY,
     "entities_search_display_artifacts": _LIMIT_ONLY,
     "documents_search_reference_artifacts": _LIMIT_ONLY,
     "diagrams_discover_diagram_entities": _LIMIT_ONLY,
     "viewpoints_execute_viewpoint": _IN_THE_BODY,
-    "connections_list_connections": _UNPAGED,
-    "connections_list_connections_among": _UNPAGED,
-    "diagrams_list_datatype_type_usages": _UNPAGED,
-    "diagrams_list_diagrams": _UNPAGED,
-    "diagrams_list_diagram_references": _UNPAGED,
-    "diagrams_list_diagram_entities": _UNPAGED,
-    "diagrams_list_diagram_connections": _UNPAGED,
-    "changes_list_changes": _UNPAGED,
     "groups_list_groups": _UNPAGED,
-    "candidates_list_candidates": _UNPAGED,
-    "access_list_accounts": _UNPAGED,
-    "access_list_all_tokens": _UNPAGED,
-    "access_list_tokens": _UNPAGED,
     "candidates_check_candidates": _UNPAGED,
-    "scratchpads_list_scratchpads": _UNPAGED,
-    "icons_list_icons": _UNPAGED,
-    "viewpoints_list_viewpoint_referencers": _UNPAGED,
 }
 NOT_PAGED_YET_MCP: dict[str, str] = {
     "artifact_query_search_artifacts": _LIMIT_ONLY,
-    "artifact_query_list_artifacts": _UNPAGED,
-    "artifact_query_find_connections_for": _UNPAGED,
-    "artifact_query_icons": _UNPAGED,
-    "artifact_verify": _UNPAGED,
-    "scratchpad_list": _UNPAGED,
-    "artifact_list_changes": _UNPAGED,
-    "candidate_list": _UNPAGED,
 }
 
 

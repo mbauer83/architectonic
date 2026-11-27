@@ -25,7 +25,7 @@ export const toDiagramContextEntityStub = (
   artifact_id: entity.id, artifact_type: entity.type, name: entity.name,
   display_alias: aliasById.get(entity.id) ?? entity.id, element_label: entity.name,
   version: '', status: '', domain: '',
-  subdomain: '', path: '', specializations: [],
+  subdomain: '', specializations: [],
   // Execution items carry no tier and no proposal state; the stub exists only for alias
   // resolution, so both required list-contract fields take the plain reading.
   is_global: false,
@@ -46,7 +46,7 @@ export const toDiagramConnectionStub = (
   artifact_id: connection.id, source: connection.source, target: connection.target, conn_type: connection.type,
   source_alias: aliasById.get(connection.source) ?? connection.source,
   target_alias: aliasById.get(connection.target) ?? connection.target,
-  version: '', status: '', path: '', content_text: '',
+  version: '', status: '', content_text: '',
   source_name: nameById.get(connection.source) ?? connection.source,
   target_name: nameById.get(connection.target) ?? connection.target,
   certainty: connection.certainty,

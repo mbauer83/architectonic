@@ -12,7 +12,7 @@ import {
 } from '../../domain/schemas/stressEvaluation'
 import { encodeIdentitySegment } from '../../domain/identitySegments'
 import type { StressAnalysisRepository } from '../../ports/StressAnalysisRepository'
-import { buildUrl, deleteNoContent, fetchJson, patchJson, postJson } from './httpTransport'
+import { buildUrl, deleteNoContent, fetchEveryPage, fetchJson, patchJson, postJson } from './httpTransport'
 
 const candidateUrl = (id: string, part = '', query?: Record<string, string | undefined>): string =>
   buildUrl(`/candidates/${encodeIdentitySegment(id)}${part}`, query)
@@ -22,8 +22,8 @@ const analysisUrl = (id: string, part: string): string =>
 
 /** The stress-analysis workspace's half of the HTTP adapter. */
 export const stressAnalysisMethods = (): StressAnalysisRepository => ({
-  listCandidates: () => fetchJson(buildUrl('/candidates'), CandidateListSchema)
-    .pipe(Effect.map((envelope) => envelope.candidates)),
+  listCandidates: () => fetchEveryPage('/candidates', {}, CandidateListSchema)
+    .pipe(Effect.map((envelope) => envelope.items)),
   createCandidate: (record) => postJson(buildUrl('/candidates'), { record }, CandidateResponseSchema),
   startAnalysis: (start) => postJson(buildUrl('/stress-analyses'), start, AnalysisStartedSchema),
   deleteCandidate: (id) => deleteNoContent(candidateUrl(id, '', { dry_run: 'false' })),

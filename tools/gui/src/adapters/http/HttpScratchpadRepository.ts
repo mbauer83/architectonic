@@ -5,7 +5,7 @@ import {
   ScratchpadSchema,
 } from '../../domain/schemas/scratchpads'
 import { encodeIdentitySegment } from '../../domain/identitySegments'
-import { buildUrl, deleteNoContent, fetchJson, postJson, putJson } from './httpTransport'
+import { buildUrl, deleteNoContent, fetchEveryPage, fetchJson, postJson, putJson } from './httpTransport'
 
 /**
  * The scratchpad half of the HTTP adapter.
@@ -35,7 +35,7 @@ type ScratchpadMethods = Pick<
 
 export const scratchpadMethods = (): ScratchpadMethods => ({
   listScratchpads: (params) =>
-    fetchJson(buildUrl('/scratchpads', params), ScratchpadListSchema),
+    fetchEveryPage('/scratchpads', params ?? {}, ScratchpadListSchema),
   getScratchpad: (id) => fetchJson(scratchpadUrl(id), ScratchpadSchema),
   createScratchpad: (body) => postJson(buildUrl('/scratchpads'), body, ScratchpadSchema),
   replaceScratchpad: (id, body) => putJson(scratchpadUrl(id), body, ScratchpadSchema),

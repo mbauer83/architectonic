@@ -68,12 +68,12 @@ def test_artifact_verify_counts_advice_on_its_own_and_lists_only_an_active_eleme
     counts = verified["counts"]
     assert counts["advice"] == 2
     assert counts["advice_by_status"] == {"active": 1, "draft": 1}
-    assert counts["errors"] == 0 and counts["warnings"] == 0, verified["results"]
+    assert counts["errors"] == 0 and counts["warnings"] == 0, verified["items"]
     listed = {issue["details"]["artifact_id"] for issue in verified["advice"]}
     assert listed == {active}, "a draft's advice is a count in the summary, not a listing"
     assert draft not in listed
     assert all(
-        issue["severity"] != "advice" for result in verified["results"] for issue in result["issues"]
+        issue["severity"] != "advice" for result in verified["items"] for issue in result["issues"]
     ), "advice is reported apart from the per-file results"
 
 

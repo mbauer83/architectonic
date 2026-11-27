@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
+from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
 
@@ -77,8 +78,8 @@ class TokenResponse(Closed):
     addresses: list[TokenAddressResponse]
 
 
-class TokenListResponse(Closed):
-    tokens: list[TokenResponse]
+class TokenListResponse(PageEnvelope):
+    items: list[TokenResponse]
 
 
 class MintedTokenResponse(Closed):
@@ -95,8 +96,8 @@ class OwnedTokenResponse(TokenResponse):
     owner_login: str | None
 
 
-class AllTokensResponse(Closed):
-    tokens: list[OwnedTokenResponse]
+class AllTokensResponse(PageEnvelope):
+    items: list[OwnedTokenResponse]
 
 
 class AccountResponse(Closed):
@@ -113,8 +114,8 @@ class AccountResponse(Closed):
     expires_at: int | None
 
 
-class AccountListResponse(Closed):
-    accounts: list[AccountResponse]
+class AccountListResponse(PageEnvelope):
+    items: list[AccountResponse]
 
 
 class ClientSnippetResponse(Closed):

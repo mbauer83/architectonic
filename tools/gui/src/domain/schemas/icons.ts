@@ -1,4 +1,5 @@
 import { Schema } from 'effect'
+import { pageFields } from './page'
 import { BaselineStandingSchema } from './baselineStanding'
 
 /**
@@ -42,8 +43,7 @@ export const OfferedIconSchema = Schema.Struct({
 export type OfferedIcon = typeof OfferedIconSchema.Type
 
 export const IconListSchema = Schema.Struct({
-  total: Schema.Number,
-  items: Schema.Array(OfferedIconSchema),
+  ...pageFields(OfferedIconSchema),
 })
 export type IconList = typeof IconListSchema.Type
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Literal
 
+from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
 
@@ -48,11 +49,10 @@ class ChangeSummary(Closed):
     divergence: list[FieldDivergence]
 
 
-class ChangeListResponse(Closed):
-    """Every live change, ordered by the artifact each one changes."""
+class ChangeListResponse(PageEnvelope):
+    """One page of the live changes, ordered by the artifact each one changes."""
 
-    changes: list[ChangeSummary]
-    total: int
+    items: list[ChangeSummary]
 
 
 class ChangeDiscardedResponse(Closed):

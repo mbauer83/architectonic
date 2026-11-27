@@ -6,12 +6,15 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from src.application.artifact_order import by_artifact_id, row_by_artifact_id
 from src.application.artifacts.entity_references import diagram_reference_dicts
 from src.application.artifacts.parsing import parse_diagram_source
 from src.application.assurance.diagrams import assurance_surface_diagram_types
 from src.application.modeling.proposal_standing import standing_subject
+from src.application.response_shaping import page_body
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.application.viewpoints.diagram_purpose import addresses_stakeholder, diagram_purpose
+from src.domain.paging import page_in_order
 from src.infrastructure.app_bootstrap import complete_diagram_type_catalog
 from src.infrastructure.rest.contracts.diagrams import (
     DiagramConnectionListResponse,
@@ -25,6 +28,7 @@ from src.infrastructure.rest.contracts.diagrams import (
 from src.infrastructure.rest.dependencies import runtime_catalogs_dependency
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers._openapi import READ_RESPONSES, TAG_DIAGRAMS
+from src.infrastructure.rest.routers._paging import PageQuery
 from src.infrastructure.rest.routers.diagrams._context import (
     diagram_context_payload,
     diagram_entities_and_puml,
@@ -54,6 +58,7 @@ router.include_router(_sub_entity_router)
 @router.get("/api/diagrams", tags=[TAG_DIAGRAMS], summary="List diagrams",
     response_model=DiagramListResponse)
 def list_diagrams(
+    page: PageQuery,
     diagram_type: str | None = None,
     status: str | None = None,
     group: str | None = None,
@@ -66,7 +71,7 @@ def list_diagrams(
 ) -> dict[str, Any]:
     store_projected = assurance_surface_diagram_types(complete_diagram_type_catalog())
     if diagram_type in store_projected:
-        return {"total": 0, "items": []}
+        return page_body(page_in_order((), key=by_artifact_id, request=page))
     diagrams = s.get_repo().list_diagrams(diagram_type=diagram_type, status=status, group=group)
     diagrams = [d for d in diagrams if d.diagram_type not in store_projected]
     # Tier filtering happens BEFORE totals so `total` is the facet's count.
@@ -79,11 +84,10 @@ def list_diagrams(
             d for d in diagrams if addresses_stakeholder(diagram_purpose(d.extra, catalogs.viewpoints), stakeholder)
         ]
     standing_of = s.baseline_standing_reader()
+    cut = page_in_order(diagrams, key=by_artifact_id, request=page)
     return {
-        "total": len(diagrams),
-        "items": [
-            s.diagram_to_summary(d, standing=standing_of(standing_subject(d))) for d in diagrams
-        ],
+        **page_body(cut),
+        "items": [s.diagram_to_summary(d, standing=standing_of(standing_subject(d))) for d in cut.items],
     }
 
 
@@ -165,17 +169,16 @@ def get_matrix_config(artifact_id: str) -> dict[str, Any]:
     summary="Diagram references for a source/target pair",
     response_model=DiagramReferenceListResponse,
 )
-def get_diagram_refs(source_id: str, target_id: str) -> dict[str, Any]:
+def get_diagram_refs(source_id: str, target_id: str, page: PageQuery) -> dict[str, Any]:
+    """One page of the diagrams that draw both ends of a pair, by artifact id."""
     repo = s.get_repo()
     src = repo.get_entity(source_id)
     tgt = repo.get_entity(target_id)
-    if not src or not tgt or not src.display_alias or not tgt.display_alias:
-        return {"items": []}
-    return {
-        "items": diagram_reference_dicts(
-            d for d in repo.list_diagrams() if puml_contains(d, src.display_alias, tgt.display_alias)
-        )
-    }
+    drawing = [] if not src or not tgt or not src.display_alias or not tgt.display_alias else [
+        d for d in repo.list_diagrams() if puml_contains(d, src.display_alias, tgt.display_alias)
+    ]
+    cut = page_in_order(drawing, key=by_artifact_id, request=page)
+    return {**page_body(cut), "items": diagram_reference_dicts(cut.items)}
 
 
 @router.get(
@@ -188,14 +191,16 @@ def get_diagram_refs(source_id: str, target_id: str) -> dict[str, Any]:
 )
 def get_diagram_entities(
     artifact_id: str,
+    page: PageQuery,
     catalogs: RuntimeCatalogs = Depends(runtime_catalogs_dependency),
 ) -> dict[str, Any]:
+    """One page of the entities placed on a diagram, by artifact id."""
     repo = s.get_repo()
     diag_rec = repo.get_diagram(artifact_id)
     if diag_rec is None:
         raise HTTPException(404, f"Diagram not found: {artifact_id!r}")
     entities, _puml = diagram_entities_and_puml(diag_rec, catalogs)
-    return {"items": entities}
+    return page_body(page_in_order(entities, key=row_by_artifact_id, request=page))
 
 
 @router.get(
@@ -208,13 +213,16 @@ def get_diagram_entities(
 )
 def get_diagram_connections(
     artifact_id: str,
+    page: PageQuery,
     catalogs: RuntimeCatalogs = Depends(runtime_catalogs_dependency),
 ) -> dict[str, Any]:
+    """One page of the connections drawn on a diagram, by artifact id."""
     repo = s.get_repo()
     diag_rec = repo.get_diagram(artifact_id)
     if diag_rec is None:
         raise HTTPException(404, f"Diagram not found: {artifact_id!r}")
-    return {"items": diagram_context_payload(diag_rec, catalogs)["connections"]}
+    connections = diagram_context_payload(diag_rec, catalogs)["connections"]
+    return page_body(page_in_order(connections, key=row_by_artifact_id, request=page))
 
 
 @router.get(

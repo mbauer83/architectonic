@@ -20,7 +20,8 @@ export interface paths {
         };
         /**
          * Every account
-         * @description Every account of the deployment, purged ones included (they keep their id). For system owners.
+         * @description The deployment's accounts, purged ones included (they keep their id), one page at a time by id.
+         *     For system owners.
          */
         get: operations["access_list_accounts"];
         put?: never;
@@ -86,7 +87,7 @@ export interface paths {
         };
         /**
          * Every account's tokens
-         * @description Every token of every account, with its owner. For system owners.
+         * @description Every account's tokens, one page at a time by id, with their owners. For system owners.
          */
         get: operations["access_list_all_tokens"];
         put?: never;
@@ -321,7 +322,7 @@ export interface paths {
         };
         /**
          * The caller's own tokens
-         * @description Every token of the caller, with when and from where each was last used.
+         * @description The caller's tokens, one page at a time by id, with when and from where each was last used.
          */
         get: operations["access_list_tokens"];
         put?: never;
@@ -1636,7 +1637,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List candidate architectures */
+        /**
+         * List candidate architectures
+         * @description One page of the candidate architectures, by id.
+         */
         get: operations["candidates_list_candidates"];
         put?: never;
         /** Create a candidate architecture */
@@ -1968,7 +1972,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List local changes to enterprise artifacts */
+        /**
+         * List local changes to enterprise artifacts
+         * @description One page of the live changes, by the name of the artifact each one changes.
+         */
         get: operations["changes_list_changes"];
         put?: never;
         post?: never;
@@ -2045,7 +2052,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List connections (AND-filtered) */
+        /**
+         * List connections (AND-filtered)
+         * @description One page of the connections touching `entity_id`, by artifact id.
+         */
         get: operations["connections_list_connections"];
         put?: never;
         /** Add a connection between two entities */
@@ -2116,7 +2126,7 @@ export interface paths {
          *     membership already resolves; this exposes it once rather than adding a third reading.
          *
          *     ``entity_ids`` is comma-separated, and unknown ids simply match nothing: the caller is
-         *     naming a set to look within, not addressing a resource that must exist.
+         *     naming a set to look within, not addressing a resource that must exist. Paged by artifact id.
          */
         get: operations["connections_list_connections_among"];
         put?: never;
@@ -2199,7 +2209,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Diagram references for a source/target pair */
+        /**
+         * Diagram references for a source/target pair
+         * @description One page of the diagrams that draw both ends of a pair, by artifact id.
+         */
         get: operations["diagrams_list_diagram_references"];
         put?: never;
         post?: never;
@@ -2322,7 +2335,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Usages of a datatype classifier type */
+        /**
+         * Usages of a datatype classifier type
+         * @description One page of the places a classifier type is used, by diagram, classifier and attribute.
+         */
         get: operations["diagrams_list_datatype_type_usages"];
         put?: never;
         post?: never;
@@ -2405,7 +2421,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Connections drawn on a diagram */
+        /**
+         * Connections drawn on a diagram
+         * @description One page of the connections drawn on a diagram, by artifact id.
+         */
         get: operations["diagrams_list_diagram_connections"];
         put?: never;
         post?: never;
@@ -2481,7 +2500,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Entities placed on a diagram */
+        /**
+         * Entities placed on a diagram
+         * @description One page of the entities placed on a diagram, by artifact id.
+         */
         get: operations["diagrams_list_diagram_entities"];
         put?: never;
         post?: never;
@@ -2873,7 +2895,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List documents */
+        /**
+         * List documents
+         * @description One page of the documents the filters select, by artifact id.
+         */
         get: operations["documents_list_documents"];
         put?: never;
         /** Create a document */
@@ -3256,7 +3281,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the icons a picker offers */
+        /**
+         * List the icons a picker offers
+         * @description One page of the icons a picker offers for the question asked, by artifact id.
+         */
         get: operations["icons_list_icons"];
         put?: never;
         /** Add an icon to the library */
@@ -4116,7 +4144,7 @@ export interface paths {
          * Diagrams referencing a viewpoint
          * @description Diagrams/matrices whose viewpoint application pins this slug — the management view
          *     uses this to warn, before a semantic edit, which views a version bump would leave
-         *     pinned to a now-stale version.
+         *     pinned to a now-stale version. One page, by artifact id.
          */
         get: operations["viewpoints_list_viewpoint_referencers"];
         put?: never;
@@ -4438,8 +4466,12 @@ export interface components {
         };
         /** AccountListResponse */
         AccountListResponse: {
-            /** Accounts */
-            accounts: components["schemas"]["AccountResponse"][];
+            /** Items */
+            items: components["schemas"]["AccountResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
         };
         /**
          * AccountResponse
@@ -4956,8 +4988,12 @@ export interface components {
         };
         /** AllTokensResponse */
         AllTokensResponse: {
-            /** Tokens */
-            tokens: components["schemas"]["OwnedTokenResponse"][];
+            /** Items */
+            items: components["schemas"]["OwnedTokenResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
         };
         /** AnalysisEvaluation */
         AnalysisEvaluation: {
@@ -5025,6 +5061,8 @@ export interface components {
             next_cursor: string | null;
             /** Referenced Total */
             referenced_total: number;
+            /** Total */
+            total: number;
             /**
              * Visibility Limited
              * @default false
@@ -7265,10 +7303,17 @@ export interface components {
              */
             operations: number;
         };
-        /** CandidateList */
+        /**
+         * CandidateList
+         * @description One page of the candidate architectures, by id.
+         */
         CandidateList: {
-            /** Candidates */
-            candidates: components["schemas"]["CandidateSummary"][];
+            /** Items */
+            items: components["schemas"]["CandidateSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
         };
         /**
          * CandidateMove
@@ -7594,11 +7639,13 @@ export interface components {
         };
         /**
          * ChangeListResponse
-         * @description Every live change, ordered by the artifact each one changes.
+         * @description One page of the live changes, ordered by the artifact each one changes.
          */
         ChangeListResponse: {
-            /** Changes */
-            changes: components["schemas"]["ChangeSummary"][];
+            /** Items */
+            items: components["schemas"]["ChangeSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Total */
             total: number;
         };
@@ -7970,14 +8017,17 @@ export interface components {
         };
         /**
          * ConnectionListResponse
-         * @description Connections matching the filters, as a page-shaped object rather than a bare array.
+         * @description One page of the connections matching the filters, by artifact id.
          *
-         *     An object leaves room for the pagination the house convention uses, and a top-level array has
-         *     nowhere to put a total or a cursor without becoming a breaking change later.
+         *     A row carries no file path: it is machine-local, and the connection read describes the file.
          */
         ConnectionListResponse: {
             /** Items */
             items: components["schemas"]["ConnectionSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
         };
         /**
          * ConnectionSelectionSpec
@@ -8026,8 +8076,6 @@ export interface components {
             metadata: {
                 [key: string]: unknown;
             };
-            /** Path */
-            path: string;
             /** Source */
             source: string;
             /** Source Name */
@@ -8789,10 +8837,14 @@ export interface components {
          *     correlating by request order is the kind of thing that works until it does not.
          */
         DatatypeTypeUsageResponse: {
+            /** Items */
+            items: components["schemas"]["DatatypeTypeUsage"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
             /** Type Id */
             type_id: string;
-            /** Usages */
-            usages: components["schemas"]["DatatypeTypeUsage"][];
         };
         /** DeleteElement */
         DeleteElement: {
@@ -9027,6 +9079,10 @@ export interface components {
         DiagramConnectionListResponse: {
             /** Items */
             items: components["schemas"]["DiagramContextConnection"][];
+            /** Next Cursor */
+            next_cursor?: string;
+            /** Total */
+            total: number;
         };
         /**
          * DiagramContextConnection
@@ -9061,8 +9117,6 @@ export interface components {
             metadata: {
                 [key: string]: unknown;
             };
-            /** Path */
-            path: string;
             /** Source */
             source: string;
             /** Source Alias */
@@ -9141,8 +9195,6 @@ export interface components {
             last_updated?: string;
             /** Name */
             name: string;
-            /** Path */
-            path: string;
             /**
              * Specializations
              * @default []
@@ -9312,6 +9364,10 @@ export interface components {
         DiagramEntityListResponse: {
             /** Items */
             items: components["schemas"]["DiagramContextEntity"][];
+            /** Next Cursor */
+            next_cursor?: string;
+            /** Total */
+            total: number;
         };
         /**
          * DiagramLayoutContract
@@ -9428,6 +9484,8 @@ export interface components {
         DiagramListResponse: {
             /** Items */
             items: components["schemas"]["DiagramSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Total */
             total: number;
         };
@@ -9656,6 +9714,10 @@ export interface components {
         DiagramReferenceListResponse: {
             /** Items */
             items: components["schemas"]["DiagramReference"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
         };
         /**
          * DiagramRenderLimitDetails
@@ -9793,8 +9855,6 @@ export interface components {
             last_updated?: string | null;
             /** Name */
             name: string;
-            /** Path */
-            path: string;
             /** Status */
             status: string;
             /** Version */
@@ -10148,15 +10208,17 @@ export interface components {
         };
         /**
          * DocumentListResponse
-         * @description A page of documents, with the count of the *filtered* population.
+         * @description A page of documents, by artifact id, with the count of the *filtered* population.
          *
          *     ``total`` is the size of the population the filters select, not of the page and not of the
          *     repository — a facet whose count came from the page would read zero for every filter the user
-         *     has not yet scrolled into.
+         *     has not yet scrolled into. A row carries no file path; the document read describes the file.
          */
         DocumentListResponse: {
             /** Items */
             items: components["schemas"]["DocumentSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Total */
             total: number;
         };
@@ -10297,8 +10359,6 @@ export interface components {
             keywords: string[];
             /** Last Updated */
             last_updated?: string | null;
-            /** Path */
-            path: string;
             /** Sections */
             sections: string[];
             /** Status */
@@ -11420,11 +11480,14 @@ export interface components {
          * @description A page of entities, with the count of the *filtered* population.
          *
          *     ``total`` is the size of the population the filters select, not of the page — a facet whose
-         *     count came from the page would read zero for every filter not yet scrolled into.
+         *     count came from the page would read zero for every filter not yet scrolled into. A row carries no
+         *     file path: the path is machine-local, and the entity read describes the file.
          */
         EntityListResponse: {
             /** Items */
             items: components["schemas"]["EntitySummary"][];
+            /** Next Cursor */
+            next_cursor?: string;
             /** Total */
             total: number;
         };
@@ -11511,8 +11574,6 @@ export interface components {
             last_updated?: string;
             /** Name */
             name: string;
-            /** Path */
-            path: string;
             /**
              * Specializations
              * @default []
@@ -12757,11 +12818,13 @@ export interface components {
         };
         /**
          * IconListResponse
-         * @description The icons a picker offers for the question asked, and how many there are.
+         * @description One page of the icons a picker offers for the question asked, by artifact id.
          */
         IconListResponse: {
             /** Items */
             items: components["schemas"]["OfferedIcon"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Total */
             total: number;
         };
@@ -15942,10 +16005,17 @@ export interface components {
             /** Targets */
             targets?: components["schemas"]["LiftTargetWire"][];
         };
-        /** ScratchpadListResponse */
+        /**
+         * ScratchpadListResponse
+         * @description One page of the scratchpads, by artifact id. `next_cursor` is absent on the last page.
+         */
         ScratchpadListResponse: {
-            /** Scratchpads */
-            scratchpads: components["schemas"]["ScratchpadSummaryWire"][];
+            /** Items */
+            items: components["schemas"]["ScratchpadSummaryWire"][];
+            /** Next Cursor */
+            next_cursor?: string;
+            /** Total */
+            total: number;
         };
         /**
          * ScratchpadReference
@@ -17028,8 +17098,12 @@ export interface components {
         };
         /** TokenListResponse */
         TokenListResponse: {
-            /** Tokens */
-            tokens: components["schemas"]["TokenResponse"][];
+            /** Items */
+            items: components["schemas"]["TokenResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
         };
         /**
          * TokenRequest
@@ -17917,8 +17991,12 @@ export interface components {
          *     name them.
          */
         ViewpointReferencerListResponse: {
-            /** Referencers */
-            referencers: components["schemas"]["ViewpointReferencerDto"][];
+            /** Items */
+            items: components["schemas"]["ViewpointReferencerDto"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
         };
         /**
          * ViewpointReferencerRef
@@ -18197,7 +18275,12 @@ export type $defs = Record<string, never>;
 export interface operations {
     access_list_accounts: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -18390,7 +18473,12 @@ export interface operations {
     };
     access_list_all_tokens: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -19364,7 +19452,12 @@ export interface operations {
     };
     access_list_tokens: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -22521,7 +22614,12 @@ export interface operations {
     };
     candidates_list_candidates: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -23970,7 +24068,12 @@ export interface operations {
     };
     changes_list_changes: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -24276,8 +24379,12 @@ export interface operations {
         parameters: {
             query: {
                 conn_type?: string | null;
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
                 direction?: "any" | "outbound" | "inbound";
                 entity_id: string;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
             };
             header?: never;
             path?: never;
@@ -24712,7 +24819,11 @@ export interface operations {
     connections_list_connections_among: {
         parameters: {
             query: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
                 entity_ids: string;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
             };
             header?: never;
             path?: never;
@@ -24933,6 +25044,10 @@ export interface operations {
     diagrams_list_diagram_references: {
         parameters: {
             query: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 source_id: string;
                 target_id: string;
             };
@@ -25256,7 +25371,12 @@ export interface operations {
     };
     diagrams_list_datatype_type_usages: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path: {
                 type_id: string;
@@ -25297,8 +25417,12 @@ export interface operations {
     diagrams_list_diagrams: {
         parameters: {
             query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
                 diagram_type?: string | null;
                 group?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 scope?: string | null;
                 /** @description Only the diagrams for this stakeholder: an element's artifact id, or the words of a prose entry (compared without case). A diagram applying a viewpoint is for the viewpoint's stakeholders where it names none of its own. */
                 stakeholder?: string | null;
@@ -25736,7 +25860,12 @@ export interface operations {
     };
     diagrams_list_diagram_connections: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path: {
                 artifact_id: string;
@@ -25990,7 +26119,12 @@ export interface operations {
     };
     diagrams_list_diagram_entities: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path: {
                 artifact_id: string;
@@ -27483,10 +27617,12 @@ export interface operations {
     documents_list_documents: {
         parameters: {
             query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
                 doc_type?: string | null;
                 group?: string | null;
-                limit?: number;
-                offset?: number;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 scope?: string | null;
                 status?: string | null;
             };
@@ -27996,11 +28132,13 @@ export interface operations {
         parameters: {
             query?: {
                 artifact_type?: string | null;
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
                 domain?: string | null;
                 group?: string | null;
-                limit?: number;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 meta_ontology?: string | null;
-                offset?: number;
                 order?: string;
                 scope?: string | null;
                 sort?: string | null;
@@ -29352,7 +29490,11 @@ export interface operations {
             query?: {
                 /** @description An entity id, or a type or specialization name */
                 applicable_to?: string | null;
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
                 include_retired?: boolean;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 /** @description Matched against name and attribution */
                 q?: string | null;
                 tag?: string | null;
@@ -30649,8 +30791,12 @@ export interface operations {
     scratchpads_list_scratchpads: {
         parameters: {
             query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
                 /** @description Restrict to one collection */
                 group?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 /** @description Restrict to one status */
                 status?: string | null;
             };
@@ -32311,7 +32457,12 @@ export interface operations {
     };
     viewpoints_list_viewpoint_referencers: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
             header?: never;
             path: {
                 slug: string;

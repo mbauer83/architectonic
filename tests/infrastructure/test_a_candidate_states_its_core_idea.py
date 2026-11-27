@@ -44,7 +44,7 @@ def client(root: Path) -> Iterator[TestClient]:
 
 
 def _listed(client: TestClient, ref: str) -> dict[str, Any]:
-    return next(one for one in client.get("/api/candidates").json()["candidates"] if one["id"] == ref)
+    return next(one for one in client.get("/api/candidates").json()["items"] if one["id"] == ref)
 
 
 def test_a_description_written_with_the_header_is_read_and_listed_apart_from_the_rationale(client: TestClient) -> None:
@@ -95,5 +95,5 @@ def test_mcp_writes_reads_and_lists_the_description_as_rest_does(root: Path) -> 
 
     mcp.candidate_edit(ref, created["version"], CandidatePatch(description="Rules as data."), str(root))
 
-    listed = next(one for one in mcp.candidate_list(repo_root=str(root))["candidates"] if one["id"] == ref)
+    listed = next(one for one in mcp.candidate_list(repo_root=str(root))["items"] if one["id"] == ref)
     assert listed["description"] == "Rules as data."

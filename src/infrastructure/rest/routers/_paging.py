@@ -7,11 +7,12 @@ both parameters, their descriptions and their bounds itself; a route that takes 
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Annotated
 
 from fastapi import Depends, Query
 
-from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, PageRequest
+from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, PageRequest, SortKey
 
 
 def _page_request(
@@ -28,3 +29,9 @@ def _page_request(
 
 #: A route's page arguments: `limit` and `cursor`, as one value.
 PageQuery = Annotated[PageRequest, Depends(_page_request)]
+
+
+def row_by_id(row: Mapping[str, object]) -> SortKey:
+    """A served row's place in a collection ordered by its own `id` (an account, a token)."""
+    return (str(row.get("id", "")),)
+

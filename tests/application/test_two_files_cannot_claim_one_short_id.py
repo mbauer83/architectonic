@@ -241,7 +241,7 @@ class TestItSurvivesAPassThatReusesStoredState:
         def codes(report: dict) -> set[str]:
             return {
                 issue["code"]
-                for entry in report.get("results", [])
+                for entry in report.get("items", [])
                 for issue in entry.get("issues", [])
             }
 

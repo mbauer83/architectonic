@@ -8,12 +8,14 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
 
+from src.application.artifact_order import by_artifact_id
 from src.application.derivation.preview import project_view_for_preview
 from src.application.icons.icon_rows import icon_fields, usage_fields
 from src.application.icons.icon_usage import LibraryUsage, library_usage
 from src.application.icons.library_query import offered_icons
 from src.application.icons.shown_icons import EditedInstance, shown_icons
 from src.application.modeling.proposal_standing import standing_subject
+from src.application.response_shaping import page_body
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.artifact_id import stable_id
 from src.domain.baseline_standing import BASELINE_STANDING, BaselineStanding
@@ -21,6 +23,7 @@ from src.domain.embedded_image import embedded_png_url
 from src.domain.icons.icon_file import IconFile, read_icon_file
 from src.domain.icons.icon_record import IconRecord
 from src.domain.icons.normalised_icon import IconRefused
+from src.domain.paging import page_in_order
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.contracts.icons import IconListResponse, IconSummary, ShownIconsResponse
 from src.infrastructure.rest.dependencies import runtime_catalogs_dependency
@@ -33,6 +36,7 @@ from src.infrastructure.rest.routers._openapi import (
     WriteResultResponse,
     media_response,
 )
+from src.infrastructure.rest.routers._paging import PageQuery
 
 router = APIRouter()
 
@@ -57,8 +61,11 @@ def list_icons(
     tag: str | None = None,
     q: str | None = Query(default=None, description="Matched against name and attribution"),
     include_retired: bool = False,
+    *,
+    page: PageQuery,
     catalogs: RuntimeCatalogs = Depends(runtime_catalogs_dependency),
 ) -> dict[str, Any]:
+    """One page of the icons a picker offers for the question asked, by artifact id."""
     repo = s.get_repo()
     offered = offered_icons(
         repo.list_icons(), applicable_to=applicable_to, tag=tag, text=q,
@@ -67,11 +74,11 @@ def list_icons(
     standing_of = s.baseline_standing_reader()
     usage = _usage(catalogs)
     shown_for = usage.shown_for(applicable_to) if applicable_to else frozenset()
-    items = [
+    cut = page_in_order(offered, key=by_artifact_id, request=page)
+    return {**page_body(cut), "items": [
         {**_summary(icon, standing_of, usage), "shown_for_element": stable_id(icon.artifact_id) in shown_for}
-        for icon in offered
-    ]
-    return {"total": len(items), "items": items}
+        for icon in cut.items
+    ]}
 
 
 class EditedInstanceBody(BaseModel):

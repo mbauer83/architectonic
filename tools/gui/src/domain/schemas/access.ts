@@ -59,7 +59,12 @@ export const TokenSchema = Schema.Struct({
 })
 export type Token = typeof TokenSchema.Type
 
-export const TokenListSchema = Schema.Struct({ tokens: Schema.Array(TokenSchema) })
+/** One page of the caller's tokens, by id. */
+export const TokenListSchema = Schema.Struct({
+  items: Schema.Array(TokenSchema),
+  next_cursor: Schema.NullOr(Schema.String),
+  total: Schema.Number,
+})
 
 export const MintedTokenSchema = Schema.Struct({ token: Schema.String, record: TokenSchema })
 export type MintedToken = typeof MintedTokenSchema.Type

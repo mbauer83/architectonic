@@ -48,6 +48,7 @@ export const READ_STEPS: readonly ReadStep[] = [
 
   // ── Entities ────────────────────────────────────────────────────────────────
   { method: 'listEntities', run: (r) => r.listEntities({ limit: 5 }) },
+  { method: 'listEveryEntity', run: (r) => r.listEveryEntity({ scope: 'engagement' }) },
   {
     method: 'listEntities',
     variant: 'filtered',
@@ -222,7 +223,7 @@ export const READ_STEPS: readonly ReadStep[] = [
 
   // ── Documents ───────────────────────────────────────────────────────────────
   { method: 'listDocumentTypes', run: (r) => r.listDocumentTypes() },
-  { method: 'listDocuments', run: (r) => r.listDocuments({ limit: 5 }) },
+  { method: 'listDocuments', run: (r) => r.listDocuments() },
   {
     method: 'getDocument',
     needs: ['documentId'],

@@ -11,11 +11,12 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from src.application.modeling.change_overview import RecordedChange, recorded_changes
+from src.application.modeling.change_overview import change_row, changes_page
 from src.application.modeling.proposal_standing import PendingProposal, pending_proposals
 from src.application.modeling.proposed_change import (
     PROPOSED_CHANGE_TYPE,
 )
+from src.application.response_shaping import page_body
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.infrastructure.git.review_link import review_url_for
 from src.infrastructure.rest.contracts.changes import (
@@ -33,34 +34,17 @@ from src.infrastructure.rest.routers._openapi import (
     TAG_CHANGES,
     WRITE_RESPONSES,
 )
+from src.infrastructure.rest.routers._paging import PageQuery
 
 router = APIRouter()
 
 
-def _to_dict(change: RecordedChange) -> dict[str, Any]:
-    return {
-        "artifact_id": change.change_id,
-        "target_id": change.target_id,
-        "target_name": change.target_name,
-        "kind": change.kind,
-        "changed_fields": list(change.changed_fields),
-        "state": change.state,
-        "condition": change.condition,
-        "divergence": [
-            {
-                "field": d.field, "proposed": d.proposed, "current": d.current,
-                "moved_upstream": d.moved_upstream,
-            }
-            for d in change.divergence
-        ],
-    }
-
-
 @router.get("/api/changes", tags=[TAG_CHANGES], summary="List local changes to enterprise artifacts",
     response_model=ChangeListResponse, responses=READ_RESPONSES, operation_id="changes_list_changes")
-def list_changes() -> dict[str, Any]:
-    rows = [_to_dict(change) for change in recorded_changes(s.maybe_get_repo())]
-    return {"changes": rows, "total": len(rows)}
+def list_changes(page: PageQuery) -> dict[str, Any]:
+    """One page of the live changes, by the name of the artifact each one changes."""
+    cut = changes_page(s.maybe_get_repo(), page)
+    return {**page_body(cut), "items": [change_row(change) for change in cut.items]}
 
 
 @router.delete("/api/changes/{artifact_id}", tags=[TAG_CHANGES], summary="Discard a local change",

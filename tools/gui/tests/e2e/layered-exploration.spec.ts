@@ -75,10 +75,10 @@ test.describe('layered view: quality flow', () => {
     // absent here, so every record was rejected — the dialog then sat on "Loading witness chain…"
     // indefinitely. Spelled once, so a field added to the record is added in one place.
     const record = (fields: Record<string, unknown>) => ({
-      version: '1', status: 'active', path: '', content_text: '',
+      version: '1', status: 'active', content_text: '',
       specializations: [], metadata: {}, associated_entities: [], ...fields,
     })
-    const connectionList = (...items: unknown[]) => ({ json: { items } })
+    const connectionList = (...items: unknown[]) => ({ json: { items, next_cursor: null, total: items.length } })
     const TECH_TO_HOP_ONE = record({
       artifact_id: CONN_A, source: TECH_ID, target: 'ENT@test.hop1', conn_type: 'archimate-serving',
       source_name: 'Tech Node', target_name: 'Hop One',
