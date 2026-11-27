@@ -6,6 +6,10 @@ leaves the id, so an id is never issued twice and a journal entry naming it stil
 `external_identities` links an identity provider's (issuer, subject) to the one local account it logs in
 as. The account is the principal; the provider only establishes who is asking.
 
+`oauth_clients` and `oauth_grants` hold what the MCP authorization server issued: registered clients, and
+authorization codes, access tokens and refresh tokens as keyed hashes, each with the account, the client,
+the scopes and the one resource it is for. A refresh token and everything issued from it share a family.
+
 `role_assignments` and `assignment_history` hold who was given which role on what; the history is written in
 the same transaction as the change it records.
 """
@@ -102,6 +106,27 @@ CREATE TABLE IF NOT EXISTS tokens (
     last_source TEXT
 ) STRICT;
 CREATE INDEX IF NOT EXISTS tokens_by_principal ON tokens (principal_id);
+
+CREATE TABLE IF NOT EXISTS oauth_clients (
+    client_id TEXT PRIMARY KEY,
+    document TEXT NOT NULL,
+    registered_at INTEGER NOT NULL
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS oauth_grants (
+    secret_hash TEXT PRIMARY KEY,
+    kind TEXT NOT NULL CHECK (kind IN ('code', 'access', 'refresh')),
+    family TEXT NOT NULL,
+    client_id TEXT NOT NULL,
+    principal_id TEXT NOT NULL REFERENCES accounts (id),
+    scopes TEXT NOT NULL,
+    resource TEXT NOT NULL,
+    detail TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    ended_at INTEGER
+) STRICT;
+CREATE INDEX IF NOT EXISTS oauth_grants_by_family ON oauth_grants (family);
+CREATE INDEX IF NOT EXISTS oauth_grants_by_principal ON oauth_grants (principal_id);
 
 CREATE TABLE IF NOT EXISTS token_sources (
     token_id TEXT NOT NULL REFERENCES tokens (id),
