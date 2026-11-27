@@ -24,6 +24,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import urllib.error
 import urllib.request
@@ -110,6 +111,9 @@ def _mcp_answers(backend: FixtureBackend) -> tuple[list[MeasuredAnswer], list[st
 
 #: The status a route answers when a required query parameter is missing: not addressed, not broken.
 _REQUIRES_A_QUERY = 422
+#: The refusal code of a route this deployment does not serve (an access route on a backend without accounts):
+#: not addressed, not broken.
+_NOT_SERVED_HERE = "not_configured"
 
 
 def _rest_paths(backend: FixtureBackend) -> list[tuple[str, str]]:
@@ -147,15 +151,26 @@ def _rest_answer(backend: FixtureBackend, operation: str, path: str) -> Measured
             stated = response.headers.get(_RESPONSE_BYTES)
     except urllib.error.HTTPError as error:
         with error:
-            error.read()
-        return f"rest: {operation}: GET {path} -> {error.code}" + (
-            " (requires a query parameter)" if error.code == _REQUIRES_A_QUERY else ""
-        )
+            refusal = _refusal_code(error.read())
+        if error.code == _REQUIRES_A_QUERY:
+            return f"rest: {operation}: GET {path} -> {error.code} (requires a query parameter)"
+        if refusal == _NOT_SERVED_HERE:
+            return f"rest: {operation}: GET {path} -> {error.code} (not served by this deployment)"
+        return f"rest: {operation}: GET {path} -> {error.code}"
     if budget is None:
         return MeasuredAnswer("rest", operation, contract.response_class, len(body), None, "unbudgeted")
     if stated is None or int(stated) != len(body):
         return f"rest: {operation}: GET {path} answered {len(body)} bytes with X-Response-Bytes {stated!r}"
     return MeasuredAnswer("rest", operation, contract.response_class, len(body), budget)
+
+
+def _refusal_code(body: bytes) -> str | None:
+    """The machine-readable code of a REST refusal (`{"detail": {"code": …}}`), where it has one."""
+    try:
+        detail = json.loads(body).get("detail")
+    except (ValueError, AttributeError):
+        return None
+    return detail.get("code") if isinstance(detail, dict) else None
 
 
 def measure(backend: FixtureBackend) -> ResponseSizeReport:
@@ -167,7 +182,7 @@ def measure(backend: FixtureBackend) -> ResponseSizeReport:
         outcome = _rest_answer(backend, operation, path)
         if isinstance(outcome, MeasuredAnswer):
             answers.append(outcome)
-        elif outcome.endswith("(requires a query parameter)"):
+        elif outcome.endswith(("(requires a query parameter)", "(not served by this deployment)")):
             unaddressed.append(outcome)
         else:
             failures.append(outcome)
