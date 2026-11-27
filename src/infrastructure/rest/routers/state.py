@@ -145,7 +145,6 @@ def entity_to_summary(
         "status": e.status,
         "domain": e.domain,
         "subdomain": e.subdomain,
-        "path": str(e.path),
         "is_global": is_global(e.path),
         "group": e.group,
         "specializations": list(e.specializations),

@@ -10,7 +10,6 @@ const row = (overrides: Partial<EntitySummary>): EntitySummary => ({
   status: 'draft',
   domain: 'motivation',
   subdomain: 'requirement',
-  path: '/x.md',
   specializations: [],
   is_global: false,
   baseline_standing: { kind: 'enterprise-baseline' },

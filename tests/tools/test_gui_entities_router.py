@@ -10,6 +10,7 @@ from fastapi import FastAPI, Request
 
 from src.application.artifacts.query import ArtifactRepository
 from src.domain.artifact_id import stable_id
+from src.domain.paging import PageRequest
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
@@ -169,7 +170,7 @@ def test_entity_catalog_excludes_diagram_owned_entities(
 
     # ... but the catalog endpoint omits them.
     payload = list_entities(
-        request=cast("Request", None), limit=2000, offset=0,
+        request=cast("Request", None), page=PageRequest(limit=200),
         catalogs=process_runtime_catalogs(),
     )
     catalog_types = {row["artifact_type"] for row in payload["items"]}

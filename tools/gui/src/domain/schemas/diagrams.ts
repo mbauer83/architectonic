@@ -144,7 +144,6 @@ export const DiagramContextEntitySchema = Schema.Struct({
   status: Schema.String,
   domain: Schema.String,
   subdomain: Schema.String,
-  path: Schema.String,
   is_global: Schema.Boolean,
   baseline_standing: BaselineStandingSchema,
   display_alias: Schema.String,

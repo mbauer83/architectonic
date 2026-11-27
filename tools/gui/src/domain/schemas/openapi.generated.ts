@@ -2842,7 +2842,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List documents */
+        /**
+         * List documents
+         * @description One page of the documents the filters select, by artifact id.
+         */
         get: operations["documents_list_documents"];
         put?: never;
         /** Create a document */
@@ -9054,8 +9057,6 @@ export interface components {
             last_updated?: string;
             /** Name */
             name: string;
-            /** Path */
-            path: string;
             /**
              * Specializations
              * @default []
@@ -10061,15 +10062,17 @@ export interface components {
         };
         /**
          * DocumentListResponse
-         * @description A page of documents, with the count of the *filtered* population.
+         * @description A page of documents, by artifact id, with the count of the *filtered* population.
          *
          *     ``total`` is the size of the population the filters select, not of the page and not of the
          *     repository — a facet whose count came from the page would read zero for every filter the user
-         *     has not yet scrolled into.
+         *     has not yet scrolled into. A row carries no file path; the document read describes the file.
          */
         DocumentListResponse: {
             /** Items */
             items: components["schemas"]["DocumentSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Total */
             total: number;
         };
@@ -10210,8 +10213,6 @@ export interface components {
             keywords: string[];
             /** Last Updated */
             last_updated?: string | null;
-            /** Path */
-            path: string;
             /** Sections */
             sections: string[];
             /** Status */
@@ -11333,11 +11334,14 @@ export interface components {
          * @description A page of entities, with the count of the *filtered* population.
          *
          *     ``total`` is the size of the population the filters select, not of the page — a facet whose
-         *     count came from the page would read zero for every filter not yet scrolled into.
+         *     count came from the page would read zero for every filter not yet scrolled into. A row carries no
+         *     file path: the path is machine-local, and the entity read describes the file.
          */
         EntityListResponse: {
             /** Items */
             items: components["schemas"]["EntitySummary"][];
+            /** Next Cursor */
+            next_cursor?: string;
             /** Total */
             total: number;
         };
@@ -11424,8 +11428,6 @@ export interface components {
             last_updated?: string;
             /** Name */
             name: string;
-            /** Path */
-            path: string;
             /**
              * Specializations
              * @default []
@@ -27305,10 +27307,12 @@ export interface operations {
     documents_list_documents: {
         parameters: {
             query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
                 doc_type?: string | null;
                 group?: string | null;
-                limit?: number;
-                offset?: number;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 scope?: string | null;
                 status?: string | null;
             };
@@ -27818,11 +27822,13 @@ export interface operations {
         parameters: {
             query?: {
                 artifact_type?: string | null;
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
                 domain?: string | null;
                 group?: string | null;
-                limit?: number;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 meta_ontology?: string | null;
-                offset?: number;
                 order?: string;
                 scope?: string | null;
                 sort?: string | null;

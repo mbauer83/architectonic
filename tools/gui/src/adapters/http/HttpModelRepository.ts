@@ -45,7 +45,7 @@ import {
   ClassificationLevelsResponseSchema,
 } from '../../domain/schemas'
 import {
-  buildUrl, deleteNoContent, deleteReq, entityAddress, fetchJson, fetchJsonNotFound,
+  buildUrl, deleteNoContent, deleteReq, entityAddress, fetchEveryPage, fetchJson, fetchJsonNotFound,
   fetchWithTimeout, patchJson, postJson, putJson,
 } from './httpTransport'
 import { encodeIdentitySegment } from '../../domain/identitySegments'
@@ -66,6 +66,14 @@ import { candidatePictureMethods } from './HttpCandidatePictureRepository'
 // routes are classified in `routeTimeoutPolicy`, which the transport and the dev proxy both
 // read — a budget passed at the call site could only ever agree with the proxy by coincidence.
 let serverInfoPromise: Promise<unknown> | null = null
+
+/** The filters and order of an entity list request — everything but where its page starts. */
+const entityFilters = (params: ListParams) => ({
+  domain: params.domain, artifact_type: params.artifactType,
+  status: params.status, scope: params.scope,
+  group: params.group, meta_ontology: params.metaOntology,
+  sort: params.sort, order: params.order,
+})
 
 // ── Factory ───────────────────────────────────────────────────────────────────
 
@@ -96,11 +104,11 @@ export const makeHttpModelRepository = (): ModelRepository => ({
 
   listEntities: (params: ListParams = {}) =>
     fetchJson(buildUrl('/entities', {
-      domain: params.domain, artifact_type: params.artifactType,
-      status: params.status, scope: params.scope, limit: params.limit, offset: params.offset,
-      group: params.group, meta_ontology: params.metaOntology,
-      sort: params.sort, order: params.order,
+      ...entityFilters(params), limit: params.limit, cursor: params.cursor,
     }), EntityListSchema),
+
+  listEveryEntity: (params: ListParams = {}) =>
+    fetchEveryPage('/entities', entityFilters(params), EntityListSchema),
 
   listEntityTaxonomy: (params: ListParams = {}) =>
     fetchJson(buildUrl('/entity-taxonomy', {

@@ -55,15 +55,17 @@ const sortDir = ref<SortDirection>('asc')
 const showArchivedGroups = ref(false)
 
 // Group view: any selected group, including the real empty "uncategorized" group.
-// All group entities are loaded at once (limit 1000); domain/type filters are client-side.
+// All group entities are loaded at once (every page walked); domain/type filters are client-side.
 // Non-group view: server-side domain+type filtering with PAGE_SIZE pagination.
 const isGroupView = computed(() =>
   !isGlobal.value && Boolean(activeGroup.value)
 )
 const listScope = computed<RepoScope | undefined>(() => entityListScope(tier.value, isGroupView.value))
 
-const { currentPage, pageCount, hasPrev, hasNext, goNext, goPrev, reset: resetPage, offset } =
+const { currentPage, pageCount, hasPrev, hasNext, goNext, goPrev, reset: resetPage, cursor, arrived } =
   usePagination(computed(() => entityListState.data.value?.total ?? 0), PAGE_SIZE)
+// The page offers the cursor onward; the group view, which reads every page at once, offers none.
+watch(() => entityListState.data.value, (page) => arrived(page?.next_cursor))
 
 const replaceQuery = (patch: Record<string, string | undefined>) =>
   void router.replace({ query: { ...route.query, ...patch }, hash: route.hash })
@@ -102,13 +104,13 @@ const loadCurrentPage = () => {
   loadedOrder.value = orderKey()
   return entityListState.run(
     isGroupView.value
-      ? svc.listEntities({ scope: listScope.value, group: activeGroup.value, limit: 1000, ...serverOrder.value })
+      ? svc.listEveryEntity({ scope: listScope.value, group: activeGroup.value, ...serverOrder.value })
       : svc.listEntities({
           scope: listScope.value,
           domain: activeDomain.value || undefined,
           artifactType: typeFilter.value || undefined,
           limit: PAGE_SIZE,
-          offset: offset.value,
+          cursor: cursor.value,
           ...serverOrder.value,
         }),
   )

@@ -84,7 +84,8 @@ export interface ListParams {
   readonly status?: string
   readonly scope?: RepoScope
   readonly limit?: number
-  readonly offset?: number
+  /** The `next_cursor` of the page before; omitted for the first page. */
+  readonly cursor?: string
   readonly group?: string
   readonly metaOntology?: string
   /** Server-side ordering over the whole filtered population, applied before the page slice. */
@@ -105,6 +106,8 @@ export interface ModelRepository
   readonly listModules: () => Effect.Effect<readonly ModuleSummary[], RepoError>
   readonly getStats: () => Effect.Effect<Stats, RepoError>
   readonly listEntities: (params?: ListParams) => Effect.Effect<EntityList, RepoError>
+  /** Every entity the filters select, all pages walked: for a view that shows the whole population. */
+  readonly listEveryEntity: (params?: ListParams) => Effect.Effect<EntityList, RepoError>
   readonly listEntityTaxonomy: (params?: ListParams) => Effect.Effect<EntityTaxonomy, RepoError>
   readonly getEntity: (id: string) => Effect.Effect<RenderedEntityDetail, RepoError | NotFoundError | MarkdownError>
   readonly getEntityContext: (

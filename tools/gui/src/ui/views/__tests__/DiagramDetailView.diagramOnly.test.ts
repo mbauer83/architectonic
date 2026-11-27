@@ -97,7 +97,6 @@ const makeEntity = (artifactId: string, display_alias: string, host_diagram_id?:
   status: 'draft',
   domain: 'gsn',
   subdomain: 'nodes',
-  path: '/tmp/diag.puml',
   is_global: false,
   baseline_standing: { kind: 'enterprise-baseline' },
   group: 'uncategorized',

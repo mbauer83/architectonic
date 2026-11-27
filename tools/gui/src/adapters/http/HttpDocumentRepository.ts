@@ -13,7 +13,7 @@ import { FreeDocumentTitleSchema } from '../../domain/schemas/documents'
 import type { ChangeRepository } from '../../ports/ChangeRepository'
 import type { DocumentRepository } from '../../ports/DocumentRepository'
 import {
-  buildUrl, deleteNoContent, deleteReq, fetchJson, fetchJsonNotFound, patchJson, postJson,
+  buildUrl, deleteNoContent, deleteReq, fetchEveryPage, fetchJson, fetchJsonNotFound, patchJson, postJson,
 } from './httpTransport'
 import { encodeIdentitySegment } from '../../domain/identitySegments'
 
@@ -36,15 +36,13 @@ export const documentAndChangeMethods = (): DocumentRepository & ChangeRepositor
     buildUrl(`/document-types/${encodeURIComponent(docType)}/free-title`, { title }), FreeDocumentTitleSchema,
   ),
 
+  // Every page: the documents view counts its collections over the whole filtered population.
   listDocuments: (
-    params: {
-      doc_type?: string; status?: string; limit?: number; offset?: number; group?: string; scope?: string;
-    } = {},
+    params: { doc_type?: string; status?: string; group?: string; scope?: string } = {},
   ) =>
-    fetchJson(buildUrl('/documents', {
-      doc_type: params.doc_type, status: params.status,
-      limit: params.limit, offset: params.offset, group: params.group, scope: params.scope,
-    }), DocumentListSchema),
+    fetchEveryPage('/documents', {
+      doc_type: params.doc_type, status: params.status, group: params.group, scope: params.scope,
+    }, DocumentListSchema),
 
   getDocument: (id) =>
     fetchJsonNotFound(buildUrl(`/documents/${encodeIdentitySegment(id)}`), DocumentDetailSchema, id),

@@ -1,5 +1,6 @@
 import { Schema } from 'effect'
 import { BaselineStandingSchema } from './baselineStanding'
+import { pageFields } from './page'
 
 // ── Frontmatter fields ────────────────────────────────────────────────────────
 
@@ -96,7 +97,6 @@ export const DocumentSummarySchema = Schema.Struct({
   doc_type: Schema.String,
   title: Schema.String,
   status: Schema.String,
-  path: Schema.String,
   keywords: Schema.Array(Schema.String),
   sections: Schema.Array(Schema.String),
   // Required, not optional. `DocumentSummary.group` has no default, so the route would 500 rather
@@ -110,8 +110,7 @@ export const DocumentSummarySchema = Schema.Struct({
 export type DocumentSummary = typeof DocumentSummarySchema.Type
 
 export const DocumentListSchema = Schema.Struct({
-  total: Schema.Number,
-  items: Schema.Array(DocumentSummarySchema),
+  ...pageFields(DocumentSummarySchema),
 })
 export type DocumentList = typeof DocumentListSchema.Type
 

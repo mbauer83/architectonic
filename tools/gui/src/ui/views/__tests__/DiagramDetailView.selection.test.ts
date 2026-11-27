@@ -47,7 +47,6 @@ const makeEntity = (id: string, alias: string, hostDiagramId?: string): DiagramC
   status: 'active',
   domain: 'application',
   subdomain: '',
-  path: '/tmp/x.md',
   is_global: false,
   baseline_standing: { kind: 'enterprise-baseline' },
   group: 'uncategorized',

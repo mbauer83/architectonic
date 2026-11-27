@@ -16,6 +16,7 @@ from fastapi import Request
 
 from src.application.artifacts.query import ArtifactRepository
 from src.domain.baseline_standing import BASELINE
+from src.domain.paging import PageRequest
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
@@ -105,7 +106,7 @@ def _list_entities(**kwargs: object) -> dict:
     from src.infrastructure.rest.routers.entities.router import list_entities
 
     return list_entities(  # type: ignore[arg-type]
-        request=cast("Request", None), limit=2000, offset=0,
+        request=cast("Request", None), page=PageRequest(limit=200),
         catalogs=process_runtime_catalogs(), **kwargs,
     )
 
@@ -141,7 +142,7 @@ class TestFieldPresence:
     def test_document_list_and_detail_carry_the_stamp(self, repo_root: Path) -> None:
         from src.infrastructure.rest.routers.documents import list_documents
 
-        (row,) = list_documents(limit=200)["items"]
+        (row,) = list_documents(paging=PageRequest(limit=200))["items"]
         assert row["last_updated"] == "2026-06-06T06:06:06Z"
 
         detail = gui_state.get_repo().read_artifact("ADR@1000000005.DocAAA.stamped", mode="full")
@@ -178,7 +179,7 @@ class TestOrdering:
 
         page = list_entities(
             request=cast("Request", None), sort="last_updated", order="desc",
-            limit=1, offset=0, catalogs=process_runtime_catalogs(),
+            page=PageRequest(limit=1), catalogs=process_runtime_catalogs(),
         )
         assert page["total"] == len(_STAMPS)
         assert [row["artifact_id"] for row in page["items"]] == ["REQ@1000000003.NewAAA.newest-requirement"]
@@ -225,9 +226,23 @@ class TestOverHttp:
         assert [row["artifact_id"] for row in body["items"]] == list(reversed(list(_STAMPS)))
         assert all(row["last_updated"] for row in body["items"])
 
+    def test_the_cursor_walks_a_sorted_list_whole_and_once(self, client) -> None:
+        """R.9 — pages are continued by `next_cursor`, and a row carries no machine-local path."""
+        seen: list[str] = []
+        params: dict[str, object] = {"sort": "last_updated", "order": "desc", "limit": 1}
+        while True:
+            body = client.get("/api/entities", params=params).json()
+            assert all("path" not in row for row in body["items"])
+            seen.extend(row["artifact_id"] for row in body["items"])
+            if body.get("next_cursor") is None:  # absent on the last page of a null-omitting read
+                break
+            params = {**params, "cursor": body["next_cursor"]}
+
+        assert seen == list(reversed(list(_STAMPS)))
+
     def test_paging_a_sorted_list_over_http(self, client) -> None:
         body = client.get(
-            "/api/entities", params={"sort": "last_updated", "order": "asc", "limit": 2, "offset": 0},
+            "/api/entities", params={"sort": "last_updated", "order": "asc", "limit": 2},
         ).json()
         assert body["total"] == len(_STAMPS)
         assert [row["artifact_id"] for row in body["items"]] == list(_STAMPS)[:2]

@@ -37,8 +37,6 @@ _IN_THE_BODY = "takes its limit in the request body and truncates; stage 2 decid
 #: Page-class reads that do not take `limit` and `cursor` yet, and why, by surface — an MCP tool and a
 #: REST operation may share a name. Shrink-only.
 NOT_PAGED_YET_REST: dict[str, str] = {
-    "entities_list_entities": _BY_OFFSET,
-    "documents_list_documents": _BY_OFFSET,
     "entities_search_artifacts": _LIMIT_ONLY,
     "entities_search_display_artifacts": _LIMIT_ONLY,
     "documents_search_reference_artifacts": _LIMIT_ONLY,
