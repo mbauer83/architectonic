@@ -70,7 +70,8 @@ def test_q6_a_decision_leaves_loose_ends() -> None:
     content = _built(activity, [
         CreatePart("you", "swimlane", {"label": "You"}), _action("a1"), _action("t"), _action("e"),
         CreatePart("d", "decision", {"condition": "?", "then_label": "y", "else_label": "n"},
-                   (EndLink("step-in-lane", "you", "dl"), EndLink("step-then", "t", "dt"), EndLink("step-else", "e", "de"))),
+                   (EndLink("step-in-lane", "you", "dl"), EndLink("step-then", "t", "dt"),
+                    EndLink("step-else", "e", "de"))),
         ConnectParts("f", "step-flow", "a1", "d"),
     ])
 
@@ -142,7 +143,8 @@ def _typed() -> DiagramContent:
         CreatePart("money", "classifier", {"label": "Money", "classifier_kind": "datatype"}),
         CreatePart("amount", "classifier", {"label": "Amount", "classifier_kind": "datatype"}),
         CreatePart("order", "classifier", {"label": "Order", "classifier_kind": "class", "identity": ["a1"]}),
-        CreateSubpart("order", "attributes", {"id": "a1", "name": "total", "type": {"kind": "classifier", "id": "money"}}),
+        CreateSubpart("order", "attributes",
+                      {"id": "a1", "name": "total", "type": {"kind": "classifier", "id": "money"}}),
     ])
 
 

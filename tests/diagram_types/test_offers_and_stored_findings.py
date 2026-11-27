@@ -44,7 +44,8 @@ def test_a_message_s_sorts_are_offered_by_the_rules() -> None:
     )
 
     def create(arrow: str) -> CreatePart:
-        return CreatePart("m2", "message", {"arrow": arrow}, (EndLink("seq-from", "a", "f2"), EndLink("seq-to", "b", "t2")))
+        ends = (EndLink("seq-from", "a", "f2"), EndLink("seq-to", "b", "t2"))
+        return CreatePart("m2", "message", {"arrow": arrow}, ends)
 
     assert offer(content, sequence.structure, create("async")) == Enabled()
     assert isinstance(offer(content, sequence.structure, create("create")), Disabled)
