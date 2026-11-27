@@ -19,30 +19,34 @@ from typing import TYPE_CHECKING
 from src.infrastructure.rest.route_policy import BY_KEY
 
 if TYPE_CHECKING:
+    from fastapi import FastAPI
     from fastapi.routing import APIRoute
 
 
 def manifest_operation_id(route: "APIRoute") -> str:
-    """The manifest's operation id for a route, or FastAPI's default when it has no row.
+    """Require a cataloged route for every published operation."""
+    if not route.include_in_schema:
+        from fastapi.routing import generate_unique_id  # noqa: PLC0415
 
-    A route without a row is either excluded from the schema (the health probe) or a defect the
-    inventory fitness function reports; falling back keeps document generation working while that
-    test — not this function — is the thing that fails.
-
-    This used to consult the migration ledger when a key had no row, and to hand back FastAPI's
-    default for the four completeness endpoints that were collapsing into one operation — an id has
-    to be unique in an OpenAPI document, and four addresses could not all claim the canonical one.
-    Both are gone with the migration: every served address has a row, and no operation answers at
-    more than one address.
-    """
-    for method in sorted(route.methods or set()):
-        row = BY_KEY.get((method, route.path))
-        if row is not None:
-            return row.operation_id
-    return _fastapi_default(route)
+        return generate_unique_id(route)
+    methods = route.methods or set()
+    if len(methods) != 1:
+        raise ValueError(f"Expected one method for {route.path}, got {methods!r}")
+    return BY_KEY[(next(iter(methods)), route.path)].operation.operation_id
 
 
-def _fastapi_default(route: "APIRoute") -> str:
-    from fastapi.routing import generate_unique_id  # noqa: PLC0415
+def verify_registered_operations(app: FastAPI) -> None:
+    """Explicit FastAPI operation ids bypass its id generator; check those mounts too."""
+    from fastapi.routing import APIRoute, iter_route_contexts  # noqa: PLC0415
 
-    return generate_unique_id(route)
+    seen: set[str] = set()
+    for route in iter_route_contexts(app.routes):
+        if not isinstance(route.original_route, APIRoute) or route.path is None:
+            continue
+        if not route.include_in_schema and not route.path.startswith(("/api/", "/admin/api/")):
+            continue
+        for method in route.methods or ():
+            operation = BY_KEY[(method, route.path)].operation
+            if route.unique_id != operation.operation_id or operation.operation_id in seen:
+                raise ValueError(f"Invalid operation registration for {method} {route.path}: {route.unique_id!r}")
+            seen.add(operation.operation_id)

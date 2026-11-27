@@ -96,7 +96,7 @@ def _index_by_operation(rows: tuple[RouteRow, ...]) -> dict[str, RouteRow]:
     for row in rows:
         if row.operation_id in index:
             raise RoutePolicyError(f"duplicate operation id {row.operation_id!r}")
-        index[row.operation_id] = row
+        index[row.operation.operation_id] = row
     return index
 
 

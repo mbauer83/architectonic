@@ -28,6 +28,9 @@ from src.application.repository_upgrade.steps.outgoing_source_long_form import O
 from src.application.repository_upgrade.steps.profile_reconciliation_scan import ProfileReconciliationScanStep
 from src.application.repository_upgrade.steps.rendered_output_collection import RenderedOutputCollectionStep
 from src.application.repository_upgrade.steps.schema_file_scan import SchemaFileScanStep
+from src.application.repository_upgrade.steps.sequence_deactivate_source_rename import (
+    SequenceDeactivateSourceRenameStep,
+)
 from src.application.repository_upgrade.steps.specialization_declaration_scan import (
     SpecializationDeclarationScanStep,
 )
@@ -57,7 +60,9 @@ from src.domain.repository.repository_upgrade import StepIdentity
 # the earlier form is refused by verification until it is upgraded. "7" takes statements about a
 # diagram's instances out of `entity-ids-used`, lists in `connection-ids-used` the model relations a
 # body draws, and spells a connection file's `source-entity` long — each a form the verifier refuses.
-FORMAT_CONTRACT_VERSION = "7"
+# "8" renames a sequence message's `deactivate_target` to `deactivate_source`, the only name 0.13.0
+# reads: a message still using the old one would no longer close the activation it closed.
+FORMAT_CONTRACT_VERSION = "8"
 
 
 class StepRegistry:
@@ -81,6 +86,7 @@ def build_registry(selection_resolutions: Mapping[str, SelectionMode] | None = N
     selection-mode stamp with the operator's ``--resolve-selection`` choices."""
     registry = StepRegistry()
     registry.register(MultiplicityRenameStep())
+    registry.register(SequenceDeactivateSourceRenameStep())
     registry.register(GroupMetaOntologyRenameStep())
     registry.register(DiagramIdentityKeysStep())
     registry.register(EntityListNamesElementsStep())

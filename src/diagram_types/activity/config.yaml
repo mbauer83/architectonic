@@ -15,6 +15,8 @@ element_classes:
     description: An annotation attached to another entity as a named property
   control-flow:
     description: Participates in control flow within an activity
+  object:
+    description: Data or a thing passed between steps by object flow, not a step itself
 guidance:
   when_to_use: >-
     Use when modeling a process as a granular sequence of steps (actions, decisions, forks - potentially grouped in partitions)

@@ -29,6 +29,7 @@ from src.application.mutation_authorization import (
     ProposalWrite,
     RepositoryWrite,
 )
+from src.application.operations import CATALOG
 from src.infrastructure.mcp.artifact_mcp.context import resolve_enterprise_repo_root, resolve_repo_root
 from src.infrastructure.write.mutation_executor_registry import (
     _reset_executor_for_test,  # noqa: F401  (re-export: test harness reset)
@@ -211,6 +212,9 @@ def register_mutation_tool(
             f"No mutation manifest row for tool {name!r} — every mutating MCP tool must "
             "declare its intent and target extraction in MUTATION_TOOL_MANIFEST before it can register."
         )
+    operation = CATALOG.by_tool[name]
+    if operation.action == "read":
+        raise ValueError(f"Mutation tool {name!r} references a read operation")
     signature = inspect.signature(fn)
 
     @wraps(fn)

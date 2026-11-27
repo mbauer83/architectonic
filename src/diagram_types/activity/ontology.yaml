@@ -1,39 +1,72 @@
+# `on_target_delete` says what deleting a connection's target does to the connection. A `bridge`
+# joins the source to the deleted step's one successor when the step sat in a plain chain (one way
+# in, one way on); any other shape leaves loose ends the author reconnects (owner decision Q6).
 connection_types:
   step-in-lane:
     embedding: none
-    cascade_delete_source: false
+    on_target_delete: detach
 
   step-note-of:
     embedding: property
     embed_key: note
-    cascade_delete_source: true
+    on_target_delete: cascade
 
   swimlane-maps-to: {}
 
   step-flow:
     embedding: none
-    cascade_delete_source: false
+    on_target_delete: {bridge: step-flow}
 
   step-then:
     embedding: none
-    cascade_delete_source: false
+    on_target_delete: {bridge: step-flow}
 
   step-else:
     embedding: none
-    cascade_delete_source: false
+    on_target_delete: {bridge: step-flow}
 
   step-fork-branch:
     embedding: none
-    cascade_delete_source: false
+    on_target_delete: {bridge: step-flow}
 
   step-contains:
     embedding: none
-    cascade_delete_source: false
+    on_target_delete: {bridge: step-flow}
+
+  # Declared for full notation coverage (owner decision Q5); `structure.undrawn` holds them back
+  # until the renderer draws them.
+  step-elseif:
+    embedding: none
+    on_target_delete: {bridge: step-flow}
+    properties:
+      condition: {type: string, required: true, description: Condition of this else-if arm}
+      label: {type: string, required: false, description: Label on the arm}
+
+  step-case:
+    embedding: none
+    on_target_delete: {bridge: step-flow}
+    properties:
+      label: {type: string, required: true, description: The case this arm is taken for}
+
+  object-flow:
+    embedding: none
+    on_target_delete: detach
+
+  region-contains:
+    embedding: none
+    on_target_delete: detach
+
+  region-interrupt:
+    embedding: none
+    on_target_delete: detach
 
 entity_types:
   swimlane:
     classes: [grouping]
     min: 2
+    ordering: {axis: x}
+    unique: [label]
+    on_delete: refuse-while-holding
     create_when: >-
       Represents one parallel track in the process. Each lane maps to one actor,
       role, or system. Optionally link to a model entity for traceability.
@@ -65,10 +98,13 @@ entity_types:
       Connect to the next step via step-flow, or to a decision via step-then / step-else.
     never_create_when: >-
       Do not use for branching logic (use decision) or concurrent parallel work (use fork).
-    required_connections:
-      - connection_type: step-in-lane
-        target: swimlane
+    connection_bounds:
+      - connection: step-in-lane
+        to: swimlane
         cardinality: [1, 1]
+        role: placement
+      - connection: step-flow
+        cardinality: [0, 1]
     properties:
       link:
         type: string
@@ -87,16 +123,22 @@ entity_types:
       continuation step.
     never_create_when: >-
       Do not use for concurrent parallel execution — use fork for that.
-    required_connections:
-      - connection_type: step-in-lane
-        target: swimlane
+    connection_bounds:
+      - connection: step-in-lane
+        to: swimlane
         cardinality: [1, 1]
-      - connection_type: step-then
-        target: "@step"
+        role: placement
+      - connection: step-flow
+        cardinality: [0, 1]
+      - connection: step-then
+        to: "@step"
         cardinality: [1, 1]
-      - connection_type: step-else
-        target: "@step"
+      - connection: step-else
+        to: "@step"
         cardinality: [1, 1]
+      - connection: step-elseif
+        to: "@step"
+        cardinality: [0, null]
     properties:
       condition:   {type: string, required: true,  description: Condition text shown in the diamond}
       then_label:  {type: string, required: true,  description: Label on yes/true branch arrow}
@@ -113,12 +155,15 @@ entity_types:
       owning swimlane. Connect each branch's first step via a step-fork-branch connection.
     never_create_when: >-
       Do not use for mutually exclusive branches — use decision for that.
-    required_connections:
-      - connection_type: step-in-lane
-        target: swimlane
+    connection_bounds:
+      - connection: step-in-lane
+        to: swimlane
         cardinality: [1, 1]
-      - connection_type: step-fork-branch
-        target: "@step"
+        role: placement
+      - connection: step-flow
+        cardinality: [0, 1]
+      - connection: step-fork-branch
+        to: "@step"
         cardinality: [2, null]
     properties: {}
 
@@ -133,10 +178,13 @@ entity_types:
       chained with step-flow within the partition.
     never_create_when: >-
       Do not use for actor/system separation — use swimlanes for that.
-    required_connections:
-      - connection_type: step-contains
-        target: "@step"
+    connection_bounds:
+      - connection: step-contains
+        to: "@step"
         cardinality: [1, null]
+        role: span
+      - connection: step-flow
+        cardinality: [0, 1]
     properties:
       label:
         type: string
@@ -145,15 +193,100 @@ entity_types:
 
   note:
     classes: [annotation]
-    required_connections:
-      - connection_type: step-note-of
-        target: "@step"
+    connection_bounds:
+      - connection: step-note-of
+        to: "@step"
         cardinality: [1, 1]
+        role: placement
     properties:
       side: {type: string, enum: [left, right], required: false}
       text: {type: string, required: true}
 
+  # Declared for full notation coverage (owner decision Q5); `structure.undrawn` holds them back
+  # until the renderer draws them.
+  switch:
+    classes: [control-flow, step]
+    create_when: >-
+      Use when the flow takes one of several arms by the value of one expression. Connect each
+      arm's first step with a step-case naming its case.
+    never_create_when: >-
+      Do not use for a yes/no choice — use decision for that.
+    connection_bounds:
+      - connection: step-in-lane
+        to: swimlane
+        cardinality: [1, 1]
+        role: placement
+      - connection: step-flow
+        cardinality: [0, 1]
+      - connection: step-case
+        to: "@step"
+        cardinality: [1, null]
+    properties:
+      expression: {type: string, required: true, description: What the cases are taken on}
+
+  end:
+    classes: [control-flow, step]
+    create_when: >-
+      Use where one path of the flow ends before the others: stop ends the activity, kill ends
+      it abnormally, detach ends only this path.
+    never_create_when: >-
+      Do not add one at the end of the main flow; the diagram ends there already.
+    connection_bounds:
+      - connection: step-in-lane
+        to: swimlane
+        cardinality: [1, 1]
+        role: placement
+      - connection: step-flow
+        cardinality: [0, 0]
+    properties:
+      end_kind: {type: string, enum: [stop, kill, detach], required: true, description: How the path ends}
+
+  object_node:
+    classes: [object]
+    create_when: >-
+      Use for data or a thing that flows between steps — an order, a document — drawn between the
+      step producing it and the step consuming it, joined by object-flow.
+    never_create_when: >-
+      Do not use for a step; an object node does nothing, it is what is passed.
+    connection_bounds:
+      - connection: step-in-lane
+        to: swimlane
+        cardinality: [1, 1]
+        role: placement
+    properties:
+      label: {type: string, required: true, description: What the object is}
+      state: {type: string, required: false, description: The state it is in, shown in brackets}
+
+  interruptible_region:
+    classes: [grouping]
+    create_when: >-
+      Use for steps that an event may interrupt; region-contains names its steps and
+      region-interrupt the step the flow continues at when interrupted.
+    never_create_when: >-
+      Do not use to group steps by theme — use partition for that.
+    connection_bounds:
+      - connection: region-contains
+        to: "@step"
+        cardinality: [1, null]
+        role: span
+      - connection: region-interrupt
+        to: "@step"
+        cardinality: [1, 1]
+    properties:
+      label: {type: string, required: false, description: The interrupting event}
+
 permitted_relationships:
+  - ["@control-flow", swimlane,        [step-in-lane]]
+  - [object_node, swimlane,            [step-in-lane]]
+  - ["@step", "@step",                 [step-flow]]
+  - [decision, "@step",                [step-then, step-else, step-elseif]]
+  - [switch, "@step",                  [step-case]]
+  - [fork, "@step",                    [step-fork-branch]]
+  - [partition, "@step",               [step-contains]]
+  - [note, "@step",                    [step-note-of]]
+  - ["@step", object_node,             [object-flow]]
+  - [object_node, "@step",             [object-flow]]
+  - [interruptible_region, "@step",    [region-contains, region-interrupt]]
   - [swimlane, business-actor,         [swimlane-maps-to]]
   - [swimlane, role,                   [swimlane-maps-to]]
   - [swimlane, application-component,  [swimlane-maps-to]]
@@ -172,3 +305,26 @@ allowed_bindings:
       correspondence_kinds: [represents, refines, traces-to]
       default_correspondence_kind: refines
       target_forms: [entity-id, diagram-local]
+
+# The rules no single kind owns. A type states its structure by having this block; the core enforces
+# it without naming the type (see src/domain/diagrams/structure/).
+structure:
+  arrangement: {kind: banded-flow, band: swimlane}
+  entry:
+    over: "@step"
+    through: [step-flow, step-then, step-else, step-elseif, step-case, step-fork-branch, step-contains,
+              region-interrupt]
+  module_rules:
+    - {code: W047, severity: warn}
+    - {code: W049, severity: warn}
+    - {code: W050, severity: warn}
+  undrawn:
+    - {kind: switch}
+    - {kind: end}
+    - {kind: object_node}
+    - {kind: interruptible_region}
+    - {connection: step-elseif}
+    - {connection: step-case}
+    - {connection: object-flow}
+    - {connection: region-contains}
+    - {connection: region-interrupt}

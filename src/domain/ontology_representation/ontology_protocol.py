@@ -16,6 +16,7 @@ from src.domain.diagrams.diagram_type_config import (
     diagram_type_ui_config_from_mapping,
     element_classes_from_config,
 )
+from src.domain.diagrams.structure.declaration import ModuleRuleCheck, StructureDeclaration
 from src.domain.icons.icon_ref import IconStyle
 from src.domain.modules.bridges import BridgeDeclaration
 from src.domain.modules.module_types import (
@@ -402,6 +403,20 @@ class DiagramTypeModule(Protocol):
         Everything else under `diagram-entities` is a statement about the diagram's instances — an
         ArchiMate occurrence, a label, an icon — not a record, and is never indexed as one.
         """
+        ...
+
+    @property
+    def diagram_format_version(self) -> int:
+        """The stored format version this type writes; a higher one is not rewritten here."""
+        ...
+
+    @property
+    def structure(self) -> StructureDeclaration:
+        """The rules this type declares about its own content (`src.domain.diagrams.structure`)."""
+        ...
+
+    def structure_checks(self) -> Mapping[str, ModuleRuleCheck]:
+        """The checks behind the module rules `structure` names, keyed by code."""
         ...
 
     @property

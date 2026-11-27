@@ -12,8 +12,6 @@ Tool logic lives in:
 
 import os
 
-from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
-
 from src.infrastructure.mcp.artifact_mcp import (
     register_edit_tools,
     register_query_tools,
@@ -68,6 +66,7 @@ from src.infrastructure.mcp.artifact_mcp.write_tools import (  # noqa: F401
     artifact_promote_to_enterprise,
     artifact_viewpoint,
 )
+from src.infrastructure.mcp.operation_server import OperationServer
 from src.infrastructure.mcp.streamable_http_mount import log_level
 
 _READ_SERVER_NAME = os.getenv("ARCH_MCP_READ_SERVER_NAME", "arch_artifacts_read")
@@ -82,7 +81,7 @@ _WRITE_INSTRUCTIONS = (
     "Requires write access to the engagement repository."
 )
 
-mcp_read = MCPServer(
+mcp_read = OperationServer(
     name=_READ_SERVER_NAME,
     instructions=_READ_INSTRUCTIONS,
     log_level=log_level(),  # type: ignore[arg-type]
@@ -97,7 +96,7 @@ register_layout_read_tools(mcp_read)
 install_call_tool_normalizer(mcp_read)
 
 
-mcp_write = MCPServer(
+mcp_write = OperationServer(
     name=_WRITE_SERVER_NAME,
     instructions=_WRITE_INSTRUCTIONS,
     log_level=log_level(),  # type: ignore[arg-type]

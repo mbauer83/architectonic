@@ -2,7 +2,7 @@
 
 diagram_entities keys:
   lifeline:  [{id, label?, participant_type?}]           # array order = left-to-right
-  message:   [{id, label?, arrow?, activate_target?, deactivate_target?}]  # array order = sequence
+  message:   [{id, label?, arrow?, activate_target?, deactivate_source?}]  # array order = sequence
   grouping:  [{id, kind, label?, operands: [{guard?, start_message_id, end_message_id}]}]
   note:      [{id, text, placement?, lifeline_ids: [...], after_message_id?}]
 
@@ -41,6 +41,17 @@ _ARROW_MAP: dict[str, str] = {
     "create": "->",
     "destroy": "-\\\\",
     "": "->",
+}
+
+
+#: What a message's activation flags append to its arrow. PlantUML applies `--` to the *sender* — it
+#: closes the activation the sender is in, typically by replying — and `++` to the receiver, and
+#: `--++` does both on one message. So the closing flag is named for the sender (`deactivate_source`).
+_ACTIVATION_SUFFIX: Mapping[tuple[bool, bool], str] = {
+    (False, False): "",
+    (True, False): " ++",
+    (False, True): " --",
+    (True, True): " --++",
 }
 
 
@@ -312,8 +323,7 @@ def _emit_message(
     arrow_key = str(msg.get("arrow") or "sync")
     arrow = _ARROW_MAP.get(arrow_key, "->")
     label = puml_line_text(str(msg.get("label") or ""))
-    activate = bool(msg.get("activate_target"))
-    deactivate = bool(msg.get("deactivate_target"))
+    activation = _ACTIVATION_SUFFIX[bool(msg.get("activate_target")), bool(msg.get("deactivate_source"))]
 
     if arrow_key == "self" or (src_ll and src_ll == tgt_ll):
         if src_alias:
@@ -329,12 +339,8 @@ def _emit_message(
         lines.append(f"{src_alias} {arrow} {tgt_alias} **: {label}")
     elif arrow_key == "destroy":
         lines.append(f"{src_alias} {arrow} {tgt_alias} !!: {label}")
-    elif activate:
-        lines.append(f"{src_alias} {arrow} {tgt_alias} ++: {label}")
-    elif deactivate:
-        lines.append(f"{src_alias} {arrow} {tgt_alias} --: {label}")
     else:
-        lines.append(f"{src_alias} {arrow} {tgt_alias}: {label}")
+        lines.append(f"{src_alias} {arrow} {tgt_alias}{activation}: {label}")
 
 
 def _emit_note(note: dict[str, Any], alias_map: dict[str, str], lines: list[str]) -> None:

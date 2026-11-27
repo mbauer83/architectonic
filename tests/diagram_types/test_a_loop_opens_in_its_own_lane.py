@@ -89,6 +89,8 @@ def test_the_loop_opens_in_its_header_lane(shape: ActivityShape) -> None:
 def test_the_lane_is_not_switched_twice() -> None:
     """Entering the lane before `repeat` must not leave the header's own switch to repeat it."""
     body = A_PLAIN_LOOP_ENTERED_FROM_ANOTHER_LANE.render()
+    # Every lane is declared before `start` (plan A14); the switches the walk makes come after it.
+    walk = body.split("\nstart\n", 1)[1]
 
-    headers = [line.strip() for line in body.splitlines() if _is_lane_header(line)]
-    assert [sentinel_of(h) for h in headers] == ["lane_caller", "lane_service", "lane_caller"]
+    headers = [line.strip() for line in walk.splitlines() if _is_lane_header(line)]
+    assert [sentinel_of(h) for h in headers] == ["lane_service", "lane_caller"]

@@ -1,0 +1,27 @@
+"""An operation is a policy action independent of how the caller reached it."""
+
+from dataclasses import dataclass
+from typing import Literal
+
+from src.application.operations.resolvers import Resolver
+
+ActionGroup = Literal["read", "write", "administer"]
+
+
+@dataclass(frozen=True, slots=True)
+class Operation:
+    operation_id: str
+    action: ActionGroup
+    resolve: Resolver
+    tool_name: str | None = None
+
+    def __post_init__(self) -> None:
+        if not callable(self.resolve):
+            raise ValueError(f"{self.operation_id} has no resource resolver")
+        if self.action not in ("read", "write", "administer"):
+            raise ValueError(f"{self.operation_id} has invalid action group {self.action!r}")
+
+
+def named_tool(operation_id: str, action: ActionGroup, resolve: Resolver) -> Operation:
+    """An MCP tool published under the operation's own name."""
+    return Operation(operation_id, action, resolve, operation_id)

@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from src.domain.diagrams.allowed_bindings import AllowedBindingsSpec
+from src.domain.diagrams.structure.declaration_reader import required_connections_of
 from src.domain.ontology_representation.ontology_types import (
     ElementClassInfo,
     PermittedMappingSpec,
@@ -161,7 +162,6 @@ def _own_entity_ui_config_from_mapping(config: Mapping[str, Any]) -> DiagramOwnE
         if isinstance(spec, Mapping)
     )
     raw_conns = config.get("permitted_connections")
-    raw_req = config.get("required_connections") or ()
     max_val = config.get("max")
     return DiagramOwnEntityTypeUiConfig(
         entity_type=str(config["entity_type"]),
@@ -180,7 +180,7 @@ def _own_entity_ui_config_from_mapping(config: Mapping[str, Any]) -> DiagramOwnE
             if isinstance(raw_conns, list)
             else PermittedRelationshipSet.empty()
         ),
-        required_connections=tuple(_required_connection_from_mapping(rc) for rc in raw_req if isinstance(rc, Mapping)),
+        required_connections=required_connections_of(config),
         managed_fields=_parse_managed_fields(config.get("managed_fields")),
         identity_scope=str(config.get("identity_scope") or "diagram"),  # type: ignore[arg-type]
         id_prefix=(str(config["id_prefix"]) if config.get("id_prefix") else None),
@@ -193,18 +193,6 @@ def _parse_managed_fields(raw: object) -> tuple[tuple[str, str], ...] | None:
     if not isinstance(raw, Mapping) or not raw:
         return None
     return tuple((str(k), str(v)) for k, v in raw.items())
-
-
-def _required_connection_from_mapping(config: Mapping[str, Any]) -> RequiredConnection:
-    raw_card = config.get("cardinality") or [1, 1]
-    card_min = int(raw_card[0]) if raw_card else 1
-    card_max: int | None = int(raw_card[1]) if len(raw_card) > 1 and raw_card[1] is not None else None
-    return RequiredConnection(
-        connection_type=str(config["connection_type"]),
-        target=str(config["target"]),
-        cardinality_min=card_min,
-        cardinality_max=card_max,
-    )
 
 
 @dataclass(frozen=True)

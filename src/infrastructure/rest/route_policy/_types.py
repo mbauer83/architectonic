@@ -19,6 +19,8 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
+from src.application.operations import CATALOG, Operation
+
 #: What the operation addresses. Load-bearing for the addressing fitness functions:
 #: ``detail``/``subresource`` rows must carry identity in the path, ``collection``/``catalog``
 #: rows must carry none, and only ``operation`` rows may end in an action segment.
@@ -153,6 +155,10 @@ class RouteRow:
                 f"{self.operation_id}: response_kind must be one of {sorted(RESPONSE_KINDS)}, "
                 f"not {self.response_kind!r}"
             )
+
+    @property
+    def operation(self) -> Operation:
+        return CATALOG.by_id[self.operation_id]
 
     @property
     def key(self) -> tuple[str, str]:

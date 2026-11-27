@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
@@ -12,6 +11,7 @@ from src.application.entity_type_predicates import is_internal_entity_type
 from src.application.modeling.enterprise_reference import proxies_an_entity
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.artifact_id import ConnectionKey, MalformedArtifactIdError, parse_connection_id
+from src.domain.multiplicity import parse_multiplicity
 from src.infrastructure.rest.contracts.connections import BrokenReferenceCleanupResponse
 from src.infrastructure.rest.dependencies import runtime_catalogs_dependency
 from src.infrastructure.rest.routers import state as s
@@ -25,11 +25,10 @@ from src.infrastructure.rest.routers.connections.neighbor_routes import register
 from src.infrastructure.rest.routers.connections.read_routes import register_connection_read_routes
 
 # Accepted multiplicity formats: n  |  n..m  |  n..*  |  *
-_MULTIPLICITY_RE = re.compile(r"^\d+$|^\d+\.\.\d+$|^\d+\.\.\*$|^\*$")
 
 
 def _check_multiplicity(v: str | None) -> str | None:
-    if v is not None and v != "" and not _MULTIPLICITY_RE.match(v):
+    if v is not None and v != "" and parse_multiplicity(v) is None:
         raise ValueError(f"Invalid multiplicity '{v}': accepted forms are n, n..m, n..*, or *")
     return v
 

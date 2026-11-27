@@ -116,8 +116,7 @@ class ActivityPumlRenderer:
             f"title {puml_text(name)}",
             "",
         ]
-        if initial_lane_id and initial_lane_id in lane_map:
-            lines.append(lane_header(lane_map[initial_lane_id]))
+        lines.extend(_lane_declarations(lanes, initial_lane_id))
         lines.append("start")
         lines.append("")
         lines.extend(body_lines)
@@ -159,6 +158,22 @@ class ActivityPumlRenderer:
             if cid and str(cid) not in conn_ids:
                 conn_ids.append(str(cid))
         return DiagramRendererReferences(entity_ids=tuple(entity_ids), connection_ids=tuple(conn_ids))
+
+
+def _lane_declarations(lanes: list[dict[str, Any]], initial_lane_id: str | None) -> list[str]:
+    """Every lane's header in array order, then the one the flow starts in.
+
+    PlantUML orders swimlane columns by first mention, so declaring only the starting lane left the
+    columns in the order the walk happened to reach them, and the lane array could not reorder them
+    (plan A14). Declaring them all first puts them in array order and draws a lane no step is in yet;
+    naming the starting lane again makes it the current one (measured on the pinned PlantUML,
+    `|Bee| |Ant| |Cat| |Ant| start` gives columns Bee, Ant, Cat with the flow starting in Ant).
+    """
+    headers = [lane_header(lane) for lane in lanes]
+    starting = next((lane for lane in lanes if lane["id"] == initial_lane_id), None)
+    if starting is None or lanes[-1] is starting:
+        return headers
+    return [*headers, lane_header(starting)]
 
 
 # ── Index builders ────────────────────────────────────────────────────────────

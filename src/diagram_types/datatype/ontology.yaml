@@ -3,6 +3,24 @@ entity_types:
     identity_scope: workspace
     id_prefix: CLF
     classes: []
+    # Attributes only where UML gives a classifier structure: a primitive is a leaf "without any
+    # substructure" (UML §10.2.3.2), and literals belong to an enumeration (§10.5.3).
+    parts:
+      attributes: {admitted_when: {classifier_kind: [class, datatype, interface]}, ordered: true,
+                   unique_by: name}
+      literals: {admitted_when: {classifier_kind: [enumeration]}, ordered: true, unique_by: self}
+    unique:
+      - {field: label, scope: workspace, enforced_by: W333}
+    references:
+      - {path: "attributes[].type.id", to: classifier, on_target_delete: ask, enforced_by: E332}
+      - {path: identity, to_own_part: attributes, enforced_by: E337}
+      - {path: "unique_keys[].attribute_ids", to_own_part: attributes, enforced_by: E338}
+      - {path: association_class_of, to_connections: [dt-association, dt-aggregation, dt-composition],
+         to: association_node, at_most: 1}
+    value_form:
+      "attributes[].multiplicity": multiplicity
+    connection_bounds:
+      - {connection: dt-package-member, to: package, cardinality: [0, 1], role: placement}
     create_when: >-
       Use for each UML classifier in the data structure: set classifier_kind to class
       (identity-bearing entity), datatype (value object / structured DataType),
@@ -25,7 +43,7 @@ entity_types:
     properties:
       classifier_kind:
         type: string
-        enum: [class, datatype, enumeration, primitive]
+        enum: [class, datatype, enumeration, primitive, interface]
         required: true
         description: >-
           UML classifier kind. class = identity-bearing entity (instances distinct
@@ -39,7 +57,8 @@ entity_types:
         type: array
         required: false
         description: >-
-          Typed attribute compartment (class, datatype, primitive kinds). Each entry:
+          Typed attribute compartment (class, datatype and interface kinds; a primitive is a
+          leaf with no attributes). Each entry:
           id (string, stable internal identity — minted once, never displayed, used by
           identity / unique_keys so renames are free), name (string, required, freely
           renamable), optional type discriminated union ({kind: primitive, name:
@@ -172,6 +191,12 @@ entity_types:
         type: string
         required: false
         description: Free-form note rendered next to the classifier.
+      association_class_of:
+        type: string
+        required: false
+        description: >-
+          Id of the association (a dt-association, dt-aggregation or dt-composition, or an
+          association_node) this classifier is the association class of.
 
   generalization_set:
     identity_scope: workspace
@@ -205,6 +230,32 @@ entity_types:
         required: false
         description: Free-form note.
 
+  # Declared for full notation coverage (owner decision Q5); `structure.undrawn` holds them back
+  # until the renderer draws them.
+  package:
+    identity_scope: workspace
+    id_prefix: PKG
+    classes: []
+    create_when: >-
+      Use to group classifiers that belong to one namespace or module; classifiers and nested
+      packages join it by dt-package-member.
+    never_create_when: Do not use as a classifier; a package holds types and is not one.
+    connection_bounds:
+      - {connection: dt-package-member, to: package, cardinality: [0, 1], role: placement}
+    properties:
+      note: {type: string, required: false, description: Free-form note.}
+
+  association_node:
+    classes: []
+    create_when: >-
+      Use for an association among three or more classifiers (an n-ary association, drawn as a
+      diamond); each end is a dt-association-end.
+    never_create_when: Do not use for a binary association — use dt-association.
+    connection_bounds:
+      - {connection: dt-association-end, to: classifier, cardinality: [3, null]}
+    properties:
+      note: {type: string, required: false, description: Free-form note.}
+
 connection_types:
   dt-association:
     embedding: none
@@ -213,8 +264,21 @@ connection_types:
     relationship_kind: association
     puml_arrow: "--"
     notation: {line: solid, source: none, target: none}
+    value_form: {src_multiplicity: multiplicity, tgt_multiplicity: multiplicity}
     properties:
       note: {type: string, required: false}
+      src_role: {type: string, required: false, description: Role name at the source end}
+      tgt_role: {type: string, required: false, description: Role name at the target end}
+      src_navigable: {type: boolean, required: false, description: Navigable towards the source}
+      tgt_navigable: {type: boolean, required: false, description: Navigable towards the target}
+      src_qualifiers:
+        type: array
+        required: false
+        description: Qualifiers at the source end, each {name, type}
+      tgt_qualifiers:
+        type: array
+        required: false
+        description: Qualifiers at the target end, each {name, type}
 
   dt-aggregation:
     embedding: none
@@ -223,8 +287,21 @@ connection_types:
     relationship_kind: containment
     puml_arrow: "o--"
     notation: {line: solid, source: hollow-diamond, target: none}
+    value_form: {src_multiplicity: multiplicity, tgt_multiplicity: multiplicity}
     properties:
       note: {type: string, required: false}
+      src_role: {type: string, required: false, description: Role name at the source end}
+      tgt_role: {type: string, required: false, description: Role name at the target end}
+      src_navigable: {type: boolean, required: false, description: Navigable towards the source}
+      tgt_navigable: {type: boolean, required: false, description: Navigable towards the target}
+      src_qualifiers:
+        type: array
+        required: false
+        description: Qualifiers at the source end, each {name, type}
+      tgt_qualifiers:
+        type: array
+        required: false
+        description: Qualifiers at the target end, each {name, type}
 
   dt-composition:
     embedding: none
@@ -235,8 +312,23 @@ connection_types:
     exclusive_target: true
     puml_arrow: "*--"
     notation: {line: solid, source: filled-diamond, target: none}
+    value_form: {src_multiplicity: multiplicity, tgt_multiplicity: multiplicity}
+    # The whole's end of a composition is at most one (UML §9.9.17 `multiplicity_of_composite`).
+    end_multiplicity: {field: src_multiplicity, upper_at_most: 1}
     properties:
       note: {type: string, required: false}
+      src_role: {type: string, required: false, description: Role name at the source end}
+      tgt_role: {type: string, required: false, description: Role name at the target end}
+      src_navigable: {type: boolean, required: false, description: Navigable towards the source}
+      tgt_navigable: {type: boolean, required: false, description: Navigable towards the target}
+      src_qualifiers:
+        type: array
+        required: false
+        description: Qualifiers at the source end, each {name, type}
+      tgt_qualifiers:
+        type: array
+        required: false
+        description: Qualifiers at the target end, each {name, type}
 
   dt-generalization:
     embedding: none
@@ -245,6 +337,13 @@ connection_types:
     relationship_kind: generalization
     puml_arrow: "--|>"
     notation: {line: solid, source: none, target: hollow-triangle}
+    # UML §9.9.4: no cycles, and a classifier specializes only one of a compatible kind
+    # (`maySpecializeType`): a class a class; a data type, enumeration or primitive a data type.
+    acyclic: true
+    kind_compatibility:
+      field: classifier_kind
+      permits: [[class, class], [datatype, datatype], [enumeration, enumeration], [enumeration, datatype],
+                [primitive, primitive], [primitive, datatype], [interface, interface]]
     properties:
       generalization_set:
         type: string
@@ -265,9 +364,40 @@ connection_types:
     properties:
       note: {type: string, required: false}
 
+  # Declared for full notation coverage (owner decision Q5); `structure.undrawn` holds them back
+  # until the renderer draws them.
+  dt-realization:
+    embedding: none
+    symmetric: false
+    relationship_kind: dependency
+    puml_arrow: "..|>"
+    notation: {line: dashed, source: none, target: hollow-triangle}
+    kind_compatibility:
+      field: classifier_kind
+      permits: [[class, interface], [datatype, interface]]
+    properties:
+      note: {type: string, required: false}
+
+  dt-package-member:
+    embedding: none
+    symmetric: false
+    acyclic: true
+
+  dt-association-end:
+    embedding: none
+    symmetric: false
+    value_form: {multiplicity: multiplicity}
+    properties:
+      multiplicity: {type: string, required: false}
+      role: {type: string, required: false}
+      navigable: {type: boolean, required: false}
+
 permitted_relationships:
   - [classifier, classifier, [dt-association, dt-aggregation, dt-composition,
-                               dt-generalization, dt-dependency]]
+                               dt-generalization, dt-dependency, dt-realization]]
+  - [classifier, package, [dt-package-member]]
+  - [package, package, [dt-package-member]]
+  - [association_node, classifier, [dt-association-end]]
 
 allowed_bindings:
   entity:
@@ -301,3 +431,25 @@ allowed_bindings:
       correspondence_kinds: [represents, refines]
       default_correspondence_kind: represents
       target_forms: [connection-id]
+
+# The rules no single kind owns. A type states its structure by having this block; the core enforces
+# it without naming the type (see src/domain/diagrams/structure/).
+structure:
+  arrangement: {kind: free}
+  module_rules:
+    - {code: E336, severity: refuse}
+    - {code: E339, severity: refuse}
+  undrawn:
+    - {kind: classifier, field: classifier_kind, values: [interface]}
+    - {kind: classifier, field: association_class_of}
+    - {kind: package}
+    - {kind: association_node}
+    - {connection: dt-realization}
+    - {connection: dt-package-member}
+    - {connection: dt-association-end}
+    - {connection: dt-association, fields: [src_role, tgt_role, src_navigable, tgt_navigable, src_qualifiers,
+                                             tgt_qualifiers]}
+    - {connection: dt-aggregation, fields: [src_role, tgt_role, src_navigable, tgt_navigable, src_qualifiers,
+                                             tgt_qualifiers]}
+    - {connection: dt-composition, fields: [src_role, tgt_role, src_navigable, tgt_navigable, src_qualifiers,
+                                             tgt_qualifiers]}

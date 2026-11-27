@@ -108,7 +108,6 @@ class TestConnectionTypeMetadataParsing:
         info = ont.connection_types["embed-conn"]
         assert info.embedding == "array"
         assert info.embed_key == "items"
-        assert info.cascade_delete_source is True
         assert info.classes == ()
         assert info.symmetric is False
 

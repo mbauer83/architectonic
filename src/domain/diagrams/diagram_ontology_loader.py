@@ -7,12 +7,16 @@ from dataclasses import dataclass
 from typing import Any
 
 from src.domain.diagrams.allowed_bindings import AllowedBindingsSpec, allowed_bindings_from_config
+from src.domain.diagrams.structure.declaration import StructureDeclaration
+from src.domain.diagrams.structure.declaration_reader import (
+    required_connections_of,
+    structure_declaration_from_config,
+)
 from src.domain.modules.bridges import BridgeDeclaration, bridges_from_config
 from src.domain.modules.module_types import ConnectionTypeName, EntityTypeName
 from src.domain.ontology_representation.ontology_types import (
     ConnectionTypeInfo,
     EntityTypeInfo,
-    RequiredConnection,
     mapping_spec_from_config,
 )
 from src.domain.ontology_representation.relation_notation import parse_relation_notation
@@ -30,6 +34,8 @@ class DiagramOntology:
     permitted_relationships: PermittedRelationshipSet
     allowed_bindings: AllowedBindingsSpec = dataclasses.field(default_factory=AllowedBindingsSpec.empty)
     bridges: tuple[BridgeDeclaration, ...] = dataclasses.field(default_factory=tuple)
+    #: The rules the type states about its own content; empty for a type with no `structure:` block.
+    structure: StructureDeclaration = dataclasses.field(default_factory=StructureDeclaration.empty)
 
 
 def diagram_ontology_from_mapping(raw: dict[str, Any]) -> DiagramOntology:
@@ -51,6 +57,7 @@ def diagram_ontology_from_mapping(raw: dict[str, Any]) -> DiagramOntology:
     )
     allowed_bindings = allowed_bindings_from_config(raw.get("allowed_bindings"))
     bridges = bridges_from_config(raw.get("bridges"))
+    structure = structure_declaration_from_config(raw, _class_members(entity_types), permitted)
     return DiagramOntology(
         entity_types=entity_types,
         entity_type_properties=entity_type_properties,
@@ -59,6 +66,7 @@ def diagram_ontology_from_mapping(raw: dict[str, Any]) -> DiagramOntology:
         permitted_relationships=permitted,
         allowed_bindings=allowed_bindings,
         bridges=bridges,
+        structure=structure,
     )
 
 
@@ -66,9 +74,6 @@ def _parse_entity_types(raw: dict[str, Any]) -> dict[EntityTypeName, EntityTypeI
     out: dict[EntityTypeName, EntityTypeInfo] = {}
     for name, info in raw.items():
         cfg: dict[str, Any] = info or {}
-        req_conns = tuple(
-            _parse_required_connection(rc) for rc in (cfg.get("required_connections") or []) if isinstance(rc, dict)
-        )
         max_val = cfg.get("max")
         out[EntityTypeName(name)] = EntityTypeInfo(
             artifact_type=str(name),
@@ -77,7 +82,7 @@ def _parse_entity_types(raw: dict[str, Any]) -> dict[EntityTypeName, EntityTypeI
             classes=tuple(str(c) for c in cfg.get("classes", ())),
             create_when=str(cfg.get("create_when") or ""),
             never_create_when=str(cfg.get("never_create_when") or ""),
-            required_connections=req_conns,
+            required_connections=required_connections_of(cfg),
             min=int(cfg.get("min", 0)),
             max=None if max_val is None else int(max_val),
             permitted_mappings=mapping_spec_from_config(cfg.get("permitted_mappings")),
@@ -86,18 +91,6 @@ def _parse_entity_types(raw: dict[str, Any]) -> dict[EntityTypeName, EntityTypeI
             id_prefix=(str(cfg["id_prefix"]) if cfg.get("id_prefix") else None),
         )
     return out
-
-
-def _parse_required_connection(cfg: dict[str, Any]) -> RequiredConnection:
-    raw_card = cfg.get("cardinality") or [1, 1]
-    card_min = int(raw_card[0]) if raw_card else 1
-    card_max: int | None = int(raw_card[1]) if len(raw_card) > 1 and raw_card[1] is not None else None
-    return RequiredConnection(
-        connection_type=str(cfg["connection_type"]),
-        target=str(cfg["target"]),
-        cardinality_min=card_min,
-        cardinality_max=card_max,
-    )
 
 
 def _parse_connection_types(raw: dict[str, Any]) -> dict[ConnectionTypeName, ConnectionTypeInfo]:
@@ -110,7 +103,6 @@ def _parse_connection_types(raw: dict[str, Any]) -> dict[ConnectionTypeName, Con
             conn_lang="diagram",
             embedding=embedding,  # type: ignore[arg-type]
             embed_key=str(cfg["embed_key"]) if cfg.get("embed_key") else None,
-            cascade_delete_source=bool(cfg.get("cascade_delete_source", False)),
             classes=tuple(str(c) for c in cfg.get("classes", ())),
             symmetric=bool(cfg.get("symmetric", False)),
             puml_arrow=str(cfg["puml_arrow"]) if cfg.get("puml_arrow") else "-->",
@@ -127,11 +119,7 @@ def _parse_permitted_relationships(
     entity_types: dict[EntityTypeName, EntityTypeInfo],
     connection_types: dict[ConnectionTypeName, ConnectionTypeInfo],
 ) -> PermittedRelationshipSet:
-    class_members: dict[str, list[str]] = {}
-    for ename, info in entity_types.items():
-        for cls in info.classes:
-            class_members.setdefault(cls, []).append(str(ename))
-
+    class_members = _class_members(entity_types)
     expanded: list[list[Any]] = []
     for rule in rules:
         if not isinstance(rule, list) or len(rule) < 3:
@@ -146,7 +134,16 @@ def _parse_permitted_relationships(
     return permitted_connections_from_config(expanded)  # type: ignore[arg-type]
 
 
-def _expand_class_ref(ref: str, class_members: dict[str, list[str]]) -> list[str]:
+def _class_members(entity_types: dict[EntityTypeName, EntityTypeInfo]) -> dict[str, tuple[str, ...]]:
+    """Each element class and the entity types that declare it, in declaration order."""
+    members: dict[str, list[str]] = {}
+    for ename, info in entity_types.items():
+        for cls in info.classes:
+            members.setdefault(cls, []).append(str(ename))
+    return {cls: tuple(names) for cls, names in members.items()}
+
+
+def _expand_class_ref(ref: str, class_members: dict[str, tuple[str, ...]]) -> list[str]:
     if isinstance(ref, str) and ref.startswith("@"):
         return list(class_members.get(ref[1:], []))
     return [str(ref)]

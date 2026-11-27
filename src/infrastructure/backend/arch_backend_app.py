@@ -241,7 +241,7 @@ def _build_app(credentials: "GitCredentials | None" = None):  # type: ignore[no-
     from src.infrastructure.rest.contracts.identity_resolution import (
         reject_repeated_scalar_query_parameters,
     )
-    from src.infrastructure.rest.contracts.operation_ids import manifest_operation_id
+    from src.infrastructure.rest.contracts.operation_ids import manifest_operation_id, verify_registered_operations
     from src.infrastructure.rest.contracts.wire_nulls import install_wire_null_policy
     from src.infrastructure.rest.routers._docs_views import documentation_pages, install_docs_views
     from src.infrastructure.rest.routers._openapi import APP_RESPONSES
@@ -373,6 +373,7 @@ def _build_app(credentials: "GitCredentials | None" = None):  # type: ignore[no-
         viewpoints_router, viewpoint_authoring_router,
     ):
         app.include_router(router)
+    verify_registered_operations(app)
 
     # Starlette mounts only match `/mcp/…`, not the bare `/mcp` path. Serve each MCP ASGI
     # handler on both variants so IDE clients can POST to `/mcp` without being routed into
