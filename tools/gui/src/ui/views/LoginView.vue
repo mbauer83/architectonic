@@ -138,8 +138,13 @@ const submit = async () => {
 </template>
 
 <style scoped>
-.login-sso { display: block; margin: 16px 0; padding: 10px 12px; text-align: center; border: 1px solid currentColor; border-radius: 4px; text-decoration: none; font-weight: 600; }
-.login-local { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; }
+.login-sso {
+  display: block; margin: 16px 0; padding: 10px 12px; text-align: center;
+  border: 1px solid currentColor; border-radius: 4px; text-decoration: none; font-weight: 600;
+}
+.login-local {
+  background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer;
+}
 .login { max-width: 360px; margin: 64px auto; }
 .login-title { font-size: 20px; font-weight: 700; margin: 0 0 16px; }
 .login-warning {
