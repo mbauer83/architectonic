@@ -12,16 +12,8 @@ from src.domain.ontology_representation.artifact_types import (
     SearchableKind,
 )
 from src.infrastructure.mcp.artifact_mcp.context import RepoScope, repo_cached, resolve_repo_roots, roots_key
+from src.infrastructure.mcp.artifact_mcp.record_projection import project_artifact_record
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
-
-_FIELD_ALIASES = {"id": "artifact_id"}
-
-
-def _project(record: dict[str, object], fields: list[str] | None) -> dict[str, object]:
-    if not fields:
-        return record
-    resolved = [_FIELD_ALIASES.get(f, f) for f in fields]
-    return {field: record[field] for field in resolved if field in record}
 
 
 def _included_kinds(
@@ -142,7 +134,7 @@ def register_query_search_tools(mcp: MCPServer) -> None:
                 summary_dict = asdict(summary)
                 summary_dict["path"] = str(summary.path)
                 record.update(summary_dict)
-            hits.append(_project(record, fields))
+            hits.append(project_artifact_record(record, fields))
 
         return {
             "repo_roots": [str(p) for p in roots],

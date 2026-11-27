@@ -1,0 +1,147 @@
+"""What a read may answer: its response class, and the budget that class allows on each surface.
+
+Every read declares one of four classes, in the registry that already describes it — the REST
+route-policy row, the MCP read-tool row — so how large an answer may be is a property of the
+operation, decided once, and not a number each transport keeps:
+
+* `item` — one record. It does not grow with the model, or grows only by one item's degree, which is
+  then a page of its own.
+* `page` — anything that grows with the model: `{items, next_cursor, total}` from `domain.paging`,
+  bounded by its page size.
+* `catalog` — sized by the ontology or the configuration, not by content.
+* `export` — grows by design (an image, a download, an inventory); a media answer, not a text one.
+
+The budgets are bytes of what is sent: the body on REST, and on MCP both halves of a tool result —
+the YAML text and the structured content — because both travel in one event and the event is what a
+transport limits. A row may override its class's budget, and only with a reason, so every exception
+is a sentence somebody can read and argue with.
+
+A `page` row may also name its own default page size, where a row of that read is large enough that
+the house default would not fit the budget.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Mapping
+from dataclasses import dataclass
+from types import MappingProxyType
+from typing import Literal
+
+from src.domain.paging import MAX_LIMIT
+
+ResponseClass = Literal["item", "page", "catalog", "export"]
+#: Where an answer is sent from. The two transports measure different things — a body, and a tool
+#: result's two halves — so each class carries a budget for each.
+Surface = Literal["mcp", "rest"]
+
+_KB = 1024
+
+@dataclass(frozen=True, slots=True)
+class SurfaceBudgets:
+    """A class's budget on each surface, in bytes; None where the class is not budgeted there."""
+
+    mcp: int | None
+    rest: int | None
+
+    def on(self, surface: Surface) -> int | None:
+        match surface:
+            case "mcp":
+                return self.mcp
+            case "rest":
+                return self.rest
+
+
+#: 32 KB on MCP keeps one answer under ~8 K tokens and two orders of magnitude under the 1 MB event a
+#: streamable-HTTP transport carries. An export is media on REST, streamed and unbudgeted.
+CLASS_BUDGETS: Mapping[ResponseClass, SurfaceBudgets] = MappingProxyType({
+    "item": SurfaceBudgets(mcp=32 * _KB, rest=256 * _KB),
+    "page": SurfaceBudgets(mcp=32 * _KB, rest=512 * _KB),
+    "catalog": SurfaceBudgets(mcp=32 * _KB, rest=512 * _KB),
+    "export": SurfaceBudgets(mcp=256 * _KB, rest=None),
+})
+
+
+class ResponseContractError(ValueError):
+    """A response declaration that cannot be a valid policy statement."""
+
+
+@dataclass(frozen=True, slots=True)
+class BudgetOverride:
+    """A budget other than the class's, and why this read needs it."""
+
+    bytes: int
+    reason: str
+
+    def __post_init__(self) -> None:
+        if self.bytes <= 0:
+            raise ResponseContractError(f"a budget is a positive number of bytes, not {self.bytes}")
+        if len(self.reason.strip()) < 20:
+            raise ResponseContractError(f"a budget override needs a reason a reviewer can weigh: {self.reason!r}")
+
+
+@dataclass(frozen=True, slots=True)
+class ResponseContract:
+    """One read's response class, and what it overrides of that class's defaults."""
+
+    response_class: ResponseClass
+    override: BudgetOverride | None = None
+    #: The page size a caller asking for none gets, where the house default would not fit the budget.
+    default_page_size: int | None = None
+
+    def __post_init__(self) -> None:
+        if self.response_class not in CLASS_BUDGETS:
+            raise ResponseContractError(f"unknown response class {self.response_class!r}")
+        if self.default_page_size is not None and self.response_class != "page":
+            raise ResponseContractError("only a page has a page size")
+        if self.default_page_size is not None and not 1 <= self.default_page_size <= MAX_LIMIT:
+            raise ResponseContractError(f"a default page size lies in 1..{MAX_LIMIT}, not {self.default_page_size}")
+
+    def budget_on(self, surface: Surface) -> int | None:
+        """The bytes an answer may take on `surface`; None where it is not budgeted there."""
+        return self.override.bytes if self.override is not None else CLASS_BUDGETS[self.response_class].on(surface)
+
+    def with_page_size(self, size: int) -> ResponseContract:
+        """This page, with its own default page size."""
+        return ResponseContract(self.response_class, self.override, size)
+
+
+ITEM = ResponseContract("item")
+PAGE = ResponseContract("page")
+CATALOG = ResponseContract("catalog")
+EXPORT = ResponseContract("export")
+
+
+@dataclass(frozen=True, slots=True)
+class ResponseSize:
+    """One answer, measured where it was sent, against the budget its operation declares."""
+
+    operation: str
+    surface: Surface
+    response_class: ResponseClass
+    size: int
+    budget: int | None
+
+    @property
+    def over_budget(self) -> bool:
+        return self.budget is not None and self.size > self.budget
+
+
+#: Where measurements go. Every one at DEBUG, so a harness can collect them all; an answer over its
+#: budget at WARNING, which is what an operator sees. Observing only: nothing here refuses.
+response_size_log = logging.getLogger("arch.response_budget")
+
+
+def observe_response_size(
+    operation: str, surface: Surface, contract: ResponseContract, size: int,
+) -> ResponseSize:
+    """Measure one answer against its operation's budget, and say so where an operator looks."""
+    measured = ResponseSize(operation, surface, contract.response_class, size, contract.budget_on(surface))
+    response_size_log.log(
+        logging.WARNING if measured.over_budget else logging.DEBUG,
+        "response size %s %s class=%s bytes=%d budget=%s%s",
+        surface, operation, measured.response_class, size, measured.budget,
+        " OVER BUDGET" if measured.over_budget else "",
+        extra={"response_size": measured},
+    )
+    return measured

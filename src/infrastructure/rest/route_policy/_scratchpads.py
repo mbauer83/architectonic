@@ -26,6 +26,7 @@ reason `/api/artifact-search` refuses one (`application/read_model_purity`).
 
 from __future__ import annotations
 
+from src.application.response_contract import ITEM, PAGE
 from src.infrastructure.rest.route_policy._types import BODYLESS, TYPED, RouteRow
 
 _ID = ("artifact_id",)
@@ -34,6 +35,7 @@ SCRATCHPAD_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/scratchpads", "collection", "scratchpads_list_scratchpads", TYPED,
         cache_directive="no-cache",
+        response=PAGE,
     ),
     RouteRow(
         "POST", "/api/scratchpads", "collection", "scratchpads_create_scratchpad", TYPED,
@@ -42,6 +44,7 @@ SCRATCHPAD_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/scratchpads/{artifact_id}", "detail", "scratchpads_read_scratchpad", TYPED,
         identity_parameters=_ID, cache_directive="no-cache",
+        response=ITEM,
     ),
     RouteRow(
         "PUT", "/api/scratchpads/{artifact_id}", "detail", "scratchpads_replace_scratchpad", TYPED,

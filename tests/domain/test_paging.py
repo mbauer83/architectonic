@@ -8,14 +8,18 @@ between two requests — which is what an offset cursor gets wrong.
 from __future__ import annotations
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
-from src.application.paging import (
+from src.domain.paging import (
     DEFAULT_LIMIT,
     MAX_LIMIT,
     decode_cursor,
     effective_limit,
     encode_cursor,
     page_after,
+    page_of_ranking,
+    ranking_depth,
 )
 
 
@@ -53,6 +57,45 @@ class TestTheCursorRoundTrips:
         """`e30` is `{}` and `WzFd` is `[1]`: well-formed, but not a key."""
         assert decode_cursor(token) is None
         assert page_after(["a", "b"], key=_key, limit=1, cursor=token).items == ("a",)
+
+
+class TestEverythingTheCursorPermitsRoundTrips:
+    """Over what a key may be — any number of parts, any text — not over the keys callers use today."""
+
+    @given(st.tuples() | st.lists(st.text(), max_size=6).map(tuple))
+    def test_any_key(self, key: tuple[str, ...]) -> None:
+        assert decode_cursor(encode_cursor(key)) == key
+
+    @given(st.lists(st.text(), unique=True, max_size=30).map(sorted), st.integers(min_value=1, max_value=12))
+    def test_any_collection_walks_whole(self, items: list[str], limit: int) -> None:
+        assert _walk(items, limit) == items
+
+    @given(st.lists(st.integers(), max_size=40), st.integers(min_value=1, max_value=12))
+    def test_any_ranking_walks_whole_when_each_page_asks_for_its_depth(self, ranked: list[int], limit: int) -> None:
+        """A ranking may hold equal values; its pages are cut by rank, so none is lost to a tie."""
+        seen: list[int] = []
+        cursor: str | None = None
+        while True:
+            page = page_of_ranking(ranked[: ranking_depth(limit, cursor)], limit=limit, cursor=cursor)
+            seen.extend(page.items)
+            cursor = page.next_cursor
+            if cursor is None:
+                break
+        assert seen == ranked
+
+
+class TestARanking:
+    def test_the_first_page_asks_for_one_more_than_it_serves(self) -> None:
+        """The extra hit is how a page knows another follows it."""
+        assert ranking_depth(5, None) == 6
+
+    def test_a_later_page_asks_for_those_served_as_well(self) -> None:
+        first = page_of_ranking(list("abcdef"), limit=2)
+
+        assert ranking_depth(2, first.next_cursor) == 5
+
+    def test_a_key_token_names_no_rank_and_starts_again(self) -> None:
+        assert ranking_depth(2, encode_cursor(("APP@1.a",))) == 3
 
 
 class TestWalkingThePages:

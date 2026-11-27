@@ -377,6 +377,30 @@ class TestACellHoldsEveryFailureModeWrittenAgainstIt:
         assert cell["action_priority"] == "high"
         assert cell["state"] == RECORDED
 
+    def test_the_cells_next_action_is_its_most_urgent_failure_modes(self) -> None:
+        """The cell is high because of FMD@2, so what advances it is FMD@2's gap — not FMD@1's, which
+        the cell used to report because FMD@1 sorts first."""
+        cell = self._cell()
+
+        assert [fm["next_action_key"] for fm in cell["failure_modes"]] == ["link-effect", "add-detection"]
+        assert cell["next_action_key"] == "add-detection"
+
+    def test_between_equally_urgent_failure_modes_the_first_by_id_decides(self) -> None:
+        nodes = [
+            _node("CSN@1", "control-structure-node"),
+            _node("FMD@2", "failure-mode", failure_type="no-function"),
+            _node("FMD@1", "failure-mode", failure_type="no-function"),
+            _node("HAZ@1", "hazard"),
+            _node("LSS@1", "loss", attributes={"severity": "catastrophic"}),
+        ]
+        refs = [_ref("CSN@1", "APP@store"), _ref("FMD@1", "APP@store"), _ref("FMD@2", "APP@store")]
+        rows = matrix_rows(nodes=nodes, edges=[], arch_refs=refs, assessments={})
+        cell = next(c for c in rows[0]["cells"] if c["guideword"] == "no-function")
+
+        assert cell["next_action_key"] == next(
+            fm["next_action_key"] for fm in cell["failure_modes"] if fm["node_id"] == "FMD@1"
+        )
+
     def test_both_count_as_one_answered_cell(self) -> None:
         nodes = [
             _node("CSN@1", "control-structure-node"),

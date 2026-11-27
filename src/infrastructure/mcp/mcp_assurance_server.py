@@ -10,10 +10,10 @@ every tool returns a structured locked error rather than raising.
 
 from __future__ import annotations
 
-from src.infrastructure.mcp.artifact_mcp.name_normalization import install_call_tool_normalizer
 from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context
 from src.infrastructure.mcp.assurance_mcp.read_tools import register_read_tools
 from src.infrastructure.mcp.assurance_mcp.write_tools import register_write_tools
+from src.infrastructure.mcp.call_tool_normalizer import install_call_tool_normalizer
 from src.infrastructure.mcp.operation_server import OperationServer
 from src.infrastructure.mcp.streamable_http_mount import log_level
 
