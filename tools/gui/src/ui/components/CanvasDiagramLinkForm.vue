@@ -12,6 +12,7 @@ import { computed, inject, nextTick, onMounted, ref } from 'vue'
 import { Effect, Exit } from 'effect'
 import type { DiagramLinkForm, LinkedDiagram } from '../../domain/canvasMenu'
 import { modelServiceKey } from '../keys'
+import CanvasPartChecks from './CanvasPartChecks.vue'
 
 const props = defineProps<{ form: DiagramLinkForm }>()
 const emit = defineEmits<{ keep: [parts: readonly string[], diagram: LinkedDiagram]; close: [] }>()
@@ -41,9 +42,6 @@ const matches = computed(() => {
 const choose = (diagram: LinkedDiagram) => {
   chosen.value = diagram
   typed.value = diagram.name
-}
-const toggle = (id: string) => {
-  checked.value = checked.value.includes(id) ? checked.value.filter((one) => one !== id) : [...checked.value, id]
 }
 const ready = computed(() => chosen.value !== null && chosen.value.name === typed.value
   && (props.form.parts.length === 0 || checked.value.length > 0))
@@ -77,23 +75,12 @@ const key = (event: KeyboardEvent) => {
     <h3 class="cp-title">
       {{ form.title }}
     </h3>
-    <fieldset
+    <CanvasPartChecks
       v-if="form.parts.length"
-      class="parts"
-    >
-      <legend>{{ form.partsLabel }}</legend>
-      <label
-        v-for="part in form.parts"
-        :key="part.id"
-      >
-        <input
-          type="checkbox"
-          :checked="checked.includes(part.id)"
-          @change="toggle(part.id)"
-        >
-        {{ part.label }}
-      </label>
-    </fieldset>
+      v-model="checked"
+      :legend="form.partsLabel"
+      :parts="form.parts"
+    />
     <label class="cp-field"><span>Refers to</span>
       <input
         ref="field"
@@ -143,9 +130,6 @@ const key = (event: KeyboardEvent) => {
 </template>
 
 <style scoped>
-.parts { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 4px 6px; border: 1px solid var(--hair);
-  border-radius: 5px; font-size: 12px; }
-.parts legend { padding: 0 4px; color: var(--muted); font-size: 11px; }
 .matches { margin: 0; padding: 2px 0; list-style: none; max-height: 180px; overflow: auto; font-size: 12px;
   border: 1px solid var(--hair, var(--border)); border-radius: 5px; }
 .matches li { padding: 3px 10px; cursor: pointer; }

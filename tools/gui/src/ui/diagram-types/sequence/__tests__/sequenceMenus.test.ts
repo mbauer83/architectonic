@@ -66,6 +66,19 @@ describe('the sequence canvas menus', () => {
     expect(to && 'menu' in to ? labels(to.menu.entries) : []).toEqual(['To Shop', 'To Ledger'])
   })
 
+  it('offers on a stem a note over lifelines the author chooses, the stem’s own checked (SQ-25)', () => {
+    const menu = sequenceMenuAt({ place: null, point: stem('b', 'm1') }, session(diagram()))
+    const names = labels(menu.entries)
+    expect(names.indexOf('Note over…')).toBe(names.indexOf('Note left of Bank') + 1)
+
+    const follow = menu.entries.find((entry) => entry.label === 'Note over…')?.follow
+    const choice = follow && 'cover' in follow ? follow.cover : null
+    expect(choice?.parts.map((part) => [part.label, part.checked]))
+      .toEqual([['Shop', false], ['Bank', true], ['Ledger', false]])
+    expect(choice?.make(['b', 'c'])).toMatchObject([{ op: 'diagram.part.create', kind: 'note',
+      fields: { text: 'Note', placement: 'over', lifeline_ids: ['b', 'c'], after_message_id: 'm1' } }])
+  })
+
   it('places a new lifeline between two heads at that position (SQ-6)', () => {
     const point: InsertionPoint = { id: 'g', x: 0, y: 0, container: null, at: { index: 1 }, heading: 'Between' }
     const menu = sequenceMenuAt({ place: null, point }, session(diagram()))

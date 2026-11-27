@@ -322,6 +322,7 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
       @option="menus.chooseOption"
       @confirm="menus.confirm"
       @link="menus.link"
+      @cover="menus.cover"
       @close="menus.close"
     />
   </div>
