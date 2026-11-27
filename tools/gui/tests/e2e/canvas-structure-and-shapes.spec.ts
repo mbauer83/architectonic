@@ -20,15 +20,16 @@ const forgetPanel = async (page: Page) => {
 
 test('a sequence diagram opens in edit mode with a menu of what its declaration admits on the paper', async ({ page }) => {
   await forgetPanel(page)
-  await page.goto(`/diagrams/${encodeURIComponent(sequence)}?canvas=edit`)
+  await page.goto(`/diagrams/${encodeURIComponent(sequence)}`)
+  await page.getByTestId('diagram-edit').click()
   const editor = page.getByTestId('structure-canvas-editor')
-  await expect(editor).toBeVisible({ timeout: 30_000 })
+  await expect(editor).toHaveAttribute('data-ready', 'true', { timeout: 30_000 })
   await expect(editor).toHaveAttribute('data-arrangement', 'ordinal')
   // Order is the layout: nothing about layout is shown, and nothing says why (owner 2026-11-27).
   await expect(page.getByTestId('layout-state')).toHaveCount(0)
   await expect(page.getByText('Order is the layout')).toHaveCount(0)
 
-  await page.getByTestId('structure-canvas-picture').click({ button: 'right', position: { x: 60, y: 60 } })
+  await page.getByTestId('structure-canvas-picture').click({ button: 'right', position: { x: 12, y: 12 } })
   const menu = page.getByTestId('canvas-add-menu')
   await expect(menu.getByRole('menuitem', { name: 'Lifeline here' })).toBeVisible()
   await expect(menu.getByText(/Not here/)).toHaveCount(0)
@@ -41,8 +42,9 @@ test('a sequence diagram opens in edit mode with a menu of what its declaration 
 
 test('the Shapes panel is hidden until asked for, and Shift+P shows and hides it', async ({ page }) => {
   await forgetPanel(page)
-  await page.goto(`/diagrams/${encodeURIComponent(sequence)}?canvas=edit`)
-  await expect(page.getByTestId('structure-canvas-editor')).toBeVisible({ timeout: 30_000 })
+  await page.goto(`/diagrams/${encodeURIComponent(sequence)}`)
+  await page.getByTestId('diagram-edit').click()
+  await expect(page.getByTestId('structure-canvas-editor')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 })
   await expect(page.getByTestId('shapes-panel')).toHaveCount(0)
 
   await page.getByTestId('shapes-toggle').click()

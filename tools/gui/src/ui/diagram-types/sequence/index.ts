@@ -1,6 +1,10 @@
 import { defineComponent } from 'vue'
 import { registerExtension } from '../../lib/diagramAuthoringExtensions'
 import { registerViewerExtension } from '../../lib/diagramViewerExtensions'
+import { registerGlyphProvider } from '../../lib/canvasGlyphs'
+import { registerStructureCanvas } from '../../lib/structureCanvases'
+import { sequenceCanvas } from './sequenceCanvas'
+import { sequenceGlyphs } from './sequenceGlyphs'
 import { sequenceMapElements } from './sequenceElementMapping'
 import SequenceEditor from './SequenceEditor.vue'
 
@@ -17,4 +21,6 @@ export function register(): void {
     detailComponent: NoSubPartDetail,
     mapElements: sequenceMapElements,
   })
+  registerStructureCanvas('sequence', sequenceCanvas)
+  registerGlyphProvider(sequenceGlyphs)
 }
