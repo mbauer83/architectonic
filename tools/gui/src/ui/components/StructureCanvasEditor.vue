@@ -5,13 +5,13 @@
  * right-click / `Menu` / `Shift`+`F10` / `N` menu offering only what fits there, a hover "+" at the nearest insertion
  * point, the optional Shapes panel whose drags drop only where the menu there would offer the kind; selecting with a
  * click (several with `Shift`/`Ctrl`), the Properties panel following the selection, naming in place, the keyboard
- * of `useStructureKeys`; one undo history and one Save. *Done* is the page header's; `Esc` leaves too.
+ * of `useStructureKeys`; one undo history and one Save. *Done* is the page header's; `Esc` leaves too. The picture fits
+ * the width to begin with, and the view mode's zoom cluster enlarges it (`useCanvasZoom`).
  *
  * Names no type: the reading of the picture, the menus, the sheets and the words are the registered type canvas's.
  */
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { DiagramDetail } from '../../domain/schemas/diagrams'
-import type { PictureBox } from '../../domain/canvasPicture'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
 import { modelServiceKey } from '../keys'
 import { useStructureEditing } from '../composables/useStructureEditing'
@@ -24,6 +24,8 @@ import { useStructureKeys } from '../composables/useStructureKeys'
 import { useStructureGesture } from '../composables/useStructureGesture'
 import { useEditSessionExits } from '../composables/useEditSessionExits'
 import { useStructureLinkOpening } from '../composables/useStructureLinkOpening'
+import { useSaidLine } from '../composables/useSaidLine'
+import { useCanvasZoom } from '../composables/useCanvasZoom'
 import { clearReturnPoint, returnPointFor } from '../lib/diagramReturn'
 import { type CanvasMenu, type CanvasSession, type CanvasWhere, structureCanvasFor } from '../lib/structureCanvases'
 import { sanitizeDiagramSvg } from '../lib/svgSanitize'
@@ -34,6 +36,7 @@ import CanvasPropertiesPanel from './CanvasPropertiesPanel.vue'
 import CanvasNamingPopover from './CanvasNamingPopover.vue'
 import CanvasStructurePopups from './CanvasStructurePopups.vue'
 import CanvasStructureOverlay from './CanvasStructureOverlay.vue'
+import DiagramViewportControls from './DiagramViewportControls.vue'
 import type { ShapeGroup } from './canvasShapes'
 
 const props = defineProps<{ detail: DiagramDetail }>()
@@ -48,6 +51,8 @@ const panel = useShapesPanel(() => ready.value)
 const pictureSvg = computed(() => (session.svg.value ? sanitizeDiagramSvg(session.svg.value) : null))
 const picture = useStructurePicture(stage, () => canvas.value,
   () => ({ svg: pictureSvg.value, content: session.content.value }))
+const zoom = useCanvasZoom(stage, () => pictureSvg.value, picture.remeasure)
+const { placed, framed } = picture
 
 const context = computed((): CanvasSession | null => session.structure.value ? {
   content: session.content.value, structure: session.structure.value, findings: session.findings.value,
@@ -100,16 +105,6 @@ const shapes = useStructureShapesDrop({
 const { drag, plus } = shapes
 const clickPlus = (event: MouseEvent, point: CanvasWhere['point']) =>
   openMenuAt(event.clientX, event.clientY, { place: null, point })
-const placed = (x: number, y: number) => {
-  const at = picture.toStage(x, y)
-  return { left: `${at.left}px`, top: `${at.top}px` }
-}
-const framed = (box: PictureBox, pad: number) => {
-  const from = picture.toStage(box.x, box.y)
-  const to = picture.toStage(box.x + box.width, box.y + box.height)
-  return { left: `${from.left - pad}px`, top: `${from.top - pad}px`, width: `${to.left - from.left + 2 * pad}px`,
-    height: `${to.top - from.top + 2 * pad}px` }
-}
 const gesture = useStructureGesture({ picture, canvas: () => canvas.value, session: () => context.value,
   apply: session.apply, follow: menus.follow })
 
@@ -120,18 +115,7 @@ const selectionPoint = () => {
   const stageBox = stage.value?.getBoundingClientRect()
   return { x: stageBox ? stageBox.left + stageBox.width / 2 : 0, y: stageBox ? stageBox.top + stageBox.height / 3 : 0 }
 }
-/** A short line beside the selection: where a step put it, or why a key does nothing there. */
-const said = ref<string | null>(null)
-let unsay: ReturnType<typeof setTimeout> | undefined
-const say = (text: string) => {
-  said.value = text
-  clearTimeout(unsay)
-  unsay = setTimeout(() => { said.value = null }, 3000)
-}
-const sayAt = computed(() => {
-  const box = selection.bounds.value
-  return box ? placed(box.x, box.y + box.height + 6) : { left: '12px', top: '12px' }
-})
+const { said, say, at: sayAt } = useSaidLine(selection.bounds, placed)
 
 const keys = useStructureKeys({
   canvas: () => canvas.value, session: () => context.value, selection,
@@ -200,10 +184,7 @@ onMounted(async () => {
   if (!ready.value) emit('done')
   else await restore()
 })
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKey)
-  clearTimeout(unsay)
-})
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
 </script>
 
@@ -238,60 +219,70 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
         @close="panel.close"
         @press="drag.press"
       />
-      <div
-        ref="stage"
-        class="picture"
-        :class="{ admits: drag.target.value !== null, drawing: session.drawing.value }"
-        :style="{ cursor: gesture.cursor.value ?? undefined }"
-        data-testid="structure-canvas-picture"
-        tabindex="0"
-        aria-label="The diagram; Tab through its parts, right-click or press Menu for what may be added"
-        @contextmenu="onContextMenu"
-        @click="onClick"
-        @dblclick="onDoubleClick"
-        @pointerdown="gesture.press"
-        @pointermove="shapes.track($event); gesture.hover($event)"
-        @pointerleave="plus.clear"
-      >
+      <div class="window">
         <div
-          v-if="pictureSvg"
-          class="svg-wrap"
-          v-html="pictureSvg"
-        />
-        <p
-          v-if="ready && empty"
-          class="empty"
+          ref="stage"
+          class="picture"
+          :class="{ admits: drag.target.value !== null, drawing: session.drawing.value }"
+          :style="{ cursor: gesture.cursor.value ?? undefined }"
+          data-testid="structure-canvas-picture"
+          tabindex="0"
+          aria-label="The diagram; Tab through its parts, right-click or press Menu for what may be added"
+          @contextmenu="onContextMenu"
+          @click="onClick"
+          @dblclick="onDoubleClick"
+          @pointerdown="gesture.press"
+          @pointermove="shapes.track($event); gesture.hover($event)"
+          @pointerleave="plus.clear"
         >
-          This diagram is empty — right-click, or click, to add one.
-        </p>
-        <CanvasStructureOverlay
-          :outlines="selection.outlines.value"
-          :marks="gesture.meaning.value?.marks ?? []"
-          :said="said"
-          :frame="framed"
-          :say-at="sayAt"
-          :opens="selectedLink ? selection.bounds.value : null"
-          :notices="notices"
-          @open="selectedLink && links.open(selectedLink)"
-        />
-        <button
-          v-for="point in plus.shown.value"
-          :key="point.id"
-          type="button"
-          class="plus"
-          :class="{ target: shapes.target.value?.id === point.id }"
-          :style="placed(point.x, point.y)"
-          :aria-label="`Add: ${point.heading}`"
-          data-testid="insertion-plus"
-          :data-point="point.id"
-          @click.stop="clickPlus($event, point)"
-        >
-          +
-        </button>
-        <CanvasFindingMarks
-          :findings="session.findings.value"
-          :places="picture.reading.value?.places ?? []"
-          :placed="placed"
+          <div
+            v-if="pictureSvg"
+            class="svg-wrap"
+            :class="{ zoomed: zoom.width.value !== null }"
+            :style="zoom.width.value ? { width: zoom.width.value } : undefined"
+            v-html="pictureSvg"
+          />
+          <p
+            v-if="ready && empty"
+            class="empty"
+          >
+            This diagram is empty — right-click, or click, to add one.
+          </p>
+          <CanvasStructureOverlay
+            :outlines="selection.outlines.value"
+            :marks="gesture.meaning.value?.marks ?? []"
+            :said="said"
+            :frame="framed"
+            :say-at="sayAt"
+            :opens="selectedLink ? selection.bounds.value : null"
+            :notices="notices"
+            @open="selectedLink && links.open(selectedLink)"
+          />
+          <button
+            v-for="point in plus.shown.value"
+            :key="point.id"
+            type="button"
+            class="plus"
+            :class="{ target: shapes.target.value?.id === point.id }"
+            :style="placed(point.x, point.y)"
+            :aria-label="`Add: ${point.heading}`"
+            data-testid="insertion-plus"
+            :data-point="point.id"
+            @click.stop="clickPlus($event, point)"
+          >
+            +
+          </button>
+          <CanvasFindingMarks
+            :findings="session.findings.value"
+            :places="picture.reading.value?.places ?? []"
+            :placed="placed"
+          />
+        </div>
+        <DiagramViewportControls
+          :zoom="zoom"
+          :is-transformed="false"
+          :is-fullscreen="false"
+          :can-fullscreen="false"
         />
       </div>
       <CanvasPropertiesPanel
@@ -335,6 +326,8 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
 .structure-editor { display: flex; flex-direction: column; gap: 8px; }
 .err { margin: 0; color: var(--danger, #b91c1c); }
 .body { display: flex; gap: 10px; align-items: stretch; }
+/* The window holds the zoom cluster still while the picture scrolls under it; its hint is the line under the canvas. */
+.window { position: relative; flex: 1; min-width: 0; display: flex; --viewport-hint-height: 0px; }
 .picture { position: relative; flex: 1; min-width: 0; min-height: 420px; overflow: auto;
   border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
 .picture:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: -2px; }
@@ -344,6 +337,8 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
    stretch it, so the height follows the width. */
 .svg-wrap { display: block; padding: 8px; }
 .svg-wrap :deep(svg) { display: block; max-width: 100%; height: auto !important; }
+/* Zoomed, the picture is as wide as the zoom makes it, and the paper scrolls. */
+.svg-wrap.zoomed :deep(svg) { width: 100% !important; max-width: none; }
 .empty { position: absolute; inset: 40% 0 auto; margin: 0; text-align: center; color: var(--text-muted); }
 .plus { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; padding: 0; border: none;
   border-radius: 50%; background: var(--accent, #2563eb); color: #fff; font: 700 14px/18px sans-serif;
