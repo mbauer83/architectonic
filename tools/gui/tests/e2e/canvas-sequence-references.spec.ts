@@ -10,9 +10,13 @@
  * In view mode (SQ-ref1) the reference's name is a link — a click opens it, `Ctrl`/`Cmd`-click a new tab, its tooltip
  * says so — and Back restores the selection and the zoom.
  *
+ * Where no stored diagram is named as typed, "+ New sequence diagram '…', opened after Save" makes one: Save creates
+ * it, writes the reference by its id and opens it; where the create fails, Save is refused whole and nothing is
+ * written (coordinator decision on part 3's question 2).
+ *
  * The repository holds one sequence diagram, so the list of stored sequence diagrams is given a second on its way
- * to the page. Only the view-mode test saves, since view mode draws what is stored, and it deletes the reference
- * and saves again before it ends.
+ * to the page. Only the view-mode test and the new-diagram test save, since what they check is what is stored; each
+ * deletes what it added and saves again before it ends.
  */
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
@@ -141,4 +145,67 @@ test('in view mode a reference’s name is a link; Back restores the selection a
   await again.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByTestId('structure-canvas-editor')).toHaveCount(0, { timeout: 30_000 })
   await expect(page.locator('.svg-wrap svg a[data-diagram-link]')).toHaveCount(0)
+})
+
+/** "Reference over…" from the verifier's stem, referring to a new sequence diagram named `name`. */
+const addNewReference = async (page: Page, editor: Locator, name: string) => {
+  const stem = await centre(editor.locator('g.participant-lifeline[data-qualified-name="verifier"] line').first())
+  await page.mouse.click(stem.x, stem.y, { button: 'right' })
+  await page.getByRole('menuitem', { name: 'Reference over…' }).click()
+  const form = page.getByTestId('canvas-diagram-link')
+  await page.keyboard.type(name)
+  await expect(form.getByTestId('diagram-link-new')).toHaveText(`+ New sequence diagram “${name}”, opened after Save`)
+  await page.screenshot({ path: 'test-results/canvas-sequence-reference-new.png' })
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await expect(page.getByTestId('structure-changes')).toHaveText('1 change')
+  await expect(editor.locator('svg')).toContainText(name)
+}
+const storedReferences = async (page: Page): Promise<readonly Record<string, unknown>[]> => {
+  const stored = await (await page.request.get(`/api/diagrams/${encodeURIComponent(sequence)}`)).json() as {
+    diagram_entities?: { interaction_use?: Record<string, unknown>[] } }
+  return stored.diagram_entities?.interaction_use ?? []
+}
+
+test('a reference to a new sequence diagram creates it at Save and opens it (SQ-26)', async ({ page }) => {
+  const name = `Settle a Payment ${Date.now()}`
+  const editor = await openEditor(page)
+  await addNewReference(page, editor, name)
+  await editor.getByRole('button', { name: 'Save', exact: true }).click()
+
+  await page.waitForURL((url) => decodeURIComponent(url.pathname).startsWith('/diagrams/')
+    && !showing(sequence)(url), { timeout: 30_000 })
+  const created = decodeURIComponent(new URL(page.url()).pathname).replace('/diagrams/', '')
+  await expect(page.locator('h1, h2').filter({ hasText: name }).first()).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('.svg-wrap svg')).toBeVisible({ timeout: 30_000 })
+  await page.screenshot({ path: 'test-results/canvas-sequence-reference-new-opened.png' })
+  expect((await storedReferences(page)).map((one) => one['refers_to'])).toContain(created)
+
+  // Leave the repository as it was: the reference goes, and so does the new diagram.
+  await page.goBack()
+  await expect(page).toHaveURL(showing(sequence))
+  await page.getByTestId('diagram-edit').click()
+  const again = page.getByTestId('structure-canvas-editor')
+  await expect(again).toHaveAttribute('data-ready', 'true', { timeout: 30_000 })
+  const tab = await centre(again.locator('svg text', { hasText: /^ref$/ }))
+  await page.mouse.click(tab.x, tab.y)
+  await page.keyboard.press('Delete')
+  await again.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByTestId('structure-canvas-editor')).toHaveCount(0, { timeout: 30_000 })
+  expect((await page.request.delete(`/api/diagrams/${encodeURIComponent(created)}?dry_run=false`)).ok()).toBe(true)
+})
+
+test('where the new diagram cannot be created, Save is refused whole and nothing is written (SQ-26)', async ({ page }) => {
+  const name = `Never Made ${Date.now()}`
+  const editor = await openEditor(page)
+  await page.route('**/api/diagrams', (route) => (route.request().method() === 'POST'
+    ? route.fulfill({ status: 500, json: { detail: 'refused for the test' } }) : route.fallback()))
+  await addNewReference(page, editor, name)
+  await editor.getByRole('button', { name: 'Save', exact: true }).click()
+
+  await expect(editor.getByRole('alert')).toContainText(`Nothing was saved: the new diagram “${name}” could not be created`)
+  await expect(page).toHaveURL(showing(sequence))
+  await expect(page.getByTestId('structure-changes')).toHaveText('1 change')
+  await page.screenshot({ path: 'test-results/canvas-sequence-reference-new-refused.png' })
+  expect((await storedReferences(page)).map((one) => one['label'])).not.toContain(name)
 })

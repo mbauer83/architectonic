@@ -6,7 +6,8 @@
  * point, the optional Shapes panel whose drags drop only where the menu there would offer the kind; selecting with a
  * click (several with `Shift`/`Ctrl`), the Properties panel following the selection, naming in place, the keyboard
  * of `useStructureKeys`; one undo history and one Save. *Done* is the page header's; `Esc` leaves too. The picture fits
- * the width to begin with, and the view mode's zoom cluster enlarges it (`useCanvasZoom`).
+ * the width to begin with, and the view mode's zoom cluster enlarges it (`useCanvasZoom`); a new diagram a part
+ * refers to is created at Save and opened after it (SQ-26).
  *
  * Names no type: the reading of the picture, the menus, the sheets and the words are the registered type canvas's.
  */
@@ -23,7 +24,7 @@ import { useStructureSelection } from '../composables/useStructureSelection'
 import { useStructureKeys } from '../composables/useStructureKeys'
 import { useStructureGesture } from '../composables/useStructureGesture'
 import { useEditSessionExits } from '../composables/useEditSessionExits'
-import { useStructureLinkOpening } from '../composables/useStructureLinkOpening'
+import { useStructureLinks } from '../composables/useStructureLinks'
 import { useSaidLine } from '../composables/useSaidLine'
 import { useCanvasZoom } from '../composables/useCanvasZoom'
 import { clearReturnPoint, returnPointFor } from '../lib/diagramReturn'
@@ -66,7 +67,7 @@ const step = (commands: readonly PartCommand[], names: string | null) => {
   session.apply(commands)
   if (names) selection.name(names, true)
 }
-const menus = useCanvasMenus(step)
+const menus = useCanvasMenus(step, session.newDiagram)
 const menuAt = (where: CanvasWhere) =>
   (canvas.value && context.value ? canvas.value.menuAt(where, context.value) : null)
 
@@ -146,23 +147,12 @@ const exits = useEditSessionExits({
   close: () => emit('done'),
 })
 const leave = () => exits.done()
-const save = async () => {
-  if (await session.save()) emit('done')
-}
-/** Opening the diagram a selected part links to (OD-ref): Open ↗, double-click, `Alt`+`Enter`. */
-const links = useStructureLinkOpening(exits, () => ({
-  diagramId: props.detail.artifact_id, editing: true, unsaved: session.changes.value.length > 0,
-  selection: selection.selected.value, scroll: { left: stage.value?.scrollLeft ?? 0, top: stage.value?.scrollTop ?? 0 },
-}))
-const linkOf = (node: string | null) =>
-  (node && canvas.value && context.value ? canvas.value.linkOf(node, context.value) : null)
+/** Opening the diagram a selected part links to (OD-ref), and the new one Save created (SQ-26). */
+const links = useStructureLinks({ diagramId: () => props.detail.artifact_id, canvas: () => canvas.value,
+  context: () => context.value, session, selection, picture, stage, exits, done: () => emit('done') })
+const selectedLink = links.selected
 const notices = computed(() => (canvas.value && context.value && picture.reading.value
   ? canvas.value.notices(picture.reading.value, context.value) : []))
-const selectedLink = computed(() => (selection.selected.value.length === 1 ? linkOf(selection.focus.value) : null))
-const onDoubleClick = (event: MouseEvent) => {
-  const target = linkOf(picture.whereAt(event.clientX, event.clientY).place?.node ?? null)
-  if (target) links.open(target)
-}
 const onKey = (event: KeyboardEvent) => {
   if (event.key === 'Escape' && exits.answerEscape()) event.preventDefault()
   else if (event.key === 'Enter' && event.altKey && selectedLink.value) links.open(selectedLink.value)
@@ -201,7 +191,7 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
       :opening="links.opening.value"
       :panel-open="panel.open.value"
       @shapes="panel.toggle"
-      @save="save"
+      @save="links.save"
       @new-tab="links.inNewTab"
       @cancel-open="links.cancel"
     />
@@ -230,7 +220,7 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
           aria-label="The diagram; Tab through its parts, right-click or press Menu for what may be added"
           @contextmenu="onContextMenu"
           @click="onClick"
-          @dblclick="onDoubleClick"
+          @dblclick="links.openAt"
           @pointerdown="gesture.press"
           @pointermove="shapes.track($event); gesture.hover($event)"
           @pointerleave="plus.clear"
@@ -314,6 +304,7 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
       @option="menus.chooseOption"
       @confirm="menus.confirm"
       @link="menus.link"
+      @link-new="menus.linkNew"
       @cover="menus.cover"
       @close="menus.close"
     />
