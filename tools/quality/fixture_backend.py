@@ -46,7 +46,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -223,6 +223,7 @@ def _serve_accounts(workspace: FixtureWorkspace, base_url: str, env: dict[str, s
 @contextlib.contextmanager
 def fixture_backend(
     root: Path | None = None, *, admin_mode: bool = False, serving_accounts: bool = False,
+    grow: Callable[[FixtureWorkspace], None] | None = None,
 ) -> Iterator[FixtureBackend]:
     """Build a fixture workspace, serve it on a free port, and stop the process on the way out.
 
@@ -237,6 +238,9 @@ def fixture_backend(
     It is process-wide: one backend cannot be both, and `_require_admin` answers 403 rather than
     pretending. So the admin operations need a **second, sequential** run rather than more steps in the
     first one, and the cross-process lock is what makes "sequential" true rather than hoped for.
+
+    `grow`, where given, adds content to the built workspace before the backend starts serving it
+    (`fixture_growth.grow_fixture_workspace`, for the response-budget gate's grown fixture).
     """
     with contextlib.ExitStack() as stack:
         # Taken before the workspace is built, so a waiting walk does not generate content it then
@@ -248,6 +252,8 @@ def fixture_backend(
         if root is None:
             root = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="arch-fixture-")))
         workspace = build_fixture_workspace(root)
+        if grow is not None:
+            grow(workspace)
         port = _free_port()
         base_url = f"http://127.0.0.1:{port}"
 

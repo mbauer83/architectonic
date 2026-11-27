@@ -247,8 +247,8 @@ OVER_BUDGET_YET: dict[str, str] = {
 def test_budgets_hold_on_the_fixture(backend: FixtureBackend) -> None:
     """R.8, on the base fixture: no read answers above its class budget, counted over both MCP halves.
 
-    The grown fixture (four times the content) is the stronger claim and is not built yet; until it
-    is, this holds the line on what the suite's own content answers.
+    The grown fixture (four times the content) is the stronger claim, held in
+    `test_budgets_hold_when_content_grows`; this holds the line on what the suite's own content answers.
     """
     from tools.quality.response_size_report import measure
 
