@@ -53,10 +53,7 @@ def _validate_inputs(
     target_entity: str,
     extra_known_ids: frozenset[str] = frozenset(),
 ) -> None:
-    from src.infrastructure.app_bootstrap import (  # noqa: PLC0415, process_runtime_catalogs
-        build_runtime_catalogs,
-        get_module_registry,
-    )
+    from src.infrastructure.app_bootstrap import get_module_registry  # noqa: PLC0415
 
     reg = get_module_registry()
     if reg.find_connection_type(ConnectionTypeName(connection_type)) is None:
@@ -72,7 +69,9 @@ def _validate_inputs(
 
     source_endpoint = effective_endpoint(registry, source_entity)
     target_endpoint = effective_endpoint(registry, target_entity)
-    catalogs = build_runtime_catalogs(reg)
+    # The process's catalogs, built once: building them here re-read every viewpoint declaration from
+    # disk for each relation added.
+    catalogs = process_runtime_catalogs()
     refuse_inadmissible_leg(registry, catalogs, connection_type, source_entity, target_entity)
     refuse_second_whole(registry, catalogs, connection_type, source_entity, target_entity)
     if source_endpoint.is_global_reference and not catalogs.connections.is_symmetric(connection_type):

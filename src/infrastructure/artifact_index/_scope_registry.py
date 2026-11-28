@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Callable, Literal, Protocol
 
@@ -35,11 +36,31 @@ class _ScopeRegistry:
         lock: _RWLock,
         ensure_loaded: Callable[[], None],
         scope_fn: Callable[[Path], Literal["enterprise", "engagement", "unknown"]],
+        generation: Callable[[], int] = lambda: -1,
     ) -> None:
         self._mem = mem
         self._lock = lock
         self._ensure_loaded = ensure_loaded
         self._scope = scope_fn
+        self._generation = generation
+        #: (kind, scope) → the model generation it was computed at, and the ids.
+        self._ids_by_scope: dict[tuple[str, str], tuple[int, frozenset[str]]] = {}
+
+    def _ids_in(self, kind: str, records: Mapping[str, _Located], scope: str) -> set[str]:
+        """The ids of `records` whose file lies in `scope`, computed once per state of the model.
+
+        Asked on every write — "is this end an enterprise entity" — and each asking resolved the path
+        of every record. The answer changes only when the model does, and the index counts those
+        changes. A registry given no counter (-1) computes it every time, as before.
+        """
+        self._ensure_loaded()
+        with self._lock.reading():
+            generation = self._generation()
+            known = self._ids_by_scope.get((kind, scope))
+            if known is None or generation < 0 or known[0] != generation:
+                known = (generation, frozenset(aid for aid, r in records.items() if self._scope(r.path) == scope))
+                self._ids_by_scope[(kind, scope)] = known
+            return set(known[1])
 
     # ── Full ID sets ──────────────────────────────────────────────────────────
 
@@ -56,34 +77,22 @@ class _ScopeRegistry:
     # ── Scope-filtered ID sets ────────────────────────────────────────────────
 
     def enterprise_entity_ids(self) -> set[str]:
-        self._ensure_loaded()
-        with self._lock.reading():
-            return {aid for aid, r in self._mem.entities.items() if self._scope(r.path) == "enterprise"}
+        return self._ids_in("entities", self._mem.entities, "enterprise")
 
     def engagement_entity_ids(self) -> set[str]:
-        self._ensure_loaded()
-        with self._lock.reading():
-            return {aid for aid, r in self._mem.entities.items() if self._scope(r.path) == "engagement"}
+        return self._ids_in("entities", self._mem.entities, "engagement")
 
     def enterprise_connection_ids(self) -> set[str]:
-        self._ensure_loaded()
-        with self._lock.reading():
-            return {aid for aid, r in self._mem.connections.items() if self._scope(r.path) == "enterprise"}
+        return self._ids_in("connections", self._mem.connections, "enterprise")
 
     def engagement_connection_ids(self) -> set[str]:
-        self._ensure_loaded()
-        with self._lock.reading():
-            return {aid for aid, r in self._mem.connections.items() if self._scope(r.path) == "engagement"}
+        return self._ids_in("connections", self._mem.connections, "engagement")
 
     def enterprise_document_ids(self) -> set[str]:
-        self._ensure_loaded()
-        with self._lock.reading():
-            return {aid for aid, r in self._mem.documents.items() if self._scope(r.path) == "enterprise"}
+        return self._ids_in("documents", self._mem.documents, "enterprise")
 
     def enterprise_diagram_ids(self) -> set[str]:
-        self._ensure_loaded()
-        with self._lock.reading():
-            return {aid for aid, r in self._mem.diagrams.items() if self._scope(r.path) == "enterprise"}
+        return self._ids_in("diagrams", self._mem.diagrams, "enterprise")
 
     # ── Status and file lookups ───────────────────────────────────────────────
 

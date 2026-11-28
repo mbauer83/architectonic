@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import threading
 from collections import Counter
 from pathlib import Path
@@ -21,7 +22,6 @@ from src.application.artifacts._query_helpers import (
     to_set,
 )
 from src.application.ports import Candidate
-from src.config.workspace_paths import infer_repo_scope
 from src.domain.ontology_representation.artifact_types import (
     ALL_SEARCHABLE_KINDS,
     ArtifactSummary,
@@ -76,7 +76,9 @@ class ArtifactIndex(_ReverseReferenceQueries, _ScratchpadNoteQueries, _IconQueri
         self._mem = _MemStore()
         name_hash = hashlib.blake2b(service_key(mounts).encode("utf-8"), digest_size=10).hexdigest()
         self._db = _SqliteStore(name_hash, self._mem, self.scope_for_path)
-        self._registry = _ScopeRegistry(self._mem, self._lock, self._ensure_loaded, self.scope_for_path)
+        self._registry = _ScopeRegistry(
+            self._mem, self._lock, self._ensure_loaded, self.scope_for_path, lambda: self._generation,
+        )
         self._identity = _IdentityResolver(self._mem, self._lock, self._ensure_loaded, self.scope_for_path)
 
     def close(self) -> None:
@@ -544,19 +546,14 @@ class ArtifactIndex(_ReverseReferenceQueries, _ScratchpadNoteQueries, _IconQueri
     # ── Scope ─────────────────────────────────────────────────────────────────
 
     def scope_for_path(self, path: Path) -> Literal["enterprise", "engagement", "unknown"]:
-        resolved = path.resolve()
-
-        def _scope_for_root(root: Path) -> Literal["enterprise", "engagement"] | None:
-            try:
-                resolved.relative_to(root)
-            except ValueError:
-                return None
-            return "enterprise" if infer_repo_scope(root) == "enterprise" else "engagement"
-
-        return next(
-            (scope for root in self.repo_roots if (scope := _scope_for_root(root)) is not None),
-            "unknown",
-        )
+        # A mount states its scope; asking the workspace again read its configuration from disk for
+        # every path. Both sides are resolved, so comparing their text compares locations.
+        resolved = os.path.realpath(path)
+        for mount in self.repo_mounts:
+            root = str(mount.root)
+            if resolved == root or resolved.startswith(root + os.sep):
+                return "enterprise" if mount.scope == "enterprise" else "engagement"
+        return "unknown"
 
     def scope_of_entity(self, artifact_id: str) -> Literal["enterprise", "engagement", "unknown"]:
         rec = self.get_entity(artifact_id)
