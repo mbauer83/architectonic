@@ -25,10 +25,13 @@ operations, not components — and costs the response some bytes, which is the c
 from __future__ import annotations
 
 import copy
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
-if TYPE_CHECKING:
-    from fastapi import FastAPI
+# Not under TYPE_CHECKING: the framework resolves an endpoint's annotations when it is registered, and
+# a `Request` it cannot find is taken for a query parameter.
+from fastapi import FastAPI, Request
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import HTMLResponse, JSONResponse
 
 from src.infrastructure.rest.routers._openapi import (
     ALL_TAGS,
@@ -106,6 +109,29 @@ def documentation_pages(app: FastAPI) -> frozenset[str]:
     )
 
 
+def _section_views(section: str, tags: frozenset[str]) -> tuple[Any, Any]:
+    """The two endpoints of one section. They take the application from the request and hold none.
+
+    Made once per section, when this module is imported, and never per application: the framework
+    remembers what it learns about every endpoint function for the life of the process, so an endpoint
+    that closed over its application kept that application — some fifteen megabytes of routes and
+    validators — reachable for good. One application per process never showed it; a test run that
+    builds an application per test grew by gigabytes.
+    """
+    def read_schema(request: Request) -> JSONResponse:
+        return JSONResponse(filtered_document(request.app.openapi(), tags))
+
+    def read_docs(request: Request) -> HTMLResponse:
+        return get_swagger_ui_html(
+            openapi_url=f"/openapi/{section}.json", title=f"{request.app.title} — {section}",
+        )
+
+    return read_schema, read_docs
+
+
+_VIEWS = {section: _section_views(section, tags) for section, tags in SECTION_TAGS.items()}
+
+
 def install_docs_views(app: FastAPI) -> None:
     """Serve `/docs/{section}` and `/openapi/{section}.json` for each section.
 
@@ -114,23 +140,6 @@ def install_docs_views(app: FastAPI) -> None:
     get. A row would make them answerable by the fitness functions that compare the served surface
     against the manifest, which is a claim nobody wants to make about a docs page.
     """
-    from fastapi.openapi.docs import get_swagger_ui_html
-    from fastapi.responses import HTMLResponse, JSONResponse
-
-    def _view(section: str, tags: frozenset[str]) -> None:
-        schema_path = f"/openapi/{section}.json"
-
-        def read_schema() -> JSONResponse:
-            return JSONResponse(filtered_document(app.openapi(), tags))
-
-        def read_docs() -> HTMLResponse:
-            return get_swagger_ui_html(
-                openapi_url=schema_path,
-                title=f"{app.title} — {section}",
-            )
-
-        app.add_api_route(schema_path, read_schema, include_in_schema=False)
+    for section, (read_schema, read_docs) in _VIEWS.items():
+        app.add_api_route(f"/openapi/{section}.json", read_schema, include_in_schema=False)
         app.add_api_route(f"/docs/{section}", read_docs, include_in_schema=False)
-
-    for section, tags in SECTION_TAGS.items():
-        _view(section, tags)

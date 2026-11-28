@@ -31,6 +31,7 @@ from pathlib import Path
 
 import pytest
 
+from src.infrastructure import app_bootstrap
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.write.artifact_write.single_write import written_in_place
 
@@ -134,3 +135,28 @@ def test_a_run_of_single_writes_stays_within_its_budget(repo: Path) -> None:
     elapsed = time.perf_counter() - started
 
     assert elapsed <= RUN_BUDGET_SECONDS, f"{RUN_LENGTH} single writes took {elapsed:.2f} s"
+
+
+_KINDS = ["create entity", "edit entity", "delete entity", "add relation", "edit relation", "remove relation"]
+
+
+@pytest.mark.parametrize("kind", _KINDS)
+def test_no_single_write_builds_the_runtime_catalogs_again(
+    repo: Path, kind: str, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The process holds its catalogs. Building them re-reads every ontology and viewpoint declaration
+    from disk, and adding a relation did that each time — 40 ms that a ceiling on the whole write is too
+    coarse to see. Counted, not timed."""
+    _one(repo, kind, f"{kind} first {time.time_ns()}")  # whatever is built once is built by now
+    built: list[int] = []
+    build = app_bootstrap.build_runtime_catalogs
+
+    def counting(*given: object, **named: object) -> object:
+        built.append(1)
+        return build(*given, **named)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(app_bootstrap, "build_runtime_catalogs", counting)
+
+    _one(repo, kind, f"{kind} counted {time.time_ns()}")
+
+    assert built == [], f"{kind} built the runtime catalogs {len(built)} time(s)"
