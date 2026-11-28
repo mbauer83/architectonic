@@ -9,14 +9,13 @@ import { fileURLToPath } from 'node:url'
 import { Schema } from 'effect'
 import { describe, expect, it } from 'vitest'
 import { DiagramStructureSchema } from '../schemas/diagramStructure'
-import { paletteOffer, placementOffers, startingCount, structureContent } from '../structureOffers'
+import { paletteOffer, structureContent } from '../structureOffers'
 
 interface Scene {
   readonly name: string
   readonly entities: unknown
   readonly connections: unknown
   readonly palette: Readonly<Record<string, { offered: boolean; prerequisite: string | null }>>
-  readonly here: Readonly<Record<string, readonly string[]>>
 }
 
 const { types } = JSON.parse(
@@ -36,21 +35,5 @@ describe('what the canvas offers, as the server would accept it', () => {
     }))
 
     expect(answered).toEqual(scene.palette)
-  })
-
-  it.each(cases)('$type, $scene.name: the add menu at every place', ({ scene, structure }) => {
-    const content = structureContent(scene.entities, scene.connections)
-
-    const answered = Object.fromEntries(Object.keys(scene.here).map((place) =>
-      [place, placementOffers(content, structure, place === '' ? null : place)]))
-
-    expect(answered).toEqual(scene.here)
-  })
-
-  it('creates a kind at its declared minimum when a fix creates it', () => {
-    const activity = cases.find((one) => one.type === 'activity')
-
-    expect(activity && startingCount(activity.structure, activity.structure.arrangement?.arrangement === 'banded-flow'
-      ? activity.structure.arrangement.band : '')).toBe(2)
   })
 })

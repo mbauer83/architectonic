@@ -1,11 +1,11 @@
 /**
- * What the canvas offers at a place, answered from the structure a diagram type declares (plan §3.3).
+ * What the canvas offers, answered from the structure a diagram type declares (plan §3.3).
  *
  * The TypeScript mirror of `src/domain/diagrams/structure/offers.py` and `prerequisites.py`: one specification,
  * two implementations, held equal by `tests/fixtures/structure_offers.json` (here by
  * `__tests__/structureOffers.test.ts`, there by `tests/diagram_types/test_structure_offers_fixture.py`). It mirrors
- * only what a *create* can break — the kind exists, its prerequisites are on the diagram, it is drawn, its count and
- * its placement bounds hold. Module rules are never mirrored: the session's dry run returns their findings.
+ * only the Shapes panel's question — the kind exists and its prerequisites are on the diagram. Module rules are never
+ * mirrored: the session's dry run returns their findings.
  *
  * Names no diagram type: every kind and connection arrives as data in the served declaration.
  */
@@ -46,8 +46,6 @@ export interface PaletteOffer {
   readonly prerequisite: Prerequisite | null
 }
 
-type Condition = NonNullable<StructureEndBound['when']>
-
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -72,9 +70,6 @@ export const structureContent = (entities: unknown, connections: unknown): Struc
 
 const endBounds = (structure: DiagramStructure, kind: string): readonly StructureEndBound[] =>
   structure.facets.filter((facet): facet is StructureEndBound => facet.facet === 'end-bound' && facet.kind === kind)
-
-const placements = (structure: DiagramStructure, kind: string): readonly StructureEndBound[] =>
-  endBounds(structure, kind).filter((bound) => bound.role === 'placement' && bound.direction === 'out')
 
 const isPrerequisite = (bound: StructureEndBound): boolean =>
   bound.direction === 'out' && bound.minimum >= 1 && bound.ends.length > 0
@@ -106,7 +101,7 @@ const isMet = (content: StructureContent, need: Prerequisite): boolean =>
   content.nodes.some((node) => need.metBy.includes(node.kind))
 
 /** The first prerequisite of `kind` the content has none of. */
-export const missingPrerequisite = (
+const missingPrerequisite = (
   content: StructureContent, structure: DiagramStructure, kind: string,
 ): Prerequisite | null => prerequisites(structure, kind).find((need) => !isMet(content, need)) ?? null
 
@@ -116,70 +111,3 @@ export const paletteOffer = (content: StructureContent, structure: DiagramStruct
   const need = missingPrerequisite(content, structure, kind)
   return { offered: need === null, prerequisite: need }
 }
-
-/** The kinds that may be created inside a node of `containerKind`, or, with none, on the paper itself. */
-export const placedIn = (structure: DiagramStructure, containerKind: string | null): readonly string[] =>
-  [...structure.kinds].sort().filter((kind) => containerKind === null
-    ? !placements(structure, kind).some((bound) => bound.minimum >= 1)
-    : placements(structure, kind).some((bound) => bound.ends.includes(containerKind)))
-
-const holds = (condition: Condition | null, fields: Readonly<Record<string, unknown>>): boolean => {
-  if (condition === null) return true
-  const stated = fields[condition.field]
-  const inside = ['string', 'boolean', 'number'].includes(typeof stated)
-    && condition.values.includes(String(stated).toLowerCase())
-  return condition.holds === 'in' ? inside : !inside
-}
-
-/** Whether a fresh node of `kind`, joined through `ends`, is something the declaration says is not drawn yet. */
-const undrawn = (facets: readonly StructureFacet[], kind: string, ends: readonly string[]): boolean =>
-  facets.some((facet) => facet.facet === 'undrawn' && facet.field === null && (
-    'kind' in facet.subject ? facet.subject.kind === kind : ends.includes(facet.subject.connection)))
-
-const overCount = (content: StructureContent, structure: DiagramStructure, kind: string): boolean =>
-  structure.facets.some((facet) => facet.facet === 'kind-cardinality' && facet.kind === kind
-    && facet.maximum !== null && content.nodes.filter((node) => node.kind === kind).length + 1 > facet.maximum)
-
-/** A created node's placements: unmet ones it must have, and the container's own incoming bounds it fills. */
-const placementHolds = (
-  content: StructureContent, structure: DiagramStructure, kind: string, container: StructureNode | null,
-): boolean => {
-  const given = placements(structure, kind).filter((bound) => container !== null && bound.ends.includes(container.kind))
-  const unmet = placements(structure, kind).some((bound) =>
-    bound.minimum >= 1 && holds(bound.when, {}) && !given.includes(bound))
-  const full = container !== null && given.some((bound) => endBounds(structure, container.kind).some((own) =>
-    own.direction === 'in' && own.connection === bound.connection && own.maximum !== null
-    && content.links.filter((link) => link.target === container.id && link.connection === bound.connection).length
-      + 1 > own.maximum))
-  return !unmet && !full
-}
-
-/**
- * Whether a node of `kind` states its span's two ends itself (no operands): a box names its first and last lifeline.
- * A create that does not name them yet is refused, so it is offered only by an entry that does (a selection's).
- */
-const namesItsOwnRange = (structure: DiagramStructure, kind: string): boolean =>
-  structure.facets.some((facet) => facet.facet === 'span' && facet.kind === kind && facet.operands === null)
-
-/**
- * The kinds the add menu offers at a place — on the paper (`container` null), or inside the node `container` —
- * each one a create the server would accept there, placed through every placement it may have there.
- */
-export const placementOffers = (
-  content: StructureContent, structure: DiagramStructure, container: string | null,
-): readonly string[] => {
-  const holder = container === null ? null : content.nodes.find((node) => node.id === container) ?? null
-  if (container !== null && holder === null) return []
-  return placedIn(structure, holder?.kind ?? null).filter((kind) => {
-    const through = placements(structure, kind)
-      .filter((bound) => holder !== null && bound.ends.includes(holder.kind)).map((bound) => bound.connection)
-    return paletteOffer(content, structure, kind).offered && !overCount(content, structure, kind)
-      && !namesItsOwnRange(structure, kind)
-      && !undrawn(structure.facets, kind, through) && placementHolds(content, structure, kind, holder)
-  })
-}
-
-/** The least number of `kind` a diagram holds (its declared minimum), at least one: what a fix creates at once. */
-export const startingCount = (structure: DiagramStructure, kind: string): number =>
-  Math.max(1, ...structure.facets.flatMap((facet) =>
-    facet.facet === 'kind-cardinality' && facet.kind === kind ? [facet.minimum] : []))

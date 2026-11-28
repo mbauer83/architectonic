@@ -1,16 +1,13 @@
 /**
  * The part commands a canvas session proposes (plan §3.6): telling them from model commands, saying them in the
- * change list, building the one-step fix that creates a missing prerequisite with the thing asked for, and seeing
- * the content they make before Save — so the next menu offers what the session has already created.
+ * change list, and seeing the content they make before Save — so the next menu offers what the session has already
+ * created.
  *
  * Names no diagram type: kinds and connections are the served declaration's.
  */
 import type { LayoutStep } from './layout/sessionLayout'
 import type { CanvasCommand, PartCommand, PartEnd, SaveCommand } from '../ports/diagramWriteBodies'
-import type { DiagramStructure } from './schemas/diagramStructure'
 import type { StructureContent } from './structureOffers'
-import { startingCount } from './structureOffers'
-import { capitalised, kindWords } from './words'
 import type { MenuFollow } from './canvasMenu'
 
 export const isPartCommand = (command: SaveCommand): command is PartCommand => command.op.startsWith('diagram.')
@@ -73,19 +70,6 @@ const linkOf = (node: string, end: PartEnd) => end.direction === 'in'
 /** A new id for a part this session creates: the caller's to mint (`diagram_part_wire.py`). */
 export type MintId = (kind: string) => string
 
-/** A create of `kind`, placed in `container` through every placement it may have there. */
-export const createIn = (
-  structure: DiagramStructure, kind: string, container: { readonly id: string; readonly kind: string } | null,
-  mint: MintId,
-): PartCommand => {
-  const node = mint(kind)
-  const ends = container === null ? [] : structure.facets.flatMap((facet) =>
-    facet.facet === 'end-bound' && facet.kind === kind && facet.role === 'placement' && facet.direction === 'out'
-      && facet.ends.includes(container.kind)
-      ? [{ connection: facet.connection, node: container.id, link: `${node}-${facet.connection}` }] : [])
-  return { op: 'diagram.part.create', node, kind, ...(ends.length ? { ends } : {}) }
-}
-
 /**
  * One entry of a canvas menu: the kind whose glyph it shows, what it says, and the commands choosing it proposes as
  * one undoable step — or, with `follow`, what it opens instead (a further menu, a chooser, a confirmation).
@@ -113,32 +97,6 @@ export interface AddEntry {
   /** Where the step puts things, on a type laid out freely (DT-28): a card moved by its arrows. */
   readonly layout?: LayoutStep
 }
-
-/**
- * The entry that creates `kind` at its declared minimum ("Two lanes here"), or, with `then`, also a node of
- * `then` placed in the first of them ("… with an action in it") — the prerequisite and the thing asked for in
- * one step (owner 2026-11-27; plan §3.3).
- */
-export const creationEntry = (
-  structure: DiagramStructure, kind: string, have: number, mint: MintId, then: string | null = null,
-): AddEntry => {
-  const count = Math.max(1, startingCount(structure, kind) - have)
-  const made = Array.from({ length: count }, () => createIn(structure, kind, null, mint))
-  const first = made[0]
-  const inside = then === null || first.op !== 'diagram.part.create' ? []
-    : [createIn(structure, then, { id: first.node, kind }, mint)]
-  const amount = count === 1 ? capitalised(kindWords(kind)) : `${capitalised(numberWord(count))} ${kindWords(kind)}s`
-  return {
-    kind: then ?? kind,
-    label: `${amount} here${then === null ? '' : withThen(then, count)}`,
-    commands: [...made, ...inside],
-  }
-}
-
-const withThen = (then: string, count: number): string =>
-  `, with ${article(then)} ${kindWords(then)} in ${count === 1 ? 'it' : 'the first'}`
-const numberWord = (count: number): string => ['', 'one', 'two', 'three', 'four'][count] ?? String(count)
-const article = (kind: string): string => (/^[aeiou]/i.test(kind) ? 'an' : 'a')
 
 /**
  * A step with more commands joined to it (a name typed in place joins the create it names, SQ-2): an edit of a node
