@@ -22,11 +22,17 @@ interface Started {
   readonly public_origin: string
   readonly login: string
   readonly password: string
+  readonly engagements: readonly string[]
 }
 
 export default async function startBackend(): Promise<() => Promise<void>> {
+  // The run for several engagements names a second one for the same backend to serve.
+  const second = process.env.E2E_SECOND_ENGAGEMENT
   const child = spawn(
-    'uv', ['run', 'python', 'tools/quality/accounts_backend.py', '--public-host', ACCOUNTS_HOST],
+    'uv', [
+      'run', 'python', 'tools/quality/accounts_backend.py', '--public-host', ACCOUNTS_HOST,
+      ...(second ? ['--second-engagement', second] : []),
+    ],
     { cwd: REPO_ROOT, stdio: ['pipe', 'pipe', 'pipe'] },
   )
   let said = ''
@@ -54,6 +60,7 @@ export default async function startBackend(): Promise<() => Promise<void>> {
   process.env.E2E_ACCOUNTS_ORIGIN = started.public_origin
   process.env.E2E_ACCOUNTS_LOGIN = started.login
   process.env.E2E_ACCOUNTS_PASSWORD = started.password
+  process.env.E2E_ACCOUNTS_ENGAGEMENTS = started.engagements.join(',')
 
   return async () => {
     const gone = new Promise<void>((resolveGone) => { child.on('exit', () => resolveGone()) })

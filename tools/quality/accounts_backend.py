@@ -24,6 +24,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from tools.quality.fixture_backend import FixtureBackend, fixture_backend  # noqa: E402
+from tools.quality.fixture_workspace import ENGAGEMENT  # noqa: E402
 
 OWNER_LOGIN = "owner"
 #: Not a secret: the deployment it opens is this run's own and is deleted with it.
@@ -49,15 +50,20 @@ def _stop(_signal: int, _frame: object) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--public-host", default=None, help="the host name browsers address it by")
+    parser.add_argument("--second-engagement", default=None, metavar="NAME",
+                        help="also serve a second, small engagement under this name")
     args = parser.parse_args(argv)
 
     signal.signal(signal.SIGTERM, _stop)
-    with fixture_backend(serving_accounts=True, public_host=args.public_host) as backend:
+    with fixture_backend(
+        serving_accounts=True, public_host=args.public_host, second_engagement=args.second_engagement,
+    ) as backend:
         _create_owner(backend)
         public_origin = f"http://{args.public_host}:{backend.port}" if args.public_host else backend.base_url
         print(json.dumps({
             "base_url": backend.base_url, "public_origin": public_origin, "port": backend.port,
             "login": OWNER_LOGIN, "password": OWNER_PASSWORD,
+            "engagements": [ENGAGEMENT, *([args.second_engagement] if args.second_engagement else [])],
         }), flush=True)
         # Until whoever started this closes the pipe: a run that dies takes the backend with it.
         sys.stdin.read()

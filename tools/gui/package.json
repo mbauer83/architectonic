@@ -25,7 +25,7 @@
     "conformance": "vitest run --config vitest.conformance.config.ts",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test --project=chromium",
-    "test:e2e:accounts": "playwright test -c playwright.accounts.config.ts",
+    "test:e2e:accounts": "playwright test -c playwright.accounts.config.ts && playwright test -c playwright.engagements.config.ts",
     "media": "E2E_BASE_URL=${E2E_BASE_URL:-http://localhost:8000} playwright test --project=media",
     "test:e2e:install": "playwright install --with-deps chromium",
     "postbuild": "node scripts/buildStamp.mjs",
