@@ -31,7 +31,10 @@ export type OpenAtPointer = { readonly x: number; readonly y: number } & (
 /** Apply one step; `names` is the node the step creates that is then named in place (SQ-2), else null. */
 export type ApplyStep = (commands: readonly PartCommand[], names: string | null) => void
 
-export function useCanvasMenus(apply: ApplyStep) {
+/** A new diagram of a type, named as typed, created at Save: the placeholder its parts name it by until then. */
+export type NewDiagram = (name: string, diagramType: string) => LinkedDiagram
+
+export function useCanvasMenus(apply: ApplyStep, newDiagram: NewDiagram) {
   const open = shallowRef<OpenAtPointer | null>(null)
   const close = () => { open.value = null }
   const at = (): { x: number; y: number } => ({ x: open.value?.x ?? 0, y: open.value?.y ?? 0 })
@@ -66,11 +69,17 @@ export function useCanvasMenus(apply: ApplyStep) {
     close()
     apply(made, null)
   }
+  /** The parts a link form was answered with, and the name of a new diagram to create at Save (SQ-26). */
+  const linkNew = (parts: readonly string[], name: string) => {
+    const form = open.value && 'link' in open.value ? open.value.link : null
+    close()
+    if (form) apply(form.make(parts, newDiagram(name, form.diagramType)), null)
+  }
   /** The parts a parts choice was answered with. */
   const cover = (parts: readonly string[]) => {
     const made = open.value && 'cover' in open.value ? open.value.cover.make(parts) : []
     close()
     apply(made, null)
   }
-  return { open, show, follow, choose, chooseOption, confirm, link, cover, close }
+  return { open, show, follow, choose, chooseOption, confirm, link, linkNew, cover, close }
 }

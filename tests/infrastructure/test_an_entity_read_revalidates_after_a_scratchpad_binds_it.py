@@ -207,13 +207,13 @@ class TestASearchFollowsTheScratchpadsItReturns:
     def test_a_note_just_written_is_found_on_revalidation(self, client: TestClient) -> None:
         url = "/api/search?q=quokka"
         held = client.get(url)
-        assert held.status_code == 200 and held.json()["hits"] == []
+        assert held.status_code == 200 and held.json()["items"] == []
 
         _save(client, _create_a_pad(client), notes=[_a_thought("Quokka habitat mapping")])
         revalidated = _revalidate(client, url, held)
 
         assert revalidated.status_code == 200, "a 304 here hides the note that was just saved"
-        assert [hit["record_type"] for hit in revalidated.json()["hits"]] == ["scratchpad-note"]
+        assert [hit["record_type"] for hit in revalidated.json()["items"]] == ["scratchpad-note"]
 
 
 class TestTheModelStillMovesEverything:

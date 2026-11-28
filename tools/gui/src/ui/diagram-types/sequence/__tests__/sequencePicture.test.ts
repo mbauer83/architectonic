@@ -111,6 +111,19 @@ describe('reading a sequence picture', () => {
     expect(reading && fragment && pointAt(reading, fragment.x + 4, fragment.y + 4)?.node).toBe('g1')
   })
 
+  it('finds a box by the strip its name is drawn in, above the heads it frames, so it is named in place there', () => {
+    const reading = readSequencePicture(svg(), content())
+    const box = reading?.places.find((place) => place.node === 'x1')
+    const heads = reading?.places.filter((place) => place.kind === 'lifeline' && ['a', 'b'].includes(place.node))
+      .map((place) => place.box) ?? []
+    if (!reading || !box) throw new Error('the box is not read')
+
+    expect(box.kind).toBe('participant_box')
+    expect(box.box.y + box.box.height).toBeLessThanOrEqual(Math.min(...heads.map((head) => head.y)))
+    expect(pointAt(reading, box.box.x + box.box.width / 2, box.box.y + box.box.height / 2)?.node).toBe('x1')
+    expect(reading.points.filter((point) => point.container === null)).toHaveLength(4)
+  })
+
   it('reads no fragment at all where the drawn ones do not match the content', () => {
     const { _connections: links, ...entities } = fixture.diagram_entities
     const fewer = structureContent({ ...entities, grouping: [] }, links)

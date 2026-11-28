@@ -44,7 +44,6 @@ def search_hit_to_dict(h: SearchHit, *, standing: BaselineStanding) -> dict[str,
         "record_type": h.record_type,
         "artifact_id": rec.artifact_id,
         "status": rec.status,
-        "path": str(rec.path),
         "last_updated": rec.last_updated,
         # In `base`, so every arm of the match below carries it. The alternative — adding it per case
         # — is exactly how `is_global` came to be emitted by one hit serialiser and omitted by two.

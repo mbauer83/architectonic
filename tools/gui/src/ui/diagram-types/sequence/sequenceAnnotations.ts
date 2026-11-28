@@ -1,8 +1,10 @@
 /**
- * Reading where a sequence picture draws its fragments, references and notes (SQ-23, SQ-ref2, SQ-25), so a click
- * selects them and a right-click opens their menus. PlantUML marks none of them: they are drawn as plain shapes
- * after the heads and messages — a fragment as a tab (a five-sided path) then its frame (an unfilled rect), a
- * reference as its frame then its tab and the word "ref", a note as its folded sheet then the fold.
+ * Reading where a sequence picture draws its fragments, references, notes and boxes (SQ-23, SQ-ref2, SQ-25, SQ-27),
+ * so a click selects them and a right-click opens their menus. PlantUML marks none of them: they are drawn as plain
+ * shapes after the heads and messages — a fragment as a tab (a five-sided path) then its frame (an unfilled rect), a
+ * reference as its frame then its tab and the word "ref", a note as its folded sheet then the fold — except a box,
+ * drawn before every lifeline as a filled rect with its name across its top. A box's place is that strip above the
+ * heads it frames, so the heads, the stems and the "+" between them stay where they were.
  *
  * Each kind is matched to the content in time order (top to bottom; an outer fragment before the one it holds). A
  * kind whose drawn count does not match the content's is not read at all: it gets no places, so nothing is offered
@@ -10,7 +12,7 @@
  */
 import type { PictureBox, PicturePlace } from '../../../domain/canvasPicture'
 import type { StructureContent, StructureNode } from '../../../domain/structureOffers'
-import { messagesOf, operandsOf } from './sequenceContent'
+import { lifelinesOf, messagesOf, operandsOf } from './sequenceContent'
 
 /** The corners a path's `d` names, in order. */
 const corners = (element: Element): readonly { x: number; y: number }[] =>
@@ -32,6 +34,22 @@ const is = (element: Element | undefined, tag: string): element is Element => el
 const isTab = (element: Element | undefined): element is Element => is(element, 'path') && corners(element).length === 6
 
 interface Drawn { readonly fragments: PictureBox[]; readonly references: PictureBox[]; readonly notes: PictureBox[] }
+
+/** How tall a box's strip is where it has no name drawn across it. */
+const UNNAMED_STRIP = 12
+
+/** The strips the boxes are named in, left to right: each filled rect drawn before the first lifeline. */
+const drawnBoxes = (svg: Element): readonly PictureBox[] => {
+  const shapes = [...(svg.querySelector('g')?.children ?? [])]
+  const first = shapes.findIndex((one) => one.classList.contains('participant-lifeline'))
+  return shapes.slice(0, first < 0 ? 0 : first).flatMap((shape, index): PictureBox[] => {
+    if (!is(shape, 'rect') || shape.getAttribute('fill') === 'none') return []
+    const frame = rectBox(shape)
+    const name = shapes[index + 1]
+    const bottom = is(name, 'text') ? Number(name.getAttribute('y')) + 4 : frame.y + UNNAMED_STRIP
+    return [{ ...frame, height: Math.min(frame.height, bottom - frame.y) }]
+  }).sort((a, b) => a.x - b.x)
+}
 
 /** The shapes drawn outside every head and message, in drawing order, sorted into the three kinds. */
 const drawnShapes = (svg: Element): Drawn => {
@@ -68,6 +86,14 @@ const timeOrder = (content: StructureContent, kind: string): readonly StructureN
   content.nodes.filter((node) => node.kind === kind).map((node, index) => ({ node, index,
     at: anchorOf(content, node) })).sort((a, b) => a.at - b.at || a.index - b.index).map((one) => one.node)
 
+/** Boxes left to right, as their first lifeline stands. */
+const boxOrder = (content: StructureContent): readonly StructureNode[] => {
+  const row = lifelinesOf(content).map((one) => one.id)
+  return content.nodes.filter((node) => node.kind === 'participant_box')
+    .map((node) => ({ node, at: row.indexOf(String(node.fields['first_lifeline_id'])) }))
+    .sort((a, b) => a.at - b.at).map((one) => one.node)
+}
+
 const byPlace = (boxes: readonly PictureBox[]): readonly PictureBox[] =>
   [...boxes].sort((a, b) => a.y - b.y || b.height - a.height)
 
@@ -75,12 +101,13 @@ const matched = (nodes: readonly StructureNode[], boxes: readonly PictureBox[]):
   nodes.length === boxes.length ? nodes.map((node, index) => ({ node: node.id, kind: node.kind, box: boxes[index] }))
     : []
 
-/** The places of the fragments, references and notes a sequence picture draws, where they can be told apart. */
+/** The places of the fragments, references, notes and boxes a picture draws, where they can be told apart. */
 export const readAnnotations = (svg: Element, content: StructureContent): readonly PicturePlace[] => {
   const drawn = drawnShapes(svg)
   return [
     ...matched(fragmentOrder(content), byPlace(drawn.fragments)),
     ...matched(timeOrder(content, 'interaction_use'), byPlace(drawn.references)),
     ...matched(timeOrder(content, 'note'), byPlace(drawn.notes)),
+    ...matched(boxOrder(content), drawnBoxes(svg)),
   ]
 }

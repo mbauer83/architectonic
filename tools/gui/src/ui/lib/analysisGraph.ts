@@ -3,9 +3,9 @@
  *
  * The STPA, CAST and GRC wizards each spelled this read: the analysis's nodes, every visible edge,
  * and the edges kept whose both ends are among those nodes. Both lists are pages now, so the walk
- * is `fetchEveryPage`'s, and the three wizards share this one reading of it.
+ * is `walkEveryPage`'s, and the three wizards share this one reading of it.
  */
-import { fetchEveryPage } from './everyPage'
+import { walkEveryPage } from '../../adapters/http/pageWalk'
 
 const LOCKED = 423
 
@@ -21,8 +21,8 @@ export async function fetchAnalysisGraph<N extends NodeIdentity, E extends EdgeE
   analysisId: string,
 ): Promise<AnalysisGraph<N, E>> {
   const [nodes, edges] = await Promise.all([
-    fetchEveryPage<N>(`/api/assurance/nodes?analysis_id=${encodeURIComponent(analysisId)}`),
-    fetchEveryPage<E>('/api/assurance/edges'),
+    walkEveryPage<N>(`/api/assurance/nodes?analysis_id=${encodeURIComponent(analysisId)}`),
+    walkEveryPage<E>('/api/assurance/edges'),
   ])
   if (!nodes.ok) return nodes.status === LOCKED ? { state: 'locked' } : { state: 'failed', status: nodes.status }
   if (!edges.ok) return edges.status === LOCKED ? { state: 'locked' } : { state: 'failed', status: edges.status }

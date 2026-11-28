@@ -29,13 +29,17 @@ PAGE_HINT = (
 #: content), so 25 rows were 52 KB; 15 rows leave room for longer names than the fixture's.
 FMEA_MATRIX_PAGE_SIZE = 15
 
+#: A search answers its best hits first, each with the hit's whole summary; ten is what the tool
+#: answered before it paged, and a reader who wants the eleventh follows the cursor.
+SEARCH_PAGE_SIZE = 10
+
 READ_TOOL_RESPONSES: Mapping[str, ResponseContract] = MappingProxyType({
     # ── architecture repository ─────────────────────────────────────────────
     "artifact_query_stats": CATALOG,
     "artifact_query_list_artifacts": PAGE,
     "artifact_query_read_artifact": ITEM,
     "artifact_query_document_tables": ITEM,
-    "artifact_query_search_artifacts": PAGE,
+    "artifact_query_search_artifacts": PAGE.with_page_size(SEARCH_PAGE_SIZE),
     "artifact_query_find_connections_for": PAGE,
     "artifact_query_find_neighbors": ITEM,
     "artifact_diagram_scaffold": ITEM,

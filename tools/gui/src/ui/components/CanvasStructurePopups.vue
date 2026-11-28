@@ -20,7 +20,8 @@ import CanvasTypeChooser from './CanvasTypeChooser.vue'
 const props = defineProps<{ open: OpenAtPointer | null; preview: DragPreview | null }>()
 const emit = defineEmits<{
   choose: [entry: AddEntry]; option: [option: ChooserOption]; confirm: []; close: []
-  link: [parts: readonly string[], diagram: LinkedDiagram]; cover: [parts: readonly string[]]
+  link: [parts: readonly string[], diagram: LinkedDiagram]; linkNew: [parts: readonly string[], name: string]
+  cover: [parts: readonly string[]]
 }>()
 
 const popup = ref<HTMLElement | null>(null)
@@ -66,6 +67,7 @@ watch(() => props.open, async () => {
         <CanvasDiagramLinkForm
           :form="open.link"
           @keep="(parts, diagram) => emit('link', parts, diagram)"
+          @create="(parts, name) => emit('linkNew', parts, name)"
           @close="emit('close')"
         />
       </div>

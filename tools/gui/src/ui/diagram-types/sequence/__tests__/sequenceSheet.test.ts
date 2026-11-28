@@ -83,6 +83,14 @@ describe('naming in place', () => {
     expect(naming?.edit('Shop', 'participant')).toEqual([])
   })
 
+  it('names a box by its label, as a lifeline is named (SQ-27)', () => {
+    const naming = sequenceNaming('x', session(diagram({ participant_box: [{ id: 'x', label: 'Box',
+      first_lifeline_id: 'a', last_lifeline_id: 'b' }] })))
+
+    expect(naming).toMatchObject({ node: 'x', value: 'Box', choice: null })
+    expect(naming?.edit('Payments', null)).toEqual([{ op: 'diagram.part.edit', node: 'x', fields: { label: 'Payments' } }])
+  })
+
   it('names a fragment by the guard of its first operand (SQ-23)', () => {
     const naming = sequenceNaming('g', session(diagram({ grouping: [{ id: 'g', kind: 'alt',
       operands: [{ guard: '', start_message_id: 'm1', end_message_id: 'm1' }] }] })))

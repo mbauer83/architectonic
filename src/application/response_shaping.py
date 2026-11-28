@@ -130,27 +130,27 @@ def hoist_common(
 
 
 def state_once(
-    rows: Sequence[Mapping[str, object]], *, key: str, field: str,
-) -> tuple[dict[str, object], list[dict[str, object]]]:
-    """Text rows repeat for the same `key`, stated once in a table keyed by it, and the rows without it.
+    rows: Sequence[Mapping[str, object]], *, family: str, field: str,
+    keys: Mapping[tuple[str, str], str] | None = None,
+) -> tuple[dict[str, str], list[dict[str, object]]]:
+    """Each row's `field` text stated once in a table, and the rows naming it by `{field}_key`.
 
-    A verifier's message is a template per code, and a page of findings repeated it on every one. A
-    `key` value goes to the table only where at least two rows carry it and all of them say the same
-    `field`; a row whose text differs from its siblings' keeps its own, so nothing is lost. A reader
-    finds a row's text under `table[row[key]]` where the row has none.
+    A verifier's message is a template per rule, and a page of findings repeated it on every one. The
+    text is keyed by `text_keys` over the row's `family` (a rule's code); `keys` is the keying of the
+    whole collection where the page is one cut of it, so a sentence keys the same on every page. The
+    table holds the texts this page's rows use. A row without `field` is left as it is.
     """
-    seen: dict[object, list[object]] = {}
-    for row in rows:
-        if key in row and field in row:
-            seen.setdefault(row[key], []).append(row[field])
-    table = {
-        str(value): texts[0] for value, texts in seen.items()
-        if len(texts) > 1 and all(text == texts[0] for text in texts)
-    }
-    return table, [
-        {name: value for name, value in row.items() if not (name == field and str(row.get(key)) in table)}
+    def pair(row: Mapping[str, object]) -> tuple[str, str]:
+        return (str(row[family]), str(row[field]))
+
+    keyed = keys if keys is not None else text_keys(pair(row) for row in rows if field in row)
+    slimmed = [
+        {**{name: value for name, value in row.items() if name != field}, f"{field}_key": keyed[pair(row)]}
+        if field in row else dict(row)
         for row in rows
     ]
+    table = {keyed[pair(row)]: pair(row)[1] for row in rows if field in row}
+    return table, slimmed
 
 
 def hoisted_page_body[T](

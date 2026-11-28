@@ -6,8 +6,9 @@
 import { describe, expect, it } from 'vitest'
 import { structureContent } from '../../../../domain/structureOffers'
 import { fragmentMenu } from '../sequenceFragmentMenus'
+import { sequenceMenuAt } from '../sequenceMenus'
 import { sequenceProperties } from '../sequenceSheet'
-import { LIFELINES, ends, session } from './sequenceSession'
+import { LIFELINES, diagram, ends, session } from './sequenceSession'
 
 const withFragment = (kind: string) => session(structureContent({ lifeline: LIFELINES,
   message: [{ id: 'm1', label: 'pay' }, { id: 'm2', label: 'charge' }],
@@ -43,5 +44,18 @@ describe('a fragment on the sequence canvas', () => {
 
     expect(sheet?.heading).toBe('alt [ok]')
     expect(sheet?.fields.map((one) => one.label)).toEqual(['Operator', 'Operand 1 · ‘pay’ – ‘charge’'])
+  })
+})
+
+describe('a box on the sequence canvas', () => {
+  it('opens its own menu on its strip, where it is deleted from (SQ-27)', () => {
+    const now = session(diagram({ participant_box: [{ id: 'x', label: 'Front', first_lifeline_id: 'a',
+      last_lifeline_id: 'b' }] }))
+    const menu = sequenceMenuAt({ place: { node: 'x', kind: 'participant_box', box: { x: 0, y: 0, width: 9,
+      height: 9 } }, point: null }, now)
+
+    expect(menu.heading).toBe('Box ‘Front’')
+    expect(labels(menu.entries)).toEqual(['Delete box'])
+    expect(menu.entries[0].commands).toEqual([{ op: 'diagram.part.remove', node: 'x' }])
   })
 })

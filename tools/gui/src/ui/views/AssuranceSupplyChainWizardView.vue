@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { fetchEveryPage, type PageEnvelope } from '../lib/everyPage'
+import { walkEveryPage, type PageEnvelope } from '../../adapters/http/pageWalk'
 import { ref, computed } from 'vue'
 import EntityPickerInput from '../components/EntityPickerInput.vue'
 import AssuranceAibomPanel from './AssuranceAibomPanel.vue'
@@ -73,7 +73,7 @@ function goToStep(key: string) {
 
 async function loadComponents() {
   if (!hasAnchor.value) return
-  const read = await fetchEveryPage<BomComponent, PageEnvelope<BomComponent> & { withheld?: number }>(
+  const read = await walkEveryPage<BomComponent, PageEnvelope<BomComponent> & { withheld?: number }>(
     `/api/assurance/arch-artifacts/${encodeURIComponent(anchorId.value)}/security-components`)
   if (!read.ok && read.status === 423) { error.value = 'Assurance signals are not available (store locked).'; return }
   if (!read.ok) { components.value = []; return }
@@ -83,7 +83,7 @@ async function loadComponents() {
 
 async function loadVulns() {
   if (!hasAnchor.value) return
-  const read = await fetchEveryPage<ServedFinding, PageEnvelope<ServedFinding> & { withheld?: number }>(
+  const read = await walkEveryPage<ServedFinding, PageEnvelope<ServedFinding> & { withheld?: number }>(
     `/api/assurance/arch-artifacts/${encodeURIComponent(anchorId.value)}/security-findings`)
   if (!read.ok && read.status === 423) { error.value = 'Assurance signals are not available (store locked).'; return }
   if (!read.ok) { vulns.value = []; return }

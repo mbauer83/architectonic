@@ -29,7 +29,7 @@ class TestMcpSearchHidesGar:
         result = _tool("artifact_query_search_artifacts")(
             QUERY, repo_root=str(root), repo_scope="engagement", limit=20
         )
-        ids = [str(h["artifact_id"]) for h in result["hits"]]
+        ids = [str(h["artifact_id"]) for h in result["items"]]
         assert REQ_ID in ids
         assert GAR_ID not in ids
 
@@ -42,7 +42,7 @@ class TestMcpSearchHidesGar:
             artifact_type=GAR_TYPE,
             include_record_types=["entities"],
         )
-        assert result["hits"] == []
+        assert result["items"] == []
 
 
 class TestMcpRawAccessKeepsGar:

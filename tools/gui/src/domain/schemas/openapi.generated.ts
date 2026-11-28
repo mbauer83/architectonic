@@ -654,7 +654,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Display-oriented artifact search */
+        /**
+         * Display-oriented artifact search
+         * @description One page of the candidates, cut by rank: architecture hits in the search's order, then the
+         *     assurance store's, which a reader reaches by following the cursor past the last architecture hit.
+         */
         get: operations["entities_search_display_artifacts"];
         put?: never;
         post?: never;
@@ -2412,7 +2416,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Discover entities to add to a diagram */
+        /**
+         * Discover entities to add to a diagram
+         * @description One page of the search, by rank, beside what the selected entities connect to and lie near.
+         *
+         *     The cursor continues the search; the connections and the hop suggestions are the selection's,
+         *     bounded by it and by ``limit`` per hop, and come with every page.
+         */
         get: operations["diagrams_discover_diagram_entities"];
         put?: never;
         post?: never;
@@ -4024,7 +4034,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Keyword search over artifacts */
+        /**
+         * Keyword search over artifacts
+         * @description One page of the ranking, cut by rank: a relevance order has no key of its own, so the cursor
+         *     names the last rank served and the next page asks the use case for the ranking that deep.
+         */
         get: operations["entities_search_artifacts"];
         put?: never;
         post?: never;
@@ -9645,10 +9659,14 @@ export interface components {
         DiagramEntityDiscoveryResponse: {
             /** Candidate Connections */
             candidate_connections: components["schemas"]["ContextConnection"][];
-            /** Search Results */
-            search_results: components["schemas"]["EntityDisplayItemResponse"][];
+            /** Items */
+            items: components["schemas"]["EntityDisplayItemResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Suggested Entities */
             suggested_entities: components["schemas"]["HopSuggestionGroup"][];
+            /** Total */
+            total: number;
         };
         /**
          * DiagramEntityListResponse
@@ -10381,10 +10399,9 @@ export interface components {
          * DisplaySearchHit
          * @description One candidate for a picker: enough to label and identify, and nothing else.
          *
-         *     Six fields, deliberately — this feeds a dropdown, and the record's domain or endpoints would be
-         *     noise in one. ``artifact_type`` is filled only for an assurance node, whose kind is the one thing a
-         *     reader needs to tell a hazard from a loss in a mixed list; ``path`` is empty for one, because an
-         *     assurance node has no file.
+         *     Five fields, deliberately — this feeds a dropdown, and the record's domain, endpoints or file
+         *     would be noise in one. ``artifact_type`` is filled only for an assurance node, whose kind is the
+         *     one thing a reader needs to tell a hazard from a loss in a mixed list.
          */
         DisplaySearchHit: {
             /** Artifact Id */
@@ -10393,8 +10410,6 @@ export interface components {
             artifact_type?: string | null;
             /** Name */
             name: string;
-            /** Path */
-            path: string;
             /**
              * Record Type
              * @enum {string}
@@ -10412,13 +10427,18 @@ export interface components {
          *     ``prioritize_global_hits`` demotes diagram-owned entities — a node drawn inside one diagram is a
          *     drawing detail, and a model entity is a commitment — and leaves every other kind in the order the
          *     search use case ranked it. It has never sorted by repository: an enterprise artifact and an
-         *     engagement one rank against each other on score alone.
+         *     engagement one rank against each other on score alone. Assurance nodes follow the architecture
+         *     hits. ``total`` counts the candidates ranked so far.
          */
         DisplaySearchResponse: {
-            /** Hits */
-            hits: components["schemas"]["DisplaySearchHit"][];
+            /** Items */
+            items: components["schemas"]["DisplaySearchHit"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Query */
             query: string;
+            /** Total */
+            total: number;
         };
         /** Distribute */
         Distribute: {
@@ -13495,8 +13515,6 @@ export interface components {
             last_updated: string | null;
             /** Name */
             name: string;
-            /** Path */
-            path: string;
             /**
              * Record Type
              * @enum {string}
@@ -13519,13 +13537,18 @@ export interface components {
         };
         /**
          * KeywordSearchResponse
-         * @description The hits, and the query as the repository parsed it — which is not always what was sent.
+         * @description One page of the hits, by rank, and the query as the repository parsed it — which is not always
+         *     what was sent. ``total`` counts the hits ranked so far, not every match.
          */
         KeywordSearchResponse: {
-            /** Hits */
-            hits: components["schemas"]["KeywordSearchHit"][];
+            /** Items */
+            items: components["schemas"]["KeywordSearchHit"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Query */
             query: string;
+            /** Total */
+            total: number;
         };
         /** KindCardinalityStructure */
         KindCardinalityStructure: {
@@ -15949,14 +15972,18 @@ export interface components {
         };
         /**
          * ReferenceSearchResponse
-         * @description The citable artifacts, and the query as sent — unparsed here, because this search does not
-         *     reinterpret it.
+         * @description One page of the citable artifacts — exact matches, then prefixes, then the rest, each by name —
+         *     and the query as sent, unparsed here, because this search does not reinterpret it.
          */
         ReferenceSearchResponse: {
-            /** Hits */
-            hits: components["schemas"]["ReferenceSearchHit"][];
+            /** Items */
+            items: components["schemas"]["ReferenceSearchHit"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Query */
             query: string;
+            /** Total */
+            total: number;
         };
         /** ReferenceStructure */
         ReferenceStructure: {
@@ -20990,11 +21017,14 @@ export interface operations {
     entities_search_display_artifacts: {
         parameters: {
             query: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
                 include_connections?: boolean;
                 include_diagrams?: boolean;
                 include_documents?: boolean;
                 include_entities?: boolean;
-                limit?: number;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 q: string;
             };
             header?: never;
@@ -26241,6 +26271,7 @@ export interface operations {
     diagrams_discover_diagram_entities: {
         parameters: {
             query?: {
+                cursor?: string | null;
                 diagram_type?: string | null;
                 included_entity_ids?: string | null;
                 limit?: number;
@@ -31999,11 +32030,14 @@ export interface operations {
     documents_search_reference_artifacts: {
         parameters: {
             query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
                 doc_types?: string | null;
                 domains?: string | null;
                 entity_types?: string | null;
                 kind?: string | null;
-                limit?: number;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 q?: string;
             };
             header?: never;
@@ -32653,7 +32687,10 @@ export interface operations {
     entities_search_artifacts: {
         parameters: {
             query: {
-                limit?: number;
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
                 q: string;
             };
             header?: never;

@@ -154,7 +154,7 @@ def _search(client: TestClient, entities: list[EntityRecord], limit: int) -> lis
     client.install(entities)  # type: ignore[attr-defined]
     response = client.get("/api/search", params={"q": "assurance", "limit": limit})
     assert response.status_code == 200, response.text
-    return response.json()["hits"]
+    return response.json()["items"]
 
 
 class TestTheWindowIsFull:

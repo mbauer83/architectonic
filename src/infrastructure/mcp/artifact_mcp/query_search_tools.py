@@ -4,6 +4,7 @@ from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.artifacts._search import ALL_SEARCHABLE_KINDS
 from src.application.modeling.proposal_standing import standing_reader, standing_subject
+from src.application.response_shaping import hoisted_page_body
 from src.domain.baseline_standing import BASELINE_STANDING
 from src.domain.ontology_representation.artifact_types import (
     RecordType,
@@ -11,9 +12,14 @@ from src.domain.ontology_representation.artifact_types import (
     ScratchpadRecord,
     SearchableKind,
 )
+from src.domain.paging import MAX_LIMIT, page_of_ranking, ranking_depth
 from src.infrastructure.mcp.artifact_mcp.context import RepoScope, repo_cached, resolve_repo_roots, roots_key
 from src.infrastructure.mcp.artifact_mcp.record_projection import project_artifact_record
+from src.infrastructure.mcp.read_tool_responses import SEARCH_PAGE_SIZE, page_size
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
+
+#: A row keeps its identity whatever every other row shares, so a reader can look it up.
+_IDENTITY = frozenset({"artifact_id"})
 
 
 def _included_kinds(
@@ -34,7 +40,10 @@ def register_query_search_tools(mcp: MCPServer) -> None:
         title="Artifact Query: Search Artifacts",
         description=(
             "Search artifacts by text query. Keyword-scored: semantic search is not available in this build. "
-            "Returns ranked hits as (score + summary record). "
+            "Returns one page of ranked hits (score + summary record), best first: "
+            f"limit per answer (default {SEARCH_PAGE_SIZE}, at most {MAX_LIMIT}); next_cursor, when not "
+            "null, is passed back as cursor for the next page of the same ranking, and total counts the "
+            "hits ranked so far. A field every hit on the page shares is stated once in every_row. "
             "\n\nFilters: limit, domain, artifact_type, include_record_types, prefer_record_type, strict_record_type. "
             "Scratchpads and their notes are both searched by default. A pad is where thinking "
             "happened and a note is one thought, so they answer different questions: a pad's own "
@@ -54,7 +63,8 @@ def register_query_search_tools(mcp: MCPServer) -> None:
     def artifact_query_search_artifacts(
         query: str,
         *,
-        limit: int = 10,
+        limit: int | None = None,
+        cursor: str | None = None,
         domain: str | list[str] | None = None,
         artifact_type: str | list[str] | None = None,
         include_record_types: (
@@ -79,9 +89,10 @@ def register_query_search_tools(mcp: MCPServer) -> None:
             default=("entities", "diagrams", "documents", "scratchpads", "scratchpad-notes"),
         )
 
+        page_limit = page_size("artifact_query_search_artifacts", limit)
         result = repo.search_artifacts(
             query,
-            limit=limit,
+            limit=ranking_depth(page_limit, cursor),
             domain=domain,
             artifact_type=artifact_type,
             include_entities="entities" in kinds,
@@ -94,10 +105,11 @@ def register_query_search_tools(mcp: MCPServer) -> None:
             strict_record_type=strict_record_type,
         )
 
+        ranked = page_of_ranking(result.hits, limit=page_limit, cursor=cursor)
         hits: list[dict[str, object]] = []
         # One reader for the whole answer: the pending changes are gathered once, not per hit.
         standing_of = standing_reader(repo)
-        for h in result.hits:
+        for h in ranked.items:
             aid = getattr(h.record, "artifact_id", "")
             record = {
                 "score": h.score,
@@ -124,21 +136,19 @@ def register_query_search_tools(mcp: MCPServer) -> None:
                     "name": h.record.title,
                     "artifact_type": h.record.element_type,
                     "status": h.record.status,
-                    "path": str(h.record.path),
                     "group": h.record.group,
                     "scratchpad_id": h.record.scratchpad_id,
                     "scratchpad_name": h.record.scratchpad_name,
                     "area": h.record.area,
                 })
             elif (summary := repo.summarize_artifact(aid) if aid else None) is not None:
-                summary_dict = asdict(summary)
-                summary_dict["path"] = str(summary.path)
-                record.update(summary_dict)
+                # Not the machine-local path: artifact_query_read_artifact states it for the one hit
+                # a reader opens.
+                record.update({k: v for k, v in asdict(summary).items() if k != "path"})
             hits.append(project_artifact_record(record, fields))
 
+        # A field the caller named stays on the row: it asked for it there.
         return {
-            "repo_roots": [str(p) for p in roots],
-            "repo_scope": repo_scope,
             "query": result.query,
-            "hits": hits,
+            **hoisted_page_body(ranked, hits, keep=_IDENTITY | frozenset(fields or ())),
         }

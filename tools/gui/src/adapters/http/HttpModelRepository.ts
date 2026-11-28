@@ -3,6 +3,7 @@ import { DiagramPartsPreviewSchema } from '../../domain/schemas/diagramParts'
 import { Effect, Schema, Either } from 'effect'
 import type { ModelRepository, ListParams, Direction } from '../../ports/ModelRepository'
 import { NetworkError } from '../../domain/errors'
+import { pageFields } from '../../domain/schemas/page'
 import {
   StatsSchema,
   EntityListSchema,
@@ -162,12 +163,12 @@ export const makeHttpModelRepository = (): ModelRepository => ({
       DirectNeighborhoodSchema,
     ).pipe(Effect.map((response) => response.hops)),
   search: (query: string, limit = 20) => {
-    const RawSearchResultSchema = Schema.Struct({ query: Schema.String, hits: Schema.Array(Schema.Unknown) })
+    const RawSearchResultSchema = Schema.Struct({ query: Schema.String, ...pageFields(Schema.Unknown) })
     const decodeHit = Schema.decodeUnknownEither(SearchHitSchema)
     return fetchJson(buildUrl('/search', { q: query, limit }), RawSearchResultSchema).pipe(
       Effect.map((raw) => ({
-        query: raw.query,
-        hits: raw.hits.flatMap((h) => {
+        ...raw,
+        items: raw.items.flatMap((h) => {
           const result = decodeHit(h)
           if (Either.isLeft(result)) {
             console.warn('[search] skipped unrecognised search hit', h)

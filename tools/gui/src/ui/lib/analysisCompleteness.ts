@@ -7,7 +7,7 @@
  * its check. The argument pass's rows (`case.<key>`) are not the method's checks and are left out.
  */
 import type { AssuranceAnalysisCompleteness } from '../../domain/schemas/assurance-analyses'
-import { fetchEveryPage } from './everyPage'
+import { walkEveryPage } from '../../adapters/http/pageWalk'
 
 export interface CompletenessGap { readonly check: string, readonly node_id: string, readonly name: string }
 
@@ -34,7 +34,7 @@ export function fileGaps(
 }
 
 export async function fetchAnalysisCompleteness(analysisId: string): Promise<AnalysisCompleteness | null> {
-  const read = await fetchEveryPage<CompletenessGap, AssuranceAnalysisCompleteness>(
+  const read = await walkEveryPage<CompletenessGap, AssuranceAnalysisCompleteness>(
     `/api/assurance/analyses/${encodeURIComponent(analysisId)}/completeness`,
   )
   if (!read.ok) return null

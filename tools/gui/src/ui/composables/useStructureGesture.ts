@@ -3,7 +3,8 @@
  * type's canvas what drag starts there; once the pointer has travelled, every move asks what the drag means at the
  * pointer — the tag that says where it goes and the marks it draws, or why it cannot go there, in a short text that
  * follows the pointer beside the `not-allowed` cursor — and releasing applies it, or opens what follows (a chooser,
- * a menu) at the pointer. A refused release does nothing. A press that does not travel stays a click.
+ * a menu) at the pointer. A refused release does nothing. A press that does not travel stays a click. Where the
+ * pointer rests over the start of a drag that declares a cursor (a resize at an edge), that cursor shows.
  *
  * Names no type: every answer is the registered canvas's.
  */
@@ -29,6 +30,8 @@ export function useStructureGesture({ picture, canvas, session, apply, follow }:
   /** What the drag means where the pointer is now; null while nothing is dragged or nothing is meant there. */
   const meaning = shallowRef<GestureAt | null>(null)
   const preview = shallowRef<DragPreview | null>(null)
+  /** The cursor of the drag a press would start where the pointer rests; null where it would start none. */
+  const cursor = shallowRef<string | null>(null)
   let pressed: { gesture: CanvasGesture; x: number; y: number; travelled: boolean } | null = null
   /** The click that ends a drag is the drag's, not a selection. */
   let swallowClick = false
@@ -69,14 +72,23 @@ export function useStructureGesture({ picture, canvas, session, apply, follow }:
     else follow(event.clientX, event.clientY, now.release.follow)
   }
 
-  /** A press on the picture: the drag the type starts there, if any. */
-  const press = (event: PointerEvent) => {
+  /** The drag the type starts at the pointer, if any. */
+  const startingAt = (event: PointerEvent): CanvasGesture | null => {
     const type = canvas()
     const now = session()
     const reading = picture.reading.value
-    if (event.button !== 0 || !type || !now || !reading) return
-    const gesture = type.pressAt(picture.whereAt(event.clientX, event.clientY),
-      picture.toPicture(event.clientX, event.clientY), reading, now)
+    return type && now && reading ? type.pressAt(picture.whereAt(event.clientX, event.clientY),
+      picture.toPicture(event.clientX, event.clientY), reading, now) : null
+  }
+
+  /** The pointer resting on the picture: the cursor of the drag a press would start there. */
+  const hover = (event: PointerEvent) => {
+    if (!pressed) cursor.value = startingAt(event)?.cursor ?? null
+  }
+
+  /** A press on the picture: the drag the type starts there, if any. */
+  const press = (event: PointerEvent) => {
+    const gesture = event.button === 0 ? startingAt(event) : null
     if (!gesture) return
     // The press is the drag's: no text selection across the picture while it is under way.
     event.preventDefault()
@@ -93,5 +105,5 @@ export function useStructureGesture({ picture, canvas, session, apply, follow }:
   }
 
   onBeforeUnmount(stop)
-  return { meaning, preview, press, ownsClick, cancel: stop }
+  return { meaning, preview, cursor, hover, press, ownsClick, cancel: stop }
 }

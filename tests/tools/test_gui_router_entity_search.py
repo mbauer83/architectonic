@@ -14,7 +14,7 @@ from src.application.artifacts.query import ArtifactRepository
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
 from src.infrastructure.rest.routers.admin import router as admin_router
-from src.infrastructure.rest.routers.entities.search import _score_reference_hit
+from src.infrastructure.rest.routers.entities.search import _reference_position
 from src.infrastructure.rest.routers.entities.search import router as entity_search_router
 from tests.support.api_app import build_api_app
 
@@ -141,25 +141,25 @@ def admin_client(populated_root: Path):
     return TestClient(app)
 
 
-# ── _score_reference_hit ──────────────────────────────────────────────────────
+# ── _reference_position ──────────────────────────────────────────────────────
 
 
-class TestScoreReferenceHit:
+class TestReferencePosition:
     def test_empty_query_returns_rank_3(self) -> None:
-        score, _, _ = _score_reference_hit("My Entity", "REQ@1.AA.my-entity", "")
-        assert score == 3
+        tier, _, _ = _reference_position("")({"name": "My Entity", "artifact_id": "REQ@1.AA.my-entity"})
+        assert tier == "3"
 
     def test_exact_name_match_returns_rank_0(self) -> None:
-        score, _, _ = _score_reference_hit("My Entity", "REQ@1.AA.my-entity", "my entity")
-        assert score == 0
+        tier, _, _ = _reference_position("my entity")({"name": "My Entity", "artifact_id": "REQ@1.AA.my-entity"})
+        assert tier == "0"
 
     def test_prefix_match_returns_rank_1(self) -> None:
-        score, _, _ = _score_reference_hit("My Entity", "REQ@1.AA.my-entity", "my en")
-        assert score == 1
+        tier, _, _ = _reference_position("my en")({"name": "My Entity", "artifact_id": "REQ@1.AA.my-entity"})
+        assert tier == "1"
 
     def test_no_match_returns_rank_2(self) -> None:
-        score, _, _ = _score_reference_hit("Foo Bar", "REQ@1.AA.foo", "xyz-no-match")
-        assert score == 2
+        tier, _, _ = _reference_position("xyz-no-match")({"name": "Foo Bar", "artifact_id": "REQ@1.AA.foo"})
+        assert tier == "2"
 
 
 # ── GET /api/artifact-search ──────────────────────────────────────────────────
@@ -170,19 +170,19 @@ class TestArtifactSearch:
         r = sync_client.get("/api/artifact-search?q=Search")
         assert r.status_code == 200
         data = r.json()
-        assert "hits" in data
+        assert "items" in data
         assert "query" in data
 
     def test_entity_hit_included(self, sync_client) -> None:
         r = sync_client.get("/api/artifact-search?q=Search")
         assert r.status_code == 200
-        ids = [h["artifact_id"] for h in r.json()["hits"]]
+        ids = [h["artifact_id"] for h in r.json()["items"]]
         assert ENT_ID in ids
 
     def test_with_limit(self, sync_client) -> None:
         r = sync_client.get("/api/artifact-search?q=Search&limit=5")
         assert r.status_code == 200
-        assert len(r.json()["hits"]) <= 5
+        assert len(r.json()["items"]) <= 5
 
     def test_with_include_connections(self, sync_client) -> None:
         r = sync_client.get("/api/artifact-search?q=Search&include_connections=true")
@@ -199,7 +199,7 @@ class TestArtifactSearch:
     def test_query_no_match(self, sync_client) -> None:
         r = sync_client.get("/api/artifact-search?q=xyzzy_no_match_123_unique")
         assert r.status_code == 200
-        assert isinstance(r.json()["hits"], list)
+        assert isinstance(r.json()["items"], list)
 
 
 # ── GET /api/reference-search ─────────────────────────────────────────────────
@@ -210,25 +210,25 @@ class TestReferenceSearch:
         r = sync_client.get("/api/reference-search?q=Search")
         assert r.status_code == 200
         data = r.json()
-        assert "hits" in data
+        assert "items" in data
         assert "query" in data
 
     def test_entity_kind_filter(self, sync_client) -> None:
         r = sync_client.get("/api/reference-search?q=Search&kind=entity")
         assert r.status_code == 200
-        for h in r.json()["hits"]:
+        for h in r.json()["items"]:
             assert h["record_type"] == "entity"
 
     def test_diagram_kind_filter(self, sync_client) -> None:
         r = sync_client.get("/api/reference-search?q=Search&kind=diagram")
         assert r.status_code == 200
-        for h in r.json()["hits"]:
+        for h in r.json()["items"]:
             assert h["record_type"] == "diagram"
 
     def test_document_kind_filter(self, sync_client) -> None:
         r = sync_client.get("/api/reference-search?q=Search&kind=document")
         assert r.status_code == 200
-        for h in r.json()["hits"]:
+        for h in r.json()["items"]:
             assert h["record_type"] == "document"
 
     def test_domain_filter(self, sync_client) -> None:
@@ -250,7 +250,60 @@ class TestReferenceSearch:
     def test_limit_respected(self, sync_client) -> None:
         r = sync_client.get("/api/reference-search?q=&limit=1")
         assert r.status_code == 200
-        assert len(r.json()["hits"]) <= 1
+        assert len(r.json()["items"]) <= 1
+
+    def test_a_hit_names_its_file_within_its_repository(self, sync_client) -> None:
+        """What a document's relative link is built from — never the machine-local absolute path."""
+        hits = sync_client.get("/api/reference-search?q=Search").json()["items"]
+
+        assert {hit["path"] for hit in hits} == {
+            f"model/motivation/requirement/{ENT_ID}.md",
+            f"diagram-catalog/diagrams/{DIAG_ID}.md",
+            f"docs/adrs/{DOC_ID}.md",
+        }
+
+
+# ── paging: each search continues by cursor ───────────────────────────────────
+
+
+def _walk(client, address: str) -> tuple[list[str], int]:
+    """Every hit of a search for "Search", one per page, and the total the first page stated."""
+    seen: list[str] = []
+    cursor: str | None = None
+    total: int | None = None
+    for _ in range(20):
+        asked = {"q": "Search", "limit": 1, **({"cursor": cursor} if cursor else {})}
+        page = client.get(address, params=asked).json()
+        total = page["total"] if total is None else total
+        seen.extend(hit["artifact_id"] for hit in page["items"])
+        cursor = page["next_cursor"]
+        if cursor is None:
+            return seen, total
+    raise AssertionError("the cursor did not reach the end")
+
+
+@pytest.mark.parametrize("address", ["/api/artifact-search", "/api/reference-search"])
+def test_walking_one_hit_at_a_time_visits_what_one_page_holds(sync_client, address: str) -> None:
+    first = sync_client.get(address, params={"q": "Search", "limit": 50}).json()
+    whole = [hit["artifact_id"] for hit in first["items"]]
+
+    walked, _total = _walk(sync_client, address)
+
+    assert len(whole) > 1
+    assert walked == whole
+
+
+def test_the_reference_search_states_how_many_match(sync_client) -> None:
+    walked, total = _walk(sync_client, "/api/reference-search")
+
+    assert total == len(walked) == 3
+
+
+def test_the_display_search_names_no_file(sync_client) -> None:
+    hits = sync_client.get("/api/artifact-search?q=Search").json()["items"]
+
+    assert hits
+    assert all("path" not in hit for hit in hits)
 
 
 # ── admin server-info ─────────────────────────────────────────────────────────

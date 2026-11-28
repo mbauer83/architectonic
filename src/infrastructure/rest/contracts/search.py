@@ -18,6 +18,7 @@ from __future__ import annotations
 from typing import Literal
 
 from src.infrastructure.rest.contracts.baseline_standing import BaselineStandingContract
+from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
 #: The record kinds the keyword search can return. Connections are excluded upstream and serialised
@@ -60,7 +61,6 @@ class KeywordSearchHit(Closed):
     record_type: KeywordRecordType
     artifact_id: str
     status: str
-    path: str
     last_updated: str | None
     name: str
     artifact_type: str
@@ -75,9 +75,9 @@ class KeywordSearchHit(Closed):
     diagram_type: str | None = None
     source: str | None = None
     target: str | None = None
-    #: A scratchpad note's container. A note has no file of its own — ``path`` is its scratchpad's
-    #: and ``artifact_id`` is ``{scratchpad_id}#note/{note_id}`` — so these are what a client needs
-    #: to say where a thought lives and to navigate to it.
+    #: A scratchpad note's container. A note has no file of its own — its ``artifact_id`` is
+    #: ``{scratchpad_id}#note/{note_id}`` — so these are what a client needs to say where a thought
+    #: lives and to navigate to it.
     scratchpad_id: str | None = None
     scratchpad_name: str | None = None
     #: A scratchpad's own description, where it has one — what a reader needs to decide whether to
@@ -85,11 +85,12 @@ class KeywordSearchHit(Closed):
     description: str | None = None
 
 
-class KeywordSearchResponse(Closed):
-    """The hits, and the query as the repository parsed it — which is not always what was sent."""
+class KeywordSearchResponse(PageEnvelope):
+    """One page of the hits, by rank, and the query as the repository parsed it — which is not always
+    what was sent. ``total`` counts the hits ranked so far, not every match."""
 
     query: str
-    hits: list[KeywordSearchHit]
+    items: list[KeywordSearchHit]
 
 
 #: The display search reaches the assurance store too, when it is unlocked. A locked or absent store
@@ -100,10 +101,9 @@ DisplayRecordType = Literal["entity", "connection", "diagram", "document", "assu
 class DisplaySearchHit(Closed):
     """One candidate for a picker: enough to label and identify, and nothing else.
 
-    Six fields, deliberately — this feeds a dropdown, and the record's domain or endpoints would be
-    noise in one. ``artifact_type`` is filled only for an assurance node, whose kind is the one thing a
-    reader needs to tell a hazard from a loss in a mixed list; ``path`` is empty for one, because an
-    assurance node has no file.
+    Five fields, deliberately — this feeds a dropdown, and the record's domain, endpoints or file
+    would be noise in one. ``artifact_type`` is filled only for an assurance node, whose kind is the
+    one thing a reader needs to tell a hazard from a loss in a mixed list.
     """
 
     score: float
@@ -111,21 +111,21 @@ class DisplaySearchHit(Closed):
     artifact_id: str
     name: str
     status: str
-    path: str
     artifact_type: str | None = None
 
 
-class DisplaySearchResponse(Closed):
+class DisplaySearchResponse(PageEnvelope):
     """The candidates a picker offers, model content first.
 
     ``prioritize_global_hits`` demotes diagram-owned entities — a node drawn inside one diagram is a
     drawing detail, and a model entity is a commitment — and leaves every other kind in the order the
     search use case ranked it. It has never sorted by repository: an enterprise artifact and an
-    engagement one rank against each other on score alone.
+    engagement one rank against each other on score alone. Assurance nodes follow the architecture
+    hits. ``total`` counts the candidates ranked so far.
     """
 
     query: str
-    hits: list[DisplaySearchHit]
+    items: list[DisplaySearchHit]
 
 
 class ReferenceSearchHit(Closed):
@@ -143,6 +143,8 @@ class ReferenceSearchHit(Closed):
     record_type: Literal["entity", "diagram", "document"]
     name: str
     status: str
+    #: The artifact's file relative to the root of the repository that holds it — what a document's
+    #: relative link to it is computed from. Never the machine-local absolute path.
     path: str
     domain: str | None = None
     artifact_type: str | None = None
@@ -155,9 +157,9 @@ class ReferenceSearchHit(Closed):
     baseline_standing: BaselineStandingContract
 
 
-class ReferenceSearchResponse(Closed):
-    """The citable artifacts, and the query as sent — unparsed here, because this search does not
-    reinterpret it."""
+class ReferenceSearchResponse(PageEnvelope):
+    """One page of the citable artifacts — exact matches, then prefixes, then the rest, each by name —
+    and the query as sent, unparsed here, because this search does not reinterpret it."""
 
     query: str
-    hits: list[ReferenceSearchHit]
+    items: list[ReferenceSearchHit]

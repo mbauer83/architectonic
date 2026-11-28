@@ -128,3 +128,20 @@ class TestAReadTool:
     def test_a_read_with_its_own_page_size_serves_it_when_none_is_asked_for(self) -> None:
         assert page_size("assurance_fmea_matrix", None) == FMEA_MATRIX_PAGE_SIZE
         assert page_size("assurance_fmea_matrix", 7) == 7
+
+
+def test_only_an_item_or_a_catalog_is_sized_by_something_other_than_the_model() -> None:
+    from src.application.response_contract import CATALOG, PAGE, SIZED_BY_THE_WORKING_TREE
+
+    assert CATALOG.sized_by_what(SIZED_BY_THE_WORKING_TREE).sized_by == SIZED_BY_THE_WORKING_TREE
+    with pytest.raises(ResponseContractError):
+        PAGE.sized_by_what(SIZED_BY_THE_WORKING_TREE)
+
+
+def test_the_sync_changes_are_sized_by_the_working_tree() -> None:
+    from src.application.response_contract import SIZED_BY_THE_WORKING_TREE
+    from src.infrastructure.rest.route_policy import BY_OPERATION
+
+    contract = BY_OPERATION["sync_read_sync_changes"].response_contract
+    assert contract is not None and contract.response_class == "catalog"
+    assert contract.sized_by == SIZED_BY_THE_WORKING_TREE

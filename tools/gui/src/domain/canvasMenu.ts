@@ -66,11 +66,13 @@ export interface PartsChoice {
 
 /**
  * Linking a part to another stored diagram, over some of the diagram's parts (a reference over lifelines, SQ-26):
- * the parts to check, as `PartsChoice` checks them, and a type-ahead over the stored diagrams of one type. Choosing
- * makes the commands `make` proposes.
+ * the parts to check, as `PartsChoice` checks them, and a type-ahead over the stored diagrams of one type, or a new one
+ * of that type named as typed, created at Save. Choosing makes the commands `make` proposes.
  */
 export interface DiagramLinkForm extends Omit<PartsChoice, 'make'> {
   readonly diagramType: string
+  /** What a diagram of that type is called ("sequence diagram"): "+ New sequence diagram '…'" creates one at Save. */
+  readonly diagramNoun: string
   readonly current: LinkedDiagram | null
   readonly make: (parts: readonly string[], diagram: LinkedDiagram) => readonly PartCommand[]
 }

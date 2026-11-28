@@ -77,7 +77,9 @@ GROUP_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/groups", "collection", "groups_list_groups", TYPED,
         cache_directive="no-cache",
-        response=PAGE,
+        # Four axes of the group registry with each group's counts, not a list of the model's content:
+        # it grows with the groups an engagement declares, which an author names one at a time.
+        response=CATALOG,
     ),
     RouteRow(
         "POST", "/api/groups", "collection", "groups_create_group", TYPED,
@@ -149,7 +151,9 @@ VIEWPOINT_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "POST", "/api/viewpoints/execute", "operation", "viewpoints_execute_viewpoint",
         TYPED, timeout_class="derived-graph",
-        response=PAGE,
+        # One execution's graph, bounded by its entity limit and stating its total and returned counts
+        # and whether it was truncated: a cursor over entities would split its connections across pages.
+        response=ITEM,
     ),
     RouteRow(
         "POST", "/api/viewpoints/execute-diagram", "operation", "viewpoints_execute_viewpoint_diagram",

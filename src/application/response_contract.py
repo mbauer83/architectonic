@@ -88,6 +88,9 @@ class ResponseContract:
     override: BudgetOverride | None = None
     #: The page size a caller asking for none gets, where the house default would not fit the budget.
     default_page_size: int | None = None
+    #: What an `item` or `catalog` answer grows with, where that is not the model — the R.8 gate holds
+    #: such answers to their budget but not to the 2 KB of growth a model-sized one is allowed.
+    sized_by: str | None = None
 
     def __post_init__(self) -> None:
         if self.response_class not in CLASS_BUDGETS:
@@ -96,6 +99,8 @@ class ResponseContract:
             raise ResponseContractError("only a page has a page size")
         if self.default_page_size is not None and not 1 <= self.default_page_size <= MAX_LIMIT:
             raise ResponseContractError(f"a default page size lies in 1..{MAX_LIMIT}, not {self.default_page_size}")
+        if self.sized_by is not None and self.response_class == "page":
+            raise ResponseContractError("a page grows by its cursor; only an item or a catalog is sized by something")
 
     def budget_on(self, surface: Surface) -> int | None:
         """The bytes an answer may take on `surface`; None where it is not budgeted there."""
@@ -103,8 +108,15 @@ class ResponseContract:
 
     def with_page_size(self, size: int) -> ResponseContract:
         """This page, with its own default page size."""
-        return ResponseContract(self.response_class, self.override, size)
+        return ResponseContract(self.response_class, self.override, size, self.sized_by)
 
+    def sized_by_what(self, reason: str) -> ResponseContract:
+        """This item or catalog, growing with `reason` rather than with the model."""
+        return ResponseContract(self.response_class, self.override, self.default_page_size, reason)
+
+
+#: Why an answer grows with the repository's uncommitted files rather than with its content.
+SIZED_BY_THE_WORKING_TREE = "sized by the working tree, not the model"
 
 ITEM = ResponseContract("item")
 PAGE = ResponseContract("page")

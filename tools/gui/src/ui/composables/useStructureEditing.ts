@@ -5,7 +5,8 @@
  * created together with the thing asked for is undone together — and after every step asks the server for the
  * picture Save would write (`parts/preview`): the content, the SVG and the findings the type's rules give. Its places
  * and offers are read from that answer, never from a second application of the rules here. Save writes every step in
- * one diagram write, which applies the commands in order and refuses what the type's rules refuse.
+ * one diagram write, which applies the commands in order and refuses what the type's rules refuse — first creating
+ * the new diagrams the steps refer to (`useDiagramCreations`), and refused whole where any of that fails.
  */
 import { computed, ref, shallowRef } from 'vue'
 import type { Ref } from 'vue'
@@ -22,6 +23,8 @@ import type { DiagramOwnEntityTypeUiConfig } from '../../domain/schemas/diagram-
 import type { DeclaredKind } from '../../domain/canvasProperties'
 import { structureContent } from '../../domain/structureOffers'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
+import type { LinkedDiagram } from '../../domain/canvasMenu'
+import { useDiagramCreations } from './useDiagramCreations'
 
 /** The diagram-local connections a detail carries, beside its node arrays. */
 const CONNECTIONS = '_connections'
@@ -41,7 +44,7 @@ const contentOf = (entities: Readonly<Record<string, unknown>> | null | undefine
 }
 
 type Service = Pick<ModelService, 'getDiagramTypeStructure' | 'getDiagramTypeUiConfig' | 'editDiagram'
-  | 'previewDiagramParts'>
+  | 'previewDiagramParts' | 'createDiagram' | 'deleteDiagram'>
 
 export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDetail | null>>, onSaved: () => void) {
   const structure = shallowRef<DiagramStructure | null>(null)
@@ -54,6 +57,9 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
   const drawing = ref(false)
   const error = ref<string | null>(null)
   const mint = minter()
+  const creations = useDiagramCreations(svc, mint)
+  /** The new diagrams the last Save created, the latest last. */
+  const created = shallowRef<readonly LinkedDiagram[]>([])
   let asked = 0
 
   const commands = computed(() => steps.value.flat())
@@ -157,28 +163,32 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
     void draw()
   }
 
-  /** Write the session's commands in one save; the diagram as stored is what they apply to. */
+  /** Write the session's commands in one save — the new diagrams they refer to created first; the diagram as stored
+   * is what they apply to. */
   const save = async (): Promise<boolean> => {
     const drawn = membershipOf(detail.value)
-    if (!drawn || !detail.value || commands.value.length === 0) return commands.value.length === 0
+    const stored = detail.value
+    if (!drawn || !stored || commands.value.length === 0) return commands.value.length === 0
     saving.value = true
     error.value = null
-    try {
-      const written = await Effect.runPromise(svc.editDiagram(detail.value.artifact_id, {
+    const write = async (written: readonly PartCommand[]): Promise<string | null> => {
+      const answer = await Effect.runPromise(svc.editDiagram(stored.artifact_id, {
         ...drawn, entity_ids: [...drawn.entity_ids], connection_ids: [...drawn.connection_ids],
-        commands: commands.value, base_revision: detail.value.revision, dry_run: false,
+        commands: written, base_revision: stored.revision, dry_run: false,
       }))
-      if (!written.wrote) {
-        error.value = `The diagram was not written: ${written.warnings.join(' ') || 'it was refused'}`
+      return answer.wrote ? null : `The diagram was not written: ${answer.warnings.join(' ') || 'it was refused'}`
+    }
+    try {
+      const outcome = await creations.writeWith(commands.value, stored.group, write)
+      if ('refused' in outcome) {
+        error.value = outcome.refused
         return false
       }
+      created.value = outcome.created
       steps.value = []
       undone.value = []
       onSaved()
       return true
-    } catch (failure) {
-      error.value = asMessage(failure)
-      return false
     } finally {
       saving.value = false
     }
@@ -186,7 +196,9 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
 
   return {
     structure, policy, content, changes, saving, drawing, error, open, apply, amend, undo, redo, discard, save, mint,
-    labelOf, declared, named,
+    labelOf, declared, named, created,
+    /** A new diagram to create at Save, named by the placeholder it returns until then (SQ-26). */
+    newDiagram: creations.register, isNewDiagram: creations.isPending,
     svg: computed(() => preview.value?.svg ?? null),
     findings: computed(() => preview.value?.findings ?? []),
     /** The kinds the Shapes panel lists: every kind the type declares. */

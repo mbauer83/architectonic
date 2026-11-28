@@ -125,9 +125,14 @@ def diagram_entity_discovery(
     diagram_type: str | None = None,
     max_hops: int = Query(default=2, ge=1, le=4),
     limit: int = Query(default=20, ge=1, le=50),
+    cursor: str | None = None,
     viewpoint: str | None = None,
     catalogs: RuntimeCatalogs = Depends(runtime_catalogs_dependency),
 ) -> dict[str, Any]:
+    """One page of the search, by rank, beside what the selected entities connect to and lie near.
+
+    The cursor continues the search; the connections and the hop suggestions are the selection's,
+    bounded by it and by ``limit`` per hop, and come with every page."""
     repo = s.get_repo()
     included = [
         entity_id.strip()
@@ -135,13 +140,16 @@ def diagram_entity_discovery(
         if entity_id.strip() and repo.get_entity(entity_id.strip()) is not None
     ]
     excluded = set(included)
-    search_results: list[dict[str, Any]] = (
-        entity_display_search_impl(q or "", limit, diagram_type, catalogs, viewpoint=viewpoint).items
-        if (q or "").strip() else []
+    found = (
+        entity_display_search_impl(q or "", limit, diagram_type, catalogs, cursor=cursor, viewpoint=viewpoint)
+        if (q or "").strip() else None
     )
-    search_results = [item for item in search_results if str(item["artifact_id"]) not in excluded][:limit]
     return {
-        "search_results": search_results,
+        # An entity already selected is not a candidate to place: it is left out of the page it falls
+        # on, so a page may be shorter than `limit` while the cursor still continues the ranking.
+        "items": [item for item in (found.items if found else []) if str(item["artifact_id"]) not in excluded],
+        "next_cursor": found.next_cursor if found else None,
+        "total": found.total if found else 0,
         "candidate_connections": candidate_connections_for_entities(repo, included),
         "suggested_entities": hop_suggestions(repo, included, catalogs, max_hops=max_hops, limit_per_hop=limit),
     }

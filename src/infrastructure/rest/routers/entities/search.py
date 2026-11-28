@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable, Mapping
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Request
 
 from src.application.entity_type_predicates import is_assurance_entity_type, is_internal_entity_type
 from src.application.modeling.proposal_standing import standing_subject
+from src.application.response_shaping import page_body
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.baseline_standing import BASELINE_STANDING
+from src.domain.paging import SortKey, page_after, page_of_ranking, ranking_depth
 from src.infrastructure.rest.contracts.catalog import EntityTaxonomyResponse
 from src.infrastructure.rest.contracts.search import (
     DisplaySearchResponse,
@@ -27,6 +30,7 @@ from src.infrastructure.rest.routers._openapi import (
     TAG_ENTITIES,
     TAG_TAXONOMY,
 )
+from src.infrastructure.rest.routers._paging import PageQuery
 from src.infrastructure.rest.routers.entities._filter import EntityFilter
 
 logger = logging.getLogger(__name__)
@@ -35,16 +39,23 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-def _score_reference_hit(name: str, artifact_id: str, query: str) -> tuple[int, str, str]:
+def _reference_position(query: str) -> Callable[[Mapping[str, Any]], SortKey]:
+    """A reference hit's place: exact match, then prefix, then the rest, each by name — and the artifact
+    id last, so the order is total and a cursor over it neither skips nor repeats a hit."""
     q = query.strip().lower()
-    if not q:
-        return (3, name.lower(), artifact_id.lower())
-    name_lc, id_lc = name.lower(), artifact_id.lower()
-    if name_lc == q or id_lc == q:
-        return (0, name_lc, id_lc)
-    if name_lc.startswith(q) or id_lc.startswith(q):
-        return (1, name_lc, id_lc)
-    return (2, name_lc, id_lc)
+
+    def position(hit: Mapping[str, Any]) -> SortKey:
+        name, artifact_id = str(hit["name"]), str(hit["artifact_id"])
+        name_lc, id_lc = name.lower(), artifact_id.lower()
+        tier = (
+            "3" if not q
+            else "0" if q in (name_lc, id_lc)
+            else "1" if name_lc.startswith(q) or id_lc.startswith(q)
+            else "2"
+        )
+        return (tier, name_lc, artifact_id)
+
+    return position
 
 
 def _try_assurance_hits(q: str, limit: int) -> list[dict[str, Any]]:
@@ -66,7 +77,6 @@ def _try_assurance_hits(q: str, limit: int) -> list[dict[str, Any]]:
                 "name": str(n.get("name", "")),
                 "artifact_type": str(n.get("node_type", "")),
                 "status": str(n.get("status", "")),
-                "path": "",
             }
             for n in visible[:limit]
         ]
@@ -79,17 +89,20 @@ def _try_assurance_hits(q: str, limit: int) -> list[dict[str, Any]]:
     response_model=DisplaySearchResponse)
 def search_artifacts(
     q: str,
-    limit: int = Query(default=20, le=100),
+    page: PageQuery,
     include_entities: bool = True,
     include_connections: bool = False,
     include_diagrams: bool = True,
     include_documents: bool = True,
     catalogs: RuntimeCatalogs = Depends(runtime_catalogs_dependency),
 ) -> dict[str, Any]:
+    """One page of the candidates, cut by rank: architecture hits in the search's order, then the
+    assurance store's, which a reader reaches by following the cursor past the last architecture hit."""
+    depth = ranking_depth(page.limit, page.cursor)
     repo = s.get_repo()
     result = repo.search_artifacts(
         q,
-        limit=limit * 3,
+        limit=depth,
         include_entities=include_entities,
         include_connections=include_connections,
         include_diagrams=include_diagrams,
@@ -101,19 +114,19 @@ def search_artifacts(
         include_scratchpad_notes=False,
         visible_diagram_entity_types=visible_diagram_entity_types(catalogs),
     )
-    hits: list[dict[str, Any]] = []
-    for h in prioritize_global_hits(result.hits)[:limit]:
-        aid = getattr(h.record, "artifact_id", "")
-        hits.append({
+    hits: list[dict[str, Any]] = [
+        {
             "score": h.score,
             "record_type": h.record_type,
-            "artifact_id": aid,
+            "artifact_id": getattr(h.record, "artifact_id", ""),
             "name": getattr(h.record, "name", getattr(h.record, "title", "")),
             "status": getattr(h.record, "status", ""),
-            "path": str(h.record.path),
-        })
-    hits.extend(_try_assurance_hits(q, limit))
-    return {"query": result.query, "hits": hits}
+        }
+        for h in prioritize_global_hits(result.hits)[:depth]
+    ]
+    ranked = [*hits, *_try_assurance_hits(q, depth)][:depth]
+    cut = page_of_ranking(ranked, limit=page.limit, cursor=page.cursor)
+    return {"query": result.query, **page_body(cut), "items": list(cut.items)}
 
 
 @router.get("/api/reference-search", tags=[TAG_DOCUMENTS], summary="Search entities for document references",
@@ -124,7 +137,8 @@ def search_reference_artifacts(
     domains: str | None = None,
     entity_types: str | None = None,
     doc_types: str | None = None,
-    limit: int = Query(default=30, le=100),
+    *,
+    page: PageQuery,
     catalogs: RuntimeCatalogs = Depends(runtime_catalogs_dependency),
 ) -> dict[str, Any]:
     repo = s.get_repo()
@@ -145,7 +159,7 @@ def search_reference_artifacts(
                 "record_type": "entity",
                 "name": entity.name,
                 "status": entity.status,
-                "path": str(entity.path),
+                "path": s.repository_path(entity.path),
                 "domain": entity.domain,
                 "artifact_type": entity.artifact_type,
                 "is_global": s.is_global(entity.path),
@@ -164,7 +178,7 @@ def search_reference_artifacts(
                 "record_type": "diagram",
                 "name": diagram.name,
                 "status": diagram.status,
-                "path": str(diagram.path),
+                "path": s.repository_path(diagram.path),
                 "diagram_type": diagram.diagram_type,
                 "domain": domain,
                 BASELINE_STANDING: standing_of(standing_subject(diagram)).to_mapping(),
@@ -181,14 +195,15 @@ def search_reference_artifacts(
                 "record_type": "document",
                 "name": document.title,
                 "status": document.status,
-                "path": str(document.path),
+                "path": s.repository_path(document.path),
                 "doc_type": document.doc_type,
                 "sections": list(document.sections),
                 BASELINE_STANDING: standing_of(standing_subject(document)).to_mapping(),
             })
 
-    hits.sort(key=lambda h: _score_reference_hit(str(h["name"]), str(h["artifact_id"]), q))
-    return {"query": q, "hits": hits[:limit]}
+    position = _reference_position(q)
+    cut = page_after(sorted(hits, key=position), key=position, limit=page.limit, cursor=page.cursor)
+    return {"query": q, **page_body(cut), "items": list(cut.items)}
 
 
 @router.get("/api/entity-taxonomy", tags=[TAG_TAXONOMY], summary="Entity taxonomy tree",

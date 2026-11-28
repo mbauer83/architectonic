@@ -7,6 +7,7 @@ import { DiagramPurposeSchema, PurposeEntrySchema } from './purposeLines'
 import { ViewpointApplicationSchema } from './viewpoints'
 import { EntityContextConnectionSchema } from './connections'
 import { EntityDisplayInfoSchema } from './entities'
+import { pageFields } from './page'
 
 export { AuthoredGroupingSchema, type AuthoredGroupingWire } from './authoredGroupingWire'
 
@@ -257,7 +258,8 @@ export const PictureContextSchema = Schema.Struct({ ...DiagramContextSchema.fiel
 export type PictureContext = typeof PictureContextSchema.Type
 
 export const DiagramEntityDiscoverySchema = Schema.Struct({
-  search_results: Schema.Array(EntityDisplayInfoSchema),
+  // One page of the search by rank; the connections and suggestions are the selection's, on every page.
+  ...pageFields(EntityDisplayInfoSchema),
   candidate_connections: Schema.Array(EntityContextConnectionSchema),
   suggested_entities: Schema.Array(HopSuggestionGroupSchema),
 })

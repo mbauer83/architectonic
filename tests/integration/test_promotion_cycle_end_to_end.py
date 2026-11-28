@@ -155,9 +155,9 @@ def test_full_cycle_promote_save_submit_merge_poll(cycle, tmp_path: Path) -> Non
     gar_id = gars[0].artifact_id
 
     # …but is absent from EVERY search surface.
-    gui_search_ids = [hit["artifact_id"] for hit in client.get(f"/api/search?q={QUERY}").json()["hits"]]
+    gui_search_ids = [hit["artifact_id"] for hit in client.get(f"/api/search?q={QUERY}").json()["items"]]
     artifact_search_ids = [
-        hit["artifact_id"] for hit in client.get(f"/api/artifact-search?q={QUERY}").json()["hits"]
+        hit["artifact_id"] for hit in client.get(f"/api/artifact-search?q={QUERY}").json()["items"]
     ]
     repo_hits = [hit.record.artifact_id for hit in repo.search_artifacts(QUERY, limit=20).hits]
     assert gar_id not in gui_search_ids

@@ -407,7 +407,7 @@ class TestDiagramEntityDiscovery:
         r = sync_client.get("/api/diagram-entity-discovery")
         assert r.status_code == 200
         data = r.json()
-        assert "search_results" in data
+        assert "items" in data and "next_cursor" in data
         assert "candidate_connections" in data
         assert "suggested_entities" in data
 
