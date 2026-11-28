@@ -34,6 +34,16 @@ class DiagramPartRefusal(Closed):
     subjects: list[str]
 
 
+class DiagramPartCandidateJudgement(Closed):
+    """A candidate step judged on top of the session, under the key it was asked by (AC-17)."""
+
+    key: str
+    #: Whether the type's rules refuse it outright.
+    refused: bool
+    #: What it would add to the session's findings: a target making a loop the drawing cannot express is a W049.
+    findings: list[DiagramPartFinding]
+
+
 class DiagramPartsPreviewResponse(Closed):
     """What the diagram would hold and draw after the commands — or the one that is refused.
 
@@ -49,3 +59,5 @@ class DiagramPartsPreviewResponse(Closed):
     #: The steps a deletion left without the flow they had (Q6), not connected again by a later command: the session
     #: may go on, and Save is refused until this is empty (AC-26).
     loose_ends: list[str]
+    #: Each candidate the request named, judged on top of the session, in the order asked (AC-17).
+    judged: list[DiagramPartCandidateJudgement]

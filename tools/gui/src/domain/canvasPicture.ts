@@ -74,6 +74,22 @@ export const nearestPoint = (
     .reduce<{ point: InsertionPoint; distance: number } | null>((best, one) =>
       best === null || one.distance < best.distance ? one : best, null)?.point ?? null
 
+/**
+ * The place and the insertion point under a point of the picture. Over a place whose box holds insertion points of
+ * its own node, the point is the nearest of those within `ownReach` — a lifeline's stem holds only its slots, so any
+ * reach is its own (`Infinity`), while a band holding flows has room of its own away from them, where the band itself
+ * is meant (a finite reach); over the paper, the nearest point within `paperReach`.
+ */
+export const whereIn = (
+  reading: PictureReading, x: number, y: number, reach: { readonly own: number; readonly paper: number },
+): { readonly place: PicturePlace | null; readonly point: InsertionPoint | null } => {
+  const place = pointAt(reading, x, y)
+  if (!place) return { place, point: nearestPoint(reading.points, x, y, reach.paper) }
+  const own = reading.points.filter((point) => point.container === place.node && boxContains(place.box, point.x,
+    point.y))
+  return { place, point: nearestPoint(own, x, y, reach.own) }
+}
+
 /** How many numbers each absolute path command takes per segment, and which two of them are the point it reaches. */
 const SEGMENTS: Readonly<Record<string, { readonly size: number; readonly point: readonly number[] }>> = {
   M: { size: 2, point: [0, 1] }, L: { size: 2, point: [0, 1] }, T: { size: 2, point: [0, 1] },

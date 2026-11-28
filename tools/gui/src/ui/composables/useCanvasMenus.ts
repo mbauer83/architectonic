@@ -14,11 +14,16 @@ import type {
 import type { AddEntry } from '../../domain/partCommands'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
 
-/** A menu: the heading naming the place, and its entries. */
+/** A menu: the heading naming the place, and its entries — judged before one is chosen where it says so. */
 export interface OpenMenu {
   readonly heading: string
   readonly entries: readonly AddEntry[]
+  readonly judgedBy?: readonly string[]
 }
+
+/** What the rules of `codes` would say of each entry's step, in the entries' order; null where nothing. */
+export type JudgeEntries = (entries: readonly AddEntry[], codes: readonly string[])
+  => Promise<readonly (string | null)[]>
 
 /** What is open, and where on the screen. */
 export type OpenAtPointer = { readonly x: number; readonly y: number } & (
@@ -41,14 +46,31 @@ export type ApplyStep = (commands: readonly PartCommand[], names: string | null,
 /** A new diagram of a type, named as typed, created at Save: the placeholder its parts name it by until then. */
 export type NewDiagram = (name: string, diagramType: string) => LinkedDiagram
 
-export function useCanvasMenus(apply: ApplyStep, newDiagram: NewDiagram) {
+export function useCanvasMenus(apply: ApplyStep, newDiagram: NewDiagram, judge: JudgeEntries | null = null) {
   const open = shallowRef<OpenAtPointer | null>(null)
   const close = () => { open.value = null }
   const at = (): { x: number; y: number } => ({ x: open.value?.x ?? 0, y: open.value?.y ?? 0 })
 
-  const show = (x: number, y: number, menu: OpenMenu) => { open.value = { x, y, menu } }
+  /** A judged menu's entries marked with what they would bring, once the answer arrives and it is still open. */
+  const judging = async (opened: OpenAtPointer, menu: OpenMenu, codes: readonly string[]) => {
+    const warnings = await judge?.(menu.entries, codes).catch(() => null)
+    if (!warnings || open.value !== opened) return
+    const entries = menu.entries.map((entry, index) => {
+      const warns = warnings[index]
+      return warns ? { ...entry, warns } : entry
+    })
+    open.value = { x: opened.x, y: opened.y, menu: { ...menu, entries } }
+  }
+  const show = (x: number, y: number, menu: OpenMenu) => {
+    const opened = { x, y, menu }
+    open.value = opened
+    if (menu.judgedBy?.length) void judging(opened, menu, menu.judgedBy)
+  }
   /** Open what an entry leads to, where the pointer is. */
-  const follow = (x: number, y: number, next: MenuFollow) => { open.value = { x, y, ...next } }
+  const follow = (x: number, y: number, next: MenuFollow) => {
+    if ('menu' in next) return show(x, y, next.menu)
+    open.value = { x, y, ...next }
+  }
 
   /** Choose an entry: apply it as one step, or open what follows it in the same place. */
   const choose = (entry: AddEntry) => {

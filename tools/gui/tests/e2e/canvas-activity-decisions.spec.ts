@@ -25,6 +25,11 @@ test('a decision is named in one strip — condition, then, else — and may be 
 
   const strip = page.getByTestId('canvas-in-place-name')
   await expect(strip.getByLabel('Condition')).toHaveValue('Does the meta-ontology permit this pair?')
+  // The strip is kept on the screen, every field within reach, wherever the decision is drawn (AC-11).
+  const shown = await strip.boundingBox()
+  const room = page.viewportSize()
+  expect(shown && room && shown.x >= 0 && shown.y >= 0 && shown.x + shown.width <= room.width
+    && shown.y + shown.height <= room.height).toBe(true)
   await expect(strip.getByLabel('then')).toHaveValue('permitted')
   await expect(strip.getByLabel('else')).toHaveValue('refused')
   await strip.getByLabel('Condition').press('Tab')
@@ -38,11 +43,39 @@ test('a decision is named in one strip — condition, then, else — and may be 
   await menu(page).getByRole('menuitem', { name: /Make it a switch/ }).click()
   await expect(editor.getByText(/^3 changes/)).toBeVisible({ timeout: 20_000 })
   await settled(editor)
+  // "+ case" stands beside the switch, as its menu offers it (AC-13).
+  await expect(editor.getByTestId('canvas-notice-act').filter({ hasText: '+ case' })).toBeVisible()
   await rightClick(page, label(editor, /^permit$/))
   await expect(menu(page).getByRole('menuitem')).toContainText([/\+ case/])
   await page.keyboard.press('Escape')
   await expect(drawn(editor, /^allowed$/)).toBeVisible()
   await page.screenshot({ path: 'test-results/ac-12-switch.png' })
+})
+
+test('a fork shows "+ branch" beside it, and with two branches offers removing the fork instead (AC-14)', async ({
+  page,
+}) => {
+  const editor = await openEditor(page)
+  await label(editor, /^Drag$/).click()
+  await page.keyboard.press('n')
+  await menu(page).getByRole('menuitem', { name: /^Fork/ }).click()
+  const grow = editor.getByTestId('canvas-notice-act').filter({ hasText: '+ branch' })
+  await expect(grow).toBeVisible({ timeout: 20_000 })
+  await settled(editor)
+  await page.screenshot({ path: 'test-results/ac-14-fork.png' })
+
+  // The fork's bar is drawn just left of its button.
+  const button = await grow.boundingBox()
+  if (!button) throw new Error('not drawn')
+  await page.mouse.click(button.x - 14, button.y + 3, { button: 'right' })
+  await menu(page).getByRole('menuitem', { name: /Remove a branch/ }).click()
+  await expect(menu(page)).toContainText('A fork keeps at least two branches (A10)')
+  await expect(menu(page).getByRole('menuitem')).toHaveText([/Remove the fork instead/])
+  await page.screenshot({ path: 'test-results/ac-14-forkmin.png' })
+  await page.keyboard.press('Escape')
+
+  await grow.click()
+  await expect(editor.getByText(/^2 changes/)).toBeVisible({ timeout: 20_000 })
 })
 
 test('an end\'s kind is chosen as it is made (AC-15)', async ({ page }) => {
@@ -74,7 +107,7 @@ test('an object node placed off the flow is tagged until a flow joins it (AC-16)
   const editor = await openEditor(page)
   const picture = editor.getByTestId('structure-canvas-picture')
 
-  // In a lane holding steps a right-click is at the nearest "+"; a new lane has none yet.
+  // A new lane, empty: the tag is the only thing drawn beside the object node.
   await rightClick(page, picture, 0.5, 0.01)
   await menu(page).getByRole('menuitem', { name: /Lane at the right end/ }).click()
   await page.getByTestId('canvas-in-place-name').getByRole('textbox').press('Enter')
@@ -86,6 +119,38 @@ test('an object node placed off the flow is tagged until a flow joins it (AC-16)
   await naming.press('Enter')
   await expect(editor.getByText('not in the flow — connect it')).toBeVisible({ timeout: 20_000 })
   await page.screenshot({ path: 'test-results/ac-16-object.png' })
+})
+
+test('a right-click in a lane holding steps, away from its flows, opens the lane\'s own menu', async ({ page }) => {
+  const editor = await openEditor(page)
+  // The rule between the first two lanes: just right of it is the second lane, away from its steps' "+"s.
+  const rules = await editor.locator('.svg-wrap svg line[style*="stroke-width:1.5"]').evaluateAll((lines) =>
+    lines.map((line) => line.getBoundingClientRect()).filter((box) => box.height > 200)
+      .map((box) => ({ x: box.x, y: box.y, height: box.height })).sort((a, b) => a.x - b.x))
+  const rule = rules[1]
+  if (!rule) throw new Error('no lanes drawn')
+
+  const y = Math.min(rule.y + rule.height * 0.55, (page.viewportSize()?.height ?? 720) - 40)
+  await page.mouse.click(rule.x + 6, y, { button: 'right' })
+
+  await expect(menu(page)).toContainText(/^In /)
+  await expect(menu(page).getByRole('menuitem', { name: /here, not yet on a flow/ })).toBeVisible()
+  await page.screenshot({ path: 'test-results/ac-16-lane-reach.png' })
+})
+
+test('re-pointing an arm dims the targets whose loop cannot be drawn, saying W049 (AC-17)', async ({ page }) => {
+  const editor = await openEditor(page)
+
+  await rightClick(page, label(editor, /^permit$/))
+  await menu(page).getByRole('menuitem', { name: /Point an arm elsewhere/ }).click()
+  await menu(page).getByRole('menuitem', { name: /the ‘refused’ arm/ }).click()
+  await expect(menu(page)).toContainText('Point the ‘refused’ arm to')
+
+  const dimmed = menu(page).locator('.canvas-menu__entry--dimmed')
+  await expect(dimmed.filter({ hasText: /W049/ }).first()).toBeVisible({ timeout: 20_000 })
+  const all = await menu(page).getByRole('menuitem').count()
+  expect(await dimmed.count()).toBeLessThan(all)
+  await page.screenshot({ path: 'test-results/ac-17-repoint.png' })
 })
 
 test('a module rule\'s finding is an amber tag on its step and never blocks Save (CC-B7, CC-B8)', async ({ page }) => {

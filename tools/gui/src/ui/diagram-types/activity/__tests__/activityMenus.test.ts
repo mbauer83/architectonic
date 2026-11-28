@@ -74,7 +74,7 @@ describe('the activity add menu', () => {
       point: null }, session(diagram()))
 
     expect(labels(menu.entries)).toEqual(['Add branch (else if)', 'Make it a switch', 'Edit condition and labels',
-      'Note on ‘Valid’', 'Note on ‘Valid’, left', 'Move to lane', 'Delete ‘Valid’…'])
+      'Note on ‘Valid’', 'Note on ‘Valid’, left', 'Point an arm elsewhere', 'Move to lane', 'Delete ‘Valid’…'])
   })
 })
 

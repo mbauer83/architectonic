@@ -2,12 +2,14 @@
 /**
  * What a structure canvas draws over its picture (canvas stage 4): the selection's outlines, and while a part is
  * dragged the marks the drag means — a ghost arrow or a slot marker, the target outlined, a zone shaded, the part
- * being moved dimmed — and the short line that says where a step put the selection or why a key did nothing.
+ * being moved dimmed — and the short line that says where a step put the selection or why a key did nothing; and the
+ * type's tags, a button among them doing what its menu offers where it applies ("+ case", AC-13).
  *
  * Separate from ArchiMate's guides and cues (`canvas/CanvasGuides.vue`, `CanvasGestureCues.vue`), which are drawn in
  * that canvas's own layout geometry; these are boxes and axis-aligned lines in the picture's units. Names no type.
  */
 import type { PictureBox, PicturePlace } from '../../domain/canvasPicture'
+import type { AddEntry } from '../../domain/partCommands'
 import type { CanvasNotice, GestureMark } from '../lib/structureCanvases'
 
 const props = defineProps<{
@@ -22,7 +24,7 @@ const props = defineProps<{
   /** The tags the type pins to its picture. */
   notices: readonly CanvasNotice[]
 }>()
-const emit = defineEmits<{ open: [] }>()
+const emit = defineEmits<{ open: []; act: [entry: AddEntry] }>()
 
 /** Where a notice is pinned: its point, the tag growing right and down from it. */
 const pinned = (notice: CanvasNotice): Readonly<Record<string, string>> => {
@@ -73,14 +75,29 @@ const lineBox = (line: { x1: number; y1: number; x2: number; y2: number }): Pict
   >
     Open ↗
   </button>
-  <span
+  <template
     v-for="(notice, index) in notices"
     :key="`notice-${index}`"
-    class="notice"
-    :class="notice.tone"
-    :style="pinned(notice)"
-    data-testid="canvas-notice"
-  >{{ notice.text }}</span>
+  >
+    <button
+      v-if="notice.tone === 'act'"
+      type="button"
+      class="notice act"
+      :style="pinned(notice)"
+      data-testid="canvas-notice-act"
+      @pointerdown.stop
+      @click.stop="emit('act', notice.entry)"
+    >
+      {{ notice.text }}
+    </button>
+    <span
+      v-else
+      class="notice"
+      :class="notice.tone"
+      :style="pinned(notice)"
+      data-testid="canvas-notice"
+    >{{ notice.text }}</span>
+  </template>
   <span
     v-if="said"
     class="said"
@@ -104,6 +121,8 @@ const lineBox = (line: { x1: number; y1: number; x2: number; y2: number }): Pict
 .notice { position: absolute; z-index: 14; padding: 1px 6px; border-radius: 4px; font-size: 11px;
   white-space: nowrap; pointer-events: none; }
 .notice.warn { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+.notice.act { pointer-events: auto; cursor: pointer; font-weight: 600; background: var(--surface, #fff);
+  color: var(--accent, #2563eb); border: 1px solid var(--accent, #2563eb); }
 .said { position: absolute; z-index: 15; max-width: 360px; padding: 2px 7px; border-radius: 4px;
   background: var(--text, #111); color: var(--surface, #fff); font-size: 11.5px; pointer-events: none; }
 </style>

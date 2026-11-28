@@ -14,6 +14,7 @@
 import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { DiagramDetail } from '../../domain/schemas/diagrams'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
+import type { AddEntry } from '../../domain/partCommands'
 import { modelServiceKey } from '../keys'
 import { useStructureEditing } from '../composables/useStructureEditing'
 import { useShapesPanel } from '../composables/useShapesPanel'
@@ -54,7 +55,7 @@ const panel = useShapesPanel(() => ready.value)
 /** The picture as the server drew it, sanitised before it is inserted (as every diagram picture is). */
 const pictureSvg = computed(() => (session.svg.value ? sanitizeDiagramSvg(session.svg.value) : null))
 const picture = useStructurePicture(stage, () => canvas.value,
-  () => ({ svg: pictureSvg.value, content: session.content.value }))
+  () => ({ svg: pictureSvg.value, content: session.content.value }), () => session.policy.value.pointsFillTheirPlace)
 const zoom = useCanvasZoom(stage, () => pictureSvg.value, picture.remeasure)
 const { placed, framed } = picture
 
@@ -69,12 +70,13 @@ const selection = useStructureSelection({
 const notice = useStepNotice(session)
 /** One step; a part it creates to be named in place gets its naming once it is drawn (SQ-2); one it says is said with
  * Undo (CC-B9). */
-const step = (commands: readonly PartCommand[], names: string | null, tells: string | null = null) => {
-  session.apply(commands)
+const step = (commands: readonly PartCommand[], names: string | null, tells: string | null = null,
+  says: string | null = null) => {
+  session.apply(commands, says)
   if (names) selection.name(names, commands.length > 0)
   if (tells) notice(tells, commands)
 }
-const menus = useCanvasMenus(step, session.newDiagram)
+const menus = useCanvasMenus(step, session.newDiagram, session.judgeEntries)
 const menuAt = (where: CanvasWhere) =>
   (canvas.value && context.value ? canvas.value.menuAt(where, context.value) : null)
 
@@ -119,10 +121,8 @@ const shapes = useStructureShapesDrop({
 })
 const { drag, plus } = shapes
 /** The place a Shapes drag would drop into, outlined (CC-B6): a card that takes a field, a package. */
-const dropMarks = computed((): readonly GestureMark[] => {
-  const box = drag.target.value?.where.place?.box
-  return box ? [{ box, tone: 'target' }] : []
-})
+const dropMarks = computed((): readonly GestureMark[] => (drag.target.value?.where.place?.box
+  ? [{ box: drag.target.value.where.place.box, tone: 'target' }] : []))
 const clickPlus = (event: MouseEvent, point: CanvasWhere['point']) =>
   openMenuAt(event.clientX, event.clientY, { place: null, point })
 /** `Enter` on the "+" `Tab` reached opens its menu there, as a click does (AC-10); false where the focus is no "+". */
@@ -136,6 +136,12 @@ const openReached = (): boolean => {
 const gesture = useStructureGesture({ picture, canvas: () => canvas.value, session: () => context.value,
   apply: session.apply, follow: menus.follow })
 
+/** An entry taken outside a menu (a key, a tag's button, AC-13): applied, or what follows opened by the selection. */
+const take = (entry: AddEntry) => {
+  if (!entry.follow) return step(entry.commands, entry.names ?? null, entry.tells ?? null, entry.says ?? null)
+  const { x, y } = selectionPoint()
+  menus.follow(x, y, entry.follow)
+}
 /** Where a menu for the selection opens: beside it, or at the picture's centre where nothing is selected. */
 const selectionPoint = () => picture.besideOf(selection.bounds.value)
 const { said, say, at: sayAt } = useSaidLine(selection.bounds, placed)
@@ -145,11 +151,7 @@ const keys = useStructureKeys({
   listening: () => ready.value && !menus.open.value && selection.naming.value === null && !exits.leaving.value
     && !exits.discarding.value,
   focused: () => document.activeElement === stage.value,
-  apply: (entry) => {
-    if (!entry.follow) return step(entry.commands, entry.names ?? null, entry.tells ?? null)
-    const { x, y } = selectionPoint()
-    menus.follow(x, y, entry.follow)
-  },
+  apply: take,
   openMenu: (menu: CanvasMenu) => {
     const { x, y } = selectionPoint()
     menus.show(x, y, menu)
@@ -260,6 +262,7 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
             :opens="selectedLink ? selection.bounds.value : null"
             :notices="notices"
             @open="selectedLink && links.open(selectedLink)"
+            @act="take"
           />
           <CanvasInsertionPluses
             :points="plus.shown.value"

@@ -170,7 +170,10 @@ export interface LineEntry {
 
 /** What choosing an entry opens instead of applying commands. */
 export type MenuFollow =
-  | { readonly menu: { readonly heading: string; readonly entries: readonly AddEntry[] } }
+  | { readonly menu: { readonly heading: string; readonly entries: readonly AddEntry[]
+    /** The rule codes each entry's step is judged by before one is chosen (AC-17: W049): one that would bring
+     * such a finding is dimmed, saying it — and may still be chosen, as a warning never blocks. */
+    readonly judgedBy?: readonly string[] } }
   | { readonly chooser: Chooser }
   | { readonly confirm: Confirmation }
   | { readonly choice: ChoicePrompt }

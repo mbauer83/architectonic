@@ -80,6 +80,8 @@ export interface DiagramPartsPreviewBody {
   readonly commands: readonly PartCommand[]
   readonly entity_ids: readonly string[]
   readonly connection_ids: readonly string[]
+  /** Steps the session might take next, each judged on top of it under its key (AC-17). */
+  readonly candidates?: readonly { readonly key: string; readonly commands: readonly PartCommand[] }[]
 }
 
 /** A connection a part command gives its node: of `connection`, to (`out`) or from (`in`) `node`, id `link`. */

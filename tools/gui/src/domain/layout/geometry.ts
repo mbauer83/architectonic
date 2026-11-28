@@ -72,12 +72,13 @@ export const encloses = (outer: Extent, inner: Extent): boolean =>
   inner.bottom <= outer.bottom
 
 /**
- * Whether the straight segment from *start* to *end* has any point inside *extent*.
+ * The part of the straight segment from *start* to *end* inside *extent*, as the fractions along it
+ * where it enters and leaves; null where none of it is inside.
  *
  * Liang–Barsky clipping: the segment is cut down against each side in turn, and it enters the
  * extent exactly when something of it survives all four.
  */
-export const isEnteredBy = (extent: Extent, start: Point, end: Point): boolean => {
+export const clippedSpan = (extent: Extent, start: Point, end: Point): readonly [number, number] | null => {
   const dx = end.x - start.x
   const dy = end.y - start.y
   let entering = 0
@@ -90,13 +91,17 @@ export const isEnteredBy = (extent: Extent, start: Point, end: Point): boolean =
   ]
   for (const [direction, distance] of sides) {
     if (direction === 0) {
-      if (distance < 0) return false
+      if (distance < 0) return null
       continue
     }
     const reach = distance / direction
     if (direction < 0) entering = Math.max(entering, reach)
     else leaving = Math.min(leaving, reach)
-    if (entering > leaving) return false
+    if (entering > leaving) return null
   }
-  return true
+  return [entering, leaving]
 }
+
+/** Whether the straight segment from *start* to *end* has any point inside *extent* (`clippedSpan`). */
+export const isEnteredBy = (extent: Extent, start: Point, end: Point): boolean =>
+  clippedSpan(extent, start, end) !== null

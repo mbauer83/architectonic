@@ -22,14 +22,22 @@ export interface ArrangementPolicy {
   readonly showsLayoutControls: boolean
   /** The kind each declared axis orders, where order is the layout. */
   readonly axes: Readonly<Record<string, string>>
+  /**
+   * Whether anywhere in a place means its nearest insertion point (a lifeline's stem holds only its slots), or only
+   * where a hover "+" would show — a band holds its flows' "+"s and room of its own, where the band itself is meant
+   * (its menu: "Object node here").
+   */
+  readonly pointsFillTheirPlace: boolean
 }
 
 export const arrangementPolicy = (arrangement: StructureArrangement | null): ArrangementPolicy => {
   const declared = arrangement ?? { arrangement: 'free' }
   switch (declared.arrangement) {
-    case 'free': return { kind: 'free', movesFreely: true, showsLayoutControls: true, axes: {} }
-    case 'ordinal': return { kind: 'ordinal', movesFreely: false, showsLayoutControls: false, axes: declared.axes }
-    case 'banded-flow':
-      return { kind: 'banded-flow', movesFreely: false, showsLayoutControls: false, axes: { x: declared.band } }
+    case 'free':
+      return { kind: 'free', movesFreely: true, showsLayoutControls: true, axes: {}, pointsFillTheirPlace: true }
+    case 'ordinal': return { kind: 'ordinal', movesFreely: false, showsLayoutControls: false, axes: declared.axes,
+      pointsFillTheirPlace: true }
+    case 'banded-flow': return { kind: 'banded-flow', movesFreely: false, showsLayoutControls: false,
+      axes: { x: declared.band }, pointsFillTheirPlace: false }
   }
 }

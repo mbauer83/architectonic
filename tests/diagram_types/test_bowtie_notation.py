@@ -241,3 +241,55 @@ class TestOneImplementation:
             [_edge("A", "B", label="leads to: eventually")],
         )
         assert f'{safe_alias("A")} --> {safe_alias("B")} : "leads to: eventually"' in puml
+
+
+class TestARelationTypeIsDrawnNotWritten:
+    """A bowtie tells its relation types apart by line style and a legend, never by words on the line.
+
+    Every edge carried its connection type as a label, and GraphViz routes other edges through edge
+    labels: on the published STPA bowtie, a `derives` line ran through an `explains` label and another
+    through a `derives` label. A label nobody authored is the type restated, so it moves to the legend.
+    """
+
+    NODES = [
+        _node("S1", "Scenario one", role=THREAT), _node("S2", "Scenario two", role=THREAT),
+        _node("U1", "Unsafe action", role=THREAT), _node("B1", "Barrier", role=BARRIER_LEFT),
+        _node("H1", "Hazard", role=TOP_EVENT), _node("L1", "Loss", role=CONSEQUENCE),
+    ]
+    EDGES = [
+        _edge("S1", "U1", conn_type="explains"), _edge("S2", "U1", conn_type="explains"),
+        _edge("S1", "B1", conn_type="derives"), _edge("U1", "B1", conn_type="derives"),
+        _edge("U1", "H1", conn_type="leads-to"), _edge("H1", "L1", conn_type="leads-to"),
+    ]
+
+    @staticmethod
+    def _arrows(puml: str) -> dict[str, str]:
+        """Each drawn arrow, by its pair of ends, to the arrow it is drawn with."""
+        aliases = {safe_alias(node_id): node_id for node_id in ("S1", "S2", "U1", "B1", "H1", "L1")}
+        arrows: dict[str, str] = {}
+        for line in puml.splitlines():
+            parts = line.split()
+            if len(parts) >= 3 and parts[0] in aliases and parts[2] in aliases:
+                arrows[f"{aliases[parts[0]]}>{aliases[parts[2]]}"] = line
+        return arrows
+
+    def test_no_connection_type_is_written_on_a_line(self) -> None:
+        arrows = self._arrows(render(self.NODES, self.EDGES))
+        assert len(arrows) == len(self.EDGES)
+        assert all(" : " not in line for line in arrows.values()), arrows
+
+    def test_each_type_has_one_line_style_and_no_two_types_share_one(self) -> None:
+        arrows = self._arrows(render(self.NODES, self.EDGES))
+        style_of = {
+            pair: line.split()[1] for pair, line in arrows.items()
+        }
+        by_type: dict[str, set[str]] = {}
+        for edge in self.EDGES:
+            by_type.setdefault(str(edge["conn_type"]), set()).add(style_of[f"{edge['source_id']}>{edge['target_id']}"])
+        assert all(len(styles) == 1 for styles in by_type.values()), by_type
+        assert len({next(iter(styles)) for styles in by_type.values()}) == len(by_type)
+
+    def test_the_legend_names_each_type_drawn_once(self) -> None:
+        puml = render(self.NODES, self.EDGES)
+        legend = puml[puml.index("legend"):puml.index("endlegend")]
+        assert all(legend.count(name) == 1 for name in ("explains", "derives", "leads-to")), legend

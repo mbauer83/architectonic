@@ -125,8 +125,23 @@ describe('connecting a step (AC-18, AC-24, AC-26)', () => {
       { connection: 'step-else', node: 'a4' }] })
   })
 
-  it('is not offered on a branching step or an end', () => {
-    expect(connectMenu('d1', 'decision')).toBeNull()
+  it('is judged by the server before a target is chosen, so a W049 target is dimmed (AC-17)', () => {
+    expect(connectMenu('a4', 'action')?.judgedBy).toEqual(['W049'])
+  })
+
+  it('AC-17: on a branching step, points one of its arms elsewhere — the arm first, then a judged target list', () => {
+    const arms = connectMenu('d1', 'decision')!
+    const no = arms.entries.find((one) => one.label === 'the ‘no’ arm')!
+    const targets = no.follow && 'menu' in no.follow ? no.follow.menu : null
+
+    expect(arms.heading).toBe('Point an arm of ‘Valid’ elsewhere')
+    expect(arms.entries.map((one) => one.label)).toEqual(['the ‘yes’ arm', 'the ‘no’ arm'])
+    expect(targets?.judgedBy).toEqual(['W049'])
+    expect(targets?.heading).toBe('Point the ‘no’ arm to')
+    expect(targets?.entries.map((one) => one.label)).toEqual(['‘Ask’', '‘Check’', '‘Fix’'])
+    expect(targets?.entries[0].commands).toEqual([{ op: 'diagram.part.disconnect', link: 'step-else-d1-a4' },
+      { op: 'diagram.part.connect', link: expect.stringMatching(/^d1-step-else-/), connection: 'step-else', source: 'd1',
+        target: 'a1' }])
   })
 })
 
@@ -152,5 +167,43 @@ describe('moving a step along its flow (AC-29)', () => {
     expect(stepOf('m', 'ArrowDown', session(chain()))).toHaveProperty('refused',
       '‘M’ moves along a plain chain only: a branch, a join or an end is after it')
     expect(stepOf('a3', 'ArrowUp', session(diagram()))).toHaveProperty('refused')
+  })
+})
+
+describe('a switch\'s cases and a fork\'s branches (AC-13, AC-14)', () => {
+  /** Ask → a switch "Kind" with two cases, and a fork with `branches` empty branches, all meeting at Store. */
+  const branching = (branches: number) => structureContent({ swimlane: [{ id: 'sys', label: 'System' }],
+    action: [{ id: 'a1', label: 'Ask' }, { id: 'a4', label: 'Store' }], switch: [{ id: 's1', expression: 'Kind' }],
+    fork: [{ id: 'f1' }] }, [
+    ...['a1', 's1', 'f1', 'a4'].map((id) => edge('step-in-lane', id, 'sys')),
+    edge('step-flow', 'a1', 's1'), { ...edge('step-case', 's1', 'f1'), id: 'c1' },
+    { ...edge('step-case', 's1', 'f1'), id: 'c2' },
+    ...Array.from({ length: branches }, (_, at) => ({ ...edge('step-fork-branch', 'f1', 'a4'), id: `b${at + 1}` })),
+  ])
+  const picture = { places: [{ node: 's1', kind: 'switch', box }, { node: 'f1', kind: 'fork', box }], points: [] }
+
+  it('AC-13, AC-14: "+ case" and "+ branch" stand beside the switch and the fork, as their menus offer them', () => {
+    const buttons = activityNotices(picture, session(branching(2))).filter((one) => one.tone === 'act')
+
+    expect(buttons.map((one) => [one.text, one.x, one.y])).toEqual([['+ case', 44, 20], ['+ branch', 44, 20]])
+    expect(buttons.map((one) => ('entry' in one ? one.entry.commands[0] : null))).toMatchObject([
+      { op: 'diagram.part.connect', connection: 'step-case', source: 's1', target: 'f1' },
+      { op: 'diagram.part.connect', connection: 'step-fork-branch', source: 'f1', target: 'a4' }])
+  })
+
+  it('AC-14: a fork of two branches keeps them, offering to remove the fork instead (A10)', () => {
+    const removal = entry(activityMenuAt(stepAt('f1', 'fork'), session(branching(2))).entries, 'Remove a branch…')
+    const menu = removal.follow && 'menu' in removal.follow ? removal.follow.menu : null
+
+    expect(menu?.heading).toBe('A fork keeps at least two branches (A10)')
+    expect(menu?.entries.map((one) => [one.label, one.commands])).toEqual([['Remove the fork instead',
+      [{ op: 'diagram.part.remove', node: 'f1' }]]])
+  })
+
+  it('AC-14: a fork of three loses an empty branch at once', () => {
+    const removal = entry(activityMenuAt(stepAt('f1', 'fork'), session(branching(3))).entries,
+      'Remove an empty branch')
+
+    expect(removal.commands).toEqual([{ op: 'diagram.part.disconnect', link: 'b1' }])
   })
 })
