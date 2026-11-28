@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import functools
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from urllib.parse import urlsplit
 
@@ -105,6 +105,9 @@ class AccessRuntime:
     #: Reads which groups each space of the served engagement holds; None where the process was composed
     #: without a source for it. The only thing here that knows spaces exist outside the identity store.
     spaces: Callable[[], SpaceContent] | None = None
+    #: Every engagement this process serves, with the reader of its spaces; None where it serves the one
+    #: this runtime is for. A policy set is one for the deployment, so it is verified over all of them.
+    served: Callable[[], Sequence[tuple[str, Callable[[], SpaceContent] | None]]] | None = None
 
     @property
     def accounts(self) -> Identity:
@@ -194,22 +197,40 @@ class AccessRuntime:
         with self.identity.store.reading() as view:
             return (*reference_subjects(self.engagement), *account_subjects(view, epoch_seconds()))
 
+    def _everywhere(self) -> tuple[AccessRuntime, ...]:
+        """This runtime for each engagement the process serves; itself where it serves this one alone."""
+        served = self.served() if self.served is not None else ()
+        # Each with its own spaces, this one included: the runtime asked may have been made without them.
+        return tuple(replace(self, engagement=name, spaces=spaces) for name, spaces in served) or (self,)
+
+    def grid_everywhere(self) -> tuple[Cell, ...]:
+        """Every cell the deployment decides over: the grid of each engagement served, each cell once."""
+        return tuple(dict.fromkeys(cell for here in self._everywhere() for cell in here.grid()))
+
+    def subjects_everywhere(self) -> tuple[Subject, ...]:
+        """Whom a policy set is evaluated for across the deployment: the reference holders of each role on
+        each engagement served, and the accounts."""
+        return tuple(dict.fromkeys(subject for here in self._everywhere() for subject in here.subjects()))
+
     def problems_of(self, policies: str) -> tuple[str, ...]:
         return self.authorizer.problems_of(
-            policies, subjects=self.subjects(), cells=self.grid(), engagement=self.engagement,
+            policies, subjects=self.subjects_everywhere(), cells=self.grid_everywhere(),
+            engagement=self.engagement,
         )
 
     def preview(self, policies: str) -> PolicyPreview:
-        """What activating `policies` would change for this deployment's subjects, and why it may not."""
+        """What activating `policies` would change for this deployment's subjects, and why it may not —
+        in every engagement served, whichever address the question came by."""
         return self.authorizer.preview(
-            policies, subjects=self.subjects(), cells=self.grid(), engagement=self.engagement,
+            policies, subjects=self.subjects_everywhere(), cells=self.grid_everywhere(),
+            engagement=self.engagement,
         )
 
     def activate(self, policies: str, *, by: str) -> ActivationRecord:
         """Put `policies` in force for this deployment; raises `PolicySetInvalid` and changes nothing."""
         return self.authorizer.activate(
-            policies, by=by, now=epoch_seconds(), subjects=self.subjects(), cells=self.grid(),
-            engagement=self.engagement,
+            policies, by=by, now=epoch_seconds(), subjects=self.subjects_everywhere(),
+            cells=self.grid_everywhere(), engagement=self.engagement,
         )
 
     def attribution_of(self, principal: Principal) -> CommitAttribution | None:

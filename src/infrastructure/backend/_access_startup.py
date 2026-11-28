@@ -78,6 +78,7 @@ def open_configured_access(refuse: Callable[[str], NoReturn], engagement_root: P
         access = open_access(
             auth_settings(), workspace=Path.cwd(), engagement=engagement,
             spaces=_space_content_of(engagement_root),
+            served=lambda: [(served.name, _space_content_of(served.root)) for served in _served.served()],
         )
     except (AccessUnavailable, AuthSettingsInvalid, SecretFileUnreadable) as exc:
         refuse(str(exc))
