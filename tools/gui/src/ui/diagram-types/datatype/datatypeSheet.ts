@@ -3,8 +3,8 @@
  * Kind, Abstract, Role and Package; a relation's kind, label and its two ends side by side — multiplicity, role,
  * navigable, qualifier; a package's name. A new card or package is named where it is drawn.
  *
- * A kind change that leaves the card's rows with no place (fields on a primitive, literals off an enumeration) takes
- * them away in the same step, so the step never stands refused.
+ * A kind change that leaves the card's rows with no place (fields on a primitive, literals off an enumeration) asks
+ * first and takes them away in the same step (`kindChange`), so the step never stands refused.
  */
 import {
   type InPlaceNaming, type PropertiesSheet, type PropertyField, fieldNaming,
@@ -13,8 +13,9 @@ import type { StructureLink, StructureNode } from '../../../domain/structureOffe
 import type { CanvasSession } from '../../lib/structureCanvases'
 import {
   CLASSIFIER, CLASSIFIER_KINDS, KIND_NAMES, MEMBER, NARY, PACKAGE, editPart, isRecord, kindOf, linkOf, named, nameOf,
-  packageOf, rowCollection,
+  packageOf,
 } from './datatypeContent'
+import { kindChange } from './datatypeKindChange'
 import { relationWord } from './datatypeRelations'
 
 const textOf = (fields: Readonly<Record<string, unknown>>, key: string): string =>
@@ -30,15 +31,13 @@ const check = (id: string, fields: Readonly<Record<string, unknown>>, key: strin
   edit: (value) => [editPart(id, { [key]: value ? true : null })],
 })
 
-/** The kind choice: a change that orphans the card's rows removes them with it (DT-7). */
-const kindField = (card: StructureNode): PropertyField => ({
+/** The kind choice: a change that orphans what the card holds asks first, and removes it with the change (DT-7). */
+const kindField = (session: CanvasSession, card: StructureNode): PropertyField => ({
   control: 'choice', key: 'classifier_kind', label: 'Kind', value: kindOf(card),
   choices: CLASSIFIER_KINDS.map((kind) => {
-    const now = rowCollection(card)
-    const next = rowCollection({ ...card, fields: { ...card.fields, classifier_kind: kind } })
-    const orphaned = now !== null && now !== next ? { [now]: null } : {}
-    return { value: kind, label: KIND_NAMES[kind],
-      commands: [editPart(card.id, { classifier_kind: kind, ...orphaned })] }
+    const change = kindChange(session, card, kind)
+    return { value: kind, label: KIND_NAMES[kind], commands: change.commands, ...(change.asks ? { asks: change.asks }
+      : {}) }
   }),
 })
 
@@ -100,8 +99,9 @@ export const datatypeProperties = (node: string, session: CanvasSession): Proper
   }
   switch (found.kind) {
     case CLASSIFIER: return { heading: nameOf(found), kind: KIND_NAMES[kindOf(found)].toLowerCase(), fields: [
-      text(found.id, found.fields, 'label', 'Name'), kindField(found), check(found.id, found.fields, 'is_abstract',
-        'Abstract'), text(found.id, found.fields, 'role', 'Role'), packageField(session, found)] }
+      text(found.id, found.fields, 'label', 'Name'), kindField(session, found),
+      check(found.id, found.fields, 'is_abstract', 'Abstract'), text(found.id, found.fields, 'role', 'Role'),
+      packageField(session, found)] }
     case PACKAGE: return { heading: nameOf(found), kind: 'package', fields: [text(found.id, found.fields, 'label',
       'Name')] }
     case NARY: return { heading: 'N-ary association', kind: 'association', fields: [] }

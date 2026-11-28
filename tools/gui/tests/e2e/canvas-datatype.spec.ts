@@ -1,12 +1,13 @@
 /**
  * @verifies REQ@1795678685.0iGUiHR  edit a diagram on its canvas
  *
- * Canvas stage 4a, data-type (ACCEPTANCE-0.13.0-canvas DT-0 … DT-3, DT-5, DT-8 … DT-10, DT-12, DT-13, DT-23, CC-B11, CC-L5,
- * CC-L11): *Edit* opens the canvas in place with *Done* in the header; the paper's menu offers the classifier kinds
- * and no relation; a card's menu at a row boundary offers a field there; a primitive offers no field; the one-line
- * field entry suggests types and refuses a name the card has; `C` connects through the relation chooser, whose
- * refused choices are collapsed at the bottom; a new class is drawn and named in place; deleting a classifier that
- * types fields asks what they become, in a choice taken as one step. The picture redraws from the server after every step.
+ * Canvas stage 4a, data-type (ACCEPTANCE-0.13.0-canvas DT-0 … DT-3, DT-5, DT-7 … DT-10, DT-12, DT-13, DT-23,
+ * CC-B11, CC-L5, CC-L11): *Edit* opens the canvas in place with *Done* in the header; the paper's menu offers the
+ * classifier kinds and no relation; a card's menu at a row boundary offers a field there; a primitive offers no
+ * field; the one-line field entry suggests types and refuses a name the card has; `C` connects through the relation
+ * chooser, whose refused choices are collapsed at the bottom; a new class is drawn and named in place; a kind change
+ * that orphans fields asks first; deleting a classifier that types fields asks what they become, in a choice taken
+ * as one step. The picture redraws from the server after every step.
  *
  * Nothing here saves: every session is left with nothing written.
  */
@@ -167,3 +168,29 @@ test('deleting a classifier that types fields asks what they become, in a choice
     await page.keyboard.press('Control+z')
     await expect(card(editor, ARTIFACT_ID)).toHaveCount(1, { timeout: 30_000 })
   })
+
+test('a kind change that would orphan fields asks once, listing them; Cancel keeps the kind (DT-7)', async ({
+  page,
+}) => {
+  const editor = await openEditor(page)
+  const at = await inCard(card(editor, FRONTMATTER), 0.2)
+  await page.mouse.click(at.x, at.y)
+  const kind = page.getByTestId('canvas-properties').locator('[data-field="classifier_kind"] select')
+  await kind.selectOption('enumeration')
+
+  const asked = page.getByTestId('canvas-counted-deletion')
+  await expect(asked.getByRole('heading', { name: 'Make Frontmatter an enumeration?' })).toBeVisible()
+  await expect(asked).toContainText(/An enumeration holds literals, not fields\. Frontmatter has \d+ fields:/)
+  await expect(asked.getByRole('button', { name: 'Change kind and remove them' })).toBeVisible()
+  await page.screenshot({ path: 'test-results/dt-7-asks.png' })
+  await asked.getByRole('button', { name: 'Cancel' }).click()
+  await expect(asked).toHaveCount(0)
+  await expect(kind).toHaveValue('datatype')
+  await expect(page.getByText('No changes')).toBeVisible()
+
+  await kind.selectOption('enumeration')
+  await asked.getByRole('button', { name: 'Change kind and remove them' }).click()
+  await expect(editor.locator('.svg-wrap svg')).not.toContainText('keywords', { timeout: 30_000 })
+  await expect(page.getByText('1 change')).toBeVisible()
+  await expect(editor.getByRole('alert')).toHaveCount(0)
+})

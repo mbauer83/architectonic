@@ -282,6 +282,7 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
         :node="selection.focus.value"
         :findings="session.findings.value"
         @apply="session.apply"
+        @ask="menus.follow(0, 0, { confirm: $event })"
       />
     </div>
     <p

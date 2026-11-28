@@ -134,6 +134,46 @@ describe('the relation chooser (DT-12)', () => {
   })
 })
 
+describe('changing a card\'s kind (DT-7)', () => {
+  const kindChoice = (id: string, kind: string) => {
+    const field = datatypeProperties(id, session(diagram()))?.fields.find((one) => one.key === 'classifier_kind')
+    const choice = field?.control === 'choice' ? field.choices.find((one) => one.value === kind) : undefined
+    if (!choice) throw new Error(`no ${kind}`)
+    return choice
+  }
+
+  it('asks once where it would orphan rows, listing them, with the key and the relations that go too', () => {
+    const choice = kindChoice('art', 'enumeration')
+
+    expect(choice.asks?.title).toBe('Make Artifact an enumeration?')
+    expect(choice.asks?.lead).toBe('An enumeration holds literals, not fields. Artifact has 2 fields:')
+    expect(choice.asks?.items).toEqual(['artifact_id : Id {id}', 'status : Status'])
+    expect(choice.asks?.remains).toBe('Its identity key and its generalization from Diagram would also go.')
+    expect(choice.asks?.action).toBe('Change kind and remove them')
+    expect(choice.asks?.commands).toEqual([
+      { op: 'diagram.part.disconnect', link: 'g1' },
+      { op: 'diagram.part.edit', node: 'art', fields: { classifier_kind: 'enumeration', attributes: null,
+        identity: null, unique_keys: null } },
+    ])
+    expect(choice.commands).toEqual(choice.asks?.commands)
+  })
+
+  it('asks where only a relation would go', () => {
+    const choice = kindChoice('dia', 'datatype')
+
+    expect(choice.asks?.lead).toBe('A data type cannot keep 1 relation of Diagram:')
+    expect(choice.asks?.items).toEqual(['its generalization to Artifact'])
+    expect(choice.asks?.remains).toBeNull()
+  })
+
+  it('happens at once where nothing would be orphaned', () => {
+    const choice = kindChoice('id', 'datatype')
+
+    expect(choice.asks).toBeUndefined()
+    expect(choice.commands).toEqual([{ op: 'diagram.part.edit', node: 'id', fields: { classifier_kind: 'datatype' } }])
+  })
+})
+
 describe('deleting (DT-18, DT-23, DT-25)', () => {
   it('a classifier typing fields asks what they become, in a choice (CC-B11), naming each field and its key', () => {
     const content = diagram()
