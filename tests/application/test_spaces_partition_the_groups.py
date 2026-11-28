@@ -222,3 +222,29 @@ class TestANewGroup:
         group_create(root, axis="model-project", slug="billing", name="Billing")
 
         assert load_group_registry(root).spaces == ()
+
+
+class TestWhatASpaceHolds:
+    """[4.3] The one reading of which groups a space holds, by the kind of artifact filed in them."""
+
+    def test_groups_by_kind_with_entities_and_their_connections_together(self, tmp_path: Path) -> None:
+        root = _repository(tmp_path, _BEFORE_SPACES)
+        _upgraded(root)
+
+        held = load_group_registry(root).space_content()
+
+        assert held["payments"] == {
+            "entity": frozenset({"payments"}), "connection": frozenset({"payments"}),
+            "diagram": frozenset({"payments"}),
+        }
+        assert held["landscape"] == {"diagram": frozenset({"landscape"})}
+
+    def test_a_space_no_group_names_is_still_named_and_holds_nothing(self) -> None:
+        registry = GroupRegistry(spaces=(SpaceEntry(slug="empty", id="SPC@1.e", name="Empty"),))
+
+        assert registry.space_content() == {"empty": {}}
+
+    def test_a_group_in_no_space_is_held_by_none(self, tmp_path: Path) -> None:
+        held = load_group_registry(_repository(tmp_path, _BEFORE_SPACES)).space_content()
+
+        assert held == {}

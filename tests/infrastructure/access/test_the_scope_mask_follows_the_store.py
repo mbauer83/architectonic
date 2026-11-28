@@ -273,7 +273,7 @@ class TestSpacesOfTheRegistry:
     """[4.1] The grid is drawn over the spaces the engagement declares, not only over those a grant names."""
 
     def test_a_reader_of_the_engagement_is_shown_each_declared_space(self, tmp_path: Path) -> None:
-        served = serving_accounts(tmp_path, spaces=lambda: frozenset({"payments", "platform"}))
+        served = serving_accounts(tmp_path, spaces=lambda: {"payments": {}, "platform": {}})
         ada = account(served.identity, "ada", role=READER)
 
         mask = served.access.mask_of(_session(ada.id))
@@ -283,7 +283,7 @@ class TestSpacesOfTheRegistry:
         assert not mask.permits("write", Cell(ENGAGEMENT, "payments", "entity"))
 
     def test_a_role_on_one_space_reaches_that_one_among_the_declared(self, tmp_path: Path) -> None:
-        served = serving_accounts(tmp_path, spaces=lambda: frozenset({"payments", "platform"}))
+        served = serving_accounts(tmp_path, spaces=lambda: {"payments": {}, "platform": {}})
         ada = account(served.identity, "ada", role=None)
         assign_role(
             served.identity, Grant("account", ada.id, WRITER, GrantScope(ENGAGEMENT, "payments")), actor="t", now=NOW,
@@ -299,7 +299,7 @@ class TestSpacesOfTheRegistry:
     def test_a_space_declared_in_the_repository_is_decided_at_the_next_request(self, tmp_path: Path) -> None:
         """No write to the identity store announces it: the registry is a file in the repository."""
         declared = {"payments"}
-        served = serving_accounts(tmp_path, spaces=lambda: frozenset(declared))
+        served = serving_accounts(tmp_path, spaces=lambda: dict.fromkeys(declared, {}))
         ada = account(served.identity, "ada", role=READER)
         before = served.access.mask_of(_session(ada.id))
 
@@ -319,7 +319,7 @@ class TestARoleIsGivenOnADeclaredSpace:
         return browser
 
     def test_a_space_nobody_declared_is_refused_and_the_declared_ones_are_named(self, tmp_path: Path) -> None:
-        served = serving_accounts(tmp_path, spaces=lambda: frozenset({"payments"}))
+        served = serving_accounts(tmp_path, spaces=lambda: {"payments": {}})
         owner = self._owner(served)
         ada = account(served.identity, "ada", role=None)
         route = f"/admin/api/access/engagement-roles/account/{ada.id}/{READER}"
@@ -333,7 +333,7 @@ class TestARoleIsGivenOnADeclaredSpace:
 
     def test_a_role_on_a_space_that_was_since_removed_can_still_be_taken_away(self, tmp_path: Path) -> None:
         declared = {"payments"}
-        served = serving_accounts(tmp_path, spaces=lambda: frozenset(declared))
+        served = serving_accounts(tmp_path, spaces=lambda: dict.fromkeys(declared, {}))
         owner = self._owner(served)
         ada = account(served.identity, "ada", role=None)
         route = f"/admin/api/access/engagement-roles/account/{ada.id}/{READER}"

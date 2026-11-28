@@ -179,7 +179,8 @@ def read_entity(
             )
             if entity_rec is not None:
                 result = serialize_entity(entity_rec, mode="full")
-    if result is None:
+    if result is None or entity_rec is None:
+        # `read_artifact` answers for an artifact of any kind; this address serves entities only.
         raise HTTPException(404, f"Not found: {id!r}")
     if entity_rec is not None:
         parsed = parse_entity_content_sections(entity_rec.content_text)

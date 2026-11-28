@@ -355,6 +355,28 @@ class TestAnMcpTool:
 
         assert acted_as == [principal]
 
+    def test_a_permitted_call_reads_with_its_principals_scope(self, tmp_path: Path) -> None:
+        """A tool call runs in a task of the session, not of its request: the scope is bound here, with
+        the principal, or the call would read as the system does."""
+        from src.application.artifacts.visibility import reader_scope
+
+        nobody_reads_documents = (
+            'forbid(principal, action in Action::"read", resource) '
+            'when { resource is Collection && resource.kind == ArtifactKind::"document" };'
+        )
+        served = serving_accounts(tmp_path, deployment_policies=nobody_reads_documents)
+        principal = _principal_of(served, _token(served, "ada", TokenScope(engagements=frozenset({ENGAGEMENT}))))
+        read_with: list[Any] = []
+
+        async def the_tool(_ctx: Any) -> None:
+            read_with.append(reader_scope())
+
+        context = _context(served, "tools/call", principal, {"name": "artifact_query_stats", "arguments": {}})
+        asyncio.run(enforce_tool_access(context, the_tool))
+
+        assert read_with == [served.access.visibility_of(principal)]
+        assert not read_with[0].is_unrestricted and not read_with[0].admits("engagement", "document", "any")
+
     def test_a_message_that_reached_the_mount_without_a_principal_is_refused(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
 

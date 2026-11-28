@@ -11,6 +11,9 @@ from typing import Literal
 
 GroupAxis = Literal["model-project", "diagram-collection", "document-collection", "analysis-collection"]
 
+#: The kinds of artifact a space can hold: those filed in groups a space is made of.
+SPACE_KINDS = ("entity", "connection", "diagram", "document")
+
 UNCATEGORIZED = "uncategorized"
 """Uniform fallback group returned by group_fn when no group segment is present."""
 
@@ -66,6 +69,26 @@ class GroupRegistry:
     document_collections: tuple[GroupEntry, ...] = field(default_factory=tuple)
     analysis_collections: tuple[GroupEntry, ...] = field(default_factory=tuple)
     spaces: tuple[SpaceEntry, ...] = field(default_factory=tuple)
+
+    def space_content(self) -> dict[str, dict[str, frozenset[str]]]:
+        """The groups each space holds, by the kind of artifact filed in them: space → kind → slugs.
+
+        Every declared space is named, holding nothing where no group names it. Entities and their
+        connections are filed in the same groups; icons and scratchpads are filed in none a space can hold.
+        """
+        held: dict[str, dict[str, set[str]]] = {space.slug: {} for space in self.spaces}
+        for kinds, entries in (
+            (("entity", "connection"), self.model_projects),
+            (("diagram",), self.diagram_collections),
+            (("document",), self.document_collections),
+        ):
+            for entry in entries:
+                if entry.space in held:
+                    for kind in kinds:
+                        held[entry.space].setdefault(kind, set()).add(entry.slug)
+        return {
+            space: {kind: frozenset(slugs) for kind, slugs in by_kind.items()} for space, by_kind in held.items()
+        }
 
     def find_space(self, slug: str) -> SpaceEntry | None:
         return next((space for space in self.spaces if space.slug == slug), None)

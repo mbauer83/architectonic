@@ -1,0 +1,78 @@
+"""A write may change only content its writer may write — judged on what it changes, not what it names.
+
+A write is asked for by naming one artifact, and may reach others: a delete takes an entity's relations
+with it, a rename rewrites the diagrams that draw it, a batch touches whatever it lists. Deciding the
+request on the named artifact alone would let a writer of one space change another through such an
+effect. So the decision that counts is made here, on the files a transaction is about to publish, at
+the one place every transaction passes — after everything is staged and before anything is installed.
+
+**What this covers is the writes that publish through a transaction**: the batch writes, which stage a
+whole set of operations and publish it at once. A write of one artifact writes its files directly and
+does not pass here; it is decided on the artifact it names, by the operation's own decision. That is why
+a role confined to a space is not let through to writes at all (`AccessRuntime._read_within_a_space`),
+and why a restriction by kind — a `forbid` on writing diagrams, say — is complete for batch writes and
+is the named artifact's for the others.
+
+The writer's scope is the one bound to the unit of work (`visibility.writer_scope`). Work nobody bound
+a writer for is the system's own and is not held to one; a writer of the whole engagement is not either.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from pathlib import Path, PurePosixPath
+
+from src.application.artifacts.visibility import VisibilityScope, writer_scope
+from src.application.repo_path_helpers import group_fn
+from src.domain.repository.artifact_location import artifact_kind_at, owner_of_generated_path
+
+OUTSIDE_YOUR_SCOPE = "outside_your_scope"
+
+
+class OutsideYourScope(PermissionError):
+    """A write would change content its writer may not write. Nothing of the write was published.
+
+    Not a `ValueError`: the write path's own refusals are, and are answered as a request that was wrong.
+    This one is a decision about who is asking.
+    """
+
+    code = OUTSIDE_YOUR_SCOPE
+
+    def __init__(self, count: int) -> None:
+        super().__init__(
+            "This change would also change content outside the spaces you may write "
+            f"({count} file{'s' if count != 1 else ''}), so none of it was made. Ask someone who writes "
+            "there, or remove what connects the two first."
+        )
+        self.count = count
+
+
+def outside(scope: VisibilityScope, tier: str, repo_root: Path, relative_paths: Iterable[str]) -> list[str]:
+    """The paths among `relative_paths` that `scope` does not admit a write to. A root of a tier this
+    process cannot name is admitted nothing."""
+    refused = []
+    for relative in relative_paths:
+        kind = artifact_kind_at(PurePosixPath(relative))
+        if kind is not None:
+            if not scope.admits(tier, kind, group_fn(repo_root / relative, repo_root)):
+                refused.append(relative)
+            continue
+        generated = owner_of_generated_path(PurePosixPath(relative))
+        # What a kind generates — a rendered picture, an include — follows from its sources, which are
+        # judged as themselves. It is admitted to a writer of that kind anywhere; anything that is
+        # neither an artifact nor generated from one is not a restricted writer's to change.
+        if generated is None or not scope.writes_some(tier, generated.name):
+            refused.append(relative)
+    return refused
+
+
+def refuse_effects_outside_the_writers_scope(repo_root: Path, tier: str, relative_paths: Iterable[str]) -> None:
+    """Raise `OutsideYourScope` where the transaction about to be published reaches further than its
+    writer does. The message counts the files and names none: it may admit that something is there, and
+    not what."""
+    scope = writer_scope()
+    if scope.is_unrestricted:
+        return
+    refused = outside(scope, tier, repo_root, relative_paths)
+    if refused:
+        raise OutsideYourScope(len(refused))

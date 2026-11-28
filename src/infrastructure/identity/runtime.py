@@ -10,7 +10,7 @@ from __future__ import annotations
 import functools
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from urllib.parse import urlsplit
 
 from src.application.access.acting import CommitAttribution
@@ -23,12 +23,14 @@ from src.application.access.activation import (
     account_subjects,
     reference_subjects,
 )
-from src.application.access.authorization import Decision, PrincipalFacts, decide
+from src.application.access.authorization import Decision, Denied, Permitted, PrincipalFacts, decide
 from src.application.access.decision_log import DecisionLog, log_decision
 from src.application.access.grants import current_grants
 from src.application.access.principal_facts import facts_at
+from src.application.access.reader_visibility import NO_SPACES, SpaceContent, visibility_of
 from src.application.access.scope_mask import (
     Cell,
+    MaskAction,
     MaskCache,
     MaskKey,
     ScopeMask,
@@ -36,6 +38,7 @@ from src.application.access.scope_mask import (
     credential_ceiling,
     grid_cells,
 )
+from src.application.artifacts.visibility import NOTHING, VisibilityScope
 from src.application.identity.context import Identity
 from src.application.identity.ports import IdentityView
 from src.application.operations.entry import Operation
@@ -43,8 +46,9 @@ from src.config.auth_settings import AuthSettings, auth_settings_from
 from src.domain.clock import epoch_seconds
 from src.domain.identity.client_networks import ClientNetworks
 from src.domain.identity.principal import ImplicitCredential, Principal
-from src.domain.operation_resource import ResourceReference
+from src.domain.operation_resource import RepositoryResource, ResourceReference
 from src.domain.repository.artifact_location import ARTIFACT_KIND_NAMES
+from src.domain.repository.groups import SPACE_KINDS
 from src.infrastructure.identity.mcp_oauth import McpAuthorizationServer
 from src.infrastructure.identity.oidc_client import SingleSignOn
 
@@ -98,9 +102,9 @@ class AccessRuntime:
     sso: SingleSignOn | None = None
     #: The MCP authorization server; None unless the deployment serves accounts over HTTPS.
     oauth: McpAuthorizationServer | None = None
-    #: Reads the spaces the served engagement declares, from its group registry; None where the process
-    #: was composed without one.
-    spaces: Callable[[], frozenset[str]] | None = None
+    #: Reads which groups each space of the served engagement holds; None where the process was composed
+    #: without a source for it. The only thing here that knows spaces exist outside the identity store.
+    spaces: Callable[[], SpaceContent] | None = None
 
     @property
     def accounts(self) -> Identity:
@@ -141,7 +145,35 @@ class AccessRuntime:
 
     def declared_spaces(self) -> frozenset[str] | None:
         """The spaces the served engagement declares now; None where this process has no registry to ask."""
-        return self.spaces() if self.spaces is not None else None
+        return frozenset(self.spaces()) if self.spaces is not None else None
+
+    def at(self, engagement: str, spaces: Callable[[], SpaceContent] | None) -> AccessRuntime:
+        """This runtime for a request about `engagement`: the same accounts, policies, masks and log,
+        deciding for that engagement and its spaces."""
+        if engagement == self.engagement:
+            return self
+        return replace(self, engagement=engagement, spaces=spaces)
+
+    def reads_something_here(self, principal: Principal) -> bool:
+        """Whether `principal` reads anything of this runtime's engagement — what makes it exist for them."""
+        return any(cell.repository == self.engagement for cell in self.mask_of(principal).readable)
+
+    def visibility_of(self, principal: Principal | None) -> VisibilityScope:
+        """The repository content `principal` reads: everything where the mask admits everything, nothing
+        for a request made by nobody."""
+        return self._scope_of(principal, "read")
+
+    def writable_of(self, principal: Principal | None) -> VisibilityScope:
+        """The repository content `principal` may change: what a write's effects are held to."""
+        return self._scope_of(principal, "write")
+
+    def _scope_of(self, principal: Principal | None, action: MaskAction) -> VisibilityScope:
+        if principal is None:
+            return NOTHING
+        return visibility_of(
+            self.mask_of(principal), engagement=self.engagement, kinds=ARTIFACT_KIND_NAMES,
+            content=self.spaces() if self.spaces is not None else NO_SPACES, action=action,
+        )
 
     def grid(self) -> tuple[Cell, ...]:
         """Every cell this deployment decides over now: the wholes, each space the engagement declares, and
@@ -205,9 +237,58 @@ class AccessRuntime:
         self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],
     ) -> Decision:
         """Whether `principal` could perform `operation` here — asked to decide what to offer, and not logged."""
+        decision = self._decided(principal, operation, resource)
+        if isinstance(decision, Denied) and decision.reason == "not_permitted" and operation.action == "read":
+            return self._read_within_a_space(principal, operation, resource, decision)
+        return decision
+
+    def _decided(
+        self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],
+    ) -> Decision:
         return decide(
             principal, operation, resource, directory=self, authorizer=self.authorizer, engagement=self.engagement,
         )
+
+    def _read_within_a_space(
+        self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],
+        refused: Denied,
+    ) -> Decision:
+        """A read of the engagement that was refused for the engagement as a whole, decided again for each of
+        its spaces: it is permitted where the same operation is permitted in one of them.
+
+        A read names a kind of content or one artifact, never the space it is in — a resource is resolved
+        from the request alone, before anything is looked up. Which rows the reader then gets is the
+        visibility scope's, bound to the same request: content of another space is absent from every answer,
+        and an artifact there is not found, as an unknown one is not. So this decides only that there is
+        something here the principal reads; the engine is asked each time, and a `forbid` on the operation
+        refuses it in every space as it does for the whole.
+
+        **Writes are not placed.** A write is confined only where its effects are judged before they are
+        published (`artifacts.write_effects`), and that holds for the writes that publish through a staged
+        transaction — the batch writes — not for the ones that write their files directly. Until every
+        write does, a role in a space writes nothing, and writing takes a role on the engagement.
+        """
+        try:
+            reference = resource()
+        except ValueError:
+            # Its identity is in its body, which is not read before the decision: the engine decided it on
+            # the engagement as a whole, and there is no kind to place in a space.
+            return refused
+        if not isinstance(reference, RepositoryResource) or reference.space_id is not None:
+            return refused
+        if reference.scope == "enterprise" or self.engagement is None:
+            return refused
+        if not (reference.kind in SPACE_KINDS or (reference.kind is None and reference.across_rows)):
+            # Not something a space holds a part of: a candidate, a scratchpad, the working tree, the
+            # history. Its answers are not selected row by row, so only a role on the engagement reads it.
+            return refused
+        spaces = sorted({cell.space for cell in self.grid() if cell.space is not None})
+        for space in spaces:
+            placed = replace(reference, space_id=space)
+            decision = self._decided(principal, operation, lambda placed=placed: placed)
+            if isinstance(decision, Permitted):
+                return decision
+        return refused
 
     def would_permit_in(
         self, view: IdentityView, principal: Principal, operation: Operation,

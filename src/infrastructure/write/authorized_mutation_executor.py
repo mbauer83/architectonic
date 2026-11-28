@@ -8,7 +8,9 @@ Composes the shared single-worker write queue with the workspace mutation gate:
 Every job carries who it runs for. The acting principal is read where the job is submitted — a
 submission for nobody is refused there — and how its commits are attributed is resolved at that moment.
 Both travel with the job as its own fields; the worker binds them around the operation and unbinds them
-after, so a job never runs as whoever the worker served last.
+after, so a job never runs as whoever the worker served last. So do the scopes the submitter reads and
+writes with, and the engagement the request addressed: what the job may see and change is what its
+submitter could when they asked, in the engagement they asked about.
 
 Handlers migrated onto this executor surrender their own queue/gate wrapping —
 the executor owns the single submission; nested submission to the single-worker
@@ -22,6 +24,8 @@ from concurrent.futures import Future
 from typing import Protocol, TypeVar
 
 from src.application.access.acting import CommitAttribution, acting_as, acting_principal
+from src.application.addressed_engagement import addressed_engagement, addressing
+from src.application.artifacts.visibility import reader_scope, reading_with, writer_scope, writing_with
 from src.application.mutation_authorization import (
     AuthorizationSnapshotProvider,
     MutationDenied,
@@ -81,11 +85,15 @@ class AuthorizedMutationExecutor:
         Raises `NoActingPrincipal` where the submission is made for nobody."""
         actor = acting_principal()
         attribution = self._attribution(actor)
+        reads, writes, engagement = reader_scope(), writer_scope(), addressed_engagement()
         self._authorize_or_raise(request)
 
         def _authorized_and_gated() -> _T:
             self._authorize_or_raise(request)
-            with self._gate.writing(), acting_as(actor, attribution):
+            with (
+                self._gate.writing(), acting_as(actor, attribution),
+                reading_with(lambda: reads), writing_with(lambda: writes), addressing(engagement),
+            ):
                 return operation()
 
         return self._submitter(operation_name, _authorized_and_gated)

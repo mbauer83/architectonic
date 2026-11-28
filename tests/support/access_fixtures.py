@@ -14,6 +14,7 @@ from typing import Any
 from fastapi.testclient import TestClient
 
 from src.application.access.activation import ActivePolicySet
+from src.application.access.reader_visibility import SpaceContent
 from src.application.access.scope_mask import MaskCache
 from src.application.identity.context import Identity, IdentityPeriods
 from src.application.identity.oauth_grants import OAuthLifetimes
@@ -85,7 +86,7 @@ def _authorization_server(
 def serving_accounts(
     directory: Path, *, periods: IdentityPeriods = IdentityPeriods(), deployment_policies: str = "",
     provider: TestProvider | None = None, client_documents: Mapping[str, bytes] | None = None,
-    spaces: Callable[[], frozenset[str]] | None = None, **auth: object,
+    spaces: Callable[[], SpaceContent] | None = None, **auth: object,
 ) -> ServedAccounts:
     """An application under `auth.mode: required`, with `auth` overriding the section's other values.
 

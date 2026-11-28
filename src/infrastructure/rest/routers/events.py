@@ -6,12 +6,14 @@ import asyncio
 import json
 import logging
 from collections import deque
+from collections.abc import Callable
 from typing import Any, AsyncGenerator
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
 
 from src.infrastructure.backend.shutdown import shutdown_signal
+from src.infrastructure.rest.dependencies import access_dependency, principal_of
 from src.infrastructure.rest.routers._openapi import TAG_PLATFORM, media_response
 
 logger = logging.getLogger(__name__)
@@ -98,8 +100,23 @@ async def _next_event(
     return getter.result() if getter in done else None
 
 
-async def _event_stream(queue: asyncio.Queue[dict[str, Any]]) -> AsyncGenerator[str, None]:
+def _as_a_signal(event: dict[str, Any]) -> dict[str, Any]:
+    """`event` for a reader who does not read everything: that something of this type happened.
+
+    An event names no artifact — it tells a page to ask again, and what the page then gets is its reader's
+    own. But some carry text somebody wrote or a tool printed: a commit message, a branch name, the error
+    of a failed pull. That text may speak of content the reader has no part in, and no rule could say
+    which words do, so none of it is sent.
+    """
+    return {"type": event.get("type", "message")}
+
+
+async def _event_stream(
+    queue: asyncio.Queue[dict[str, Any]], reads_everything: Callable[[], bool] = lambda: True,
+) -> AsyncGenerator[str, None]:
     """Stream events from the queue with heartbeat, ending when the process stops.
+
+    `reads_everything` is asked for each event, not once: a stream stays open while roles change.
 
     Ending on the shutdown signal is not a courtesy: uvicorn will not run the lifespan teardown
     until open connections drain, so a stream that outlives the signal is what stops the process
@@ -116,7 +133,8 @@ async def _event_stream(queue: asyncio.Queue[dict[str, Any]]) -> AsyncGenerator[
                 yield "event: heartbeat\ndata: {}\n\n"
                 continue
             event_type = event.get("type", "message")
-            yield f"event: {event_type}\ndata: {json.dumps(event)}\n\n"
+            sent = event if reads_everything() else _as_a_signal(event)
+            yield f"event: {event_type}\ndata: {json.dumps(sent)}\n\n"
         # Named, so a client can tell an orderly server shutdown from a dropped connection and
         # reconnect deliberately instead of treating it as an error.
         yield "event: shutdown\ndata: {}\n\n"
@@ -130,11 +148,12 @@ async def _event_stream(queue: asyncio.Queue[dict[str, Any]]) -> AsyncGenerator[
 @router.get("/api/events",
     response_class=StreamingResponse,
     responses=media_response("text/event-stream", "Server-sent events until the client leaves"))
-async def stream_events() -> StreamingResponse:
+async def stream_events(request: Request) -> StreamingResponse:
     """SSE endpoint for real-time event streaming."""
+    access, principal = access_dependency(request), principal_of(request)
     queue = await event_bus.subscribe()
     return StreamingResponse(
-        _event_stream(queue),
+        _event_stream(queue, lambda: access.visibility_of(principal).is_unrestricted),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",

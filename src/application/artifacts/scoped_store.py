@@ -30,7 +30,8 @@ from pathlib import Path
 from typing import Literal
 
 from src.application.artifacts._scoped_relations import ScopedRelations
-from src.application.ports import Candidate
+from src.application.artifacts.visibility import VisibilityScope
+from src.application.ports import Candidate, ReadableArtifactStore
 from src.application.read_models import ReadModelVersion
 from src.domain.icons.icon_record import IconRecord
 from src.domain.ontology_representation.artifact_types import (
@@ -297,3 +298,12 @@ class ScopedStore(ScopedRelations):
     def scan_duplicate_short_ids(self) -> dict[str, list[Path]]:
         """A duplicate scan names files; a restricted reader is told of none."""
         return {}
+
+
+def read_through(store: ReadableArtifactStore, scope: VisibilityScope) -> ReadableArtifactStore:
+    """`store` as a reader with `scope` reads it: itself for a reader of everything, and otherwise a scoped
+    store over the whole one — never over another reader's, so a scope replaces a scope and cannot widen
+    or narrow the one before it. `scope` has no default anywhere: the system's own reads say
+    `UNRESTRICTED`, where it is meant."""
+    whole = store.whole if isinstance(store, ScopedStore) else store
+    return whole if scope.is_unrestricted else ScopedStore(whole, scope)

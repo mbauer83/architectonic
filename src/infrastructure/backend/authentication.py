@@ -17,7 +17,8 @@ A backend that serves accounts admits a request in this order:
 4. **Otherwise nobody**, which only the operations the route policy declares public, the health check and
    the application's own files accept.
 
-The principal is put on the request (`scope["state"]`) and bound as the acting principal for its duration.
+The principal is put on the request (`scope["state"]`) and bound as the acting principal for its duration,
+and with it the scope its reads of repository content are made with.
 """
 
 from __future__ import annotations
@@ -29,16 +30,20 @@ from dataclasses import dataclass
 from typing import Any
 
 from src.application.access.acting import acting_as
+from src.application.artifacts.visibility import reading_with, writing_with
 from src.application.identity.oauth_grants import ACCESS_PREFIX as OAUTH_ACCESS_PREFIX
 from src.application.identity.sessions import principal_of_session, still_admitted
 from src.application.identity.tokens import principal_of_token
 from src.domain.clock import epoch_seconds
 from src.domain.identity.principal import LOCAL_OWNER, Principal
+from src.infrastructure.backend._access_startup import access_at
+from src.infrastructure.backend.engagement_address import engagement_of
 from src.infrastructure.backend.session_cookie import session_id_in
 from src.infrastructure.identity.mcp_oauth import MOUNT_SCOPES
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.error_responses import api_error_response
 from src.infrastructure.rest.contracts.errors import ApiError, DenialDetails
+from src.infrastructure.rest.routers import _served
 
 Scope = MutableMapping[str, Any]
 Message = MutableMapping[str, Any]
@@ -87,6 +92,11 @@ class _Refusal:
         return api_error_response(error, request_id=uuid.uuid4().hex)
 
 
+def _NOT_FOUND() -> Any:  # noqa: N802 - a constant answer, built per request for its request id
+    """What an engagement that is not served and one the caller reads nothing of both answer."""
+    return api_error_response(ApiError(404, "not_found", "Not found"), request_id=uuid.uuid4().hex)
+
+
 def _header(scope: Scope, name: bytes) -> str | None:
     for key, value in scope.get("headers", []):
         if key == name:
@@ -118,10 +128,28 @@ class Authentication:
             return
         scope.setdefault("state", {})[PRINCIPAL_KEY] = admitted
         if admitted is None:
-            await self.app(scope, receive, send)
+            with reading_with(lambda: self._access.visibility_of(None)):
+                await self.app(scope, receive, send)
             return
-        with acting_as(admitted):
+        if is_protected(scope["path"]) and not self._is_there_for(admitted, engagement_of(scope)):
+            await _NOT_FOUND()(scope, receive, send)
+            return
+        # The engagement the address named was bound outside this layer; the scopes are worked out for it.
+        here = access_at(self._access)
+        with (
+            acting_as(admitted), reading_with(lambda: here.visibility_of(admitted)),
+            writing_with(lambda: here.writable_of(admitted)),
+        ):
             await self.app(scope, receive, self._ending_with_the_credential(admitted, send))
+
+    def _is_there_for(self, principal: Principal, engagement: str | None) -> bool:
+        """Whether the engagement an address named exists as far as `principal` can tell: it is served,
+        and they read something of it. An address that names none is not judged here."""
+        if engagement is None:
+            return True
+        if _served.find(engagement) is None:
+            return False
+        return access_at(self._access).reads_something_here(principal)
 
     def _ending_with_the_credential(self, principal: Principal, send: Send) -> Send:
         """`send`, for a response that may outlive its admission: an event stream ends when the credential does.

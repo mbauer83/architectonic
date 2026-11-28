@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -28,6 +27,7 @@ else:
 
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import reader_scope
 from src.application.entity_type_predicates import is_internal_entity_type
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.ontology_representation.artifact_types import (
@@ -38,20 +38,13 @@ from src.domain.ontology_representation.artifact_types import (
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.artifact_index import notify_paths_changed
 from src.infrastructure.artifact_index.coordination import publish_authoritative_mutation
+from src.infrastructure.rest.routers import _served
 from src.infrastructure.verification.verifier_factory import build_artifact_verifier
 from src.infrastructure.viewpoint_declarations import with_effective_viewpoints
 
-# Module-level server state — set by backend.arch_backend.main() before uvicorn starts.
-# Guarded by _state_lock so background threads (git sync, refresh workers) can
-# safely read these values without racing against init_state().
-_state_lock = threading.Lock()
-_repo: ArtifactRepository | None = None
-_repo_root: Path | None = None  # engagement root — used for writes
-_enterprise_root: Path | None = None  # enterprise root — read-only in normal mode
-_admin_mode: bool = False  # when True, enterprise writes are permitted via /admin/api/*
-_read_only: bool = False  # when True, all engagement writes are blocked
 
-
+# What is served is held by `_served`, and read here for the engagement the current unit of work is
+# about. This module keeps no state of its own.
 def init_state(
     repo: ArtifactRepository,
     repo_root: Path,
@@ -59,59 +52,61 @@ def init_state(
     *,
     admin_mode: bool = False,
     read_only: bool = False,
+    name: str | None = None,
 ) -> None:
-    global _repo, _repo_root, _enterprise_root, _admin_mode, _read_only
-    with _state_lock:
-        _repo = repo
-        _repo_root = repo_root
-        _enterprise_root = enterprise_root
-        _admin_mode = admin_mode
-        _read_only = read_only
+    """Serve this engagement, and no other. `name` is what its addresses call it."""
+    _served.serve(_served.ServedEngagement(
+        name or repo_root.resolve().parent.name, repo, repo_root, enterprise_root, admin_mode, read_only,
+    ))
 
 
 def is_admin_mode() -> bool:
-    with _state_lock:
-        return _admin_mode
+    served = _served.current()
+    return served is not None and served.admin_mode
 
 
 def is_read_only() -> bool:
-    with _state_lock:
-        return _read_only
+    served = _served.current()
+    return served is not None and served.read_only
 
 
 def get_repo() -> ArtifactRepository:
-    with _state_lock:
-        repo = _repo
+    repo = whole_repo()
     if repo is None:
+        if _served.served():
+            # Something is served, and this request is about none of it: its address names no engagement
+            # where there are several, or names one that is not served.
+            raise HTTPException(404, "Not found")
         raise HTTPException(500, "Repository not initialized")
-    return repo
+    return repo.read_as(reader_scope())
+
+
+def whole_repo() -> ArtifactRepository | None:
+    """The served repository as the system itself reads it, whoever is asking: for a caller that keeps what
+    it is handed, and scopes each read of its own."""
+    served = _served.current()
+    return served.repo if served is not None else None
 
 
 def maybe_get_repo() -> ArtifactRepository | None:
-    with _state_lock:
-        return _repo
+    repo = whole_repo()
+    return repo.read_as(reader_scope()) if repo is not None else None
 
 
 def maybe_engagement_root() -> Path | None:
     """Return the engagement repository root, or None if not initialised."""
-    with _state_lock:
-        return _repo_root
+    served = _served.current()
+    return served.root if served is not None else None
 
 
 def maybe_enterprise_root() -> Path | None:
     """Return the enterprise repository root, or None if not configured."""
-    with _state_lock:
-        return _enterprise_root
+    served = _served.current()
+    return served.enterprise_root if served is not None else None
 
 
 def configured_roots() -> list[Path]:
-    with _state_lock:
-        roots: list[Path] = []
-        if _repo_root is not None:
-            roots.append(_repo_root.resolve())
-        if _enterprise_root is not None:
-            roots.append(_enterprise_root.resolve())
-        return roots
+    return [root.resolve() for root in (maybe_engagement_root(), maybe_enterprise_root()) if root is not None]
 
 
 def repository_path(path: Path) -> str:
@@ -125,8 +120,7 @@ def repository_path(path: Path) -> str:
 
 
 def is_global(path: Path) -> bool:
-    with _state_lock:
-        ent = _enterprise_root
+    ent = maybe_enterprise_root()
     return ent is not None and is_within(path, ent)
 
 
@@ -184,8 +178,7 @@ def build_conn_counts_for_entities(repo: ArtifactRepository, entity_ids: list[st
 
 def resolve_gar(artifact_id: str) -> tuple[str, bool]:
     """If artifact_id is a GAR, return (global_artifact_id, True); else (artifact_id, False)."""
-    with _state_lock:
-        repo = _repo
+    repo = whole_repo()
     if repo is None:
         return artifact_id, False
     rec = repo.get_entity(artifact_id)
@@ -196,8 +189,7 @@ def resolve_gar(artifact_id: str) -> tuple[str, bool]:
 
 
 def connection_to_dict(c: ConnectionRecord) -> dict[str, Any]:
-    with _state_lock:
-        repo = _repo
+    repo = whole_repo()
     resolved_target, via_gar = resolve_gar(c.target)
     src_name = c.source
     tgt_name = resolved_target
@@ -257,9 +249,7 @@ def get_write_deps(catalogs: RuntimeCatalogs) -> tuple[Path, Any, Any]:
     from src.application.verification.artifact_verifier_registry import ArtifactRegistry
     from src.infrastructure.artifact_index import combined_artifact_index, shared_artifact_index
 
-    with _state_lock:
-        repo_root = _repo_root
-        enterprise_root = _enterprise_root
+    repo_root, enterprise_root = maybe_engagement_root(), maybe_enterprise_root()
     if repo_root is None:
         raise HTTPException(500, "Repository not initialized")
     index = (
@@ -294,9 +284,7 @@ def get_admin_write_deps(catalogs: RuntimeCatalogs) -> tuple[Path, Any, Any]:
     not configured.  Registry spans both repos so cross-repo entity references
     in outgoing files validate correctly.
     """
-    with _state_lock:
-        admin_mode = _admin_mode
-    if not admin_mode:
+    if not is_admin_mode():
         raise HTTPException(403, "Admin mode is not enabled")
     return enterprise_write_deps(catalogs)
 
@@ -314,9 +302,7 @@ def enterprise_write_deps(catalogs: RuntimeCatalogs) -> tuple[Path, Any, Any]:
     from src.application.verification.artifact_verifier_registry import ArtifactRegistry
     from src.infrastructure.artifact_index import combined_artifact_index, shared_artifact_index
 
-    with _state_lock:
-        enterprise_root = _enterprise_root
-        repo_root = _repo_root
+    enterprise_root, repo_root = maybe_enterprise_root(), maybe_engagement_root()
     if enterprise_root is None:
         raise HTTPException(500, "Enterprise repository not configured")
     index = (
@@ -332,8 +318,7 @@ def enterprise_write_deps(catalogs: RuntimeCatalogs) -> tuple[Path, Any, Any]:
 
 
 def clear_caches(path: Path | list[Path]) -> None:
-    with _state_lock:
-        repo = _repo
+    repo = whole_repo()
     if repo is not None:
         changed_paths = path if isinstance(path, list) else [path]
         # notify_paths_changed (not repo.apply_file_changes) updates every live cached
@@ -350,8 +335,7 @@ def clear_caches(path: Path | list[Path]) -> None:
 
 
 def refresh_now() -> None:
-    with _state_lock:
-        repo = _repo
+    repo = whole_repo()
     if repo is not None:
         repo.refresh()
 
@@ -436,6 +420,7 @@ def write_result_to_dict(result: Any) -> dict[str, Any]:
 
 
 def get_both_roots() -> tuple[Path, Path]:
-    if _repo_root is None or _enterprise_root is None:
+    repo_root, enterprise_root = maybe_engagement_root(), maybe_enterprise_root()
+    if repo_root is None or enterprise_root is None:
         raise HTTPException(500, "Both engagement and enterprise repos must be initialized")
-    return _repo_root, _enterprise_root
+    return repo_root, enterprise_root

@@ -25,13 +25,13 @@ def clear_mcp_context_caches():
     from src.infrastructure.mcp.artifact_mcp.write_queue import shutdown as shutdown_write_queue
 
     shutdown_write_queue(wait=True)
-    ctx.repo_cached.cache_clear()
+    ctx.whole_repo_cached.cache_clear()
     ctx.registry_cached.cache_clear()
     ctx._init_state = None
     ctx._init_state_loaded = False
     yield
     shutdown_write_queue(wait=True)
-    ctx.repo_cached.cache_clear()
+    ctx.whole_repo_cached.cache_clear()
     ctx.registry_cached.cache_clear()
     ctx._init_state = None
     ctx._init_state_loaded = False

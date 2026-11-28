@@ -237,3 +237,57 @@ class TestWhatAnAccountIsAttributedAs:
 
         assert served.access.attribution_of(LOCAL_OWNER) is None
         assert served.access.attribution_of(SYSTEM) is None
+
+
+class TestTheScopesTravelWithTheJob:
+    """[4.6] The worker is another thread, where nothing is bound: what a job may see and change is carried
+    with it, as who it acts for is."""
+
+    def test_a_job_reads_and_writes_with_its_submitters_scopes(
+        self, repository: Path, executor: AuthorizedMutationExecutor,
+    ) -> None:
+        from src.application.artifacts.visibility import (
+            NOTHING,
+            Readable,
+            VisibilityScope,
+            reader_scope,
+            reading_with,
+            writer_scope,
+            writing_with,
+        )
+
+        sees = VisibilityScope.of((Readable("engagement", "entity", frozenset({"open"})),))
+
+        with acting_as(_ADA), reading_with(lambda: sees), writing_with(lambda: NOTHING):
+            job = executor.submit(
+                _request(repository), lambda: (reader_scope(), writer_scope()), operation_name="write",
+            )
+
+        assert job.result(timeout=30) == (sees, NOTHING)
+
+    def test_the_next_job_does_not_inherit_them(
+        self, repository: Path, executor: AuthorizedMutationExecutor,
+    ) -> None:
+        from src.application.artifacts.visibility import NOTHING, reader_scope, reading_with, writer_scope, writing_with
+
+        with acting_as(_ADA), reading_with(lambda: NOTHING), writing_with(lambda: NOTHING):
+            executor.submit(_request(repository), lambda: None, operation_name="write").result(timeout=30)
+        with acting_as(_GRACE):
+            after = executor.submit(
+                _request(repository), lambda: (reader_scope(), writer_scope()), operation_name="write",
+            ).result(timeout=30)
+
+        assert after[0].is_unrestricted and after[1].is_unrestricted
+
+    def test_a_job_is_about_the_engagement_its_submitter_addressed(
+        self, repository: Path, executor: AuthorizedMutationExecutor,
+    ) -> None:
+        from src.application.addressed_engagement import addressed_engagement, addressing
+
+        def submit_for(name: str | None) -> Future[str | None]:
+            with acting_as(_ADA), addressing(name):
+                return executor.submit(_request(repository), addressed_engagement, operation_name="write")
+
+        jobs = [submit_for(name) for name in ("ENG-A", "ENG-B", None, "ENG-A")]
+
+        assert [job.result(timeout=30) for job in jobs] == ["ENG-A", "ENG-B", None, "ENG-A"]

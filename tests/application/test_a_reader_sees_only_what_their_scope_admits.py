@@ -16,62 +16,30 @@ import pytest
 from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.scoped_store import ScopedStore
 from src.application.artifacts.visibility import UNRESTRICTED, Readable, VisibilityScope
-from src.domain.artifact_id import connection_id, stable_conn_id
 from src.infrastructure.artifact_index import shared_artifact_index
-from tests.support.search_visibility_fixtures import document_md, entity_md, write_file
+from tests.support.scoped_corpus import (
+    CLOSED,
+    CROSSING,
+    CROSSING_VIEW,
+    INSIDE,
+    OPEN_A,
+    OPEN_B,
+    OPEN_DOC,
+    OPEN_VIEW,
+    SHUT_A,
+    SHUT_B,
+    SHUT_DOC,
+    SHUT_INSIDE,
+    SHUT_VIEW,
+    entity_in,
+    two_group_repository,
+)
 
 _KINDS = ("entity", "connection", "diagram", "document", "scratchpad", "icon")
 
-OPEN_A = "REQ@1000000201.OpenA.widget-alpha"
-OPEN_B = "REQ@1000000202.OpenB.widget-beta"
-SHUT_A = "REQ@1000000203.ShutA.widget-gamma"
-SHUT_B = "REQ@1000000204.ShutB.widget-delta"
-INSIDE = stable_conn_id(connection_id(OPEN_A, OPEN_B, "archimate-association"))
-CROSSING = stable_conn_id(connection_id(OPEN_B, SHUT_A, "archimate-association"))
-SHUT_INSIDE = stable_conn_id(connection_id(SHUT_A, SHUT_B, "archimate-association"))
-OPEN_DOC = "STD@1000000205.OpenDoc.widget-standard"
-SHUT_DOC = "STD@1000000206.ShutDoc.widget-secret-standard"
-OPEN_VIEW = "DIA@1000000207.OpenView.widget-view"
-CROSSING_VIEW = "DIA@1000000208.CrossView.widget-crossing-view"
-SHUT_VIEW = "DIA@1000000209.ShutView.widget-closed-view"
-CLOSED = {SHUT_A, SHUT_B, CROSSING, SHUT_INSIDE, SHUT_DOC, CROSSING_VIEW, SHUT_VIEW}
-
-
-def _entity(root: Path, group: str, artifact_id: str, name: str, *, to: tuple[str, ...] = ()) -> None:
-    folder = root / "projects" / group / "model" / "motivation" / "requirement"
-    write_file(folder / f"{artifact_id}.md", entity_md(artifact_id, "requirement", name, body=f"About the {name}."))
-    if to:
-        write_file(
-            folder / f"{artifact_id}.outgoing.md",
-            f"---\nsource-entity: {artifact_id}\nversion: 0.1.0\nstatus: draft\n---\n\n"
-            + "".join(f"### archimate-association → {target}\n\n" for target in to),
-        )
-
-
-def _diagram(root: Path, group: str, artifact_id: str, entities: list[str], connections: list[str]) -> None:
-    write_file(
-        root / "diagram-catalog" / "diagrams" / group / f"{artifact_id}.puml",
-        f"---\nartifact-id: {artifact_id}\nartifact-type: diagram\ndiagram-type: c4-container\n"
-        f"name: Widget view {artifact_id[4:14]}\nversion: 0.1.0\nstatus: draft\nlast-updated: '2026-01-01'\n"
-        "entity-ids-used:\n" + "".join(f"  - {one}\n" for one in entities)
-        + "connection-ids-used:\n" + "".join(f"  - {one}\n" for one in connections)
-        + "---\n@startuml\n@enduml\n",
-    )
-
-
 @pytest.fixture
 def root(tmp_path: Path) -> Path:
-    root = tmp_path / "engagements" / "ENG-SCOPE" / "architecture-repository"
-    _entity(root, "open", OPEN_A, "Widget Alpha", to=(OPEN_B,))
-    _entity(root, "open", OPEN_B, "Widget Beta", to=(SHUT_A,))
-    _entity(root, "closed", SHUT_A, "Widget Gamma", to=(SHUT_B,))
-    _entity(root, "closed", SHUT_B, "Widget Delta")
-    write_file(root / "docs" / "standard" / "open" / f"{OPEN_DOC}.md", document_md(OPEN_DOC, "Widget Standard"))
-    write_file(root / "docs" / "standard" / "closed" / f"{SHUT_DOC}.md", document_md(SHUT_DOC, "Widget Secret"))
-    _diagram(root, "open", OPEN_VIEW, [OPEN_A, OPEN_B], [INSIDE])
-    _diagram(root, "open", CROSSING_VIEW, [OPEN_B, SHUT_A], [])
-    _diagram(root, "closed", SHUT_VIEW, [SHUT_A, SHUT_B], [SHUT_INSIDE])
-    return root
+    return two_group_repository(tmp_path)
 
 
 def _admitted_to(*groups: str) -> VisibilityScope:
@@ -129,7 +97,7 @@ def test_a_lookup_of_hidden_content_answers_as_for_an_id_of_nothing(reader: Arti
 def test_search_finds_nothing_hidden_and_fills_its_window(root: Path, reader: ArtifactRepository) -> None:
     for index in range(12):  # hidden rows that outnumber the window and match the query more strongly
         aid = f"REQ@10000003{index:02d}.Noise{index}.widget-noise-{index}"
-        _entity(root, "closed", aid, f"Widget widget widget {index}")
+        entity_in(root, "closed", aid, f"Widget widget widget {index}")
     index = shared_artifact_index(root)
     index.refresh()
     scoped = ScopedStore(index, _admitted_to("open"))
@@ -191,3 +159,15 @@ def test_an_unrestricted_read_is_not_wrapped(root: Path) -> None:
     index = shared_artifact_index(root)
 
     assert ArtifactRepository(index, scope=UNRESTRICTED)._store is index
+
+
+def test_reading_as_another_reader_replaces_the_scope_and_never_stacks_on_it(root: Path) -> None:
+    index = shared_artifact_index(root)
+    narrow = ArtifactRepository(index, scope=_admitted_to("open"))
+
+    wider = narrow.read_as(_admitted_to("open", "closed"))
+
+    assert narrow.read_as(narrow.scope) is narrow
+    assert _ids(wider.list_entities()) == {OPEN_A, OPEN_B, SHUT_A, SHUT_B}
+    assert narrow.read_as(UNRESTRICTED)._store is index
+    assert isinstance(wider._store, ScopedStore) and wider._store.whole is index

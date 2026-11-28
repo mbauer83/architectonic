@@ -22,6 +22,11 @@ class ScopedVisibility:
         self._inner = inner
         self._scope = scope
 
+    @property
+    def whole(self) -> ReadableArtifactStore:
+        """The store this one reads from, unfiltered."""
+        return self._inner
+
 
     def _admits(self, kind: str, record: Any) -> bool:
         tier = self._inner.scope_for_path(record.path)
