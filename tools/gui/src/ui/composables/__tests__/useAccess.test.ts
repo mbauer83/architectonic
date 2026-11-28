@@ -79,7 +79,7 @@ describe('who must log in', () => {
 })
 
 describe('logging in and out', () => {
-  const principal = { id: 'usr_1', login: 'owner', display_name: null, system_administrator: true, credential: 'session' }
+  const principal = { id: 'usr_1', login: 'owner', display_name: null, system_administrator: true, credential: 'session', password_change_required: false }
 
   it('holds the principal and shows an owner what happened since their last login', async () => {
     const notice = { at: 5, kind: 'administrator-recovered', detail: 'A system administrator was reset by OS user root.' }

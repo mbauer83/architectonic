@@ -84,6 +84,7 @@ class TestWhereAFirstPasswordIsAllowed:
         entities = ada.get("/api/entities")
 
         assert state.status_code == 200 and state.json()["authenticated"] is True
+        assert state.json()["principal"]["password_change_required"] is True
         for refused in (tokens, minted, entities):
             assert refused.status_code == 403, refused.text
             assert refused.json()["detail"]["details"]["reason_code"] == "password_change_required"
@@ -130,3 +131,4 @@ class TestWhereAFirstPasswordIsAllowed:
         assert served.log_in(bo, "bo", PASSWORD).status_code == 200
 
         assert bo.get("/api/access/tokens").status_code == 200
+        assert bo.get("/api/access/me").json()["principal"]["password_change_required"] is False

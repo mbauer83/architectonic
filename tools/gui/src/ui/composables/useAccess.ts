@@ -35,9 +35,17 @@ export const loadAccess = (): Promise<AccessState> => {
 }
 
 export const LOGIN_PATH = '/login'
+/** Where a link that sets a password leads; its secret is the address's fragment. */
+export const SET_PASSWORD_PATH = '/access/set-password'
+/** Where a reader replaces their own password. */
+export const CHANGE_PASSWORD_PATH = '/access/password'
 
 /** Whether a reader in this state must log in before seeing anything but the login page. */
 export const mustLogIn = (access: AccessState): boolean => access.mode === 'required' && !access.authenticated
+
+/** Whether the reader's password was chosen by someone else, so that replacing it comes before anything. */
+export const mustReplacePassword = (access: AccessState): boolean =>
+  access.authenticated && access.principal?.password_change_required === true
 
 /** Where an artifact lives, as the server's scope mask names it. */
 export interface MaskPlace {

@@ -5,10 +5,12 @@ import {
   MintedTokenSchema,
   OAuthAnswerSchema,
   OAuthAuthorizationSchema,
+  PasswordLinkSchema,
+  PasswordResetRequestedSchema,
   TokenListSchema,
 } from '../../domain/schemas/access'
 import type {
-  AccessState, ClientSnippet, MintedToken, OAuthAuthorization, Token,
+  AccessState, ClientSnippet, MintedToken, OAuthAuthorization, PasswordLink, PasswordResetDelivery, Token,
 } from '../../domain/schemas/access'
 import { ErrorEnvelopeSchema } from '../../domain/schemas/errors'
 import { encodeIdentitySegment } from '../../domain/identitySegments'
@@ -45,10 +47,12 @@ const refusal = async (response: Response): Promise<AccessRefused> => {
 }
 
 /** `path` is below the API prefix, which `buildUrl` owns. */
-const send = async (path: string, method: string, body?: unknown): Promise<Response> => {
+const send = async (
+  path: string, method: string, body?: unknown, headers: Readonly<Record<string, string>> = {},
+): Promise<Response> => {
   const response = await fetchWithTimeout(buildUrl(path), {
     method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    headers: body === undefined ? headers : { 'Content-Type': 'application/json', ...headers },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (!response.ok) throw await refusal(response)
@@ -66,6 +70,29 @@ export const logIn = async (login: string, password: string): Promise<AccessStat
 
 export const logOut = async (): Promise<void> => {
   await send('/access/session', 'DELETE')
+}
+
+/** Replace the caller's own password. Every session of the account ends, this one included. */
+export const replaceOwnPassword = async (current: string, replacement: string): Promise<void> => {
+  await send('/access/password', 'PUT', { current, new: replacement })
+}
+
+/**
+ * Ask that the account called `login` be sent a link to reset its password. The answer is the same
+ * whatever was typed; it says only whether this deployment sends such links at all.
+ */
+export const requestPasswordReset = async (login: string): Promise<PasswordResetDelivery> =>
+  (await decoded(await send('/access/password-resets', 'POST', { login }), PasswordResetRequestedSchema)).delivery
+
+/** The header a password link's secret is named in: a header, so it is in no address anything logs. */
+export const PASSWORD_LINK_HEADER = 'X-Password-Link'
+
+/** Whose password the link sets. Refused with 404 for a link that is unknown, used or expired. */
+export const readPasswordLink = async (secret: string): Promise<PasswordLink> =>
+  decoded(await send('/access/password-link', 'GET', undefined, { [PASSWORD_LINK_HEADER]: secret }), PasswordLinkSchema)
+
+export const setPasswordByLink = async (secret: string, password: string): Promise<void> => {
+  await send('/access/password-link', 'PUT', { link: secret, password })
 }
 
 /** Every token of the caller: the list is a page, so every page is read, following its cursor. */

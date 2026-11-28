@@ -14,10 +14,14 @@ import { apiUrl, engagementBase } from '../../adapters/http/apiAddress'
  * provider and back, so it is a link the browser follows, not a request this page makes. The password
  * form stays for everyone where the deployment keeps passwords, and behind a link where it keeps them
  * for its break-glass accounts only.
+ *
+ * A reader who has forgotten their password asks for a reset by name. What the page then says depends
+ * only on whether the deployment sends such links by mail — never on whether the name is an account,
+ * which the server does not say either.
  */
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { AccessRefused } from '../../adapters/http/accessClient'
+import { AccessRefused, requestPasswordReset } from '../../adapters/http/accessClient'
 import { useAccess } from '../composables/useAccess'
 import { returnPathAfterLogin } from '../lib/returnPath'
 
@@ -40,6 +44,22 @@ const login = ref('')
 const password = ref('')
 const failure = ref<string | null>(null)
 const busy = ref(false)
+
+const resetAsked = ref<'no' | 'asking' | 'mail' | 'none' | 'unreachable'>('no')
+const askForReset = async () => {
+  if (!login.value.trim()) {
+    resetAsked.value = 'no'
+    failure.value = 'Type your name first; the reset is for that account.'
+    return
+  }
+  failure.value = null
+  resetAsked.value = 'asking'
+  try {
+    resetAsked.value = await requestPasswordReset(login.value)
+  } catch {
+    resetAsked.value = 'unreachable'
+  }
+}
 
 const submit = async () => {
   busy.value = true
@@ -135,6 +155,37 @@ const submit = async () => {
       >
         {{ busy ? 'Logging in…' : 'Log in' }}
       </button>
+      <button
+        type="button"
+        class="login-local"
+        data-testid="forgot-password"
+        :disabled="resetAsked === 'asking'"
+        @click="askForReset"
+      >
+        Forgot your password?
+      </button>
+      <output
+        v-if="resetAsked === 'mail'"
+        class="login-reset"
+        data-testid="reset-asked"
+      >
+        If there is an account with that name, a link to set a new password has been sent to its address.
+        It works once and for a limited time.
+      </output>
+      <output
+        v-else-if="resetAsked === 'none'"
+        class="login-reset"
+        data-testid="reset-asked"
+      >
+        This deployment sends no reset links by e-mail. Ask an administrator for one.
+      </output>
+      <output
+        v-else-if="resetAsked === 'unreachable'"
+        class="login-reset"
+        data-testid="reset-asked"
+      >
+        The server could not be reached.
+      </output>
     </form>
   </div>
 </template>
@@ -147,6 +198,8 @@ const submit = async () => {
 .login-local {
   background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer;
 }
+.login-local { align-self: flex-start; font-size: 13px; }
+.login-reset { display: block; font-size: 13px; line-height: 1.5; color: var(--text-2); }
 .login { max-width: 360px; margin: 64px auto; }
 .login-title { font-size: 20px; font-weight: 700; margin: 0 0 16px; }
 .login-warning {

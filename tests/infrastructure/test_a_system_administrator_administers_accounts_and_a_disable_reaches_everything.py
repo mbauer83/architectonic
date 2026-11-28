@@ -105,7 +105,9 @@ class TestAdministeringAccounts:
             "/api/access/password", headers=served.page_headers, json={"current": PASSWORD, "new": new},
         )
 
-        assert (wrong.status_code, changed.status_code) == (401, 204)
+        assert (wrong.status_code, changed.status_code) == (422, 204)
+        # Not a 401, which the page reads as "the session ended" and leaves for the login page on.
+        assert wrong.json()["detail"]["details"]["field_errors"][0]["field"] == "current"
         assert browser.get("/api/modules").status_code == 401, "every session of the account ended"
         assert served.log_in(served.client(), "ada", PASSWORD).status_code == 401
         assert served.log_in(served.client(), "ada", new).status_code == 200

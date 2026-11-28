@@ -7,6 +7,8 @@ import type {
   MintedTokenSchema,
   OAuthAnswerSchema,
   OAuthAuthorizationSchema,
+  PasswordLinkSchema,
+  PasswordResetRequestedSchema,
   TokenListSchema,
 } from './access'
 
@@ -45,6 +47,18 @@ describe('the access surface', () => {
   it("decodes an MCP client's request as the consent view shows it", () => {
     expectTypeOf<SchemaType<typeof OAuthAuthorizationSchema>>().toEqualTypeOf<
       Immutable<components['schemas']['OAuthAuthorizationResponse']>
+    >()
+  })
+
+  it('decodes whose password a link sets', () => {
+    expectTypeOf<SchemaType<typeof PasswordLinkSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['PasswordLinkResponse']>
+    >()
+  })
+
+  it('decodes how a requested reset is delivered', () => {
+    expectTypeOf<SchemaType<typeof PasswordResetRequestedSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['PasswordResetRequestedResponse']>
     >()
   })
 

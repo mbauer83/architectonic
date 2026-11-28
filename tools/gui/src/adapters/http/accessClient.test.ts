@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   AccessRefused, createToken, listTokens, logIn, logOut, markTokenAddressesSeen, readAccessState,
-  readClientConfiguration, revokeToken,
+  readClientConfiguration, readPasswordLink, replaceOwnPassword, requestPasswordReset, revokeToken,
+  setPasswordByLink,
 } from './accessClient'
 
 /** The access surface's client: what it asks for, what it decodes, and how a refusal reaches a page. */
@@ -13,7 +14,7 @@ const state = {
   sso: null,
   engagements: [],
   engagement: null,
-  principal: { id: 'usr_1', login: 'ada', display_name: 'Ada', system_administrator: false, credential: 'session' },
+  principal: { id: 'usr_1', login: 'ada', display_name: 'Ada', system_administrator: false, credential: 'session', password_change_required: false },
 }
 const token = {
   id: 'tok_1', name: 'agent', created_at: 1, expires_at: 2, revoked_at: null, last_used_at: null,
@@ -123,5 +124,48 @@ describe("the caller's tokens", () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('<html>bad gateway</html>', { status: 502, statusText: 'Bad Gateway' }))))
 
     await expect(listTokens()).rejects.toMatchObject({ status: 502, code: 'internal_error' })
+  })
+})
+
+describe('passwords', () => {
+  it("replaces the caller's own with the current one as proof", async () => {
+    const fetched = answer(204)
+
+    await replaceOwnPassword('the old one', 'the new one')
+
+    expect(fetched.mock.calls[0]?.[0]).toBe(`${window.location.origin}/api/access/password`)
+    expect(fetched.mock.calls[0]?.[1]).toMatchObject({
+      method: 'PUT', body: JSON.stringify({ current: 'the old one', new: 'the new one' }),
+    })
+  })
+
+  it('asks for a reset by name and learns only how the deployment delivers one', async () => {
+    const fetched = answer(200, { delivery: 'mail' })
+
+    expect(await requestPasswordReset('ada')).toBe('mail')
+    expect(fetched.mock.calls[0]?.[0]).toBe(`${window.location.origin}/api/access/password-resets`)
+    expect(fetched.mock.calls[0]?.[1]).toMatchObject({ method: 'POST', body: JSON.stringify({ login: 'ada' }) })
+  })
+
+  it("names a link's secret in a header, never in the address", async () => {
+    const fetched = answer(200, { kind: 'invite', login: 'ada' })
+
+    expect(await readPasswordLink('arch_pwl_secret')).toEqual({ kind: 'invite', login: 'ada' })
+    const [address, init] = fetched.mock.calls[0] ?? []
+    expect(address).toBe(`${window.location.origin}/api/access/password-link`)
+    expect(new Headers(init?.headers).get('X-Password-Link')).toBe('arch_pwl_secret')
+  })
+
+  it('sets a password through a link, and passes a refusal on with its status', async () => {
+    const fetched = answer(204)
+    await setPasswordByLink('arch_pwl_secret', 'a long password')
+    expect(fetched.mock.calls[0]?.[1]).toMatchObject({
+      method: 'PUT', body: JSON.stringify({ link: 'arch_pwl_secret', password: 'a long password' }),
+    })
+
+    answer(404, {
+      detail: { code: 'not_found', message: 'This link cannot be used.', details: null, request_id: 'req_1' },
+    })
+    await expect(setPasswordByLink('arch_pwl_used', 'a long password')).rejects.toMatchObject({ status: 404, code: 'not_found' })
   })
 })

@@ -1,0 +1,162 @@
+<script setup lang="ts">
+/**
+ * Where a reader replaces their own password.
+ *
+ * A reader whose password was chosen by whoever created the account is brought here from every other
+ * page and told why: until they have a password of their own, the server refuses them everything else.
+ *
+ * Replacing the password ends every session of the account, this one included, so the page leaves for
+ * the login page as a new document — nothing the application held in memory stays behind.
+ */
+import { computed, ref } from 'vue'
+import { AccessRefused, replaceOwnPassword } from '../../adapters/http/accessClient'
+import { engagementBase } from '../../adapters/http/apiAddress'
+import { LOGIN_PATH, mustReplacePassword, useAccess } from '../composables/useAccess'
+import { repeatedPasswordProblem } from '../lib/passwordForm'
+
+const { state, principal, unencrypted, signOut } = useAccess()
+const required = computed(() => state.value !== null && mustReplacePassword(state.value))
+
+const current = ref('')
+const password = ref('')
+const repeated = ref('')
+const failure = ref<string | null>(null)
+const busy = ref(false)
+
+const submit = async () => {
+  failure.value = repeatedPasswordProblem(password.value, repeated.value)
+  if (failure.value !== null) return
+  busy.value = true
+  try {
+    await replaceOwnPassword(current.value, password.value)
+    window.location.assign(`${engagementBase()}${LOGIN_PATH}`)
+  } catch (error) {
+    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+  } finally {
+    busy.value = false
+  }
+}
+</script>
+
+<template>
+  <div class="change-password">
+    <h1 class="change-password-title">
+      Change your password
+    </h1>
+
+    <output
+      v-if="required"
+      class="change-password-required"
+      data-testid="password-change-required"
+    >
+      <strong>Your password was set by someone else.</strong>
+      Replace it with one only you know. Until you have, nothing else here is open to you.
+    </output>
+    <output
+      v-if="unencrypted"
+      class="change-password-warning"
+    >
+      <strong>This connection is not encrypted.</strong>
+      What you type here crosses the network as it is. Use a password you use nowhere else.
+    </output>
+
+    <form
+      class="change-password-form"
+      @submit.prevent="submit"
+    >
+      <input
+        class="change-password-account"
+        name="login"
+        autocomplete="username"
+        readonly
+        tabindex="-1"
+        aria-hidden="true"
+        :value="principal?.login"
+      >
+      <label class="change-password-field">
+        <span>Current password</span>
+        <input
+          v-model="current"
+          name="current"
+          type="password"
+          autocomplete="current-password"
+          required
+          autofocus
+        >
+      </label>
+      <label class="change-password-field">
+        <span>New password</span>
+        <input
+          v-model="password"
+          name="password"
+          type="password"
+          autocomplete="new-password"
+          required
+        >
+      </label>
+      <label class="change-password-field">
+        <span>The same again</span>
+        <input
+          v-model="repeated"
+          name="repeated"
+          type="password"
+          autocomplete="new-password"
+          required
+        >
+      </label>
+      <p
+        v-if="failure"
+        class="change-password-failure"
+        role="alert"
+      >
+        {{ failure }}
+      </p>
+      <p class="change-password-note">
+        You will be logged out everywhere and log in again with the new password.
+      </p>
+      <button
+        type="submit"
+        class="change-password-submit"
+        :disabled="busy"
+      >
+        {{ busy ? 'Changing…' : 'Change password' }}
+      </button>
+      <button
+        v-if="required"
+        type="button"
+        class="change-password-logout"
+        @click="signOut"
+      >
+        Log out instead
+      </button>
+    </form>
+  </div>
+</template>
+
+<style scoped>
+.change-password { max-width: 360px; margin: 64px auto; font-size: 14px; line-height: 1.5; }
+.change-password-title { font-size: 20px; font-weight: 700; margin: 0 0 16px; }
+.change-password-required, .change-password-warning {
+  display: block; margin: 0 0 16px; padding: 10px 12px; font-size: 13px;
+  background: #7c2d12; color: #fed7aa; border-left: 3px solid #ea580c; border-radius: 4px;
+}
+.change-password-required strong, .change-password-warning strong { display: block; color: #fb923c; }
+.change-password-form { display: flex; flex-direction: column; gap: 12px; }
+.change-password-account { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.change-password-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-2); }
+.change-password-field input {
+  padding: 8px 10px; font-size: 14px; color: var(--text); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px;
+}
+.change-password-failure { font-size: 13px; color: #dc2626; margin: 0; }
+.change-password-note { font-size: 13px; color: var(--text-2); margin: 0; }
+.change-password-submit {
+  padding: 8px 12px; font-size: 14px; font-weight: 600; color: #fff; background: var(--accent);
+  border: 0; border-radius: 4px; cursor: pointer;
+}
+.change-password-submit:disabled { opacity: 0.6; cursor: default; }
+.change-password-logout {
+  background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer;
+  align-self: flex-start;
+}
+</style>

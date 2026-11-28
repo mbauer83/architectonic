@@ -4829,6 +4829,8 @@ export interface components {
             id: string;
             /** Login */
             login: string | null;
+            /** Password Change Required */
+            password_change_required: boolean;
             /** System Administrator */
             system_administrator: boolean;
         };
@@ -21352,16 +21354,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The current password is not right */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Request validation failed */
+            /** @description The current password is not right, or the new one is not acceptable */
             422: {
                 headers: {
                     [name: string]: unknown;

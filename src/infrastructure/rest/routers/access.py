@@ -46,7 +46,7 @@ def _credential(principal: Principal) -> str:
 def _principal(access: AccessRuntime, principal: Principal, now: int) -> dict[str, Any]:
     if access.identity is None:
         local = {"login": None, "display_name": None, "system_administrator": True, "credential": "implicit"}
-        return {"id": principal.id, **local}
+        return {"id": principal.id, "password_change_required": False, **local}
     with access.identity.store.reading() as view:
         account = view.account(principal.id)
         administers = is_system_administrator(view, principal.id, now)
@@ -56,6 +56,9 @@ def _principal(access: AccessRuntime, principal: Principal, now: int) -> dict[st
         "display_name": account.display_name if account else None,
         "system_administrator": administers,
         "credential": _credential(principal),
+        "password_change_required": (
+            isinstance(principal.credential, SessionCredential) and principal.credential.password_change_due
+        ),
     }
 
 

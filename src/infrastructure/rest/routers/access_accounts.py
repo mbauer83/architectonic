@@ -87,7 +87,7 @@ def _read(view: IdentityView, account_id: str, now: int) -> dict[str, Any]:
 
 
 @router.put("/api/access/password", status_code=204, summary="Change the caller's own password",
-            responses={401: error_response("The current password is not right")})
+            responses={422: error_response("The current password is not right, or the new one is not acceptable")})
 def replace_own_password(
     body: OwnPasswordChange, request: Request, access: AccessRuntime = Depends(access_dependency),
 ) -> None:
@@ -98,7 +98,12 @@ def replace_own_password(
     except IdentityRefused as refused:
         raise identity_refusal(refused) from refused
     if not changed:
-        raise ApiError(401, "unauthenticated", "The current password is not right.")
+        # Not a 401: the caller is known. A 401 says "log in", and the page would leave for the login page.
+        message = "The current password is not right."
+        raise ApiError(
+            422, "validation_error", message,
+            ValidationErrorDetails(field_errors=[FieldError(field="current", message=message)]),
+        )
 
 
 @router.get("/admin/api/access/accounts", response_model=AccountListResponse, summary="Every account")

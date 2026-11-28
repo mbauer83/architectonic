@@ -18,6 +18,9 @@ class AccessPrincipalResponse(Closed):
     system_administrator: bool
     #: What carried the caller: a browser session, a personal access token, or nothing (single-user mode).
     credential: Literal["session", "token", "implicit"]
+    #: The account's password was chosen by whoever created it. Until its holder replaces it, the session
+    #: may read this state, replace the password and log out, and nothing else.
+    password_change_required: bool
 
 
 class AccessNoticeResponse(Closed):
