@@ -25,6 +25,11 @@ test('a decision is named in one strip — condition, then, else — and may be 
 
   const strip = page.getByTestId('canvas-in-place-name')
   await expect(strip.getByLabel('Condition')).toHaveValue('Does the meta-ontology permit this pair?')
+  // The strip is kept on the screen, every field within reach, wherever the decision is drawn (AC-11).
+  const shown = await strip.boundingBox()
+  const room = page.viewportSize()
+  expect(shown && room && shown.x >= 0 && shown.y >= 0 && shown.x + shown.width <= room.width
+    && shown.y + shown.height <= room.height).toBe(true)
   await expect(strip.getByLabel('then')).toHaveValue('permitted')
   await expect(strip.getByLabel('else')).toHaveValue('refused')
   await strip.getByLabel('Condition').press('Tab')

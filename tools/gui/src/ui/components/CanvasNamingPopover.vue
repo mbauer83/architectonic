@@ -3,12 +3,14 @@
  * Naming a part where it is drawn, on a structure canvas (SQ-2, CC-K7 `F2`): the canvas's label form
  * (`CanvasLabelForm`) in a popover over the part, its list of kinds under the name where the type has one. What is
  * typed and chosen joins the step that created the part — one change, one undo — or is a step of its own after
- * `F2`. Names no type: the naming is the registered canvas's.
+ * `F2`. It is kept on the screen as every canvas popup is (`useViewportFit`): a decision's strip near the window's edge
+ * would otherwise run off it (AC-11). Names no type: the naming is the registered canvas's.
  */
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
 import type { StructureSelection } from '../composables/useStructureSelection'
 import type { useStructurePicture } from '../composables/useStructurePicture'
+import { type ScreenPoint, useViewportFit } from '../composables/useViewportFit'
 import CanvasLabelForm from './CanvasLabelForm.vue'
 
 const props = defineProps<{
@@ -22,13 +24,18 @@ const emit = defineEmits<{ done: [] }>()
 
 const naming = computed(() => props.selection.nameNow.value)
 /** Over the part it names, on the screen: a popover of the page, as the canvas's others are. */
-const at = computed(() => {
+const asked = computed((): ScreenPoint | null => {
   const node = naming.value?.node
   const place = node ? props.selection.placeOf(node) : null
   if (!place) return null
   const corner = props.picture.toClient(place.box.x, place.box.y)
-  return { left: `${Math.max(8, corner.x - 6)}px`, top: `${Math.max(8, corner.y - 6)}px` }
+  return { x: Math.max(8, corner.x - 6), y: Math.max(8, corner.y - 6) }
 })
+const pop = ref<HTMLElement | null>(null)
+/** Where it is drawn: where it was asked for, moved inside the window as it opens and as it grows. */
+const at = ref<ScreenPoint>({ x: 0, y: 0 })
+useViewportFit(pop, at, () => naming.value?.node)
+watch(asked, (now) => { if (now) at.value = now }, { immediate: true })
 
 /** What is typed joins the step that created the part, or is a step itself; `Tab` out of it names the next part
  * the naming says, joining the same way (the second of two new lanes, AC-2). */
@@ -51,10 +58,11 @@ const cancelled = () => {
 <template>
   <Teleport to="body">
     <div
-      v-if="naming && at"
+      v-if="naming && asked"
+      ref="pop"
       :key="naming.node"
       class="canvas-pop canvas-pop--form"
-      :style="at"
+      :style="{ left: `${at.x}px`, top: `${at.y}px` }"
       data-testid="canvas-in-place-name"
       @keydown.esc.stop="cancelled"
     >
