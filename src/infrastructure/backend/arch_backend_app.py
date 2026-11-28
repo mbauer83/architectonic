@@ -36,10 +36,11 @@ if TYPE_CHECKING:
 
 
 def find_git_repos() -> "list[RepoSpec]":
-    """The workspace's git-backed repositories, from the cwd — see `workspace.git_repos`."""
+    """The workspace's git-backed repositories, from the cwd — see `workspace.git_repos` — including
+    those of every engagement this backend serves, not only the workspace's active one."""
     from src.infrastructure.workspace.git_repos import configured_git_repos
 
-    return configured_git_repos()
+    return configured_git_repos(also=[served.name for served in _served.served()])
 
 
 def _log_thread_dump(*, reason: str) -> None:
