@@ -30,8 +30,23 @@ describe('reading a data-type picture', () => {
 
     const kinds = (kind: string) => reading?.places.filter((place) => place.kind === kind).map((place) => place.node)
     expect(new Set(kinds('classifier'))).toEqual(new Set(['art', 'dia', 'fm', 'aid', 'st', 'nm', 'emp', 'role']))
-    expect(kinds('package')).toEqual(['core'])
+    expect(kinds('package')).toEqual(['core', 'arch'])
     expect(kinds('association_node')).toEqual(['nary'])
+  })
+
+  it('reads a package\'s box from its outline\'s points, not from the radii and flags of its rounded corners', () => {
+    const reading = readDatatypePicture(svg(), content())
+    const box = (node: string) => reading?.places.find((place) => place.node === node)?.box
+    const members = ['art', 'dia'].map((node) => box(node))
+
+    const core = box('core')
+    expect(core).toBeDefined()
+    members.forEach((member) => {
+      expect(member && core && member.x >= core.x && member.x + member.width <= core.x + core.width).toBe(true)
+    })
+    expect(core && core.x > 2 && core.y > 2).toBe(true)
+    const archive = box('arch')
+    expect(archive && archive.x > 2 && archive.width < 200).toBe(true)
   })
 
   it('reads each drawn relation by its two ends, and never a membership, which is drawn as a frame', () => {

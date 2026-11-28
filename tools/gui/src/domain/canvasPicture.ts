@@ -73,3 +73,23 @@ export const nearestPoint = (
     .filter((one) => one.distance <= reach)
     .reduce<{ point: InsertionPoint; distance: number } | null>((best, one) =>
       best === null || one.distance < best.distance ? one : best, null)?.point ?? null
+
+/** How many numbers each absolute path command takes per segment, and which two of them are the point it reaches. */
+const SEGMENTS: Readonly<Record<string, { readonly size: number; readonly point: readonly number[] }>> = {
+  M: { size: 2, point: [0, 1] }, L: { size: 2, point: [0, 1] }, T: { size: 2, point: [0, 1] },
+  Q: { size: 4, point: [2, 3] }, S: { size: 4, point: [2, 3] }, C: { size: 6, point: [4, 5] },
+  A: { size: 7, point: [5, 6] },
+}
+
+/**
+ * The points an SVG path passes through (each segment's end), read from its `d` as PlantUML writes it: absolute
+ * commands. An arc's radii, rotation and flags are not points, nor are a curve's control points; `H`, `V`, `Z` and
+ * relative commands add none.
+ */
+export const pathPoints = (d: string): readonly (readonly [number, number])[] =>
+  [...d.matchAll(/([A-Za-z])([^A-Za-z]*)/g)].flatMap(([, command, rest]) => {
+    const segment = SEGMENTS[command]
+    const numbers = (rest.match(/-?\d+(?:\.\d+)?(?:e-?\d+)?/gi) ?? []).map(Number)
+    return segment ? Array.from({ length: Math.floor(numbers.length / segment.size) }, (_, at) =>
+      [numbers[at * segment.size + segment.point[0]], numbers[at * segment.size + segment.point[1]]] as const) : []
+  })

@@ -3,7 +3,8 @@
  * n-ary diamond is drawn, where each relation runs, and the insertion points on a card's row boundaries — from the top
  * of its field compartment to its bottom edge.
  *
- * PlantUML marks a classifier with `g.entity` and a package with `g.cluster`, each named by `data-qualified-name`,
+ * PlantUML marks a classifier with `g.entity` and a package with `g.cluster` (an empty one, drawn as a folder, with
+ * `g.entity`), each named by `data-qualified-name`,
  * whose last segment is the alias the renderer gives the node (`_` + its id,
  * `src/diagram_types/datatype/_relations.py`).
  * A relation is a `g.link` whose path is named by its two aliases — `<a>-<b>` for a plain line, `<a>-to-<b>` with
@@ -11,7 +12,9 @@
  * An n-ary diamond is a filled polygon outside every group, drawn in declaration order. A card's field
  * compartment lies between its first two separator lines; its rows divide that height evenly.
  */
-import type { InsertionPoint, PictureBox, PicturePlace, PictureReading } from '../../../domain/canvasPicture'
+import {
+  type InsertionPoint, type PictureBox, type PicturePlace, type PictureReading, pathPoints,
+} from '../../../domain/canvasPicture'
 import type { StructureContent, StructureLink, StructureNode } from '../../../domain/structureOffers'
 import { CLASSIFIER, NARY, PACKAGE, nameOf, rowCollection, rowRef, rowsOf } from './datatypeContent'
 
@@ -22,10 +25,10 @@ export const aliasOf = (id: string): string => `_${id.replace(/[^A-Za-z0-9_]/g, 
 
 const number = (element: Element, name: string): number => Number(element.getAttribute(name) ?? NaN)
 
-/** The coordinates a path or polygon passes through, as pairs. */
+/** The coordinates a path or polygon passes through, as pairs (a path's by `pathPoints`, its arcs' radii aside). */
 const pairsOf = (element: Element): readonly (readonly [number, number])[] => {
-  const raw = element.getAttribute(element.tagName.toLowerCase() === 'polygon' ? 'points' : 'd') ?? ''
-  const numbers = (raw.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number)
+  if (element.tagName.toLowerCase() !== 'polygon') return pathPoints(element.getAttribute('d') ?? '')
+  const numbers = (element.getAttribute('points')?.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number)
   return Array.from({ length: Math.floor(numbers.length / 2) }, (_, index) =>
     [numbers[2 * index], numbers[2 * index + 1]] as const)
 }
@@ -124,7 +127,9 @@ export const readDatatypePicture = (svg: Element, content: StructureContent): Pi
   const parts: PicturePlace[] = []
   for (const node of content.nodes) {
     if (node.kind !== CLASSIFIER && node.kind !== PACKAGE) continue
-    const group = (node.kind === CLASSIFIER ? entities : clusters).get(aliasOf(node.id))
+    // A package holding nothing is drawn as a folder of its own (`g.entity`), not as a frame round its members.
+    const group = node.kind === CLASSIFIER ? entities.get(aliasOf(node.id))
+      : clusters.get(aliasOf(node.id)) ?? entities.get(aliasOf(node.id))
     const box = group ? (node.kind === CLASSIFIER ? rectOf(group) : boxAround(pairsOf(group.querySelector('path')
       ?? group))) : null
     if (!group || !box) return null

@@ -45,7 +45,7 @@ _ENTITIES: dict[str, Any] = {
         {"id": "emp", "label": "Empty", "classifier_kind": "class"},
         {"id": "role", "label": "Role", "classifier_kind": "class", "association_class_of": "nary"},
     ],
-    "package": [{"id": "core", "label": "Core"}],
+    "package": [{"id": "core", "label": "Core"}, {"id": "arch", "label": "Archive"}],
     "association_node": [{"id": "nary"}],
 }
 _CONNECTIONS: list[dict[str, object]] = [
@@ -82,8 +82,16 @@ def test_the_fixture_is_what_the_renderer_draws(tmp_path: Path) -> None:
     )
 
 
-def test_every_classifier_is_drawn_as_one_entity_and_the_package_as_one_cluster(tmp_path: Path) -> None:
+def test_each_classifier_and_the_empty_package_is_an_entity_and_the_holding_package_a_cluster(tmp_path: Path) -> None:
     svg = _drawn(tmp_path)["svg"]
 
-    assert svg.count('class="entity"') == len(_ENTITIES["classifier"])
+    assert svg.count('class="entity"') == len(_ENTITIES["classifier"]) + 1
     assert svg.count('class="cluster"') == 1
+
+
+def test_a_package_holding_nothing_yet_is_drawn(tmp_path: Path) -> None:
+    """PlantUML leaves out an empty package block; a package just added on the canvas must still be drawn, or the
+    canvas cannot read the picture at all. It is drawn as a folder of its own."""
+    svg = _drawn(tmp_path)["svg"]
+
+    assert 'data-qualified-name="_arch"' in svg
