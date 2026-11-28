@@ -74,7 +74,12 @@ export const contrastTextColor = (fillColor: string): string => {
 export interface ViewBoxRect { x: number; y: number; w: number; h: number }
 
 /** How far a drawn node reaches from its centre, each way: its shape and its label together. */
-export interface NodeReach { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number }
+export interface NodeReach {
+  readonly left: number
+  readonly right: number
+  readonly top: number
+  readonly bottom: number
+}
 
 export interface FitOptions<N> {
   /** Clear air around what is drawn, in the graph's units. */

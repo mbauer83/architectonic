@@ -84,7 +84,9 @@ export const routedLinkPaths = (
   const elements = new Map([...notes].map(([id, at]): [string, Extent] =>
     [id, { left: at.x, top: at.y, right: at.x + box.width, bottom: at.y + box.height }]))
   const boxes = new Map(frames.filter((frame) => frame.rect.w > 0 && frame.rect.h > 0).map((frame): [string, Extent] =>
-    [`frame:${frame.id}`, { left: frame.rect.x, top: frame.rect.y, right: frame.rect.x + frame.rect.w, bottom: frame.rect.y + frame.rect.h }]))
+    [`frame:${frame.id}`, {
+      left: frame.rect.x, top: frame.rect.y, right: frame.rect.x + frame.rect.w, bottom: frame.rect.y + frame.rect.h,
+    }]))
   const text = new Map(frames.map((frame): [string, Extent] => [`title:${frame.id}`, titleBandOf(frame)]))
   const connectors: Connector[] = links
     .filter((link) => link.source !== link.target && elements.has(link.source) && elements.has(link.target))

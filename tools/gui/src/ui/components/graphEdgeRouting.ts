@@ -40,7 +40,10 @@ interface EdgeEnds {
 
 /** A label box where *node* is. */
 export const labelExtentAt = (node: PlacedNode, label: NodeLabelBox): Extent => ({
-  left: node.x + label.x, top: node.y + label.y, right: node.x + label.x + label.width, bottom: node.y + label.y + label.height,
+  left: node.x + label.x,
+  top: node.y + label.y,
+  right: node.x + label.x + label.width,
+  bottom: node.y + label.y + label.height,
 })
 
 /** The clear air kept between an edge's end and the label it stops beside. */
@@ -109,13 +112,17 @@ export const routedElbowPaths = (
   const text = new Map<string, Extent>()
   for (const node of nodes) {
     const { radius, label } = footprintOf(node.id)
-    elements.set(node.id, { left: node.x - radius, top: node.y - radius, right: node.x + radius, bottom: node.y + radius })
+    elements.set(node.id, {
+      left: node.x - radius, top: node.y - radius, right: node.x + radius, bottom: node.y + radius,
+    })
     if (label) text.set(node.id, labelExtentAt(node, label))
   }
   const scene: RoutingScene = { elements, boxes: new Map(), text, fixedLines: [] }
   const connectors: Connector[] = edges.flatMap((edge, index) =>
     elements.has(edge.source) && elements.has(edge.target)
-      ? [{ key: String(index).padStart(6, '0'), source: edge.source, target: edge.target, decorated: decoratedOf(index) }]
+      ? [{
+        key: String(index).padStart(6, '0'), source: edge.source, target: edge.target, decorated: decoratedOf(index),
+      }]
       : [])
   const { routes } = routeAll(scene, connectors)
   const placed = new Map(nodes.map((node) => [node.id, node]))

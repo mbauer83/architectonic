@@ -22,12 +22,16 @@ interface Sources {
 export function useScratchpadLinkPaths({ links, areas, noteIds, positionOf, rectOf, box, decoratedOf }: Sources) {
   const placement = computed(() => [
     noteIds.value.map((id) => `${id}:${Math.round(positionOf(id).x)}:${Math.round(positionOf(id).y)}`).join('|'),
-    areas.value.map((area) => `${area.id}:${Object.values(rectOf(area.id)).map(Math.round).join(',')}:${area.label}`).join('|'),
+    areas.value
+      .map((area) => `${area.id}:${Object.values(rectOf(area.id)).map(Math.round).join(',')}:${area.label}`)
+      .join('|'),
     links.value.map((link) => `${link.id}:${link.source}>${link.target}:${decoratedOf(link).join(',')}`).join('|'),
   ].join('#'))
   const routed = useRoutesAtRest(placement, () => routedLinkPaths(
     new Map(noteIds.value.map((id) => [id, positionOf(id)])),
-    links.value.map((link) => ({ id: link.id, source: link.source, target: link.target, decorated: decoratedOf(link) })),
+    links.value.map((link) => ({
+      id: link.id, source: link.source, target: link.target, decorated: decoratedOf(link),
+    })),
     areas.value.map((area) => ({ id: area.id, rect: rectOf(area.id), label: area.label })),
     box,
   ))
