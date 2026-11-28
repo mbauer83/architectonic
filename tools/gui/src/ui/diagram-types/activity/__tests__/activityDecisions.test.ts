@@ -125,8 +125,23 @@ describe('connecting a step (AC-18, AC-24, AC-26)', () => {
       { connection: 'step-else', node: 'a4' }] })
   })
 
-  it('is not offered on a branching step or an end', () => {
-    expect(connectMenu('d1', 'decision')).toBeNull()
+  it('is judged by the server before a target is chosen, so a W049 target is dimmed (AC-17)', () => {
+    expect(connectMenu('a4', 'action')?.judgedBy).toEqual(['W049'])
+  })
+
+  it('AC-17: on a branching step, points one of its arms elsewhere — the arm first, then a judged target list', () => {
+    const arms = connectMenu('d1', 'decision')!
+    const no = arms.entries.find((one) => one.label === 'the ‘no’ arm')!
+    const targets = no.follow && 'menu' in no.follow ? no.follow.menu : null
+
+    expect(arms.heading).toBe('Point an arm of ‘Valid’ elsewhere')
+    expect(arms.entries.map((one) => one.label)).toEqual(['the ‘yes’ arm', 'the ‘no’ arm'])
+    expect(targets?.judgedBy).toEqual(['W049'])
+    expect(targets?.heading).toBe('Point the ‘no’ arm to')
+    expect(targets?.entries.map((one) => one.label)).toEqual(['‘Ask’', '‘Check’', '‘Fix’'])
+    expect(targets?.entries[0].commands).toEqual([{ op: 'diagram.part.disconnect', link: 'step-else-d1-a4' },
+      { op: 'diagram.part.connect', link: expect.stringMatching(/^d1-step-else-/), connection: 'step-else', source: 'd1',
+        target: 'a1' }])
   })
 })
 

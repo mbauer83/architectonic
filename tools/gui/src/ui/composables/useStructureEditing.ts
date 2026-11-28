@@ -13,12 +13,12 @@ import type { Ref } from 'vue'
 import { Effect } from 'effect'
 import type { ModelService } from '../../application/ModelService'
 import type { DiagramDetail } from '../../domain/schemas/diagrams'
-import type { DiagramPartsPreview } from '../../domain/schemas/diagramParts'
+import type { DiagramPartFinding, DiagramPartsPreview } from '../../domain/schemas/diagramParts'
 import { arrangementPolicy } from '../../domain/arrangementPolicy'
 import { membershipOf } from '../../domain/layout/diagramMembership'
 import { contentChanges } from '../../domain/layout/sessionChanges'
 import { stepName } from '../../domain/layout/sessionSteps'
-import { joinedStep, namedBy } from '../../domain/partCommands'
+import { type AddEntry, joinedStep, namedBy } from '../../domain/partCommands'
 import { capitalised, kindWords } from '../../domain/words'
 import type { DiagramStructure } from '../../domain/schemas/diagramStructure'
 import type { DiagramOwnEntityTypeUiConfig } from '../../domain/schemas/diagram-types'
@@ -40,6 +40,13 @@ const minter = () => {
 }
 
 const asMessage = (failure: unknown): string => (failure instanceof Error ? failure.message : String(failure))
+
+/** The warnings a step would bring, as a menu entry says them: their codes, and the first one's first sentence. */
+const warningSaid = (findings: readonly DiagramPartFinding[]): string | null => {
+  const warned = findings.filter((one) => one.severity !== 'advice')
+  const codes = [...new Set(warned.map((one) => one.code))].join(', ')
+  return warned[0] ? `${codes} · ${warned[0].message.split(/(?<=[.!?])\s/)[0]}` : null
+}
 
 const contentOf = (entities: Readonly<Record<string, unknown>> | null | undefined) => {
   const { [CONNECTIONS]: links, ...nodes } = entities ?? {}
@@ -135,6 +142,24 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
     } finally {
       if (ask === asked) drawing.value = false
     }
+  }
+
+  /**
+   * What the rules of `codes` would say of each entry's step, taken on top of the session (AC-17): one preview call
+   * judging them all, in the entries' order; null where nothing.
+   */
+  const judgeEntries = async (
+    entries: readonly AddEntry[], codes: readonly string[],
+  ): Promise<readonly (string | null)[]> => {
+    const drawn = membershipOf(detail.value)
+    if (!drawn || !detail.value) return entries.map(() => null)
+    const answer = await Effect.runPromise(svc.previewDiagramParts(detail.value.artifact_id, {
+      commands: commands.value, entity_ids: drawn.entity_ids, connection_ids: drawn.connection_ids,
+      candidates: entries.map((entry, index) => ({ key: String(index), commands: entry.commands })),
+    }))
+    const judged = new Map(answer.judged.map((one) => [one.key, one.findings]))
+    return entries.map((_, index) => warningSaid((judged.get(String(index)) ?? [])
+      .filter((one) => codes.includes(one.code))))
   }
 
   /** Read what the diagram's type declares and draw the diagram as stored; false where it cannot be edited here. */
@@ -239,7 +264,7 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
 
   return {
     structure, policy, content, changes, saving, drawing, error, open, apply, amend, undo, redo, takeBack, discard,
-    save, mint, labelOf, declared, named, created, primitives,
+    save, mint, labelOf, declared, named, created, primitives, judgeEntries,
     /** A new diagram to create at Save, named by the placeholder it returns until then (SQ-26). */
     newDiagram: creations.register, isNewDiagram: creations.isPending,
     svg: computed(() => preview.value?.svg ?? null),

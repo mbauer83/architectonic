@@ -88,3 +88,30 @@ describe('a step that says what it did', () => {
     expect(session.redoStep.value).toBe('Add lifeline “Alice”')
   })
 })
+
+describe('judging the steps a menu offers (AC-17)', () => {
+  it('asks once, on top of the session, and says each entry\'s warning by its code and first sentence', async () => {
+    const asked: unknown[] = []
+    const judging = { ...service, previewDiagramParts: (_id: string, body: unknown) => {
+      asked.push(body)
+      return Effect.succeed({ diagram_entities: {}, svg: '<svg/>', warnings: [], findings: [], refusal: null,
+        loose_ends: [], judged: [
+          { key: '0', refused: false, findings: [{ code: 'W049', severity: 'warning', subjects: ['w'], stored: false,
+            message: 'Steps w, a form a returning flow the drawing cannot express: it crosses lanes. It is drawn …' }] },
+          { key: '1', refused: false, findings: [{ code: 'W446', severity: 'warning', subjects: ['w'],
+            stored: false, message: 'A step has no way in.' }] }] })
+    } } as unknown as typeof service
+    const session = useStructureEditing(judging, shallowRef(detail), () => {})
+    await session.open()
+    session.apply([create('a', 'lifeline', 'Alice')])
+    const offered = [create('b', 'lifeline', 'Bob'), create('c', 'lifeline', 'Carol')]
+
+    const warned = await session.judgeEntries(offered.map((command) => ({ kind: 'lifeline', label: '',
+      commands: [command] })), ['W049'])
+
+    expect(warned).toEqual(['W049 · Steps w, a form a returning flow the drawing cannot express: it crosses lanes.',
+      null])
+    expect(asked.at(-1)).toMatchObject({ commands: [create('a', 'lifeline', 'Alice')], candidates: [
+      { key: '0', commands: [offered[0]] }, { key: '1', commands: [offered[1]] }] })
+  })
+})

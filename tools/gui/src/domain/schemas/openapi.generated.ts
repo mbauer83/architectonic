@@ -9932,6 +9932,18 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /**
+         * DiagramPartCandidateJudgement
+         * @description A candidate step judged on top of the session, under the key it was asked by (AC-17).
+         */
+        DiagramPartCandidateJudgement: {
+            /** Findings */
+            findings: components["schemas"]["DiagramPartFinding"][];
+            /** Key */
+            key: string;
+            /** Refused */
+            refused: boolean;
+        };
         DiagramPartCommand: components["schemas"]["CreatePartCommand"] | components["schemas"]["EditPartCommand"] | components["schemas"]["RemovePartCommand"] | components["schemas"]["MovePartCommand"] | components["schemas"]["ConnectPartsCommand"] | components["schemas"]["DisconnectPartsCommand"] | components["schemas"]["CreateSubpartCommand"] | components["schemas"]["EditSubpartCommand"] | components["schemas"]["RemoveSubpartCommand"] | components["schemas"]["MoveSubpartCommand"];
         /**
          * DiagramPartFinding
@@ -9969,10 +9981,31 @@ export interface components {
             subjects: string[];
         };
         /**
+         * DiagramPartsCandidateBody
+         * @description A step the session might take next, judged on top of it before it is chosen (AC-17).
+         */
+        DiagramPartsCandidateBody: {
+            /**
+             * Commands
+             * @description The candidate step's part commands, applied in order.
+             */
+            commands: components["schemas"]["DiagramPartCommand"][];
+            /**
+             * Key
+             * @description What the candidate's judgement is returned under.
+             */
+            key: string;
+        };
+        /**
          * DiagramPartsPreviewBody
          * @description The session's part commands, in order, and the membership the diagram is drawn with (as Save sends it).
          */
         DiagramPartsPreviewBody: {
+            /**
+             * Candidates
+             * @description Steps the session might take next, each judged on top of it: refused, or the findings it adds.
+             */
+            candidates?: components["schemas"]["DiagramPartsCandidateBody"][];
             /**
              * Commands
              * @description The session's part commands, applied in order.
@@ -10003,6 +10036,8 @@ export interface components {
             } | null;
             /** Findings */
             findings: components["schemas"]["DiagramPartFinding"][];
+            /** Judged */
+            judged: components["schemas"]["DiagramPartCandidateJudgement"][];
             /** Loose Ends */
             loose_ends: string[];
             refusal: components["schemas"]["DiagramPartRefusal"] | null;

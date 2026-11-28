@@ -76,7 +76,7 @@ const step = (commands: readonly PartCommand[], names: string | null, tells: str
   if (names) selection.name(names, commands.length > 0)
   if (tells) notice(tells, commands)
 }
-const menus = useCanvasMenus(step, session.newDiagram)
+const menus = useCanvasMenus(step, session.newDiagram, session.judgeEntries)
 const menuAt = (where: CanvasWhere) =>
   (canvas.value && context.value ? canvas.value.menuAt(where, context.value) : null)
 

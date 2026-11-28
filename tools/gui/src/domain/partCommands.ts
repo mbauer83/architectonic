@@ -107,6 +107,8 @@ export interface AddEntry {
   /** What the change list calls the step, where its commands would read as several rows (a step moved along its
    * flow, AC-29). */
   readonly says?: string
+  /** What the type's rules would warn of, were it chosen ("W049 · …"): the entry is dimmed, saying it (AC-17). */
+  readonly warns?: string
 }
 
 /**

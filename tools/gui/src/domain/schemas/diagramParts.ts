@@ -23,6 +23,13 @@ export const DiagramPartRefusalSchema = Schema.Struct({
   subjects: Schema.Array(Schema.String),
 })
 
+/** A candidate step judged on top of the session (AC-17): refused, or the findings it would add. */
+export const DiagramPartCandidateJudgementSchema = Schema.Struct({
+  key: Schema.String,
+  refused: Schema.Boolean,
+  findings: Schema.Array(DiagramPartFindingSchema),
+})
+
 export const DiagramPartsPreviewSchema = Schema.Struct({
   diagram_entities: Schema.NullOr(Schema.Record({ key: Schema.String, value: Schema.Unknown })),
   svg: Schema.NullOr(Schema.String),
@@ -31,5 +38,7 @@ export const DiagramPartsPreviewSchema = Schema.Struct({
   refusal: Schema.NullOr(DiagramPartRefusalSchema),
   /** The steps a deletion left without their flow (Q6): the session goes on, Save waits until none is left. */
   loose_ends: Schema.Array(Schema.String),
+  /** Each candidate the request named, judged on top of the session, in the order asked (AC-17). */
+  judged: Schema.Array(DiagramPartCandidateJudgementSchema),
 })
 export type DiagramPartsPreview = typeof DiagramPartsPreviewSchema.Type

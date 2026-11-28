@@ -138,6 +138,21 @@ test('a right-click in a lane holding steps, away from its flows, opens the lane
   await page.screenshot({ path: 'test-results/ac-16-lane-reach.png' })
 })
 
+test('re-pointing an arm dims the targets whose loop cannot be drawn, saying W049 (AC-17)', async ({ page }) => {
+  const editor = await openEditor(page)
+
+  await rightClick(page, label(editor, /^permit$/))
+  await menu(page).getByRole('menuitem', { name: /Point an arm elsewhere/ }).click()
+  await menu(page).getByRole('menuitem', { name: /the ‘refused’ arm/ }).click()
+  await expect(menu(page)).toContainText('Point the ‘refused’ arm to')
+
+  const dimmed = menu(page).locator('.canvas-menu__entry--dimmed')
+  await expect(dimmed.filter({ hasText: /W049/ }).first()).toBeVisible({ timeout: 20_000 })
+  const all = await menu(page).getByRole('menuitem').count()
+  expect(await dimmed.count()).toBeLessThan(all)
+  await page.screenshot({ path: 'test-results/ac-17-repoint.png' })
+})
+
 test('a module rule\'s finding is an amber tag on its step and never blocks Save (CC-B7, CC-B8)', async ({ page }) => {
   const editor = await openEditor(page)
 

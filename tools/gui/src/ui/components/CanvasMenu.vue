@@ -96,7 +96,7 @@ const choose = (item: CanvasMenuItem) => {
       <button
         type="button"
         class="canvas-menu__entry"
-        :class="{ 'canvas-menu__entry--danger': item.danger }"
+        :class="{ 'canvas-menu__entry--danger': item.danger, 'canvas-menu__entry--dimmed': item.dimmed }"
         role="menuitem"
         tabindex="-1"
         :aria-disabled="item.disabled ? 'true' : undefined"
@@ -151,6 +151,8 @@ const choose = (item: CanvasMenuItem) => {
 .canvas-menu__entry--danger { color: var(--danger-strong); }
 .canvas-menu__grow { flex: 1; min-width: 0; }
 .canvas-menu__hint { display: block; color: var(--faint); font-size: 11px; }
+.canvas-menu__entry--dimmed { opacity: .6; }
+.canvas-menu__entry--dimmed .canvas-menu__hint { color: #b45309; }
 .canvas-menu__key { color: var(--faint); font: 11px ui-monospace, monospace; white-space: nowrap; padding-left: 12px; }
 .canvas-menu__sep { height: 1px; background: var(--hair); margin: 4px 0; }
 </style>

@@ -21,6 +21,8 @@ export interface CanvasMenuItem {
   readonly caption?: string
   readonly danger?: boolean
   readonly disabled?: boolean
+  /** Drawn faint with its hint amber, yet chosen as any other: what it would do, the rules warn of (AC-17). */
+  readonly dimmed?: boolean
   /** The kind the entry makes or acts on, drawn as its glyph before the label (a structure canvas's entries). */
   readonly type?: string
   /** The canvas command the entry is (`canvasCommands`): refused by the permission answer, it is disabled. */
@@ -66,6 +68,7 @@ export const addEntryItems = (entries: readonly AddEntry[]): readonly CanvasMenu
   entries.map((entry, at) => ({
     id: String(at), label: entry.label, type: entry.kind || undefined,
     ...(entry.key ? { shortcut: entry.key } : {}), ...(entry.danger ? { danger: true } : {}),
+    ...(entry.warns ? { hint: entry.warns, dimmed: true } : {}),
   }))
 
 /** The entry a choice of `addEntryItems(entries)` names. */

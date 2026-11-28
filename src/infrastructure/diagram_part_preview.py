@@ -34,6 +34,16 @@ class PartsPreview:
     refusal: dict[str, object] | None
     #: The steps a deletion left without their flow, still to be connected again before Save (AC-26).
     loose_ends: list[str]
+    #: Each candidate step judged on top of the session: refused, or the findings it would add (AC-17).
+    judged: list[dict[str, object]]
+
+
+@dataclass(frozen=True)
+class PartsCandidate:
+    """A step the session might take next, judged before it is chosen: the key its answer is returned under."""
+
+    key: str
+    commands: Sequence[Any]
 
 
 def _content(diagram_entities: dict[str, Any] | None) -> DiagramContent:
@@ -59,15 +69,32 @@ def _refusal(issue: dict[str, Any]) -> dict[str, object]:
             "subjects": [str(one) for one in details.get("subjects") or []]}
 
 
+def _judged(
+    candidate: PartsCandidate, commands: Sequence[Any], now: tuple[StructureFinding, ...], *, stored_path: Path,
+    module: DiagramTypeModule, artifact_id: str,
+) -> dict[str, object]:
+    """`candidate` taken after the session's `commands`: refused, or the findings it adds to `now` — a module rule's
+    W049 for a target that would make a loop the drawing cannot express (AC-17), judged as Save would judge it."""
+    applied = applied_parts([*commands, *candidate.commands], stated=None, stored_path=stored_path, module=module,
+                            artifact_id=artifact_id)
+    if not isinstance(applied, PartsApplied):
+        return {"key": candidate.key, "refused": True, "findings": []}
+    had = {finding.identity for finding in now}
+    after = findings(_content(applied.diagram_entities), module.structure, module.structure_checks())
+    return {"key": candidate.key, "refused": False,
+            "findings": _finding_rows(tuple(one for one in after if one.identity not in had), ())}
+
+
 def previewed_parts(
     commands: Sequence[Any], *, artifact_id: str, stored_path: Path, module: DiagramTypeModule, name: str,
     membership: tuple[list[str], list[str]], repo: Any, repo_root: Path,
+    candidates: Sequence[PartsCandidate] = (),
 ) -> PartsPreview:
     """`commands` applied to the stored diagram at `stored_path`, drawn and judged; nothing is written."""
     applied = applied_parts(commands, stated=None, stored_path=stored_path, module=module, artifact_id=artifact_id)
     if not isinstance(applied, PartsApplied):
         issues: list[dict[str, Any]] = (applied.verification or {}).get("issues") or [{}]
-        return PartsPreview(None, None, [], [], _refusal(issues[0]), [])
+        return PartsPreview(None, None, [], [], _refusal(issues[0]), [], [])
     entity_ids, connection_ids = membership
     composed = render_composition(
         DiagramComposition(diagram_type=str(module.name), name=name, entity_ids=entity_ids,
@@ -80,5 +107,7 @@ def previewed_parts(
     before = findings(diagram_content(stored.get("diagram-entities"), stored.get("connections")), module.structure,
                       checks)
     now = findings(_content(applied.diagram_entities), module.structure, checks)
+    judged = [_judged(one, commands, now, stored_path=stored_path, module=module, artifact_id=artifact_id)
+              for one in candidates]
     return PartsPreview(applied.diagram_entities, svg, [*applied.notices, *warnings], _finding_rows(now, before), None,
-                        list(applied.loose_ends))
+                        list(applied.loose_ends), judged)
