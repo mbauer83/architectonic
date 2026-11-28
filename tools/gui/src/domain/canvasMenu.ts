@@ -77,6 +77,34 @@ export interface DiagramLinkForm extends Omit<PartsChoice, 'make'> {
   readonly make: (parts: readonly string[], diagram: LinkedDiagram) => readonly PartCommand[]
 }
 
+/** A suggestion under a one-line entry: what it reads, a muted word beside it, and the text choosing it leaves. */
+export interface EntrySuggestion {
+  readonly label: string
+  readonly note: string
+  readonly text: string
+}
+
+/** What `Enter` makes of a one-line entry: one step, a choice between steps, or why it is not taken (kept open). */
+export type EntryOutcome =
+  | { readonly commands: readonly PartCommand[] }
+  | { readonly choices: readonly { readonly label: string; readonly commands: readonly PartCommand[] }[] }
+  | { readonly refused: string }
+
+/**
+ * A one-line entry parsed as typed (a field's `name : Type [mult]`, DT-8): suggestions for what is being typed, a
+ * line of key hints, and what `Enter` makes of it. A warning may stand under the entry without refusing it.
+ */
+export interface LineEntry {
+  readonly title: string
+  readonly placeholder: string
+  readonly initial: string
+  /** The keys the hint line names, each with what it does ("[" "multiplicity"). */
+  readonly keys: readonly { readonly key: string; readonly does: string }[]
+  readonly suggest: (typed: string) => readonly EntrySuggestion[]
+  readonly warn: (typed: string) => string | null
+  readonly make: (typed: string) => EntryOutcome
+}
+
 /** What choosing an entry opens instead of applying commands. */
 export type MenuFollow =
   | { readonly menu: { readonly heading: string; readonly entries: readonly AddEntry[] } }
@@ -84,6 +112,7 @@ export type MenuFollow =
   | { readonly confirm: Confirmation }
   | { readonly link: DiagramLinkForm }
   | { readonly cover: PartsChoice }
+  | { readonly entry: LineEntry }
 
 /** A chooser's choices as it shows them: the permitted ones in their order, then the refused ones, never mixed. */
 export const chooserGroups = (chooser: Chooser): {

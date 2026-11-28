@@ -1,5 +1,9 @@
 import { registerExtension } from '../../lib/diagramAuthoringExtensions'
 import { registerViewerExtension } from '../../lib/diagramViewerExtensions'
+import { registerGlyphProvider } from '../../lib/canvasGlyphs'
+import { registerStructureCanvas } from '../../lib/structureCanvases'
+import { datatypeCanvas } from './datatypeCanvas'
+import { datatypeGlyphs } from './datatypeGlyphs'
 import AttributeDetailPanel from './AttributeDetailPanel.vue'
 import { attachClassifierAttributeRows } from './attributeSelection'
 import ClassifierMetadataSection from './ClassifierMetadataSection.vue'
@@ -18,4 +22,7 @@ export function register(): void {
     detailComponent: AttributeDetailPanel,
     entityDetailSection: ClassifierMetadataSection,
   })
+  // Edit and `E` open the canvas on a data-type diagram (owner OD-edit, DT-0).
+  registerStructureCanvas('datatype', datatypeCanvas)
+  registerGlyphProvider(datatypeGlyphs)
 }

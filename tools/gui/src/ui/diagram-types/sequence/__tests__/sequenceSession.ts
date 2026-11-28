@@ -40,6 +40,7 @@ export const session = (content: StructureContent): CanvasSession => {
     content, structure, findings: [], mint: (kind) => `${kind}-${++next}`,
     labelOf: (kind) => WORDS[kind] ?? kind,
     isNewDiagram: (id) => id.startsWith('new-'),
+    primitives: [],
     declared: (kind) => (kind === 'lifeline' ? {
       properties: [{ name: 'participant_type', schema: { type: 'string', enum: KINDS }, required: false }],
       represents: ['role', 'business-actor'],

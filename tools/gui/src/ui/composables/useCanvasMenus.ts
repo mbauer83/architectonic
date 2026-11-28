@@ -8,7 +8,7 @@
  */
 import { shallowRef } from 'vue'
 import type {
-  Chooser, ChooserOption, Confirmation, DiagramLinkForm, LinkedDiagram, MenuFollow, PartsChoice,
+  Chooser, ChooserOption, Confirmation, DiagramLinkForm, LineEntry, LinkedDiagram, MenuFollow, PartsChoice,
 } from '../../domain/canvasMenu'
 import type { AddEntry } from '../../domain/partCommands'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
@@ -26,6 +26,7 @@ export type OpenAtPointer = { readonly x: number; readonly y: number } & (
   | { readonly confirm: Confirmation }
   | { readonly link: DiagramLinkForm }
   | { readonly cover: PartsChoice }
+  | { readonly entry: LineEntry }
 )
 
 /** Apply one step; `names` is the node the step creates that is then named in place (SQ-2), else null. */
@@ -81,5 +82,10 @@ export function useCanvasMenus(apply: ApplyStep, newDiagram: NewDiagram) {
     close()
     apply(made, null)
   }
-  return { open, show, follow, choose, chooseOption, confirm, link, linkNew, cover, close }
+  /** What a one-line entry made: one step. */
+  const enter = (commands: readonly PartCommand[]) => {
+    close()
+    apply(commands, null)
+  }
+  return { open, show, follow, choose, chooseOption, confirm, link, linkNew, cover, enter, close }
 }

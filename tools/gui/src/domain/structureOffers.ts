@@ -24,6 +24,8 @@ export interface StructureLink {
   readonly connection: string
   readonly source: string
   readonly target: string
+  /** Whatever else the connection states (a relation's end multiplicities, roles, label). */
+  readonly fields?: Readonly<Record<string, unknown>>
 }
 
 export interface StructureContent {
@@ -61,7 +63,9 @@ export const structureContent = (entities: unknown, connections: unknown): Struc
       : [])
   const links = (Array.isArray(connections) ? connections : []).filter(isRecord).flatMap((raw) => {
     const [id, connection, source, target] = ['id', 'conn_type', 'source', 'target'].map((key) => idOf(raw[key]))
-    return id && connection && source && target ? [{ id, connection, source, target }] : []
+    const { id: _id, conn_type: _type, source: _source, target: _target, ...fields } = raw
+    return id && connection && source && target
+      ? [{ id, connection, source, target, ...(Object.keys(fields).length ? { fields } : {}) }] : []
   })
   return { nodes, links }
 }

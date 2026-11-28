@@ -51,6 +51,7 @@ type Service = Pick<ModelService, 'getDiagramTypeStructure' | 'getDiagramTypeUiC
 export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDetail | null>>, onSaved: () => void) {
   const structure = shallowRef<DiagramStructure | null>(null)
   const kinds = shallowRef<ReadonlyMap<string, DiagramOwnEntityTypeUiConfig>>(new Map())
+  const primitives = shallowRef<readonly string[]>([])
   /** Each step the session took: the commands one choice proposed. Undo takes the last step back whole. */
   const steps = shallowRef<readonly (readonly PartCommand[])[]>([])
   const undone = shallowRef<readonly (readonly PartCommand[])[]>([])
@@ -80,10 +81,11 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
   /** A part inside a node (an attribute, a literal) by its name: a record names it, a plain value is its name. */
   const partNamed = (node: string, part: string): string => {
     const fields = content.value.nodes.find((one) => one.id === node)?.fields ?? {}
-    const found = Object.values(fields).flatMap((value) => (Array.isArray(value) ? value : []))
-      .find((item) => item === part || (typeof item === 'object' && item !== null && 'id' in item && item.id === part))
-    return typeof found === 'object' && found !== null && 'name' in found && typeof found.name === 'string'
-      ? found.name : part
+    const items = Object.values(fields).flatMap((value: unknown): readonly unknown[] => (Array.isArray(value) ? value
+      : []))
+    const record = items.find((item) => typeof item === 'object' && item !== null && 'id' in item && item.id === part)
+    const name = typeof record === 'object' && record !== null && 'name' in record ? record.name : null
+    return typeof name === 'string' ? name : part
   }
   const changesOf = (taken: readonly (readonly PartCommand[])[]) => contentChanges({ commands: taken.flat() },
     new Set(), { alias: named, instance: named, box: named, kind: labelOf, part: partNamed })
@@ -130,6 +132,7 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
       ])
       structure.value = declared
       kinds.value = new Map((ui?.diagram_only_types ?? []).map((one) => [one.entity_type, one]))
+      primitives.value = ui?.primitive_types ?? []
     } catch (failure) {
       error.value = asMessage(failure)
       return false
@@ -211,7 +214,7 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
 
   return {
     structure, policy, content, changes, saving, drawing, error, open, apply, amend, undo, redo, discard, save, mint,
-    labelOf, declared, named, created,
+    labelOf, declared, named, created, primitives,
     /** A new diagram to create at Save, named by the placeholder it returns until then (SQ-26). */
     newDiagram: creations.register, isNewDiagram: creations.isPending,
     svg: computed(() => preview.value?.svg ?? null),
