@@ -80,5 +80,5 @@ def test_a_decision_dropped_on_a_flow_has_two_empty_arms_meeting_where_the_flow_
     body = ActivityPumlRenderer({}).render_body("d", [], [], "activity", Path("/tmp"),
                                                 diagram_entities=entities, diagram_connections=links)
 
-    assert "then (yes)\nelse (no)\nendif\n" in body
+    assert "then ()\nelse ()\nendif\n" in body
     assert body.count(":[[arch://a2 Check]];") == 1
