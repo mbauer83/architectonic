@@ -7,9 +7,9 @@ operation on the working tree, the history, a candidate or a scratchpad is not, 
 mistake shows a reader of one space the others.
 
 So this walks the whole operation catalog as a *writer* of one space and holds what is reachable to
-exactly two sets: operations on a kind a space holds, and the operations registered below as answered
-from the index's rows. A new operation is in neither until someone decides it, and until then it is
-refused.
+exactly three sets: operations on a kind a space holds, reads of the kind every reader of the engagement
+shares (icons), and the operations registered below as answered from the index's rows. A new operation
+is in none of them until someone decides it, and until then it is refused.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ import pytest
 from src.application.access.authorization import Permitted
 from src.application.access.default_policies import WRITER
 from src.application.access.grants import Grant
+from src.application.access.reader_visibility import SHARED_KIND
 from src.application.identity.roles import assign_role
 from src.application.operations import CATALOG
 from src.domain.identity.grant_scope import GrantScope
@@ -99,7 +100,7 @@ def test_what_a_role_in_a_space_reaches_is_of_a_kind_a_space_holds_or_registered
 
     stray = {
         operation_id: resource for operation_id, resource in reached.items()
-        if not (isinstance(resource, RepositoryResource) and resource.kind in SPACE_KINDS)
+        if not (isinstance(resource, RepositoryResource) and resource.kind in (*SPACE_KINDS, SHARED_KIND))
         and operation_id not in ANSWERED_FROM_ROWS
     }
     assert stray == {}

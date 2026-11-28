@@ -175,6 +175,16 @@ class TestOverHttpAReaderOfOneSpace:
         assert _as(served, "ada").get(path).status_code == 403
         assert _as(served, "grace").get(path).status_code != 403
 
+    def test_icons_are_read_by_every_reader_of_the_engagement(self, served: ServedAccounts) -> None:
+        """[I-19] Shared drawing assets, in no space: a role in one space reads them, a stranger does not."""
+        account(served.identity, "mallory", role=None)
+
+        assert _as(served, "ada").get("/api/icons").status_code == 200
+        assert _as(served, "mallory").get("/api/icons").status_code == 403
+        scope = served.access.visibility_of(_principal(served, "ada"))
+        assert scope.admits("engagement", "icon", "uncategorized")
+        assert not scope.admits("engagement", "scratchpad", "uncategorized")
+
     def test_a_write_is_not_let_through_by_this(self, served: ServedAccounts) -> None:
         ada = _as(served, "ada")
 

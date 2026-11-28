@@ -27,6 +27,9 @@ SpaceContent = Mapping[str, Mapping[str, frozenset[str]]]
 
 NO_SPACES: SpaceContent = {}
 
+#: The kind every reader of an engagement reads, whatever space their role is in.
+SHARED_KIND = "icon"
+
 
 def visibility_of(
     mask: ScopeMask, *, engagement: str | None, kinds: Sequence[str], content: SpaceContent,
@@ -57,4 +60,15 @@ def visibility_of(
         )
         if groups:
             readable.append(Readable("engagement", kind, groups))
-    return UNRESTRICTED if whole else VisibilityScope.of(readable)
+    if whole:
+        return UNRESTRICTED
+    if action == "read" and engagement is not None and _reads_some_of(mask, engagement):
+        # Icons are the engagement's shared drawing assets, filed in no group and so in no space: whoever
+        # reads anything of the engagement reads them, or its diagrams could not be drawn for them.
+        if not any(entry.tier == "engagement" and entry.kind == SHARED_KIND for entry in readable):
+            readable.append(Readable("engagement", SHARED_KIND))
+    return VisibilityScope.of(readable)
+
+
+def _reads_some_of(mask: ScopeMask, engagement: str) -> bool:
+    return any(cell.repository == engagement for cell in mask.readable)

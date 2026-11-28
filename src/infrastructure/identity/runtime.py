@@ -27,7 +27,7 @@ from src.application.access.authorization import Decision, Denied, Permitted, Pr
 from src.application.access.decision_log import DecisionLog, log_decision
 from src.application.access.grants import current_grants
 from src.application.access.principal_facts import facts_at
-from src.application.access.reader_visibility import NO_SPACES, SpaceContent, visibility_of
+from src.application.access.reader_visibility import NO_SPACES, SHARED_KIND, SpaceContent, visibility_of
 from src.application.access.scope_mask import (
     Cell,
     MaskAction,
@@ -299,6 +299,10 @@ class AccessRuntime:
             return refused
         if reference.scope == "enterprise" or self.engagement is None:
             return refused
+        if reference.kind == SHARED_KIND:
+            # Shared by every reader of the engagement, unless a policy said otherwise by name.
+            shared = not refused.determining and self.reads_something_here(principal)
+            return Permitted((READS_THE_ENGAGEMENT,)) if shared else refused
         if not (reference.kind in SPACE_KINDS or (reference.kind is None and reference.across_rows)):
             # Not something a space holds a part of: a candidate, a scratchpad, the working tree, the
             # history. Its answers are not selected row by row, so only a role on the engagement reads it.
@@ -334,6 +338,10 @@ class AccessRuntime:
                 now=epoch_seconds(),
             )
         return decision
+
+
+#: What a decision says determined it where a reader of the engagement reads what all its readers share.
+READS_THE_ENGAGEMENT = "reads-the-engagement"
 
 
 @functools.cache
