@@ -114,6 +114,8 @@ connection_types:
       puml_arrow: "--"
       notation: {line: solid, source: none, target: none}
       symmetric: true
+      # It says the same of both ends, so an editor of either may make, change or remove it.
+      ownership: either
       classes: []
       relationship_kind: association
     archimate-specialization:

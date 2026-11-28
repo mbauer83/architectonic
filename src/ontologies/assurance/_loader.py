@@ -9,7 +9,12 @@ from src.domain.guidance.guidance import ConceptKind, GuidanceOverlay, resolved_
 from src.domain.modules.module_types import ConnectionTypeName, ElementClassName, EntityTypeName
 from src.domain.ontology_representation.behavioral_elements import BehavioralElementDeclaration
 from src.domain.ontology_representation.element_appearance import ElementAppearance
-from src.domain.ontology_representation.ontology_types import ConnectionTypeInfo, ElementClassInfo, EntityTypeInfo
+from src.domain.ontology_representation.ontology_types import (
+    ConnectionTypeInfo,
+    ElementClassInfo,
+    EntityTypeInfo,
+    parse_relation_ownership,
+)
 from src.domain.ontology_representation.profile_registry import ProfileRegistry
 from src.domain.ontology_representation.purpose_line_elements import PurposeLineElements
 from src.domain.ontology_representation.relation_notation import parse_relation_notation
@@ -211,6 +216,7 @@ def _load_connection_types(
                 never_create_when=never_create_when,
                 archimate_relationship_type=None,
                 symmetric=bool(raw.get("symmetric", False)),
+                ownership=parse_relation_ownership(raw.get("ownership"), conn_name),
                 puml_arrow=raw.get("puml_arrow", "-->"),
                 notation=parse_relation_notation(raw.get("notation")),
                 show_stereotype=bool(raw.get("show_stereotype", "puml_arrow" not in raw)),

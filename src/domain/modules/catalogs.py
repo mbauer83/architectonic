@@ -63,6 +63,7 @@ class ConnectionSemantics(Protocol):
     def is_symmetric(self, conn_type: str) -> bool: ...
     def relationship_kind(self, conn_type: str) -> str | None: ...
     def claims_its_target_exclusively(self, conn_type: str) -> bool: ...
+    def is_either_ends(self, conn_type: str) -> bool: ...
     def relation_notation(self, conn_type: str) -> Mapping[str, str]: ...
     def all_relation_notations(self) -> Mapping[str, Mapping[str, str]]: ...
     def permissible_connection_types(self, source_type: str, target_type: str) -> Sequence[str]: ...
@@ -310,6 +311,15 @@ class ConnectionSemanticsImpl:
         """
         info = self._catalog.find_connection_type(ConnectionTypeName(conn_type))
         return info.exclusive_target if info is not None else False
+
+    def is_either_ends(self, conn_type: str) -> bool:
+        """Whether an editor of either end may make, change or remove a relation of this type.
+
+        A type this catalog does not know is its source's: authority is never widened for a relation
+        nobody declared.
+        """
+        info = self._catalog.find_connection_type(ConnectionTypeName(conn_type))
+        return info is not None and info.ownership == "either"
 
     def relation_notation(self, conn_type: str) -> Mapping[str, str]:
         """How this relationship is drawn — line style and the marker at each end.
