@@ -13,6 +13,7 @@ it behind, for ``sweep_stale_tmp_files`` to clean up.
 from __future__ import annotations
 
 import os
+import shutil
 from pathlib import Path
 
 _TMP_GLOB = "*.tmp-*"
@@ -22,6 +23,14 @@ def write_atomic(path: Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = path.with_name(f".{path.name}.tmp-{os.getpid()}")
     tmp_path.write_text(content, encoding="utf-8")
+    os.replace(tmp_path, path)
+
+
+def replace_atomic(path: Path, source: Path) -> None:
+    """`write_atomic`, with the content of the file `source` — whatever it holds, byte for byte."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.with_name(f".{path.name}.tmp-{os.getpid()}")
+    shutil.copyfile(source, tmp_path)
     os.replace(tmp_path, path)
 
 

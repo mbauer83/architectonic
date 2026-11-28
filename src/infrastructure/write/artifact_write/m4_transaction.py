@@ -81,7 +81,6 @@ def write_transaction_intent(
     )
     payload_root = transaction_dir / "payloads"
     payload_root.mkdir(exist_ok=True)
-    fsync_directory(transaction_dir)
     for entry in manifest.entries:
         if entry.payload is None:
             continue
@@ -97,7 +96,11 @@ def write_transaction_intent(
     intent_tmp = transaction_dir / "intent.tmp"
     _write_fsync(intent_tmp, manifest.to_json())
     os.replace(intent_tmp, transaction_dir / "intent")
+    # The commit point. The intent, the payloads directory beside it and this transaction's own
+    # directory become durable together here, and not before: an intent that a crash loses is a
+    # transaction that did not happen, and nothing of the repository has been touched yet.
     fsync_directory(transaction_dir)
+    fsync_directory(transaction_dir.parent)
     _boundary(on_boundary, "intent_installed")
 
 
@@ -222,8 +225,12 @@ def _apply_entry(repo_root: Path, transaction_dir: Path, entry: ManifestEntry) -
     if entry.payload is None:
         raise TransactionRecoveryError(f"Missing payload declaration for {entry.dest}")
     payload = transaction_dir / _relative_path(entry.payload, field="payload")
+    # A directory made here is linked durably by syncing the one it was made in; one that was already
+    # there needs nothing, and the install syncs the file's own directory.
+    missing = [directory for directory in (dest.parent, *dest.parent.parents) if not directory.exists()]
     dest.parent.mkdir(parents=True, exist_ok=True)
-    fsync_directory(dest.parent)
+    for made in missing:
+        fsync_directory(made.parent)
     _atomic_install(payload, dest)
 
 
@@ -239,9 +246,9 @@ def _atomic_install(payload: Path, dest: Path) -> None:
                 shutil.copyfileobj(source, handle)
             handle.flush()
             os.fsync(handle.fileno())
+        # The content was synced under its temporary name and the rename moves that same file, so
+        # syncing the directory is what makes the new name durable; the file needs no second sync.
         os.replace(temp_path, dest)
-        with dest.open("rb") as handle:
-            os.fsync(handle.fileno())
         fsync_directory(dest.parent)
     finally:
         temp_path.unlink(missing_ok=True)

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from src.config.repo_paths import DIAGRAM_CATALOG, DOCS, MODEL, PROJECTS
 from src.infrastructure.artifact_index.bootstrap import close_shared_indexes_under
+from src.infrastructure.write.artifact_write.one_file_publication import needs_no_log, publish_one_file
 
 from .m4_transaction import (
     ChangeKind,
@@ -16,7 +17,6 @@ from .m4_transaction import (
     ManifestEntry,
     TransactionManifest,
     ensure_transactions_root,
-    fsync_directory,
     hash_file,
     publish_transaction,
     write_transaction_intent,
@@ -49,8 +49,9 @@ class StagingDirectory:
         close_shared_indexes_under(self.path)
         if (self.path / "intent").exists():
             return
+        # Not synced: a staging directory that a crash brings back holds no intent, and recovery
+        # discards one that does not.
         shutil.rmtree(self.path, ignore_errors=True)
-        fsync_directory(self.path.parent)
 
 
 def create_staging_repo(
@@ -58,11 +59,12 @@ def create_staging_repo(
     *,
     on_boundary: Callable[[str], None] | None = None,
 ) -> tuple[StagingDirectory, Path]:
+    # Nothing here is synced. Until an intent is installed a transaction has changed nothing, so a
+    # staging directory lost in a crash is a transaction that did not happen. The directory is made
+    # durable where it starts to matter: with the intent (`write_transaction_intent`).
     transactions = ensure_transactions_root(repo_root)
-    fsync_directory(transactions.parent)
     transaction_dir = transactions / uuid.uuid4().hex
     transaction_dir.mkdir()
-    fsync_directory(transactions)
     if on_boundary is not None:
         on_boundary("transaction_dir_created")
 
@@ -85,6 +87,7 @@ def commit_staged_repo(
     rebuild_index: Callable[[BatchCommitResult], object],
     ref_transition: GitRefTransition | None = None,
     on_boundary: Callable[[str], None] | None = None,
+    log_one_file: bool = True,
 ) -> BatchCommitResult:
     transaction_dir = staged_root.parent
     entries, result = _derive_manifest_from_touched_paths(
@@ -93,6 +96,12 @@ def commit_staged_repo(
         touched_paths=touched_paths,
     )
     manifest = TransactionManifest(entries=entries, ref=ref_transition)
+    if not log_one_file and needs_no_log(manifest):
+        publish_one_file(
+            repo_root=live_root, staged_root=staged_root, entry=entries[0],
+            rebuild_index=lambda: rebuild_index(result),
+        )
+        return result
     write_transaction_intent(
         repo_root=live_root,
         transaction_dir=transaction_dir,

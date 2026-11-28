@@ -197,6 +197,7 @@ def _staged(
                 if result.wrote and touched:
                     commit_staged_repo(
                         live_root=live, staged_root=staged, touched_paths=touched, rebuild_index=published,
+                        log_one_file=False,
                     )
             told = [warning for tell in afterwards for warning in tell()] if result.wrote else []
             restated = _in_live(result, staged.resolve(), live)

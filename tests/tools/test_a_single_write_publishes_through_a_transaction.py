@@ -323,3 +323,76 @@ class TestAWholeEngagementOperation:
             _relate(repo, pair[1], pair[0])
 
         assert _state(repo) == before
+
+
+class TestATransactionOfOneFile:
+    """One file is replaced by one rename, which is all or nothing by itself; the log is for several."""
+
+    def test_is_published_without_a_log(self, repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        from src.infrastructure.write.artifact_write import batch_transaction  # noqa: PLC0415
+
+        def no_log(**_: object) -> None:
+            raise AssertionError("a log was written for a transaction of one file")
+
+        monkeypatch.setattr(batch_transaction, "write_transaction_intent", no_log)
+
+        mine = _entity(repo, "Mine", "open")
+        edited = mcp.artifact_edit_entity(artifact_id=mine, summary="described", dry_run=False, repo_root=str(repo))
+
+        assert edited["wrote"] and "described" in _entity_file(repo, mine).read_text()
+        assert _transactions_left(repo) == []
+
+    def test_of_several_files_keeps_its_log(self, repo: Path, pair: tuple[str, str]) -> None:
+        """A rename moves the entity and rewrites the relation that names it: two groups, three files."""
+        from src.infrastructure.write.artifact_write import batch_transaction  # noqa: PLC0415
+
+        mine, theirs = pair
+        assert _relate(repo, theirs, mine)["wrote"]
+        logged: list[int] = []
+        write_intent = batch_transaction.write_transaction_intent
+
+        def counting(**given: object) -> None:
+            logged.append(len(given["manifest"].entries))  # type: ignore[attr-defined]
+            write_intent(**given)  # type: ignore[arg-type]
+
+        with pytest.MonkeyPatch.context() as patched:
+            patched.setattr(batch_transaction, "write_transaction_intent", counting)
+            renamed = mcp.artifact_edit_entity(
+                artifact_id=mine, name="Mine renamed", dry_run=False, repo_root=str(repo),
+            )
+
+        assert renamed["wrote"], renamed
+        assert logged and all(files > 1 for files in logged)
+
+    def test_is_refused_where_the_file_changed_under_it(self, repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Somebody else's change to the same file, made between the write being computed and published."""
+        from src.infrastructure.write.artifact_write import one_file_publication  # noqa: PLC0415
+        from src.infrastructure.write.artifact_write.m4_transaction import TransactionRecoveryError  # noqa: PLC0415
+
+        mine = _entity(repo, "Mine", "open")
+        file = _entity_file(repo, mine)
+        judged = one_file_publication.refuse_effects_outside_the_writers_scope
+
+        def changed_meanwhile(*given: object) -> None:
+            judged(*given)  # type: ignore[arg-type]
+            file.write_text(file.read_text() + "\nsomebody else was here\n")
+
+        monkeypatch.setattr(one_file_publication, "refuse_effects_outside_the_writers_scope", changed_meanwhile)
+
+        with pytest.raises(TransactionRecoveryError, match="Third state"):
+            mcp.artifact_edit_entity(artifact_id=mine, summary="mine", dry_run=False, repo_root=str(repo))
+
+        assert "somebody else was here" in file.read_text() and "summary: mine" not in file.read_text()
+
+    def test_removes_a_file_as_one_too(self, repo: Path, pair: tuple[str, str]) -> None:
+        mine, theirs = pair
+        made = _relate(repo, mine, theirs)
+        outgoing = Path(str(made["path"]))
+        assert outgoing.is_file()
+
+        removed = mcp.artifact_edit_connection(
+            source_entity=mine, target_entity=theirs, connection_type=INFLUENCE, operation="remove",
+            dry_run=False, repo_root=str(repo),
+        )
+
+        assert removed["wrote"] and not outgoing.exists() and _transactions_left(repo) == []
