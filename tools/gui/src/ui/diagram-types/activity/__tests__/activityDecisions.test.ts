@@ -154,3 +154,41 @@ describe('moving a step along its flow (AC-29)', () => {
     expect(stepOf('a3', 'ArrowUp', session(diagram()))).toHaveProperty('refused')
   })
 })
+
+describe('a switch\'s cases and a fork\'s branches (AC-13, AC-14)', () => {
+  /** Ask → a switch "Kind" with two cases, and a fork with `branches` empty branches, all meeting at Store. */
+  const branching = (branches: number) => structureContent({ swimlane: [{ id: 'sys', label: 'System' }],
+    action: [{ id: 'a1', label: 'Ask' }, { id: 'a4', label: 'Store' }], switch: [{ id: 's1', expression: 'Kind' }],
+    fork: [{ id: 'f1' }] }, [
+    ...['a1', 's1', 'f1', 'a4'].map((id) => edge('step-in-lane', id, 'sys')),
+    edge('step-flow', 'a1', 's1'), { ...edge('step-case', 's1', 'f1'), id: 'c1' },
+    { ...edge('step-case', 's1', 'f1'), id: 'c2' },
+    ...Array.from({ length: branches }, (_, at) => ({ ...edge('step-fork-branch', 'f1', 'a4'), id: `b${at + 1}` })),
+  ])
+  const picture = { places: [{ node: 's1', kind: 'switch', box }, { node: 'f1', kind: 'fork', box }], points: [] }
+
+  it('AC-13, AC-14: "+ case" and "+ branch" stand beside the switch and the fork, as their menus offer them', () => {
+    const buttons = activityNotices(picture, session(branching(2))).filter((one) => one.tone === 'act')
+
+    expect(buttons.map((one) => [one.text, one.x, one.y])).toEqual([['+ case', 44, 20], ['+ branch', 44, 20]])
+    expect(buttons.map((one) => ('entry' in one ? one.entry.commands[0] : null))).toMatchObject([
+      { op: 'diagram.part.connect', connection: 'step-case', source: 's1', target: 'f1' },
+      { op: 'diagram.part.connect', connection: 'step-fork-branch', source: 'f1', target: 'a4' }])
+  })
+
+  it('AC-14: a fork of two branches keeps them, offering to remove the fork instead (A10)', () => {
+    const removal = entry(activityMenuAt(stepAt('f1', 'fork'), session(branching(2))).entries, 'Remove a branch…')
+    const menu = removal.follow && 'menu' in removal.follow ? removal.follow.menu : null
+
+    expect(menu?.heading).toBe('A fork keeps at least two branches (A10)')
+    expect(menu?.entries.map((one) => [one.label, one.commands])).toEqual([['Remove the fork instead',
+      [{ op: 'diagram.part.remove', node: 'f1' }]]])
+  })
+
+  it('AC-14: a fork of three loses an empty branch at once', () => {
+    const removal = entry(activityMenuAt(stepAt('f1', 'fork'), session(branching(3))).entries,
+      'Remove an empty branch')
+
+    expect(removal.commands).toEqual([{ op: 'diagram.part.disconnect', link: 'b1' }])
+  })
+})

@@ -43,11 +43,39 @@ test('a decision is named in one strip — condition, then, else — and may be 
   await menu(page).getByRole('menuitem', { name: /Make it a switch/ }).click()
   await expect(editor.getByText(/^3 changes/)).toBeVisible({ timeout: 20_000 })
   await settled(editor)
+  // "+ case" stands beside the switch, as its menu offers it (AC-13).
+  await expect(editor.getByTestId('canvas-notice-act').filter({ hasText: '+ case' })).toBeVisible()
   await rightClick(page, label(editor, /^permit$/))
   await expect(menu(page).getByRole('menuitem')).toContainText([/\+ case/])
   await page.keyboard.press('Escape')
   await expect(drawn(editor, /^allowed$/)).toBeVisible()
   await page.screenshot({ path: 'test-results/ac-12-switch.png' })
+})
+
+test('a fork shows "+ branch" beside it, and with two branches offers removing the fork instead (AC-14)', async ({
+  page,
+}) => {
+  const editor = await openEditor(page)
+  await label(editor, /^Drag$/).click()
+  await page.keyboard.press('n')
+  await menu(page).getByRole('menuitem', { name: /^Fork/ }).click()
+  const grow = editor.getByTestId('canvas-notice-act').filter({ hasText: '+ branch' })
+  await expect(grow).toBeVisible({ timeout: 20_000 })
+  await settled(editor)
+  await page.screenshot({ path: 'test-results/ac-14-fork.png' })
+
+  // The fork's bar is drawn just left of its button.
+  const button = await grow.boundingBox()
+  if (!button) throw new Error('not drawn')
+  await page.mouse.click(button.x - 14, button.y + 3, { button: 'right' })
+  await menu(page).getByRole('menuitem', { name: /Remove a branch/ }).click()
+  await expect(menu(page)).toContainText('A fork keeps at least two branches (A10)')
+  await expect(menu(page).getByRole('menuitem')).toHaveText([/Remove the fork instead/])
+  await page.screenshot({ path: 'test-results/ac-14-forkmin.png' })
+  await page.keyboard.press('Escape')
+
+  await grow.click()
+  await expect(editor.getByText(/^2 changes/)).toBeVisible({ timeout: 20_000 })
 })
 
 test('an end\'s kind is chosen as it is made (AC-15)', async ({ page }) => {
