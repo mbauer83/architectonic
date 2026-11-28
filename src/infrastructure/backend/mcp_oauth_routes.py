@@ -1,0 +1,66 @@
+"""The addresses of the MCP authorization server, mounted on the backend where the deployment serves one.
+
+The endpoints are the MCP SDK's (`mcp.server.auth.routes`); this module mounts them at the deployment's
+origin and states the two metadata documents an MCP client starts from:
+
+* `/.well-known/oauth-protected-resource/mcp/<mount>` (RFC 9728) for each MCP mount: the resource, the
+  authorization server that issues tokens for it — this deployment — and the scopes the mount needs;
+* `/.well-known/oauth-authorization-server` (RFC 8414): the SDK's document, with what it does not state by
+  itself — public clients, client metadata documents, and the `iss` response parameter.
+
+None of these addresses is under a protected prefix: an OAuth client reaches them before it has a token,
+and each authenticates what it needs to by the protocol's own means (the client, the code, the verifier).
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from mcp.server.auth.handlers.metadata import MetadataHandler, ProtectedResourceMetadataHandler
+from mcp.server.auth.routes import build_metadata, cors_middleware, create_auth_routes
+from mcp.server.auth.settings import ClientRegistrationOptions, RevocationOptions
+from mcp.shared.auth import OAuthMetadata, ProtectedResourceMetadata
+from pydantic import AnyHttpUrl
+from starlette.routing import Route
+
+from src.application.identity.oauth_grants import SCOPE_READ, SCOPES
+from src.infrastructure.identity.mcp_oauth import MOUNT_SCOPES, McpAuthorizationServer
+
+_METADATA_PATH = "/.well-known/oauth-authorization-server"
+
+
+def oauth_routes(server: McpAuthorizationServer) -> list[Route]:
+    """Every route of the authorization server and of the mounts' resource metadata."""
+    issuer = AnyHttpUrl(server.issuer)
+    registration = ClientRegistrationOptions(enabled=True, valid_scopes=list(SCOPES), default_scopes=[SCOPE_READ])
+    revocation = RevocationOptions(enabled=True)
+    # The issuer is compared as a string (RFC 8414, RFC 9207): what the document states must be exactly what
+    # `iss` carries in an authorization response, so it is stated from the same text, with no slash added.
+    metadata = OAuthMetadata.model_validate({
+        **build_metadata(issuer, None, registration, revocation).model_dump(mode="json", exclude_none=True),
+        "issuer": server.issuer,
+        "token_endpoint_auth_methods_supported": ["none", "client_secret_post", "client_secret_basic"],
+        "client_id_metadata_document_supported": True,
+        "authorization_response_iss_parameter_supported": True,
+    })
+    routes: list[Any] = [
+        route for route in create_auth_routes(
+            server, issuer, client_registration_options=registration, revocation_options=revocation,
+        )
+        if route.path != _METADATA_PATH
+    ]
+    routes.append(Route(
+        _METADATA_PATH, endpoint=cors_middleware(MetadataHandler(metadata).handle, ["GET", "OPTIONS"]),
+        methods=["GET", "OPTIONS"],
+    ))
+    for mount, scopes in MOUNT_SCOPES.items():
+        described = ProtectedResourceMetadata.model_validate({
+            "resource": server.resource(mount), "authorization_servers": [server.issuer],
+            "scopes_supported": list(scopes), "bearer_methods_supported": ["header"],
+        })
+        routes.append(Route(
+            f"/.well-known/oauth-protected-resource{mount}",
+            endpoint=cors_middleware(ProtectedResourceMetadataHandler(described).handle, ["GET", "OPTIONS"]),
+            methods=["GET", "OPTIONS"],
+        ))
+    return routes

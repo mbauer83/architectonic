@@ -39,6 +39,7 @@ from src.application.access.scope_mask import (
 )
 from src.application.identity.accounts import purge_deactivated
 from src.application.identity.context import Identity, IdentityPeriods
+from src.application.identity.oauth_grants import OAuthLifetimes
 from src.application.identity.ports import IdentityView
 from src.application.identity.restoration import store_behind_journal
 from src.application.operations.entry import Operation
@@ -54,6 +55,7 @@ from src.infrastructure.access.sqlite_decision_log import DECISION_LOG_FILE, Sql
 from src.infrastructure.access.sqlite_policy_activations import POLICY_ACTIVATIONS_FILE, SqlitePolicyActivations
 from src.infrastructure.identity.argon2_hasher import Argon2idHasher
 from src.infrastructure.identity.jsonl_journal import JsonlRevocationJournal
+from src.infrastructure.identity.mcp_oauth import McpAuthorizationServer
 from src.infrastructure.identity.oidc_client import SingleSignOn
 from src.infrastructure.identity.sqlite_store import SqliteIdentityStore
 
@@ -118,6 +120,8 @@ class AccessRuntime:
     masks: MaskCache = field(default_factory=MaskCache)
     #: The identity provider logins may come through; None where the deployment configured none.
     sso: SingleSignOn | None = None
+    #: The MCP authorization server; None unless the deployment serves accounts over HTTPS.
+    oauth: McpAuthorizationServer | None = None
 
     @property
     def accounts(self) -> Identity:
@@ -363,9 +367,22 @@ def open_access(settings: AuthSettings, *, workspace: Path, engagement: str | No
         settings=settings, networks=networks, identity=identity, engagement=engagement, decision_log=decision_log,
         authorizer=ActivePolicySet(cedar_engine, activations=activations),
         sso=_single_sign_on(settings),
+        oauth=mcp_authorization_server(settings, identity, engagement),
     )
     _resume_the_policy_set(access)
     return access
+
+
+def mcp_authorization_server(
+    settings: AuthSettings, identity: Identity, engagement: str | None,
+) -> McpAuthorizationServer | None:
+    """The authorization server MCP clients obtain tokens from, where this deployment serves one."""
+    if not settings.serves_mcp_oauth or settings.public_origin is None:
+        return None
+    return McpAuthorizationServer(
+        identity, issuer=settings.public_origin, engagement=engagement,
+        lifetimes=OAuthLifetimes(settings.mcp_oauth_access_seconds, settings.mcp_oauth_refresh_seconds),
+    )
 
 
 #: The client secret this deployment was given by its identity provider. Given as a file only, like the

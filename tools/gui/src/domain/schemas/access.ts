@@ -99,3 +99,15 @@ export const ClientSnippetSchema = Schema.Struct({
 export type ClientSnippet = typeof ClientSnippetSchema.Type
 
 export const ClientConfigurationSchema = Schema.Struct({ snippets: Schema.Array(ClientSnippetSchema) })
+
+export const OAuthAuthorizationSchema = Schema.Struct({
+  client_name: Schema.String,
+  client_id: Schema.String,
+  redirect_host: Schema.String,
+  to_this_machine_only: Schema.Boolean,
+  resource: Schema.String,
+  scopes: Schema.Array(Schema.String),
+})
+export type OAuthAuthorization = typeof OAuthAuthorizationSchema.Type
+
+export const OAuthAnswerSchema = Schema.Struct({ redirect_to: Schema.String })

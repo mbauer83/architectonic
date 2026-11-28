@@ -257,6 +257,7 @@ def _build_app(  # type: ignore[no-untyped-def]
     from src.infrastructure.rest.routers.access import router as access_router
     from src.infrastructure.rest.routers.access_accounts import router as access_accounts_router
     from src.infrastructure.rest.routers.access_groups import router as access_groups_router
+    from src.infrastructure.rest.routers.access_oauth import router as access_oauth_router
     from src.infrastructure.rest.routers.access_policies import router as access_policies_router
     from src.infrastructure.rest.routers.access_roles import router as access_roles_router
     from src.infrastructure.rest.routers.access_sso import router as access_sso_router
@@ -354,6 +355,11 @@ def _build_app(  # type: ignore[no-untyped-def]
     install_module_registry(app)
     access = access if access is not None else single_user_access()
     install_access(app, access)
+    if access.oauth is not None:
+        from src.infrastructure.backend.mcp_oauth_routes import oauth_routes  # noqa: PLC0415
+
+        # Before every router and the static fallback, so these addresses are the authorization server's.
+        app.router.routes.extend(oauth_routes(access.oauth))
 
     # Innermost: measures what the route answered against its row's budget, inside every layer that
     # may refuse a request on its own and before a conditional read turns the answer into a 304.
@@ -398,7 +404,7 @@ def _build_app(  # type: ignore[no-untyped-def]
         authoring_guidance_router,
         viewpoints_router, viewpoint_authoring_router,
         access_router, access_tokens_router, access_accounts_router, access_roles_router,
-        access_policies_router, access_groups_router, access_sso_router,
+        access_policies_router, access_groups_router, access_sso_router, access_oauth_router,
     ):
         app.include_router(router)
     verify_registered_operations(app)

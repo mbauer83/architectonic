@@ -193,6 +193,17 @@ def rotate(
     raise replayed
 
 
+def end_what_a_spent_secret_issued(identity: Identity, secret: str, *, client_id: str, now: int) -> None:
+    """A code or refresh token that was already used is being presented again: end its family.
+
+    For callers that only look a secret up before deciding — the look-up answers "not usable", and this
+    is what makes a second presentation cost the first presenter its tokens too."""
+    with identity.store.writing() as change:
+        grant = change.oauth_grant(_digest(identity, change, secret))
+        if grant is not None and grant.client_id == client_id and grant.ended_at is not None:
+            change.end_oauth_family(grant.family, now)
+
+
 def revoke(identity: Identity, token: str, *, client_id: str, now: int) -> None:
     """End a token and everything of its family. Unknown tokens and another client's are left alone, silently."""
     with identity.store.writing() as change:

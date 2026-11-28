@@ -3,9 +3,13 @@ import {
   AccessStateSchema,
   ClientConfigurationSchema,
   MintedTokenSchema,
+  OAuthAnswerSchema,
+  OAuthAuthorizationSchema,
   TokenListSchema,
 } from '../../domain/schemas/access'
-import type { AccessState, ClientSnippet, MintedToken, Token } from '../../domain/schemas/access'
+import type {
+  AccessState, ClientSnippet, MintedToken, OAuthAuthorization, Token,
+} from '../../domain/schemas/access'
 import { ErrorEnvelopeSchema } from '../../domain/schemas/errors'
 import { encodeIdentitySegment } from '../../domain/identitySegments'
 import { buildUrl, fetchWithTimeout } from './httpTransport'
@@ -93,3 +97,13 @@ export const readClientConfiguration = async (id: string): Promise<readonly Clie
     await send(`/access/tokens/${encodeIdentitySegment(id)}/client-configuration`, 'GET'),
     ClientConfigurationSchema,
   )).snippets
+
+const oauthAuthorization = (requestId: string): string =>
+  `/access/oauth/authorizations/${encodeIdentitySegment(requestId)}`
+
+export const readOAuthAuthorization = async (requestId: string): Promise<OAuthAuthorization> =>
+  decoded(await send(oauthAuthorization(requestId), 'GET'), OAuthAuthorizationSchema)
+
+/** The user's answer to a client's request; resolves to where the browser goes with it. */
+export const answerOAuthAuthorization = async (requestId: string, approved: boolean): Promise<string> =>
+  (await decoded(await send(oauthAuthorization(requestId), 'PUT', { approved }), OAuthAnswerSchema)).redirect_to

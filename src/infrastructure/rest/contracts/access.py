@@ -301,3 +301,23 @@ class SingleSignOnStateResponse(Closed):
     #: This server's clock minus the provider's; null where the provider cannot be reached.
     clock_offset_seconds: float | None
     password_login: Literal["everyone", "break_glass"]
+
+
+class OAuthAuthorizationResponse(Closed):
+    """What an MCP client asks to be allowed, as the user is shown it before answering."""
+
+    client_name: str
+    client_id: str
+    #: Where the answer is sent. Shown to the user: it is what tells one client from an imitation of it.
+    redirect_host: str
+    #: The answer goes to a program on the user's own machine, whichever is listening there.
+    to_this_machine_only: bool
+    #: The MCP address the client would be allowed to use.
+    resource: str
+    scopes: list[str]
+
+
+class OAuthAnswerResponse(Closed):
+    """Where the browser goes with the user's answer."""
+
+    redirect_to: str
