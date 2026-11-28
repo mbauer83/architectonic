@@ -7,11 +7,12 @@ effect. So the decision that counts is made here, on the files a transaction is 
 the one place every transaction passes — after everything is staged and before anything is installed.
 
 **What this covers is the writes that publish through a transaction**: the batch writes, which stage a
-whole set of operations and publish it at once. A write of one artifact writes its files directly and
-does not pass here; it is decided on the artifact it names, by the operation's own decision. That is why
-a role confined to a space is not let through to writes at all (`AccessRuntime._read_within_a_space`),
-and why a restriction by kind — a `forbid` on writing diagrams, say — is complete for batch writes and
-is the named artifact's for the others.
+whole set of operations and publish it at once, and the single writes that have been put on the same path
+(`artifact_write.single_write`) — so far the relation writes. A single write of another kind still writes
+its files directly and does not pass here; it is decided on the artifact it names, by the operation's own
+decision. That is why a role confined to a space is not let through to writes at all yet
+(`AccessRuntime._read_within_a_space`), and why a restriction by kind — a `forbid` on writing diagrams,
+say — is complete for the writes that pass here and is the named artifact's for the others.
 
 The writer's scope is the one bound to the unit of work (`visibility.writer_scope`). Work nobody bound
 a writer for is the system's own and is not held to one; a writer of the whole engagement is not either.

@@ -95,6 +95,7 @@ class ArtifactVerifier(_VerifierAdapters):
         self._kind_bindings: KindBindings = kind_bindings if kind_bindings is not None else {}
         self.check_puml_syntax = check_puml_syntax
         self._catalogs = catalogs
+        self._committed_repo = committed_repo
         self._candidate_repo: object | None = build_candidate_repo(committed_repo, registry)
         self._puml_port = puml_syntax
         self._scheduler_port = scheduler

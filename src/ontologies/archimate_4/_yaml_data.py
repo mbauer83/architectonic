@@ -24,6 +24,7 @@ from src.domain.ontology_representation.ontology_types import (
     ConnectionTypeInfo,
     ElementClassInfo,
     EntityTypeInfo,
+    parse_relation_ownership,
 )
 from src.domain.ontology_representation.profile_registry import ProfileRegistry, profile_registry_from_mapping
 from src.domain.ontology_representation.relation_notation import parse_relation_notation
@@ -134,6 +135,7 @@ def load_connection_types(
                 bidirectional_sync=bool(raw.get("bidirectional_sync", False)),
                 relationship_kind=str(raw["relationship_kind"]) if raw.get("relationship_kind") else None,
                 exclusive_target=bool(raw.get("exclusive_target", False)),
+                ownership=parse_relation_ownership(raw.get("ownership"), name),
                 derivation_role=derivation_role,
                 derivation_strength=derivation_strength,
             )

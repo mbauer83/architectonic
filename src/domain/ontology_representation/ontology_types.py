@@ -165,6 +165,24 @@ RELATIONSHIP_KINDS: frozenset[str] = frozenset({"association", "containment", "g
 CONTAINMENT_KIND = "containment"
 
 
+RelationOwnership = Literal["source", "either"]
+_OWNERSHIPS: tuple[RelationOwnership, ...] = ("source", "either")
+
+
+def parse_relation_ownership(stated: object, connection_type: str) -> RelationOwnership:
+    """The `ownership` a connection type declares; `source` where it declares none. Anything else is
+    refused, because a misspelt `eihter` read as `source` would silently take a relation away from one
+    of its ends."""
+    if stated is None:
+        return "source"
+    for known in _OWNERSHIPS:
+        if stated == known:
+            return known
+    raise ValueError(
+        f"connection type {connection_type!r}: ownership is one of {', '.join(_OWNERSHIPS)}; it is {stated!r}"
+    )
+
+
 @dataclass(frozen=True)
 class ConnectionTypeInfo:
     """Canonical metadata for a single connection type.
@@ -205,5 +223,11 @@ class ConnectionTypeInfo:
     #: whole or it is aggregated. A generic rule can then ask "may two sources claim this target?"
     #: without spelling any ontology's type names.
     exclusive_target: bool = False
+    #: Whose relation this is, for the question "who may make, change or remove it": the `source` end's
+    #: editors, or `either` end's. Declared, not read off `symmetric`: symmetry says the relation has no
+    #: direction, and who answers for it is a decision about authority that an ontology makes for each
+    #: type. A relation between two ends that says the same of both is sensibly either's; one that one
+    #: end states about another is the stating end's.
+    ownership: RelationOwnership = "source"
     derivation_role: Literal["structural", "dependency", "dynamic", "specialization"] | None = None
     derivation_strength: int | None = None

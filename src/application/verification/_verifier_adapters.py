@@ -11,7 +11,7 @@ from __future__ import annotations
 import copy
 import functools
 from pathlib import Path
-from typing import Self
+from typing import Any, Self
 
 from src.application.verification.artifact_verifier_registry import ArtifactRegistry
 from src.application.verification.verifier_ports import (
@@ -32,6 +32,21 @@ class _VerifierAdapters:
     _picture_inspector: StoredPictureInspector | None
     _icon_library: IconLibrary | None
     registry: ArtifactRegistry | None
+    check_puml_syntax: bool
+    _catalogs: Any
+    _committed_repo: object | None
+    _kind_bindings: Any
+
+    def over(self, registry: ArtifactRegistry) -> Self:
+        """This verifier, checking against `registry`: the same catalogs, ports and bindings over another
+        state of the repository — the one a write has staged and not yet published."""
+        return type(self)(  # type: ignore[call-arg]
+            registry, check_puml_syntax=self.check_puml_syntax, catalogs=self._catalogs,
+            committed_repo=self._committed_repo, puml_syntax=self._puml_port, scheduler=self._scheduler_port,
+            file_inventory=self._inventory_port, incremental_state=self._incremental_port,
+            picture_inspector=self._picture_inspector, icon_library=self._icon_library,
+            kind_bindings=self._kind_bindings,
+        )
 
     def _repo_root_for_path(self, path: Path) -> Path | None:
         if self.registry is None:
