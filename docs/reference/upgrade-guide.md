@@ -430,3 +430,14 @@ can stay in place while git is told to ignore them for this one update:
 
 From 0.12.0 on, `arch-update` keeps these edits itself and refuses an update while either flag is
 still set, naming the command in step 5.
+
+&nbsp;
+
+## Updating from 0.12.x
+
+0.13.0 adds accounts. An installation updated from 0.12.x keeps running without them
+(`auth.mode: none`) and needs nothing new. Before the first start with `auth.mode: required`, create
+the identity pepper and name it in `ARCH_IDENTITY_PEPPER_FILE`; a backend with accounts does not
+start without it. [An installation updated from 0.12](access-configuration.md#an-installation-updated-from-012)
+lists the steps, and [Docker Compose Deployment](docker-compose.md#secrets-are-files) the secret
+file for a container.
