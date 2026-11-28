@@ -24,7 +24,7 @@ const stateOf = (sso: unknown) => ({
 })
 
 const shown = async (sso: unknown, address = '/login') => {
-  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(stateOf(sso)), { status: 200 })))
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify(stateOf(sso)), { status: 200 }))))
   await loadAccess()
   const router = createRouter({
     history: createMemoryHistory(),

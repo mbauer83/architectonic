@@ -26,9 +26,9 @@ const asked = (over: Record<string, unknown> = {}) => ({
 
 const shown = async (...answers: Array<{ status: number, body: unknown }>) => {
   const queue = [...answers]
-  const fetched = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>(async () => {
+  const fetched = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>(() => {
     const next = queue.shift() ?? { status: 500, body: {} }
-    return new Response(JSON.stringify(next.body), { status: next.status })
+    return Promise.resolve(new Response(JSON.stringify(next.body), { status: next.status }))
   })
   vi.stubGlobal('fetch', fetched)
   const assign = vi.fn()
@@ -53,7 +53,7 @@ describe('what the reader is shown', () => {
   it('names the client, the address it would use and where the answer is sent', async () => {
     const { page, fetched } = await shown({ status: 200, body: asked() })
 
-    expect(String(fetched.mock.calls[0]?.[0])).toContain('/access/oauth/authorizations/req-1')
+    expect(fetched.mock.calls[0]?.[0] as string).toContain('/access/oauth/authorizations/req-1')
     expect(text(page, 'consent-client')).toBe('Example Agent')
     expect(text(page, 'consent-resource')).toBe('https://arch.example.org/mcp/write')
     expect(text(page, 'consent-redirect')).toBe('127.0.0.1:7777')
@@ -97,7 +97,7 @@ describe('the answer', () => {
 
       const sent = fetched.mock.calls[1]
       expect(sent?.[1]?.method).toBe('PUT')
-      expect(JSON.parse(String(sent?.[1]?.body))).toEqual({ approved })
+      expect(JSON.parse(sent?.[1]?.body as string)).toEqual({ approved })
       expect(assign).toHaveBeenCalledWith('http://127.0.0.1:7777/callback?code=c&state=s')
     })
 })

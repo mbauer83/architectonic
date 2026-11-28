@@ -11,7 +11,7 @@ import { REQUEST_HEADER, withSameOriginRules } from './sameOriginRequests'
  */
 
 const answering = (status = 200) =>
-  vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>(async () => new Response(null, { status }))
+  vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>(() => Promise.resolve(new Response(null, { status })))
 
 const sentHeaders = (inner: ReturnType<typeof answering>): Headers =>
   new Headers(inner.mock.calls[0]?.[1]?.headers)

@@ -18,9 +18,10 @@ const stateOf = (over: Record<string, unknown>) => ({
 
 const serving = (...answers: unknown[]) => {
   const queue = [...answers]
-  const fetched = vi.fn<(path: string, init?: RequestInit) => Promise<Response>>(async () => {
+  const fetched = vi.fn<(path: string, init?: RequestInit) => Promise<Response>>(() => {
     const body = queue.shift()
-    return new Response(body === undefined ? null : JSON.stringify(body), { status: body === undefined ? 204 : 200 })
+    const status = body === undefined ? 204 : 200
+    return Promise.resolve(new Response(body === undefined ? null : JSON.stringify(body), { status }))
   })
   vi.stubGlobal('fetch', fetched)
   return fetched
@@ -60,7 +61,7 @@ describe('how the deployment is reached', () => {
 
 describe('an access state that cannot be read', () => {
   it('is said to be unreadable, so the page does not wait for ever', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('network') }))
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('network'))))
 
     await expect(loadAccess()).rejects.toThrow()
 
@@ -106,7 +107,7 @@ describe('logging in and out', () => {
   })
 
   it('reloads even when the server could not be told', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('network') }))
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('network'))))
     const assign = vi.fn()
     vi.stubGlobal('location', { ...window.location, assign })
 

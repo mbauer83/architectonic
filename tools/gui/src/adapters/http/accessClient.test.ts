@@ -22,9 +22,9 @@ const token = {
 }
 
 const answer = (status: number, body?: unknown) => {
-  const fetched = vi.fn<(path: string, init?: RequestInit) => Promise<Response>>(async () => new Response(
+  const fetched = vi.fn<(path: string, init?: RequestInit) => Promise<Response>>(() => Promise.resolve(new Response(
     body === undefined ? null : JSON.stringify(body), { status },
-  ))
+  )))
   vi.stubGlobal('fetch', fetched)
   return fetched
 }
@@ -81,7 +81,7 @@ describe("the caller's tokens", () => {
     const made = await createToken({ name: 'agent', write: true, assurance: false, destructive: false, lifetime_days: 30 })
 
     expect(made.token).toBe('arch_pat_x')
-    expect(JSON.parse(String(fetched.mock.calls[0]?.[1]?.body))).toEqual({
+    expect(JSON.parse(fetched.mock.calls[0]?.[1]?.body as string)).toEqual({
       name: 'agent', write: true, assurance: false, destructive: false, lifetime_days: 30,
     })
   })
@@ -120,7 +120,7 @@ describe("the caller's tokens", () => {
   })
 
   it('reports an answer that is no error envelope as what it is', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('<html>bad gateway</html>', { status: 502, statusText: 'Bad Gateway' })))
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('<html>bad gateway</html>', { status: 502, statusText: 'Bad Gateway' }))))
 
     await expect(listTokens()).rejects.toMatchObject({ status: 502, code: 'internal_error' })
   })
