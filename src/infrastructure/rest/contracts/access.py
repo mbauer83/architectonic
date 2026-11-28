@@ -77,6 +77,13 @@ class AccessStateResponse(Closed):
     mask: ScopeMaskResponse | None
     #: The identity provider a reader may log in through; null where there is none.
     sso: SingleSignOnOfferResponse | None
+    #: The engagements this backend serves that the caller reads something of, by the name their addresses
+    #: carry (`/e/<name>/…`). Empty until the caller is known. One the caller reads nothing of is not
+    #: listed, and its address answers as an address of nothing does.
+    engagements: list[str]
+    #: The engagement this answer is about — whose mask it carries. Null where the address named none and
+    #: there is not exactly one.
+    engagement: str | None
 
 
 class TokenScopeResponse(Closed):

@@ -17,6 +17,7 @@ from src.application.access.reader_visibility import SpaceContent
 from src.application.group_registry import group_registry_path, load_group_registry
 from src.config.auth_settings import AuthSettingsInvalid, auth_settings
 from src.config.secret_files import SecretFileUnreadable
+from src.domain.identity.principal import Principal
 from src.infrastructure.backend.server_roots import served_engagement_name
 from src.infrastructure.identity.deployment import open_access
 from src.infrastructure.identity.runtime import AccessRuntime, AccessUnavailable
@@ -33,6 +34,14 @@ def access_at(base: AccessRuntime) -> AccessRuntime:
     if name is None or served is None:
         return base
     return base.at(name, _space_content_of(served.root))
+
+
+def readable_engagements(access: AccessRuntime, principal: Principal) -> list[str]:
+    """The served engagements `principal` reads something of, in the order they are served."""
+    return [
+        served.name for served in _served.served()
+        if access.at(served.name, _space_content_of(served.root)).reads_something_here(principal)
+    ]
 
 
 @functools.cache

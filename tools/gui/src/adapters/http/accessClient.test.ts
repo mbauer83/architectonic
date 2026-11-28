@@ -11,6 +11,8 @@ const state = {
   mode: 'required', transport: 'http', authenticated: true, client_address: '10.20.1.5', notices: [],
   mask: null,
   sso: null,
+  engagements: [],
+  engagement: null,
   principal: { id: 'usr_1', login: 'ada', display_name: 'Ada', system_owner: false, credential: 'session' },
 }
 const token = {

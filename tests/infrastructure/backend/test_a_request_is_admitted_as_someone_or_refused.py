@@ -64,6 +64,7 @@ class TestWithoutACredential:
         assert state.json() == {
             "mode": "required", "transport": "http", "authenticated": False, "principal": None,
             "client_address": OFFICE_ADDRESS, "notices": [], "mask": None, "sso": None,
+            "engagements": [], "engagement": None,
         }
 
 

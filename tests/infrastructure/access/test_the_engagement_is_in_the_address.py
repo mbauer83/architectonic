@@ -79,6 +79,30 @@ class TestEachReadsTheirOwnEngagementAtItsAddress:
         assert not [cell for cell in mask["cells"] if cell["repository"] == ENGAGEMENT and cell["read"]]
 
 
+class TestTheCallerIsToldWhichEngagementsTheyRead:
+    """[4b.2] What a switcher lists, and nothing a caller could not open."""
+
+    def test_each_is_listed_their_own(self, served: ServedAccounts) -> None:
+        assert _as(served, "ada").get("/api/access/me").json()["engagements"] == [ENGAGEMENT]
+        assert _as(served, "bob").get("/api/access/me").json()["engagements"] == [OTHER]
+
+    def test_an_owner_is_listed_all_of_them_in_the_order_they_are_served(self, served: ServedAccounts) -> None:
+        account(served.identity, "olga", owner=True, role=None)
+
+        assert _as(served, "olga").get("/api/access/me").json()["engagements"] == [ENGAGEMENT, OTHER]
+
+    def test_nobody_is_listed_none(self, served: ServedAccounts) -> None:
+        state = served.client().get("/api/access/me").json()
+
+        assert state["authenticated"] is False and state["engagements"] == []
+
+    def test_the_answer_names_the_engagement_it_is_about(self, served: ServedAccounts) -> None:
+        bob = _as(served, "bob")
+
+        assert bob.get(f"/e/{OTHER}/api/access/me").json()["engagement"] == OTHER
+        assert bob.get("/api/access/me").json()["engagement"] is None, "several are served and none was addressed"
+
+
 class TestAnEngagementExistsOnlyForItsReaders:
     def test_one_the_caller_reads_nothing_of_answers_as_one_that_is_not_served(self, served: ServedAccounts) -> None:
         ada = _as(served, "ada")

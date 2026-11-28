@@ -11,6 +11,8 @@ const stateOf = (over: Record<string, unknown>) => ({
   mode: 'required', transport: 'http', authenticated: false, principal: null, client_address: null, notices: [],
   mask: null,
   sso: null,
+  engagements: [],
+  engagement: null,
   ...over,
 })
 

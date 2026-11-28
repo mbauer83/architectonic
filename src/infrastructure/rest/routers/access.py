@@ -13,11 +13,13 @@ from src.application.identity.records import Notice
 from src.application.identity.sessions import log_in, log_out
 from src.domain.clock import epoch_seconds
 from src.domain.identity.principal import Principal, SessionCredential, TokenCredential
+from src.infrastructure.backend._access_startup import readable_engagements
 from src.infrastructure.backend.session_cookie import clear_session_cookie, session_id_in, set_session_cookie
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import AccessStateResponse
 from src.infrastructure.rest.contracts.errors import ApiError
 from src.infrastructure.rest.dependencies import access_dependency, client_address_of, principal_of
+from src.infrastructure.rest.routers import _served
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS, error_response
 
 router = APIRouter(tags=[TAG_ACCESS])
@@ -71,6 +73,8 @@ def _state(
             "label": access.sso.label,
             "password_login_for_everyone": access.settings.password_login == "everyone",
         } if access.sso is not None else None,
+        "engagements": readable_engagements(access, principal) if principal is not None else [],
+        "engagement": engagement.name if (engagement := _served.current()) is not None else None,
     }
 
 
