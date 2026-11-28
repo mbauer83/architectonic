@@ -12,11 +12,16 @@ from typing import Any, AsyncGenerator
 from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
 
+from src.application.addressed_engagement import addressed_engagement
 from src.infrastructure.backend.shutdown import shutdown_signal
 from src.infrastructure.rest.dependencies import access_dependency, principal_of
+from src.infrastructure.rest.routers import _served
 from src.infrastructure.rest.routers._openapi import TAG_PLATFORM, media_response
 
 logger = logging.getLogger(__name__)
+
+#: The key an event carries its engagement under between publisher and stream; never sent to a client.
+ENGAGEMENT = "_engagement"
 router = APIRouter(tags=[TAG_PLATFORM])
 
 
@@ -28,15 +33,21 @@ class EventBus:
         self._lock = asyncio.Lock()
 
     @staticmethod
-    def _coalesce_key(event: dict[str, Any]) -> tuple[str, str | None] | None:
+    def _coalesce_key(event: dict[str, Any]) -> tuple[str, str | None, str | None] | None:
         event_type = str(event.get("type", "message"))
         if event_type in {"artifact_write_completed", "sync_status_changed", "sync_repository_updated"}:
-            repo = event.get("repo")
-            return (event_type, str(repo) if isinstance(repo, str) else None)
+            repo, engagement = event.get("repo"), event.get(ENGAGEMENT)
+            # By engagement too: one engagement's newer signal replaces its own older one, never another's.
+            return (
+                event_type, str(repo) if isinstance(repo, str) else None,
+                str(engagement) if isinstance(engagement, str) else None,
+            )
         return None
 
     @staticmethod
-    def _coalesce_queue(queue: asyncio.Queue[dict[str, Any]], key: tuple[str, str | None]) -> None:
+    def _coalesce_queue(
+        queue: asyncio.Queue[dict[str, Any]], key: tuple[str, str | None, str | None],
+    ) -> None:
         raw_queue = getattr(queue, "_queue", None)
         if not isinstance(raw_queue, deque):
             return
@@ -58,7 +69,14 @@ class EventBus:
             self._subscribers.discard(q)
 
     async def publish(self, event: dict[str, Any]) -> None:
-        """Publish an event to all subscribers. Drops slow subscribers."""
+        """Publish an event to all subscribers. Drops slow subscribers.
+
+        An event published by work that is about one engagement is marked with it, so a stream of another
+        engagement does not carry it. Work about none — a pull the server started, a process-wide state —
+        publishes to every stream, unless the event names a repository that is another engagement's.
+        """
+        if (engagement := addressed_engagement()) is not None:
+            event = {**event, ENGAGEMENT: engagement}
         coalesce_key = self._coalesce_key(event)
         async with self._lock:
             dead = []
@@ -100,6 +118,24 @@ async def _next_event(
     return getter.result() if getter in done else None
 
 
+def _is_for(event: dict[str, Any], engagement: _served.ServedEngagement | None) -> bool:
+    """Whether a stream of `engagement` carries `event`.
+
+    By the mark its publisher's unit of work left, and otherwise by the repository it names: an event
+    naming the root of another served engagement is that engagement's. An event that names neither is
+    the process's and goes to everyone. A stream of no engagement in particular — the one stream of a
+    backend that serves one — carries everything.
+    """
+    if engagement is None:
+        return True
+    marked = event.get(ENGAGEMENT)
+    if marked is not None:
+        return bool(marked == engagement.name)
+    named = event.get("repo")
+    others = {str(other.root) for other in _served.served() if other.name != engagement.name}
+    return not (isinstance(named, str) and named in others)
+
+
 def _as_a_signal(event: dict[str, Any]) -> dict[str, Any]:
     """`event` for a reader who does not read everything: that something of this type happened.
 
@@ -113,6 +149,7 @@ def _as_a_signal(event: dict[str, Any]) -> dict[str, Any]:
 
 async def _event_stream(
     queue: asyncio.Queue[dict[str, Any]], reads_everything: Callable[[], bool] = lambda: True,
+    engagement: _served.ServedEngagement | None = None,
 ) -> AsyncGenerator[str, None]:
     """Stream events from the queue with heartbeat, ending when the process stops.
 
@@ -132,7 +169,10 @@ async def _event_stream(
                 # Heartbeat: the only thing that reveals a connection the peer has abandoned.
                 yield "event: heartbeat\ndata: {}\n\n"
                 continue
+            if not _is_for(event, engagement):
+                continue
             event_type = event.get("type", "message")
+            event = {key: value for key, value in event.items() if key != ENGAGEMENT}
             sent = event if reads_everything() else _as_a_signal(event)
             yield f"event: {event_type}\ndata: {json.dumps(sent)}\n\n"
         # Named, so a client can tell an orderly server shutdown from a dropped connection and
@@ -153,7 +193,11 @@ async def stream_events(request: Request) -> StreamingResponse:
     access, principal = access_dependency(request), principal_of(request)
     queue = await event_bus.subscribe()
     return StreamingResponse(
-        _event_stream(queue, lambda: access.visibility_of(principal).is_unrestricted),
+        _event_stream(
+            queue, lambda: access.visibility_of(principal).is_unrestricted,
+            # The engagement the address named; where it named none, the one served if there is one.
+            _served.current() if len(_served.served()) > 1 or _served.bound_name() is not None else None,
+        ),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",

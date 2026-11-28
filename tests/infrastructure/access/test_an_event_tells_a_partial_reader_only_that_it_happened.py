@@ -8,9 +8,12 @@ from __future__ import annotations
 
 import asyncio
 import json
+from pathlib import Path
 from typing import Any
 
-from src.infrastructure.rest.routers.events import _event_stream
+from src.application.addressed_engagement import addressing
+from src.infrastructure.rest.routers import _served
+from src.infrastructure.rest.routers.events import _event_stream, event_bus
 
 _SAVED = {"type": "sync_engagement_saved", "commit": "abc123", "pushed": True, "message": "Rework the Gamma widget"}
 
@@ -56,3 +59,61 @@ def test_the_question_is_asked_for_each_event_so_a_narrowed_role_is_felt_on_an_o
     before, after = asyncio.run(read())
 
     assert "Gamma" in before and "Gamma" not in after
+
+
+class TestAStreamCarriesItsOwnEngagementsEvents:
+    """[4b.1a] One bus serves every stream; an engagement's events reach that engagement's streams."""
+
+    @staticmethod
+    def _delivered(tmp_path: Path, publish: list[tuple[str | None, dict[str, Any]]], to: str) -> list[dict[str, Any]]:
+        first = _served.ServedEngagement("ENG-A", None, tmp_path / "a")  # type: ignore[arg-type]
+        other = _served.ServedEngagement("ENG-B", None, tmp_path / "b")  # type: ignore[arg-type]
+        _served.serve(first)
+        _served.serve(other, beside_the_others=True)
+
+        async def run() -> list[dict[str, Any]]:
+            queue = await event_bus.subscribe()
+            for engagement, event in publish:
+                with addressing(engagement):
+                    await event_bus.publish(event)
+            await event_bus.publish({"type": "the-end"})
+            stream = _event_stream(queue, lambda: True, _served.find(to))
+            got = []
+            try:
+                while True:
+                    frame = await anext(stream)
+                    got.append(json.loads(frame.strip().split("\n", 1)[1].removeprefix("data: ")))
+                    if got[-1]["type"] == "the-end":
+                        return got[:-1]
+            finally:
+                await stream.aclose()
+
+        return asyncio.run(run())
+
+    def test_an_event_of_work_about_another_engagement_is_not_carried(self, tmp_path: Path) -> None:
+        written = {"type": "artifact_write_completed"}
+
+        got = self._delivered(tmp_path, [("ENG-B", written), ("ENG-A", written)], to="ENG-A")
+
+        assert got == [written], "one, its own — and the mark is not sent"
+
+    def test_one_engagements_signal_does_not_replace_anothers_in_the_queue(self, tmp_path: Path) -> None:
+        """Signals of a kind are coalesced: the newer replaces the older. Across engagements that would
+        lose the first one's."""
+        written = {"type": "artifact_write_completed"}
+
+        got = self._delivered(tmp_path, [("ENG-A", written), ("ENG-B", written)], to="ENG-A")
+
+        assert got == [written]
+
+    def test_an_unmarked_event_naming_another_engagements_repository_is_not_carried(self, tmp_path: Path) -> None:
+        theirs = {"type": "sync_pull_completed", "repo": str(tmp_path / "b"), "commits_pulled": 2}
+        mine = {"type": "sync_pull_completed", "repo": str(tmp_path / "a"), "commits_pulled": 1}
+
+        assert self._delivered(tmp_path, [(None, theirs), (None, mine)], to="ENG-A") == [mine]
+
+    def test_an_event_of_the_process_reaches_every_stream(self, tmp_path: Path) -> None:
+        shared = {"type": "sync_enterprise_merged", "repo": "enterprise"}
+
+        assert self._delivered(tmp_path, [(None, shared)], to="ENG-A") == [shared]
+        assert self._delivered(tmp_path, [(None, shared)], to="ENG-B") == [shared]
