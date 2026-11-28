@@ -9,6 +9,7 @@ from src.domain.artifact_id import stable_id
 from src.domain.ontology_representation.specialization_values import (
     applied_specialization_slugs,
 )
+from src.infrastructure.write.artifact_write.single_write import published_through_a_transaction
 
 from .boundary import assert_engagement_write_root, modification_stamp
 from .coerce import as_optional_str_list
@@ -36,6 +37,7 @@ def _set_specialization(conn: dict[str, object], applied: Sequence[str]) -> None
         conn.pop("specialization", None)
 
 
+@published_through_a_transaction
 def edit_connection(
     *,
     repo_root: Path,
@@ -218,6 +220,7 @@ def _endpoint_that_records_it(
     return source_entity, target_entity, named
 
 
+@published_through_a_transaction
 def remove_connection(
     *,
     repo_root: Path,
@@ -307,6 +310,7 @@ def remove_connection(
     )
 
 
+@published_through_a_transaction
 def edit_connection_associations(
     *,
     repo_root: Path,

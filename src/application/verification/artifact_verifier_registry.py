@@ -21,6 +21,11 @@ class ArtifactRegistry:
         self._store = store
 
     @property
+    def store(self) -> VerifierStorePort:
+        """What this registry reads, for a write that overlays its own staged state on it."""
+        return self._store
+
+    @property
     def repo_roots(self) -> list[Path]:
         return self._store.repo_roots
 

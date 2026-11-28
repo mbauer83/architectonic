@@ -14,6 +14,7 @@ from src.domain.repository.connection_declaration import (
 )
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.atomic_file import write_atomic
+from src.infrastructure.write.artifact_write.single_write import published_through_a_transaction
 
 from .boundary import (
     assert_engagement_write_root,
@@ -277,6 +278,7 @@ def _canonical_entity_id(
     return entity_id
 
 
+@published_through_a_transaction
 def add_connection(
     *,
     repo_root: Path,

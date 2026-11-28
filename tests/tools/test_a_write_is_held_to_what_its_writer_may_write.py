@@ -11,8 +11,9 @@ the real batch write path, which stages every item and publishes the set as one 
 
 The same batches are made by a writer of everything, so the refusals are the scope's and not the fixture's.
 
-A write of a single artifact does not publish through a transaction and is not judged here; it is decided
-on the artifact it names, and a role confined to a space is not let through to it at all
+Single writes are put on the same path one kind at a time
+(tests/tools/test_a_single_write_publishes_through_a_transaction.py). Until all are, a role confined to a
+space is not let through to writes at all
 (tests/architecture/test_a_role_in_a_space_reaches_only_what_is_selected_by_row.py).
 """
 
