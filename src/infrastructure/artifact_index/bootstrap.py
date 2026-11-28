@@ -69,13 +69,13 @@ def close_shared_indexes_under(directory: Path) -> int:
     name again: without this each transaction left one index, with its store, for the life of the
     process, and every later change notification visited all of them.
     """
-    def filed_inside(key: str) -> bool:
-        return any(is_within(Path(root), directory) for root in key.split("|"))
+    def lies_inside(index: "ArtifactIndex | CombinedArtifactView") -> bool:
+        return any(is_within(root, directory) for root in index.repo_roots)
 
     with _services_mu:
-        doomed = [service for key, service in _services.items() if filed_inside(key)]
+        doomed = [service for service in _services.values() if lies_inside(service)]
     with _combined_views_mu:
-        for key in [key for key in _combined_views if filed_inside(key)]:
+        for key in [key for key, view in _combined_views.items() if lies_inside(view)]:
             del _combined_views[key]
     for service in doomed:
         service.close()
