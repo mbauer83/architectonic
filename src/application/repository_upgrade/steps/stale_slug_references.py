@@ -28,23 +28,23 @@ from __future__ import annotations
 from src.application.repository_upgrade.canonical_ids import canonical_index
 from src.application.repository_upgrade.ports import RepoUpgradeView, RepoUpgradeWriter
 from src.application.repository_upgrade.steps._frontmatter_scan import list_frontmatter_candidate_files
-from src.domain.artifact_id import current_spelling_of, full_ids_with_stem, stable_id
+from src.domain.artifact_id import current_spelling_of, full_ids_with_stem, full_ids_with_stems, stable_id
 from src.domain.repository.repository_upgrade import AppliedFinding, ScannedSurface, UpgradeFinding
 
 
-def _stale_spellings(text: str, canonical: dict[str, set[str]]) -> dict[str, str]:
+def _unambiguous(canonical: dict[str, set[str]]) -> frozenset[str]:
+    """The stems with one current spelling. Ambiguous across tiers, there is none to rewrite to, and
+    guessing would retitle a correct reference; the resolver diagnoses that on its own."""
+    return frozenset(stem for stem, candidates in canonical.items() if len(candidates) == 1)
+
+
+def _stale_spellings(text: str, canonical: dict[str, set[str]], stems: frozenset[str]) -> dict[str, str]:
     """Stale spelling → current spelling, for every reference in *text*. Empty when it is current."""
-    rewrites: dict[str, str] = {}
-    for stem, candidates in canonical.items():
-        if len(candidates) != 1:
-            # Ambiguous across tiers: there is no single current spelling to rewrite to, and
-            # guessing would retitle a correct reference. The resolver diagnoses that on its own.
-            continue
-        for reference in full_ids_with_stem(stem).findall(text):
-            current = current_spelling_of(reference, canonical)
-            if current is not None:
-                rewrites[reference] = current
-    return rewrites
+    return {
+        reference: current
+        for reference in full_ids_with_stems(text, stems)
+        if (current := current_spelling_of(reference, canonical)) is not None
+    }
 
 
 class StaleSlugReferenceStep:
@@ -58,12 +58,13 @@ class StaleSlugReferenceStep:
         canonical = canonical_index([view])
         if not canonical:
             return []
+        stems = _unambiguous(canonical)
         findings: list[UpgradeFinding] = []
         for rel in files:
             content = view.read_text(rel)
             if content is None:
                 continue
-            rewrites = _stale_spellings(content, canonical)
+            rewrites = _stale_spellings(content, canonical, stems)
             if not rewrites:
                 continue
             plural = "" if len(rewrites) == 1 else "s"
@@ -88,6 +89,7 @@ class StaleSlugReferenceStep:
         findings: list[UpgradeFinding],
     ) -> list[AppliedFinding]:
         canonical = canonical_index([view])
+        stems = _unambiguous(canonical)
         outcomes: list[AppliedFinding] = []
         for finding in findings:
             content = view.read_text(finding.location)
@@ -95,7 +97,7 @@ class StaleSlugReferenceStep:
                 outcomes.append(AppliedFinding(finding=finding, outcome="error", detail="file no longer exists"))
                 continue
             rewritten = content
-            for stale, current in _stale_spellings(content, canonical).items():
+            for stale, current in _stale_spellings(content, canonical, stems).items():
                 rewritten = full_ids_with_stem(stable_id(stale)).sub(current, rewritten)
             if rewritten == content:
                 # Detection re-derives from content, so nothing to do means an earlier run did it.

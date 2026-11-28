@@ -12,7 +12,7 @@ Short form (no slug) is the stable identity key throughout the index.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Container, Iterable, Mapping
 from dataclasses import dataclass
 
 #: The type prefix. Defined once for the same reason the slug and key patterns are: the endpoint
@@ -67,6 +67,27 @@ def full_ids_with_stem(stem: str) -> re.Pattern[str]:
     than consuming the endpoint on the far side of it.
     """
     return re.compile(rf"{re.escape(stem)}\.{EMITTED_SLUG_PATTERN}")
+
+
+#: A full id starting at a position of free text, as a lookahead so that every position is tried: the
+#: per-stem pattern is unanchored, and finds an id whose stem starts inside a longer run of capitals.
+_FULL_ID_STARTING_HERE = re.compile(
+    rf"(?=(?P<stem>{PREFIX_PATTERN}@\d+\.{RANDOM_KEY_PATTERN})\.(?P<full_slug>{EMITTED_SLUG_PATTERN}))"
+)
+
+
+def full_ids_with_stems(text: str, stems: Container[str]) -> list[str]:
+    """Every full id in *text* whose stem is one of *stems*, in order of appearance.
+
+    What `full_ids_with_stem(stem).findall(text)` finds for each stem, in one pass over the text. A
+    pattern per stem scans the text once per stem, and a repository's upgrade asked that of every
+    file for every artifact: millions of scans for a repository of a few thousand artifacts.
+    """
+    return [
+        f"{match['stem']}.{match['full_slug']}"
+        for match in _FULL_ID_STARTING_HERE.finditer(text)
+        if match["stem"] in stems
+    ]
 
 
 class MalformedArtifactIdError(ValueError):
