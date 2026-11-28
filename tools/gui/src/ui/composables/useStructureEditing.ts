@@ -307,6 +307,8 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
     arrangedByHand: computed(() => preview.value?.laid_out ?? false),
     /** Where the picture breaks a layout rule, each by the nodes it concerns; marked while *Check layout* is on. */
     breaches: computed(() => preview.value?.layout_breaches ?? []),
+    /** Each line of the picture as drawn, with the route its layout states (DT-28): what lines are shaped from. */
+    lines: computed(() => preview.value?.drawn_lines ?? []),
     /** The breaches the canvas marks: every one while *Check layout* is on, else those the last step brought. */
     shownBreaches: computed(() => (checking.value ? preview.value?.layout_breaches ?? []
       : introducedBreaches(breachesBefore.value, preview.value?.layout_breaches ?? []))),

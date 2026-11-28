@@ -14,7 +14,7 @@ import type { AddEntry, MintId } from '../../domain/partCommands'
 import type { DeclaredKind, InPlaceNaming, PropertiesSheet } from '../../domain/canvasProperties'
 import type { LayoutStep } from '../../domain/layout/sessionLayout'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
-import type { DiagramPartFinding } from '../../domain/schemas/diagramParts'
+import type { DiagramDrawnLine, DiagramPartFinding } from '../../domain/schemas/diagramParts'
 import type { DiagramStructure } from '../../domain/schemas/diagramStructure'
 import type { StructureContent } from '../../domain/structureOffers'
 
@@ -43,6 +43,9 @@ export interface CanvasSession {
   /** What the rules of `codes` would warn of for each entry's step, taken on top of the session (AC-17), in the
    * entries' order: one server call judging them all; null where nothing. */
   readonly judge?: (entries: readonly AddEntry[], codes: readonly string[]) => Promise<readonly (string | null)[]>
+  /** Each line of the picture as the server drew it, with the route its layout states, on a type laid out freely
+   * (DT-28); none on any other. */
+  readonly lines?: readonly DiagramDrawnLine[]
 }
 
 /** An arrow key, as the canvas passes it on: focus moves along it, `Alt` with it reorders (CC-K5, SQ-29). */

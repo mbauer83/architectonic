@@ -18,6 +18,7 @@ import type {
 import { CLASSIFIER, MEMBER, NARY, PACKAGE, nameOf, packageOf } from './datatypeContent'
 import { MOVABLE, carried, movedTogether, placedBy } from './datatypeArranging'
 import { resizeAt } from './datatypeResize'
+import { linePressAt } from './datatypeLines'
 import { relationChooser } from './datatypeRelations'
 import { rowMovedTo, rowOf } from './datatypeRows'
 
@@ -150,6 +151,8 @@ export const datatypePressAt = (
   where: CanvasWhere, at: PicturePoint, reading: PictureReading, session: CanvasSession,
   selected: readonly string[] = [],
 ): CanvasGesture | null => {
+  const line = linePressAt(at, reading, session, selected)
+  if (line) return line
   const node = nodeAt(session, where)
   if (!node || !where.place || !MOVABLE.has(node.kind)) return null
   const resize = resizeAt(node.id, at, reading, session, selected)
