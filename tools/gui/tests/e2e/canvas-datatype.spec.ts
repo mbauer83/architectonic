@@ -260,6 +260,106 @@ test('a composition\'s end multiplicity is typed in one field, "*" on the whole 
       timeout: 30_000 })
   })
 
+test('Enter goes into a card\'s rows, the arrows walk them, Alt+↓ moves one, Esc goes back out (DT-27, DT-11)',
+  async ({ page }) => {
+    const editor = await openEditor(page)
+    const head = await inCard(card(editor, ARTIFACT), 0.08)
+    await page.mouse.click(head.x, head.y)
+    await page.keyboard.press('Enter')
+
+    const said = editor.getByTestId('canvas-said')
+    await expect(said).toHaveText(/^In Artifact, field 1 of \d+: artifact_id/)
+    await page.keyboard.press('ArrowDown')
+    await expect(said).toHaveText(/^In Artifact, field 2 of \d+: name/)
+    await page.keyboard.press('Alt+ArrowDown')
+    await expect(said).toHaveText('name → 3rd (was 2nd)')
+    await expect(page.getByText('1 change')).toBeVisible()
+    await page.screenshot({ path: 'test-results/dt-27-rows.png' })
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('canvas-properties-heading')).toHaveText('Artifact')
+  })
+
+test('Shift-click picks rows of one card, whose menu does to them together what may be done (DT-16)', async ({
+  page,
+}) => {
+  const editor = await openEditor(page)
+  const rect = card(editor, ARTIFACT)
+  const first = await inCard(rect, 0.45)
+  const second = await inCard(rect, 0.6)
+  await page.keyboard.down('Shift')
+  await page.mouse.click(first.x, first.y)
+  await page.mouse.click(second.x, second.y)
+  await page.keyboard.up('Shift')
+  await expect(page.getByTestId('canvas-properties-heading')).toHaveText('2 selected')
+  await page.mouse.click(second.x, second.y, { button: 'right' })
+
+  const menu = page.getByTestId('canvas-add-menu')
+  await expect(menu.locator('.canvas-menu__heading')).toHaveText(/2 fields of Artifact/i)
+  await expect(menu.getByRole('menuitem', { name: /^Make identity/ })).toBeVisible()
+  await expect(menu.getByRole('menuitem', { name: /^Delete 2 fields/ })).toBeVisible()
+  await page.screenshot({ path: 'test-results/dt-16-rows.png' })
+})
+
+/** Press on `from`, move over `to` in steps, and leave the pointer there pressed. */
+const dragOver = async (page: Page, from: { x: number; y: number }, to: { x: number; y: number }) => {
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 12, from.y + 6, { steps: 3 })
+  await page.mouse.move(to.x, to.y, { steps: 10 })
+}
+
+test('a Field dragged over a primitive is refused with a short text, and dropped on a card it opens there (DT-4)',
+  async ({ page }) => {
+    const editor = await openEditor(page)
+    await page.getByTestId('shapes-toggle').click()
+    const field = page.getByTestId('shapes-panel').locator('[data-kind="attribute"]')
+    const from = await field.boundingBox()
+    if (!from) throw new Error('no Field in the Shapes panel')
+
+    await dragOver(page, { x: from.x + 20, y: from.y + from.height / 2 }, await inCard(card(editor, ARTIFACT_ID), 0.6))
+    await expect(page.getByTestId('shapes-drag-preview')).toHaveClass(/refused/)
+    await expect(page.getByTestId('shapes-drag-reason')).toHaveText(/a primitive holds no fields/)
+    await page.screenshot({ path: 'test-results/dt-4-refused.png' })
+    const onto = await inCard(card(editor, FRONTMATTER), 0.7)
+    await page.mouse.move(onto.x, onto.y, { steps: 6 })
+    await expect(page.getByTestId('shapes-drag-reason')).toHaveCount(0)
+    await page.mouse.up()
+    await expect(page.getByTestId('canvas-line-entry')).toBeVisible()
+    await expect(page.getByText('No changes')).toBeVisible()
+  })
+
+test('a card dragged into a package becomes its member, and dragged out onto the paper leaves it (DT-20)', async ({
+  page,
+}) => {
+  const editor = await openEditor(page)
+  const paper = await editor.getByTestId('structure-canvas-picture').boundingBox()
+  if (!paper) throw new Error('no picture')
+  await page.mouse.click(paper.x + 12, paper.y + 4, { button: 'right' })
+  await page.getByTestId('canvas-add-menu').getByRole('menuitem', { name: 'Package here', exact: true }).click()
+  await expect(page.getByTestId('canvas-in-place-name')).toBeVisible({ timeout: 30_000 })
+  await page.keyboard.type('Storage')
+  await page.keyboard.press('Enter')
+  const pkg = editor.locator('g.entity, g.cluster').filter({ hasText: 'Storage' }).first()
+  await expect(pkg).toBeVisible({ timeout: 30_000 })
+
+  const into = await pkg.boundingBox()
+  if (!into) throw new Error('package not drawn')
+  await dragOver(page, await inCard(card(editor, FRONTMATTER), 0.5), { x: into.x + into.width / 2,
+    y: into.y + into.height / 2 })
+  await expect(page.getByText('Into Storage')).toBeVisible()
+  await page.mouse.up()
+  const member = editor.locator(`g.entity[data-qualified-name$="${FRONTMATTER}"]`)
+  await expect(member).toHaveAttribute('data-qualified-name', /_package/, { timeout: 30_000 })
+  await expect(page.getByText('2 changes')).toBeVisible()
+  await page.screenshot({ path: 'test-results/dt-20-member.png' })
+
+  await dragOver(page, await inCard(card(editor, FRONTMATTER), 0.5), { x: paper.x + paper.width - 30,
+    y: paper.y + paper.height - 30 })
+  await expect(page.getByText('Out of Storage')).toBeVisible()
+  await page.mouse.up()
+  await expect(member).not.toHaveAttribute('data-qualified-name', /_package/, { timeout: 30_000 })
+})
+
 test('a field goes at once, said in a notice whose Undo brings it back (DT-18, CC-B9)', async ({ page }) => {
   const editor = await openEditor(page)
   const at = await inCard(card(editor, ARTIFACT), 0.4)
