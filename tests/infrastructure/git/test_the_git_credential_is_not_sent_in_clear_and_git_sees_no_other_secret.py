@@ -190,4 +190,11 @@ class TestTheEnvironmentGitRunsIn:
     def test_an_environment_handed_in_is_filtered_as_the_process_one_is(self) -> None:
         handed = {"PATH": "/usr/bin", "GIT_AUTHOR_NAME": "Ada", "LC_ALL": "C", **_SECRETS}
 
-        assert git_process_environment(handed) == {"PATH": "/usr/bin", "GIT_AUTHOR_NAME": "Ada", "LC_ALL": "C"}
+        given = git_process_environment(handed)
+
+        # What was handed in and is git's to have, and the configuration every git process is given
+        # (tests/infrastructure/git/test_a_repositorys_own_configuration_runs_nothing.py) — no secret.
+        assert {name: value for name, value in given.items() if not name.startswith("GIT_CONFIG_")} == {
+            "PATH": "/usr/bin", "GIT_AUTHOR_NAME": "Ada", "LC_ALL": "C",
+        }
+        assert not set(_SECRETS) & set(given)

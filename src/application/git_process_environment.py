@@ -8,6 +8,9 @@ need and nothing else: what locates programs and the user's configuration, local
 certificate settings, the ssh agent, and the `GIT_*` and `ARCH_GIT_*` families — the second being how the
 askpass helper is handed the git credential, which is git's to use.
 
+It also carries the configuration that makes a repository's own configuration inert (`INERT_CONFIGURATION`):
+no hook and no file-system monitor a repository names is run by a git process this product starts.
+
 One function decides it, and every place that starts git passes its result as `env`;
 `tests/architecture/test_git_runs_with_an_allow_listed_environment.py` holds them to it.
 """
@@ -38,7 +41,45 @@ def is_allowed_for_git(name: str) -> bool:
     return name in _ALLOWED_NAMES or name.startswith(_ALLOWED_FAMILIES)
 
 
+#: Configuration every git process of this product runs under, whatever the repository it runs in says.
+#:
+#: A repository is content somebody else wrote, and its `.git/config` is part of it: an engagement attached
+#: from a remote, or a directory an operator pointed the product at, can name a program as its file-system
+#: monitor (`core.fsmonitor`) or keep hooks, and git runs either for a mere `git status`. So both are
+#: turned off for every git process the product starts. The product needs neither: it never relied on a
+#: hook, and the monitor is an optimisation for a human's working tree.
+INERT_CONFIGURATION: tuple[tuple[str, str], ...] = (
+    ("core.fsmonitor", "false"),
+    ("core.hooksPath", "/dev/null"),
+)
+
+
+def with_configuration(environment: Mapping[str, str], settings: tuple[tuple[str, str], ...]) -> dict[str, str]:
+    """`environment` with `settings` added as git configuration of the highest precedence.
+
+    Through `GIT_CONFIG_COUNT` and its numbered keys and values, which git reads as if each had been given
+    with `-c`: they outrank the repository's, the user's and the system's files, and apply to every git
+    process git itself starts. Settings already given that way are kept and these are counted after them.
+    """
+    given = dict(environment)
+    try:
+        count = int(given.get("GIT_CONFIG_COUNT", "0"))
+    except ValueError:
+        count = 0
+    already = {(given.get(f"GIT_CONFIG_KEY_{index}"), given.get(f"GIT_CONFIG_VALUE_{index}")) for index in range(count)}
+    for key, value in settings:
+        if (key, value) in already:
+            continue  # an environment that went through here before: said once is enough
+        given[f"GIT_CONFIG_KEY_{count}"] = key
+        given[f"GIT_CONFIG_VALUE_{count}"] = value
+        count += 1
+    given["GIT_CONFIG_COUNT"] = str(count)
+    return given
+
+
 def git_process_environment(base: Mapping[str, str] | None = None) -> dict[str, str]:
-    """The allow-listed part of `base`, or of this process's environment where none is given."""
+    """The allow-listed part of `base`, or of this process's environment where none is given, with the
+    configuration that keeps a repository's own configuration from running anything."""
     source = os.environ if base is None else base
-    return {name: value for name, value in source.items() if is_allowed_for_git(name)}
+    allowed = {name: value for name, value in source.items() if is_allowed_for_git(name)}
+    return with_configuration(allowed, INERT_CONFIGURATION)
