@@ -64,7 +64,10 @@ app:arch-identity-journal:/app/.arch-identity-journal
 app:arch-home:/home/arch
 caddy:caddy-data:/data
 "
-# service:volume:mount — the volumes holding databases, taken by the product's own backup.
+# service:volume:mount — the volumes holding databases, taken by the product's own backup below.
+# Declared so that every volume is named in one list or the other, which
+# tests/architecture/test_the_container_deployment_is_hardened.py holds.
+# shellcheck disable=SC2034
 DATABASE_VOLUMES="
 app:arch-identity:/app/.arch-identity
 app:arch-assurance:/app/.arch-assurance
