@@ -20,6 +20,7 @@ import pytest
 from starlette.testclient import TestClient
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.git import held_credentials
 from src.infrastructure.rest.contracts.operator_request import operator_request_headers
@@ -56,7 +57,7 @@ def ssh_pushing_engagement(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> I
     git(engagement, "push", "-u", "origin", "main")
     git(engagement, "remote", "set-url", "--push", "origin", fake_ssh_remote.ssh_url(bare))
 
-    repo = ArtifactRepository(shared_artifact_index([engagement]))
+    repo = ArtifactRepository(shared_artifact_index([engagement]), scope=UNRESTRICTED)
     gui_state.init_state(repo, engagement, enterprise)
     install_mutation_executor(
         build_workspace_mutation_executor(

@@ -11,6 +11,7 @@ import pytest
 
 from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.schema import clear_schema_cache
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
 from src.infrastructure.rest.routers.entities.router import router as entities_router
@@ -37,7 +38,7 @@ def client(engagement_root: Path):
     from starlette.testclient import TestClient
 
     clear_schema_cache()
-    repo = ArtifactRepository(shared_artifact_index([engagement_root]))
+    repo = ArtifactRepository(shared_artifact_index([engagement_root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, engagement_root, None)
     app = build_api_app(entities_router)
     return TestClient(app)

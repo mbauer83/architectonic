@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.modeling.artifact_write import generate_diagram_id
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.application.verification.artifact_verifier import ArtifactRegistry, ArtifactVerifier
@@ -270,7 +271,7 @@ def test_c4_diagram_auto_populates_model_references(repo_root: Path) -> None:
     )
     assert create_result.wrote is True, create_result
 
-    repo = ArtifactRepository(shared_artifact_index(repo_root))
+    repo = ArtifactRepository(shared_artifact_index(repo_root), scope=UNRESTRICTED)
     repo.refresh()
     gui_state.init_state(repo, repo_root, None)
     detail = read_diagram(diagram_id, catalogs=_catalogs())
@@ -304,7 +305,7 @@ def test_diagram_entities_round_trips_create_read_edit_read(repo_root: Path) -> 
     )
     assert create_result.wrote is True
 
-    repo = ArtifactRepository(shared_artifact_index(repo_root))
+    repo = ArtifactRepository(shared_artifact_index(repo_root), scope=UNRESTRICTED)
     repo.refresh()
     gui_state.init_state(repo, repo_root, None)
     assert read_diagram(diagram_id, catalogs=_catalogs())["diagram_entities"] == created_diagram_entities

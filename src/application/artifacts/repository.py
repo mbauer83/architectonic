@@ -10,6 +10,7 @@ from src.application.artifacts._search import (
     search_artifacts as _search_artifacts,
 )
 from src.application.artifacts.entity_references import references_to
+from src.application.artifacts.visibility import VisibilityScope
 from src.application.ports import ReadableArtifactStore
 from src.application.read_models import (
     EntityContextConnection,
@@ -44,10 +45,15 @@ class ArtifactRepository:
         store: ReadableArtifactStore,
         semantic_provider: SemanticSearchProvider | None = None,
         *,
+        scope: VisibilityScope,
         excluded_entity_types: frozenset[str] = frozenset(),
     ) -> None:
+        # `scope` is whose eyes this repository is read with. It has no default: a repository read for a
+        # request carries its principal's scope, and one read for the system itself is constructed with
+        # `scope=UNRESTRICTED`, said where it is meant.
         self._store = store
         self._semantic = semantic_provider
+        self.scope = scope
         self._excluded_entity_types = excluded_entity_types
 
     @property
@@ -399,14 +405,8 @@ class ArtifactRepository:
     ) -> SearchResult:
         # Entities are always in for this .search() method.
         return self.search_artifacts(
-            query,
-            limit=limit,
-            domain=domains,
-            artifact_type=entity_types,
-            include_entities=True,
-            include_connections=include_connections,
-            include_diagrams=include_diagrams,
-            include_documents=include_documents,
-            prefer_record_type=prefer_record_type,
+            query, limit=limit, domain=domains, artifact_type=entity_types, include_entities=True,
+            include_connections=include_connections, include_diagrams=include_diagrams,
+            include_documents=include_documents, prefer_record_type=prefer_record_type,
             strict_record_type=strict_record_type,
         )

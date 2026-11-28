@@ -11,6 +11,7 @@ from typing import Any
 
 from src.application.artifacts.document_table_rows import DocumentTables, tables_of_stored_document
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.change_sets.base import record_revision
 from src.application.change_sets.candidate_apply import TERMINAL, application_of
 from src.application.change_sets.candidate_architecture import CandidateArchitecture
@@ -288,7 +289,8 @@ class CandidateService:
         self, diagram: str | None, scope: Sequence[str], name: str, ontology: DeclaresElementKinds,
     ) -> dict[str, Any] | None:
         """The stored *diagram*'s geometry, else a view generated from *scope*; None where there is neither."""
-        return scope_drawing(ArtifactRepository(self.index), diagram, scope, name, self.root, ontology)
+        everything = ArtifactRepository(self.index, scope=UNRESTRICTED)
+        return scope_drawing(everything, diagram, scope, name, self.root, ontology)
 
     def check(self, ids: Sequence[str]) -> dict[str, Any]:
         selected = [self.store.require(ref) for ref in ids]

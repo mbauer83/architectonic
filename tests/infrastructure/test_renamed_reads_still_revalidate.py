@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
 from src.infrastructure.rest.routers.entities.router import router as entities_router
@@ -52,7 +53,7 @@ last-updated: '2026-01-01'
 A requirement whose read must keep serving a validator after the route was renamed.
 """,
     )
-    repo = ArtifactRepository(shared_artifact_index([root]))
+    repo = ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, root, None)
     # The conditional-read middleware is what this module is about, and `build_api_app` installs it
     # in the product's order — inside the cache directive, so a 304 keeps the `no-cache` it chose.

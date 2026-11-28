@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.change_sets.stacking import drawn_on, stack_of
 from src.application.modeling.diagram_identities import alias_by_instance
 from src.application.modeling.diagram_layout_statement import DeclaresElementKinds
@@ -60,7 +61,7 @@ def start_of(service: CandidateService, ref: str) -> PictureStart:
     candidate = service.store.require(ref)
     stack = stack_of(candidate, service.store.find)
     scope = tuple(dict.fromkeys(entity for layer in stack for entity in layer.scope))
-    repo = ArtifactRepository(service.index)
+    repo = ArtifactRepository(service.index, scope=UNRESTRICTED)
     named = drawn_on(stack)
     diagram = repo.get_diagram(named) if named else None
     if named and diagram is None:

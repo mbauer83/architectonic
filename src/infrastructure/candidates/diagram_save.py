@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any, TypeAlias
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.change_sets.base import record_revision
 from src.application.change_sets.candidate_apply import TERMINAL
 from src.application.change_sets.candidate_recorded_form import to_mapping
@@ -64,7 +65,8 @@ def save_as_diagram(
             "candidate drawn on no stored diagram is generated as."
         )
     body = generated_composition(
-        ArtifactRepository(service.index), [one for layer in stack for one in layer.scope], name or candidate.name,
+        ArtifactRepository(service.index, scope=UNRESTRICTED),
+        [one for layer in stack for one in layer.scope], name or candidate.name,
     )
     if not body.entity_ids:
         raise ValueError(

@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.identifier_allocator import get_default_allocator
 from src.application.modeling.artifact_write import slugify
 from src.domain.artifact_id import stable_id
@@ -34,7 +35,7 @@ def get_repository(repo_root: Path) -> ArtifactRepository:
     """Get or create an ArtifactRepository for the given repo root."""
     from src.infrastructure.artifact_index import shared_artifact_index
 
-    return ArtifactRepository(shared_artifact_index([repo_root]))
+    return ArtifactRepository(shared_artifact_index([repo_root]), scope=UNRESTRICTED)
 
 
 def check_entity_duplicate(

@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Literal
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.ports import (
     ArtifactIndexLifecycle,
     ArtifactLookup,
@@ -493,7 +494,7 @@ def test_count_artifacts_by_artifact_type() -> None:
             _entity("e3", artifact_type="service"),
         ]
     )
-    repo = ArtifactRepository(store)
+    repo = ArtifactRepository(store, scope=UNRESTRICTED)
     counts = repo.count_artifacts_by("artifact_type")
     assert counts == {"service": 1, "system": 2}
 
@@ -506,7 +507,7 @@ def test_count_artifacts_by_domain() -> None:
             _entity("e3", domain="business"),
         ]
     )
-    repo = ArtifactRepository(store)
+    repo = ArtifactRepository(store, scope=UNRESTRICTED)
     counts = repo.count_artifacts_by("domain")
     assert counts == {"business": 1, "technology": 2}
 
@@ -519,7 +520,7 @@ def test_count_artifacts_by_diagram_type() -> None:
             _diagram("d3", diagram_type="sequence"),
         ]
     )
-    repo = ArtifactRepository(store)
+    repo = ArtifactRepository(store, scope=UNRESTRICTED)
     counts = repo.count_artifacts_by("diagram_type")
     assert counts == {"context": 2, "sequence": 1}
 
@@ -529,7 +530,7 @@ def test_count_artifacts_by_includes_connections_when_requested() -> None:
         entities=[_entity("e1", artifact_type="system")],
         connections=[_conn("c1", "e1", "e2")],
     )
-    repo = ArtifactRepository(store)
+    repo = ArtifactRepository(store, scope=UNRESTRICTED)
     counts_without = repo.count_artifacts_by("artifact_type", include_connections=False)
     counts_with = repo.count_artifacts_by("artifact_type", include_connections=True)
     assert "system" in counts_without
@@ -544,7 +545,7 @@ def test_count_artifacts_by_filters_by_domain() -> None:
             _entity("e2", artifact_type="service", domain="business"),
         ]
     )
-    repo = ArtifactRepository(store)
+    repo = ArtifactRepository(store, scope=UNRESTRICTED)
     counts = repo.count_artifacts_by("artifact_type", domain="technology")
     assert counts == {"system": 1}
     assert "service" not in counts
@@ -560,7 +561,7 @@ def test_search_falls_back_to_python_scoring_when_fts_empty() -> None:
             _entity("e2", name="Auth Service", artifact_type="system"),
         ]
     )
-    repo = ArtifactRepository(store)
+    repo = ArtifactRepository(store, scope=UNRESTRICTED)
     result = repo.search("payment")
     assert len(result.hits) >= 1
     assert result.hits[0].record.artifact_id == "e1"
@@ -573,7 +574,7 @@ def test_search_respects_entity_type_filter() -> None:
             _entity("e2", name="Payment Service", artifact_type="service"),
         ]
     )
-    repo = ArtifactRepository(store)
+    repo = ArtifactRepository(store, scope=UNRESTRICTED)
     result = repo.search("payment", entity_types=["system"])
     ids = {h.record.artifact_id for h in result.hits}
     assert "e1" in ids
@@ -587,7 +588,7 @@ def test_search_respects_domain_filter() -> None:
             _entity("e2", name="Payment", domain="business"),
         ]
     )
-    repo = ArtifactRepository(store)
+    repo = ArtifactRepository(store, scope=UNRESTRICTED)
     result = repo.search("payment", domains=["technology"])
     ids = {h.record.artifact_id for h in result.hits}
     assert "e1" in ids
@@ -599,7 +600,7 @@ def test_search_includes_connections_when_requested() -> None:
         entities=[_entity("e1", name="Alpha")],
         connections=[_conn("c1", "e1", "e2")],
     )
-    repo = ArtifactRepository(store)
+    repo = ArtifactRepository(store, scope=UNRESTRICTED)
     with_conns = repo.search("alpha", include_connections=True)
     without_conns = repo.search("alpha", include_connections=False)
     assert any(h.record_type == "entity" for h in with_conns.hits)
@@ -615,14 +616,14 @@ def test_search_strict_record_type_filters_results() -> None:
             _entity("e1", name="Invoice Service"),
         ]
     )
-    repo = ArtifactRepository(store)
+    repo = ArtifactRepository(store, scope=UNRESTRICTED)
     result = repo.search("invoice", prefer_record_type="entity", strict_record_type=True)
     assert all(h.record_type == "entity" for h in result.hits)
 
 
 def test_search_limit_respected() -> None:
     store = FakeStore(entities=[_entity(f"e{i}", name=f"Service {i}") for i in range(20)])
-    repo = ArtifactRepository(store)
+    repo = ArtifactRepository(store, scope=UNRESTRICTED)
     result = repo.search("service", limit=5)
     assert len(result.hits) <= 5
 
@@ -641,7 +642,7 @@ class _FakeSemantic(SemanticSearchProvider):
 def test_the_vector_branch_adds_a_hit_no_keyword_branch_found() -> None:
     entities = [_entity(f"e{i}", name=f"Entity {i}") for i in range(60)]
     store = FakeStore(entities=entities)
-    repo = ArtifactRepository(store, semantic_provider=_FakeSemantic(["e50"]))
+    repo = ArtifactRepository(store, semantic_provider=_FakeSemantic(["e50"]), scope=UNRESTRICTED)
     result = repo.search("something entirely unrelated to any name")
     assert [h.record.artifact_id for h in result.hits if h.record_type == "entity"] == ["e50"]
 
@@ -650,7 +651,7 @@ def test_the_vector_branch_is_not_consulted_below_the_corpus_floor() -> None:
     """On a corpus this small a nearest-neighbour answer is noise, and fusion weighs it equally."""
     entities = [_entity(f"e{i}", name=f"Entity {i}") for i in range(10)]
     store = FakeStore(entities=entities)
-    repo = ArtifactRepository(store, semantic_provider=_FakeSemantic(["e5"]))
+    repo = ArtifactRepository(store, semantic_provider=_FakeSemantic(["e5"]), scope=UNRESTRICTED)
     result = repo.search("unrelated query xyz abc")
     assert [h for h in result.hits if h.record.artifact_id == "e5"] == []
 
@@ -660,12 +661,12 @@ def test_the_vector_branch_is_not_consulted_below_the_corpus_floor() -> None:
 
 def test_repo_entity_ids_delegates_to_store() -> None:
     store = FakeStore(entities=[_entity("e1"), _entity("e2"), _entity("e3")])
-    repo = ArtifactRepository(store)
+    repo = ArtifactRepository(store, scope=UNRESTRICTED)
     assert repo.entity_ids() == {"e1", "e2", "e3"}
 
 
 def test_repo_entity_ids_empty_when_no_entities() -> None:
-    repo = ArtifactRepository(FakeStore())
+    repo = ArtifactRepository(FakeStore(), scope=UNRESTRICTED)
     assert repo.entity_ids() == set()
 
 
@@ -674,12 +675,12 @@ def test_repo_connection_ids_delegates_to_store() -> None:
         entities=[_entity("src"), _entity("tgt")],
         connections=[_conn("c1", "src", "tgt"), _conn("c2", "src", "tgt")],
     )
-    repo = ArtifactRepository(store)
+    repo = ArtifactRepository(store, scope=UNRESTRICTED)
     assert repo.connection_ids() == {"c1", "c2"}
 
 
 def test_repo_connection_ids_empty_when_no_connections() -> None:
-    repo = ArtifactRepository(FakeStore())
+    repo = ArtifactRepository(FakeStore(), scope=UNRESTRICTED)
     assert repo.connection_ids() == set()
 
 
@@ -687,11 +688,11 @@ def test_repo_enterprise_entity_ids_delegates_to_store() -> None:
     """WU-E7: the viewpoint execution use case's ``repo_scope`` filtering needs this on the
     facade, not just the underlying index — regression guard for the missing delegation."""
     store = FakeStore(entities=[_entity("e1")])
-    repo = ArtifactRepository(store)
+    repo = ArtifactRepository(store, scope=UNRESTRICTED)
     assert repo.enterprise_entity_ids() == store.enterprise_entity_ids()
 
 
 def test_repo_engagement_entity_ids_delegates_to_store() -> None:
     store = FakeStore(entities=[_entity("e1")])
-    repo = ArtifactRepository(store)
+    repo = ArtifactRepository(store, scope=UNRESTRICTED)
     assert repo.engagement_entity_ids() == store.engagement_entity_ids()

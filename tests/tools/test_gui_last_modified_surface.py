@@ -15,6 +15,7 @@ import pytest
 from fastapi import Request
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.baseline_standing import BASELINE
 from src.domain.paging import PageRequest
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
@@ -98,7 +99,7 @@ def repo_root(tmp_path: Path) -> Path:
            _diagram_puml("ARC@1000000004.DiaAAA.stamped", "2026-05-05T05:05:05Z"))
     _write(root / "docs" / "adr" / "ADR@1000000005.DocAAA.stamped.md",
            _document_md("ADR@1000000005.DocAAA.stamped", "2026-06-06T06:06:06Z"))
-    gui_state.init_state(ArtifactRepository(shared_artifact_index([root])), root, None)
+    gui_state.init_state(ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED), root, None)
     return root
 
 
@@ -195,7 +196,8 @@ class TestOrdering:
             "---\nartifact-id: " + unstamped + "\nartifact-type: requirement\nname: Unstamped\n"
             "version: 0.1.0\nstatus: active\n---\n\n<!-- §content -->\n\n## Unstamped\n\nBody.\n",
         )
-        gui_state.init_state(ArtifactRepository(shared_artifact_index([repo_root])), repo_root, None)
+        everything = ArtifactRepository(shared_artifact_index([repo_root]), scope=UNRESTRICTED)
+        gui_state.init_state(everything, repo_root, None)
 
         for order in ("asc", "desc"):
             rows = _list_entities(sort="last_updated", order=order)["items"]

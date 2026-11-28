@@ -26,6 +26,7 @@ from urllib.parse import quote
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.backend.read_model_caching import _entity_tag, _is_cacheable
 from src.infrastructure.mcp import mcp_artifact_server as mcp
@@ -61,7 +62,7 @@ def repo(tmp_path: Path):  # type: ignore[no-untyped-def]
     )
     index = shared_artifact_index([root])
     index.refresh()
-    gui_state.init_state(ArtifactRepository(index), root, None)
+    gui_state.init_state(ArtifactRepository(index, scope=UNRESTRICTED), root, None)
     yield root, index
 
 

@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.verification.artifact_verifier import ArtifactRegistry, ArtifactVerifier
 from src.application.verification.artifact_verifier_parsing import (
     parse_diagram_refs,
@@ -99,7 +100,10 @@ def auto_sync_diagrams(
     # empty until something writes into it. Outside a transaction this is a no-op.
     materialize_directory_skeleton(repo_root)
     for diagram_id in sorted(set(diagram_ids)):
-        store = store_factory() if store_factory is not None else ArtifactRepository(shared_artifact_index([repo_root]))
+        if store_factory is not None:
+            store = store_factory()
+        else:
+            store = ArtifactRepository(shared_artifact_index([repo_root]), scope=UNRESTRICTED)
         result = artifact_write_ops.refresh_diagram(
             repo_root=repo_root,
             store=store,

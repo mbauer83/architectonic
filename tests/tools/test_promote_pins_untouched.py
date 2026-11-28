@@ -6,6 +6,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.verification.artifact_verifier import ArtifactRegistry
 from src.application.viewpoints.pins import save_pinned_slugs
 from src.infrastructure.artifact_index import shared_artifact_index
@@ -68,7 +69,7 @@ class TestPromotionNeverTouchesPins:
         )
         save_pinned_slugs(engagement_root, ("some-viewpoint",))
 
-        repo = ArtifactRepository(shared_artifact_index([engagement_root]))
+        repo = ArtifactRepository(shared_artifact_index([engagement_root]), scope=UNRESTRICTED)
         registry = ArtifactRegistry(shared_artifact_index([engagement_root, enterprise_root]))
         plan = plan_promotion(_ENTITY_ID, registry, repo)
         result = execute_promotion(plan, engagement_root, enterprise_root, registry)

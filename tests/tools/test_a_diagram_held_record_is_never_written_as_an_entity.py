@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.verification.artifact_verifier import ArtifactRegistry
 from src.infrastructure.artifact_index import combined_artifact_index, shared_artifact_index
 from src.infrastructure.mcp import mcp_artifact_server as mcp
@@ -99,6 +100,6 @@ def test_promoting_a_held_record_on_its_own_is_refused(repo: Path, tmp_path: Pat
 
     with pytest.raises(ValueError, match="held by diagram"):
         plan_promotion(
-            None, ArtifactRegistry(index), ArtifactRepository(index),
+            None, ArtifactRegistry(index), ArtifactRepository(index, scope=UNRESTRICTED),
             entity_ids=[NOTE_ID], engagement_root=repo, enterprise_root=enterprise,
         )

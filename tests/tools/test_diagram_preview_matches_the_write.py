@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
 from src.infrastructure.rest.routers.diagrams.router import router as diagrams_router
@@ -93,7 +94,7 @@ def client(tmp_path: Path):
         (model_dir / f"{artifact_id}.md").write_text(_entity_md(artifact_id, name), encoding="utf-8")
     (model_dir / f"{FIRST}.outgoing.md").write_text(_connection_md(), encoding="utf-8")
 
-    repo = ArtifactRepository(shared_artifact_index([root]))
+    repo = ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, root, None)
     app = build_api_app(diagrams_router)
     catalogs = build_runtime_catalogs(get_module_registry())

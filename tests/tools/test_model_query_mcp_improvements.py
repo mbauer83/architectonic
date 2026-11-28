@@ -10,6 +10,7 @@ Updated for ArchiMate 4.0 conventions:
 from pathlib import Path
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.mcp import mcp_artifact_server
 
@@ -77,7 +78,7 @@ title Event Activity Overview
 
 def test_model_repository_search_priority_and_counts(tmp_path: Path) -> None:
     repo_root = _build_repo(tmp_path / "repo")
-    repo = ArtifactRepository(shared_artifact_index(repo_root))
+    repo = ArtifactRepository(shared_artifact_index(repo_root), scope=UNRESTRICTED)
 
     strict = repo.search_artifacts(
         "event",

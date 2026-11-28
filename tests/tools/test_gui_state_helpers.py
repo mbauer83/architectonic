@@ -12,6 +12,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.baseline_standing import BASELINE
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, DiagramRecord, EntityRecord
 from src.infrastructure.rest.routers import state as s
@@ -84,7 +85,7 @@ class TestInitState:
 
         root = tmp_path / "engagements" / "ENG-S" / "architecture-repository"
         root.mkdir(parents=True)
-        repo = ArtifactRepository(shared_artifact_index([root]))
+        repo = ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED)
         s.init_state(repo, root, None)
         assert s.maybe_engagement_root() == root
         assert s.maybe_enterprise_root() is None
@@ -99,7 +100,7 @@ class TestInitState:
         root.mkdir(parents=True)
         ent = tmp_path / "enterprise-repository"
         ent.mkdir()
-        repo = ArtifactRepository(shared_artifact_index([root]))
+        repo = ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED)
         s.init_state(repo, root, ent, admin_mode=True)
         assert s.is_admin_mode() is True
 
@@ -109,7 +110,7 @@ class TestInitState:
 
         root = tmp_path / "engagements" / "ENG-S3" / "architecture-repository"
         root.mkdir(parents=True)
-        repo = ArtifactRepository(shared_artifact_index([root]))
+        repo = ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED)
         s.init_state(repo, root, None, read_only=True)
         assert s.is_read_only() is True
 
@@ -126,7 +127,7 @@ class TestConfiguredRoots:
         ent = tmp_path / "enterprise-repository"
         eng.mkdir(parents=True)
         ent.mkdir()
-        repo = ArtifactRepository(shared_artifact_index([eng]))
+        repo = ArtifactRepository(shared_artifact_index([eng]), scope=UNRESTRICTED)
         s.init_state(repo, eng, ent)
         roots = s.configured_roots()
         assert len(roots) == 2
@@ -137,7 +138,7 @@ class TestConfiguredRoots:
 
         eng = tmp_path / "engagements" / "ENG-CR2" / "architecture-repository"
         eng.mkdir(parents=True)
-        repo = ArtifactRepository(shared_artifact_index([eng]))
+        repo = ArtifactRepository(shared_artifact_index([eng]), scope=UNRESTRICTED)
         s.init_state(repo, eng, None)
         roots = s.configured_roots()
         assert len(roots) == 1
@@ -155,7 +156,7 @@ class TestIsGlobal:
         ent = tmp_path / "enterprise-repository"
         eng.mkdir(parents=True)
         ent.mkdir()
-        repo = ArtifactRepository(shared_artifact_index([eng]))
+        repo = ArtifactRepository(shared_artifact_index([eng]), scope=UNRESTRICTED)
         s.init_state(repo, eng, ent)
         global_path = ent / "model" / "motivation" / "REQ@2.BB.bb.md"
         global_path.parent.mkdir(parents=True)
@@ -170,7 +171,7 @@ class TestIsGlobal:
         ent = tmp_path / "enterprise-repository"
         eng.mkdir(parents=True)
         ent.mkdir()
-        repo = ArtifactRepository(shared_artifact_index([eng]))
+        repo = ArtifactRepository(shared_artifact_index([eng]), scope=UNRESTRICTED)
         s.init_state(repo, eng, ent)
         local_path = eng / "model" / "REQ@1.AA.aa.md"
         assert s.is_global(local_path) is False
@@ -186,7 +187,7 @@ class TestEntityToSummary:
 
         eng = tmp_path / "engagements" / "ENG-ES" / "architecture-repository"
         eng.mkdir(parents=True)
-        repo = ArtifactRepository(shared_artifact_index([eng]))
+        repo = ArtifactRepository(shared_artifact_index([eng]), scope=UNRESTRICTED)
         s.init_state(repo, eng, None)
         entity = _make_entity()
         result = s.entity_to_summary(entity, standing=BASELINE)
@@ -199,7 +200,7 @@ class TestEntityToSummary:
 
         eng = tmp_path / "engagements" / "ENG-ES2" / "architecture-repository"
         eng.mkdir(parents=True)
-        repo = ArtifactRepository(shared_artifact_index([eng]))
+        repo = ArtifactRepository(shared_artifact_index([eng]), scope=UNRESTRICTED)
         s.init_state(repo, eng, None)
         entity = _make_entity()
         counts = {entity.artifact_id: (2, 1, 3)}
@@ -219,7 +220,7 @@ class TestConnectionToDict:
 
         eng = tmp_path / "engagements" / "ENG-CD" / "architecture-repository"
         eng.mkdir(parents=True)
-        repo = ArtifactRepository(shared_artifact_index([eng]))
+        repo = ArtifactRepository(shared_artifact_index([eng]), scope=UNRESTRICTED)
         s.init_state(repo, eng, None)
         conn = _make_connection()
         result = s.connection_to_dict(conn)
@@ -251,7 +252,7 @@ class TestGetBothRoots:
 
         eng = tmp_path / "engagements" / "ENG-BR" / "architecture-repository"
         eng.mkdir(parents=True)
-        repo = ArtifactRepository(shared_artifact_index([eng]))
+        repo = ArtifactRepository(shared_artifact_index([eng]), scope=UNRESTRICTED)
         s.init_state(repo, eng, None)
         with pytest.raises(Exception):
             s.get_both_roots()

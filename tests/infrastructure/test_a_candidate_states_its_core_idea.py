@@ -15,6 +15,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.change_sets.candidate_architecture import DESCRIPTION_LIMIT
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.candidate_wire import CandidateHeader, CandidatePatch
@@ -30,7 +31,7 @@ _IDEA = "Rules move out of the code into a versioned, tested rule set."
 @pytest.fixture
 def root(tmp_path: Path) -> Iterator[Path]:
     made = repository_in(tmp_path)
-    state.init_state(ArtifactRepository(shared_artifact_index([made])), made, None)
+    state.init_state(ArtifactRepository(shared_artifact_index([made]), scope=UNRESTRICTED), made, None)
     try:
         yield made
     finally:

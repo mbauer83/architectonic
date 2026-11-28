@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import mutable_artifact_index
 from src.infrastructure.artifact_index.coordination import (
     publish_authoritative_mutation,
@@ -102,7 +103,7 @@ REQ_TestAA --> REQ_TestBB
     )
 
     index = mutable_artifact_index(root)
-    repo = ArtifactRepository(index)
+    repo = ArtifactRepository(index, scope=UNRESTRICTED)
     before = repo.read_model_version()
 
     _write(entity_path, _entity_md(entity_id, "Sample Updated", "REQ_TestAA"))

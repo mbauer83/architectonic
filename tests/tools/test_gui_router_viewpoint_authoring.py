@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.purpose_lines import Prose
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
@@ -35,7 +36,7 @@ def engagement_root(tmp_path: Path) -> Path:
 def client(engagement_root: Path):
     from starlette.testclient import TestClient
 
-    repo = ArtifactRepository(shared_artifact_index([engagement_root]))
+    repo = ArtifactRepository(shared_artifact_index([engagement_root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, engagement_root, None)
     # `build_api_app`, so a refusal is asserted in the envelope a client actually receives rather
     # than in FastAPI's default shape.

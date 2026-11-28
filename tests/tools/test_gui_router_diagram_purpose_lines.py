@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
 from src.infrastructure.rest.routers.diagrams.router import router as diagrams_router
@@ -43,7 +44,7 @@ def client(tmp_path: Path):
         folder.mkdir(parents=True)
         (folder / f"{artifact_id}.md").write_text(_entity_md(artifact_id, artifact_type, name), encoding="utf-8")
     (root / "diagram-catalog" / "diagrams").mkdir(parents=True)
-    gui_state.init_state(ArtifactRepository(shared_artifact_index([root])), root, None)
+    gui_state.init_state(ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED), root, None)
     return TestClient(build_api_app(diagrams_router, entities_router))
 
 

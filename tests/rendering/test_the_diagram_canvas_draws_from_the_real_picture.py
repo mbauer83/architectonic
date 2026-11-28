@@ -18,6 +18,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.modeling.diagram_identities import alias_by_instance
 from src.domain.diagrams.authored_groupings import GROUPING_ID_KEY, read_rule_key
 from src.domain.diagrams.layout.geometry import Extent, Point
@@ -123,7 +124,7 @@ def test_a_computed_box_says_what_it_admits_and_a_stated_one_does_not(model: Ren
 
 @pytest.fixture
 def client(model: RenderedModel) -> Iterator[TestClient]:
-    s.init_state(ArtifactRepository(shared_artifact_index([model.repo])), model.repo, None)
+    s.init_state(ArtifactRepository(shared_artifact_index([model.repo]), scope=UNRESTRICTED), model.repo, None)
     try:
         with TestClient(build_api_app(diagrams_router)) as client:
             yield client

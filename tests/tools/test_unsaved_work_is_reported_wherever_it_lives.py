@@ -26,6 +26,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.git._git_command import STAGE_ALL_BUT_RUNTIME_STATE, run_repo_git
 from src.infrastructure.git.git_sync import GitSyncManager
@@ -89,7 +90,8 @@ def workspace(tmp_path: Path) -> Iterator[Workspace]:
     write_entity(engagement, FLAT_ID, "Edited Under Model")
     git(engagement, "add", "-A")
     git(engagement, "commit", "-q", "-m", "both layouts")
-    gui_state.init_state(ArtifactRepository(shared_artifact_index([engagement])), engagement, enterprise)
+    everything = ArtifactRepository(shared_artifact_index([engagement]), scope=UNRESTRICTED)
+    gui_state.init_state(everything, engagement, enterprise)
     install_mutation_executor(
         build_workspace_mutation_executor(
             WorkspaceAuthorizationSnapshots(

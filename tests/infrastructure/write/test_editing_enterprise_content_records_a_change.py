@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.modeling.enterprise_reference import (
     GLOBAL_ARTIFACT_ENTITY_TYPE,
     GLOBAL_ARTIFACT_ID,
@@ -111,7 +112,7 @@ def workspace(tmp_path: Path):  # noqa: ANN201
     (root / "model" / "motivation" / "requirement" / f"{LOCAL}.md").write_text(_local_md(), encoding="utf-8")
     index = combined_artifact_index(root, enterprise)
     index.refresh()
-    return root, ArtifactRepository(index)
+    return root, ArtifactRepository(index, scope=UNRESTRICTED)
 
 
 def _edit(workspace, artifact_id: str, *, with_repo: bool = True, **fields):  # noqa: ANN001, ANN003, ANN202

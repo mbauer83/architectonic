@@ -15,6 +15,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.ontology_representation.artifact_types import SemanticSearchProvider
 from src.domain.search_records import SearchCandidate
 from src.infrastructure.artifact_index import shared_artifact_index
@@ -63,10 +64,8 @@ def _window(repo: ArtifactRepository) -> list[str]:
 
 
 def _keyword_ranking(root: Path) -> list[str]:
-    return [
-        hit.record.artifact_id
-        for hit in ArtifactRepository(shared_artifact_index(root)).search_artifacts(_QUERY, limit=50).hits
-    ]
+    everything = ArtifactRepository(shared_artifact_index(root), scope=UNRESTRICTED)
+    return [hit.record.artifact_id for hit in everything.search_artifacts(_QUERY, limit=50).hits]
 
 
 def test_keyword_searchs_lead_survives_fusion_into_the_window(tmp_path: Path) -> None:
@@ -75,7 +74,7 @@ def test_keyword_searchs_lead_survives_fusion_into_the_window(tmp_path: Path) ->
     assert len(keyword) > _WINDOW, f"the fixture must give keyword search more hits than the window: {keyword}"
     lead, *rest = keyword
 
-    fused = ArtifactRepository(shared_artifact_index(root), semantic_provider=FixedRanking(rest))
+    fused = ArtifactRepository(shared_artifact_index(root), semantic_provider=FixedRanking(rest), scope=UNRESTRICTED)
 
     assert _window(fused)[0] == lead
 
@@ -85,6 +84,8 @@ def test_the_lead_survives_where_the_vector_branch_places_it_last(tmp_path: Path
     root = _corpus(tmp_path)
     lead, *rest = _keyword_ranking(root)
 
-    fused = ArtifactRepository(shared_artifact_index(root), semantic_provider=FixedRanking([*rest, lead]))
+    fused = ArtifactRepository(
+        shared_artifact_index(root), semantic_provider=FixedRanking([*rest, lead]), scope=UNRESTRICTED,
+    )
 
     assert lead in _window(fused)

@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.verification.artifact_verifier_registry import ArtifactRegistry
 from src.domain.artifact_id import stable_id
 from src.domain.repository.frontmatter import parse_frontmatter
@@ -55,7 +56,7 @@ def _diagram_showing(eng: Path, icon_id: str) -> tuple[str, str]:
 def _plan(eng: Path, ent: Path, **kwargs):
     index = combined_artifact_index(eng, ent)
     registry = ArtifactRegistry(index)
-    repo = ArtifactRepository(index)
+    repo = ArtifactRepository(index, scope=UNRESTRICTED)
     return plan_promotion(None, registry, repo, engagement_root=eng, enterprise_root=ent, **kwargs), registry
 
 

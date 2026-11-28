@@ -22,6 +22,7 @@ from src.application._diagram_entity_extraction import (
     extract_diagram_entities as _extract_diagram_entities,
 )
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.ontology_representation.artifact_types import DiagramRecord
 from src.infrastructure.app_bootstrap import get_module_registry
 from src.infrastructure.artifact_index import shared_artifact_index
@@ -219,7 +220,7 @@ def test_read_artifact_non_null_for_gsn_node_id_entity(tmp_path: Path) -> None:
     _write(tmp_path / _GSN_FILE, _GSN_DIAGRAM_CONTENT)
     store = shared_artifact_index(tmp_path)
     store.refresh()
-    repo = ArtifactRepository(store)
+    repo = ArtifactRepository(store, scope=UNRESTRICTED)
 
     g1_id = f"{_GSN_ID}#nodes/g1"
     result = repo.read_artifact(g1_id, mode="full")
@@ -233,7 +234,7 @@ def test_read_artifact_returns_none_for_unknown_id(tmp_path: Path) -> None:
     _write(tmp_path / _GSN_FILE, _GSN_DIAGRAM_CONTENT)
     store = shared_artifact_index(tmp_path)
     store.refresh()
-    repo = ArtifactRepository(store)
+    repo = ArtifactRepository(store, scope=UNRESTRICTED)
 
     assert repo.read_artifact("GSN@0#nodes/nonexistent") is None
 
@@ -242,7 +243,7 @@ def test_gsn_nodes_appear_in_list_entities(tmp_path: Path) -> None:
     _write(tmp_path / _GSN_FILE, _GSN_DIAGRAM_CONTENT)
     store = shared_artifact_index(tmp_path)
     store.refresh()
-    repo = ArtifactRepository(store)
+    repo = ArtifactRepository(store, scope=UNRESTRICTED)
 
     all_entities = repo.list_entities()
     gsn_entities = [e for e in all_entities if e.host_diagram_id == _GSN_ID]
@@ -255,7 +256,7 @@ def test_gsn_connections_appear_in_list_connections(tmp_path: Path) -> None:
     _write(tmp_path / _GSN_FILE, _GSN_DIAGRAM_CONTENT)
     store = shared_artifact_index(tmp_path)
     store.refresh()
-    repo = ArtifactRepository(store)
+    repo = ArtifactRepository(store, scope=UNRESTRICTED)
 
     all_conns = repo.list_connections()
     gsn_conns = [c for c in all_conns if c.artifact_id.startswith(_GSN_ID + "#conn/")]
@@ -267,7 +268,7 @@ def test_gsn_entities_have_display_alias_matching_node_id(tmp_path: Path) -> Non
     _write(tmp_path / _GSN_FILE, _GSN_DIAGRAM_CONTENT)
     store = shared_artifact_index(tmp_path)
     store.refresh()
-    repo = ArtifactRepository(store)
+    repo = ArtifactRepository(store, scope=UNRESTRICTED)
 
     entities = repo.list_entities()
     gsn_map = {e.artifact_id: e.display_alias for e in entities if e.host_diagram_id == _GSN_ID}

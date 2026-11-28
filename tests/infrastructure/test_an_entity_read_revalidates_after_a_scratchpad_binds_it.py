@@ -27,6 +27,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import notify_paths_changed, shared_artifact_index
 from src.infrastructure.rest.routers import scratchpads as scratchpad_router
 from src.infrastructure.rest.routers import state as gui_state
@@ -70,7 +71,7 @@ last-updated: '2026-01-01'
 A requirement a scratchpad note is about to be bound to.
 """,
     )
-    gui_state.init_state(ArtifactRepository(shared_artifact_index([root])), root, None)
+    gui_state.init_state(ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED), root, None)
     # The write queue and gate are not what this is about; the operation, the repository it writes
     # through and the index broadcast it makes are the product's own.
     monkeypatch.setattr(

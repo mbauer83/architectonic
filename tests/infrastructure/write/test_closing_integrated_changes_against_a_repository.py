@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.modeling.proposed_change import PROPOSED_CHANGE_TYPE
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.artifact_index import combined_artifact_index, shared_artifact_index
@@ -74,6 +75,7 @@ def repo_at(tmp_path: Path):
         repository = ArtifactRepository(
             index,
             excluded_entity_types=process_runtime_catalogs().ontology.entity_types_with_class("internal"),
+            scope=UNRESTRICTED,
         )
         repository.refresh()
         return repository, proposal_path
@@ -174,7 +176,7 @@ def enterprise_mounted(tmp_path: Path, monkeypatch):  # noqa: ANN001, ANN201
     (enterprise / "model").mkdir(parents=True)
     index = combined_artifact_index(engagement, enterprise)
     index.refresh()
-    return engagement, enterprise, ArtifactRepository(index)
+    return engagement, enterprise, ArtifactRepository(index, scope=UNRESTRICTED)
 
 
 def test_the_branch_is_retired_once_nothing_live_remains(enterprise_mounted, monkeypatch) -> None:  # noqa: ANN001
@@ -232,7 +234,7 @@ def test_a_repository_with_no_enterprise_mount_has_no_branch_to_retire(tmp_path:
     index = shared_artifact_index(engagement)
     index.refresh()
 
-    retired, abandoned = _retire(ArtifactRepository(index), monkeypatch)
+    retired, abandoned = _retire(ArtifactRepository(index, scope=UNRESTRICTED), monkeypatch)
 
     assert retired is None
     assert abandoned == []

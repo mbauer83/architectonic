@@ -4,6 +4,7 @@ import posixpath
 from pathlib import Path
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 
 
@@ -49,7 +50,7 @@ def test_read_artifact_exposes_document_backlinks(tmp_path: Path) -> None:
     _write_entity(entity_path, entity_id)
     _write_document(repo / "docs" / "adr" / "platform-core" / "ADR@1.b.decision.md", entity_path)
 
-    repo_view = ArtifactRepository(shared_artifact_index(repo))
+    repo_view = ArtifactRepository(shared_artifact_index(repo), scope=UNRESTRICTED)
     data = repo_view.read_artifact(entity_id, mode="full")
 
     assert data is not None

@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.modeling.enterprise_reference import (
     GLOBAL_ARTIFACT_ID,
     GLOBAL_ARTIFACT_REFERENCE_TYPE,
@@ -99,7 +100,7 @@ def plan_cleanup(
     enterprise_entity_ids: set[str],
 ) -> CleanupReport:
     """Compute what a cleanup run would do — no files are modified."""
-    eng_repo = ArtifactRepository(shared_artifact_index(engagement_root))
+    eng_repo = ArtifactRepository(shared_artifact_index(engagement_root), scope=UNRESTRICTED)
     broken = find_broken_grfs(eng_repo, engagement_root, enterprise_entity_ids)
 
     report = CleanupReport(broken_grfs=[b[0] for b in broken])
@@ -135,7 +136,7 @@ def execute_cleanup(
     report = plan_cleanup(engagement_root, enterprise_entity_ids)
     report.executed = True
 
-    eng_repo = ArtifactRepository(shared_artifact_index(engagement_root))
+    eng_repo = ArtifactRepository(shared_artifact_index(engagement_root), scope=UNRESTRICTED)
     broken = find_broken_grfs(eng_repo, engagement_root, enterprise_entity_ids)
     model_root = engagement_root / MODEL
 
@@ -171,7 +172,7 @@ def cleanup_broken_refs(
     dry_run: bool = True,
 ) -> CleanupReport:
     """Top-level entry — plan or execute broken-GRF cleanup."""
-    ent_repo = ArtifactRepository(shared_artifact_index(enterprise_root))
+    ent_repo = ArtifactRepository(shared_artifact_index(enterprise_root), scope=UNRESTRICTED)
     enterprise_ids = {rec.artifact_id for rec in ent_repo.list_entities()}
     if dry_run:
         return plan_cleanup(engagement_root, enterprise_ids)

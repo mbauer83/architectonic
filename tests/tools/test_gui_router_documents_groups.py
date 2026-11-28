@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
 from src.infrastructure.rest.routers.documents import router as documents_router
@@ -108,7 +109,7 @@ def populated_root(tmp_path: Path) -> Path:
 def doc_client(populated_root: Path):
     from starlette.testclient import TestClient
 
-    repo = ArtifactRepository(shared_artifact_index([populated_root]))
+    repo = ArtifactRepository(shared_artifact_index([populated_root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, populated_root, None)
     # Configured as the real application is: an incomplete detail path must not redirect to the
     # collection, or the conformance assertions below would pass against a different question.
@@ -120,7 +121,7 @@ def doc_client(populated_root: Path):
 def group_client(populated_root: Path):
     from starlette.testclient import TestClient
 
-    repo = ArtifactRepository(shared_artifact_index([populated_root]))
+    repo = ArtifactRepository(shared_artifact_index([populated_root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, populated_root, None)
     app = build_api_app(groups_router)
     return TestClient(app)
@@ -461,7 +462,7 @@ def counted_client(tmp_path: Path):
     _write(root / "model" / "motivation" / "goal" / "GOL@1.un.g4.md",
            _GOAL_MD.format(artifact_id="GOL@1.un.g4", name="Ungrouped"))
 
-    repo = ArtifactRepository(shared_artifact_index([root]))
+    repo = ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, root, None)
     app = build_api_app(groups_router)
     return TestClient(app)

@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.backend._startup_id_checks import (
     assert_no_cross_repo_id_collisions,
     assert_no_duplicate_short_ids,
@@ -71,6 +72,7 @@ def initialise_repo(
             "internal"
         ),
         semantic_provider=semantic_provider_for(index),
+        scope=UNRESTRICTED,
     )
     repo.refresh()
     # Before the sweep: the sweep closes only *submitted* changes, so a submission left unmarked

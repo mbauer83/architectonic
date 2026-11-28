@@ -16,6 +16,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.ontology_representation.artifact_types import SemanticSearchProvider
 from src.domain.search_records import SearchCandidate
 from src.infrastructure.artifact_index import shared_artifact_index
@@ -75,7 +76,8 @@ def _build_corpus(tmp_path: Path) -> Path:
 
 def _repo(root: Path, semantic: SemanticSearchProvider) -> ArtifactRepository:
     return ArtifactRepository(
-        shared_artifact_index(root), semantic_provider=semantic, excluded_entity_types=EXCLUDED_TYPES
+        shared_artifact_index(root), semantic_provider=semantic, excluded_entity_types=EXCLUDED_TYPES,
+        scope=UNRESTRICTED,
     )
 
 

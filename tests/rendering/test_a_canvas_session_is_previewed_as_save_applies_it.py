@@ -15,6 +15,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.rest.routers import state as s
@@ -48,7 +49,7 @@ def _repo(root: Path) -> Path:
 @pytest.fixture
 def client(tmp_path: Path) -> Iterator[tuple[Path, TestClient]]:
     repo = _repo(tmp_path)
-    s.init_state(ArtifactRepository(shared_artifact_index([repo])), repo, None)
+    s.init_state(ArtifactRepository(shared_artifact_index([repo]), scope=UNRESTRICTED), repo, None)
     try:
         with TestClient(build_api_app(diagrams_router)) as test_client:
             yield repo, test_client

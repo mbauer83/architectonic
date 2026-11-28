@@ -14,6 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.change_sets.candidate_architecture import (
     CANDIDATE_STATES,
     EDITABLE_TRANSITIONS,
@@ -32,7 +33,7 @@ from tests.support.typed_table_documents import repository_in
 @pytest.fixture
 def client(tmp_path: Path) -> Iterator[TestClient]:
     root = repository_in(tmp_path)
-    state.init_state(ArtifactRepository(shared_artifact_index([root])), root, None)
+    state.init_state(ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED), root, None)
     try:
         with TestClient(build_api_app(candidates.router)) as served:
             served.root = root  # type: ignore[attr-defined]

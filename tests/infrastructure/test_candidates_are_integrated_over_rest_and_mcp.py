@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.artifact_id import stable_id
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.candidate_wire import IntegrationResolution
@@ -30,7 +31,7 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
     target = root / original.relative_to(_SOURCE)
     target.parent.mkdir(parents=True, exist_ok=True)
     copyfile(original, target)
-    state.init_state(ArtifactRepository(shared_artifact_index([root])), root, None)
+    state.init_state(ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED), root, None)
     try:
         with TestClient(build_api_app(candidates.router)) as served:
             served.root = root  # type: ignore[attr-defined]

@@ -21,6 +21,7 @@ import pytest
 import yaml
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.clock import frozen_now
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.mcp import mcp_artifact_server as mcp
@@ -113,7 +114,7 @@ bindings:
 
 
 def _fresh_store(repo: Path) -> ArtifactRepository:
-    return ArtifactRepository(shared_artifact_index(repo))
+    return ArtifactRepository(shared_artifact_index(repo), scope=UNRESTRICTED)
 
 
 def _make_context(repo: Path):  # type: ignore[return]
@@ -548,7 +549,7 @@ class TestRestSyncAdapter:
         scope_id = _make_app_entity(repo, "REST Sync App")
         diag_id = _make_scope_bound_diagram(repo, "REST Sync Diagram", scope_id)
 
-        gui_state.init_state(ArtifactRepository(shared_artifact_index(repo)), repo, None)
+        gui_state.init_state(ArtifactRepository(shared_artifact_index(repo), scope=UNRESTRICTED), repo, None)
 
         result = sync_diagram_to_model_gui(
             diag_id, SyncDiagramToModelBody(dry_run=True), process_runtime_catalogs()
@@ -572,7 +573,7 @@ class TestRestSyncAdapter:
 
         scope_id = _make_app_entity(repo, "REST Sync Http App")
         diag_id = _make_scope_bound_diagram(repo, "REST Sync Http Diagram", scope_id)
-        gui_state.init_state(ArtifactRepository(shared_artifact_index(repo)), repo, None)
+        gui_state.init_state(ArtifactRepository(shared_artifact_index(repo), scope=UNRESTRICTED), repo, None)
 
         client = TestClient(build_api_app(diagram_write_router))
         response = client.post(f"/api/diagrams/{diag_id}/sync", json={"dry_run": True})
@@ -595,7 +596,7 @@ class TestRestSyncAdapter:
         diag_id = _make_scope_bound_diagram(repo, "REST Scope Diag2", scope_id)
         path = _diagram_path(repo, diag_id)
 
-        gui_state.init_state(ArtifactRepository(shared_artifact_index(repo)), repo, None)
+        gui_state.init_state(ArtifactRepository(shared_artifact_index(repo), scope=UNRESTRICTED), repo, None)
 
         sync_diagram_to_model_gui(
             diag_id, SyncDiagramToModelBody(dry_run=False), process_runtime_catalogs()

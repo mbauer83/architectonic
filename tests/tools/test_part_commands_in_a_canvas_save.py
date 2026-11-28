@@ -17,6 +17,7 @@ import yaml
 from fastapi.testclient import TestClient
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.diagrams.structure.deletion import (
     ClearReferences,
     KeepArm,
@@ -62,7 +63,7 @@ def _repo(root: Path) -> Path:
 @pytest.fixture
 def sides(tmp_path: Path) -> Iterator[tuple[Path, Path, TestClient]]:
     over_rest, over_mcp = _repo(tmp_path / "rest"), _repo(tmp_path / "mcp")
-    s.init_state(ArtifactRepository(shared_artifact_index([over_rest])), over_rest, None)
+    s.init_state(ArtifactRepository(shared_artifact_index([over_rest]), scope=UNRESTRICTED), over_rest, None)
     try:
         with TestClient(build_api_app(diagrams_router)) as client:
             yield over_rest, over_mcp, client

@@ -29,6 +29,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 
 _PAD_ID = "SCR@1786299627.Dnc28yf.q3-platform-thinking"
@@ -99,7 +100,7 @@ def repo_root(tmp_path: Path) -> Path:
 def _repository(root: Path) -> ArtifactRepository:
     index = shared_artifact_index(root)
     index.refresh()
-    return ArtifactRepository(index)
+    return ArtifactRepository(index, scope=UNRESTRICTED)
 
 
 def _hits(root: Path, query: str, **kwargs: object):

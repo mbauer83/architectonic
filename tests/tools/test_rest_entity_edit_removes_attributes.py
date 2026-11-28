@@ -15,6 +15,7 @@ import pytest
 import yaml
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.rest.routers import state as gui_state
@@ -31,7 +32,7 @@ def rest_client(tmp_path: Path):
     repo = tmp_path / "engagements" / "ENG-ATTRDEL" / "architecture-repository"
     (repo / "model").mkdir(parents=True)
     (repo / "diagram-catalog" / "diagrams").mkdir(parents=True)
-    gui_state.init_state(ArtifactRepository(shared_artifact_index([repo])), repo, None)
+    gui_state.init_state(ArtifactRepository(shared_artifact_index([repo]), scope=UNRESTRICTED), repo, None)
     return TestClient(build_api_app(entities_router)), repo
 
 

@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
 from src.infrastructure.rest.routers.admin import router as admin_router
@@ -104,7 +105,7 @@ def non_admin_client(tmp_path: Path):
 
     root = tmp_path / "engagements" / "ENG-NA" / "architecture-repository"
     root.mkdir(parents=True)
-    repo = ArtifactRepository(shared_artifact_index([root]))
+    repo = ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, root, None)
     app = build_api_app(admin_router)
     return TestClient(app)
@@ -117,7 +118,7 @@ def admin_client(tmp_path: Path, enterprise_root: Path):
 
     eng = tmp_path / "engagements" / "ENG-ADM" / "architecture-repository"
     eng.mkdir(parents=True)
-    repo = ArtifactRepository(shared_artifact_index([enterprise_root]))
+    repo = ArtifactRepository(shared_artifact_index([enterprise_root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, eng, enterprise_root, admin_mode=True)
     app = build_api_app(admin_router)
     return TestClient(app)

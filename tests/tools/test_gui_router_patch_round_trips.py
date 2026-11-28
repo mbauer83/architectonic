@@ -26,6 +26,7 @@ import pytest
 import yaml
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
 from tests.support.api_app import build_api_app
@@ -132,7 +133,7 @@ def client(populated_root: Path) -> Any:
     from src.infrastructure.rest.routers.diagrams.router import router as diagrams_router
     from src.infrastructure.rest.routers.documents import router as documents_router
 
-    repo = ArtifactRepository(shared_artifact_index([populated_root]))
+    repo = ArtifactRepository(shared_artifact_index([populated_root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, populated_root, None)
     return TestClient(build_api_app(documents_router, diagrams_router))
 

@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.viewpoints.evaluate_viewpoint import ViewpointExecutionTimeoutError
 from src.domain.relationships.relationship_reachability import DerivationLimitError
 from src.domain.viewpoints.viewpoint_binding_evaluation import BindingCardinalityError
@@ -85,7 +86,7 @@ def client(populated_root: Path):
     from src.infrastructure.app_bootstrap import build_runtime_catalogs, get_module_registry
     from src.infrastructure.rest.routers.viewpoints.router import fresh_viewpoints_runtime_catalogs_dependency
 
-    repo = ArtifactRepository(shared_artifact_index([populated_root]))
+    repo = ArtifactRepository(shared_artifact_index([populated_root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, populated_root, None)
     catalogs = build_runtime_catalogs(get_module_registry())
     definition = ViewpointDefinition(
@@ -484,7 +485,7 @@ class TestExecuteDiagram:
 
         from src.infrastructure.app_bootstrap import build_runtime_catalogs, get_module_registry
 
-        repo = ArtifactRepository(shared_artifact_index([populated_root]))
+        repo = ArtifactRepository(shared_artifact_index([populated_root]), scope=UNRESTRICTED)
         gui_state.init_state(repo, populated_root, None)
         catalogs = build_runtime_catalogs(get_module_registry())
         definition = ViewpointDefinition(

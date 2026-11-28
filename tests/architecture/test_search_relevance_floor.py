@@ -32,6 +32,7 @@ import pytest
 
 from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.title_match import normalised_terms
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.config.workspace_paths import resolve_workspace_repo_roots
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.artifact_index import shared_artifact_index
@@ -70,11 +71,12 @@ def corpus() -> Iterator[_Corpus]:
     excluded = process_runtime_catalogs().ontology.entity_types_with_class("internal")
     entities = store.list_entities()
     yield _Corpus(
-        keyword=ArtifactRepository(store, excluded_entity_types=excluded),
+        keyword=ArtifactRepository(store, excluded_entity_types=excluded, scope=UNRESTRICTED),
         fused=ArtifactRepository(
             store,
             excluded_entity_types=excluded,
             semantic_provider=VectorRetriever(store, StaticEmbeddingEncoder(model_directory())),
+            scope=UNRESTRICTED,
         ),
         strata=draw_strata(store),
         namesakes=Counter(normalised_terms(entity.name) for entity in entities),

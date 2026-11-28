@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import combined_artifact_index
 from tests.support.icon_files import icon_file, write_icon
 
@@ -42,7 +43,7 @@ def test_the_repository_facade_delegates_to_its_store(tmp_path: Path) -> None:
     engagement, enterprise = _roots(tmp_path)
     write_icon(engagement)
 
-    repository = ArtifactRepository(combined_artifact_index(engagement, enterprise))
+    repository = ArtifactRepository(combined_artifact_index(engagement, enterprise), scope=UNRESTRICTED)
 
     found = repository.get_icon(AKS)
     assert found is not None and found.artifact_id == AKS

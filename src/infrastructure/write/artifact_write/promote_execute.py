@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.repository_confinement import is_within
 from src.application.verification.artifact_verifier import ArtifactRegistry
 from src.domain.repository.artifact_location import artifact_kind_at
@@ -175,7 +176,7 @@ def execute_promotion(
 
     from src.infrastructure.write.artifact_write.global_artifact_reference import build_gar_map  # noqa: PLC0415
 
-    eng_repo = ArtifactRepository(shared_artifact_index(engagement_root))
+    eng_repo = ArtifactRepository(shared_artifact_index(engagement_root), scope=UNRESTRICTED)
     promoted_ids = set(plan.entities_to_add) | {c.engagement_id for c in plan.conflicts}
     slug_remap = group_mapping_resolutions or {}
     ctx = _ExecCtx(
