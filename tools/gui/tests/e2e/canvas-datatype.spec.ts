@@ -169,6 +169,21 @@ test('deleting a classifier that types fields asks what they become, in a choice
     await expect(card(editor, ARTIFACT_ID)).toHaveCount(1, { timeout: 30_000 })
   })
 
+test('fields left untyped read with no type, tagged amber, and Save stays open (DT-26)', async ({ page }) => {
+  const editor = await openEditor(page)
+  const at = await inCard(card(editor, ARTIFACT_ID), 0.5)
+  await page.mouse.click(at.x, at.y, { button: 'right' })
+  await page.getByTestId('canvas-add-menu').getByRole('menuitem', { name: /^Delete ArtifactId…/ }).click()
+  const prompt = page.getByTestId('canvas-choice-prompt')
+  await prompt.getByText('Leave them untyped').click()
+  await prompt.getByTestId('choice-action').click()
+
+  await expect(card(editor, ARTIFACT_ID)).toHaveCount(0, { timeout: 30_000 })
+  await expect(editor.getByTestId('canvas-notice').filter({ hasText: 'artifact_id untyped' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
+  await page.screenshot({ path: 'test-results/dt-26-untyped.png' })
+})
+
 test('a kind change that would orphan fields asks once, listing them; Cancel keeps the kind (DT-7)', async ({
   page,
 }) => {

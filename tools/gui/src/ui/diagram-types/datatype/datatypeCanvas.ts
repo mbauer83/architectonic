@@ -13,6 +13,7 @@ import { datatypeMenuAt, datatypeSelectionMenu } from './datatypeMenus'
 import { addRowEntry } from './datatypeCardMenus'
 import { datatypeNaming, datatypeProperties } from './datatypeSheet'
 import { datatypePressAt } from './datatypeGestures'
+import { datatypeNotices } from './datatypeNotices'
 import { readClassifierUses } from './classifierUses'
 import { readWorkspaceClassifiers } from './workspaceClassifiers'
 
@@ -75,7 +76,7 @@ export const datatypeCanvas: StructureCanvas = {
   properties: datatypeProperties,
   naming: datatypeNaming,
   pressAt: datatypePressAt,
-  notices: () => [],
+  notices: datatypeNotices,
   linkOf: () => null,
   opens: async (service, diagram) => readClassifierUses(service, diagram,
     await readWorkspaceClassifiers(service, diagram)),
