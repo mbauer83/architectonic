@@ -10,6 +10,7 @@ past its end is simply not a grant any more.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from src.application.access.default_policies import ROLES
@@ -40,25 +41,21 @@ def _known(view: IdentityView, kind: SubjectKind, subject_id: str) -> bool:
     return account is not None and account.state != "purged"
 
 
-def assign_role(identity: Identity, grant: Grant, *, actor: str, now: int) -> None:
-    """Give the subject the role on the scope, or change when that ends."""
-    if grant.role not in ROLES:
-        raise IdentityRefused("unknown_role", f"There is no role {grant.role!r}; the roles are {', '.join(ROLES)}.")
+def assign_role(
+    identity: Identity, grant: Grant, *, actor: str, now: int, roles: Sequence[str] = ROLES,
+) -> None:
+    """Give the subject the role on the scope, or change when that ends.
+
+    `roles` are the roles there are to give: the shipped ones, and those the deployment's policy text
+    defines. Who may give a role where is the caller's to have decided; a group is a subject like an
+    account, and what it reaches is what it was given."""
+    if grant.role not in roles:
+        raise IdentityRefused("unknown_role", f"There is no role {grant.role!r}; the roles are {', '.join(roles)}.")
     with identity.store.writing() as change:
         if not _known(change, grant.subject_kind, grant.subject_id):
             raise IdentityRefused("unknown_account", "There is no such account or group.")
-        if grant.subject_kind == "group" and not _grantable(change, grant):
-            raise IdentityRefused(
-                "group_scope", "A group of one engagement is granted roles only inside that engagement.",
-            )
         change.put_assignment(_assignment(grant), actor=actor, at=now)
         record(identity, change, now, "assignment-added", _subject(grant))
-
-
-def _grantable(view: IdentityView, grant: Grant) -> bool:
-    """Whether the group may hold a grant on this scope: an engagement's group, only inside that engagement."""
-    group = view.group(grant.subject_id)
-    return group is not None and (group.engagement is None or grant.scope.engagement == group.engagement)
 
 
 def remove_role(identity: Identity, grant: Grant, *, actor: str, now: int) -> bool:

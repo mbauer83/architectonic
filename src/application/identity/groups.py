@@ -6,9 +6,9 @@ group holds a role on** — otherwise an admin of one engagement could add thems
 another. That one rule also covers a caller's own membership: an admin of one engagement cannot join a
 group that reaches further, and whoever administers all of it gains nothing by joining.
 
-A group that holds no role yet is managed by whoever administers the scope it was created in: the
-deployment, or one engagement. An engagement's group holds roles only inside that engagement
-(`roles.assign_role` refuses anything else).
+A group is a subject of roles like an account: what it reaches is what it was given, wherever that is.
+Its `scope` and `engagement` say one thing only — who manages it while it holds no role yet: whoever
+administers the scope it was created in, the deployment or one engagement.
 """
 
 from __future__ import annotations
@@ -79,12 +79,10 @@ class GroupListing:
     holds_roles_on: tuple[str, ...]
 
 
-def groups_visible_in(view: IdentityView, engagement: str | None, now: int) -> tuple[GroupListing, ...]:
-    """The deployment's groups and those of `engagement`, by name."""
+def groups_listed(view: IdentityView, now: int) -> tuple[GroupListing, ...]:
+    """Every group, by name."""
     listings = []
     for group in sorted(view.groups(), key=lambda group: (group.name, group.id)):
-        if group.scope == "engagement" and group.engagement != engagement:
-            continue
         listings.append(GroupListing(
             group=group,
             members=tuple(

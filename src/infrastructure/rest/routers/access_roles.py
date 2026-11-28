@@ -29,7 +29,7 @@ router = APIRouter(tags=[TAG_ACCESS])
 SubjectKind = Literal["account", "group"]
 _REFUSALS: dict[int | str, dict[str, Any]] = {
     404: error_response("No such account or group"),
-    422: error_response("No such role, or a group that may not hold a role on this scope"),
+    422: error_response("No such role, or no such space"),
 }
 _SPACE = Query(default=None, description="A space of this engagement; omitted, the whole engagement")
 _ENDS = Query(default=None, description="When the role stops holding, in POSIX seconds; omitted, it has no end")
@@ -55,7 +55,7 @@ def _engagement_scope(access: AccessRuntime, space: str | None, *, giving: bool 
 
 def _give(access: AccessRuntime, grant: Grant, actor: str) -> None:
     try:
-        assign_role(access.accounts, grant, actor=actor, now=epoch_seconds())
+        assign_role(access.accounts, grant, actor=actor, now=epoch_seconds(), roles=access.authorizer.roles)
     except IdentityRefused as refused:
         raise identity_refusal(refused) from refused
 

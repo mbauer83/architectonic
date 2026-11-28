@@ -207,6 +207,22 @@ An account reads and changes an engagement through a **role**: reader, writer or
 given on the whole engagement or on one **space** of it, to an account or to a group of accounts.
 A system owner can give a role on the whole deployment, which covers every engagement.
 
+A group is a set of accounts that roles are given to; its members hold every role the group holds.
+Changing who is in a group needs administration of everything the group holds a role on.
+
+A system owner can define further roles in the deployment's policy text: a policy template named
+`role-<name>` that permits over `principal in ?principal` and `resource in ?resource`, for example
+a reviewer who reads documents only:
+
+```cedar
+@id("role-reviewer")
+permit(principal in ?principal, action in Action::"read", resource in ?resource)
+when { resource is Collection && resource.kind == ArtifactKind::"document" };
+```
+
+Once the text is activated the role is given like the shipped ones. Removing a role from the text
+leaves its holders with nothing from it; the preview of the change lists them.
+
 A **space** is a slice of an engagement: the model projects, diagram collections and document
 collections that belong together. Each group of a repository names the one space it is in
 (`space:` in `.arch-repo/groups.yaml`, with the spaces declared in its `spaces:` section).

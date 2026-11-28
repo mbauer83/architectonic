@@ -179,7 +179,8 @@ class TestDeploymentGroupsAreTheOwners:
 
         listed = owner.get(_GROUPS).json()
 
-        (group,) = listed["items"]
+        assert [item["name"] for item in listed["items"]] == ["modellers", "theirs"]
+        group = listed["items"][0]
         assert (group["name"], group["members"]) == ("modellers", [{"account_id": ada.id, "expires_at": None}])
         assert group["holds_roles_on"] == [GrantScope(ENGAGEMENT).text]
         assert listed["next_cursor"] is None

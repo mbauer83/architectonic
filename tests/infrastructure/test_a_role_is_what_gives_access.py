@@ -227,22 +227,19 @@ class TestWhoMayGiveRoles:
 
         assert (no_role.status_code, nobody.status_code) == (422, 404)
 
-    def test_a_group_of_another_engagement_holds_no_role_here(self, tmp_path: Path) -> None:
-        """Acceptance 3.4b: an engagement group is grantable only inside its engagement."""
+    def test_a_group_is_given_a_role_wherever_the_giver_administers(self, tmp_path: Path) -> None:
+        """A group is a subject like an account: where it was created does not limit what it is given."""
         served = serving_accounts(tmp_path)
         owner, _ = _session(served, "owner", role=None, owner=True)
         theirs = create_group(served.identity, name="b-team", scope="engagement", engagement="ENG-B")
         ours = create_group(served.identity, name="a-team", scope="engagement", engagement=ENGAGEMENT)
 
-        refused = owner.put(
-            f"/admin/api/access/engagement-roles/group/{theirs.id}/reader", headers=served.page_headers,
-        )
-        given = owner.put(f"/admin/api/access/engagement-roles/group/{ours.id}/reader", headers=served.page_headers)
+        here = owner.put(f"/admin/api/access/engagement-roles/group/{theirs.id}/reader", headers=served.page_headers)
         on_everything = owner.put(
             f"/admin/api/access/deployment-roles/group/{ours.id}/reader", headers=served.page_headers,
         )
 
-        assert (refused.status_code, given.status_code, on_everything.status_code) == (422, 204, 422)
+        assert (here.status_code, on_everything.status_code) == (204, 204)
 
 
 class TestARoleThroughAGroup:

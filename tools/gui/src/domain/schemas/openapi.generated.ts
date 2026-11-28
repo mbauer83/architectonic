@@ -176,7 +176,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The deployment's groups and this engagement's, with their members */
+        /** The groups, with their members and what they hold roles on */
         get: operations["access_list_groups"];
         put?: never;
         /**
@@ -15339,6 +15339,8 @@ export interface components {
             engine_version: string;
             /** Policies */
             policies: string;
+            /** Roles */
+            roles: string[];
         };
         /** PolicySetText */
         PolicySetText: {
@@ -19231,7 +19233,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description No such role, or a group that may not hold a role on this scope */
+            /** @description No such role, or no such space */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -19334,7 +19336,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description No such role, or a group that may not hold a role on this scope */
+            /** @description No such role, or no such space */
             422: {
                 headers: {
                     [name: string]: unknown;
