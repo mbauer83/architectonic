@@ -341,3 +341,77 @@ class TestWhereItIsNotServed:
         assert browser.post("/token", data={"grant_type": "authorization_code"}).status_code in (404, 405)
         assert browser.post("/register", json={"redirect_uris": [_REDIRECT]}).status_code in (404, 405)
         assert browser.post("/mcp/read", json={}).headers["www-authenticate"] == "Bearer"
+
+
+class TestATokenUnderAnEngagement:
+    """[4b.1a] An engagement is part of the address a token is issued for, as the mount is."""
+
+    OTHER = "ENG-B"
+
+    def _serving_two(self, tmp_path: Path) -> tuple[ServedAccounts, Any]:
+        from src.application.access.default_policies import READER
+        from src.application.access.grants import Grant
+        from src.application.identity.roles import assign_role
+        from src.domain.identity.grant_scope import GrantScope
+        from src.infrastructure.rest.routers import _served as engagements
+        from tests.support.access_fixtures import ENGAGEMENT
+
+        served = _served(tmp_path)
+        for name in (ENGAGEMENT, self.OTHER):
+            engagements.serve(
+                engagements.ServedEngagement(name, None, tmp_path / name), beside_the_others=True,  # type: ignore[arg-type]
+            )
+        ada = account(served.identity, "ada")
+        assign_role(served.identity, Grant("account", ada.id, READER, GrantScope(self.OTHER)), actor="t", now=NOW)
+        browser = served.client()
+        assert served.log_in(browser, "ada").status_code == 200
+        return served, browser
+
+    def test_a_client_at_an_engagements_mount_is_told_where_that_resource_is_described(self, tmp_path: Path) -> None:
+        served, _browser = self._serving_two(tmp_path)
+
+        refused = served.client().post(f"/e/{self.OTHER}/mcp/read", json={})
+        described = served.client().get(f"/.well-known/oauth-protected-resource/e/{self.OTHER}/mcp/read").json()
+
+        metadata = f"{ORIGIN}/.well-known/oauth-protected-resource/e/{self.OTHER}/mcp/read"
+        assert refused.status_code == 401
+        assert refused.headers["www-authenticate"] == f'Bearer resource_metadata="{metadata}", scope="{SCOPE_READ}"'
+        assert described["resource"] == f"{ORIGIN}/e/{self.OTHER}/mcp/read"
+        assert described["authorization_servers"] == [ORIGIN]
+
+    def test_the_flow_completes_for_an_engagements_mount_and_the_token_is_good_there(self, tmp_path: Path) -> None:
+        served, browser = self._serving_two(tmp_path)
+        there = f"{ORIGIN}/e/{self.OTHER}/mcp/read"
+
+        answered, storage = _flow(served, _User(served, browser), resource=there)
+
+        # The client's second attempt carried the token it was issued, and was admitted with it.
+        assert answered.status_code != 401 and storage.tokens is not None
+
+    def test_a_token_for_one_engagements_mount_is_refused_at_anothers_and_at_the_plain_one(
+        self, tmp_path: Path,
+    ) -> None:
+        from tests.support.access_fixtures import ENGAGEMENT
+
+        served, browser = self._serving_two(tmp_path)
+        token = _token(served, browser, resource=f"{ORIGIN}/e/{self.OTHER}/mcp/read").access_token
+
+        assert _with(served.client(), token, f"/e/{ENGAGEMENT}/mcp/read").status_code == 401
+        assert _with(served.client(), token, "/mcp/read").status_code == 401
+        assert _with(served.client(), token, f"/e/{self.OTHER}/mcp/assurance-read").status_code == 401
+
+    def test_a_token_for_the_plain_mount_is_refused_under_an_engagement(self, tmp_path: Path) -> None:
+        served, browser = self._serving_two(tmp_path)
+        token = _token(served, browser, resource=READ).access_token
+
+        assert _with(served.client(), token, f"/e/{self.OTHER}/mcp/read").status_code == 401
+
+    def test_a_resource_that_is_no_mount_under_an_engagement_is_refused(self, tmp_path: Path) -> None:
+        served = _served(tmp_path)
+
+        assert served.access.oauth is not None
+        assert served.access.oauth.is_a_resource(f"{ORIGIN}/e/{self.OTHER}/mcp/read")
+        assert not served.access.oauth.is_a_resource(f"{ORIGIN}/e/{self.OTHER}/api/entities")
+        assert not served.access.oauth.is_a_resource(f"{ORIGIN}/e/../mcp/read")
+        assert not served.access.oauth.is_a_resource(f"https://elsewhere.example/e/{self.OTHER}/mcp/read")
+        assert not served.access.oauth.is_a_resource(f"{ORIGIN}/e/{self.OTHER}/mcp/read/extra")

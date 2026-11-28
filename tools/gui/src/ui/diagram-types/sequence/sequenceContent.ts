@@ -29,6 +29,12 @@ export const named = (content: StructureContent, id: string | null): string => {
   return node ? nameOf(node) : '…'
 }
 
+/** A stored text field of a part or operand, or '' where it holds no text. */
+export const textOf = (record: Readonly<Record<string, unknown>>, key: string): string => {
+  const value = record[key]
+  return typeof value === 'string' ? value : ''
+}
+
 export const sortOf = (message: StructureNode): string => {
   const sort = message.fields['arrow']
   return typeof sort === 'string' && sort ? sort : 'sync'

@@ -34,11 +34,11 @@ describe("a structure canvas's popup", () => {
     vi.stubGlobal('innerHeight', 600)
     vi.stubGlobal('innerWidth', 1000)
     let height = 100
-    const original = HTMLElement.prototype.getBoundingClientRect
-    HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
-      return this.classList.contains('menu-at')
-        ? { width: 300, height, right: 0, bottom: 0 } as DOMRect : original.call(this)
-    }
+    const measured = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        return this.classList.contains('menu-at')
+          ? { width: 300, height, right: 0, bottom: 0 } as DOMRect : Element.prototype.getBoundingClientRect.call(this)
+      })
     try {
       const open: OpenAtPointer = { x: 100, y: 400, menu: { heading: 'Here', entries: [] } }
       const host = document.createElement('div')
@@ -56,7 +56,7 @@ describe("a structure canvas's popup", () => {
 
       expect(popup()?.style.top).toBe(`${600 - 300 - 8}px`)
     } finally {
-      HTMLElement.prototype.getBoundingClientRect = original
+      measured.mockRestore()
     }
   })
 })

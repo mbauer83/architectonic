@@ -21,6 +21,7 @@
     "vitest.writeconformance.config.ts",
     "playwright.config.ts",
     "playwright.accounts.config.ts",
+    "playwright.engagements.config.ts",
     "tests/**/*.ts"
   ],
   "exclude": [

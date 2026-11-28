@@ -4,10 +4,11 @@ import { walkEveryPage, LARGEST_PAGE } from './pageWalk'
 
 function pages(byCursor: Record<string, { items: number[], next_cursor: string | null }>) {
   const asked: string[] = []
-  const fetchPage = async (input: string): Promise<Response> => {
+  const fetchPage = (input: string): Promise<Response> => {
     asked.push(input)
     const cursor = new URL(input, 'http://x').searchParams.get('cursor') ?? ''
-    return new Response(JSON.stringify({ ...byCursor[cursor], total: 5, extra: 'kept' }), { status: 200 })
+    return Promise.resolve(
+      new Response(JSON.stringify({ ...byCursor[cursor], total: 5, extra: 'kept' }), { status: 200 }))
   }
   return { asked, fetchPage }
 }
@@ -31,7 +32,7 @@ describe('walkEveryPage', () => {
   })
 
   it('stops at a page that does not answer and reports its status', async () => {
-    const walked = await walkEveryPage('/api/things', async () => new Response('', { status: 423 }))
+    const walked = await walkEveryPage('/api/things', () => Promise.resolve(new Response('', { status: 423 })))
 
     expect(walked).toEqual({ ok: false, status: 423 })
   })

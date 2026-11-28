@@ -124,4 +124,4 @@ export function analysisErrorMessage(body: Record<string, unknown>, status: numb
 
 /** The address of the analyses, or of the one called `id`. */
 export const analysesUrl = (id?: string): string =>
-  apiUrl(id === undefined ? '/api/assurance/analyses' : `/api/assurance/analyses/${encodeURIComponent(id)}`)
+  (id === undefined ? apiUrl('/api/assurance/analyses') : apiUrl(`/api/assurance/analyses/${encodeURIComponent(id)}`))

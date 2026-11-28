@@ -231,6 +231,7 @@ def _serve_accounts(
 def fixture_backend(
     root: Path | None = None, *, admin_mode: bool = False, serving_accounts: bool = False,
     public_host: str | None = None, grow: Callable[[FixtureWorkspace], None] | None = None,
+    second_engagement: str | None = None,
 ) -> Iterator[FixtureBackend]:
     """Build a fixture workspace, serve it on a free port, and stop the process on the way out.
 
@@ -246,6 +247,10 @@ def fixture_backend(
     It is process-wide: one backend cannot be both, and `_require_admin` answers 403 rather than
     pretending. So the admin operations need a **second, sequential** run rather than more steps in the
     first one, and the cross-process lock is what makes "sequential" true rather than hoped for.
+
+    `second_engagement` names a further engagement to serve beside the fixture's own, at
+    `/e/<name>/`: a small repository of its own, declared with the first in an `arch-workspace.yaml` the
+    backend is started beside, since `--engagement` names what a workspace declares.
 
     `grow`, where given, adds content to the built workspace before the backend starts serving it
     (`fixture_growth.grow_fixture_workspace`, for the response-budget gate's grown fixture).
@@ -277,6 +282,15 @@ def fixture_backend(
         if serving_accounts:
             env = _serve_accounts(workspace, base_url, env, public_host)
 
+        also: list[str] = []
+        started_in = REPO_ROOT
+        if second_engagement is not None:
+            fixture_workspace.declare_second_engagement(workspace, second_engagement)
+            also = ["--engagement", second_engagement]
+            # Beside the workspace file that declares both; the code is found through the path instead.
+            started_in = workspace.root
+            env = {**env, "PYTHONPATH": os.pathsep.join(filter(None, [str(REPO_ROOT), env.get("PYTHONPATH")]))}
+
         process = subprocess.Popen(  # noqa: S603 - fixed argv, no shell
             [
                 sys.executable,
@@ -291,8 +305,9 @@ def fixture_backend(
                 "--port",
                 str(port),
                 *(["--admin-mode"] if admin_mode else []),
+                *also,
             ],
-            cwd=str(REPO_ROOT),
+            cwd=str(started_in),
             stdout=sink,
             stderr=subprocess.STDOUT,
             env=env,

@@ -21,6 +21,8 @@ from mcp.server.auth.routes import build_metadata, cors_middleware, create_auth_
 from mcp.server.auth.settings import ClientRegistrationOptions, RevocationOptions
 from mcp.shared.auth import OAuthMetadata, ProtectedResourceMetadata
 from pydantic import AnyHttpUrl
+from starlette.requests import Request
+from starlette.responses import Response
 from starlette.routing import Route
 
 from src.application.identity.oauth_grants import SCOPE_READ, SCOPES
@@ -54,13 +56,36 @@ def oauth_routes(server: McpAuthorizationServer) -> list[Route]:
         methods=["GET", "OPTIONS"],
     ))
     for mount, scopes in MOUNT_SCOPES.items():
-        described = ProtectedResourceMetadata.model_validate({
-            "resource": server.resource(mount), "authorization_servers": [server.issuer],
-            "scopes_supported": list(scopes), "bearer_methods_supported": ["header"],
-        })
         routes.append(Route(
             f"/.well-known/oauth-protected-resource{mount}",
-            endpoint=cors_middleware(ProtectedResourceMetadataHandler(described).handle, ["GET", "OPTIONS"]),
+            endpoint=cors_middleware(_described(server, mount, scopes, None).handle, ["GET", "OPTIONS"]),
+            methods=["GET", "OPTIONS"],
+        ))
+        # The same mount under an engagement is a resource of its own (RFC 9728 puts the resource's path
+        # after the well-known one). The document is made for whichever name the address carries: it
+        # says nothing a client could not derive, and so does not say which engagements are served.
+        routes.append(Route(
+            f"/.well-known/oauth-protected-resource/e/{{engagement:str}}{mount}",
+            endpoint=cors_middleware(_under_an_engagement(server, mount, scopes), ["GET", "OPTIONS"]),
             methods=["GET", "OPTIONS"],
         ))
     return routes
+
+
+def _described(
+    server: McpAuthorizationServer, mount: str, scopes: tuple[str, ...], engagement: str | None,
+) -> ProtectedResourceMetadataHandler:
+    return ProtectedResourceMetadataHandler(ProtectedResourceMetadata.model_validate({
+        "resource": server.resource(mount, engagement), "authorization_servers": [server.issuer],
+        "scopes_supported": list(scopes), "bearer_methods_supported": ["header"],
+    }))
+
+
+def _under_an_engagement(server: McpAuthorizationServer, mount: str, scopes: tuple[str, ...]) -> Any:
+    async def handle(request: Request) -> Response:
+        engagement = str(request.path_params["engagement"])
+        if not server.is_a_resource(server.resource(mount, engagement)):
+            return Response(status_code=404)
+        return await _described(server, mount, scopes, engagement).handle(request)
+
+    return handle

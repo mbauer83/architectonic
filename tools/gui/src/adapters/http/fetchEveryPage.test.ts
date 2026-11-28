@@ -23,10 +23,10 @@ describe('fetchEveryPage', () => {
       a: { items: [3], next_cursor: null, total: 3 },
     }
     const asked: string[] = []
-    vi.stubGlobal('fetch', async (input: string) => {
+    vi.stubGlobal('fetch', (input: string) => {
       asked.push(input)
       const cursor = new URL(input, 'http://x').searchParams.get('cursor') ?? ''
-      return new Response(JSON.stringify(pages[cursor]), { status: 200 })
+      return Promise.resolve(new Response(JSON.stringify(pages[cursor]), { status: 200 }))
     })
 
     const all = await Effect.runPromise(fetchEveryPage('/things', { kind: 'x' }, NumbersPage))
@@ -44,9 +44,9 @@ describe('fetchEveryPage', () => {
       '': { items: [1], next_cursor: 'a', total: 2 },
       a: { items: [2], total: 2 },
     }
-    vi.stubGlobal('fetch', async (input: string) => {
+    vi.stubGlobal('fetch', (input: string) => {
       const cursor = new URL(input, 'http://x').searchParams.get('cursor') ?? ''
-      return new Response(JSON.stringify(pages[cursor]), { status: 200 })
+      return Promise.resolve(new Response(JSON.stringify(pages[cursor]), { status: 200 }))
     })
 
     const all = await Effect.runPromise(fetchEveryPage('/things', {}, NullsOmittedPage))
@@ -55,7 +55,7 @@ describe('fetchEveryPage', () => {
   })
 
   it('fails with the status of a page that does not answer', async () => {
-    vi.stubGlobal('fetch', async () => new Response('', { status: 423 }))
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { status: 423 })))
 
     const failure = await Effect.runPromise(Effect.flip(fetchEveryPage('/things', {}, NumbersPage)))
 
