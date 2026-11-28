@@ -35,6 +35,8 @@ GUI_SRC = REPO_ROOT / "tools" / "gui" / "src"
 _GENERIC_GRAPH_MODULES = (
     "ui/components/GraphCanvas.vue",
     "ui/components/GraphCanvas.helpers.ts",
+    "ui/components/graphEdgeRouting.ts",
+    "ui/composables/useGraphEdgePaths.ts",
     "ui/composables/useForceGraph.ts",
     "ui/composables/useForceGraphLayout.ts",
     "ui/composables/forceSimulation.ts",
