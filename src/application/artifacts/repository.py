@@ -10,6 +10,7 @@ from src.application.artifacts._search import (
     search_artifacts as _search_artifacts,
 )
 from src.application.artifacts.entity_references import references_to
+from src.application.artifacts.scoped_store import ScopedStore
 from src.application.artifacts.visibility import VisibilityScope
 from src.application.ports import ReadableArtifactStore
 from src.application.read_models import (
@@ -51,7 +52,7 @@ class ArtifactRepository:
         # `scope` is whose eyes this repository is read with. It has no default: a repository read for a
         # request carries its principal's scope, and one read for the system itself is constructed with
         # `scope=UNRESTRICTED`, said where it is meant.
-        self._store = store
+        self._store = store if scope.is_unrestricted else ScopedStore(store, scope)
         self._semantic = semantic_provider
         self.scope = scope
         self._excluded_entity_types = excluded_entity_types

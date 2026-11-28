@@ -18,16 +18,34 @@ kept quietly.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 
 from src.domain.artifact_id import (
     MalformedArtifactIdError,
+    canonical_reference_key,
     parse_connection_id,
     stable_conn_id,
     stable_id,
 )
+
+
+def recorded_reference_keys(frontmatter: Mapping[str, object]) -> set[str]:
+    """What a diagram records that it shows — entities and connections — keyed the way a reference is
+    matched.
+
+    Canonical rather than verbatim, because short and full spellings of an id name the same artifact
+    and diagram writers disagree about which to record — see ``canonical_reference_key``. The index's
+    reverse lookup and the reader's scope both ask this, and must not each read the two lists.
+    """
+    return {
+        canonical_reference_key(str(item))
+        for key in ("entity-ids-used", "connection-ids-used")
+        if isinstance(raw := frontmatter.get(key), list)
+        for item in raw
+        if str(item)
+    }
 
 
 def reference_endpoints(reference: str) -> set[str] | None:

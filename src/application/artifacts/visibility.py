@@ -12,14 +12,11 @@ layer's. This module only carries the answer to where the rows are selected.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Final, Literal
 
 Tier = Literal["engagement", "enterprise"]
-
-#: A group name standing for content of a kind that is in no group at all.
-UNGROUPED = ""
-
 
 @dataclass(frozen=True, slots=True)
 class Readable:
@@ -27,8 +24,8 @@ class Readable:
 
     tier: Tier
     kind: str
-    #: None: every group of the kind in the tier, grouped or not. Otherwise exactly these group names;
-    #: `UNGROUPED` among them admits the content that is in none.
+    #: None: every group of the kind in the tier. Otherwise exactly these group names, as the index
+    #: stores them — content filed in no group is in the group `uncategorized`.
     groups: frozenset[str] | None = None
 
 
@@ -39,20 +36,20 @@ class VisibilityScope:
     readable: tuple[Readable, ...] | None
 
     @classmethod
-    def of(cls, readable: tuple[Readable, ...]) -> VisibilityScope:
-        return cls(readable)
+    def of(cls, readable: Iterable[Readable]) -> VisibilityScope:
+        return cls(tuple(readable))
 
     @property
     def is_unrestricted(self) -> bool:
         return self.readable is None
 
-    def admits(self, tier: Tier, kind: str, group: str | None) -> bool:
+    def admits(self, tier: Tier, kind: str, group: str) -> bool:
         """Whether content of `kind` in `group` of `tier` is within the scope."""
         if self.readable is None:
             return True
         return any(
             entry.tier == tier and entry.kind == kind
-            and (entry.groups is None or (group or UNGROUPED) in entry.groups)
+            and (entry.groups is None or group in entry.groups)
             for entry in self.readable
         )
 

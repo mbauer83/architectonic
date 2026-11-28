@@ -13,6 +13,7 @@ from pathlib import Path
 
 from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED, Readable, VisibilityScope
+from src.domain.repository.groups import UNCATEGORIZED
 
 _ROOT = Path(__file__).resolve().parents[2]
 _WITHOUT = """\
@@ -61,7 +62,7 @@ def test_the_scope_has_no_default_to_fall_back_on() -> None:
 class TestWhatAScopeAdmits:
     def test_everything_where_it_is_unrestricted(self) -> None:
         assert UNRESTRICTED.is_unrestricted
-        assert UNRESTRICTED.admits("enterprise", "diagram", None)
+        assert UNRESTRICTED.admits("enterprise", "diagram", UNCATEGORIZED)
 
     def test_the_named_groups_of_a_kind_in_a_tier_and_nothing_else(self) -> None:
         scope = VisibilityScope.of((Readable("engagement", "entity", frozenset({"payments"})),))
@@ -70,18 +71,18 @@ class TestWhatAScopeAdmits:
         assert not scope.admits("engagement", "entity", "platform")
         assert not scope.admits("engagement", "diagram", "payments")
         assert not scope.admits("enterprise", "entity", "payments")
-        assert not scope.admits("engagement", "entity", None), "content in no group is named separately"
+        assert not scope.admits("engagement", "entity", UNCATEGORIZED), "content filed in no group is named too"
 
-    def test_content_in_no_group_only_where_that_is_said(self) -> None:
-        scope = VisibilityScope.of((Readable("engagement", "entity", frozenset({""})),))
+    def test_content_filed_in_no_group_is_in_the_group_the_index_gives_it(self) -> None:
+        scope = VisibilityScope.of((Readable("engagement", "entity", frozenset({UNCATEGORIZED})),))
 
-        assert scope.admits("engagement", "entity", None)
+        assert scope.admits("engagement", "entity", UNCATEGORIZED)
         assert not scope.admits("engagement", "entity", "payments")
 
     def test_a_whole_kind_of_a_tier(self) -> None:
         scope = VisibilityScope.of((Readable("enterprise", "entity"),))
 
-        assert scope.admits("enterprise", "entity", "anything") and scope.admits("enterprise", "entity", None)
+        assert scope.admits("enterprise", "entity", "anything") and scope.admits("enterprise", "entity", UNCATEGORIZED)
         assert not scope.admits("engagement", "entity", "anything")
 
     def test_an_empty_scope_admits_nothing(self) -> None:
