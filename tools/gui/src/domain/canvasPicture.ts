@@ -6,6 +6,7 @@
  * Each diagram type reads its own picture (`ui/lib/pictureReaders.ts`); the canvas core asks only these questions
  * of the reading and names no type. Coordinates are the picture's own (SVG user units).
  */
+import type { Extent } from './layout/geometry'
 
 /** A box in picture coordinates. */
 export interface PictureBox {
@@ -56,6 +57,14 @@ export const partAt = (reading: PictureReading, x: number, y: number): PicturePl
   reading.parts?.find((part) => boxContains(part.box, x, y)) ?? null
 
 export const EMPTY_READING: PictureReading = { places: [], points: [] }
+
+/** The extent a box spans: the layout rules reason in extents, the picture's readers in boxes. */
+export const extentOfBox = (box: PictureBox): Extent =>
+  ({ left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height })
+
+/** The box an extent spans. */
+export const boxOfExtent = (extent: Extent): PictureBox =>
+  ({ x: extent.left, y: extent.top, width: extent.right - extent.left, height: extent.bottom - extent.top })
 
 /** Whether a box holds a point. */
 export const boxContains = (box: PictureBox, x: number, y: number): boolean =>

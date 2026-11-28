@@ -4,7 +4,7 @@
  * goes is decided by the canvas's own align and distribute (`layoutIntents`, held equal to the server's); a package
  * carries what it holds by the same distance, as a single move does.
  */
-import type { PictureReading } from '../../../domain/canvasPicture'
+import { type PictureReading, extentOfBox } from '../../../domain/canvasPicture'
 import type { Extent, Point } from '../../../domain/layout/geometry'
 import {
   type AlignEdge, type DistributeAxis, LEAST_TO_ALIGN, LEAST_TO_DISTRIBUTE, aligned, distributed,
@@ -42,8 +42,7 @@ export const movedTogether = (content: StructureContent, nodes: readonly string[
 const extentsOf = (reading: PictureReading, nodes: readonly string[]): ReadonlyMap<string, Extent> =>
   new Map(nodes.flatMap((node) => {
     const box = reading.places.find((place) => place.node === node)?.box
-    return box ? [[node, { left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height }] as const]
-      : []
+    return box ? [[node, extentOfBox(box)] as const] : []
   }))
 
 /** The step moving each of `nodes` to its corner in `corners`, carrying what packages hold. */

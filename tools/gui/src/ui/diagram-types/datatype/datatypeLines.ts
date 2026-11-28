@@ -9,7 +9,9 @@
  * or its end puts it (the layout block refuses an end's text further away). Moving a segment is the canvas's own
  * route edit (`segmentMoved`, `tidiedRoute`), the run out of a decorated end kept.
  */
-import { type PictureBox, type PictureReading, boxContains } from '../../../domain/canvasPicture'
+import {
+  type PictureBox, type PictureReading, boxContains, boxOfExtent, extentOfBox,
+} from '../../../domain/canvasPicture'
 import type { Point } from '../../../domain/layout/geometry'
 import type { Route } from '../../../domain/layout/orthogonal'
 import {
@@ -30,9 +32,6 @@ const JOG = 4
 const NEAR = 4
 
 type Extent = NonNullable<DiagramDrawnLine['label']>
-
-const boxOf = (extent: Extent): PictureBox =>
-  ({ x: extent.left, y: extent.top, width: extent.right - extent.left, height: extent.bottom - extent.top })
 
 const kept = (value: number): number => Math.round(Math.max(-REACH, Math.min(REACH, value)))
 
@@ -75,7 +74,7 @@ const endTextDrag = (line: DiagramDrawnLine, end: 0 | 1, text: Extent, start: Pi
   return {
     over: (_where, at): GestureAt => {
       const offset = { dx: kept(was.dx + at.x - start.x), dy: kept(was.dy + at.y - start.y) }
-      const box = boxOf(text)
+      const box = boxOfExtent(text)
       return routeStep(line, 'Move the text at its end', restated(line, { [key]: offset }),
         [{ box: { ...box, x: box.x + offset.dx - was.dx, y: box.y + offset.dy - was.dy }, tone: 'zone' }])
     },
@@ -91,10 +90,8 @@ const segmentDrag = (
   line: DiagramDrawnLine, index: number, ends: readonly [PictureBox, PictureBox],
 ): CanvasGesture => {
   const course = line.course
-  const extentOf = (box: PictureBox) => ({ left: box.x, top: box.y, right: box.x + box.width,
-    bottom: box.y + box.height })
-  const routed = { key: line.key, course, sourcePort: portNear(extentOf(ends[0]), course[0]),
-    targetPort: portNear(extentOf(ends[1]), course[course.length - 1]) }
+  const routed = { key: line.key, course, sourcePort: portNear(extentOfBox(ends[0]), course[0]),
+    targetPort: portNear(extentOfBox(ends[1]), course[course.length - 1]) }
   const decorated: readonly [boolean, boolean] = [line.decorated[0] ?? false, line.decorated[1] ?? false]
   const level = Math.abs(course[index].y - course[index + 1].y) < 0.5
   return {
@@ -117,8 +114,8 @@ export const linePressAt = (
 ): CanvasGesture | null => {
   const lines = session.lines ?? []
   for (const line of lines) {
-    if (line.label && boxContains(boxOf(line.label), at.x, at.y)) return labelDrag(line, line.label, at)
-    const end = line.ends.findIndex((text) => text !== null && boxContains(boxOf(text), at.x, at.y))
+    if (line.label && boxContains(boxOfExtent(line.label), at.x, at.y)) return labelDrag(line, line.label, at)
+    const end = line.ends.findIndex((text) => text !== null && boxContains(boxOfExtent(text), at.x, at.y))
     const text = line.ends[end]
     if ((end === 0 || end === 1) && text) return endTextDrag(line, end, text, at)
   }

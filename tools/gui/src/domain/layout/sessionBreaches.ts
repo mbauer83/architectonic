@@ -4,7 +4,7 @@
  * when it is made, not only when somebody asks. A breach is marked on each shape it concerns: the places of its
  * records, and the areas of the shapes no record draws (a note against a card). Names no type.
  */
-import type { PictureBox, PictureReading } from '../canvasPicture'
+import { type PictureBox, type PictureReading, boxOfExtent } from '../canvasPicture'
 import type { DiagramLayoutBreach } from '../schemas/diagramParts'
 
 const identity = (breach: DiagramLayoutBreach): string => `${breach.defect}|${[...breach.nodes].sort().join(',')}`
@@ -24,7 +24,6 @@ export const breachBoxes = (
   const nodes = new Set(breaches.flatMap((one) => one.nodes))
   return [
     ...reading.places.filter((place) => nodes.has(place.node)).map((place) => place.box),
-    ...breaches.flatMap((one) => one.areas.map((area) => ({
-      x: area.left, y: area.top, width: area.right - area.left, height: area.bottom - area.top }))),
+    ...breaches.flatMap((one) => one.areas.map(boxOfExtent)),
   ]
 }
