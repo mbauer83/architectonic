@@ -29,6 +29,7 @@ from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
 from src.domain.diagrams.layout.rendered_picture import NotReadable
 from src.infrastructure.rendering.layout._svg_drawing import SVG_NAMESPACE, Unreadable
 from src.infrastructure.rendering.layout.arrangement import Arrangement, arrange, label_extent
+from src.infrastructure.rendering.layout.card_drawing import cards_kept_whole
 from src.infrastructure.rendering.layout.plantuml_svg_reader import RenderedDrawing, read_rendered_drawing
 from src.infrastructure.rendering.layout.relation_drawing import drawn_relation
 from src.infrastructure.rendering.layout.shape_drawing import fitted_box, placed_shape, resized_element
@@ -108,7 +109,7 @@ class _NoRoute(Exception):
 
 def _composed(drawing: RenderedDrawing, diagram: LaidOutDiagram) -> Element:
     picture = drawing.picture
-    arrangement = arrange(picture, diagram)
+    arrangement = arrange(picture, cards_kept_whole(drawing.shapes, picture, diagram))
     if arrangement.unroutable:
         raise _NoRoute(arrangement.unroutable)
     was, now = diagram_extent_drawn(drawing), _diagram_extent_now(drawing, arrangement)
