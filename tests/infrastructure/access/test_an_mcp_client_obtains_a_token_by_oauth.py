@@ -313,6 +313,17 @@ class TestTheAuthorizationServer:
         assert refused.status_code == 403
 
 
+def _states_oauth_metadata(answered: Any) -> bool:
+    """Whether an answer is an authorization server's or a protected resource's metadata document."""
+    try:
+        stated = answered.json()
+    except ValueError:
+        return False
+    return isinstance(stated, dict) and bool(
+        {"issuer", "authorization_endpoint", "token_endpoint", "authorization_servers"} & stated.keys()
+    )
+
+
 class TestWhereItIsNotServed:
     def test_over_plain_http_there_is_no_authorization_server_and_tokens_are_personal(self, tmp_path: Path) -> None:
         """[8.2] Only with HTTPS."""
@@ -323,8 +334,10 @@ class TestWhereItIsNotServed:
             "/.well-known/oauth-authorization-server", "/.well-known/oauth-protected-resource/mcp/read", "/authorize",
         ):
             answered = browser.get(path, follow_redirects=False)
-            # Nothing of an authorization server answers: at most the application's own page does.
-            assert "json" not in answered.headers.get("content-type", ""), path
+            # Whatever answers — the application's page where the GUI is built, its "not built" answer
+            # where it is not — it is no authorization server's: it states no metadata and sends nobody on.
+            assert not _states_oauth_metadata(answered), path
             assert "location" not in answered.headers, path
         assert browser.post("/token", data={"grant_type": "authorization_code"}).status_code in (404, 405)
+        assert browser.post("/register", json={"redirect_uris": [_REDIRECT]}).status_code in (404, 405)
         assert browser.post("/mcp/read", json={}).headers["www-authenticate"] == "Bearer"
