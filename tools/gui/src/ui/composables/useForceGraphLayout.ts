@@ -1,6 +1,7 @@
 import { hierarchy } from 'd3-hierarchy'
 import type { GraphEdge, GraphNode } from './useForceGraph'
 import { nodeExtent } from '../components/graphNodeGeometry'
+import { TRUNK_CHANNEL, TRUNK_CORRIDOR } from '../components/graphTrunkPlan'
 
 /** Cluster/dendrogram layout helpers for `useForceGraph` — split into their own module
  * purely to keep `useForceGraph.ts` under the project's per-file line limit; every export
@@ -16,6 +17,16 @@ type PosMap = Map<string, { x: number; y: number }>
 /** Clearance between a node's drawn box and the edge of the cell holding it. */
 const CELL_MARGIN_X = 34
 const CELL_MARGIN_Y = 24
+
+//: The air between two cells, at a spacing rung: the rung's share of the margin, and never less than
+//: the edges need to run between them. A cluster's elbows run in the gaps between rows and the
+//: corridors between labels (`graphTrunkRouting`); with the bare margin, the gap under a row of
+//: four-line labels held no track and a straight run into the row below, and the elbows round the
+//: README's anchor were squeezed a few pixels apart.
+const cellAir = (cellGap: number): { x: number; y: number } => ({
+  x: Math.max(CELL_MARGIN_X * cellGap, TRUNK_CORRIDOR),
+  y: Math.max(CELL_MARGIN_Y * cellGap, TRUNK_CHANNEL),
+})
 
 /**
  * How wide a node draws.
@@ -120,8 +131,9 @@ export const buildClusterBoxes = (
     // was between seven pixels and negative sixteen pixels of clearance from overlapping,
     // and the anchor's row always did.
     const measured = ids.map((id) => measuredNode(nodes, id, anchorIds.has(id)))
-    const cellW = Math.max(140, ...measured.map((m) => m.width)) + CELL_MARGIN_X * cellGap
-    const cellH = Math.max(...measured.map((m) => m.height)) + CELL_MARGIN_Y * cellGap
+    const air = cellAir(cellGap)
+    const cellW = Math.max(140, ...measured.map((m) => m.width)) + air.x
+    const cellH = Math.max(...measured.map((m) => m.height)) + air.y
     const cols = Math.max(1, Math.ceil(Math.sqrt(ids.length)))
     const rows = Math.ceil(ids.length / cols)
     return { key, ids, cellW, cellH, cols, width: cols * cellW, height: rows * cellH }

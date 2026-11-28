@@ -20,6 +20,9 @@ import { clippedSpan } from '../../domain/layout/geometry'
 import { routeAll } from '../../domain/layout/routing/router'
 import type { Connector, RoutingScene } from '../../domain/layout/routing/scene'
 import type { NodeLabelBox } from './graphNodeGeometry'
+import { LINE_CLEARANCE } from '../../domain/layout/routeQuality'
+import { grownBy, ontoTheCircle, type TrunkNode } from './graphTrunkPlan'
+import { trunkRoutes } from './graphTrunkRouting'
 
 /** What an edge's end has to clear: the node's shape, as a radius, and its label, relative to its centre. */
 export interface NodeFootprint {
@@ -78,52 +81,68 @@ export const clippedStraightPath = (
   return `M ${at(start)} L ${at(end)}`
 }
 
-/**
- * *end* moved along its run from *next* until it meets the round node at *centre*: the router attaches
- * a line to the side of the square a node occupies, which off the side's middle is short of the circle
- * drawn inside it, and a line would end in the air beside its node.
- */
-const ontoTheCircle = (end: Point, next: Point, centre: Point, radius: number): Point => {
-  const level = Math.abs(end.y - next.y) < 0.01
-  const across = level ? end.y - centre.y : end.x - centre.x
-  if (Math.abs(across) >= radius) return end
-  const along = Math.sqrt(radius * radius - across * across)
-  return level
-    ? { x: centre.x + Math.sign(next.x - centre.x) * along, y: end.y }
-    : { x: end.x, y: centre.y + Math.sign(next.y - centre.y) * along }
-}
-
 /** A course as an SVG path. */
 const pathOf = (course: readonly Point[]): string =>
   course.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ')
 
+/** A routed edge: its path, and where its dash pattern is counted from. */
+export interface RoutedEdge {
+  readonly path: string
+  /**
+   * The dash offset that counts the pattern from the end where the edge's bundle merges: runs that
+   * coincide then dash in step and read as one line rather than a denser one.
+   */
+  readonly dashOffset: number
+}
+
+const lengthOf = (course: readonly Point[]): number =>
+  course.slice(1).reduce((sum, point, index) =>
+    sum + Math.hypot(point.x - course[index].x, point.y - course[index].y), 0)
+
 /**
- * Every edge's orthogonal route, by its index in *edges*, through a scene whose elements are the nodes'
- * shapes and whose text is their labels. An edge the router cannot reach, or one whose end is not
- * placed, is absent: the caller draws its own line for it.
+ * Every edge's orthogonal route, by its index in *edges*. The edges that fit a layered picture are
+ * drawn as trunks and branches (`graphTrunkRouting`): a node's edges of one look and one direction
+ * leave it as one run and branch near their other ends. The rest are routed one by one by the
+ * orthogonal router, through a scene whose elements are the nodes' shapes, whose text is their labels
+ * and whose fixed lines are the trunks. An edge neither reaches, or one whose end is not placed, is
+ * absent: the caller draws its own line for it.
  */
 export const routedElbowPaths = (
   nodes: readonly PlacedNode[],
   edges: readonly EdgeEnds[],
   footprintOf: (id: string) => NodeFootprint,
   decoratedOf: (index: number) => readonly [boolean, boolean],
-): Map<number, string> => {
+  styleOf: (index: number) => string = () => '',
+): Map<number, RoutedEdge> => {
+  const trunkNodes: TrunkNode[] = nodes.map((node) => {
+    const { radius, label } = footprintOf(node.id)
+    return { id: node.id, x: node.x, y: node.y, radius, label: label ? labelExtentAt(node, label) : null }
+  })
+  const trunks = trunkRoutes(trunkNodes, edges.map((edge, index) => ({
+    source: edge.source, target: edge.target, decorated: decoratedOf(index), style: styleOf(index),
+  })))
+  const answer = new Map<number, RoutedEdge>([...trunks].map(([index, route]) => [index, {
+    path: pathOf(route.course), dashOffset: route.mergesAtTarget ? -lengthOf(route.course) : 0,
+  }]))
   const elements = new Map<string, Extent>()
   const text = new Map<string, Extent>()
-  for (const node of nodes) {
-    const { radius, label } = footprintOf(node.id)
+  for (const node of trunkNodes) {
     elements.set(node.id, {
-      left: node.x - radius, top: node.y - radius, right: node.x + radius, bottom: node.y + radius,
+      left: node.x - node.radius, top: node.y - node.radius, right: node.x + node.radius, bottom: node.y + node.radius,
     })
-    if (label) text.set(node.id, labelExtentAt(node, label))
+    // Grown by the clearance two lines keep, so a line routed on its own does not run along a label's edge.
+    if (node.label) text.set(node.id, grownBy(node.label, LINE_CLEARANCE))
   }
-  const scene: RoutingScene = { elements, boxes: new Map(), text, fixedLines: [] }
+  const scene: RoutingScene = {
+    elements, boxes: new Map(), text, fixedLines: [...trunks.values()].map((route) => route.course),
+  }
   const connectors: Connector[] = edges.flatMap((edge, index) =>
-    elements.has(edge.source) && elements.has(edge.target)
+    !trunks.has(index) && elements.has(edge.source) && elements.has(edge.target)
       ? [{
         key: String(index).padStart(6, '0'), source: edge.source, target: edge.target, decorated: decoratedOf(index),
       }]
       : [])
+  if (connectors.length === 0) return answer
   const { routes } = routeAll(scene, connectors)
   const placed = new Map(nodes.map((node) => [node.id, node]))
   const attached = (course: readonly Point[], source: string, target: string): Point[] => {
@@ -138,8 +157,9 @@ export const routedElbowPaths = (
       ontoTheCircle(last, before, to, footprintOf(target).radius),
     ]
   }
-  return new Map([...routes].map(([key, routed]) => {
+  for (const [key, routed] of routes) {
     const edge = edges[Number(key)]
-    return [Number(key), pathOf(attached(routed.course, edge.source, edge.target))]
-  }))
+    answer.set(Number(key), { path: pathOf(attached(routed.course, edge.source, edge.target)), dashOffset: 0 })
+  }
+  return answer
 }

@@ -153,12 +153,16 @@ const footprintOf = (id: string): NodeFootprint => {
   const anchor = props.isAnchor(id)
   return { radius: edgeEndRadius(anchor), label: node ? nodeLabelBox(node.label, node.type, anchor) : null }
 }
-const { pathOf: edgePath } = useGraphEdgePaths({
+const { pathOf: edgePath, dashOffsetOf: edgeDashOffset, atRest: edgesAtRest } = useGraphEdgePaths({
   nodes: toRef(props, 'nodes'), edges: toRef(props, 'edges'), elbows: toRef(props, 'clusterEdges'), footprintOf,
   decoratedOf: (e) => [
     markerUrl(props.edgeVisual(e).sourceMarker, 'source') !== undefined,
     markerUrl(props.edgeVisual(e).targetMarker, 'target') !== undefined,
   ],
+  styleOf: (e) => {
+    const visual = props.edgeVisual(e)
+    return [visual.stroke, visual.strokeWidth, visual.dashArray, visual.sourceMarker, visual.targetMarker].join('|')
+  },
 })
 
 // Translucent backing rect for the below-node label — labels can otherwise fall in front of
@@ -218,6 +222,7 @@ const edgeCardPos = (e: GraphEdge, frac: number) => edgeCardPosFor(props.nodes, 
     <svg
       ref="svgRef"
       class="graph-svg"
+      :data-edges="edgesAtRest() ? 'at-rest' : 'moving'"
       :style="{ visibility: nodes.length > 0 && !hasFitted ? 'hidden' : 'visible' }"
       :viewBox="vb"
       @mousedown.self="onSvgMouseDown"
@@ -244,6 +249,7 @@ const edgeCardPos = (e: GraphEdge, frac: number) => edgeCardPosFor(props.nodes, 
           :stroke="edgeVisual(e).stroke ?? '#d1d5db'"
           :stroke-width="edgeVisual(e).strokeWidth ?? 1.5"
           :stroke-dasharray="edgeVisual(e).dashArray"
+          :stroke-dashoffset="edgeDashOffset(i) || undefined"
           fill="none"
           :marker-start="markerUrl(edgeVisual(e).sourceMarker, 'source')"
           :marker-end="markerUrl(edgeVisual(e).targetMarker, 'target')"
