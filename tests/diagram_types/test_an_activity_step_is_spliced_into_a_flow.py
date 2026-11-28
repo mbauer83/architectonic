@@ -77,8 +77,9 @@ def test_a_decision_dropped_on_a_flow_has_two_empty_arms_meeting_where_the_flow_
     entities: dict[str, list[dict[str, object]]] = {}
     for node in after.nodes:
         entities.setdefault(node.kind, []).append({"id": node.id, **node.fields})
-    links: list[dict[str, object]] = [{"id": link.id, "conn_type": link.connection_type, "source": link.source, "target": link.target}
-             for link in after.links]
+    links: list[dict[str, object]] = [
+        {"id": link.id, "conn_type": link.connection_type, "source": link.source, "target": link.target}
+        for link in after.links]
 
     body = ActivityPumlRenderer({}).render_body("d", [], [], "activity", Path("/tmp"),
                                                 diagram_entities=entities, diagram_connections=links)
