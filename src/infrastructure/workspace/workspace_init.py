@@ -45,6 +45,7 @@ from src.config.workspace_paths import (
 from src.config.workspace_paths import (
     parse_workspace_config as _parse_config,
 )
+from src.domain.deployment.repository_tiers import classify_tiers
 from src.infrastructure.workspace import git_remote
 
 # ---------------------------------------------------------------------------
@@ -339,6 +340,13 @@ def main(argv: list[str] | None = None) -> None:
         help="Initialize an existing empty git enterprise repo if the configured branch does not exist yet",
     )
     parser.add_argument(
+        "--admin-mode",
+        action="store_true",
+        default=False,
+        help="This deployment maintains the enterprise repository (as `arch-backend --admin-mode`): "
+        "refresh its generated files too. Without it, a clone of the enterprise tier is left as pulled",
+    )
+    parser.add_argument(
         "--git-token-file",
         default=None,
         metavar="PATH",
@@ -399,14 +407,21 @@ def main(argv: list[str] | None = None) -> None:
 
     state_path = _write_state(workspace_root, engagement_root, enterprise_root)
 
-    # Regenerate static ArchiMate include files for both repos
+    # Regenerate the static ArchiMate include files of the repositories this deployment maintains. An
+    # enterprise clone it only pulls keeps upstream's: rewriting them left the clone with changes its
+    # remote does not have, for a sync pull to conflict with (B146).
+    tiers = classify_tiers(
+        repo_roots=[engagement_root], enterprise_roots=[enterprise_root], admin_mode=args.admin_mode,
+    )
     try:
         from src.infrastructure.rendering.generate_static_includes import generate_static_includes  # noqa: PLC0415
-        for root in (engagement_root, enterprise_root):
+        for root in tiers.maintained:
             generate_static_includes(root)
         print("  static includes: regenerated")
     except Exception as exc:  # noqa: BLE001
         print(f"  static includes: skipped ({exc})")
+    for root in tiers.owned_upstream:
+        print(f"  static includes: left as pulled in {root}, maintained upstream (--admin-mode refreshes them)")
 
     print("\narch-init: success")
     print(f"  engagement: {engagement_root}")

@@ -53,6 +53,7 @@ from src.application.repository_upgrade.workspace import (
     evaluate_workspace,
 )
 from src.domain.deployment.layout import DeploymentLayoutConflict
+from src.domain.deployment.repository_tiers import classify_tiers
 from src.domain.repository.operational_upgrade import (
     ApplyProgress,
     DeploymentApplyOutcome,
@@ -88,7 +89,6 @@ from src.infrastructure.cli._upgrade_repo_phases import (
 )
 from src.infrastructure.cli._upgrade_restore import restore_or_list
 from src.infrastructure.cli._upgrade_tiers import (
-    classify_roots,
     clean_before_writing,
     record_format_upgrade,
     report_tiers_left_alone,
@@ -209,8 +209,8 @@ def main_upgrade(
         repo_root=args.repo_root, workspace=args.workspace, enterprise_root=args.enterprise_root,
         allow_empty=side.active,
     )
-    tiers = classify_roots(repo_roots=repo_roots, enterprise_roots=enterprise_roots, admin_mode=args.admin_mode)
-    roots = list(tiers.written)
+    tiers = classify_tiers(repo_roots=repo_roots, enterprise_roots=enterprise_roots, admin_mode=args.admin_mode)
+    roots = list(tiers.maintained)
     if args.restore or args.list_checkpoints:
         return restore_or_list(
             args, side, roots,
@@ -303,7 +303,7 @@ def main_upgrade(
 
     # Phase 6 — ordered per-target apply: repositories first (existing semantics,
     # grandfathered per-repo isolation), then operational targets in kind order.
-    clean_before = clean_before_writing(tiers.written)
+    clean_before = clean_before_writing(tiers.maintained)
     repo_report_applied = apply_workspace(targets, registry=registry, software_version=version)
     committed = [
         f"repository:{r.repo_root}"
@@ -323,7 +323,7 @@ def main_upgrade(
         )
     )
     if outcome == "success":
-        for root in tiers.written:
+        for root in tiers.maintained:
             record_format_upgrade(root, clean_before=clean_before[root], software_version=version)
     if outcome == "success" and checkpoint_set is not None:
         checkpoint_set = record_state_after(checkpoint_set, base)

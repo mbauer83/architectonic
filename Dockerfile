@@ -143,14 +143,16 @@ RUN chmod 0755 /usr/local/bin/entrypoint.sh /usr/local/bin/with-live-settings \
 RUN python -m compileall -q /app/src
 
 # Writable locations, and only these: state, cloned repos, the assurance store, the
-# identity store (reserved for accounts and sessions), the embedding model (fetched on
+# identity store (accounts, sessions, tokens, the decision log and the policy sets), the
+# revocation journal, on a volume of its own, the embedding model (fetched on
 # first start when semantic search is on), HOME (the vault, git and ssh state), and
 # /run/arch for the live settings document. They are pre-created and owned by the
 # runtime user so named volumes and tmpfs mounts over them inherit that ownership.
 # The code itself stays root-owned: the process that serves it cannot rewrite it.
-RUN mkdir -p /app/.arch /app/.arch-assurance /app/.arch-identity /app/models /data /run/arch \
-    && chown -R arch:arch /app/.arch /app/.arch-assurance /app/.arch-identity /app/models \
-        /data /run/arch /home/arch
+RUN mkdir -p /app/.arch /app/.arch-assurance /app/.arch-identity /app/.arch-identity-journal \
+        /app/models /data /run/arch \
+    && chown -R arch:arch /app/.arch /app/.arch-assurance /app/.arch-identity /app/.arch-identity-journal \
+        /app/models /data /run/arch /home/arch
 
 USER arch
 EXPOSE 8000

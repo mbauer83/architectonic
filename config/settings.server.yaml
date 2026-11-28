@@ -21,6 +21,13 @@ backend:
   # detaches (`--daemon`, or a backgrounded TTY job), which this deployment never does — naming
   # one here would advertise a file that never fills.
 
+# Where the container keeps the identity store and the revocation journal: each on a volume of its
+# own (docker-compose.yml), so that losing or restoring one leaves the other. Read only with
+# `auth.mode: required`; see docs/reference/access-configuration.md.
+auth:
+  identity_store: /app/.arch-identity
+  revocation_journal: /app/.arch-identity-journal
+
 diagrams:
   archimate_type_markers: icons
   sprite_scale: 1.5

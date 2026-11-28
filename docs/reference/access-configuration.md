@@ -71,12 +71,40 @@ Where to set the variable:
 
 | Deployment | How |
 | --- | --- |
-| Docker Compose | Mount the file as a secret and set `ARCH_IDENTITY_PEPPER_FILE` to its path in the container, as for the other secrets in [Docker Compose Deployment](docker-compose.md#secrets-are-files). |
-| A service on a host | Set `ARCH_IDENTITY_PEPPER_FILE` in the unit's environment, pointing at a file readable only by the service user. |
-| A local checkout | Export `ARCH_IDENTITY_PEPPER_FILE` in the shell that starts `arch-backend`. |
-| Upgrading an installation that ran without accounts | Nothing changes until `auth.mode` is set to `required`. Then follow the three steps above. |
+| Docker Compose | Put the file in `./secrets` as `identity-pepper` and set `ARCH_IDENTITY_PEPPER_FILE=/run/secrets/identity-pepper` in `.env`, as for the other secrets in [Docker Compose Deployment](docker-compose.md#secrets-are-files). |
+| A service on a host | Keep the file outside the workspace, readable only by root, and hand it to the service as a credential (below). |
+| A local checkout | Keep the file outside the workspace, for example `~/.config/architectonic/identity-pepper` with mode `0400`, and export `ARCH_IDENTITY_PEPPER_FILE` with its path in the shell that starts `arch-backend`. |
+| An installation updated from 0.12 | See [below](#an-installation-updated-from-012). |
 
-The same variable must be set for `arch-identity`, which reads the same store.
+Under systemd, the unit loads the file as a credential, which only the service can read, and names
+it to the backend:
+
+```ini
+[Service]
+User=arch
+LoadCredential=identity-pepper:/etc/architectonic/identity-pepper
+Environment=ARCH_IDENTITY_PEPPER_FILE=%d/identity-pepper
+ExecStart=/opt/architectonic/.venv/bin/arch-backend --host 0.0.0.0
+```
+
+The same variable must be set for `arch-identity`, which reads the same store. In a container,
+`docker compose exec app arch-identity …` inherits it.
+
+### An installation updated from 0.12
+
+A 0.12 installation has no pepper and needs none: after the update it runs with `auth.mode: none`
+as before. Accounts start when `auth.mode` is set to `required`, and that first start needs the
+pepper. Before it:
+
+1. Create the pepper file as above, in the place the table names for your kind of installation.
+2. Set `ARCH_IDENTITY_PEPPER_FILE` where the backend and `arch-identity` read it.
+3. Set `auth.mode`, `auth.transport` and `auth.public_origin`, and start the backend. It creates the
+   identity store and the revocation journal on that start.
+4. Create [the first system owner](#the-first-system-owner).
+
+In a Docker deployment, `docker-compose.yml` mounts the identity store and the revocation journal on
+volumes of their own, `arch-identity` and `arch-identity-journal`. A compose file kept from 0.12
+lacks the second; take the current one, or add the volume as it does.
 
 &nbsp;
 
@@ -408,6 +436,11 @@ log in again and make new tokens. A backend does not start over a store that was
 without this command; its message names the command.
 
 `arch-identity status` shows whether the store and the journal are in step.
+
+Restore the journal from a backup only when the journal itself was lost. One that survived holds the
+revocations made after the backup, which an older copy would undo. In a Docker deployment,
+`docker/backup-volumes.sh` takes and restores all of this; see
+[Volumes and backup](docker-compose.md#volumes-and-backup).
 
 &nbsp;
 

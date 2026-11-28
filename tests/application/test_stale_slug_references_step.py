@@ -9,7 +9,10 @@ could do harm.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
+
+import pytest
 
 from src.application.repository_upgrade.apply import apply_repository
 from src.application.repository_upgrade.evaluate import evaluate_repository
@@ -177,3 +180,30 @@ class TestWhatItMustNotTouch:
 
         healed = (root / "diagram-catalog/diagrams/d.md").read_text(encoding="utf-8")
         assert f"{OTHER}---{GOAL}@@archimate-realization" in healed
+
+
+def test_a_current_repository_is_scanned_once_per_file_not_once_per_artifact(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """[B147] Detection over a current repository builds no per-artifact pattern.
+
+    It scanned every file once per artifact: on the self-describing model, 3,399 file reads across one
+    upgrade, each scanned for about 650 artifacts, 2.2 million scans and most of every container start.
+    """
+    from src.application.repository_upgrade.steps import stale_slug_references
+
+    goals = {
+        f"model/motivation/goal/g{n}.md": _entity(f"GOL@10000000{n:02d}.k{n:02d}.goal-{n}", "goal") for n in range(40)
+    }
+    view = FilesystemRepoUpgradeView(_setup(tmp_path, goals))
+    built: list[str] = []
+    original = stale_slug_references.full_ids_with_stem
+
+    def counted(stem: str) -> re.Pattern[str]:
+        built.append(stem)
+        return original(stem)
+
+    monkeypatch.setattr(stale_slug_references, "full_ids_with_stem", counted)
+
+    assert StaleSlugReferenceStep().detect(view) == []
+    assert built == []

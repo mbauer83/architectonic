@@ -109,8 +109,10 @@ def main() -> None:
         "backend; the key stays in the keychain so `unlock` re-enables access",
     )
 
-    p_backup = sub.add_parser("backup", help="Backup the encrypted DB")
-    p_backup.add_argument("--backup-path", metavar="PATH", help="Destination path")
+    p_backup = sub.add_parser(
+        "backup", help="Copy the encrypted store consistently, while the backend keeps running",
+    )
+    p_backup.add_argument("--backup-path", metavar="PATH", help="A new file for the copy")
 
     p_export = sub.add_parser("export", help="Export all data to JSON (decrypted — handle carefully)")
     p_export.add_argument("--output", required=True, metavar="PATH", help="Output JSON file path")

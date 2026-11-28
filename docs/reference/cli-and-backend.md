@@ -8,7 +8,8 @@ All commands are installed as console scripts by `uv sync` (defined in `pyprojec
 
 | Command | Purpose |
 |---|---|
-| `arch-init` | Resolve `arch-workspace.yaml`, write `.arch/init-state.yaml` |
+| `arch-init` | Resolve `arch-workspace.yaml`, write `.arch/init-state.yaml`, and refresh the engagement's generated diagram includes. The enterprise repository is left as pulled |
+| `arch-init --admin-mode` | The same, for a deployment that maintains the enterprise repository: its generated includes are refreshed too |
 | `arch-init --initialize-engagement-repo-if-empty` | Scaffold a configured-but-empty engagement git repo |
 | `arch-init --initialize-enterprise-repo-if-empty` | Scaffold a configured-but-empty enterprise git repo |
 | `get-plantuml` | Download and verify `plantuml.jar` (beside `pyproject.toml`) from Maven Central |

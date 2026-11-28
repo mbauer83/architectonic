@@ -93,7 +93,8 @@ services:
       - arch-state:/app/.arch              # init-state, pid (logs go to stdout)
       - arch-data:/data                    # cloned engagement/enterprise repos (cleartext)
       - arch-assurance:/app/.arch-assurance # encrypted assurance store (sqlcipher)
-      - arch-identity:/app/.arch-identity  # identity store (accounts, sessions), reserved
+      - arch-identity:/app/.arch-identity  # identity store, decision log, policy sets
+      - arch-identity-journal:/app/.arch-identity-journal  # revocation journal, apart from the store
       - arch-home:/home/arch               # credential vault ($HOME/.config/...), git/ssh state
       - arch-models:/app/models            # embedding model, fetched once (ARCH_SEMANTIC_SEARCH)
     healthcheck:
@@ -152,6 +153,7 @@ volumes:
   arch-data:
   arch-assurance:
   arch-identity:
+  arch-identity-journal:
   arch-home:
   arch-models:
   caddy-data:
