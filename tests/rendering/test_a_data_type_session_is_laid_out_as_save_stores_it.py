@@ -172,3 +172,31 @@ def test_a_card_added_to_a_laid_out_diagram_is_placed_and_the_others_stay(client
         assert added.extent_of(safe_alias(record)) == moved.extent_of(safe_alias(record)), label
         drawn = added.extent_of(safe_alias(record))
         assert drawn is not None and not drawn.encloses(placed), f"Reference is drawn over {label}"
+
+
+def test_a_layout_that_leaves_a_line_no_route_is_said_and_drawn_automatically(
+    client: tuple[Path, TestClient],
+) -> None:
+    repo, test_client = client
+    ids = _ids(repo)
+    artifact = _picture(_preview(test_client)["svg"]).extent_of(safe_alias(ids["Artifact"]))
+    assert artifact is not None
+
+    answer = _preview(test_client, layout=_moved(ids["Tag"], round(artifact.left) + 5, round(artifact.top) + 5))
+
+    assert answer["laid_out"] is False
+    assert any("no route keeps every rule" in warning for warning in answer["warnings"])
+
+
+def test_check_layout_names_a_card_moved_over_another(client: tuple[Path, TestClient]) -> None:
+    repo, test_client = client
+    ids = _ids(repo)
+    artifact = _picture(_preview(test_client)["svg"]).extent_of(safe_alias(ids["Artifact"]))
+    assert artifact is not None
+
+    # Over Artifact's right edge, not inside it: every line still has a route.
+    answer = _preview(test_client, layout=_moved(ids["Tag"], round(artifact.right) - 10, round(artifact.top)))
+
+    assert answer["laid_out"] is True, answer["warnings"]
+    overlaps = [one for one in answer["layout_breaches"] if one["defect"] == "two shapes drawn over each other"]
+    assert overlaps and {ids["Tag"], ids["Artifact"]} <= set(overlaps[0]["nodes"])

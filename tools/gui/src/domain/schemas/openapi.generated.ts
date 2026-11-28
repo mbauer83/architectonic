@@ -9792,6 +9792,16 @@ export interface components {
             total: number;
         };
         /**
+         * DiagramLayoutBreach
+         * @description One place the session's picture breaks a layout rule (CC-L3, *Check layout*).
+         */
+        DiagramLayoutBreach: {
+            /** Defect */
+            defect: string;
+            /** Nodes */
+            nodes: string[];
+        };
+        /**
          * DiagramLayoutContract
          * @description A diagram's stated layout: geometry only, keyed by the identities the diagram already uses.
          *
@@ -10103,6 +10113,8 @@ export interface components {
             judged: components["schemas"]["DiagramPartCandidateJudgement"][];
             /** Laid Out */
             laid_out: boolean;
+            /** Layout Breaches */
+            layout_breaches: components["schemas"]["DiagramLayoutBreach"][];
             /** Loose Ends */
             loose_ends: string[];
             refusal: components["schemas"]["DiagramPartRefusal"] | null;

@@ -22,7 +22,7 @@ from src.infrastructure.diagram_composition import DiagramComposition, render_co
 from src.infrastructure.diagram_layout_reconciliation import LayoutChange
 from src.infrastructure.diagram_part_save import PartsApplied, applied_parts
 from src.infrastructure.diagram_transport_rows import split_diagram_entities
-from src.infrastructure.session_picture import drawn_with_layout
+from src.infrastructure.session_picture import LayoutBreach, drawn_with_layout
 from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file
 
 
@@ -41,6 +41,8 @@ class PartsPreview:
     judged: list[dict[str, object]]
     #: Whether the picture is drawn from a layout — what Save would store — rather than PlantUML's arrangement.
     laid_out: bool
+    #: Where the picture breaks a layout rule, on a type laid out on the canvas (*Check layout*, CC-L3).
+    layout_breaches: list[LayoutBreach]
 
 
 @dataclass(frozen=True)
@@ -99,7 +101,7 @@ def previewed_parts(
     applied = applied_parts(commands, stated=None, stored_path=stored_path, module=module, artifact_id=artifact_id)
     if not isinstance(applied, PartsApplied):
         issues: list[dict[str, Any]] = (applied.verification or {}).get("issues") or [{}]
-        return PartsPreview(None, None, [], [], _refusal(issues[0]), [], [], False)
+        return PartsPreview(None, None, [], [], _refusal(issues[0]), [], [], False, [])
     entity_ids, connection_ids = membership
     body = DiagramComposition(diagram_type=str(module.name), name=name, entity_ids=entity_ids,
                               connection_ids=connection_ids, diagram_entities=applied.diagram_entities)
@@ -119,4 +121,4 @@ def previewed_parts(
     judged = [_judged(one, commands, now, stored_path=stored_path, module=module, artifact_id=artifact_id)
               for one in candidates]
     return PartsPreview(applied.diagram_entities, svg, [*applied.notices, *warnings], _finding_rows(now, before), None,
-                        list(applied.loose_ends), judged, bool(drawn.layout))
+                        list(applied.loose_ends), judged, drawn.laid_out, drawn.breaches)

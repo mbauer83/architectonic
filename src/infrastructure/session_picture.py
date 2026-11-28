@@ -10,22 +10,59 @@ layout at all, and its picture is PlantUML's.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
-from src.application.modeling.diagram_layout_statement import DeclaresElementKinds, joined_to_its_picture
+from src.application.modeling.diagram_layout_statement import (
+    DeclaresElementKinds,
+    joined_to_its_picture,
+    own_shapes_of,
+)
 from src.domain.diagrams.layout.layout_block import read_layout
+from src.domain.diagrams.layout.picture_checks import KEPT_BY_THE_ROUTER, check_picture
+from src.domain.diagrams.layout.rendered_picture import RenderedPicture
 from src.infrastructure.diagram_layout_reconciliation import LayoutChange, reconciled_source_and_layout
 from src.infrastructure.rendering.laid_out_rendering import drawn_from_layout
+from src.infrastructure.rendering.layout.plantuml_svg_reader import read_rendered_picture
 from src.infrastructure.rendering.puml_runtime import render_puml_svg
+
+
+@dataclass(frozen=True)
+class LayoutBreach:
+    """One place the picture breaks a layout rule (*Check layout*): what, and the records whose shapes it concerns."""
+
+    defect: str
+    nodes: list[str]
+
+
+def _breaches(svg: str | None, record_by_alias: Mapping[str, str], *, laid_out: bool) -> list[LayoutBreach]:
+    """Where *svg* breaks the rules its geometry decides — the router's own only once a layout drew it, as the
+    verifier reports them (`picture_issues`) — each by the records it concerns. None for an unreadable picture."""
+    picture = read_rendered_picture(svg) if svg is not None else None
+    if not isinstance(picture, RenderedPicture):
+        return []
+    return [
+        LayoutBreach(
+            str(finding.defect), [record_by_alias[alias] for alias in finding.shapes if alias in record_by_alias],
+        )
+        for finding in check_picture(picture).findings
+        if laid_out or finding.defect not in KEPT_BY_THE_ROUTER
+    ]
 
 
 @dataclass(frozen=True)
 class SessionPicture:
     svg: str | None
     warnings: list[str]
-    #: The layout block drawn from; None for a type not laid out on the canvas.
+    #: The layout block Save would store; None for a type not laid out on the canvas.
     layout: dict[str, object] | None
+    #: Whether the picture is drawn from that layout: False where none states anything, and where it cannot be
+    #: applied (a line it leaves no route), the picture then PlantUML's and the warnings saying why.
+    laid_out: bool = False
+    #: Where the picture breaks a layout rule (*Check layout*).
+    breaches: list[LayoutBreach] = field(default_factory=list)
+
+
 
 
 def drawn_with_layout(
@@ -42,7 +79,9 @@ def drawn_with_layout(
     )
     svg, warnings = render_puml_svg(source, repo_root, diagram_type)
     stated = read_layout(layout)
+    records = {alias: record for record, alias in own_shapes_of(statements, ontology).items()}
     if svg is None or stated.states_nothing():
-        return SessionPicture(svg, warnings, layout)
+        return SessionPicture(svg, warnings, layout, breaches=_breaches(svg, records, laid_out=False))
     composed, why = drawn_from_layout(svg, joined_to_its_picture(statements, stated, ontology))
-    return SessionPicture(composed, [*warnings, *why], layout)
+    return SessionPicture(composed, [*warnings, *why], layout, laid_out=not why,
+                          breaches=_breaches(composed, records, laid_out=not why))
