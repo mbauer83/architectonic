@@ -1,0 +1,57 @@
+/**
+ * Undo and Redo on a structure canvas name their step as the ArchiMate session names its own (`stepName`, sketch
+ * 01·6): what the step added to the list of changes — the first row and how many more — so a step that created a
+ * missing prerequisite with the thing asked for says both, and Redo names the step it would do again.
+ */
+import { describe, expect, it } from 'vitest'
+import { Effect } from 'effect'
+import { shallowRef } from 'vue'
+import type { ModelService } from '../../../application/ModelService'
+import type { DiagramDetail } from '../../../domain/schemas/diagrams'
+import type { PartCommand } from '../../../ports/diagramWriteBodies'
+import { redoTitle, undoTitle } from '../../../domain/layout/sessionSteps'
+import { useStructureEditing } from '../useStructureEditing'
+
+const detail = {
+  artifact_id: 'SEQ@1.a.flow', name: 'Flow', diagram_type: 'sequence', revision: 'r1',
+  entity_ids_used: [], connection_ids_used: [], diagram_entities: {},
+} as unknown as DiagramDetail
+
+const service = {
+  getDiagramTypeStructure: () => Effect.succeed({ arrangement: 'ordinal', kinds: ['lifeline', 'message'], facets: [] }),
+  getDiagramTypeUiConfig: () => Effect.fail(new Error('none')),
+  previewDiagramParts: () => Effect.succeed({
+    diagram_entities: {}, svg: '<svg/>', warnings: [], findings: [], refusal: null,
+  }),
+} as unknown as Pick<ModelService, 'getDiagramTypeStructure' | 'getDiagramTypeUiConfig' | 'editDiagram'
+  | 'previewDiagramParts' | 'createDiagram' | 'deleteDiagram'>
+
+const create = (node: string, kind: string, label: string): PartCommand =>
+  ({ op: 'diagram.part.create', node, kind, fields: { label } })
+
+describe('naming the steps of a structure canvas session', () => {
+  it('names the step Undo takes back by what it added, the first row and how many more', async () => {
+    const session = useStructureEditing(service, shallowRef(detail), () => {})
+    await session.open()
+    expect(session.undoStep.value).toBeNull()
+
+    session.apply([create('a', 'lifeline', 'Alice')])
+    session.apply([create('b', 'lifeline', 'Bob'), create('m', 'message', 'hello')])
+
+    expect(session.undoStep.value).toBe('Add lifeline “Bob” and 1 more')
+    expect(undoTitle(session.undoStep.value)).toBe('Undo: Add lifeline “Bob” and 1 more (Ctrl+Z)')
+  })
+
+  it('names the step Redo would do again, and none once there is nothing to redo', async () => {
+    const session = useStructureEditing(service, shallowRef(detail), () => {})
+    await session.open()
+    session.apply([create('a', 'lifeline', 'Alice')])
+    expect(session.redoStep.value).toBeNull()
+    expect(redoTitle(session.redoStep.value)).toBe('Nothing to redo')
+
+    session.undo()
+
+    expect(session.redoStep.value).toBe('Add lifeline “Alice”')
+    expect(session.undoStep.value).toBeNull()
+  })
+})

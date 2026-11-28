@@ -4,7 +4,7 @@
 // has the focus, arrows move along it, `Alt`+arrows take the type's step or say its refusal, a letter key applies the
 // entry of the selection's menu that carries it (or says why there is none), `F2` names in place, `[` says once that
 // order is meaning, `Esc` clears the selection before it leaves.
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { AddEntry } from '../../../domain/partCommands'
 import type { CanvasMenu, CanvasSession, StructureCanvas } from '../../lib/structureCanvases'
 import { useStructureSelection } from '../useStructureSelection'
@@ -27,12 +27,14 @@ const session = { content: { nodes: [], links: [] } } as unknown as CanvasSessio
 
 const setup = (focused = true) => {
   const selection = useStructureSelection({ canvas: () => canvas, session: () => session, reading: () => null })
-  const calls = { applied: [] as AddEntry[], menus: [] as string[], said: [] as string[], left: 0 }
+  const calls = { applied: [] as AddEntry[], menus: [] as string[], said: [] as string[], left: 0,
+    history: [] as string[] }
   const keys = useStructureKeys({
     canvas: () => canvas, session: () => session, selection, listening: () => true, focused: () => focused,
     apply: (entry) => calls.applied.push(entry), openMenu: (menu) => calls.menus.push(menu.heading),
     menuAtNode: (node) => ({ heading: node, entries: node === 'm' ? [activate] : [] }),
-    paperMenu: () => calls.menus.push('paper'), say: (text) => calls.said.push(text), undo: vi.fn(), redo: vi.fn(),
+    paperMenu: () => calls.menus.push('paper'), say: (text) => calls.said.push(text), undo: () => calls.history.push('undo'),
+    redo: () => calls.history.push('redo'),
     leave: () => { calls.left += 1 }, ordered: () => true,
   })
   const press = (key: string, more: KeyboardEventInit = {}) => {
@@ -122,5 +124,17 @@ describe('the structure canvas keyboard', () => {
     expect(calls.left).toBe(0)
     press('Escape')
     expect(calls.left).toBe(1)
+  })
+
+  it('steps the history with the keys edit mode reads: Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y and Cmd alike', () => {
+    const { calls, press } = setup()
+
+    expect(press('z', { ctrlKey: true })).toBe(true)
+    press('Z', { ctrlKey: true, shiftKey: true })
+    press('y', { ctrlKey: true })
+    press('z', { metaKey: true })
+    expect(press('a', { ctrlKey: true })).toBe(false)
+
+    expect(calls.history).toEqual(['undo', 'redo', 'redo', 'undo'])
   })
 })

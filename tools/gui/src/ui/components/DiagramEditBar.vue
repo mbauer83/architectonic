@@ -16,6 +16,7 @@ import EditBarQuestion from './EditBarQuestion.vue'
 import { useCanvasBoxes } from '../composables/useCanvasBoxes'
 import { useCommandPermission } from '../composables/usePermissions'
 import { DIAGRAM_OPERATIONS } from '../../domain/canvasCommands'
+import { redoTitle, undoTitle } from '../../domain/layout/sessionSteps'
 
 const props = defineProps<{ edit: DiagramEditMode }>()
 
@@ -75,14 +76,8 @@ const plural = (count: number): string => `${count} change${count === 1 ? '' : '
 /** How many of the changes go to the model, which the count beside Save names. */
 const toTheModel = computed(() => changes.value.filter((change) => change.model).length)
 /** Undo's and Redo's tooltips name the step each would take (sketch 01·6). */
-const undoTitle = computed(() => {
-  const step = editing.value.undoStep.value
-  return step ? `Undo: ${step} (Ctrl+Z)` : 'Nothing to undo'
-})
-const redoTitle = computed(() => {
-  const step = editing.value.redoStep.value
-  return step ? `Redo: ${step} (Ctrl+Shift+Z)` : 'Nothing to redo'
-})
+const undoTitleNow = computed(() => undoTitle(editing.value.undoStep.value))
+const redoTitleNow = computed(() => redoTitle(editing.value.redoStep.value))
 /** The chip pulses when the picture changes hands; the count when a change joins it. */
 const chip = usePulse(() => byHand.value)
 const count = usePulse(
@@ -119,7 +114,7 @@ const count = usePulse(
       type="button"
       class="btn btn-plain btn-sm"
       :disabled="!edit.canUndo.value"
-      :title="undoTitle"
+      :title="undoTitleNow"
       data-testid="edit-undo"
       @click="session.undo()"
     >
@@ -129,7 +124,7 @@ const count = usePulse(
       type="button"
       class="btn btn-plain btn-sm"
       :disabled="!edit.canRedo.value"
-      :title="redoTitle"
+      :title="redoTitleNow"
       data-testid="edit-redo"
       @click="session.redo()"
     >

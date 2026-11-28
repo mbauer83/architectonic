@@ -17,6 +17,7 @@ import type { DiagramPartsPreview } from '../../domain/schemas/diagramParts'
 import { arrangementPolicy } from '../../domain/arrangementPolicy'
 import { membershipOf } from '../../domain/layout/diagramMembership'
 import { contentChanges } from '../../domain/layout/sessionChanges'
+import { stepName } from '../../domain/layout/sessionSteps'
 import { joinedStep, kindWords } from '../../domain/partCommands'
 import type { DiagramStructure } from '../../domain/schemas/diagramStructure'
 import type { DiagramOwnEntityTypeUiConfig } from '../../domain/schemas/diagram-types'
@@ -75,7 +76,12 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
     const label = node?.fields['label'] ?? node?.fields['name'] ?? node?.fields['text']
     return typeof label === 'string' && label ? label : node ? labelOf(node.kind) : id
   }
-  const changes = computed(() => contentChanges({ commands: commands.value }, new Set(), named, named, named))
+  const changesOf = (taken: readonly (readonly PartCommand[])[]) =>
+    contentChanges({ commands: taken.flat() }, new Set(), named, named, named)
+  const changes = computed(() => changesOf(steps.value))
+  /** What the step from *before* to *after* did, named as the ArchiMate session names its steps (`stepName`). */
+  const stepBetween = (before: readonly (readonly PartCommand[])[], after: readonly (readonly PartCommand[])[]) =>
+    stepName({ returnedToAutomatic: false, before: changesOf(before), after: changesOf(after), arranged: [] })
 
   /** Ask for the picture the steps make; a refused step is taken back, and the refusal said. */
   const draw = async (): Promise<boolean> => {
@@ -205,10 +211,11 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
     shapes: computed(() => structure.value ? [...structure.value.kinds].sort() : []),
     canUndo: computed(() => steps.value.length > 0),
     canRedo: computed(() => undone.value.length > 0),
-    /** The step Undo would take back, named as the change list names its first row. */
-    undoName: computed(() => {
-      const last = steps.value.at(-1)
-      return last ? contentChanges({ commands: last }, new Set(), named, named, named)[0]?.text ?? '' : ''
+    /** The step Undo would take back, and the one Redo would do again; null where there is none. */
+    undoStep: computed(() => (steps.value.length ? stepBetween(steps.value.slice(0, -1), steps.value) : null)),
+    redoStep: computed(() => {
+      const next = undone.value[0]
+      return next ? stepBetween(steps.value, [...steps.value, next]) : null
     }),
   }
 }

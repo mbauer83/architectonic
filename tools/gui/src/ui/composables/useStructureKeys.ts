@@ -11,6 +11,7 @@
 import type { AddEntry } from '../../domain/partCommands'
 import type { CanvasArrow, CanvasMenu, CanvasSession, StructureCanvas } from '../lib/structureCanvases'
 import { isTypingIn } from '../lib/keyboardScheme'
+import { editKeyOf } from './editModeKeys'
 import type { StructureSelection } from './useStructureSelection'
 
 /** What the keys drive: the session's steps, the menus at a node, and what is said beside the selection. */
@@ -107,12 +108,12 @@ export function useStructureKeys(actions: StructureKeyActions) {
   const opensMenu = (event: KeyboardEvent): boolean =>
     event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')
 
+  /** `Ctrl`+`Z`, `Ctrl`+`Shift`+`Z` and `Ctrl`+`Y`, read as edit mode reads them (`editKeyOf`). */
   const history = (event: KeyboardEvent): boolean => {
-    const key = event.key.toLowerCase()
-    if (key === 'z' && event.shiftKey) actions.redo()
-    else if (key === 'z') actions.undo()
-    else if (key === 'y') actions.redo()
-    return key === 'z' || key === 'y'
+    const kind = editKeyOf(event)?.kind
+    if (kind === 'undo') actions.undo()
+    else if (kind === 'redo') actions.redo()
+    return kind === 'undo' || kind === 'redo'
   }
 
   const handled = (event: KeyboardEvent): boolean => {
