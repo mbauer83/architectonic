@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 import { assuranceNodeDetailRoute, assuranceNodeGraphRoute, entityDetailRoute } from '../router/artifactRoutes'
 import { ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -55,7 +56,7 @@ async function load(nodeId: string | null) {
   loading.value = true
   error.value = null
   try {
-    const resp = await fetch(`/api/assurance/nodes/${encodeURIComponent(nodeId)}`)
+    const resp = await fetch(apiUrl(`/api/assurance/nodes/${encodeURIComponent(nodeId)}`))
     if (resp.status === 423) { error.value = 'Store locked'; emit('loadState', 'locked'); return }
     // Absent and above-ceiling are indistinguishable by design (same 404).
     if (resp.status === 404) { error.value = 'Node not found'; emit('loadState', 'not-found'); return }
@@ -82,7 +83,7 @@ async function deleteEdge(edge: Edge) {
   if (!edge.edge_id || deletingEdgeId.value) return
   deletingEdgeId.value = edge.edge_id
   try {
-    const resp = await fetch(`/api/assurance/edges/${encodeURIComponent(edge.edge_id)}`, { method: 'DELETE' })
+    const resp = await fetch(apiUrl(`/api/assurance/edges/${encodeURIComponent(edge.edge_id)}`), { method: 'DELETE' })
     if (resp.ok) await load(props.nodeId)
     else error.value = `Delete failed: HTTP ${resp.status}`
   } catch (e) {

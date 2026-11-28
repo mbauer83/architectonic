@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 import { walkEveryPage, type PageEnvelope } from '../../adapters/http/pageWalk'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -166,7 +167,7 @@ async function handleCreate(data: AssuranceNodeFormData) {
   formLoading.value = true
   formError.value = null
   try {
-    const url = `/api/assurance/analyses/${encodeURIComponent(analysisId.value)}/nodes`
+    const url = apiUrl(`/api/assurance/analyses/${encodeURIComponent(analysisId.value)}/nodes`)
     const init = { method: 'POST', headers: { 'Content-Type': 'application/json' } }
     const resp = await fetch(url, { ...init, body: JSON.stringify(data) })
     if (resp.status === 423) { formError.value = 'Store is locked.'; return }
@@ -189,7 +190,7 @@ async function handleEdit(data: AssuranceNodeFormData) {
   formLoading.value = true
   formError.value = null
   try {
-    const resp = await fetch(`/api/assurance/nodes/${selectedNodeId.value}`, {
+    const resp = await fetch(apiUrl(`/api/assurance/nodes/${selectedNodeId.value}`), {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
@@ -215,7 +216,7 @@ async function handleDelete() {
   formLoading.value = true
   formError.value = null
   try {
-    const resp = await fetch(`/api/assurance/nodes/${selectedNodeId.value}`, { method: 'DELETE' })
+    const resp = await fetch(apiUrl(`/api/assurance/nodes/${selectedNodeId.value}`), { method: 'DELETE' })
     if (resp.status === 423) { formError.value = 'Store is locked.'; return }
     if (!resp.ok) {
       const body = await resp.json().catch(() => ({})) as Record<string, unknown>
@@ -235,7 +236,7 @@ async function handleAddEdge(data: { source_id: string; target_id: string; conn_
   formLoading.value = true
   formError.value = null
   try {
-    const resp = await fetch('/api/assurance/edges', {
+    const resp = await fetch(apiUrl('/api/assurance/edges'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),

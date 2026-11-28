@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 /**
  * The filing tree in the assurance nav: which group each analysis is in, and what each analysis
  * wrote.
@@ -56,9 +57,9 @@ async function readDecoded<T>(url: string, decode: (body: unknown) => T[]): Prom
 onMounted(async () => {
   try {
     const [loadedGroups, loadedAnalyses, loadedNodes] = await Promise.all([
-      readDecoded<AssuranceGroup>('/api/assurance/groups', decodeGroupList),
-      readDecoded<AssuranceAnalysis>('/api/assurance/analyses', decodeAnalysisList),
-      readUncheckedPages<AssuranceTreeNode>('/api/assurance/nodes'),
+      readDecoded<AssuranceGroup>(apiUrl('/api/assurance/groups'), decodeGroupList),
+      readDecoded<AssuranceAnalysis>(apiUrl('/api/assurance/analyses'), decodeAnalysisList),
+      readUncheckedPages<AssuranceTreeNode>(apiUrl('/api/assurance/nodes')),
     ])
     groups.value = loadedGroups
     analyses.value = loadedAnalyses

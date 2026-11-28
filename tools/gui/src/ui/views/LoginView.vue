@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl, engagementBase } from '../../adapters/http/apiAddress'
 /**
  * The login page of a deployment that serves accounts.
  *
@@ -27,7 +28,8 @@ const route = useRoute()
 const provider = computed(() => state.value?.sso ?? null)
 const singleSignOnAddress = computed(() => {
   const onward = returnPathAfterLogin(route.query.next)
-  return `/api/access/sso/login?next=${encodeURIComponent(onward)}`
+  // The provider's way back is an address of the deployment, so it names the engagement itself.
+  return apiUrl(`/api/access/sso/login?next=${encodeURIComponent(engagementBase() + onward)}`)
 })
 const providerRefused = computed(() => route.query.sso === 'refused')
 const askedForPassword = ref(false)

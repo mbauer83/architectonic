@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 import { ref, onMounted } from 'vue'
 import {
   parseCandidates,
@@ -20,7 +21,7 @@ onMounted(loadCoverage)
 
 async function loadCoverage() {
   try {
-    const resp = await fetch('/api/assurance/aibom/coverage')
+    const resp = await fetch(apiUrl('/api/assurance/aibom/coverage'))
     if (resp.ok) coverage.value = parseCoverage(await resp.json())
   } catch { /* coverage is advisory; a load failure leaves the section empty */ }
 }
@@ -29,7 +30,7 @@ async function runScan() {
   error.value = null
   busy.value = true
   try {
-    const resp = await fetch('/api/assurance/aibom/scan')
+    const resp = await fetch(apiUrl('/api/assurance/aibom/scan'))
     if (!resp.ok) { error.value = `HTTP ${resp.status}`; return }
     candidates.value = parseCandidates(await resp.json())
   } catch (e) {
@@ -44,7 +45,7 @@ async function exportBom() {
   busy.value = true
   exportJson.value = ''
   try {
-    const resp = await fetch('/api/assurance/aibom/export', {
+    const resp = await fetch(apiUrl('/api/assurance/aibom/export'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ notes: 'Model-derived ML-BOM.' }),

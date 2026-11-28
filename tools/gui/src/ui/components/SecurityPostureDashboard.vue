@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 /**
  * Security posture for one architecture anchor: the metric grid
  * from the ACTIVE signal snapshot (unit-explicit, exposure-filtered) plus the
@@ -33,7 +34,7 @@ async function loadMetrics() {
   error.value = null
   try {
     const resp = await fetch(
-      `/api/assurance/arch-artifacts/${encodeURIComponent(props.anchorEntityId)}/security-metrics`)
+      apiUrl(`/api/assurance/arch-artifacts/${encodeURIComponent(props.anchorEntityId)}/security-metrics`))
     if (resp.status === 423) { error.value = 'Store is locked.'; return }
     if (!resp.ok) { error.value = `HTTP ${resp.status}`; return }
     metrics.value = await resp.json() as SecurityMetricsPayload
@@ -54,7 +55,7 @@ async function submitVex() {
   try {
     // The anchor is the address; the body carries only the assessment.
     const resp = await fetch(
-      `/api/assurance/arch-artifacts/${encodeURIComponent(props.anchorEntityId)}/vex-assessments`, {
+      apiUrl(`/api/assurance/arch-artifacts/${encodeURIComponent(props.anchorEntityId)}/vex-assessments`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form.value),

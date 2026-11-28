@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 /**
  * Read-only derived security attributes for one entity (C-S4): values from the
  * ACTIVE signal snapshot via the same metrics use case the MCP tool serializes.
@@ -20,7 +21,7 @@ async function load() {
   if (!props.artifactId) return
   try {
     const resp = await fetch(
-      `/api/assurance/arch-artifacts/${encodeURIComponent(props.artifactId)}/security-metrics`)
+      apiUrl(`/api/assurance/arch-artifacts/${encodeURIComponent(props.artifactId)}/security-metrics`))
     if (!resp.ok) return // locked / unavailable ⇒ the panel simply is not there
     metrics.value = await resp.json() as SecurityMetricsPayload
   } catch {

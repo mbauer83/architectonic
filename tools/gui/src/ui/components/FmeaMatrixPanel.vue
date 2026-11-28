@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 /**
  * The failure-mode matrix for one analysis: candidate elements down, failure guidewords across.
  *
@@ -49,7 +50,7 @@ const guidewords = computed(
   () => matrix.value.rows[0]?.cells.map((cell: CellView) => cell.guideword) ?? [])
 
 function pageUrl(cursor: string | null): string {
-  const base = `/api/assurance/analyses/${encodeURIComponent(props.analysisId)}/matrix`
+  const base = apiUrl(`/api/assurance/analyses/${encodeURIComponent(props.analysisId)}/matrix`)
   return cursor === null ? base : `${base}?cursor=${encodeURIComponent(cursor)}`
 }
 

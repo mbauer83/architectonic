@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 /**
  * Assurance neighborhood explorer: renders the policy-filtered traversal from
  * GET /api/assurance/nodes/{node_id}/neighbors on the generic graph canvas. Double-click
@@ -163,7 +164,7 @@ const fetchNeighbors = async (nodeId: string, merge: boolean) => {
   if (!nodeId || panel.value.lockedMessage) return
   loading.value = true
   try {
-    const resp = await fetch(`/api/assurance/nodes/${encodeURIComponent(nodeId)}/neighbors`)
+    const resp = await fetch(apiUrl(`/api/assurance/nodes/${encodeURIComponent(nodeId)}/neighbors`))
     const body: unknown = await resp.json().catch(() => null)
     const outcome = outcomeForResponse(resp.status, body)
     panel.value = panelStateForOutcome(outcome, panel.value)

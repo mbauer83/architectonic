@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 import { walkEveryPage } from '../../adapters/http/pageWalk'
 import { ref, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -23,7 +24,7 @@ async function loadBaselines() {
   loading.value = true
   error.value = null
   try {
-    const read = await walkEveryPage<Baseline>('/api/assurance/baselines')
+    const read = await walkEveryPage<Baseline>(apiUrl('/api/assurance/baselines'))
     if (!read.ok && read.status === 423) {
       error.value = 'Store is locked. Unlock the assurance store to view baselines.'
       return
@@ -42,7 +43,7 @@ async function handleSeal() {
   sealError.value = null
   sealSuccess.value = false
   try {
-    const resp = await fetch('/api/assurance/baselines', {
+    const resp = await fetch(apiUrl('/api/assurance/baselines'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ notes: sealNotes.value }),

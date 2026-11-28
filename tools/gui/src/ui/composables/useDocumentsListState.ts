@@ -1,3 +1,4 @@
+import { apiUrl } from '../../adapters/http/apiAddress'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Effect } from 'effect'
 import { useRoute, useRouter } from 'vue-router'
@@ -101,7 +102,7 @@ export function useDocumentsListState(svc: ModelService) {
     }
     load()
     loadGroups()
-    refreshEventSource = new EventSource('/api/events')
+    refreshEventSource = new EventSource(apiUrl('/api/events'))
     refreshEventSource.addEventListener('artifact_write_completed', () => {
       load()
       loadGroups()

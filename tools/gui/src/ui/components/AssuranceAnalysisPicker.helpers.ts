@@ -4,6 +4,7 @@
 // backend's published vocabulary rather than restated here. This module held its own copy with a
 // comment asking a test to keep the two equal — and a method missing from that copy cannot be picked
 // or filtered for, which is how FMEA analyses became unreachable from the matrix page.
+import { apiUrl } from '../../adapters/http/apiAddress'
 import {
   ANALYSIS_METHODS,
   ANALYSIS_STATUSES,
@@ -103,7 +104,7 @@ export function nodesUrlForAnalysis(
   if (sort) params.set('sort', sort)
   if (order) params.set('order', order)
   const query = params.toString()
-  return query ? `/api/assurance/nodes?${query}` : '/api/assurance/nodes'
+  return query ? apiUrl(`/api/assurance/nodes?${query}`) : apiUrl('/api/assurance/nodes')
 }
 
 /** The selected analysis summary, or null when nothing is selected / not found. */

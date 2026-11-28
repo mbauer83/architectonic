@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 import { walkEveryPageOf } from '../../adapters/http/pageWalk'
 import { ref, computed, onMounted } from 'vue'
 import EntityPickerInput from './EntityPickerInput.vue'
@@ -68,7 +69,7 @@ async function changeStatus(event: Event) {
   manageBusy.value = true
   manageError.value = null
   try {
-    const resp = await fetch(`/api/assurance/analyses/${encodeURIComponent(id)}`, {
+    const resp = await fetch(apiUrl(`/api/assurance/analyses/${encodeURIComponent(id)}`), {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status }),
@@ -91,7 +92,7 @@ async function deleteSelected() {
   manageBusy.value = true
   manageError.value = null
   try {
-    const resp = await fetch(`/api/assurance/analyses/${encodeURIComponent(id)}`, { method: 'DELETE' })
+    const resp = await fetch(apiUrl(`/api/assurance/analyses/${encodeURIComponent(id)}`), { method: 'DELETE' })
     const body = await resp.json().catch(() => ({})) as Record<string, unknown>
     if (!resp.ok) { manageError.value = analysisErrorMessage(body, resp.status); return }
     managing.value = false
@@ -108,7 +109,7 @@ async function load() {
   loading.value = true
   error.value = null
   try {
-    const read = await walkEveryPageOf('/api/assurance/analyses', decodeAnalysisList)
+    const read = await walkEveryPageOf(apiUrl('/api/assurance/analyses'), decodeAnalysisList)
     if (!read.ok) { error.value = read.status === 423 ? 'locked' : `HTTP ${read.status}`; return }
     analyses.value = read.items
   } catch (e) {
@@ -141,7 +142,7 @@ async function submitCreate() {
   submitting.value = true
   formError.value = null
   try {
-    const resp = await fetch('/api/assurance/analyses', {
+    const resp = await fetch(apiUrl('/api/assurance/analyses'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(newAnalysisBody(form.value)),

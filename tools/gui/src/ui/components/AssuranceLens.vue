@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 import { ref, onMounted, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
@@ -17,7 +18,7 @@ const result = ref<LensResult | null>(null)
 
 async function load(id: string) {
   try {
-    const resp = await fetch(`/api/assurance/arch-artifacts/${encodeURIComponent(id)}/lens`)
+    const resp = await fetch(apiUrl(`/api/assurance/arch-artifacts/${encodeURIComponent(id)}/lens`))
     if (resp.ok) {
       result.value = parseLensResponse(await resp.json() as RawLensResponse)
     }

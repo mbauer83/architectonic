@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 /**
  * Ontology-driven edge authoring: connection types come exclusively from
  * GET /api/assurance/edge-catalog filtered to the legal set for the concrete
@@ -45,7 +46,7 @@ const searchError = ref<string | null>(null)
 
 onMounted(async () => {
   try {
-    const resp = await fetch('/api/assurance/edge-catalog')
+    const resp = await fetch(apiUrl('/api/assurance/edge-catalog'))
     if (!resp.ok) {
       catalogError.value = `Edge catalog unavailable (HTTP ${resp.status})`
       return
@@ -85,7 +86,7 @@ async function searchNodes() {
   searching.value = true
   searchError.value = null
   try {
-    const resp = await fetch(`/api/assurance/search?q=${encodeURIComponent(q)}&limit=15`)
+    const resp = await fetch(apiUrl(`/api/assurance/search?q=${encodeURIComponent(q)}&limit=15`))
     if (!resp.ok) {
       searchError.value = resp.status === 423 ? 'Store is locked.' : `Search failed (HTTP ${resp.status})`
       return

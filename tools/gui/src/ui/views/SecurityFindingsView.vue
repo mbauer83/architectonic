@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 /**
  * Component vulnerabilities for one architecture entity: the findings of its
  * ACTIVE signal snapshot, grouped under the component they affect.
@@ -39,7 +40,7 @@ async function load() {
   error.value = null
   try {
     const read = await walkEveryPage<SecurityFinding, FindingsPage>(
-      `/api/assurance/arch-artifacts/${encodeURIComponent(anchorId.value)}/security-findings`)
+      apiUrl(`/api/assurance/arch-artifacts/${encodeURIComponent(anchorId.value)}/security-findings`))
     if (!read.ok && read.status === 423) { error.value = 'The assurance store is locked.'; return }
     if (!read.ok) { error.value = `HTTP ${read.status}`; return }
     payload.value = { ...read.envelope, items: read.items }

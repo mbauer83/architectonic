@@ -1,3 +1,5 @@
+import { apiUrl } from '../../adapters/http/apiAddress'
+
 /**
  * Stamped-render export: styled output leaves the browser ONLY through the server-stamped
  * export, which burns the computed classification banner into the returned bytes. The
@@ -8,7 +10,7 @@ export const downloadStampedRender = async (
   slug: string,
   svgMarkup: string,
 ): Promise<string | null> => {
-  const response = await fetch('/api/viewpoints/export-render', {
+  const response = await fetch(apiUrl('/api/viewpoints/export-render'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ slug, svg: svgMarkup }),

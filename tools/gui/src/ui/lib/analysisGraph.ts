@@ -5,6 +5,7 @@
  * and the edges kept whose both ends are among those nodes. Both lists are pages now, so the walk
  * is `walkEveryPage`'s, and the three wizards share this one reading of it.
  */
+import { apiUrl } from '../../adapters/http/apiAddress'
 import { walkEveryPage } from '../../adapters/http/pageWalk'
 
 const LOCKED = 423
@@ -21,8 +22,8 @@ export async function fetchAnalysisGraph<N extends NodeIdentity, E extends EdgeE
   analysisId: string,
 ): Promise<AnalysisGraph<N, E>> {
   const [nodes, edges] = await Promise.all([
-    walkEveryPage<N>(`/api/assurance/nodes?analysis_id=${encodeURIComponent(analysisId)}`),
-    walkEveryPage<E>('/api/assurance/edges'),
+    walkEveryPage<N>(apiUrl(`/api/assurance/nodes?analysis_id=${encodeURIComponent(analysisId)}`)),
+    walkEveryPage<E>(apiUrl('/api/assurance/edges')),
   ])
   if (!nodes.ok) return nodes.status === LOCKED ? { state: 'locked' } : { state: 'failed', status: nodes.status }
   if (!edges.ok) return edges.status === LOCKED ? { state: 'locked' } : { state: 'failed', status: edges.status }

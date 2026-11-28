@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 /**
  * The failure-mode wizard: onboarding for a first analysis.
  *
@@ -50,21 +51,21 @@ const relationTargets = computed(() => {
 
 async function loadGuidance(topic: string) {
   if (!topic) return
-  const resp = await fetch(`/api/assurance/guidance/${encodeURIComponent(topic)}`)
+  const resp = await fetch(apiUrl(`/api/assurance/guidance/${encodeURIComponent(topic)}`))
   if (resp.ok) guidance.value = await resp.json() as Record<string, string>
 }
 
 async function loadModel() {
-  const read = await walkEveryPage<WizardNode>('/api/assurance/nodes')
+  const read = await walkEveryPage<WizardNode>(apiUrl('/api/assurance/nodes'))
   if (!read.ok && read.status === 423) { locked.value = true; return }
   if (read.ok) nodes.value = read.items
-  const edgeRead = await walkEveryPage<WizardEdge>('/api/assurance/edges')
+  const edgeRead = await walkEveryPage<WizardEdge>(apiUrl('/api/assurance/edges'))
   if (edgeRead.ok) edges.value = edgeRead.items
   stepKey.value = firstIncompleteStep(nodes.value, edges.value)
 }
 
 async function createEdge(sourceId: string, targetId: string, connType: string) {
-  await fetch('/api/assurance/edges', {
+  await fetch(apiUrl('/api/assurance/edges'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ source_id: sourceId, target_id: targetId, conn_type: connType }),

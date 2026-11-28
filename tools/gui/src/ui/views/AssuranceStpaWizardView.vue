@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 import { fetchAnalysisCompleteness } from '../lib/analysisCompleteness'
 import { fetchAnalysisGraph } from '../lib/analysisGraph'
 import { ref, computed, onMounted, watch } from 'vue'
@@ -67,7 +68,7 @@ async function loadNodes() {
 async function loadGuidance() {
   guidance.value = {}
   if (!currentStep.value.guidanceTopic) return
-  const resp = await fetch(`/api/assurance/guidance/${encodeURIComponent(currentStep.value.guidanceTopic)}`)
+  const resp = await fetch(apiUrl(`/api/assurance/guidance/${encodeURIComponent(currentStep.value.guidanceTopic)}`))
   if (resp.ok) guidance.value = await resp.json() as { what?: string; why?: string; standard?: string }
 }
 
@@ -82,7 +83,7 @@ async function createNode(nodeType: string, name: string, extra: Record<string, 
   busy.value = true
   error.value = null
   try {
-    const url = `/api/assurance/analyses/${encodeURIComponent(analysisId.value)}/nodes`
+    const url = apiUrl(`/api/assurance/analyses/${encodeURIComponent(analysisId.value)}/nodes`)
     const resp = await fetch(url, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ node_type: nodeType, name: name.trim(), ...extra }),
@@ -102,7 +103,7 @@ async function createNode(nodeType: string, name: string, extra: Record<string, 
 }
 
 async function createEdge(source: string, target: string, connType: string) {
-  await fetch('/api/assurance/edges', {
+  await fetch(apiUrl('/api/assurance/edges'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ source_id: source, target_id: target, conn_type: connType }),
@@ -149,7 +150,7 @@ function modelThis(node: AssuranceNode) {
 async function sealBaseline() {
   busy.value = true
   try {
-    await fetch('/api/assurance/baselines', {
+    await fetch(apiUrl('/api/assurance/baselines'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ notes: `STPA analysis ${analysisId.value}`, analysis_id: analysisId.value }),

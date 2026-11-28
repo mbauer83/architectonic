@@ -1,3 +1,4 @@
+import { apiUrl } from '../../adapters/http/apiAddress'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { Effect } from 'effect'
 import type { ModelService } from '../../application/ModelService'
@@ -191,7 +192,7 @@ export function useSyncCoordination(svc: ModelService, addToast: Toast) {
     window.addEventListener('storage', onStorageChanged)
 
     try {
-      eventSource = new EventSource('/api/events')
+      eventSource = new EventSource(apiUrl('/api/events'))
 
       eventSource.addEventListener('write_block_changed', (e: MessageEvent<string>) => {
         const data = parseEventData(e.data, isWriteBlockChangedEvent)

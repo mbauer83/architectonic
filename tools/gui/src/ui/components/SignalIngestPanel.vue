@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 /**
  * Ingest an SBOM (and optionally OSV records) for THIS architecture entity.
  *
@@ -32,7 +33,7 @@ const canSubmit = computed(() => !busy.value && bomText.value.trim() !== '')
 
 async function loadAdmissible() {
   try {
-    const resp = await fetch('/api/assurance/signal-anchor-types')
+    const resp = await fetch(apiUrl('/api/assurance/signal-anchor-types'))
     if (!resp.ok) return
     const body = await resp.json() as { anchor_types?: string[] }
     admissible.value = body.anchor_types ?? []
@@ -50,7 +51,7 @@ async function submit() {
   outcome.value = null
   try {
     const resp = await fetch(
-      `/api/assurance/arch-artifacts/${encodeURIComponent(props.artifactId)}/security-snapshots`, {
+      apiUrl(`/api/assurance/arch-artifacts/${encodeURIComponent(props.artifactId)}/security-snapshots`), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

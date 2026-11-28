@@ -9,13 +9,16 @@ import './ui/styles/shared.css'
 import { applyThemeChoice, readThemeChoice } from './ui/lib/themePreference'
 import { installSameOriginRules } from './adapters/http/sameOriginRequests'
 import { LOGIN_PATH } from './ui/composables/useAccess'
+import { engagementBase, withoutEngagement } from './adapters/http/apiAddress'
 
 // Before anything requests: every state-changing request to this origin carries the request header, and
 // a 401 from the API takes the reader to the login page with the address they were on.
 installSameOriginRules(() => {
-  if (window.location.pathname !== LOGIN_PATH) {
-    const next = encodeURIComponent(window.location.pathname + window.location.search)
-    window.location.assign(`${LOGIN_PATH}?next=${next}`)
+  // Within the page's engagement: the login page is the router's, and so is where it returns to.
+  const path = withoutEngagement(window.location.pathname)
+  if (path !== LOGIN_PATH) {
+    const next = encodeURIComponent(path + window.location.search)
+    window.location.assign(`${engagementBase()}${LOGIN_PATH}?next=${next}`)
   }
 })
 

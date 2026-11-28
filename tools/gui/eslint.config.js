@@ -159,6 +159,33 @@ export default tseslint.config(
     },
   },
   {
+    // An address of the backend is made in one place, `adapters/http/apiAddress.ts`, which puts the
+    // page's engagement in front of it (`/e/<engagement>/api/…`). A module that writes `/api/…` itself
+    // reaches the backend without the engagement — which works on an installation with one engagement
+    // and reads another engagement's content, or nothing, on one with several. So the literal is refused
+    // everywhere but where it is handed to `apiUrl`, and in the adapter that builds addresses.
+    files: ['src/**/*.ts', 'src/**/*.vue'],
+    ignores: [
+      'src/adapters/http/**', 'src/**/*.test.ts', 'src/**/*.test-d.ts', 'src/**/__tests__/**',
+      'src/domain/schemas/openapi.generated.ts',
+    ],
+    rules: {
+      'no-restricted-syntax': ['error',
+        {
+          selector:
+            ':not(CallExpression[callee.name="apiUrl"]) > Literal[value=/^\\/(admin\\/)?api(\\/|$)/]',
+          message: 'Reach the backend through apiUrl() (adapters/http/apiAddress.ts), which carries the engagement.',
+        },
+        {
+          selector:
+            ':not(CallExpression[callee.name="apiUrl"]) > TemplateLiteral'
+            + ' > TemplateElement:first-child[value.raw=/^\\/(admin\\/)?api\\//]',
+          message: 'Reach the backend through apiUrl() (adapters/http/apiAddress.ts), which carries the engagement.',
+        },
+      ],
+    },
+  },
+  {
     // This config file itself runs in Node (env-gated fast tier below reads process.env).
     files: ['eslint.config.js'],
     languageOptions: {

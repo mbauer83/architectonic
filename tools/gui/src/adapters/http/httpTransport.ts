@@ -1,4 +1,5 @@
 import { parseDiagramLocalId } from '../../domain/diagramLocalIds'
+import { apiUrl, withoutEngagement } from './apiAddress'
 import { encodeIdentitySegment } from '../../domain/identitySegments'
 import { Effect, Schema, ParseResult } from 'effect'
 import { NetworkError, NotFoundError } from '../../domain/errors'
@@ -22,7 +23,7 @@ export const buildUrl = (
   params?: Readonly<Record<string, string | number | boolean | readonly string[] | undefined>>,
   adminPath?: boolean,
 ): string => {
-  const url = new URL((adminPath ? '/admin/api' : '/api') + path, window.location.origin)
+  const url = new URL(apiUrl((adminPath ? '/admin/api' : '/api') + path), window.location.origin)
   if (params) {
     for (const [k, v] of Object.entries(params)) {
       if (v === undefined) continue
@@ -69,7 +70,7 @@ export const entityAddress = (
 /** The abort budget for a URL, from its path's timeout class. `null` means never abort. */
 const budgetFor = (url: string): number | null => {
   try {
-    return timeoutBudgetForPath(new URL(url, window.location.origin).pathname)
+    return timeoutBudgetForPath(withoutEngagement(new URL(url, window.location.origin).pathname))
   } catch {
     return REQUEST_TIMEOUT_MS
   }

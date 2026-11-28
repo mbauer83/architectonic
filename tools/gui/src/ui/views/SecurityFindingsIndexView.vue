@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 /**
  * Which architecture entities carry an active security-signal snapshot, and how much each holds.
  *
@@ -29,7 +30,7 @@ async function load() {
   loading.value = true
   error.value = null
   try {
-    const resp = await fetch('/api/assurance/security-stats')
+    const resp = await fetch(apiUrl('/api/assurance/security-stats'))
     if (resp.status === 423) { error.value = 'The assurance store is locked.'; return }
     if (!resp.ok) { error.value = `HTTP ${resp.status}`; return }
     stats.value = decodeSecuritySignalStats(await resp.json())

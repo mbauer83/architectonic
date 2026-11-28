@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 // Advises that the view is subject to a TLP ceiling: content classified above it
 // is not served. The signal that drives this notice is ceiling-based, not a count
 // of actually-withheld items — by design, so a viewer can never infer whether
@@ -14,7 +15,7 @@ const ceilingLabel = computed(() => (ceiling.value ? ` (${ceiling.value})` : '')
 
 onMounted(async () => {
   try {
-    const resp = await fetch('/api/assurance/status')
+    const resp = await fetch(apiUrl('/api/assurance/status'))
     if (resp.ok) {
       const body = await resp.json() as { max_classification?: unknown }
       if (typeof body.max_classification === 'string') ceiling.value = body.max_classification

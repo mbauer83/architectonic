@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import type { EntityList, EntityTaxonomy, GroupList, ModuleSummary } from '../../domain'
@@ -152,7 +153,7 @@ watch([activeDomain, typeFilter], () => { if (!isGroupView.value) load() })
 
 let refreshEventSource: EventSource | null = null
 onMounted(() => {
-  refreshEventSource = new EventSource('/api/events')
+  refreshEventSource = new EventSource(apiUrl('/api/events'))
   refreshEventSource.addEventListener('artifact_write_completed', () => { load(); loadGroups(); loadTaxonomy() })
 })
 onUnmounted(() => { refreshEventSource?.close() })

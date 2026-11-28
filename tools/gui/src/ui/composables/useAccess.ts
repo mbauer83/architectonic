@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import type { AccessNotice, AccessState, MaskCell } from '../../domain/schemas/access'
 import { logIn, logOut, readAccessState } from '../../adapters/http/accessClient'
+import { engagementBase } from '../../adapters/http/apiAddress'
 
 /**
  * Who is using this page and how the deployment is reached — one state for the whole application.
@@ -74,7 +75,7 @@ export const useAccess = () => {
 
   const signOut = async (): Promise<void> => {
     await logOut().catch(() => undefined)
-    window.location.assign(LOGIN_PATH)
+    window.location.assign(engagementBase() + LOGIN_PATH)
   }
 
   return {

@@ -1,3 +1,4 @@
+import { apiUrl } from '../../adapters/http/apiAddress'
 import type { EdgeEndMarker } from '../components/GraphCanvas.helpers'
 
 /**
@@ -21,7 +22,7 @@ export interface RelationNotation {
 
 /** Fetch every relationship type's notation. One request per surface, not one per edge. */
 export const fetchRelationNotations = async (): Promise<ReadonlyMap<string, RelationNotation>> => {
-  const response = await fetch('/api/relation-notations')
+  const response = await fetch(apiUrl('/api/relation-notations'))
   if (!response.ok) return new Map()
   const body = await response.json() as { notations?: Record<string, RelationNotation> }
   return new Map(Object.entries(body.notations ?? {}))

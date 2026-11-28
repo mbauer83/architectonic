@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 /**
  * The elements the architecture graph says no analysis has reached.
  *
@@ -22,7 +23,7 @@ const gaps = computed(() => structuralGaps(issues.value))
 const summary = computed(() => gapSummary(gaps.value))
 
 async function load() {
-  const read = await walkEveryPageOf<ResolvedIssue, VerificationPage>('/api/assurance/verify', resolvedIssues)
+  const read = await walkEveryPageOf<ResolvedIssue, VerificationPage>(apiUrl('/api/assurance/verify'), resolvedIssues)
   if (read.ok) issues.value = read.items
   loaded.value = true
 }

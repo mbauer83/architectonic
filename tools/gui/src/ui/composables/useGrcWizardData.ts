@@ -1,3 +1,4 @@
+import { apiUrl } from '../../adapters/http/apiAddress'
 import { fetchAnalysisGraph } from '../lib/analysisGraph'
 import { fetchAnalysisCompleteness } from '../lib/analysisCompleteness'
 import { computed, reactive, ref, watch, type InjectionKey, type Ref } from 'vue'
@@ -48,7 +49,7 @@ export function useGrcWizardData(analysisId: Ref<string | null>, stepKey: Ref<st
   const loadGuidance = async (): Promise<void> => {
     guidance.value = {}
     if (!currentStep.value.guidanceTopic) return
-    const resp = await fetch(`/api/assurance/guidance/${encodeURIComponent(currentStep.value.guidanceTopic)}`)
+    const resp = await fetch(apiUrl(`/api/assurance/guidance/${encodeURIComponent(currentStep.value.guidanceTopic)}`))
     if (resp.ok) guidance.value = await resp.json() as { what?: string; why?: string; how?: string }
   }
 
@@ -69,7 +70,7 @@ export function useGrcWizardData(analysisId: Ref<string | null>, stepKey: Ref<st
     try {
       // The analysis is the address; the body no longer repeats it.
       const resp = await fetch(
-        `/api/assurance/analyses/${encodeURIComponent(analysisId.value)}/nodes`, {
+        apiUrl(`/api/assurance/analyses/${encodeURIComponent(analysisId.value)}/nodes`), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ node_type: nodeType, name: name.trim(), attributes }),
@@ -89,7 +90,7 @@ export function useGrcWizardData(analysisId: Ref<string | null>, stepKey: Ref<st
   }
 
   const createEdge = async (source: string, target: string, connType: string): Promise<void> => {
-    await fetch('/api/assurance/edges', {
+    await fetch(apiUrl('/api/assurance/edges'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ source_id: source, target_id: target, conn_type: connType }),
@@ -100,7 +101,7 @@ export function useGrcWizardData(analysisId: Ref<string | null>, stepKey: Ref<st
   const patchAttributes = async (risk: AssuranceNode, changes: Record<string, string>): Promise<void> => {
     busy.value = true
     try {
-      await fetch(`/api/assurance/nodes/${encodeURIComponent(risk.node_id)}`, {
+      await fetch(apiUrl(`/api/assurance/nodes/${encodeURIComponent(risk.node_id)}`), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ attributes: { ...parseAttributes(risk), ...changes } }),
@@ -124,7 +125,7 @@ export function useGrcWizardData(analysisId: Ref<string | null>, stepKey: Ref<st
     busy.value = true
     error.value = null
     try {
-      const resp = await fetch('/api/assurance/arch-refs', {
+      const resp = await fetch(apiUrl('/api/assurance/arch-refs'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -171,7 +172,7 @@ export function useGrcWizardData(analysisId: Ref<string | null>, stepKey: Ref<st
   const sealBaseline = async (): Promise<void> => {
     busy.value = true
     try {
-      await fetch('/api/assurance/baselines', {
+      await fetch(apiUrl('/api/assurance/baselines'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ notes: `GRC analysis ${analysisId.value}`, analysis_id: analysisId.value }),

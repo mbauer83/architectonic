@@ -1,4 +1,5 @@
 import { DiagramStructureSchema } from '../../domain/schemas/diagramStructure'
+import { apiUrl } from './apiAddress'
 import { DiagramPartsPreviewSchema } from '../../domain/schemas/diagramParts'
 import { Effect, Schema, Either } from 'effect'
 import type { ModelRepository, ListParams, Direction } from '../../ports/ModelRepository'
@@ -231,7 +232,7 @@ export const makeHttpModelRepository = (): ModelRepository => ({
   getDiagramContext: (id: string) =>
     fetchJsonNotFound(buildUrl(`/diagrams/${encodeIdentitySegment(id)}/context`), DiagramContextSchema, id),
 
-  diagramImageUrl: (filename: string) => `/api/diagram-images/${encodeURIComponent(filename)}`,
+  diagramImageUrl: (filename: string) => apiUrl(`/api/diagram-images/${encodeURIComponent(filename)}`),
 
   getDiagramRefs: (sourceId: string, targetId: string) =>
     fetchEveryPage(

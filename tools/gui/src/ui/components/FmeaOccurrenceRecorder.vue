@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 /**
  * Recording one occurrence judgement against the basis it was made on.
  *
@@ -47,7 +48,7 @@ const saving = ref(false)
 const facts = computed(() => citedFacts(rationaleDraft.value))
 
 onMounted(async () => {
-  const resp = await fetch(`/api/assurance/nodes/${encodeURIComponent(props.failureMode.node_id)}/factors`)
+  const resp = await fetch(apiUrl(`/api/assurance/nodes/${encodeURIComponent(props.failureMode.node_id)}/factors`))
     .catch(() => null)
   if (!resp?.ok) return
   rationaleDraft.value = decodeFactorsRationale(await resp.json())
@@ -63,7 +64,7 @@ async function save() {
     // POST to the failure mode's own assessment series: this appends a revision rather than
     // replacing a value, and the node is the address rather than a field of the body.
     const resp = await fetch(
-      `/api/assurance/nodes/${encodeURIComponent(props.failureMode.node_id)}/factor-assessments`, {
+      apiUrl(`/api/assurance/nodes/${encodeURIComponent(props.failureMode.node_id)}/factor-assessments`), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(factorRequestBody(props.failureMode, draft.value)),

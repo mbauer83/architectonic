@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 /**
  * The download menu, integrated for a persisted diagram: it knows where a diagram's bytes live.
  *
@@ -27,7 +28,7 @@ const download = (format: 'png' | 'svg') => {
     else if (value !== '') params.set(key, value as string)
   }
   window.location.href =
-    `/api/diagrams/${encodeURIComponent(props.diagramId)}/download?${params.toString()}`
+    apiUrl(`/api/diagrams/${encodeURIComponent(props.diagramId)}/download?${params.toString()}`)
 }
 </script>
 

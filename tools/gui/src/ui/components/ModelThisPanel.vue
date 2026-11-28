@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 import { ref } from 'vue'
 import {
   MODELABLE_ARCH_TYPES,
@@ -20,7 +21,7 @@ async function modelAndBind() {
   busy.value = true
   outcome.value = null
   try {
-    const resp = await fetch('/api/assurance/model-this', {
+    const resp = await fetch(apiUrl('/api/assurance/model-this'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(modelThisBody(props.nodeId, form.value)),

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 import { walkEveryPage, type PageEnvelope } from '../../adapters/http/pageWalk'
 import { ref, computed } from 'vue'
 import EntityPickerInput from '../components/EntityPickerInput.vue'
@@ -74,7 +75,7 @@ function goToStep(key: string) {
 async function loadComponents() {
   if (!hasAnchor.value) return
   const read = await walkEveryPage<BomComponent, PageEnvelope<BomComponent> & { withheld?: number }>(
-    `/api/assurance/arch-artifacts/${encodeURIComponent(anchorId.value)}/security-components`)
+    apiUrl(`/api/assurance/arch-artifacts/${encodeURIComponent(anchorId.value)}/security-components`))
   if (!read.ok && read.status === 423) { error.value = 'Assurance signals are not available (store locked).'; return }
   if (!read.ok) { components.value = []; return }
   components.value = read.items
@@ -84,7 +85,7 @@ async function loadComponents() {
 async function loadVulns() {
   if (!hasAnchor.value) return
   const read = await walkEveryPage<ServedFinding, PageEnvelope<ServedFinding> & { withheld?: number }>(
-    `/api/assurance/arch-artifacts/${encodeURIComponent(anchorId.value)}/security-findings`)
+    apiUrl(`/api/assurance/arch-artifacts/${encodeURIComponent(anchorId.value)}/security-findings`))
   if (!read.ok && read.status === 423) { error.value = 'Assurance signals are not available (store locked).'; return }
   if (!read.ok) { vulns.value = []; return }
   // The findings surface names its fields for the snapshot model; map them onto the

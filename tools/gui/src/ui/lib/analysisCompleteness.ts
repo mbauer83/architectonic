@@ -6,6 +6,7 @@
  * nodes a check found wanting needs all of them, so this walks the pages and files each gap under
  * its check. The argument pass's rows (`case.<key>`) are not the method's checks and are left out.
  */
+import { apiUrl } from '../../adapters/http/apiAddress'
 import type { AssuranceAnalysisCompleteness } from '../../domain/schemas/assurance-analyses'
 import { walkEveryPage } from '../../adapters/http/pageWalk'
 
@@ -35,7 +36,7 @@ export function fileGaps(
 
 export async function fetchAnalysisCompleteness(analysisId: string): Promise<AnalysisCompleteness | null> {
   const read = await walkEveryPage<CompletenessGap, AssuranceAnalysisCompleteness>(
-    `/api/assurance/analyses/${encodeURIComponent(analysisId)}/completeness`,
+    apiUrl(`/api/assurance/analyses/${encodeURIComponent(analysisId)}/completeness`),
   )
   if (!read.ok) return null
   const { passed, checks, baseline_count: baselines, incident_count: incidents } = read.envelope

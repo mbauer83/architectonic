@@ -1,9 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
-import { accessRoutes, loginRedirect } from './accessRoutes'
+import { accessRoutes } from './accessRoutes'
 import { assuranceRoutes } from './assuranceRoutes'
 import { modelRoutes } from './modelRoutes'
 import { loadAccess } from '../composables/useAccess'
+import { engagementBase } from '../../adapters/http/apiAddress'
+import { navigationFrom } from './engagementAddress'
 
 /**
  * Matches everything left. Without it an unserved address renders the chrome and an empty <main>,
@@ -17,7 +19,8 @@ export const notFoundRoute: RouteRecordRaw = {
 }
 
 export const router = createRouter({
-  history: createWebHistory(),
+  // Every address of this application is under its engagement, where the page's address names one.
+  history: createWebHistory(`${engagementBase()}/`),
   // Assurance is enabled-gated and separate from the model nav; the catch-all is last, so a real
   // address is never shadowed by it.
   routes: [...modelRoutes, ...assuranceRoutes, ...accessRoutes, notFoundRoute],
@@ -26,4 +29,8 @@ export const router = createRouter({
 // Where accounts are served, nothing but the login page is shown to a reader who has not logged in.
 // The server refuses every request such a reader makes; this keeps them from pages that would only
 // show those refusals, and remembers where they were going.
-router.beforeEach(async (to) => loginRedirect(await loadAccess().catch(() => null), to.path, to.fullPath))
+// Several engagements and an address that names none: the same page of the first the reader may open —
+// a new document, because the router's base, and every address this page would request, changes.
+router.beforeEach(async (to) => navigationFrom(
+  await loadAccess().catch(() => null), to, (address) => window.location.replace(address),
+))

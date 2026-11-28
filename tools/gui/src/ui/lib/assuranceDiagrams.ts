@@ -15,6 +15,7 @@
  * separately, and re-deriving them by splitting a composite id would be a second implementation
  * of a key we were given.
  */
+import { apiUrl } from '../../adapters/http/apiAddress'
 import { walkEveryPage } from '../../adapters/http/pageWalk'
 import { assuranceAnalysisDiagramRoute } from '../router/artifactRoutes'
 
@@ -42,7 +43,7 @@ export const STORE_LOCKED = 'Store is locked.'
 
 export async function fetchAssuranceDiagrams(): Promise<AssuranceDiagramCatalog> {
   try {
-    const read = await walkEveryPage<AssuranceDiagramMeta>('/api/assurance/diagrams')
+    const read = await walkEveryPage<AssuranceDiagramMeta>(apiUrl('/api/assurance/diagrams'))
     if (!read.ok && read.status === 423) return { diagrams: [], error: STORE_LOCKED }
     if (!read.ok) return { diagrams: [], error: `HTTP ${read.status}` }
     return { diagrams: read.items, error: null }
@@ -58,7 +59,7 @@ export const diagramDetailRoute = (analysisId: string, diagramType: string) => (
 
 /** The endpoint that renders one analysis' projection of one type. */
 export const renderedDiagramUrl = (analysisId: string, diagramType: string): string =>
-  `/api/assurance/analyses/${encodeURIComponent(analysisId)}`
+  apiUrl(`/api/assurance/analyses/${encodeURIComponent(analysisId)}`)
   + `/diagrams/${encodeURIComponent(diagramType)}/rendered`
 
 /** The requested diagram if the catalog has it, else null — a stale bookmark names a projection

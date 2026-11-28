@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { browseTarget } from './NavBar.helpers'
 import { computed, inject, onMounted, ref } from 'vue'
@@ -7,6 +8,7 @@ import { modelServiceKey } from '../keys'
 import { searchHitRoute, searchHitTypeLabel } from '../lib/searchNavigation'
 import ArchimateTypeGlyph from './ArchimateTypeGlyph.vue'
 import SyncStatusCluster from './SyncStatusCluster.vue'
+import EngagementSwitcher from './EngagementSwitcher.vue'
 import PreferencesMenu from './PreferencesMenu.vue'
 import PlanMenu from './PlanMenu.vue'
 import type { EnterpriseSyncStatus, SearchHit, SyncAuthority } from '../../domain'
@@ -112,7 +114,7 @@ const hitGlyphType = (hit: SearchDropdownHit) =>
 const assuranceStatus = ref<'unlocked' | 'locked' | 'not_initialised' | null>(null)
 onMounted(async () => {
   try {
-    const resp = await fetch('/api/assurance/status')
+    const resp = await fetch(apiUrl('/api/assurance/status'))
     if (resp.ok) {
       const data = await resp.json() as { status: string }
       assuranceStatus.value = data.status as 'unlocked' | 'locked' | 'not_initialised'
@@ -129,6 +131,7 @@ onMounted(async () => {
     >
       Architecture Repository
     </RouterLink>
+    <EngagementSwitcher />
     <nav
       class="nav__links"
       aria-label="Primary"

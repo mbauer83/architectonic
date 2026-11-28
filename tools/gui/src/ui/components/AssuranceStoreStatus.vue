@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiUrl } from '../../adapters/http/apiAddress'
 /**
  * The assurance store's lock state, shown only when it stands in the reader's way.
  *
@@ -24,7 +25,7 @@ const banner = computed(() => bannerFor(status.value))
 
 onMounted(async () => {
   try {
-    const resp = await fetch('/api/assurance/status')
+    const resp = await fetch(apiUrl('/api/assurance/status'))
     if (!resp.ok) {
       error.value = `Could not read the assurance store status (HTTP ${resp.status}).`
       return
