@@ -61,3 +61,28 @@ def two_group_repository(tmp_path: Path, engagement: str = "ENG-SCOPE") -> Path:
     diagram_in(root, "open", CROSSING_VIEW, [OPEN_B, SHUT_A], [])
     diagram_in(root, "closed", SHUT_VIEW, [SHUT_A, SHUT_B], [SHUT_INSIDE])
     return root
+
+
+SHUT_PAD = "SCR@1000000210.ShutPad.widget-pad"
+
+
+def with_what_no_space_holds(root: Path) -> Path:
+    """Adds to the repository what is filed in no space and still speaks of the closed group: a scratchpad
+    bound to one of its entities, a commit, and an uncommitted change to one of its files."""
+    import subprocess  # noqa: PLC0415
+
+    write_file(
+        root / "scratchpads" / "uncategorized" / f"{SHUT_PAD}.scratchpad.yaml",
+        f"artifact-id: {SHUT_PAD}\nartifact-type: scratchpad\nname: Thinking about Widget Gamma\n"
+        "description: a pad\nversion: 0.1.0\nstatus: active\nmeta-ontology: archimate-4\nnotes:\n"
+        "  - id: n1\n    title: A thought\n    destination: element\n    element-type: requirement\n"
+        f"    model-ref:\n      artifact-id: {SHUT_A}\n      kind: bound\n",
+    )
+    for command in (
+        ["init", "-q"], ["config", "user.email", "t@example.org"], ["config", "user.name", "T"], ["add", "-A"],
+        ["commit", "-q", "-m", "Introduce Widget Gamma"],
+    ):
+        subprocess.run(["git", *command], cwd=root, check=True)
+    changed = root / "projects" / "closed" / "model" / "motivation" / "requirement" / f"{SHUT_B}.md"
+    changed.write_text(changed.read_text(encoding="utf-8") + "\nMore about it.\n", encoding="utf-8")
+    return root

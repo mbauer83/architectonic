@@ -2,7 +2,9 @@
 
 A walk over the route policy, so an operation added later is walked too. Every `GET` that is not a
 stream is asked by an account whose only role is in the space `front`, against a repository whose other
-space holds entities, a relation, a document and diagrams with names of their own. Each operation is
+space holds entities, a relation, a document and diagrams with names of their own — and which holds, in
+no space at all, a scratchpad, a candidate architecture, a commit and an uncommitted change that speak of
+that other space. Each operation is
 asked once per hidden artifact, with that artifact's id in every place of its address, and once with ids
 of the reader's own content — so both an item read and what a visible item's answer says of its
 neighbours are covered.
@@ -15,6 +17,7 @@ of the server: a 500 is an answer nobody decided to give.
 from __future__ import annotations
 
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -41,8 +44,10 @@ from tests.support.scoped_corpus import (
     OPEN_VIEW,
     SHUT_A,
     SHUT_DOC,
+    SHUT_PAD,
     SHUT_VIEW,
     two_group_repository,
+    with_what_no_space_holds,
 )
 
 _KINDS = ("entity", "connection", "diagram", "document")
@@ -52,15 +57,26 @@ _SPACES = {
 }
 #: What only the hidden content says: names and prose no id carries.
 _HIDDEN_WORDS = ("Widget Gamma", "Widget Delta", "Widget Secret", "Widget view 1000000208", "Widget view 1000000209")
-_ASKED_WITH = (SHUT_A, SHUT_VIEW, SHUT_DOC, CROSSING, CROSSING_VIEW, OPEN_A, OPEN_B, OPEN_VIEW, OPEN_DOC, INSIDE)
+_ASKED_WITH = (
+    SHUT_A, SHUT_VIEW, SHUT_DOC, SHUT_PAD, CROSSING, CROSSING_VIEW, OPEN_A, OPEN_B, OPEN_VIEW, OPEN_DOC, INSIDE,
+)
 _READS = [row for row in ROUTE_POLICY if row.method == "GET" and row.response_kind != STREAM]
 
 
 @pytest.fixture(scope="module")
 def reader(tmp_path_factory: pytest.TempPathFactory) -> object:
     tmp_path = tmp_path_factory.mktemp("spaces")
-    root = two_group_repository(tmp_path, ENGAGEMENT)
+    root = with_what_no_space_holds(two_group_repository(tmp_path, ENGAGEMENT))
     served = serving_accounts(tmp_path / "accounts", spaces=lambda: _SPACES)
+    _serve(root)
+    account(served.identity, "wendy")
+    writer = served.client()
+    served.log_in(writer, "wendy")
+    proposed = {"record": {"name": "Rework Widget Gamma", "rationale": "It is too large."}}
+    assert writer.post("/api/candidates", json=proposed, headers=served.page_headers).status_code == 200
+    # Committed, so the working tree's changes are the one uncommitted edit the corpus made.
+    for command in (["add", "candidate-architectures"], ["commit", "-q", "-m", "Propose a rework"]):
+        subprocess.run(["git", *command], cwd=root, check=True)
     ada = account(served.identity, "ada", role=None)
     front = GrantScope(ENGAGEMENT, "front")
     assign_role(served.identity, Grant("account", ada.id, READER, front), actor="t", now=NOW)
@@ -105,6 +121,10 @@ def test_the_walk_would_see_a_leak(reader: tuple[ServedAccounts, Path]) -> None:
 
     assert any("Widget Gamma" in leak for leak in seen) and any(SHUT_VIEW in leak for leak in seen)
     assert len({leak.split(": ")[0] for leak in seen}) > 10, "the hidden content is reachable by many reads"
+    # What no space holds a part of speaks of the closed group too: these are reads a role in a space
+    # must not reach at all, because nothing selects their answers row by row.
+    for unfiltered in ("/api/candidates", "/api/scratchpads", "/api/sync/changes"):
+        assert any(leak.startswith(f"{unfiltered}: ") for leak in seen), unfiltered
 
 
 def test_the_walk_covers_the_reads() -> None:
