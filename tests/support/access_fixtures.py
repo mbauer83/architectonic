@@ -111,6 +111,7 @@ def serving_accounts(
         networks=ClientNetworks.of(accepted=settings.client_networks, proxies=settings.trusted_proxies),
         identity=identity,
         engagement=ENGAGEMENT,
+        assurance_engagement=ENGAGEMENT,
         decision_log=SqliteDecisionLog(directory / "identity" / "access-decisions.sqlite3"),
     ), deployment_policies=deployment_policies)
     assert settings.public_origin is not None

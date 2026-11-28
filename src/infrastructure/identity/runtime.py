@@ -23,7 +23,14 @@ from src.application.access.activation import (
     account_subjects,
     reference_subjects,
 )
-from src.application.access.authorization import Decision, Denied, Permitted, PrincipalFacts, decide
+from src.application.access.authorization import (
+    Decision,
+    Denied,
+    Permitted,
+    PrincipalFacts,
+    decide,
+    reaches_assurance,
+)
 from src.application.access.decision_log import DecisionLog, log_decision
 from src.application.access.grants import Grant, current_grants
 from src.application.access.principal_facts import facts_at
@@ -109,6 +116,10 @@ class AccessRuntime:
     #: Every engagement this process serves, with the reader of its spaces; None where it serves the one
     #: this runtime is for. A policy set is one for the deployment, so it is verified over all of them.
     served: Callable[[], Sequence[tuple[str, Callable[[], SpaceContent] | None]]] | None = None
+    #: The engagement the assurance store belongs to. There is one store per deployment and it is one
+    #: engagement's: its operations are refused under every other engagement's address. None where the
+    #: process serves one engagement and the question does not arise.
+    assurance_engagement: str | None = None
 
     @property
     def accounts(self) -> Identity:
@@ -290,10 +301,20 @@ class AccessRuntime:
         self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],
     ) -> Decision:
         """Whether `principal` could perform `operation` here — asked to decide what to offer, and not logged."""
+        if self._is_another_engagements_assurance(operation, resource):
+            return Denied("assurance_elsewhere", "The assurance store belongs to another engagement.")
         decision = self._decided(principal, operation, resource)
         if isinstance(decision, Denied) and decision.reason == "not_permitted" and operation.action == "read":
             return self._read_within_a_space(principal, operation, resource, decision)
         return decision
+
+    def _is_another_engagements_assurance(
+        self, operation: Operation, resource: Callable[[], ResourceReference],
+    ) -> bool:
+        """Whether this is an operation of the assurance store asked under an engagement the store is not
+        the store of. Said before anything else is decided, and without naming the engagement it is."""
+        home = self.assurance_engagement
+        return home is not None and self.engagement != home and reaches_assurance(operation, resource)
 
     def _decided(
         self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],

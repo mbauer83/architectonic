@@ -152,6 +152,7 @@ def open_access(
     if not settings.required:
         return AccessRuntime(
             settings=settings, networks=networks, identity=None, engagement=engagement, spaces=spaces, served=served,
+            assurance_engagement=engagement,
         )
     identity = open_identity(settings, workspace)
     _refuse_a_store_behind_its_journal(identity)
@@ -167,6 +168,7 @@ def open_access(
         oauth=mcp_authorization_server(settings, identity, engagement),
         spaces=spaces,
         served=served,
+        assurance_engagement=engagement,
     )
     _resume_the_policy_set(access)
     return access

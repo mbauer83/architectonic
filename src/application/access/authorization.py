@@ -36,6 +36,7 @@ DenialReason = Literal[
     "token_destructive",
     "not_permitted",
     "policy_error",
+    "assurance_elsewhere",
 ]
 
 
@@ -111,7 +112,8 @@ ADMINISTRATOR_FLOOR = "administrator-floor"
 SELF_SERVICE = "self-service"
 
 
-def _reaches_assurance(operation: Operation, resource: Callable[[], ResourceReference]) -> bool:
+def reaches_assurance(operation: Operation, resource: Callable[[], ResourceReference]) -> bool:
+    """Whether the operation is one of the assurance store's, by its name or by what it resolves to."""
     if operation.operation_id.startswith("assurance_"):
         return True
     try:
@@ -132,7 +134,7 @@ def _token_ceiling(
         return Denied("token_scope", f"This token may not {operation.action}.")
     if engagement is None or not scope.admits_engagement(engagement):
         return Denied("token_engagement", "This token is not for the engagement this address serves.")
-    if _reaches_assurance(operation, resource) and not scope.assurance:
+    if reaches_assurance(operation, resource) and not scope.assurance:
         return Denied("token_assurance", "This token does not reach the assurance store.")
     if operation.irreversible and not scope.destructive:
         return Denied(
