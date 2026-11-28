@@ -18,7 +18,10 @@ from src.application.operations.entry import Operation
 
 SCHEMA_FILE = Path(__file__).with_name("access.cedarschema")
 
-_RESOURCES = (m.DEPLOYMENT, m.REPOSITORY, m.SPACE, m.COLLECTION, m.CONFIGURATION, m.ASSURANCE_STORE, m.ANALYSIS)
+_RESOURCES = (
+    m.DEPLOYMENT, m.REPOSITORY, m.SPACE, m.COLLECTION, m.CONFIGURATION, m.ATTRIBUTE_PROFILE, m.ASSURANCE_STORE,
+    m.ANALYSIS,
+)
 _GROUPS = ("read", "write", "administer")
 
 
@@ -37,6 +40,7 @@ def cedar_schema(kinds: Sequence[str], operations: Iterable[Operation]) -> str:
         f"entity {m.SPACE} in [{m.REPOSITORY}];",
         f"entity {m.COLLECTION} in [{m.SPACE}, {m.REPOSITORY}] {{ kind: {m.ARTIFACT_KIND}, type: String }};",
         f"entity {m.CONFIGURATION} in [{m.REPOSITORY}] {{ family: String }};",
+        f"entity {m.ATTRIBUTE_PROFILE} in [{m.REPOSITORY}] {{ name: String }};",
         f"entity {m.ASSURANCE_STORE} in [{m.DEPLOYMENT}];",
         f"entity {m.ANALYSIS} in [{m.ASSURANCE_STORE}];",
     ]
