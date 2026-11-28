@@ -36,7 +36,8 @@ const heldArms = (session: CanvasSession, node: StructureNode): readonly Structu
 const armChoice = (session: CanvasSession, node: StructureNode, arms: readonly StructureLink[]): ChoicePrompt => ({
   title: `Delete ${quoted(nameOf(node, session))}?`,
   lead: `Its ${plural(arms.length, 'arm')} hold steps:`,
-  items: arms.map((arm) => ({ name: armWords(node, arm), rest: ` — begins with ${quoted(named(session, arm.target))}` })),
+  items: arms.map((arm) => ({ name: armWords(node, arm),
+    rest: ` — begins with ${quoted(named(session, arm.target))}` })),
   question: 'What happens to the steps in its arms?',
   options: [
     ...arms.map((arm) => ({ label: `Keep the ${quoted(armWords(node, arm))} branch inline`,
@@ -55,7 +56,8 @@ const laneChoice = (session: CanvasSession, lane: StructureNode, held: readonly 
   return {
     title: `Delete ${quoted(nameOf(lane))}?`,
     lead: `It holds ${plural(held.length, 'step')}:`,
-    items: held.map((step) => ({ name: nameOf(step, session), rest: ` · ${session.labelOf(step.kind).toLowerCase()}` })),
+    items: held.map((step) => ({ name: nameOf(step, session),
+      rest: ` · ${session.labelOf(step.kind).toLowerCase()}` })),
     question: lanes.length <= 2 ? `Only one ${session.labelOf(LANE).toLowerCase()} will remain (A2): an activity `
       + `usually has at least two. Where do its steps move?` : 'Where do its steps move?',
     options: [{ label: 'Move them to…', detail: 'each keeps its place in the flow', values: others.map((one) => ({

@@ -20,7 +20,8 @@ const laneDrag = (session: CanvasSession, lane: string, reading: PictureReading)
     if (!band || to < 0 || to === from) return null
     const name = nameOf(lanes[from])
     const held = session.content.nodes.filter((node) => laneOf(session.content, node.id) === lane).length
-    return { says: `${name} → column ${to + 1} (was ${from + 1}); its ${held} steps move with it, the flow is unchanged`,
+    return { says: `${name} → column ${to + 1} (was ${from + 1}); its ${held} steps move with it, `
+      + 'the flow is unchanged',
       marks: [{ box: band.box, tone: 'target' }],
       release: { commands: [{ op: 'diagram.part.move', node: lane, at: { index: to } }] } }
   },

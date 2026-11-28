@@ -84,7 +84,9 @@ const bands = (svg: Element, headers: readonly PicturePlace[]): PicturePlace[] =
 }
 
 /** Where an unlabelled node (a fork's bar, an end's circle) is drawn: the first unclaimed shape below what flows in. */
-const unlabelled = (svg: Element, content: StructureContent, placed: ReadonlyMap<string, PictureBox>): PicturePlace[] => {
+const unlabelled = (
+  svg: Element, content: StructureContent, placed: ReadonlyMap<string, PictureBox>,
+): PicturePlace[] => {
   const bars = [...svg.querySelectorAll('rect')].filter((rect) => rect.getAttribute('fill') === '#555555')
   const circles = [...svg.querySelectorAll('ellipse')].filter((one) => num(one, 'rx') === 11)
   const claimed = new Set<Element>()
@@ -130,7 +132,8 @@ const points = (content: StructureContent, placed: ReadonlyMap<string, PictureBo
         const flow = flows[0]
         return groupBox && flow && plain ? [{ ...after(node.id, flow.id, inside.filter((one) => one !== group),
           `In ${laneName(lane)}, after ${quoted(nameOf(nodeOf(content, group) ?? node))}`, bottom(groupBox) + GAP),
-        id: pointId({ link: flow.id, after: null, lane, joins: inside.filter((one) => one !== group), beyond: group }) }]
+        id: pointId({ link: flow.id, after: null, lane, joins: inside.filter((one) => one !== group),
+          beyond: group }) }]
           : []
       })
     const own = node.kind === 'end' ? [] : !flows.length && plain

@@ -8,7 +8,9 @@ import type { StructureCanvas } from '../../lib/structureCanvases'
 import { LANE, NOTE, PARTITION, REGION, lanesOf } from './activityContent'
 import { activityMenuAt } from './activityMenus'
 import { readActivityPicture } from './activityPicture'
-import { activityKeyRefusal, activityNewAt, activitySelectionMenu, neighbourOf, readingOrder, stepOf } from './activityOrder'
+import {
+  activityKeyRefusal, activityNewAt, activitySelectionMenu, neighbourOf, readingOrder, stepOf,
+} from './activityOrder'
 import { activityNaming, activityProperties } from './activitySheet'
 import { activityPressAt } from './activityGestures'
 

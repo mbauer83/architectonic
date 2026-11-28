@@ -63,7 +63,8 @@ export const stepOf = (node: string, arrow: CanvasArrow, session: CanvasSession)
     const to = lanes.indexOf(found) + by
     return to < 0 || to >= lanes.length ? { refused: `${quoted(nameOf(found))} is already at that end` }
       : { commands: [{ op: 'diagram.part.move', node, at: { index: to } }],
-        says: `${nameOf(found)} → column ${to + 1} (was ${to + 1 - by}); its steps move with it, the flow is unchanged` }
+        says: `${nameOf(found)} → column ${to + 1} (was ${to + 1 - by}); its steps move with it, `
+          + 'the flow is unchanged' }
   }
   const here = lanes.findIndex((lane) => lane.id === laneOf(session.content, node))
   const to = lanes[here + by]
