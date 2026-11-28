@@ -3,9 +3,10 @@
  * point an arm arrives at its step — the middle of the step's top edge, where the picture draws every flow into a
  * step — picks that arm up; over another step the target is outlined and the tag says where the arm would go
  * ("then → ‘Check’"), and releasing there points the arm at it, as "Point an arm elsewhere" does from the menu. A
- * target whose loop the drawing cannot express is dimmed, saying the rule's warning (W049), and taking it is
- * refused: the server judges every target once the arm is picked up (CC-B7, the module rules are not mirrored here),
- * as it judges the menu's target list. Built on the canvas's own reading of the picture, not on PlantUML's lines.
+ * target whose loop the drawing cannot express is marked and its tag says the rule's warning (W049); it is taken as
+ * the menu takes it, since a warning never blocks (CC-B8): the server judges every target once the arm is picked up
+ * (CC-B7, the module rules are not mirrored here), as it judges the menu's target list. Built on the canvas's own
+ * reading of the picture, not on PlantUML's lines.
  */
 import type { PictureBox, PictureReading } from '../../../domain/canvasPicture'
 import type { StructureLink, StructureNode } from '../../../domain/structureOffers'
@@ -56,9 +57,9 @@ export const armDrag = (session: CanvasSession, from: StructureNode, arm: Struct
       const entry = entries[index]
       if (!target || !entry || !where.place) return null
       const warning = warned.get(target.id)
-      if (warning) return { refused: warning, marks: [{ box: where.place.box, tone: 'dim' }] }
-      return { says: `${words} → ${quoted(nameOf(target, session))}`, marks: [{ box: where.place.box, tone: 'target' }],
-        release: { commands: entry.commands } }
+      const goes = `${words} → ${quoted(nameOf(target, session))}`
+      return { says: warning ? `${goes} · ${warning}` : goes,
+        marks: [{ box: where.place.box, tone: warning ? 'breach' : 'target' }], release: { commands: entry.commands } }
     },
   }
 }
