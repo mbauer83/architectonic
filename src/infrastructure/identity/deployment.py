@@ -16,6 +16,7 @@ from pathlib import Path
 from src.application.access.activation import (
     ActivePolicySet,
 )
+from src.application.access.reader_visibility import SpaceContent
 from src.application.identity.accounts import purge_deactivated
 from src.application.identity.context import Identity, IdentityPeriods
 from src.application.identity.oauth_grants import OAuthLifetimes
@@ -143,7 +144,7 @@ def _keep_to_the_retention_periods(identity: Identity, settings: AuthSettings, s
 
 def open_access(
     settings: AuthSettings, *, workspace: Path, engagement: str | None,
-    spaces: Callable[[], frozenset[str]] | None = None,
+    spaces: Callable[[], SpaceContent] | None = None,
 ) -> AccessRuntime:
     """The access runtime for a backend starting now. Raises `AccessUnavailable` where it must not start."""
     networks = ClientNetworks.of(accepted=settings.client_networks, proxies=settings.trusted_proxies)

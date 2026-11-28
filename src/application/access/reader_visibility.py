@@ -1,0 +1,55 @@
+"""What a scope mask lets its principal see, in the form the index selects rows by.
+
+The mask decides over cells — a repository, or one space of the engagement, by kind. The index knows
+no spaces; it stores each row's tier, kind and group. This is the one translation between the two.
+
+**Which groups a space holds is asked of one source, `SpaceContent`,** handed in by whoever composed the
+process. Nothing here knows where that is kept, so keeping it somewhere else changes the provider and
+nothing that reads it.
+
+A kind the principal reads in a whole repository is read in all its groups. Otherwise, in the
+engagement, it is read in the groups of the spaces the mask admits for that kind — and content that is
+in no space, which only a repository-wide grant reaches, is not read. The enterprise repository has no
+spaces: a kind there is read whole or not at all.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+
+from src.application.access.policy_model import ENTERPRISE
+from src.application.access.scope_mask import Cell, ScopeMask
+from src.application.artifacts.visibility import UNRESTRICTED, Readable, VisibilityScope
+
+#: The groups of each kind that each space of the served engagement holds: space → kind → group names.
+#: A space that holds nothing is still named, because a grant may be made on it.
+SpaceContent = Mapping[str, Mapping[str, frozenset[str]]]
+
+NO_SPACES: SpaceContent = {}
+
+
+def visibility_of(
+    mask: ScopeMask, *, engagement: str | None, kinds: Sequence[str], content: SpaceContent,
+) -> VisibilityScope:
+    """The rows `mask` lets its principal read. `UNRESTRICTED` exactly where every kind is read whole in
+    every repository this process serves, so a reader of everything is not filtered at all."""
+    readable: list[Readable] = []
+    whole = True
+    for kind in kinds:
+        if mask.permits("read", Cell(ENTERPRISE, None, kind)):
+            readable.append(Readable("enterprise", kind))
+        else:
+            whole = False
+        if engagement is None:
+            continue
+        if mask.permits("read", Cell(engagement, None, kind)):
+            readable.append(Readable("engagement", kind))
+            continue
+        whole = False
+        groups = frozenset(
+            group for space, held in content.items() if mask.permits("read", Cell(engagement, space, kind))
+            for group in held.get(kind, ())
+        )
+        if groups:
+            readable.append(Readable("engagement", kind, groups))
+    return UNRESTRICTED if whole else VisibilityScope.of(readable)

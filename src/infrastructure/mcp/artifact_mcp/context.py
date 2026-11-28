@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Literal
 
 from src.application.artifacts.query import ArtifactRepository
-from src.application.artifacts.visibility import UNRESTRICTED
+from src.application.artifacts.visibility import UNRESTRICTED, reader_scope
 from src.application.read_models import ReadModelVersion
 from src.application.verification.artifact_verifier import ArtifactRegistry, ArtifactVerifier
 from src.config.repo_paths import MODEL
@@ -200,7 +200,7 @@ def _shared_state_repo_for_roots(roots: list[Path]) -> ArtifactRepository | None
     except Exception:  # noqa: BLE001
         return None
 
-    repo = gui_state.maybe_get_repo()
+    repo = gui_state.whole_repo()
     if repo is None:
         return None
     configured = gui_state.configured_roots()
@@ -210,8 +210,13 @@ def _shared_state_repo_for_roots(roots: list[Path]) -> ArtifactRepository | None
     return None
 
 
-@lru_cache(maxsize=8)
 def repo_cached(roots_key_str: str) -> ArtifactRepository:
+    """The repository over these roots, as whoever this tool call acts for reads it."""
+    return whole_repo_cached(roots_key_str).read_as(reader_scope())
+
+
+@lru_cache(maxsize=8)
+def whole_repo_cached(roots_key_str: str) -> ArtifactRepository:
     roots = [Path(p) for p in roots_key_str.split("|") if p]
     shared = _shared_state_repo_for_roots(roots)
     if shared is not None:

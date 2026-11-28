@@ -17,7 +17,8 @@ A backend that serves accounts admits a request in this order:
 4. **Otherwise nobody**, which only the operations the route policy declares public, the health check and
    the application's own files accept.
 
-The principal is put on the request (`scope["state"]`) and bound as the acting principal for its duration.
+The principal is put on the request (`scope["state"]`) and bound as the acting principal for its duration,
+and with it the scope its reads of repository content are made with.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from src.application.access.acting import acting_as
+from src.application.artifacts.visibility import reading_with
 from src.application.identity.oauth_grants import ACCESS_PREFIX as OAUTH_ACCESS_PREFIX
 from src.application.identity.sessions import principal_of_session, still_admitted
 from src.application.identity.tokens import principal_of_token
@@ -118,9 +120,10 @@ class Authentication:
             return
         scope.setdefault("state", {})[PRINCIPAL_KEY] = admitted
         if admitted is None:
-            await self.app(scope, receive, send)
+            with reading_with(lambda: self._access.visibility_of(None)):
+                await self.app(scope, receive, send)
             return
-        with acting_as(admitted):
+        with acting_as(admitted), reading_with(lambda: self._access.visibility_of(admitted)):
             await self.app(scope, receive, self._ending_with_the_credential(admitted, send))
 
     def _ending_with_the_credential(self, principal: Principal, send: Send) -> Send:

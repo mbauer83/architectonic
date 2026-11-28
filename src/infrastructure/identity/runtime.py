@@ -27,6 +27,7 @@ from src.application.access.authorization import Decision, PrincipalFacts, decid
 from src.application.access.decision_log import DecisionLog, log_decision
 from src.application.access.grants import current_grants
 from src.application.access.principal_facts import facts_at
+from src.application.access.reader_visibility import NO_SPACES, SpaceContent, visibility_of
 from src.application.access.scope_mask import (
     Cell,
     MaskCache,
@@ -36,6 +37,7 @@ from src.application.access.scope_mask import (
     credential_ceiling,
     grid_cells,
 )
+from src.application.artifacts.visibility import NOTHING, VisibilityScope
 from src.application.identity.context import Identity
 from src.application.identity.ports import IdentityView
 from src.application.operations.entry import Operation
@@ -98,9 +100,9 @@ class AccessRuntime:
     sso: SingleSignOn | None = None
     #: The MCP authorization server; None unless the deployment serves accounts over HTTPS.
     oauth: McpAuthorizationServer | None = None
-    #: Reads the spaces the served engagement declares, from its group registry; None where the process
-    #: was composed without one.
-    spaces: Callable[[], frozenset[str]] | None = None
+    #: Reads which groups each space of the served engagement holds; None where the process was composed
+    #: without a source for it. The only thing here that knows spaces exist outside the identity store.
+    spaces: Callable[[], SpaceContent] | None = None
 
     @property
     def accounts(self) -> Identity:
@@ -141,7 +143,17 @@ class AccessRuntime:
 
     def declared_spaces(self) -> frozenset[str] | None:
         """The spaces the served engagement declares now; None where this process has no registry to ask."""
-        return self.spaces() if self.spaces is not None else None
+        return frozenset(self.spaces()) if self.spaces is not None else None
+
+    def visibility_of(self, principal: Principal | None) -> VisibilityScope:
+        """The repository content `principal` reads: everything where the mask admits everything, nothing
+        for a request made by nobody."""
+        if principal is None:
+            return NOTHING
+        return visibility_of(
+            self.mask_of(principal), engagement=self.engagement, kinds=ARTIFACT_KIND_NAMES,
+            content=self.spaces() if self.spaces is not None else NO_SPACES,
+        )
 
     def grid(self) -> tuple[Cell, ...]:
         """Every cell this deployment decides over now: the wholes, each space the engagement declares, and

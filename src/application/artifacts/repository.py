@@ -10,7 +10,7 @@ from src.application.artifacts._search import (
     search_artifacts as _search_artifacts,
 )
 from src.application.artifacts.entity_references import references_to
-from src.application.artifacts.scoped_store import ScopedStore
+from src.application.artifacts.scoped_store import read_through
 from src.application.artifacts.visibility import VisibilityScope
 from src.application.ports import ReadableArtifactStore
 from src.application.read_models import (
@@ -49,13 +49,15 @@ class ArtifactRepository:
         scope: VisibilityScope,
         excluded_entity_types: frozenset[str] = frozenset(),
     ) -> None:
-        # `scope` is whose eyes this repository is read with. It has no default: a repository read for a
-        # request carries its principal's scope, and one read for the system itself is constructed with
-        # `scope=UNRESTRICTED`, said where it is meant.
-        self._store = store if scope.is_unrestricted else ScopedStore(store, scope)
+        self._store = read_through(store, scope)
         self._semantic = semantic_provider
         self.scope = scope
         self._excluded_entity_types = excluded_entity_types
+
+    def read_as(self, scope: VisibilityScope) -> ArtifactRepository:
+        """This repository as a reader with `scope` sees it; itself where that changes nothing."""
+        other = type(self)(self._store, self._semantic, scope=scope, excluded_entity_types=self._excluded_entity_types)
+        return self if scope == self.scope else other  # constructing one reads nothing
 
     @property
     def repo_mounts(self) -> list[RepoMount]:

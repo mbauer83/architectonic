@@ -28,6 +28,7 @@ else:
 
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import reader_scope
 from src.application.entity_type_predicates import is_internal_entity_type
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.ontology_representation.artifact_types import (
@@ -84,12 +85,20 @@ def get_repo() -> ArtifactRepository:
         repo = _repo
     if repo is None:
         raise HTTPException(500, "Repository not initialized")
-    return repo
+    return repo.read_as(reader_scope())
+
+
+def whole_repo() -> ArtifactRepository | None:
+    """The served repository as the system itself reads it, whoever is asking: for a caller that keeps what
+    it is handed, and scopes each read of its own."""
+    with _state_lock:
+        return _repo
 
 
 def maybe_get_repo() -> ArtifactRepository | None:
     with _state_lock:
-        return _repo
+        repo = _repo
+    return repo.read_as(reader_scope()) if repo is not None else None
 
 
 def maybe_engagement_root() -> Path | None:

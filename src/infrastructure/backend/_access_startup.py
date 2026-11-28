@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import NoReturn
 
 from src.application.access.acting import serve_accounts_only
+from src.application.access.reader_visibility import SpaceContent
 from src.application.group_registry import group_registry_path, load_group_registry
 from src.config.auth_settings import AuthSettingsInvalid, auth_settings
 from src.config.secret_files import SecretFileUnreadable
@@ -22,13 +23,15 @@ from src.infrastructure.identity.runtime import AccessRuntime, AccessUnavailable
 logger = logging.getLogger(__name__)
 
 
-def _declared_spaces_of(engagement_root: Path) -> Callable[[], frozenset[str]]:
-    """Reads the engagement's declared spaces, again only when its group registry file has changed: the
-    answer is asked for with every request's scope mask, and the file changes a few times a year."""
-    groups_file = group_registry_path(engagement_root)
-    read: tuple[tuple[int, int] | None, frozenset[str]] = (None, frozenset())
+def _space_content_of(engagement_root: Path) -> Callable[[], SpaceContent]:
+    """Reads which groups each space of the engagement holds, again only when its group registry file has
+    changed: the answer is asked for with every request's scope mask, and the file changes rarely.
 
-    def declared() -> frozenset[str]:
+    The one place this process learns where spaces are kept."""
+    groups_file = group_registry_path(engagement_root)
+    read: tuple[tuple[int, int] | None, SpaceContent] = (None, {})
+
+    def content() -> SpaceContent:
         nonlocal read
         try:
             stat = groups_file.stat()
@@ -36,10 +39,10 @@ def _declared_spaces_of(engagement_root: Path) -> Callable[[], frozenset[str]]:
         except OSError:
             stamp = None
         if stamp != read[0] or stamp is None:
-            read = (stamp, frozenset(space.slug for space in load_group_registry(engagement_root).spaces))
+            read = (stamp, load_group_registry(engagement_root).space_content())
         return read[1]
 
-    return declared
+    return content
 
 
 def open_configured_access(refuse: Callable[[str], NoReturn], engagement_root: Path) -> AccessRuntime:
@@ -52,7 +55,7 @@ def open_configured_access(refuse: Callable[[str], NoReturn], engagement_root: P
     try:
         access = open_access(
             auth_settings(), workspace=Path.cwd(), engagement=engagement,
-            spaces=_declared_spaces_of(engagement_root),
+            spaces=_space_content_of(engagement_root),
         )
     except (AccessUnavailable, AuthSettingsInvalid, SecretFileUnreadable) as exc:
         refuse(str(exc))

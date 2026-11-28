@@ -12,7 +12,9 @@ layer's. This module only carries the answer to where the rows are selected.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Final, Literal
 
@@ -56,3 +58,43 @@ class VisibilityScope:
 
 #: Everything, for the system's own reads. Said where it is meant; it is never a default.
 UNRESTRICTED: Final = VisibilityScope(None)
+
+#: A scope that admits nothing: what a request made by nobody reads with.
+NOTHING: Final = VisibilityScope(())
+
+
+class _Reader:
+    """The scope of the current unit of work, worked out when a read first asks and kept for its rest."""
+
+    def __init__(self, scope_of: Callable[[], VisibilityScope]) -> None:
+        self._scope_of = scope_of
+        self._scope: VisibilityScope | None = None
+
+    def scope(self) -> VisibilityScope:
+        if self._scope is None:
+            self._scope = self._scope_of()
+        return self._scope
+
+
+_reader: ContextVar[_Reader | None] = ContextVar("reader_scope", default=None)
+
+
+@contextmanager
+def reading_with(scope_of: Callable[[], VisibilityScope]) -> Iterator[None]:
+    """Reads made inside are made with the scope `scope_of` answers.
+
+    Bound beside the acting principal, by the same layers and for the same duration. It is asked at most
+    once, and only if something reads: most requests read no repository content.
+    """
+    token = _reader.set(_Reader(scope_of))
+    try:
+        yield
+    finally:
+        _reader.reset(token)
+
+
+def reader_scope() -> VisibilityScope:
+    """The scope the current unit of work reads with. Work nobody bound a reader for is the system's own —
+    startup, reconciliation, a command-line tool — and reads everything."""
+    reader = _reader.get()
+    return reader.scope() if reader is not None else UNRESTRICTED
