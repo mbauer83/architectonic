@@ -50,9 +50,14 @@ def test_decision_sentinel_falls_back_to_local_id_when_unbound() -> None:
     assert "if ([[arch://d1 Valid?]]) then (yes)" in puml
 
 
-def test_partition_sentinel_after_label() -> None:
-    puml = _render({"partition": [{"type": "partition", "id": "p1", "label": "Phase 1"}]})
-    assert 'partition "Phase 1" [[arch://p1]] {' in puml
+def test_partition_sentinel_wraps_its_title() -> None:
+    """`partition "Phase 1" [[arch://p1]]` drew the text 'arch://p1' beside the title; wrapped, the title is the
+    link."""
+    puml = _render(
+        {"partition": [{"id": "p1", "label": "Phase 1"}], "action": [{"id": "a1", "label": "Go"}]},
+        [{"id": "c", "conn_type": "step-contains", "source": "p1", "target": "a1"}],
+    )
+    assert 'partition "[[arch://p1 Phase 1]]" {' in puml
 
 
 def test_fork_emits_no_link_syntax() -> None:

@@ -29,12 +29,11 @@ connection_types:
     embedding: none
     on_target_delete: {bridge: step-flow}
 
+  # A partition names each step it groups; deleting one of them only takes it out of the partition.
   step-contains:
     embedding: none
-    on_target_delete: {bridge: step-flow}
+    on_target_delete: detach
 
-  # Declared for full notation coverage (owner decision Q5); `structure.undrawn` holds them back
-  # until the renderer draws them.
   step-elseif:
     embedding: none
     on_target_delete: {bridge: step-flow}
@@ -167,24 +166,26 @@ entity_types:
         cardinality: [2, null]
     properties: {}
 
+  # A grouping of consecutive steps (UML 2.5.1 §15.6, owner decision on finding 8): no flow starts or
+  # ends at a partition, so it is not a step. It names each step it groups with a step-contains; the
+  # flow runs through its steps, from the step before the first to the step after the last.
   partition:
-    classes: [step]
+    classes: [grouping]
     managed_fields:
       type: "required — auto-set to entity_type"
       label: "optional"
     create_when: >-
-      Use to group a named set of steps into a visual partition block within the diagram.
-      Connect the first contained step via step-contains. Subsequent contained steps are
-      chained with step-flow within the partition.
+      Use to group a named run of consecutive steps into a visual partition block within the
+      diagram. Connect the partition to each step it groups via step-contains; the steps keep
+      their own step-flow chain, and the flow continues from the last of them.
     never_create_when: >-
-      Do not use for actor/system separation — use swimlanes for that.
+      Do not use for actor/system separation — use swimlanes for that. Do not group steps that
+      do not follow one another in the flow.
     connection_bounds:
       - connection: step-contains
         to: "@step"
         cardinality: [1, null]
         role: span
-      - connection: step-flow
-        cardinality: [0, 1]
     properties:
       label:
         type: string
@@ -202,8 +203,6 @@ entity_types:
       side: {type: string, enum: [left, right], required: false}
       text: {type: string, required: true}
 
-  # Declared for full notation coverage (owner decision Q5); `structure.undrawn` holds them back
-  # until the renderer draws them.
   switch:
     classes: [control-flow, step]
     create_when: >-
@@ -312,19 +311,9 @@ structure:
   arrangement: {kind: banded-flow, band: swimlane}
   entry:
     over: "@step"
-    through: [step-flow, step-then, step-else, step-elseif, step-case, step-fork-branch, step-contains,
+    through: [step-flow, step-then, step-else, step-elseif, step-case, step-fork-branch, object-flow,
               region-interrupt]
   module_rules:
     - {code: W047, severity: warn}
     - {code: W049, severity: warn}
     - {code: W050, severity: warn}
-  undrawn:
-    - {kind: switch}
-    - {kind: end}
-    - {kind: object_node}
-    - {kind: interruptible_region}
-    - {connection: step-elseif}
-    - {connection: step-case}
-    - {connection: object-flow}
-    - {connection: region-contains}
-    - {connection: region-interrupt}

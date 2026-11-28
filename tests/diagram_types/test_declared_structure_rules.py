@@ -25,6 +25,7 @@ from src.domain.diagrams.structure.commands import (
 )
 from src.domain.diagrams.structure.content import DiagramContent
 from src.domain.diagrams.structure.evaluation import findings
+from src.domain.diagrams.structure.facets import Undrawn
 from src.domain.diagrams.structure.part_commands import Applied, StructureRefusal, apply_command
 from src.domain.ontology_representation.ontology_protocol import DiagramTypeModule
 
@@ -94,13 +95,15 @@ class TestActivity:
 
         assert "W445" in {f.code for f in findings(content, activity.structure)}
 
-    def test_a_construct_the_renderer_does_not_draw_yet_is_refused(self) -> None:
+    def test_every_declared_construct_is_drawn_so_none_is_held_back(self) -> None:
+        """Owner Q5: the activity notation gaps are closed — an end is created like any step."""
         content = _built(activity, _lanes())
 
-        refusal = _refusal(activity, content, CreatePart(
+        outcome = apply_command(content, activity.structure, CreatePart(
             "e", "end", {"end_kind": "stop"}, (EndLink("step-in-lane", "you", "e-lane"),)))
 
-        assert refusal.code == "E449"
+        assert isinstance(outcome, Applied), outcome
+        assert not tuple(activity.structure.of_type(Undrawn))
 
 
 def _lifelines(*ids: str) -> list[PartCommand]:

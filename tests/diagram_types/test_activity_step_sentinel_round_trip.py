@@ -15,11 +15,11 @@ from __future__ import annotations
 
 import pytest
 
+from src.diagram_types.activity._groupings import groupings_from_declarations
 from src.diagram_types.activity._step_links import (
     LABELLED_STEP_KINDS,
     drawn_lane_ids,
     drawn_step_ids,
-    link_suffix,
     sentinel_of,
     sentinel_target,
     sentinel_wrapped,
@@ -49,11 +49,13 @@ class TestBothEmissionFormsReadBack:
 
         assert sentinel_of(line) == sentinel_target(step)
 
-    def test_the_standalone_clause_form(self, step: dict[str, object]) -> None:
-        """`partition "label" [[arch://id]] {` — the id ends at the closing bracket."""
-        line = f'partition "some label"{link_suffix(step)} {{'
+    @pytest.mark.parametrize("kind", ["partition", "interruptible_region"])
+    def test_the_grouping_title_form(self, step: dict[str, object], kind: str) -> None:
+        """`partition "[[arch://id label]]" {` and a region's `group "[[arch://id label]]" {`, as the writer
+        opens them."""
+        groupings = groupings_from_declarations({kind: [{**step, "label": "some label"}]}, [], {})
 
-        assert sentinel_of(line) == sentinel_target(step)
+        assert sentinel_of(groupings.opening[str(step["id"])]) == sentinel_target(step)
 
 
 class TestALineWithNoSentinelReadsAsNone:

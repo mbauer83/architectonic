@@ -85,7 +85,7 @@ class TestBothEmissionPointsUseIt:
 
     @pytest.mark.parametrize(
         "module",
-        ["src/diagram_types/activity/renderer.py", "src/diagram_types/activity/_emission.py"],
+        ["src/diagram_types/activity/renderer.py", "src/diagram_types/activity/_emission_context.py"],
     )
     def test_neither_module_spells_a_lane_header_itself(self, module: str) -> None:
         from pathlib import Path

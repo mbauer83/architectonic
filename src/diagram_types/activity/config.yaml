@@ -72,8 +72,8 @@ ui:
   entity_search_filter: false
   diagram_only_types:
     - entity_type: swimlane
-      label: Swimlane
-      plural: Swimlanes
+      label: Lane
+      plural: Lanes
 
     - entity_type: action
       label: Action
@@ -83,13 +83,33 @@ ui:
       label: Decision
       plural: Decisions
 
+    - entity_type: switch
+      label: Switch
+      plural: Switches
+
     - entity_type: fork
-      label: Fork / Join
+      label: Fork
       plural: Forks
+
+    - entity_type: object_node
+      label: Object node
+      plural: Object nodes
+
+    - entity_type: end
+      label: End
+      plural: Ends
 
     - entity_type: partition
       label: Partition
       plural: Partitions
+
+    - entity_type: interruptible_region
+      label: Interruptible region
+      plural: Interruptible regions
+
+    - entity_type: note
+      label: Note
+      plural: Notes
 
   type_ui_slots:
     step_editor: activity-steps

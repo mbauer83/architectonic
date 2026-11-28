@@ -14,16 +14,17 @@ from collections.abc import Mapping
 from typing import Any
 
 from src.infrastructure.rendering.puml_text_escaping import puml_line_text
-from src.infrastructure.rendering.sentinel_links import link_clause, sentinel_clause, sentinel_link, sentinel_of
+from src.infrastructure.rendering.sentinel_links import link_clause, sentinel_link, sentinel_of
 
 #: What bounds a swimlane header on both sides. Named, because the header's writer, its reader and
 #: the label rewrite that keeps a label from closing one early must spell the same character.
 _LANE_BOUND = "|"
 
-#: The step kinds whose emission carries a sentinel — so the only ones whose presence in a body can
-#: be read back. `fork` is absent because PlantUML's `fork` keyword takes no label or link argument
-#: at all, so a fork and a join are drawn as bare bars with nothing on them to read.
-LABELLED_STEP_KINDS = ("action", "decision", "partition")
+#: The kinds whose emission carries a sentinel — so the only ones whose presence in a body can be read
+#: back. `fork` and `end` are absent because PlantUML's `fork`, `stop`, `kill` and `detach` take no
+#: label or link argument at all, so they are drawn as bare bars and circles with nothing on them to
+#: read. A partition and a region carry theirs on the box's title (`_groupings`).
+LABELLED_STEP_KINDS = ("action", "decision", "switch", "object_node", "partition", "interruptible_region")
 
 
 def puml_text(value: str) -> str:
@@ -66,21 +67,6 @@ def user_link_suffix(step: dict[str, Any]) -> str:
     return f" {link_clause(str(link))}" if link else ""
 
 
-def link_suffix(step: dict[str, Any]) -> str:
-    """User link plus standalone sentinel clause — the partition-title form.
-
-    ``partition "label" [[url]] {`` attaches the link to the partition title without
-    rendering separate link text, so partitions keep this emission; actions and decisions
-    use `sentinel_wrapped` on their label instead.
-    """
-    clauses: list[str] = []
-    link = step.get("link")
-    if link:
-        clauses.append(link_clause(str(link)))
-    sentinel = sentinel_target(step)
-    if sentinel:
-        clauses.append(sentinel_clause(sentinel))
-    return f" {' '.join(clauses)}" if clauses else ""
 
 
 def lane_header(lane: dict[str, Any]) -> str:
@@ -103,7 +89,7 @@ def lane_header(lane: dict[str, Any]) -> str:
     return f"{_LANE_BOUND}{sentinel_wrapped(lane, label)}{_LANE_BOUND}"
 
 
-def _is_lane_header(line: str) -> bool:
+def is_lane_header(line: str) -> bool:
     """Whether this line is a swimlane header rather than a step.
 
     A header is the only construct bounded by `|` on both sides, and `puml_text` has already replaced
@@ -127,7 +113,7 @@ def drawn_step_counts(body: str) -> Mapping[str, int]:
     """
     counts: dict[str, int] = {}
     for line in body.splitlines():
-        if _is_lane_header(line):
+        if is_lane_header(line):
             continue
         sentinel = sentinel_of(line)
         if sentinel:
@@ -156,7 +142,7 @@ def drawn_lane_ids(body: str) -> frozenset[str]:
     return frozenset(
         sentinel
         for line in body.splitlines()
-        if _is_lane_header(line)
+        if is_lane_header(line)
         for sentinel in (sentinel_of(line),)
         if sentinel
     )

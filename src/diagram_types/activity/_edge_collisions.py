@@ -22,8 +22,8 @@ SINGLE_TARGET_BY_SOURCE: tuple[str, ...] = (
     "step-flow",
     "step-then",
     "step-else",
-    "step-contains",
     "step-in-lane",
+    "object-flow",
 )
 
 #: Edge types indexed single-target keyed by the step the edge arrives at, not the one it leaves.

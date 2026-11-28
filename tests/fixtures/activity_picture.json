@@ -1,0 +1,335 @@
+{
+ "diagram_entities": {
+  "_connections": [
+   {
+    "conn_type": "step-in-lane",
+    "id": "step-in-lane-a1-you",
+    "source": "a1",
+    "target": "you"
+   },
+   {
+    "conn_type": "step-in-lane",
+    "id": "step-in-lane-o1-you",
+    "source": "o1",
+    "target": "you"
+   },
+   {
+    "conn_type": "step-in-lane",
+    "id": "step-in-lane-a3-you",
+    "source": "a3",
+    "target": "you"
+   },
+   {
+    "conn_type": "step-in-lane",
+    "id": "step-in-lane-a2-sys",
+    "source": "a2",
+    "target": "sys"
+   },
+   {
+    "conn_type": "step-in-lane",
+    "id": "step-in-lane-d1-sys",
+    "source": "d1",
+    "target": "sys"
+   },
+   {
+    "conn_type": "step-in-lane",
+    "id": "step-in-lane-e1-sys",
+    "source": "e1",
+    "target": "sys"
+   },
+   {
+    "conn_type": "step-in-lane",
+    "id": "step-in-lane-a4-sys",
+    "source": "a4",
+    "target": "sys"
+   },
+   {
+    "conn_type": "step-in-lane",
+    "id": "step-in-lane-s1-sys",
+    "source": "s1",
+    "target": "sys"
+   },
+   {
+    "conn_type": "step-in-lane",
+    "id": "step-in-lane-a5-sys",
+    "source": "a5",
+    "target": "sys"
+   },
+   {
+    "conn_type": "step-in-lane",
+    "id": "step-in-lane-a6-sys",
+    "source": "a6",
+    "target": "sys"
+   },
+   {
+    "conn_type": "step-in-lane",
+    "id": "step-in-lane-f1-sys",
+    "source": "f1",
+    "target": "sys"
+   },
+   {
+    "conn_type": "step-in-lane",
+    "id": "step-in-lane-a7-sys",
+    "source": "a7",
+    "target": "sys"
+   },
+   {
+    "conn_type": "step-in-lane",
+    "id": "step-in-lane-a8-sys",
+    "source": "a8",
+    "target": "sys"
+   },
+   {
+    "conn_type": "step-in-lane",
+    "id": "step-in-lane-j1-sys",
+    "source": "j1",
+    "target": "sys"
+   },
+   {
+    "conn_type": "step-in-lane",
+    "id": "step-in-lane-a9-sys",
+    "source": "a9",
+    "target": "sys"
+   },
+   {
+    "conn_type": "object-flow",
+    "id": "object-flow-a1-o1",
+    "source": "a1",
+    "target": "o1"
+   },
+   {
+    "conn_type": "object-flow",
+    "id": "object-flow-o1-a2",
+    "source": "o1",
+    "target": "a2"
+   },
+   {
+    "conn_type": "step-flow",
+    "id": "step-flow-a2-d1",
+    "source": "a2",
+    "target": "d1"
+   },
+   {
+    "conn_type": "step-then",
+    "id": "step-then-d1-a4",
+    "source": "d1",
+    "target": "a4"
+   },
+   {
+    "condition": "late",
+    "conn_type": "step-elseif",
+    "id": "step-elseif-d1-e1",
+    "label": "late",
+    "source": "d1",
+    "target": "e1"
+   },
+   {
+    "conn_type": "step-else",
+    "id": "step-else-d1-a3",
+    "source": "d1",
+    "target": "a3"
+   },
+   {
+    "conn_type": "step-flow",
+    "id": "step-flow-a4-s1",
+    "source": "a4",
+    "target": "s1"
+   },
+   {
+    "conn_type": "step-flow",
+    "id": "step-flow-a3-s1",
+    "source": "a3",
+    "target": "s1"
+   },
+   {
+    "conn_type": "step-case",
+    "id": "step-case-s1-a5",
+    "label": "mail",
+    "source": "s1",
+    "target": "a5"
+   },
+   {
+    "conn_type": "step-case",
+    "id": "step-case-s1-a6",
+    "label": "post",
+    "source": "s1",
+    "target": "a6"
+   },
+   {
+    "conn_type": "step-flow",
+    "id": "step-flow-a5-f1",
+    "source": "a5",
+    "target": "f1"
+   },
+   {
+    "conn_type": "step-flow",
+    "id": "step-flow-a6-f1",
+    "source": "a6",
+    "target": "f1"
+   },
+   {
+    "conn_type": "step-fork-branch",
+    "id": "step-fork-branch-f1-a7",
+    "source": "f1",
+    "target": "a7"
+   },
+   {
+    "conn_type": "step-fork-branch",
+    "id": "step-fork-branch-f1-a8",
+    "source": "f1",
+    "target": "a8"
+   },
+   {
+    "conn_type": "step-flow",
+    "id": "step-flow-a7-j1",
+    "source": "a7",
+    "target": "j1"
+   },
+   {
+    "conn_type": "step-flow",
+    "id": "step-flow-a8-j1",
+    "source": "a8",
+    "target": "j1"
+   },
+   {
+    "conn_type": "step-flow",
+    "id": "step-flow-j1-a9",
+    "source": "j1",
+    "target": "a9"
+   },
+   {
+    "conn_type": "step-contains",
+    "id": "step-contains-p1-a2",
+    "source": "p1",
+    "target": "a2"
+   },
+   {
+    "conn_type": "step-contains",
+    "id": "step-contains-p1-d1",
+    "source": "p1",
+    "target": "d1"
+   },
+   {
+    "conn_type": "region-contains",
+    "id": "region-contains-r1-a7",
+    "source": "r1",
+    "target": "a7"
+   },
+   {
+    "conn_type": "region-interrupt",
+    "id": "region-interrupt-r1-a9",
+    "source": "r1",
+    "target": "a9"
+   },
+   {
+    "conn_type": "step-note-of",
+    "id": "step-note-of-n1-a2",
+    "source": "n1",
+    "target": "a2"
+   }
+  ],
+  "action": [
+   {
+    "id": "a1",
+    "label": "Ask"
+   },
+   {
+    "id": "a2",
+    "label": "Check"
+   },
+   {
+    "id": "a3",
+    "label": "Fix"
+   },
+   {
+    "id": "a4",
+    "label": "Store"
+   },
+   {
+    "id": "a5",
+    "label": "Tell"
+   },
+   {
+    "id": "a6",
+    "label": "Post"
+   },
+   {
+    "id": "a7",
+    "label": "Call"
+   },
+   {
+    "id": "a8",
+    "label": "Log"
+   },
+   {
+    "id": "a9",
+    "label": "Close"
+   }
+  ],
+  "decision": [
+   {
+    "condition": "valid",
+    "else_label": "no",
+    "id": "d1",
+    "then_label": "yes"
+   }
+  ],
+  "end": [
+   {
+    "end_kind": "stop",
+    "id": "e1"
+   }
+  ],
+  "fork": [
+   {
+    "id": "f1"
+   },
+   {
+    "id": "j1"
+   }
+  ],
+  "interruptible_region": [
+   {
+    "id": "r1",
+    "label": "Cancel"
+   }
+  ],
+  "note": [
+   {
+    "id": "n1",
+    "side": "right",
+    "text": "a note"
+   }
+  ],
+  "object_node": [
+   {
+    "id": "o1",
+    "label": "Order",
+    "state": "paid"
+   }
+  ],
+  "partition": [
+   {
+    "id": "p1",
+    "label": "Intake"
+   }
+  ],
+  "swimlane": [
+   {
+    "id": "you",
+    "label": "You"
+   },
+   {
+    "id": "sys",
+    "label": "System"
+   }
+  ],
+  "switch": [
+   {
+    "expression": "channel",
+    "id": "s1"
+   }
+  ]
+ },
+ "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" contentStyleType=\"text/css\" data-diagram-type=\"ACTIVITY\" height=\"861px\" preserveAspectRatio=\"none\" style=\"width:557px;height:861px;background:#FFFFFF;\" version=\"1.1\" viewBox=\"0 0 557 861\" width=\"557px\" zoomAndPan=\"magnify\"><?plantuml 1.2026.3?><defs/><g><g class=\"title\" data-source-line=\"5\"><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"14\" font-weight=\"700\" lengthAdjust=\"spacing\" textLength=\"83.1865\" x=\"236.0471\" y=\"32.9951\">Every kind</text></g><rect fill=\"none\" height=\"20.9531\" style=\"stroke:none;stroke-width:1;\" width=\"510.2808\" x=\"20\" y=\"55.042\"/><ellipse cx=\"76.6426\" cy=\"90.9951\" fill=\"#222222\" rx=\"10\" ry=\"10\" style=\"stroke:#222222;stroke-width:1;\"/><rect fill=\"#F1F1F1\" height=\"33.9688\" rx=\"12.5\" ry=\"12.5\" style=\"stroke:#181818;stroke-width:0.5;\" width=\"41.4102\" x=\"55.9375\" y=\"120.9951\"/><a href=\"arch://a1\" target=\"_top\" title=\"arch://a1\" xlink:actuate=\"onRequest\" xlink:href=\"arch://a1\" xlink:show=\"new\" xlink:title=\"arch://a1\" xlink:type=\"simple\"><text fill=\"#252327\" font-family=\"sans-serif\" font-size=\"12\" lengthAdjust=\"spacing\" textLength=\"21.4102\" x=\"65.9375\" y=\"142.1338\">Ask</text></a><rect fill=\"#F1F1F1\" height=\"47.9375\" style=\"stroke:#181818;stroke-width:0.5;\" width=\"55.2852\" x=\"49\" y=\"174.9639\"/><a href=\"arch://o1\" target=\"_top\" title=\"arch://o1\" xlink:actuate=\"onRequest\" xlink:href=\"arch://o1\" xlink:show=\"new\" xlink:title=\"arch://o1\" xlink:type=\"simple\"><text fill=\"#252327\" font-family=\"sans-serif\" font-size=\"12\" lengthAdjust=\"spacing\" textLength=\"34.3125\" x=\"59\" y=\"196.1025\">Order</text></a><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"12\" lengthAdjust=\"spacing\" textLength=\"35.2852\" x=\"59\" y=\"210.0713\">[paid]</text><rect fill=\"none\" height=\"211.9448\" style=\"stroke:#000000;stroke-width:1.5;\" width=\"137.623\" x=\"26\" y=\"232.9014\"/><path d=\"M79.791,232.9014 L79.791,242.1982 L69.791,252.1982 L26,252.1982\" fill=\"none\" style=\"stroke:#000000;stroke-width:1.5;\"/><a href=\"arch://p1\" target=\"_top\" title=\"arch://p1\" xlink:actuate=\"onRequest\" xlink:href=\"arch://p1\" xlink:show=\"new\" xlink:title=\"arch://p1\" xlink:type=\"simple\"><text fill=\"#252327\" font-family=\"sans-serif\" font-size=\"14\" lengthAdjust=\"spacing\" textLength=\"43.791\" x=\"29\" y=\"246.8965\">Intake</text></a><rect fill=\"#F1F1F1\" height=\"33.9688\" rx=\"12.5\" ry=\"12.5\" style=\"stroke:#181818;stroke-width:0.5;\" width=\"37.3379\" x=\"114.2852\" y=\"375.4751\"/><a href=\"arch://a3\" target=\"_top\" title=\"arch://a3\" xlink:actuate=\"onRequest\" xlink:href=\"arch://a3\" xlink:show=\"new\" xlink:title=\"arch://a3\" xlink:type=\"simple\"><text fill=\"#252327\" font-family=\"sans-serif\" font-size=\"12\" lengthAdjust=\"spacing\" textLength=\"17.3379\" x=\"124.2852\" y=\"396.6138\">Fix</text></a><line style=\"stroke:#000000;stroke-width:1.5;\" x1=\"20\" x2=\"20\" y1=\"55.042\" y2=\"840.6558\"/><rect fill=\"none\" height=\"211.9448\" style=\"stroke:#000000;stroke-width:1.5;\" width=\"222.9624\" x=\"246.9028\" y=\"232.9014\"/><path d=\"M300.6938,232.9014 L300.6938,242.1982 L290.6938,252.1982 L246.9028,252.1982\" fill=\"none\" style=\"stroke:#000000;stroke-width:1.5;\"/><a href=\"arch://p1\" target=\"_top\" title=\"arch://p1\" xlink:actuate=\"onRequest\" xlink:href=\"arch://p1\" xlink:show=\"new\" xlink:title=\"arch://p1\" xlink:type=\"simple\"><text fill=\"#252327\" font-family=\"sans-serif\" font-size=\"14\" lengthAdjust=\"spacing\" textLength=\"43.791\" x=\"249.9028\" y=\"246.8965\">Intake</text></a><path d=\"M397.4785,273.6162 L397.4785,282.1826 L377.4785,286.1826 L397.4785,290.1826 L397.4785,298.749 A0,0 0 0 0 397.4785,298.749 L459.8652,298.749 A0,0 0 0 0 459.8652,298.749 L459.8652,283.6162 L449.8652,273.6162 L397.4785,273.6162 A0,0 0 0 0 397.4785,273.6162\" fill=\"#FEFFDD\" style=\"stroke:#181818;stroke-width:0.5;\"/><path d=\"M449.8652,273.6162 L449.8652,283.6162 L459.8652,283.6162 L449.8652,273.6162\" fill=\"#FEFFDD\" style=\"stroke:#181818;stroke-width:0.5;\"/><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"13\" lengthAdjust=\"spacing\" textLength=\"7.9663\" x=\"403.4785\" y=\"290.6831\">a</text><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"13\" lengthAdjust=\"spacing\" textLength=\"4.1323\" x=\"411.4448\" y=\"290.6831\">&#160;</text><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"13\" lengthAdjust=\"spacing\" textLength=\"29.2881\" x=\"415.5771\" y=\"290.6831\">note</text><rect fill=\"#F1F1F1\" height=\"33.9688\" rx=\"12.5\" ry=\"12.5\" style=\"stroke:#181818;stroke-width:0.5;\" width=\"56.9141\" x=\"320.5645\" y=\"269.1982\"/><a href=\"arch://a2\" target=\"_top\" title=\"arch://a2\" xlink:actuate=\"onRequest\" xlink:href=\"arch://a2\" xlink:show=\"new\" xlink:title=\"arch://a2\" xlink:type=\"simple\"><text fill=\"#252327\" font-family=\"sans-serif\" font-size=\"12\" lengthAdjust=\"spacing\" textLength=\"36.9141\" x=\"330.5645\" y=\"290.3369\">Check</text></a><polygon fill=\"#F1F1F1\" points=\"268.9028,323.167,301.0864,323.167,313.0864,335.167,301.0864,347.167,268.9028,347.167,256.9028,335.167,268.9028,323.167\" style=\"stroke:#181818;stroke-width:0.5;\"/><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"11\" lengthAdjust=\"spacing\" textLength=\"19.0083\" x=\"288.9946\" y=\"357.3774\">yes</text><a href=\"arch://d1\" target=\"_top\" title=\"arch://d1\" xlink:actuate=\"onRequest\" xlink:href=\"arch://d1\" xlink:show=\"new\" xlink:title=\"arch://d1\" xlink:type=\"simple\"><text fill=\"#252327\" font-family=\"sans-serif\" font-size=\"11\" lengthAdjust=\"spacing\" textLength=\"32.1836\" x=\"268.9028\" y=\"338.9751\">valid?</text></a><rect fill=\"#F1F1F1\" height=\"33.9688\" rx=\"12.5\" ry=\"12.5\" style=\"stroke:#181818;stroke-width:0.5;\" width=\"51.9805\" x=\"259.0044\" y=\"378.8774\"/><a href=\"arch://a4\" target=\"_top\" title=\"arch://a4\" xlink:actuate=\"onRequest\" xlink:href=\"arch://a4\" xlink:show=\"new\" xlink:title=\"arch://a4\" xlink:type=\"simple\"><text fill=\"#252327\" font-family=\"sans-serif\" font-size=\"12\" lengthAdjust=\"spacing\" textLength=\"31.9805\" x=\"269.0044\" y=\"400.0161\">Store</text></a><polygon fill=\"#F1F1F1\" points=\"345.0864,323.167,371.8022,323.167,383.8022,335.167,371.8022,347.167,345.0864,347.167,333.0864,335.167,345.0864,323.167\" style=\"stroke:#181818;stroke-width:0.5;\"/><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"11\" lengthAdjust=\"spacing\" textLength=\"20.8774\" x=\"362.4443\" y=\"357.3774\">late</text><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"11\" lengthAdjust=\"spacing\" textLength=\"26.7158\" x=\"345.0864\" y=\"338.9751\">late?</text><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"11\" lengthAdjust=\"spacing\" textLength=\"13.7017\" x=\"383.8022\" y=\"332.5728\">no</text><ellipse cx=\"358.4443\" cy=\"389.8774\" fill=\"none\" rx=\"11\" ry=\"11\" style=\"stroke:#222222;stroke-width:1;\"/><ellipse cx=\"358.4443\" cy=\"389.8774\" fill=\"#222222\" rx=\"6\" ry=\"6\" style=\"stroke:#222222;stroke-width:1;\"/><polygon fill=\"#F1F1F1\" points=\"324.3386,464.8462,373.7043,464.8462,385.7043,476.8462,373.7043,488.8462,324.3386,488.8462,312.3386,476.8462,324.3386,464.8462\" style=\"stroke:#181818;stroke-width:0.5;\"/><a href=\"arch://s1\" target=\"_top\" title=\"arch://s1\" xlink:actuate=\"onRequest\" xlink:href=\"arch://s1\" xlink:show=\"new\" xlink:title=\"arch://s1\" xlink:type=\"simple\"><text fill=\"#252327\" font-family=\"sans-serif\" font-size=\"11\" lengthAdjust=\"spacing\" textLength=\"49.3657\" x=\"324.3386\" y=\"480.6543\">channel?</text></a><rect fill=\"#F1F1F1\" height=\"33.9688\" rx=\"12.5\" ry=\"12.5\" style=\"stroke:#181818;stroke-width:0.5;\" width=\"41.3809\" x=\"276.6482\" y=\"531.6509\"/><a href=\"arch://a5\" target=\"_top\" title=\"arch://a5\" xlink:actuate=\"onRequest\" xlink:href=\"arch://a5\" xlink:show=\"new\" xlink:title=\"arch://a5\" xlink:type=\"simple\"><text fill=\"#252327\" font-family=\"sans-serif\" font-size=\"12\" lengthAdjust=\"spacing\" textLength=\"21.3809\" x=\"286.6482\" y=\"552.7896\">Tell</text></a><rect fill=\"#F1F1F1\" height=\"33.9688\" rx=\"12.5\" ry=\"12.5\" style=\"stroke:#181818;stroke-width:0.5;\" width=\"45.5352\" x=\"377.9368\" y=\"531.6509\"/><a href=\"arch://a6\" target=\"_top\" title=\"arch://a6\" xlink:actuate=\"onRequest\" xlink:href=\"arch://a6\" xlink:show=\"new\" xlink:title=\"arch://a6\" xlink:type=\"simple\"><text fill=\"#252327\" font-family=\"sans-serif\" font-size=\"12\" lengthAdjust=\"spacing\" textLength=\"25.5352\" x=\"387.9368\" y=\"552.7896\">Post</text></a><polygon fill=\"#F1F1F1\" points=\"349.0215,575.6196,349.0215,575.6196,361.0215,587.6196,349.0215,599.6196,349.0215,599.6196,337.0215,587.6196,349.0215,575.6196\" style=\"stroke:#181818;stroke-width:0.5;\"/><rect fill=\"#555555\" height=\"6\" rx=\"2.5\" ry=\"2.5\" style=\"stroke:#555555;stroke-width:1;\" width=\"350.7969\" x=\"173.623\" y=\"619.6196\"/><rect fill=\"none\" height=\"82.2656\" style=\"stroke:#000000;stroke-width:1.5;\" width=\"257.1523\" x=\"185.623\" y=\"636.4214\"/><path d=\"M432.7754,636.4214 L432.7754,645.7183 L422.7754,655.7183 L185.623,655.7183\" fill=\"none\" style=\"stroke:#000000;stroke-width:1.5;\"/><a href=\"arch://r1\" target=\"_top\" title=\"arch://r1\" xlink:actuate=\"onRequest\" xlink:href=\"arch://r1\" xlink:show=\"new\" xlink:title=\"arch://r1\" xlink:type=\"simple\"><text fill=\"#252327\" font-family=\"sans-serif\" font-size=\"14\" lengthAdjust=\"spacing\" textLength=\"237.1523\" x=\"188.623\" y=\"650.4165\">Cancel &#8212; interrupted: on to Close</text></a><rect fill=\"#F1F1F1\" height=\"33.9688\" rx=\"12.5\" ry=\"12.5\" style=\"stroke:#181818;stroke-width:0.5;\" width=\"42.4004\" x=\"292.999\" y=\"672.7183\"/><a href=\"arch://a7\" target=\"_top\" title=\"arch://a7\" xlink:actuate=\"onRequest\" xlink:href=\"arch://a7\" xlink:show=\"new\" xlink:title=\"arch://a7\" xlink:type=\"simple\"><text fill=\"#252327\" font-family=\"sans-serif\" font-size=\"12\" lengthAdjust=\"spacing\" textLength=\"22.4004\" x=\"302.999\" y=\"693.8569\">Call</text></a><rect fill=\"#F1F1F1\" height=\"33.9688\" rx=\"12.5\" ry=\"12.5\" style=\"stroke:#181818;stroke-width:0.5;\" width=\"41.6445\" x=\"470.7754\" y=\"664.5698\"/><a href=\"arch://a8\" target=\"_top\" title=\"arch://a8\" xlink:actuate=\"onRequest\" xlink:href=\"arch://a8\" xlink:show=\"new\" xlink:title=\"arch://a8\" xlink:type=\"simple\"><text fill=\"#252327\" font-family=\"sans-serif\" font-size=\"12\" lengthAdjust=\"spacing\" textLength=\"21.6445\" x=\"480.7754\" y=\"685.7085\">Log</text></a><rect fill=\"#555555\" height=\"6\" rx=\"2.5\" ry=\"2.5\" style=\"stroke:#555555;stroke-width:1;\" width=\"350.7969\" x=\"173.623\" y=\"738.687\"/><rect fill=\"#F1F1F1\" height=\"33.9688\" rx=\"12.5\" ry=\"12.5\" style=\"stroke:#181818;stroke-width:0.5;\" width=\"52.6895\" x=\"322.6768\" y=\"764.687\"/><a href=\"arch://a9\" target=\"_top\" title=\"arch://a9\" xlink:actuate=\"onRequest\" xlink:href=\"arch://a9\" xlink:show=\"new\" xlink:title=\"arch://a9\" xlink:type=\"simple\"><text fill=\"#252327\" font-family=\"sans-serif\" font-size=\"12\" lengthAdjust=\"spacing\" textLength=\"32.6895\" x=\"332.6768\" y=\"785.8257\">Close</text></a><ellipse cx=\"349.0215\" cy=\"829.6558\" fill=\"none\" rx=\"11\" ry=\"11\" style=\"stroke:#222222;stroke-width:1;\"/><ellipse cx=\"349.0215\" cy=\"829.6558\" fill=\"#222222\" rx=\"6\" ry=\"6\" style=\"stroke:#222222;stroke-width:1;\"/><line style=\"stroke:#000000;stroke-width:1.5;\" x1=\"167.623\" x2=\"167.623\" y1=\"55.042\" y2=\"840.6558\"/><line style=\"stroke:#000000;stroke-width:1.5;\" x1=\"528.4199\" x2=\"528.4199\" y1=\"55.042\" y2=\"840.6558\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"76.6426\" x2=\"76.6426\" y1=\"100.9951\" y2=\"120.9951\"/><polygon fill=\"#181818\" points=\"72.6426,110.9951,76.6426,120.9951,80.6426,110.9951,76.6426,114.9951\" style=\"stroke:#181818;stroke-width:1;\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"76.6426\" x2=\"76.6426\" y1=\"154.9639\" y2=\"174.9639\"/><polygon fill=\"#181818\" points=\"72.6426,164.9639,76.6426,174.9639,80.6426,164.9639,76.6426,168.9639\" style=\"stroke:#181818;stroke-width:1;\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"132.9541\" x2=\"132.9541\" y1=\"409.4438\" y2=\"432.8462\"/><polygon fill=\"#181818\" points=\"128.9541,422.8462,132.9541,432.8462,136.9541,422.8462,132.9541,426.8462\" style=\"stroke:#181818;stroke-width:1;\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"76.6426\" x2=\"151.623\" y1=\"432.8462\" y2=\"432.8462\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"284.9946\" x2=\"284.9946\" y1=\"347.167\" y2=\"378.8774\"/><polygon fill=\"#181818\" points=\"280.9946,368.8774,284.9946,378.8774,288.9946,368.8774,284.9946,372.8774\" style=\"stroke:#181818;stroke-width:1;\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"284.9946\" x2=\"284.9946\" y1=\"412.8462\" y2=\"432.8462\"/><polygon fill=\"#181818\" points=\"280.9946,422.8462,284.9946,432.8462,288.9946,422.8462,284.9946,426.8462\" style=\"stroke:#181818;stroke-width:1;\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"358.4443\" x2=\"358.4443\" y1=\"347.167\" y2=\"378.8774\"/><polygon fill=\"#181818\" points=\"354.4443,368.8774,358.4443,378.8774,362.4443,368.8774,358.4443,372.8774\" style=\"stroke:#181818;stroke-width:1;\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"313.0864\" x2=\"333.0864\" y1=\"335.167\" y2=\"335.167\"/><polygon fill=\"#181818\" points=\"323.0864,331.167,333.0864,335.167,323.0864,339.167,327.0864,335.167\" style=\"stroke:#181818;stroke-width:1;\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"349.0215\" x2=\"349.0215\" y1=\"303.167\" y2=\"308.167\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"349.0215\" x2=\"284.9946\" y1=\"308.167\" y2=\"308.167\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"284.9946\" x2=\"284.9946\" y1=\"308.167\" y2=\"323.167\"/><polygon fill=\"#181818\" points=\"280.9946,313.167,284.9946,323.167,288.9946,313.167,284.9946,317.167\" style=\"stroke:#181818;stroke-width:1;\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"256.9028\" x2=\"349.0215\" y1=\"432.8462\" y2=\"432.8462\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"312.3386\" x2=\"297.3386\" y1=\"476.8462\" y2=\"476.8462\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"297.3386\" x2=\"297.3386\" y1=\"476.8462\" y2=\"531.6509\"/><polygon fill=\"#181818\" points=\"293.3386,521.6509,297.3386,531.6509,301.3386,521.6509,297.3386,525.6509\" style=\"stroke:#181818;stroke-width:1;\"/><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"11\" lengthAdjust=\"spacing\" textLength=\"23.5684\" x=\"297.3386\" y=\"510.1509\">mail</text><line style=\"stroke:#181818;stroke-width:1;\" x1=\"385.7043\" x2=\"400.7043\" y1=\"476.8462\" y2=\"476.8462\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"400.7043\" x2=\"400.7043\" y1=\"476.8462\" y2=\"531.6509\"/><polygon fill=\"#181818\" points=\"396.7043,521.6509,400.7043,531.6509,404.7043,521.6509,400.7043,525.6509\" style=\"stroke:#181818;stroke-width:1;\"/><text fill=\"#000000\" font-family=\"sans-serif\" font-size=\"11\" lengthAdjust=\"spacing\" textLength=\"23.7563\" x=\"400.7043\" y=\"510.1509\">post</text><line style=\"stroke:#181818;stroke-width:1;\" x1=\"297.3386\" x2=\"297.3386\" y1=\"565.6196\" y2=\"587.6196\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"297.3386\" x2=\"337.0215\" y1=\"587.6196\" y2=\"587.6196\"/><polygon fill=\"#181818\" points=\"327.0215,583.6196,337.0215,587.6196,327.0215,591.6196,331.0215,587.6196\" style=\"stroke:#181818;stroke-width:1;\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"400.7043\" x2=\"400.7043\" y1=\"565.6196\" y2=\"587.6196\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"400.7043\" x2=\"361.0215\" y1=\"587.6196\" y2=\"587.6196\"/><polygon fill=\"#181818\" points=\"371.0215,583.6196,361.0215,587.6196,371.0215,591.6196,367.0215,587.6196\" style=\"stroke:#181818;stroke-width:1;\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"349.0215\" x2=\"349.0215\" y1=\"432.8462\" y2=\"464.8462\"/><polygon fill=\"#181818\" points=\"345.0215,454.8462,349.0215,464.8462,353.0215,454.8462,349.0215,458.8462\" style=\"stroke:#181818;stroke-width:1;\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"314.1992\" x2=\"314.1992\" y1=\"625.6196\" y2=\"672.7183\"/><polygon fill=\"#181818\" points=\"310.1992,662.7183,314.1992,672.7183,318.1992,662.7183,314.1992,666.7183\" style=\"stroke:#181818;stroke-width:1;\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"491.5977\" x2=\"491.5977\" y1=\"625.6196\" y2=\"664.5698\"/><polygon fill=\"#181818\" points=\"487.5977,654.5698,491.5977,664.5698,495.5977,654.5698,491.5977,658.5698\" style=\"stroke:#181818;stroke-width:1;\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"314.1992\" x2=\"314.1992\" y1=\"706.687\" y2=\"738.687\"/><polygon fill=\"#181818\" points=\"310.1992,728.687,314.1992,738.687,318.1992,728.687,314.1992,732.687\" style=\"stroke:#181818;stroke-width:1;\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"491.5977\" x2=\"491.5977\" y1=\"698.5386\" y2=\"738.687\"/><polygon fill=\"#181818\" points=\"487.5977,728.687,491.5977,738.687,495.5977,728.687,491.5977,732.687\" style=\"stroke:#181818;stroke-width:1;\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"349.0215\" x2=\"349.0215\" y1=\"599.6196\" y2=\"619.6196\"/><polygon fill=\"#181818\" points=\"345.0215,609.6196,349.0215,619.6196,353.0215,609.6196,349.0215,613.6196\" style=\"stroke:#181818;stroke-width:1;\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"349.0215\" x2=\"349.0215\" y1=\"744.687\" y2=\"764.687\"/><polygon fill=\"#181818\" points=\"345.0215,754.687,349.0215,764.687,353.0215,754.687,349.0215,758.687\" style=\"stroke:#181818;stroke-width:1;\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"349.0215\" x2=\"349.0215\" y1=\"798.6558\" y2=\"818.6558\"/><polygon fill=\"#181818\" points=\"345.0215,808.6558,349.0215,818.6558,353.0215,808.6558,349.0215,812.6558\" style=\"stroke:#181818;stroke-width:1;\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"76.6426\" x2=\"76.6426\" y1=\"222.9014\" y2=\"233.5498\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"76.6426\" x2=\"349.0215\" y1=\"233.5498\" y2=\"233.5498\"/><line style=\"stroke:#181818;stroke-width:1;\" x1=\"349.0215\" x2=\"349.0215\" y1=\"233.5498\" y2=\"269.1982\"/><polygon fill=\"#181818\" points=\"345.0215,259.1982,349.0215,269.1982,353.0215,259.1982,349.0215,263.1982\" style=\"stroke:#181818;stroke-width:1;\"/><a href=\"arch://you\" target=\"_top\" title=\"arch://you\" xlink:actuate=\"onRequest\" xlink:href=\"arch://you\" xlink:show=\"new\" xlink:title=\"arch://you\" xlink:type=\"simple\"><text fill=\"#252327\" font-family=\"sans-serif\" font-size=\"18\" lengthAdjust=\"spacing\" textLength=\"33.416\" x=\"77.1035\" y=\"71.75\">You</text></a><a href=\"arch://sys\" target=\"_top\" title=\"arch://sys\" xlink:actuate=\"onRequest\" xlink:href=\"arch://sys\" xlink:show=\"new\" xlink:title=\"arch://sys\" xlink:type=\"simple\"><text fill=\"#252327\" font-family=\"sans-serif\" font-size=\"18\" lengthAdjust=\"spacing\" textLength=\"67.1221\" x=\"314.4604\" y=\"71.75\">System</text></a><?plantuml-src TL7HRXCn47ptLupAI_9KxjfIIAfMA0892GHIG1KAVjZURUxCEVR9TjeUj18VmHVo9VLTqiWHxPjtTdPcTkqRPLfoj4BTjUoqCitCQklm8Z_9Z_9JuVydV3Fby60iINjEA3UEsajLXXhvySi4Nz7j9_QUAfwhNpmqWmgQyUwQNOV8AuMuMop85VNayB2pQtotQodl4j1t7lFE1rxjumdP1t91YCckHndU-aRAQOBP39zTN43A7sRHaYhb56Tdzked5-7yNCJ0CPgo1WUxaJR31nEeOIaFyFlPJ8blZbdDnU1iR60uLTLX0a9V2RN4QCSjCroJLkM5b6E4cWr67VjngdQCUR2EUpME1-_7DGM-UEJtnJXkRzkXZv6nuwSlb8WUuRsw7IHDgPRY_jcr_8qAHPqazXcAcenXtMSM1VMMAr9wB_G9lhBMlS66q5eVzWYly2L2smGR4x6qhX6Li-isER_BC2DJiCQ_Ft-XJ63drctWSeBuJS5YfgtV_asYVngdDW7k1rrGHSgaZDVuQAjj00pMIVFDe-nK3ATz0000?></g></svg>"
+}

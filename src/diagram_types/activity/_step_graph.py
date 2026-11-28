@@ -24,8 +24,21 @@ one name.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
+
+
+@dataclass(frozen=True)
+class Arm:
+    """One further arm of a multi-way branch: an else-if of a decision, or a case of a switch.
+
+    The arm's words are the connection's own fields (`condition`, `label`), because two arms of one
+    step differ by exactly those — which a step-to-step index cannot carry.
+    """
+
+    target: str
+    label: str
+    condition: str = ""
 
 
 @dataclass(frozen=True)
@@ -37,23 +50,33 @@ class StepGraph:
     then_target: Mapping[str, str]
     else_target: Mapping[str, str]
     fork_branches: Mapping[str, Sequence[str]]
-    contains_first: Mapping[str, str]
+    #: A decision's else-if arms, in declaration order, drawn between its *then* and its *else*.
+    elseif_arms: Mapping[str, Sequence[Arm]] = field(default_factory=dict)
+    #: A switch's cases, in declaration order.
+    case_arms: Mapping[str, Sequence[Arm]] = field(default_factory=dict)
 
     def kind_of(self, step_id: str) -> str:
         step = self.step_by_id.get(step_id)
         return str(step.get("type") or "") if step else ""
 
     def arms_of(self, step_id: str) -> tuple[str, ...]:
-        """The branches this step opens: a decision's two arms, or a fork's branches."""
-        kind = self.kind_of(step_id)
-        if kind == "decision":
-            return tuple(
-                target for target in (self.then_target.get(step_id), self.else_target.get(step_id))
-                if target
-            )
-        if kind == "fork":
-            return tuple(self.fork_branches.get(step_id) or ())
-        return ()
+        """The branches this step opens: a decision's arms, a switch's cases, or a fork's branches."""
+        match self.kind_of(step_id):
+            case "decision":
+                return tuple(
+                    target for target in (
+                        self.then_target.get(step_id),
+                        *(arm.target for arm in self.elseif_arms.get(step_id, ())),
+                        self.else_target.get(step_id),
+                    )
+                    if target
+                )
+            case "switch":
+                return tuple(arm.target for arm in self.case_arms.get(step_id, ()))
+            case "fork":
+                return tuple(self.fork_branches.get(step_id) or ())
+            case _:
+                return ()
 
     def successors_of(self, step_id: str) -> tuple[str, ...]:
         """Where control can go from *step_id*.
@@ -65,9 +88,6 @@ class StepGraph:
         if arms:
             return arms
         onward = self.flow_next.get(step_id)
-        if self.kind_of(step_id) == "partition":
-            contained = self.contains_first.get(step_id)
-            return tuple(target for target in (contained, onward) if target)
         return (onward,) if onward else ()
 
     def successors_including_merge(self, step_id: str) -> tuple[str, ...]:
@@ -87,7 +107,7 @@ class StepGraph:
         what a merge edge is, in one place.
         """
         onward = list(self.successors_of(step_id))
-        if self.kind_of(step_id) == "decision":
+        if self.kind_of(step_id) in ("decision", "switch"):
             merge = self.flow_next.get(step_id)
             if merge and merge not in onward:
                 onward.append(merge)
@@ -117,7 +137,11 @@ class StepGraph:
         return frozenset(seen)
 
     def _escapes(self, start: str, without: str) -> bool:
-        """Can control leave *start* and run out of graph without ever passing *without*?"""
+        """Can control leave *start* and run out of graph without ever passing *without*?
+
+        A path that reaches an end has not run out of the graph: it has finished, as declared, and a
+        step it never reaches is no less the place the other paths meet.
+        """
         seen: set[str] = set()
         pending = [start]
         while pending:
@@ -126,18 +150,29 @@ class StepGraph:
                 continue
             seen.add(step_id)
             successors = self.successors_of(step_id)
-            if not successors:
+            if not successors and self.kind_of(step_id) != "end":
                 return True
             pending.extend(successors)
         return False
 
+    def _finishes_alone(self, arm: str, others: tuple[str, ...]) -> bool:
+        """Does *arm* end at an end of its own — reaching an end and nothing another arm reaches?"""
+        reached = self.reachable_from(arm)
+        theirs = frozenset().union(*(self.reachable_from(other) for other in others))
+        return reached.isdisjoint(theirs) and not self._escapes(arm, without="")
+
     def convergence_point(self, step_id: str) -> str | None:
         """The first step every branch of *step_id* reaches and no path out of it escapes.
 
-        None where the step opens fewer than two branches, or where the arrivals are at different
-        nesting depths — the residue `goto` exists for.
+        None where the step opens fewer than two branches that go on, or where the arrivals are at
+        different nesting depths — the residue `goto` exists for. A branch that stops, kills or
+        detaches on its own meets nothing, so it is not asked to.
         """
-        arms = self.arms_of(step_id)
+        opened = self.arms_of(step_id)
+        arms = tuple(
+            arm for index, arm in enumerate(opened)
+            if not self._finishes_alone(arm, opened[:index] + opened[index + 1:])
+        )
         if len(arms) < 2:
             return None
         common: frozenset[str] = frozenset.intersection(
@@ -151,9 +186,12 @@ class StepGraph:
         return None
 
 
-#: The `diagram-entities` keys that carry a step. A fork has no label of its own, which is why
-#: `_step_links` keeps its own shorter list — that one is about what can be *found* in a body.
-STEP_KEYS: tuple[str, ...] = ("action", "decision", "fork", "partition")
+#: The `diagram-entities` keys that carry a node of the flow. A fork and an end have no label of their
+#: own, which is why `_step_links` keeps its own list — that one is about what can be *found* in a
+#: body. An object node is not a step but is walked as one: the flow passes through it by
+#: `object-flow`. A partition and an interruptible region group steps and are not steps
+#: (`_groupings`): no flow starts or ends at one.
+STEP_KEYS: tuple[str, ...] = ("action", "decision", "fork", "switch", "end", "object_node")
 
 
 def graph_from_declarations(
@@ -173,12 +211,30 @@ def graph_from_declarations(
     """
     return StepGraph(
         step_by_id=_steps_by_id(diagram_entities),
-        flow_next=target_index(diagram_connections, "step-flow"),
+        # An object flow carries the flow through an object node: a step → its object → the next step.
+        # A control flow declared out of the same step is the one kept.
+        flow_next={
+            **target_index(diagram_connections, "object-flow"),
+            **target_index(diagram_connections, "step-flow"),
+        },
         then_target=target_index(diagram_connections, "step-then"),
         else_target=target_index(diagram_connections, "step-else"),
         fork_branches=branch_index(diagram_connections, "step-fork-branch"),
-        contains_first=target_index(diagram_connections, "step-contains"),
+        elseif_arms=_arms(diagram_connections, "step-elseif"),
+        case_arms=_arms(diagram_connections, "step-case"),
     )
+
+
+def _arms(diagram_connections: list[dict[str, object]], conn_type: str) -> dict[str, tuple[Arm, ...]]:
+    """Every arm of *conn_type* per source, in declaration order, with the words each one states."""
+    result: dict[str, list[Arm]] = {}
+    for kc in diagram_connections:
+        if isinstance(kc, dict) and kc.get("conn_type") == conn_type and kc.get("source") and kc.get("target"):
+            result.setdefault(str(kc["source"]), []).append(Arm(
+                target=str(kc["target"]), label=str(kc.get("label") or ""),
+                condition=str(kc.get("condition") or ""),
+            ))
+    return {source: tuple(arms) for source, arms in result.items()}
 
 
 def lane_of_step(diagram_connections: list[dict[str, object]]) -> dict[str, str]:
@@ -246,13 +302,11 @@ def branch_owned(graph: StepGraph) -> set[str]:
 
 
 def _branch_entries(graph: StepGraph) -> set[str]:
-    entries = (
-        set(graph.then_target.values())
-        | set(graph.else_target.values())
-        | set(graph.contains_first.values())
-    )
+    entries = set(graph.then_target.values()) | set(graph.else_target.values())
     for ids in graph.fork_branches.values():
         entries.update(ids)
+    for arms in (*graph.elseif_arms.values(), *graph.case_arms.values()):
+        entries.update(arm.target for arm in arms)
     return entries
 
 

@@ -1,7 +1,11 @@
 import { defineComponent } from 'vue'
 import { registerExtension } from '../../lib/diagramAuthoringExtensions'
 import { registerViewerExtension } from '../../lib/diagramViewerExtensions'
+import { registerGlyphProvider } from '../../lib/canvasGlyphs'
+import { registerStructureCanvas } from '../../lib/structureCanvases'
 import { activityMapElements } from './activityElementMapping'
+import { activityCanvas } from './activityCanvas'
+import { activityGlyphs } from './activityGlyphs'
 import ActivityStepEditor from './ActivityStepEditor.vue'
 
 // Activity has no node-subpart selection (unlike datatype's classifier attribute rows); this
@@ -17,4 +21,6 @@ export function register(): void {
     detailComponent: NoSubPartDetail,
     mapElements: activityMapElements,
   })
+  registerStructureCanvas('activity', activityCanvas)
+  registerGlyphProvider(activityGlyphs)
 }
