@@ -284,6 +284,45 @@ def _roots(root: Path) -> tuple[Path, Path]:
     return engagement, enterprise
 
 
+SECOND_ENTITY_NAME = "Only In The Second Engagement"
+
+
+def declare_second_engagement(workspace: "FixtureWorkspace", name: str) -> Path:
+    """Add a second engagement repository to the fixture, and the workspace file that declares both.
+
+    The second repository holds one entity with a name nothing in the first has, so a page shows which
+    engagement it is reading. The workspace file is what a backend started with `--engagement` resolves
+    the name against; the fixture has none otherwise.
+    """
+    import yaml  # noqa: PLC0415
+
+    from src.infrastructure.mcp import mcp_artifact_server as write  # noqa: PLC0415
+
+    second = workspace.root / "engagements" / name / "architecture-repository"
+    (second / "model").mkdir(parents=True, exist_ok=True)
+    ensure_arch_repo_defaults(second)
+    _wrote(
+        write.artifact_create_entity(
+            artifact_type="requirement", name=SECOND_ENTITY_NAME, dry_run=False, repo_root=str(second),
+        ),
+        "the second engagement's entity",
+    )
+    declared = {
+        "enterprise": {"local": str(workspace.enterprise_root)},
+        "engagements": {
+            "active": ENGAGEMENT,
+            "available": {
+                ENGAGEMENT: {"local": str(workspace.engagement_root)}, name: {"local": str(second)},
+            },
+        },
+    }
+    document = yaml.safe_dump(declared)
+    if not isinstance(document, str):
+        raise RuntimeError(f"fixture: yaml.safe_dump produced {type(document).__name__}, not a document")
+    (workspace.root / "arch-workspace.yaml").write_text(document, encoding="utf-8")
+    return second
+
+
 def state_dir(root: Path) -> Path:
     """Where a backend serving this workspace registers itself.
 
