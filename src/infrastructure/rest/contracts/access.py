@@ -301,3 +301,51 @@ class SingleSignOnStateResponse(Closed):
     #: This server's clock minus the provider's; null where the provider cannot be reached.
     clock_offset_seconds: float | None
     password_login: Literal["everyone", "break_glass"]
+
+
+class OAuthAuthorizationResponse(Closed):
+    """What an MCP client asks to be allowed, as the user is shown it before answering."""
+
+    client_name: str
+    client_id: str
+    #: Where the answer is sent. Shown to the user: it is what tells one client from an imitation of it.
+    redirect_host: str
+    #: The answer goes to a program on the user's own machine, whichever is listening there.
+    to_this_machine_only: bool
+    #: The MCP address the client would be allowed to use.
+    resource: str
+    scopes: list[str]
+
+
+class OAuthAnswerResponse(Closed):
+    """Where the browser goes with the user's answer."""
+
+    redirect_to: str
+
+
+class MaskChangeResponse(Closed):
+    """One subject gaining or losing one action in one place."""
+
+    #: An account, or a kind of subject every deployment has: an owner, an account with no role, a holder
+    #: of a role.
+    subject: str
+    repository: str
+    space: str | None
+    kind: str
+    type: str
+    action: Literal["read", "write"]
+
+
+class PolicyPreviewResponse(Closed):
+    """What activating a policy set would change, and why it could not be activated.
+
+    `gained` and `lost` hold at most 500 entries each; the totals count all of them.
+    """
+
+    problems: list[str]
+    gained: list[MaskChangeResponse]
+    lost: list[MaskChangeResponse]
+    gained_total: int
+    lost_total: int
+    #: Names exactly this change. Sent back with the activation, it holds the activation to what was shown.
+    digest: str

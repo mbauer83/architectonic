@@ -11,6 +11,7 @@ from src.application.identity.records import (
     LoginFailures,
     Membership,
     Notice,
+    OAuthGrant,
     RoleAssignment,
     SessionRecord,
     StoreMeta,
@@ -105,6 +106,24 @@ class SqliteIdentityView:
             "SELECT principal_id FROM external_identities WHERE issuer = ? AND subject = ?", issuer, subject,
         )
         return PrincipalId(row["principal_id"]) if row else None
+
+    def oauth_client(self, client_id: str) -> str | None:
+        row = self._one("SELECT document FROM oauth_clients WHERE client_id = ?", client_id)
+        return str(row["document"]) if row else None
+
+    def oauth_grant(self, secret_hash: str) -> OAuthGrant | None:
+        row = self._one(
+            "SELECT kind, family, client_id, principal_id, scopes, resource, detail, expires_at, ended_at "
+            "FROM oauth_grants WHERE secret_hash = ?", secret_hash,
+        )
+        if row is None:
+            return None
+        return OAuthGrant(
+            kind=row["kind"], family=row["family"], client_id=row["client_id"],
+            principal_id=PrincipalId(row["principal_id"]), scopes=tuple(json.loads(row["scopes"])),
+            resource=row["resource"], expires_at=row["expires_at"], ended_at=row["ended_at"],
+            detail=json.loads(row["detail"]),
+        )
 
     def memberships_of(self, principal_id: PrincipalId) -> tuple[Membership, ...]:
         rows = self._all(

@@ -32,7 +32,7 @@ from src.application.access.authorization import AccessRequest, Authorizer, Poli
 from src.application.access.default_policies import ADMIN, READER, WRITER
 from src.application.access.grants import Grant
 from src.application.access.principal_facts import facts_at
-from src.application.access.scope_mask import MASK_ACTIONS, Cell, GridAuthorizer, MaskAction, cell_of
+from src.application.access.scope_mask import MASK_ACTIONS, Cell, GridAuthorizer, MaskAction, cell_key, cell_of
 from src.application.identity.ports import IdentityView
 from src.domain.identity.grant_scope import GrantScope
 from src.domain.identity.principal import PrincipalId
@@ -187,6 +187,27 @@ def _owner_floor_problems(engine: PolicyEngine, engagement: str | None) -> list[
     return problems
 
 
+@dataclass(frozen=True, slots=True)
+class MaskChange:
+    """One subject gaining or losing one action on one cell."""
+
+    subject: str
+    cell: Cell
+    action: MaskAction
+
+
+@dataclass(frozen=True, slots=True)
+class PolicyPreview:
+    """What activating a policy set would change, for the owner who decides whether to."""
+
+    problems: tuple[str, ...]
+    gained: tuple[MaskChange, ...]
+    lost: tuple[MaskChange, ...]
+    #: Names exactly this change: the policies and every gain and loss. Activation can be held to it, and
+    #: the decision log records it.
+    digest: str
+
+
 class NoPolicySet:
     """Permits nothing. What decides when the stored set cannot be used; the owner floor is outside it."""
 
@@ -287,6 +308,33 @@ class ActivePolicySet:
         ]
         return (*_owner_floor_problems(engine, engagement), *failing)
 
+    def preview(
+        self, policies: str, *, subjects: Sequence[Subject], cells: Sequence[Cell], engagement: str | None,
+    ) -> PolicyPreview:
+        """What putting `policies` in force would change against what is in force now, subject by subject.
+
+        Compared with what is answered now, held-back cells included, so a cell that activation would
+        release shows as gained."""
+        try:
+            engine = self._build(policies)
+        except PolicySetInvalid as invalid:
+            return PolicyPreview(invalid.problems, (), (), _preview_digest(policies, (), ()))
+        after, _ = _evaluated(engine, subjects, cells)
+        before, _ = _evaluated(self, subjects, cells)
+        gained = tuple(
+            MaskChange(subject.label, cell, action)
+            for (subject, now_permitted), (_, was_permitted) in zip(after, before, strict=True)
+            for cell, action in sorted(now_permitted - was_permitted, key=_pair_key)
+        )
+        lost = tuple(
+            MaskChange(subject.label, cell, action)
+            for (subject, now_permitted), (_, was_permitted) in zip(after, before, strict=True)
+            for cell, action in sorted(was_permitted - now_permitted, key=_pair_key)
+        )
+        return PolicyPreview(
+            self._problems(engine, subjects, cells, engagement), gained, lost, _preview_digest(policies, gained, lost),
+        )
+
     def activate(
         self, policies: str, *, by: str, now: int, subjects: Sequence[Subject], cells: Sequence[Cell],
         engagement: str | None,
@@ -350,5 +398,13 @@ class ActivePolicySet:
         return told
 
 
-def cell_key(cell: Cell) -> tuple[str, str, str, str]:
-    return (cell.repository, cell.space or "", cell.kind, cell.artifact_type)
+def _pair_key(pair: Pair) -> tuple[str, str, str, str, str]:
+    return (*cell_key(pair[0]), pair[1])
+
+
+def _preview_digest(policies: str, gained: Sequence[MaskChange], lost: Sequence[MaskChange]) -> str:
+    def listed(changes: Sequence[MaskChange]) -> list[list[str]]:
+        return [[change.subject, *cell_key(change.cell), change.action] for change in changes]
+
+    stated = json.dumps([policies, listed(gained), listed(lost)])
+    return hashlib.sha256(stated.encode()).hexdigest()[:24]

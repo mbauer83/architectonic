@@ -30,14 +30,10 @@ from src.application.identity.restoration import high_water, restore, store_behi
 from src.config.auth_settings import AuthSettingsInvalid, auth_settings
 from src.config.secret_files import SecretFileUnreadable
 from src.domain.clock import epoch_seconds
+from src.infrastructure.identity.backup import BackupRefused, back_up_databases
+from src.infrastructure.identity.deployment import RESTORE_COMMAND, identity_paths, open_decision_log, open_identity
 from src.infrastructure.identity.jsonl_journal import JournalUnreadable
-from src.infrastructure.identity.runtime import (
-    RESTORE_COMMAND,
-    AccessUnavailable,
-    identity_paths,
-    open_decision_log,
-    open_identity,
-)
+from src.infrastructure.identity.runtime import AccessUnavailable
 
 _DAY = 86400
 
@@ -110,6 +106,14 @@ def _purge(identity: Identity, _args: argparse.Namespace) -> None:
     )
 
 
+def _backup(_identity: Identity, args: argparse.Namespace) -> None:
+    directory = identity_paths(auth_settings(), Path.cwd())[0].parent
+    written = back_up_databases(directory, Path(args.to))
+    for path in written:
+        print(f"wrote {path}")
+    print("Not included: the revocation journal (keep it on its own volume) and the pepper file.")
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="arch-identity", description=(__doc__ or "").split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -123,12 +127,16 @@ def _parser() -> argparse.ArgumentParser:
         command.add_argument("--password-file", metavar="PATH", help="Read the password from this file")
     commands.add_parser("restore", help="After putting a backup of the store in place: replay and end all credentials")
     commands.add_parser("purge", help="Purge deactivated accounts past their retention, and old journal entries")
+    backup = commands.add_parser(
+        "backup", help="Copy the identity store, the decision log and the policy store, consistently, while running",
+    )
+    backup.add_argument("--to", required=True, metavar="DIRECTORY", help="An empty or new directory for the copies")
     return parser
 
 
 _COMMANDS = {
     "status": _status, "init-owner": _init_owner, "recover-owner": _recover_owner, "restore": _restore,
-    "purge": _purge,
+    "purge": _purge, "backup": _backup,
 }
 
 
@@ -141,7 +149,9 @@ def main(argv: list[str] | None = None) -> None:
         identity = open_identity(settings, Path.cwd())
         print(f"identity store: {identity_paths(settings, Path.cwd())[0]}", file=sys.stderr)
         _COMMANDS[args.command](identity, args)
-    except (AccessUnavailable, AuthSettingsInvalid, SecretFileUnreadable, JournalUnreadable, IdentityRefused) as exc:
+    except (
+        AccessUnavailable, AuthSettingsInvalid, SecretFileUnreadable, JournalUnreadable, IdentityRefused, BackupRefused,
+    ) as exc:
         raise SystemExit(f"arch-identity: {exc}") from exc
 
 

@@ -34,6 +34,14 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
     ),
     RouteRow("GET", "/admin/api/access/sso", "singleton", "access_read_single_sign_on", TYPED, response=ITEM),
     RouteRow(
+        "GET", "/api/access/oauth/authorizations/{request_id}", "detail", "access_read_oauth_authorization", TYPED,
+        identity_parameters=("request_id",), response=ITEM,
+    ),
+    RouteRow(
+        "PUT", "/api/access/oauth/authorizations/{request_id}", "detail", "access_replace_oauth_authorization",
+        TYPED, identity_parameters=("request_id",), mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
+    ),
+    RouteRow(
         "POST", "/api/access/session", "singleton", "access_open_session", TYPED,
         mutation_domain="identity", gate="public", max_body_bytes=_LOGIN_BODY_BYTES,
     ),
@@ -94,6 +102,10 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
         mutation_domain="identity",
     ),
     RouteRow("GET", "/admin/api/access/policy-set", "singleton", "access_read_policy_set", TYPED, response=ITEM),
+    RouteRow(
+        "POST", "/admin/api/access/policy-set/preview", "operation", "access_preview_policy_set", TYPED,
+        max_body_bytes=_POLICY_BODY_BYTES, response=ITEM,
+    ),
     RouteRow(
         "PUT", "/admin/api/access/policy-set", "singleton", "access_replace_policy_set", TYPED,
         mutation_domain="identity", max_body_bytes=_POLICY_BODY_BYTES,

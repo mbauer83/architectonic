@@ -100,10 +100,11 @@ def set_account_expiry(identity: Identity, principal_id: PrincipalId, expires_at
 
 
 def end_everything_of(change: IdentityChange, principal_id: PrincipalId, now: int) -> None:
-    """Delete the account's sessions and revoke its tokens."""
+    """Delete the account's sessions, revoke its tokens, and end what clients were granted for it."""
     change.delete_sessions_of(principal_id)
     for token in change.tokens_of(principal_id):
         change.revoke_token(token.id, now)
+    change.end_oauth_grants_of(principal_id, now)
 
 
 def disable_account(identity: Identity, principal_id: PrincipalId, *, now: int) -> None:

@@ -15,6 +15,7 @@ backend.
 - [Which addresses reach the backend](#which-addresses-reach-the-backend)
 - [Scenarios](#scenarios)
 - [Single sign-on](#single-sign-on)
+- [MCP clients](#mcp-clients)
 - [Commits and who made them](#commits-and-who-made-them)
 - [Command-line tools and the stdio bridges](#command-line-tools-and-the-stdio-bridges)
 - [Backup and restore](#backup-and-restore)
@@ -135,6 +136,9 @@ Passwords have at least 15 characters. No character classes are required.
 | `auth.oidc_leeway_seconds` | `120` | The clock difference tolerated when an ID token's validity is checked. At most 120. |
 | `auth.password_login` | `everyone` | `everyone` or `break_glass`. With `break_glass`, only the accounts in `auth.break_glass_logins` log in with a password. |
 | `auth.break_glass_logins` | `[]` | Login names of the system owners who keep a password login when `auth.password_login` is `break_glass`. |
+| `auth.mcp_oauth` | `True` | Whether MCP clients may obtain a token by OAuth. It takes effect only with `auth.transport: https`. See [MCP clients](#mcp-clients). |
+| `auth.mcp_oauth_access_minutes` | `60` | Lifetime of an access token issued to an MCP client. At most 1440. |
+| `auth.mcp_oauth_refresh_days` | `30` | Lifetime of the refresh token issued with it. At most 90. |
 
 A value the backend cannot act on stops it at start with a message naming the setting. It is not
 replaced by a default.
@@ -256,6 +260,44 @@ intranet deployment without TLS, single sign-on works where the provider accepts
 
 &nbsp;
 
+## MCP clients
+
+An MCP client connects to one of four addresses of a deployment:
+
+| Address | For | Scopes it needs |
+| --- | --- | --- |
+| `/mcp/read` | reading the architecture repository | `arch:read` |
+| `/mcp/write` | changing it | `arch:read`, `arch:write` |
+| `/mcp/assurance-read` | reading the assurance store | `arch:read`, `arch:assurance` |
+| `/mcp/assurance-write` | changing it | `arch:read`, `arch:write`, `arch:assurance` |
+
+A client presents either a personal access token or a token it obtained by OAuth.
+
+**Personal access tokens** work on every deployment with accounts, over HTTP and HTTPS. A person
+makes one on the **Access tokens** page, which also shows the client configuration to paste.
+
+**OAuth** is available where the deployment is served over HTTPS (`auth.transport: https`). A client
+that supports MCP authorization needs only the address: it is told where to obtain a token, opens
+the browser, and the person logs in here — with a password or through single sign-on — and is shown
+which client asks, where its answer is sent, which address it would use and what it could do there.
+The token the client receives
+
+- acts for that person and reaches nothing they cannot reach themselves;
+- never administers the deployment, whatever the person may do;
+- is valid at the one address it was issued for;
+- lasts `auth.mcp_oauth_access_minutes`, and is renewed with a refresh token that is replaced at
+  every use. A refresh token used twice ends the client's access.
+
+Disabling an account ends the tokens clients hold for it. Over plain HTTP none of the OAuth
+addresses is served, and MCP clients use personal access tokens.
+
+Clients identify themselves by a client metadata document (an `https://` address the deployment
+fetches) or register themselves dynamically. The deployment fetches such a document over HTTPS from
+public addresses only. A deployment whose egress is restricted must allow that request for the
+clients it expects, or those clients register dynamically.
+
+&nbsp;
+
 ## Commits and who made them
 
 With accounts, a change is committed by the backend on behalf of the account that asked for it.
@@ -300,8 +342,22 @@ that writes needs one made with write access.
 
 ## Backup and restore
 
-Back up the identity store, the revocation journal and the pepper file. The journal belongs on a
-different volume than the store.
+Back up the identity store's directory, the revocation journal and the pepper file. The journal
+belongs on a different volume than the store.
+
+The directory holds three databases: the identity store (`identity.sqlite3`), the decision log
+(`access-decisions.sqlite3`) and the policy sets with their activations (`access-policies.sqlite3`).
+The first two use a write-ahead log, kept in files of the same name ending in `-wal` and `-shm`, so
+a copy of the database files alone misses their newest writes. Take the copy with
+
+```bash
+arch-identity backup --to <empty directory>
+```
+
+which writes each database as one complete file while the backend keeps running. A plain file copy
+is complete only when it includes the `-wal` files or is taken with the backend stopped. Restoring
+the directory brings back the policy set that was in force when the backup was taken, with the
+record of who activated it.
 
 An identity store is restored with one command, after its backup file is put in place:
 

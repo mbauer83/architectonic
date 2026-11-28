@@ -7,6 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 
+from src.application.access.scope_mask import cell_key
 from src.application.identity.owners import is_system_owner
 from src.application.identity.records import Notice
 from src.application.identity.sessions import log_in, log_out
@@ -82,10 +83,7 @@ def _mask(access: AccessRuntime, principal: Principal) -> dict[str, Any]:
                 "repository": cell.repository, "space": cell.space, "kind": cell.kind, "type": cell.artifact_type,
                 "read": cell in mask.readable, "write": cell in mask.writable,
             }
-            for cell in sorted(
-                mask.readable | mask.writable,
-                key=lambda cell: (cell.repository, cell.space or "", cell.kind, cell.artifact_type),
-            )
+            for cell in sorted(mask.readable | mask.writable, key=cell_key)
         ],
     }
 

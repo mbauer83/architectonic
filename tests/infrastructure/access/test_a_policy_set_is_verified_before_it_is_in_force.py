@@ -27,7 +27,8 @@ from src.domain.identity.principal import Principal, PrincipalId, SessionCredent
 from src.domain.operation_resource import RepositoryResource
 from src.infrastructure.access.cedar_authorizer import CedarAuthorizer
 from src.infrastructure.access.sqlite_policy_activations import SqlitePolicyActivations
-from src.infrastructure.identity.runtime import AccessRuntime, _resume_the_policy_set
+from src.infrastructure.identity.deployment import _resume_the_policy_set
+from src.infrastructure.identity.runtime import AccessRuntime
 from tests.support.access_fixtures import ENGAGEMENT, ServedAccounts, serving_accounts
 from tests.support.identity_fixtures import account
 
@@ -301,3 +302,107 @@ class TestAChangeNoPersonMadeCannotWiden:
             record.activation.policy_digest, record.activation.schema_digest, record.activation.engine_version,
         )
         assert record.snapshot, "the grid snapshot is taken at activation"
+
+
+class TestWhatAnOwnerIsShownBeforeActivating:
+    """[6.3] Activation is a person's decision, taken on what it would change."""
+
+    _PREVIEW = "/admin/api/access/policy-set/preview"
+
+    def _preview(self, browser: Any, served: ServedAccounts, policies: str) -> Any:
+        return browser.post(self._PREVIEW, json={"policies": policies}, headers=served.page_headers)
+
+    def test_the_preview_names_who_would_lose_what_and_changes_nothing(self, tmp_path: Path) -> None:
+        served = serving_accounts(tmp_path)
+        owner = _session(served, "owner", role=None, owner=True)
+        ada = account(served.identity, "ada", role=WRITER)
+
+        shown = self._preview(owner, served, _NO_DIAGRAM_WRITES).json()
+
+        lost = {(change["subject"], change["kind"], change["action"]) for change in shown["lost"]}
+        assert (f"account {ada.id}", "diagram", "write") in lost
+        assert ("a writer of the engagement", "diagram", "write") in lost
+        assert shown["gained"] == [] and shown["problems"] == []
+        assert shown["lost_total"] == len(shown["lost"])
+        assert served.access.authorizer.policies == "", "nothing is in force that was not before"
+
+    def test_a_set_that_could_not_be_activated_says_why_in_the_preview(self, tmp_path: Path) -> None:
+        served = serving_accounts(tmp_path)
+        owner = _session(served, "owner", role=None, owner=True)
+
+        shown = self._preview(owner, served, _LOCKS_OWNERS_OUT).json()
+
+        assert any("nobody-administers" in problem for problem in shown["problems"])
+
+    def test_activation_held_to_the_preview_goes_through_and_is_recorded_with_its_digest(
+        self, tmp_path: Path,
+    ) -> None:
+        served = serving_accounts(tmp_path)
+        owner = _session(served, "owner", role=None, owner=True)
+        account(served.identity, "ada", role=WRITER)
+        digest = self._preview(owner, served, _NO_DIAGRAM_WRITES).json()["digest"]
+
+        activated = owner.put(
+            _POLICY_SET, json={"policies": _NO_DIAGRAM_WRITES, "expected_digest": digest}, headers=served.page_headers,
+        )
+
+        assert activated.status_code == 200
+        log = served.access.decision_log
+        assert log is not None
+        recorded = [
+            entry.determining for entry in log.decisions().items
+            if entry.operation_id == "access_replace_policy_set" and entry.determining[0].startswith("mask-diff:")
+        ]
+        assert recorded and recorded[0][0] == f"mask-diff:{digest}"
+
+    def test_activation_is_refused_when_it_would_no_longer_change_what_was_shown(self, tmp_path: Path) -> None:
+        """Between the preview and the click someone was given a role: the owner decides again."""
+        served = serving_accounts(tmp_path)
+        owner = _session(served, "owner", role=None, owner=True)
+        digest = self._preview(owner, served, _NO_DIAGRAM_WRITES).json()["digest"]
+        account(served.identity, "grace", role=WRITER)
+
+        refused = owner.put(
+            _POLICY_SET, json={"policies": _NO_DIAGRAM_WRITES, "expected_digest": digest}, headers=served.page_headers,
+        )
+
+        assert refused.status_code == 409
+        assert served.access.authorizer.policies == ""
+
+    def test_only_an_owner_previews(self, tmp_path: Path) -> None:
+        served = serving_accounts(tmp_path)
+        admin = _session(served, "admin", role=ADMIN)
+
+        assert self._preview(admin, served, "").status_code == 403
+
+
+class TestBackupAndRestore:
+    """[6.4] The policy text and its activations are files beside the identity store, and come back with it."""
+
+    def test_a_restored_directory_brings_back_the_set_that_was_in_force_and_its_history(
+        self, tmp_path: Path,
+    ) -> None:
+        import shutil
+
+        served = serving_accounts(tmp_path)
+        account(served.identity, "ada", role=WRITER)
+        running = _restarted(served, tmp_path, _cedar)
+        running.activate(_NO_DIAGRAM_WRITES, by="owner")
+        store = tmp_path / "identity" / "access-policies.sqlite3"
+        backup = tmp_path / "backup.sqlite3"
+        # A copy of the one file, taken while the deployment that wrote it still has it open.
+        shutil.copy2(store, backup)
+
+        later = _restarted(served, tmp_path, _cedar)
+        later.activate("", by="owner")
+        assert later.authorizer.policies == ""
+        for leftover in store.parent.glob("access-policies.sqlite3*"):
+            leftover.unlink()
+        shutil.copy2(backup, store)
+
+        restored = _restarted(served, tmp_path, _cedar)
+
+        assert restored.authorizer.policies == _NO_DIAGRAM_WRITES
+        record = restored.authorizer.record
+        assert record is not None and record.by == "owner"
+        assert SqlitePolicyActivations(store).count() == 2, "the first start's record and the owner's activation"

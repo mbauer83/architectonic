@@ -238,6 +238,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/api/access/policy-set/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What activating a policy set would change
+         * @description Who would gain and who would lose what, against what is in force now, and every reason the set
+         *     could not be activated. Changes nothing.
+         */
+        post: operations["access_preview_policy_set"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/api/access/read-counts": {
         parameters: {
             query?: never;
@@ -463,6 +484,30 @@ export interface paths {
          */
         get: operations["access_read_state"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/access/oauth/authorizations/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What an MCP client asks to be allowed */
+        get: operations["access_read_oauth_authorization"];
+        /**
+         * Allow or refuse what an MCP client asks
+         * @description The user's answer, given once, from a browser session: a token cannot approve a client for its owner.
+         *
+         *     Approved, the client is given a code for the caller's account, bounded by the scopes shown and by what
+         *     the caller may do. Either way the answer says where the browser goes next.
+         */
+        put: operations["access_replace_oauth_authorization"];
         post?: never;
         delete?: never;
         options?: never;
@@ -5445,6 +5490,11 @@ export interface components {
             /** Document */
             document: string;
             naive_candidate: components["schemas"]["CandidateResponse"];
+        };
+        /** Answer */
+        Answer: {
+            /** Approved */
+            approved: boolean;
         };
         /**
          * AppliedDiagramViewpointResponse
@@ -14071,6 +14121,27 @@ export interface components {
             write: boolean;
         };
         /**
+         * MaskChangeResponse
+         * @description One subject gaining or losing one action in one place.
+         */
+        MaskChangeResponse: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "read" | "write";
+            /** Kind */
+            kind: string;
+            /** Repository */
+            repository: string;
+            /** Space */
+            space: string | null;
+            /** Subject */
+            subject: string;
+            /** Type */
+            type: string;
+        };
+        /**
          * MatrixAxisIdsResponse
          * @description The row and column populations of a criteria-axes matrix.
          *
@@ -14508,6 +14579,8 @@ export interface components {
         };
         /** NewPolicySet */
         NewPolicySet: {
+            /** Expected Digest */
+            expected_digest?: string | null;
             /** Policies */
             policies: string;
         };
@@ -14665,6 +14738,32 @@ export interface components {
             /** Title */
             title: string;
             verdict?: components["schemas"]["LinkVerdictWire"];
+        };
+        /**
+         * OAuthAnswerResponse
+         * @description Where the browser goes with the user's answer.
+         */
+        OAuthAnswerResponse: {
+            /** Redirect To */
+            redirect_to: string;
+        };
+        /**
+         * OAuthAuthorizationResponse
+         * @description What an MCP client asks to be allowed, as the user is shown it before answering.
+         */
+        OAuthAuthorizationResponse: {
+            /** Client Id */
+            client_id: string;
+            /** Client Name */
+            client_name: string;
+            /** Redirect Host */
+            redirect_host: string;
+            /** Resource */
+            resource: string;
+            /** Scopes */
+            scopes: string[];
+            /** To This Machine Only */
+            to_this_machine_only: boolean;
         };
         /** OccurrenceOrderStructure */
         OccurrenceOrderStructure: {
@@ -15227,6 +15326,26 @@ export interface components {
             value?: components["schemas"]["LayoutPlacedContract"];
         };
         /**
+         * PolicyPreviewResponse
+         * @description What activating a policy set would change, and why it could not be activated.
+         *
+         *     `gained` and `lost` hold at most 500 entries each; the totals count all of them.
+         */
+        PolicyPreviewResponse: {
+            /** Digest */
+            digest: string;
+            /** Gained */
+            gained: components["schemas"]["MaskChangeResponse"][];
+            /** Gained Total */
+            gained_total: number;
+            /** Lost */
+            lost: components["schemas"]["MaskChangeResponse"][];
+            /** Lost Total */
+            lost_total: number;
+            /** Problems */
+            problems: string[];
+        };
+        /**
          * PolicySetResponse
          * @description The deployment's own policies as they are in force, beside the shipped ones.
          */
@@ -15241,6 +15360,11 @@ export interface components {
             awaiting_reactivation: components["schemas"]["HeldBackCellResponse"][];
             /** Engine Version */
             engine_version: string;
+            /** Policies */
+            policies: string;
+        };
+        /** PolicySetText */
+        PolicySetText: {
             /** Policies */
             policies: string;
         };
@@ -19609,6 +19733,48 @@ export interface operations {
             };
         };
     };
+    access_preview_policy_set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicySetText"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyPreviewResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     access_list_read_counts: {
         parameters: {
             query?: {
@@ -20504,6 +20670,126 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccessStateResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_read_oauth_authorization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthAuthorizationResponse"];
+                };
+            };
+            /** @description No such request is waiting: it was answered, or its ten minutes are over */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment has no authorization server for MCP clients */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_replace_oauth_authorization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Answer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthAnswerResponse"];
+                };
+            };
+            /** @description No such request is waiting: it was answered, or its ten minutes are over */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment has no authorization server for MCP clients */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
             /** @description Request validation failed */

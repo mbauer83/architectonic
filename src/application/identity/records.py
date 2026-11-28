@@ -5,7 +5,8 @@ Times are POSIX seconds from the one clock (`src.domain.clock`), compared on the
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from typing import Literal
 
 from src.domain.identity.principal import PrincipalId
@@ -129,3 +130,27 @@ class Notice:
     at: int
     kind: str
     detail: str
+
+
+OAuthGrantKind = Literal["code", "access", "refresh"]
+
+
+@dataclass(frozen=True, slots=True)
+class OAuthGrant:
+    """Something the MCP authorization server issued to a client for an account: a code, or a token."""
+
+    kind: OAuthGrantKind
+    #: Shared by a refresh token and everything issued from it, so a replayed one ends them all.
+    family: str
+    client_id: str
+    principal_id: PrincipalId
+    scopes: tuple[str, ...]
+    #: The one MCP address the grant is for (RFC 8707); it is accepted nowhere else.
+    resource: str
+    expires_at: int
+    ended_at: int | None = None
+    #: What a code must be redeemed with: the PKCE challenge and the redirect address.
+    detail: Mapping[str, object] = field(default_factory=dict)
+
+    def usable_at(self, now: int) -> bool:
+        return self.ended_at is None and now < self.expires_at

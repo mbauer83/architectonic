@@ -22,6 +22,7 @@ from src.application.identity.records import (
     Account,
     Group,
     Membership,
+    OAuthGrant,
     RoleAssignment,
     SessionRecord,
     StoreMeta,
@@ -84,6 +85,34 @@ class _SqliteIdentityChange(SqliteIdentityView):
             "ON CONFLICT (group_id, principal_id) DO UPDATE SET expires_at = excluded.expires_at, "
             "source = excluded.source",
             membership.group_id, membership.principal_id, membership.expires_at, membership.source,
+        )
+
+    def put_oauth_client(self, client_id: str, document: str, at: int) -> None:
+        self._run(
+            "INSERT INTO oauth_clients (client_id, document, registered_at) VALUES (?, ?, ?) "
+            "ON CONFLICT (client_id) DO UPDATE SET document = excluded.document",
+            client_id, document, at,
+        )
+
+    def insert_oauth_grant(self, grant: OAuthGrant, secret_hash: str) -> None:
+        self._run(
+            "INSERT INTO oauth_grants (secret_hash, kind, family, client_id, principal_id, scopes, resource, detail, "
+            "expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            secret_hash, grant.kind, grant.family, grant.client_id, grant.principal_id,
+            json.dumps(list(grant.scopes)), grant.resource, json.dumps(dict(grant.detail)), grant.expires_at,
+        )
+
+    def end_oauth_grant(self, secret_hash: str, at: int) -> bool:
+        return self._run(
+            "UPDATE oauth_grants SET ended_at = ? WHERE secret_hash = ? AND ended_at IS NULL", at, secret_hash,
+        ) > 0
+
+    def end_oauth_family(self, family: str, at: int) -> int:
+        return self._run("UPDATE oauth_grants SET ended_at = ? WHERE family = ? AND ended_at IS NULL", at, family)
+
+    def end_oauth_grants_of(self, principal_id: PrincipalId, at: int) -> int:
+        return self._run(
+            "UPDATE oauth_grants SET ended_at = ? WHERE principal_id = ? AND ended_at IS NULL", at, principal_id,
         )
 
     def link_external(self, issuer: str, subject: str, principal_id: PrincipalId, at: int) -> None:

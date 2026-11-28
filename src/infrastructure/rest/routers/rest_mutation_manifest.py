@@ -149,11 +149,13 @@ IDENTITY_REST_OPERATIONS: frozenset[str] = frozenset({
     "access_create_group",
     "access_add_group_member",
     "access_remove_group_member",
+    "access_replace_oauth_authorization",
 })
 
 #: Write-shaped operations that mutate nothing: previews, plans, query execution/exports, and
 #: non-persistent identifier minting.
 NON_MUTATING_REST_OPERATIONS: frozenset[str] = frozenset({
+    "access_preview_policy_set",
     "candidates_check_candidates",
     "candidates_preview_candidate_picture",
     "candidates_preview_candidate_picture_shapes",

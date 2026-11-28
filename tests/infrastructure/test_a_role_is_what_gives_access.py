@@ -72,7 +72,10 @@ class TestTheThreeRoles:
         served = serving_accounts(tmp_path)
         browser, _ = _session(served, "ada", role=READER)
 
-        for path in ("/api/sync/enterprise/submit", "/api/promote/execute", "/api/sync/engagement/save"):
+        for path in (
+            "/api/sync/enterprise/submit", "/api/sync/enterprise/withdraw", "/api/sync/enterprise/save",
+            "/api/sync/engagement/save", "/api/changes/submit", "/api/promote/execute",
+        ):
             assert _reason(browser.post(path, json={}, headers=served.page_headers)) == "not_permitted", path
 
     def test_a_writer_writes_and_does_not_administer(self, tmp_path: Path) -> None:

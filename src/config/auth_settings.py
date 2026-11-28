@@ -61,6 +61,9 @@ _DEFAULTS: dict[str, object] = {
     "oidc_group_mapping": {},
     "oidc_may_grant_ownership": False,
     "oidc_leeway_seconds": 120,
+    "mcp_oauth": True,
+    "mcp_oauth_access_minutes": 60,
+    "mcp_oauth_refresh_days": 30,
 }
 
 
@@ -112,10 +115,20 @@ class AuthSettings:
     #: Whether a mapped group that holds the system-owner role may be entered through the provider.
     oidc_may_grant_ownership: bool = False
     oidc_leeway_seconds: int = OIDC_LEEWAY_CEILING_SECONDS
+    #: Whether MCP clients may obtain tokens by OAuth. It takes effect under `transport: https` only.
+    mcp_oauth: bool = True
+    mcp_oauth_access_seconds: int = 3600
+    mcp_oauth_refresh_seconds: int = 30 * 86400
 
     @property
     def required(self) -> bool:
         return self.mode == "required"
+
+    @property
+    def serves_mcp_oauth(self) -> bool:
+        """An authorization server's endpoints are served over HTTPS or not at all: a code or a token
+        crossing a network in clear is a credential anyone on that network can take."""
+        return self.required and self.transport == "https" and self.mcp_oauth
 
     @property
     def single_sign_on(self) -> bool:
@@ -269,4 +282,7 @@ def auth_settings_from(stated: Mapping[str, object]) -> AuthSettings:
         oidc_group_mapping=_text_pairs(section, "oidc_group_mapping"),
         oidc_may_grant_ownership=_flag(section, "oidc_may_grant_ownership"),
         oidc_leeway_seconds=_positive(section, "oidc_leeway_seconds", ceiling=OIDC_LEEWAY_CEILING_SECONDS),
+        mcp_oauth=_flag(section, "mcp_oauth"),
+        mcp_oauth_access_seconds=_positive(section, "mcp_oauth_access_minutes", ceiling=24 * 60) * 60,
+        mcp_oauth_refresh_seconds=_positive(section, "mcp_oauth_refresh_days", ceiling=90) * 86400,
     )

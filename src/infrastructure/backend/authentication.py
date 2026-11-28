@@ -29,11 +29,13 @@ from dataclasses import dataclass
 from typing import Any
 
 from src.application.access.acting import acting_as
+from src.application.identity.oauth_grants import ACCESS_PREFIX as OAUTH_ACCESS_PREFIX
 from src.application.identity.sessions import principal_of_session, still_admitted
 from src.application.identity.tokens import principal_of_token
 from src.domain.clock import epoch_seconds
 from src.domain.identity.principal import LOCAL_OWNER, Principal
 from src.infrastructure.backend.session_cookie import session_id_in
+from src.infrastructure.identity.mcp_oauth import MOUNT_SCOPES
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.error_responses import api_error_response
 from src.infrastructure.rest.contracts.errors import ApiError, DenialDetails
@@ -68,13 +70,20 @@ class _Refusal:
     reason: str
     message: str
 
+    #: The `WWW-Authenticate` value where the plain `Bearer` is not all there is to say: on an MCP mount of
+    #: a deployment with an authorization server it tells an OAuth client where to get a token, or which
+    #: scope the token it presented lacks.
+    challenge: str | None = None
+
     def response(self) -> Any:
-        headers = {"WWW-Authenticate": "Bearer"} if self.status == 401 else None
-        error = (
-            ApiError(401, "unauthenticated", self.message, headers=headers)
-            if self.status == 401
-            else ApiError(403, "forbidden", self.message, DenialDetails(reason_code=self.reason))
-        )
+        if self.status == 401:
+            headers = {"WWW-Authenticate": self.challenge or "Bearer"}
+            error = ApiError(401, "unauthenticated", self.message, headers=headers)
+        else:
+            headers = {"WWW-Authenticate": self.challenge} if self.challenge else None
+            error = ApiError(
+                403, "forbidden", self.message, DenialDetails(reason_code=self.reason), headers=headers,
+            )
         return api_error_response(error, request_id=uuid.uuid4().hex)
 
 
@@ -160,18 +169,44 @@ class Authentication:
         if not access.networks.admits(client):
             return _Refusal(403, "client_network", "This deployment is not reachable from your network address.")
         now = epoch_seconds()
+        mount = access.oauth.mount_of(path) if access.oauth is not None else None
         if bearer := _BEARER.fullmatch(_header(scope, b"authorization") or ""):
+            if bearer.group(1).startswith(OAUTH_ACCESS_PREFIX):
+                return self._admit_an_oauth_client(bearer.group(1), mount)
             principal = principal_of_token(access.identity, bearer.group(1), source=client, now=now)
-            return principal or _Refusal(401, "token", "The access token is not valid.")
+            return principal or _Refusal(401, "token", "The access token is not valid.", self._challenge(mount))
         session_id = session_id_in(_header(scope, b"cookie"), access.settings.transport)
         principal = principal_of_session(access.identity, session_id, now=now) if session_id else None
         if principal is None and not self._is_public(method, path):
-            return _Refusal(401, "session", "Log in to use this deployment.")
+            return _Refusal(401, "session", "Log in to use this deployment.", self._challenge(mount))
         # Reached by a session, or by nobody on a public operation: either way a browser may have been made
         # to send it, and a login made that way would put the victim into the attacker's account.
         if method in _STATE_CHANGING and (refusal := self._cross_site(scope)):
             return refusal
         return principal
+
+    def _challenge(self, mount: str | None, *, lacking: bool = False) -> str | None:
+        """What an OAuth client is told at an MCP mount: where the resource's metadata is and which scopes
+        the mount needs; with `lacking`, that the token it presented does not carry them."""
+        oauth = self._access.oauth
+        if oauth is None or mount is None:
+            return None
+        told = f'resource_metadata="{oauth.metadata_url(mount)}", scope="{" ".join(MOUNT_SCOPES[mount])}"'
+        return f'Bearer error="insufficient_scope", {told}' if lacking else f"Bearer {told}"
+
+    def _admit_an_oauth_client(self, token: str, mount: str | None) -> Principal | _Refusal:
+        """An OAuth access token is for one MCP mount and nothing else: not for another mount, and not for
+        the REST surface. At its mount it must carry every scope the mount needs."""
+        oauth = self._access.oauth
+        found = oauth.access(token, mount) if oauth is not None and mount is not None else None
+        if found is None:
+            return _Refusal(401, "token", "The access token is not valid here.", self._challenge(mount))
+        if mount is not None and not set(MOUNT_SCOPES[mount]) <= set(found.scopes):
+            return _Refusal(
+                403, "insufficient_scope", "The access token does not carry the scope this address needs.",
+                self._challenge(mount, lacking=True),
+            )
+        return found.principal
 
     def _cross_site(self, scope: Scope) -> _Refusal | None:
         """Why a state-changing request without a token is not this deployment's own page asking."""

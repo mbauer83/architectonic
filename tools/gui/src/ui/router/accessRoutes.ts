@@ -11,6 +11,7 @@ import { LOGIN_PATH, mustLogIn } from '../composables/useAccess'
 export const accessRoutes: RouteRecordRaw[] = [
   { path: LOGIN_PATH, component: () => import('../views/LoginView.vue') },
   { path: '/access/tokens', component: () => import('../views/AccessTokensView.vue') },
+  { path: '/oauth/consent', component: () => import('../views/OAuthConsentView.vue') },
 ]
 
 /**

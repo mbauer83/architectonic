@@ -5,6 +5,8 @@ import type {
   AccessStateSchema,
   ClientConfigurationSchema,
   MintedTokenSchema,
+  OAuthAnswerSchema,
+  OAuthAuthorizationSchema,
   TokenListSchema,
 } from './access'
 
@@ -37,6 +39,18 @@ describe('the access surface', () => {
   it('decodes the client configuration', () => {
     expectTypeOf<SchemaType<typeof ClientConfigurationSchema>>().toEqualTypeOf<
       Immutable<components['schemas']['ClientConfigurationResponse']>
+    >()
+  })
+
+  it("decodes an MCP client's request as the consent view shows it", () => {
+    expectTypeOf<SchemaType<typeof OAuthAuthorizationSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['OAuthAuthorizationResponse']>
+    >()
+  })
+
+  it('decodes where the browser goes with the answer', () => {
+    expectTypeOf<SchemaType<typeof OAuthAnswerSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['OAuthAnswerResponse']>
     >()
   })
 })

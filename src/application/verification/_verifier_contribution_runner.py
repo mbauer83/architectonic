@@ -10,6 +10,7 @@ from src.application.verification._duplicate_identity_rules import DuplicateStab
 from src.application.verification._exclusive_containment_rule import ExclusiveContainmentContribution
 from src.application.verification._ordered_sequence_rule import OrderedSequenceContribution
 from src.application.verification._orphan_attachment_schema_rule import OrphanAttachmentSchemaContribution
+from src.application.verification._space_partition_rule import SpacePartitionContribution
 from src.application.verification._structure_rules import check_declared_structure
 from src.application.verification._undeclared_group_rule import UndeclaredGroupContribution
 from src.application.verification._workspace_identity_rules import WorkspaceIdUniquenessContribution
@@ -21,6 +22,7 @@ GENERIC_REPOSITORY_CONTRIBUTIONS: tuple[RepositoryVerificationContribution, ...]
     ExclusiveContainmentContribution(),
     OrderedSequenceContribution(),
     OrphanAttachmentSchemaContribution(),
+    SpacePartitionContribution(),
     UndeclaredGroupContribution(),
     WorkspaceIdUniquenessContribution(),
 )

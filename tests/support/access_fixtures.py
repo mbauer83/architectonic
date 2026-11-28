@@ -6,20 +6,25 @@ from a settings document handed in directly. The password hasher is the fixture'
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from fastapi.testclient import TestClient
 
+from src.application.access.activation import ActivePolicySet
+from src.application.access.scope_mask import MaskCache
 from src.application.identity.context import Identity, IdentityPeriods
+from src.application.identity.oauth_grants import OAuthLifetimes
 from src.config.auth_settings import auth_settings_from
 from src.domain.identity.client_networks import ClientNetworks
 from src.infrastructure.access.sqlite_decision_log import SqliteDecisionLog
 from src.infrastructure.backend.arch_backend_app import _build_app
 from src.infrastructure.backend.authentication import REQUEST_HEADER, REQUEST_HEADER_VALUE
+from src.infrastructure.identity.mcp_oauth import ClientDocumentRefused, McpAuthorizationServer
 from src.infrastructure.identity.oidc_client import SingleSignOn
-from src.infrastructure.identity.runtime import AccessRuntime, with_the_policy_engine
+from src.infrastructure.identity.runtime import AccessRuntime, cedar_engine
 from tests.support.identity_fixtures import ENGAGEMENT, PASSWORD, identity_in
 from tests.support.identity_provider import CLIENT_ID, CLIENT_SECRET, TestProvider
 
@@ -49,9 +54,37 @@ class ServedAccounts:
         return client.post("/api/access/session", json=body, headers=self.page_headers)
 
 
+def with_the_policy_engine(access: AccessRuntime, *, deployment_policies: str = "") -> AccessRuntime:
+    """`access`, deciding by the shipped policies and `deployment_policies` as given — not verified, the way
+    a set is in force that was activated before something under it changed."""
+    return replace(
+        access, authorizer=ActivePolicySet(cedar_engine, policies=deployment_policies), masks=MaskCache(),
+    )
+
+
+def _authorization_server(
+    settings: Any, identity: Identity, client_documents: Mapping[str, bytes] | None,
+) -> McpAuthorizationServer | None:
+    """The MCP authorization server the settings ask for, fetching client documents from `client_documents`
+    and from nowhere else."""
+    if not settings.serves_mcp_oauth:
+        return None
+
+    def fetch(url: str) -> bytes:
+        if client_documents is None or url not in client_documents:
+            raise ClientDocumentRefused(f"{url} is not a document this test serves")
+        return client_documents[url]
+
+    return McpAuthorizationServer(
+        identity, issuer=settings.public_origin, engagement=ENGAGEMENT,
+        lifetimes=OAuthLifetimes(settings.mcp_oauth_access_seconds, settings.mcp_oauth_refresh_seconds),
+        fetch_document=fetch,
+    )
+
+
 def serving_accounts(
     directory: Path, *, periods: IdentityPeriods = IdentityPeriods(), deployment_policies: str = "",
-    provider: TestProvider | None = None, **auth: object,
+    provider: TestProvider | None = None, client_documents: Mapping[str, bytes] | None = None, **auth: object,
 ) -> ServedAccounts:
     """An application under `auth.mode: required`, with `auth` overriding the section's other values.
 
@@ -70,6 +103,7 @@ def serving_accounts(
             SingleSignOn(settings, client_secret=CLIENT_SECRET, http={"transport": provider.transport()})
             if provider is not None else None
         ),
+        oauth=_authorization_server(settings, identity, client_documents),
         settings=settings,
         networks=ClientNetworks.of(accepted=settings.client_networks, proxies=settings.trusted_proxies),
         identity=identity,
