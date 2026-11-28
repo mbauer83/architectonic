@@ -79,7 +79,8 @@ def open_session(identity: Identity, change: IdentityChange, principal_id: Princ
         ref=f"ses_{secrets.token_hex(16)}", principal_id=principal_id, created_at=now, last_seen_at=now,
     )
     change.insert_session(session, identity.keyed_digest(change.meta().epoch, session_id))
-    return LoggedIn(Principal(principal_id, SessionCredential(session.ref)), session_id)
+    credential = SessionCredential(session.ref, password_change_due=change.password_change_due(principal_id))
+    return LoggedIn(Principal(principal_id, credential), session_id)
 
 
 def _alive(identity: Identity, session: SessionRecord, now: int) -> bool:
@@ -97,6 +98,7 @@ def principal_of_session(identity: Identity, session_id: str, *, now: int) -> Pr
             return None
         account = view.account(session.principal_id)
         current = _alive(identity, session, now) and account is not None and account.usable_at(now)
+        due = view.password_change_due(session.principal_id)
     if not current:
         with identity.store.writing() as change:
             change.delete_session(session.ref)
@@ -104,7 +106,7 @@ def principal_of_session(identity: Identity, session_id: str, *, now: int) -> Pr
     if now - session.last_seen_at >= _TOUCH_INTERVAL_SECONDS:
         with identity.store.writing() as change:
             change.touch_session(session.ref, now)
-    return Principal(session.principal_id, SessionCredential(session.ref))
+    return Principal(session.principal_id, SessionCredential(session.ref, password_change_due=due))
 
 
 def still_admitted(identity: Identity, principal: Principal, *, now: int) -> bool:

@@ -32,7 +32,7 @@ def _owner(served: ServedAccounts) -> Any:
 
 class TestAdministeringAccounts:
     def test_an_owner_creates_an_account_that_can_then_log_in(self, tmp_path: Path) -> None:
-        served = serving_accounts(tmp_path)
+        served = serving_accounts(tmp_path, initial_password="allowed")
         owner = _owner(served)
 
         created = owner.post(
@@ -48,7 +48,7 @@ class TestAdministeringAccounts:
         assert listed_as == {("owner", True), ("ada", False)}
 
     def test_a_weak_password_and_a_taken_name_are_refused_naming_the_field(self, tmp_path: Path) -> None:
-        served = serving_accounts(tmp_path)
+        served = serving_accounts(tmp_path, initial_password="allowed")
         owner = _owner(served)
 
         weak = owner.post(

@@ -143,6 +143,9 @@ class SqliteIdentityView:
             (row["name"], SpaceMember(row["engagement"], row["kind"], row["content_group"])) for row in rows
         )
 
+    def password_change_due(self, principal_id: PrincipalId) -> bool:
+        return self._one("SELECT 1 FROM password_changes_due WHERE principal_id = ?", principal_id) is not None
+
     def password_link_by_hash(self, secret_hash: str) -> PasswordLink | None:
         row = self._one(f"SELECT {_LINK} FROM password_links WHERE secret_hash = ?", secret_hash)
         return _link(row) if row else None

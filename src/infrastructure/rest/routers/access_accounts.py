@@ -29,7 +29,7 @@ from src.domain.identity.principal import PrincipalId
 from src.domain.paging import page_in_order
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import AccountListResponse, AccountResponse
-from src.infrastructure.rest.contracts.errors import ApiError
+from src.infrastructure.rest.contracts.errors import ApiError, FieldError, ValidationErrorDetails
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS, error_response
@@ -46,7 +46,9 @@ _LAST_OWNER: dict[int | str, dict[str, Any]] = {
 
 class NewAccount(BaseModel):
     login: str = Field(min_length=1, max_length=256)
-    #: Omitted: an account that cannot log in with a password (it logs in through single sign-on).
+    #: Omitted: an account without a password, whose holder sets one through a link or logs in through
+    #: single sign-on. Stated: accepted only where `auth.initial_password` is `allowed`, and the holder
+    #: must replace it at first login.
     password: str | None = Field(default=None, min_length=1, max_length=1024)
     display_name: str | None = Field(default=None, max_length=256)
     email: str | None = Field(default=None, max_length=320)
@@ -118,14 +120,24 @@ def list_accounts(
 def create_an_account(
     body: NewAccount, request: Request, access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
-    """A new account with an id never used before. For system administrators."""
+    """A new account with an id never used before, and no password: ask for a password link next.
+    For system administrators."""
     caller = account_caller(request, access)
     now = epoch_seconds()
+    if body.password is not None and not access.settings.initial_password_allowed:
+        message = (
+            "An account is created without a password; its holder sets one through a link. "
+            "(auth.initial_password: allowed permits a first password that must be replaced at first login.)"
+        )
+        raise ApiError(
+            422, "validation_error", message,
+            ValidationErrorDetails(field_errors=[FieldError(field="password", message=message)]),
+        )
     try:
         account = create_account(
             access.accounts, login=body.login, password=body.password, display_name=body.display_name,
             email=body.email, system_administrator=body.system_administrator, expires_at=body.expires_at,
-            actor=caller.id, now=now,
+            password_is_initial=True, actor=caller.id, now=now,
         )
     except IdentityRefused as refused:
         raise identity_refusal(refused) from refused

@@ -163,6 +163,7 @@ Passwords have at least 15 characters. No character classes are required.
 | `auth.oidc_group_mapping` | `{}` | Provider group → name of a local group. Groups not named here are ignored. |
 | `auth.oidc_may_grant_system_administration` | `False` | Whether a mapped group that makes its members system administrators may be entered through the provider. |
 | `auth.oidc_leeway_seconds` | `120` | The clock difference tolerated when an ID token's validity is checked. At most 120. |
+| `auth.initial_password` | `refused` | `refused` or `allowed`. With `allowed`, an account can be created with a password chosen by its creator, for scripted set-ups and installations without mail. Its holder must replace that password at first login before doing anything else. |
 | `auth.invite_hours` | `72` | How long the link that lets a new account's holder set their first password stays usable. At most 168. |
 | `auth.reset_minutes` | `60` | How long a link that resets a password stays usable. At most 1440. |
 | `auth.password_login` | `everyone` | `everyone` or `break_glass`. With `break_glass`, only the accounts in `auth.break_glass_logins` log in with a password. |

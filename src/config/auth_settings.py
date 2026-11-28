@@ -55,6 +55,7 @@ _DEFAULTS: dict[str, object] = {
     "decision_log_retention_days": 180,
     "revocation_journal_retention_days": None,
     "declared_backup_retention_days": None,
+    "initial_password": "refused",
     "invite_hours": 72,
     "reset_minutes": 60,
     "password_login": "everyone",
@@ -127,6 +128,9 @@ class AuthSettings:
     mcp_oauth_refresh_seconds: int = 30 * 86400
     #: How long a link that sets a new account's first password stays usable, and one that resets a password.
     invite_seconds: int = 72 * 3600
+    #: Whether an account may be created with a password its creator chose. Its holder must then replace
+    #: it before doing anything else.
+    initial_password_allowed: bool = False
     reset_seconds: int = 3600
 
     @property
@@ -294,6 +298,7 @@ def auth_settings_from(stated: Mapping[str, object]) -> AuthSettings:
         mcp_oauth=_flag(section, "mcp_oauth"),
         mcp_oauth_access_seconds=_positive(section, "mcp_oauth_access_minutes", ceiling=24 * 60) * 60,
         mcp_oauth_refresh_seconds=_positive(section, "mcp_oauth_refresh_days", ceiling=90) * 86400,
+        initial_password_allowed=_choice(section, "initial_password", ("refused", "allowed")) == "allowed",
         invite_seconds=_positive(section, "invite_hours", ceiling=INVITE_CEILING_HOURS) * 3600,
         reset_seconds=_positive(section, "reset_minutes", ceiling=RESET_CEILING_MINUTES) * 60,
     )

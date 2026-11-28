@@ -23,6 +23,9 @@ class Operation:
     #: Acts only on the caller's own session, password or tokens, so anyone admitted may perform it: no
     #: role is needed to log out. What it may touch is the operation's own to hold to.
     self_service: bool = False
+    #: Open to a session whose account still has a password somebody else chose. Such a session replaces
+    #: the password or logs out; everything else waits until it has.
+    before_password_change: bool = False
 
     def __post_init__(self) -> None:
         if not callable(self.resolve):

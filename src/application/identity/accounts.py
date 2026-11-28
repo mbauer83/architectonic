@@ -51,10 +51,15 @@ def create_account(
     email: str | None = None,
     system_administrator: bool = False,
     expires_at: int | None = None,
+    password_is_initial: bool = False,
     actor: str,
     now: int,
 ) -> Account:
-    """A new account with a never-used id. `password=None` makes one that cannot log in with a password."""
+    """A new account with a never-used id. `password=None` makes one that cannot log in with a password.
+
+    `password_is_initial` says the password was chosen by whoever creates the account and not by its
+    holder: the holder's sessions then do nothing but replace it.
+    """
     name = login.strip()
     if password is not None:
         acceptable_password(password, name)
@@ -67,6 +72,8 @@ def create_account(
         if not name or change.account_by_login(name) is not None:
             raise IdentityRefused("login_taken", "That login name is not available.")
         change.insert_account(account)
+        if password_is_initial and password is not None:
+            change.mark_password_change_due(account.id, now)
         if system_administrator:
             change.put_assignment(owner_assignment(account.id), actor=actor, at=now)
             record(identity, change, now, "assignment-added", _owner_subject(account.id))
@@ -81,6 +88,7 @@ def set_password(identity: Identity, principal_id: PrincipalId, password: str) -
         change.replace_account(replace(account, password_hash=identity.hasher.hash(password)))
         change.delete_sessions_of(principal_id)
         change.clear_login_failures(principal_id)
+        change.clear_password_change_due(principal_id)
 
 
 def change_own_password(identity: Identity, principal_id: PrincipalId, *, current: str, new: str) -> bool:

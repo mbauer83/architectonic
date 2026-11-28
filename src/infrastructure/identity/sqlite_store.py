@@ -193,6 +193,12 @@ class _SqliteIdentityChange(SqliteIdentityView):
     def delete_session(self, ref: str) -> None:
         self._run("DELETE FROM sessions WHERE ref = ?", ref)
 
+    def mark_password_change_due(self, principal_id: PrincipalId, at: int) -> None:
+        self._run("INSERT OR REPLACE INTO password_changes_due (principal_id, since) VALUES (?, ?)", principal_id, at)
+
+    def clear_password_change_due(self, principal_id: PrincipalId) -> None:
+        self._run("DELETE FROM password_changes_due WHERE principal_id = ?", principal_id)
+
     def insert_password_link(self, link: PasswordLink, secret_hash: str) -> None:
         self._run(
             "INSERT INTO password_links (id, secret_hash, principal_id, kind, created_at, expires_at, created_by) "

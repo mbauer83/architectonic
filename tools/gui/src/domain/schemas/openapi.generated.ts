@@ -27,7 +27,8 @@ export interface paths {
         put?: never;
         /**
          * Create an account
-         * @description A new account with an id never used before. For system administrators.
+         * @description A new account with an id never used before, and no password: ask for a password link next.
+         *     For system administrators.
          */
         post: operations["access_create_account"];
         delete?: never;

@@ -157,6 +157,7 @@ def redeem_link(identity: Identity, secret: str, *, password: str, now: int) -> 
         change.replace_account(replace(account, password_hash=identity.hasher.hash(password)))
         change.use_password_link(link.id, now)
         change.clear_login_failures(account.id)
+        change.clear_password_change_due(account.id)
         end_everything_of(change, account.id, now)
         record(identity, change, now, "password-link-redeemed", {"account": account.id, "kind": link.kind})
     return account.id

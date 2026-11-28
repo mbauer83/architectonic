@@ -24,7 +24,7 @@ from typing import Literal, Protocol
 
 from src.application.access.grants import Grant
 from src.application.operations.entry import ActionGroup, Operation
-from src.domain.identity.principal import Principal, PrincipalId, TokenCredential
+from src.domain.identity.principal import Principal, PrincipalId, SessionCredential, TokenCredential
 from src.domain.operation_resource import AssuranceResource, AssuranceStoreItem, ResourceReference
 
 DenialReason = Literal[
@@ -37,6 +37,7 @@ DenialReason = Literal[
     "not_permitted",
     "policy_error",
     "assurance_elsewhere",
+    "password_change_required",
 ]
 
 
@@ -153,6 +154,15 @@ def decide(
     engagement: str | None,
 ) -> Decision:
     """Whether `principal` may perform `operation` on what `resource` resolves to."""
+    credential = principal.credential
+    if (
+        isinstance(credential, SessionCredential) and credential.password_change_due
+        and not operation.before_password_change
+    ):
+        return Denied(
+            "password_change_required",
+            "This account's password was set by someone else. Replace it with one of your own first.",
+        )
     if principal.token is not None and (ceiling := _token_ceiling(principal.token, operation, resource, engagement)):
         return ceiling
     if operation.self_service:

@@ -31,6 +31,9 @@ class SessionCredential:
     """A browser session; `session_ref` names the server-side row, never the cookie's value."""
 
     session_ref: str
+    #: The account's password was chosen by somebody else and its holder has not replaced it yet. Such a
+    #: session may replace the password and log out, and nothing else.
+    password_change_due: bool = False
 
 
 @dataclass(frozen=True, slots=True)
