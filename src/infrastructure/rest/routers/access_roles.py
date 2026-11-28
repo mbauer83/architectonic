@@ -54,6 +54,18 @@ def _engagement_scope(access: AccessRuntime, space: str | None, *, giving: bool 
 
 
 def _give(access: AccessRuntime, grant: Grant, actor: str) -> None:
+    if access.writes_through(grant):
+        # A write is held to its writer's space only where its effects are judged before they are
+        # published, and that does not hold for every write yet. Until it does, a role that writes is
+        # given on an engagement, so nobody holds a role that says they may write and cannot.
+        message = (
+            f"The role {grant.role!r} lets its holder change content, and that cannot be confined to a space "
+            "yet. Give it on the engagement, or give a role that reads on the space."
+        )
+        raise ApiError(
+            422, "validation_error", message,
+            ValidationErrorDetails(field_errors=[FieldError(field="role", message=message)]),
+        )
     try:
         assign_role(access.accounts, grant, actor=actor, now=epoch_seconds(), roles=access.authorizer.roles)
     except IdentityRefused as refused:
