@@ -793,3 +793,37 @@ def test_two_entries_asking_for_the_same_pair_draw_one_arrow(tmp_path: Path) -> 
 
     arrows = [line for line in puml.splitlines() if "PRC_LEFT" in line and "BOB_RIGHT" in line and "hidden" not in line]
     assert len(arrows) == 1, arrows
+
+
+def test_a_lone_element_sits_in_the_type_layer_its_type_already_has(tmp_path: Path) -> None:
+    """A capability with no relation here belongs in the Capabilities layer the others are drawn in.
+
+    The layered view boxed the connected capabilities and resources by type, and then drew the
+    connectionless capability bare beneath both boxes — outside the box its own type labels, as
+    though it were some other kind of element.
+    """
+    renderer = GenericPumlRenderer(_ARCHIMATE_CONFIG)
+    capability_a = _entity("CAP@1.a.cap-a", "capability", "Capability A", "CAP_A", domain="strategy")
+    capability_b = _entity("CAP@1.b.cap-b", "capability", "Capability B", "CAP_B", domain="strategy")
+    lone = _entity("CAP@1.c.cap-c", "capability", "Capability C", "CAP_C", domain="strategy")
+    resource_a = _entity("RES@1.a.res-a", "resource", "Resource A", "RES_A", domain="strategy")
+    resource_b = _entity("RES@1.b.res-b", "resource", "Resource B", "RES_B", domain="strategy")
+
+    puml = renderer.render_body(
+        "Capability Map",
+        [lone, capability_a, capability_b, resource_a, resource_b],
+        [
+            _conn(resource_a.artifact_id, capability_a.artifact_id, "archimate-assignment"),
+            _conn(resource_b.artifact_id, capability_b.artifact_id, "archimate-assignment"),
+        ],
+        "archimate-strategy",
+        tmp_path,
+    )
+
+    box_start = puml.index('rectangle "Capabilities"')
+    box_end = puml.index("\n}", box_start)
+    assert all(alias in puml[box_start:box_end] for alias in ("CAP_A", "CAP_B", "CAP_C"))
+    assert puml.count('rectangle "Capabilities"') == 1
+    # It leads its layer: a layer that wraps keeps related members in the row nearest the next
+    # layer, so nothing unrelated sits level with the layer below.
+    assert puml.index("as CAP_C") < min(puml.index("as CAP_A"), puml.index("as CAP_B"))
