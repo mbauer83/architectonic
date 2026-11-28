@@ -1,7 +1,8 @@
 /**
  * A step's menu (AC-12, AC-13, AC-14, AC-24): what may be added at it first — another arm of a decision, case of a
- * switch or branch of a fork, or a fork's branch removed; a decision made a switch; its name or a decision's strip (`F2`); a note beside it, a step
- * after it (`N`) — then what may be done to it: move it to another lane, delete it. A new arm starts empty, going
+ * switch or branch of a fork, or a fork's branch removed; a decision made a switch; its name or a decision's strip
+ * (`F2`); a note beside it, a step after it (`N`) — then what may be done to it: move it to another lane, delete it.
+ * A new arm starts empty, going
  * straight to where the arms meet, so it shows its own "+".
  */
 import type { AddEntry } from '../../../domain/partCommands'
