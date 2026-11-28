@@ -347,9 +347,17 @@ belongs on a different volume than the store.
 
 The directory holds three databases: the identity store (`identity.sqlite3`), the decision log
 (`access-decisions.sqlite3`) and the policy sets with their activations (`access-policies.sqlite3`).
-The first two use a write-ahead log, kept in files of the same name ending in `-wal` and `-shm`: copy
-those with them, or take the copy while the backend is stopped. Restoring the directory brings back
-the policy set that was in force when the backup was taken, with the record of who activated it.
+The first two use a write-ahead log, kept in files of the same name ending in `-wal` and `-shm`, so
+a copy of the database files alone misses their newest writes. Take the copy with
+
+```bash
+arch-identity backup --to <empty directory>
+```
+
+which writes each database as one complete file while the backend keeps running. A plain file copy
+is complete only when it includes the `-wal` files or is taken with the backend stopped. Restoring
+the directory brings back the policy set that was in force when the backup was taken, with the
+record of who activated it.
 
 An identity store is restored with one command, after its backup file is put in place:
 

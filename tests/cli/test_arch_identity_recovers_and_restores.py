@@ -27,6 +27,7 @@ from src.infrastructure.identity.runtime import (
     PEPPER_GUIDE,
     PEPPER_VARIABLE,
     AccessUnavailable,
+    identity_paths,
     open_access,
     open_identity,
 )
@@ -275,3 +276,73 @@ class TestWhatABackendNeedsToServeAccounts:
 
         with pytest.raises(SystemExit, match="auth.mode"):
             _run("status")
+
+
+class TestBackup:
+    """[D.3a] A backup taken while the backend runs has everything committed before it started."""
+
+    def test_the_copy_has_what_a_copy_of_the_database_file_alone_would_miss(self, deployment: Path) -> None:
+        import sqlite3
+
+        _run("init-owner", "--login", "owner", "--password-file", _password_file(deployment))
+        settings = auth_settings()
+        store = identity_paths(settings, deployment)[0]
+        # Held open, as a running backend holds it: the owner's row is still in the write-ahead log.
+        running = open_access(settings, workspace=deployment, engagement=None)
+        assert store.with_name(store.name + "-wal").stat().st_size > 0
+
+        _run("backup", "--to", str(deployment / "backup"))
+
+        copied = deployment / "backup" / store.name
+        with sqlite3.connect(copied) as copy:
+            assert copy.execute("SELECT login FROM accounts").fetchall() == [("owner",)]
+            assert copy.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+        assert not copied.with_name(copied.name + "-wal").exists(), "one file is the whole copy"
+        assert {path.name for path in (deployment / "backup").iterdir()} >= {
+            "identity.sqlite3", "access-decisions.sqlite3", "access-policies.sqlite3",
+        }
+        assert running.identity is not None
+
+    def test_writes_made_while_it_runs_do_not_tear_the_copy(self, deployment: Path) -> None:
+        import sqlite3
+        import threading
+
+        from src.application.identity.accounts import create_account
+        from src.infrastructure.identity.backup import back_up_databases
+
+        _run("init-owner", "--login", "owner", "--password-file", _password_file(deployment))
+        settings = auth_settings()
+        running = open_access(settings, workspace=deployment, engagement=None)
+        assert running.identity is not None
+        identity, stop = running.identity, threading.Event()
+
+        def keep_writing() -> None:
+            number = 0
+            while not stop.is_set():
+                number += 1
+                create_account(
+                    identity, login=f"written-{number}", password=None, actor="test", now=epoch_seconds(),
+                )
+
+        writer = threading.Thread(target=keep_writing)
+        writer.start()
+        try:
+            written = back_up_databases(identity_paths(settings, deployment)[0].parent, deployment / "backup")
+        finally:
+            stop.set()
+            writer.join(timeout=30)
+
+        with sqlite3.connect(written[written.index(deployment.resolve() / "backup" / "identity.sqlite3")]) as copy:
+            assert copy.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+            assert ("owner",) in copy.execute("SELECT login FROM accounts").fetchall()
+
+    def test_it_refuses_a_destination_that_is_not_its_own_empty_directory(self, deployment: Path) -> None:
+        _run("init-owner", "--login", "owner", "--password-file", _password_file(deployment))
+        occupied = deployment / "occupied"
+        occupied.mkdir()
+        (occupied / "something").write_text("x")
+
+        with pytest.raises(SystemExit, match="not empty"):
+            _run("backup", "--to", str(occupied))
+        with pytest.raises(SystemExit, match="other than the identity directory"):
+            _run("backup", "--to", str(identity_paths(auth_settings(), deployment)[0].parent))
