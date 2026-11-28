@@ -2,7 +2,8 @@
  * The activity canvas's drags (AC-5, AC-20, AC-21, AC-26): a lane's header dragged along the lanes reorders it — its
  * steps move with it, the flow is unchanged; a step dragged onto another "+" moves there in the flow, where it left
  * joined; dragged sideways into another lane it moves there, at the same place in the flow; a loose end's stub dragged
- * onto a step reconnects it; an arm's end dragged onto another step points the arm there (AC-17, `activityArmDrag`). Anywhere else the drag means nothing (no text: OD-refused-drop's short text is for places
+ * onto a step reconnects it; an arm's end dragged onto another step points the arm there (AC-17,
+ * `activityArmDrag`). Anywhere else the drag means nothing (no text: OD-refused-drop's short text is for places
  * that refuse).
  */
 import type { PictureBox, PictureReading } from '../../../domain/canvasPicture'

@@ -37,8 +37,10 @@ describe('how a diagram is edited', () => {
 
 describe('which canvas arranges a diagram', () => {
   it('is the arranging canvas only for a type whose content is not edited on its own canvas', () => {
-    expect(arrangedOnTheArrangingCanvas(true, false)).toBe(true) // ArchiMate
-    expect(arrangedOnTheArrangingCanvas(true, true)).toBe(false) // data-type: its structure session lays it out
-    expect(arrangedOnTheArrangingCanvas(false, true)).toBe(false) // sequence, activity
+    const answering = (arranges: boolean, edits: boolean) =>
+      (asked: string) => (asked === 'arranges_on_canvas' ? arranges : edits)
+    expect(arrangedOnTheArrangingCanvas(answering(true, false))).toBe(true) // ArchiMate
+    expect(arrangedOnTheArrangingCanvas(answering(true, true))).toBe(false) // data-type: its own session lays it out
+    expect(arrangedOnTheArrangingCanvas(answering(false, true))).toBe(false) // sequence, activity
   })
 })

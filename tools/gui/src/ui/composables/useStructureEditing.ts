@@ -120,8 +120,8 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
   }
   /** The rows of what Save would write: a step in its own words where it has them, else by what it is named by, so
    * an insert is one row (CC-B13). */
-  const changesOf = (taken: readonly SessionStep[]) => [...taken.flatMap((one, index) => (one.says && one.commands.length
-    ? [{ key: `step:${index}`, content: true, text: capitalised(one.says) }]
+  const changesOf = (taken: readonly SessionStep[]) => [...taken.flatMap((one, index) => (one.says
+    && one.commands.length ? [{ key: `step:${index}`, content: true, text: capitalised(one.says) }]
     : contentChanges({ commands: namedBy(one.commands) }, new Set(),
       { alias: named, instance: named, box: named, kind: labelOf, part: partNamed })
       .map((row) => ({ ...row, key: `step:${index}:${row.key}` })))),
