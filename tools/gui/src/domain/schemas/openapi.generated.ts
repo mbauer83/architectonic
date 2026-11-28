@@ -624,7 +624,8 @@ export interface paths {
         put?: never;
         /**
          * Ask for a link to reset a password
-         * @description Ask that the account with this login name be sent a link to reset its password. Needs no login.
+         * @description Ask that the account with this login name or e-mail address be sent a link to reset its password.
+         *     Needs no login.
          *
          *     The answer is the same whether or not there is such an account, and nothing is sent to one that was
          *     sent a link in the last few minutes. What it does say is about the deployment: whether it sends such
@@ -4922,6 +4923,13 @@ export interface components {
             id: string;
             /** Login */
             login: string | null;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "local" | "provider";
+            /** Provider */
+            provider: string | null;
             /**
              * State
              * @enum {string}
@@ -19491,7 +19499,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description The account has no address to send to, or this deployment keeps passwords for break-glass administrators only */
+            /** @description The account logs in through the identity provider, has no address to send to, or this deployment keeps passwords for break-glass administrators only */
             409: {
                 headers: {
                     [name: string]: unknown;

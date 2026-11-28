@@ -208,7 +208,12 @@ one that has. The link works once, for `auth.invite_hours` or `auth.reset_minute
 new one ends the one before. Using it sets the password and ends every session and token of the
 account. A reset can also end the account's sessions and its present password at the moment it is
 asked for, for a password somebody else may know. Where the deployment sends mail, a person can ask
-for a reset from the login page; an account is sent at most one such link in five minutes.
+for a reset from the login page by login name or e-mail address; an account is sent at most one such
+link in five minutes, and an address shared by several accounts is sent none.
+
+An account that was created by a login through the identity provider has no password here. It gets
+no link and no reset and cannot log in with a password; the account list shows it as coming from the
+provider.
 
 With `auth.password_login: break_glass` there are no links. The break-glass administrators' passwords
 are set on the host with `arch-identity`.

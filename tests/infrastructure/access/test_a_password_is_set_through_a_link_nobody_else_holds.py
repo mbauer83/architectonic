@@ -324,6 +324,114 @@ class TestWithAMailServer:
         assert answered.status_code == 200 and answered.json() == {"delivery": "mail"}
 
 
+_ISSUER = "https://id.example"
+
+
+def _through_the_provider(served: ServedAccounts, login: str, *, password: str | None = None) -> Any:
+    """An account as a first login through the identity provider leaves it."""
+    made = create_account(
+        served.identity, login=login, password=password, email=f"{login}@example.org", actor="test", now=NOW,
+    )
+    with served.identity.store.writing() as change:
+        change.link_external(_ISSUER, f"subject-of-{login}", made.id, NOW)
+    return made
+
+
+class TestAnAccountThatComesThroughTheIdentityProvider:
+    @pytest.fixture
+    def outbox(self) -> _Outbox:
+        return _Outbox()
+
+    @pytest.fixture
+    def served(self, tmp_path: Path, outbox: _Outbox) -> ServedAccounts:
+        return serving_accounts(tmp_path, mailer=outbox)
+
+    def test_is_shown_as_such_and_a_local_one_as_local(self, served: ServedAccounts) -> None:
+        olga = _administrator(served)
+        _through_the_provider(served, "sam")
+
+        listed = {entry["login"]: entry for entry in olga.get("/admin/api/access/accounts").json()["items"]}
+
+        assert (listed["sam"]["origin"], listed["sam"]["provider"]) == ("provider", _ISSUER)
+        assert (listed["olga"]["origin"], listed["olga"]["provider"]) == ("local", None)
+
+    def test_gets_no_link_from_an_administrator(self, served: ServedAccounts, outbox: _Outbox) -> None:
+        olga = _administrator(served)
+        sam = _through_the_provider(served, "sam")
+
+        refused = _ask(olga, served, sam.id)
+
+        assert refused.status_code == 409
+        assert "identity provider" in refused.json()["detail"]["message"]
+        assert outbox.sent == []
+        with served.identity.store.reading() as view:
+            assert view.password_links_of(sam.id) == ()
+
+    def test_gets_no_reset_by_name_or_by_address(self, served: ServedAccounts, outbox: _Outbox) -> None:
+        # Even one that somehow holds a password hash: the origin decides, not the absence of a hash.
+        _through_the_provider(served, "sam", password=PASSWORD)
+
+        for typed in ("sam", "sam@example.org"):
+            assert served.client().post(_RESETS, json={"login": typed}, headers=served.page_headers).status_code == 200
+
+        assert outbox.sent == []
+
+    def test_does_not_log_in_with_a_password_even_where_one_is_stored(self, served: ServedAccounts) -> None:
+        _through_the_provider(served, "sam", password=PASSWORD)
+        account(served.identity, "ada")
+
+        assert served.log_in(served.client(), "sam", PASSWORD).status_code == 401
+        assert served.log_in(served.client(), "ada", PASSWORD).status_code == 200
+
+
+class TestAskingByAddress:
+    @pytest.fixture
+    def outbox(self) -> _Outbox:
+        return _Outbox()
+
+    @pytest.fixture
+    def served(self, tmp_path: Path, outbox: _Outbox) -> ServedAccounts:
+        return serving_accounts(tmp_path, mailer=outbox)
+
+    def test_a_reset_is_sent_to_the_account_the_address_belongs_to(
+        self, served: ServedAccounts, outbox: _Outbox,
+    ) -> None:
+        account(served.identity, "ada")
+
+        answered = served.client().post(_RESETS, json={"login": "ADA@Example.org"}, headers=served.page_headers)
+
+        assert answered.status_code == 200 and answered.json() == {"delivery": "mail"}
+        [(to, message)] = outbox.sent
+        assert to == "ada@example.org" and "account ada " in message.body
+        assert _redeem(served, outbox.secret()).status_code == 204
+        assert served.log_in(served.client(), "ada", NEW_PASSWORD).status_code == 200
+
+    def test_an_address_several_accounts_share_is_sent_nothing(
+        self, served: ServedAccounts, outbox: _Outbox,
+    ) -> None:
+        for login in ("ada", "ada-admin"):
+            create_account(
+                served.identity, login=login, password=PASSWORD, email="ada@example.org", actor="test", now=NOW,
+            )
+
+        answered = served.client().post(_RESETS, json={"login": "ada@example.org"}, headers=served.page_headers)
+
+        assert answered.status_code == 200 and outbox.sent == []
+
+    def test_a_login_name_that_is_an_address_means_that_account(
+        self, served: ServedAccounts, outbox: _Outbox,
+    ) -> None:
+        create_account(
+            served.identity, login="bo@example.org", password=PASSWORD, email="bo.private@example.net", actor="test",
+            now=NOW,
+        )
+        account(served.identity, "eve")
+
+        served.client().post(_RESETS, json={"login": "bo@example.org"}, headers=served.page_headers)
+
+        assert [to for to, _ in outbox.sent] == ["bo.private@example.net"]
+
+
 class TestWherePasswordsAreForBreakGlassOnly:
     def test_no_link_is_made_and_none_is_redeemed(self, tmp_path: Path) -> None:
         outbox = _Outbox()

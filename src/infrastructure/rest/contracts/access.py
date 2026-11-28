@@ -153,6 +153,11 @@ class AccountResponse(Closed):
     display_name: str | None
     email: str | None
     state: Literal["active", "disabled", "purged"]
+    #: `provider`: the account was created by a login through the identity provider and logs in there. It
+    #: has no password here, and none can be set, sent or reset. `local`: it logs in with a password.
+    origin: Literal["local", "provider"]
+    #: The issuer of that identity provider; null for a local account.
+    provider: str | None
     system_administrator: bool
     created_at: int
     disabled_at: int | None

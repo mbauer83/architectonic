@@ -129,6 +129,6 @@ describe('a reader who has forgotten their password', () => {
 
     expect(fetched).not.toHaveBeenCalled()
     expect(page.querySelector('[data-testid="reset-asked"]')).toBeNull()
-    expect(page.querySelector('[role="alert"]')?.textContent).toContain('Type your name first')
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain('Type your name or e-mail address first')
   })
 })

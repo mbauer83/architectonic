@@ -49,7 +49,7 @@ const resetAsked = ref<'no' | 'asking' | 'mail' | 'none' | 'unreachable'>('no')
 const askForReset = async () => {
   if (!login.value.trim()) {
     resetAsked.value = 'no'
-    failure.value = 'Type your name first; the reset is for that account.'
+    failure.value = 'Type your name or e-mail address first; the reset is for that account.'
     return
   }
   failure.value = null
@@ -169,7 +169,7 @@ const submit = async () => {
         class="login-reset"
         data-testid="reset-asked"
       >
-        If there is an account with that name, a link to set a new password has been sent to its address.
+        If there is an account with that name or address, a link to set a new password has been sent to its address.
         It works once and for a limited time.
       </output>
       <output
