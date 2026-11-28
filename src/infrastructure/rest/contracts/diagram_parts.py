@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
+from src.infrastructure.rest.contracts.diagram_layout_editing import ExtentContract
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
 
@@ -49,8 +50,11 @@ class DiagramLayoutBreach(Closed):
 
     #: The rule broken, in a reviewer's words ("a relation drawn through text").
     defect: str
-    #: The records whose shapes it concerns (a card, a package), by id.
+    #: The records whose shapes it concerns (a card, a package), by id; for a shape no record draws (a note against
+    #: a card), the record it belongs to.
     nodes: list[str]
+    #: Where each shape it concerns that no record draws is, so the canvas can mark the note itself.
+    areas: list[ExtentContract]
 
 
 class DiagramPartsPreviewResponse(Closed):

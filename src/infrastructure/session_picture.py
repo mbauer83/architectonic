@@ -18,33 +18,49 @@ from src.application.modeling.diagram_layout_statement import (
     joined_to_its_picture,
     own_shapes_of,
 )
+from src.domain.diagrams.layout.geometry import Extent
 from src.domain.diagrams.layout.layout_block import read_layout
 from src.domain.diagrams.layout.picture_checks import KEPT_BY_THE_ROUTER, check_picture
 from src.domain.diagrams.layout.rendered_picture import RenderedPicture
 from src.infrastructure.diagram_layout_reconciliation import LayoutChange, reconciled_source_and_layout
 from src.infrastructure.rendering.laid_out_rendering import drawn_from_layout
+from src.infrastructure.rendering.layout.carried_shapes import owners_of
 from src.infrastructure.rendering.layout.plantuml_svg_reader import read_rendered_picture
 from src.infrastructure.rendering.puml_runtime import render_puml_svg
 
 
 @dataclass(frozen=True)
 class LayoutBreach:
-    """One place the picture breaks a layout rule (*Check layout*): what, and the records whose shapes it concerns."""
+    """One place the picture breaks a layout rule (*Check layout*): what, the records whose shapes it concerns, and
+    where each shape it concerns that no record draws is (a note against a card) — that note's card among the
+    records."""
 
     defect: str
     nodes: list[str]
+    areas: list[Extent] = field(default_factory=list)
 
 
-def _breaches(svg: str | None, record_by_alias: Mapping[str, str], *, laid_out: bool) -> list[LayoutBreach]:
+def _breaches(
+    svg: str | None, record_by_alias: Mapping[str, str], *, laid_out: bool, drawn: RenderedPicture | None = None,
+) -> list[LayoutBreach]:
     """Where *svg* breaks the rules its geometry decides — the router's own only once a layout drew it, as the
-    verifier reports them (`picture_issues`) — each by the records it concerns. None for an unreadable picture."""
+    verifier reports them (`picture_issues`) — each by the records it concerns. A shape no record draws counts for
+    the record it belongs to in PlantUML's picture *drawn* (`owners_of`), and is named by where it is. None for an
+    unreadable picture."""
     picture = read_rendered_picture(svg) if svg is not None else None
     if not isinstance(picture, RenderedPicture):
         return []
+    owners = owners_of(drawn, record_by_alias) if drawn is not None else {}
+
+    def breach(defect: str, shapes: tuple[str, ...]) -> LayoutBreach:
+        records = [record_by_alias[alias] for alias in (*shapes, *(owners[one] for one in shapes if one in owners))
+                   if alias in record_by_alias]
+        areas = [picture.elements[alias].extent for alias in shapes
+                 if alias not in record_by_alias and alias in picture.elements]
+        return LayoutBreach(defect, list(dict.fromkeys(records)), areas)
+
     return [
-        LayoutBreach(
-            str(finding.defect), [record_by_alias[alias] for alias in finding.shapes if alias in record_by_alias],
-        )
+        breach(str(finding.defect), finding.shapes)
         for finding in check_picture(picture).findings
         if laid_out or finding.defect not in KEPT_BY_THE_ROUTER
     ]
@@ -61,8 +77,6 @@ class SessionPicture:
     laid_out: bool = False
     #: Where the picture breaks a layout rule (*Check layout*).
     breaches: list[LayoutBreach] = field(default_factory=list)
-
-
 
 
 def drawn_with_layout(
@@ -83,5 +97,6 @@ def drawn_with_layout(
     if svg is None or stated.states_nothing():
         return SessionPicture(svg, warnings, layout, breaches=_breaches(svg, records, laid_out=False))
     composed, why = drawn_from_layout(svg, joined_to_its_picture(statements, stated, ontology))
-    return SessionPicture(composed, [*warnings, *why], layout, laid_out=not why,
-                          breaches=_breaches(composed, records, laid_out=not why))
+    drawn = read_rendered_picture(svg)
+    return SessionPicture(composed, [*warnings, *why], layout, laid_out=not why, breaches=_breaches(
+        composed, records, laid_out=not why, drawn=drawn if isinstance(drawn, RenderedPicture) else None))

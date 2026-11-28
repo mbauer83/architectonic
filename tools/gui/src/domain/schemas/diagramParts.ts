@@ -30,6 +30,18 @@ export const DiagramPartCandidateJudgementSchema = Schema.Struct({
   findings: Schema.Array(DiagramPartFindingSchema),
 })
 
+/**
+ * One place the session's picture breaks a layout rule: the rule, the records whose shapes it concerns — for a note
+ * against a card, that card — and where each shape no record draws is (the note itself).
+ */
+export const DiagramLayoutBreachSchema = Schema.Struct({
+  defect: Schema.String,
+  nodes: Schema.Array(Schema.String),
+  areas: Schema.Array(Schema.Struct({ left: Schema.Number, top: Schema.Number, right: Schema.Number,
+    bottom: Schema.Number })),
+})
+export type DiagramLayoutBreach = typeof DiagramLayoutBreachSchema.Type
+
 export const DiagramPartsPreviewSchema = Schema.Struct({
   diagram_entities: Schema.NullOr(Schema.Record({ key: Schema.String, value: Schema.Unknown })),
   svg: Schema.NullOr(Schema.String),
@@ -43,6 +55,6 @@ export const DiagramPartsPreviewSchema = Schema.Struct({
   /** Whether the picture is drawn from a layout — the one Save would store — rather than PlantUML's arrangement. */
   laid_out: Schema.Boolean,
   /** Where the picture breaks a layout rule, on a type laid out on the canvas: what *Check layout* marks (CC-L3). */
-  layout_breaches: Schema.Array(Schema.Struct({ defect: Schema.String, nodes: Schema.Array(Schema.String) })),
+  layout_breaches: Schema.Array(DiagramLayoutBreachSchema),
 })
 export type DiagramPartsPreview = typeof DiagramPartsPreviewSchema.Type

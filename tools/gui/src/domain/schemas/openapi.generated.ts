@@ -9851,6 +9851,8 @@ export interface components {
          * @description One place the session's picture breaks a layout rule (CC-L3, *Check layout*).
          */
         DiagramLayoutBreach: {
+            /** Areas */
+            areas: components["schemas"]["ExtentContract"][];
             /** Defect */
             defect: string;
             /** Nodes */

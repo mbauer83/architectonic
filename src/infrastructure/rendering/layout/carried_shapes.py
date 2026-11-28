@@ -42,18 +42,23 @@ def _owner(alias: str, picture: RenderedPicture, addressed: Mapping[str, str]) -
     return touching[0] if len(touching) == 1 else None
 
 
+def owners_of(picture: RenderedPicture, addressed: Mapping[str, str]) -> dict[str, str]:
+    """The shape each unaddressed shape of *picture* belongs to, by alias, where it belongs to exactly one."""
+    return {
+        alias: owner for alias in picture.elements
+        if alias not in addressed and (owner := _owner(alias, picture, addressed)) is not None
+    }
+
+
 def carried_along(
     picture: RenderedPicture, diagram: LaidOutDiagram, placed: Mapping[str, Extent]
 ) -> dict[str, Extent]:
     """Where each unaddressed, unplaced shape of *picture* goes with the shape it belongs to, now at *placed*."""
-    addressed = diagram.instance_by_alias
     carried: dict[str, Extent] = {}
-    for alias, drawn in picture.elements.items():
-        if alias in addressed:
+    for alias, owner in owners_of(picture, diagram.instance_by_alias).items():
+        if owner not in placed:
             continue
-        owner = _owner(alias, picture, addressed)
-        if owner is None or owner not in placed:
-            continue
+        drawn = picture.elements[alias]
         was, now = picture.elements[owner].extent, placed[owner]
         dx, dy = now.left - was.left, now.top - was.top
         if dx or dy:
