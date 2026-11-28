@@ -46,3 +46,6 @@ class DiagramPartsPreviewResponse(Closed):
     warnings: list[str]
     findings: list[DiagramPartFinding]
     refusal: DiagramPartRefusal | None
+    #: The steps a deletion left without the flow they had (Q6), not connected again by a later command: the session
+    #: may go on, and Save is refused until this is empty (AC-26).
+    loose_ends: list[str]
