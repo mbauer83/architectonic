@@ -6,14 +6,16 @@
  * and loading/notice state; it never imports architecture, assurance, or
  * viewpoint concepts.
  */
-import { onMounted, ref, toRef, watch } from 'vue'
+import { computed, onMounted, ref, toRef, watch } from 'vue'
 import type { GraphEdge, GraphNode } from '../composables/useForceGraph'
 import { useElementSize } from '../composables/useElementSize'
 import { useFullscreen } from '../composables/useFullscreen'
+import { useGraphEdgePaths } from '../composables/useGraphEdgePaths'
 import { useGraphPanZoom } from '../composables/useGraphPanZoom'
-import { edgeEndRadius } from './graphNodeGeometry'
+import type { NodeFootprint } from './graphEdgeRouting'
+import { edgeEndRadius, nodeLabelBox } from './graphNodeGeometry'
 import {
-  edgeCardPosFor, edgePathFor,
+  edgeCardPosFor,
   type EdgeEndMarker, type EdgeVisual, type NodeVisual,
 } from './GraphCanvas.helpers'
 import DiagramViewportControls from './DiagramViewportControls.vue'
@@ -142,10 +144,22 @@ defineExpose({
  */
 const onBackgroundClick = () => { if (!wasPan()) emit('backgroundClick') }
 
-// Stop the edge at each node's outer boundary so the decoration at that end sits beside it.
-// What "outer boundary" means per node is `graphNodeGeometry`'s answer, not one restated here.
-const edgePath = (e: GraphEdge) =>
-  edgePathFor(props.nodes, e, props.clusterEdges, (id) => edgeEndRadius(props.isAnchor(id)))
+// Each edge stops at its ends' footprints — the shape and the label below it — and a cluster's elbows
+// are routed round every node and label (`useGraphEdgePaths`). What a footprint is per node is
+// `graphNodeGeometry`'s answer, not one restated here.
+const nodeById = computed(() => new Map(props.nodes.map((node) => [node.id, node])))
+const footprintOf = (id: string): NodeFootprint => {
+  const node = nodeById.value.get(id)
+  const anchor = props.isAnchor(id)
+  return { radius: edgeEndRadius(anchor), label: node ? nodeLabelBox(node.label, node.type, anchor) : null }
+}
+const { pathOf: edgePath } = useGraphEdgePaths({
+  nodes: toRef(props, 'nodes'), edges: toRef(props, 'edges'), elbows: toRef(props, 'clusterEdges'), footprintOf,
+  decoratedOf: (e) => [
+    markerUrl(props.edgeVisual(e).sourceMarker, 'source') !== undefined,
+    markerUrl(props.edgeVisual(e).targetMarker, 'target') !== undefined,
+  ],
+})
 
 // Translucent backing rect for the below-node label — labels can otherwise fall in front of
 // edges and become hard to read. The geometry is shared with the cluster layout, which sizes
@@ -226,7 +240,7 @@ const edgeCardPos = (e: GraphEdge, frac: number) => edgeCardPosFor(props.nodes, 
         @click.stop="emit('edgeClick', e)"
       >
         <path
-          :d="edgePath(e)"
+          :d="edgePath(e, i)"
           :stroke="edgeVisual(e).stroke ?? '#d1d5db'"
           :stroke-width="edgeVisual(e).strokeWidth ?? 1.5"
           :stroke-dasharray="edgeVisual(e).dashArray"
@@ -235,7 +249,7 @@ const edgeCardPos = (e: GraphEdge, frac: number) => edgeCardPosFor(props.nodes, 
           :marker-end="markerUrl(edgeVisual(e).targetMarker, 'target')"
         />
         <path
-          :d="edgePath(e)"
+          :d="edgePath(e, i)"
           stroke="transparent"
           stroke-width="10"
           fill="none"

@@ -14,7 +14,14 @@ describe('what an arrangement lets the canvas do', () => {
 
     expect(ordinal).toEqual({
       kind: 'ordinal', movesFreely: false, showsLayoutControls: false, axes: { x: 'lifeline', y: 'message' },
+      pointsFillTheirPlace: true,
     })
     expect(banded).toMatchObject({ kind: 'banded-flow', showsLayoutControls: false, axes: { x: 'swimlane' } })
+  })
+
+  it('lets a band mean itself away from its flows, where a stem or a card means its nearest point', () => {
+    expect(arrangementPolicy({ arrangement: 'banded-flow', band: 'swimlane' }).pointsFillTheirPlace).toBe(false)
+    expect(arrangementPolicy({ arrangement: 'ordinal', axes: { x: 'lifeline' } }).pointsFillTheirPlace).toBe(true)
+    expect(arrangementPolicy({ arrangement: 'free' }).pointsFillTheirPlace).toBe(true)
   })
 })

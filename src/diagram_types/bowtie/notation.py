@@ -164,12 +164,44 @@ def _ordered(
 
 
 def arrow_label(edge: Mapping[str, object]) -> str:
-    """An edge's label: authored name or label, else its connection type."""
-    for key in ("label", "name", "conn_type"):
+    """An edge's authored label or name; its connection type is drawn, not written (`LINE_STYLES`)."""
+    for key in ("label", "name"):
         value = edge.get(key)
         if isinstance(value, str) and value:
             return value
     return ""
+
+
+#: The line each relation type is drawn with, in the order the legend lists the types: the PlantUML
+#: arrow and the sample the legend shows. Written on the line, a type's name was an edge label GraphViz
+#: routed other lines through; drawn, it is read from the legend, which no line crosses.
+LINE_STYLES: tuple[tuple[str, str], ...] = (
+    ("-->", "────"),
+    ("-[dashed]->", "‒ ‒ ‒"),
+    ("-[dotted]->", "·······"),
+    ("-[bold]->", "━━━━"),
+    ("-[#7F8C99]->", "<color:#7F8C99>────</color>"),
+    ("-[dashed,#7F8C99]->", "<color:#7F8C99>‒ ‒ ‒</color>"),
+    ("-[dotted,#7F8C99]->", "<color:#7F8C99>·······</color>"),
+    ("-[bold,#7F8C99]->", "<color:#7F8C99>━━━━</color>"),
+)
+
+
+#: The relation a bowtie's pathways are drawn along, threat to top event to consequence: the plain line.
+PATHWAY = "leads-to"
+
+
+def line_style_by_type(edges: Sequence[Mapping[str, object]]) -> dict[str, tuple[str, str]]:
+    """Each connection type *edges* carry to its line, the pathway first and then by name; past the last
+    style, the remaining types share it."""
+    present = {str(edge.get("conn_type") or "") for edge in edges} - {""}
+    names = sorted(present, key=lambda name: (name != PATHWAY, name))
+    return {name: LINE_STYLES[min(index, len(LINE_STYLES) - 1)] for index, name in enumerate(names)}
+
+
+def _legend(style_by_type: Mapping[str, tuple[str, str]]) -> list[str]:
+    rows = [f"{sample}  {name}" for name, (_arrow, sample) in style_by_type.items()]
+    return ["", "legend bottom left", *rows, "endlegend"] if rows else []
 
 
 def render(
@@ -197,15 +229,18 @@ def render(
     if ordered:
         lines.append("")
 
+    style_by_type = line_style_by_type(edges)
     for edge in edges:
         source = safe_alias(str(edge.get("source_id", "")))
         target = safe_alias(str(edge.get("target_id", "")))
+        arrow = style_by_type.get(str(edge.get("conn_type") or ""), LINE_STYLES[0])[0]
         label = arrow_label(edge)
         suffix = f" : {_quote(label)}" if label else ""
-        lines.append(f"{source} --> {target}{suffix}")
+        lines.append(f"{source} {arrow} {target}{suffix}")
 
     if not ordered:
         lines.append(_EMPTY_NOTE)
+    lines.extend(_legend(style_by_type))
 
     lines.extend(["", "@enduml"])
     return "\n".join(lines)

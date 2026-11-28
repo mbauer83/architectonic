@@ -20,7 +20,7 @@ interface Sources {
   readonly picture: ReturnType<typeof useStructurePicture>
   readonly canvas: () => StructureCanvas | null
   readonly session: () => CanvasSession | null
-  readonly apply: (commands: readonly PartCommand[]) => void
+  readonly apply: (commands: readonly PartCommand[], says: string) => void
   readonly follow: (x: number, y: number, next: MenuFollow) => void
 }
 
@@ -66,17 +66,23 @@ export function useStructureGesture({ picture, canvas, session, apply, follow }:
     stop()
     swallowClick = travelled
     if (now === null || !('says' in now)) return
-    if ('commands' in now.release) apply(now.release.commands)
+    if ('commands' in now.release) apply(now.release.commands, now.says)
     else follow(event.clientX, event.clientY, now.release.follow)
   }
+
+  /** The loose end whose stub the pointer is on (AC-26), read from the stub the canvas draws for it. */
+  const looseEndAt = (event: PointerEvent): string | undefined =>
+    (event.target instanceof HTMLElement ? event.target.closest<HTMLElement>('[data-loose-end]')?.dataset.looseEnd
+      : undefined)
 
   /** The drag the type starts at the pointer, if any. */
   const startingAt = (event: PointerEvent): CanvasGesture | null => {
     const type = canvas()
     const now = session()
     const reading = picture.reading.value
-    return type && now && reading ? type.pressAt(picture.whereAt(event.clientX, event.clientY),
-      picture.toPicture(event.clientX, event.clientY), reading, now) : null
+    const looseEnd = looseEndAt(event)
+    return type && now && reading ? type.pressAt({ ...picture.whereAt(event.clientX, event.clientY),
+      ...(looseEnd ? { looseEnd } : {}) }, picture.toPicture(event.clientX, event.clientY), reading, now) : null
   }
 
   /** The pointer resting on the picture: the cursor of the drag a press would start there. */

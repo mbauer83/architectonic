@@ -21,6 +21,8 @@ import type { StructureContent } from '../../domain/structureOffers'
 export interface CanvasWhere {
   readonly place: PicturePlace | null
   readonly point: InsertionPoint | null
+  /** Where a press began on the stub of a loose end a deletion left (AC-26): that node, whose drag reconnects it. */
+  readonly looseEnd?: string
 }
 
 /** What a type's canvas is told about the session when it answers. */
@@ -135,13 +137,14 @@ export type GestureAt =
     readonly release: { readonly commands: readonly PartCommand[] } | { readonly follow: MenuFollow } }
   | { readonly refused: string; readonly marks: readonly GestureMark[] }
 
-/** A short tag the type pins to its picture (picture units): what the picture alone does not say ("open"). */
-export interface CanvasNotice {
-  readonly x: number
-  readonly y: number
-  readonly text: string
-  readonly tone: 'warn'
-}
+/**
+ * A short tag the type pins to its picture (picture units): what the picture alone does not say ("open"), or a
+ * button doing what its menu offers right where it applies ("+ case" beside a switch, AC-13).
+ */
+export type CanvasNotice =
+  | { readonly x: number; readonly y: number; readonly text: string; readonly tone: 'warn' }
+  | { readonly x: number; readonly y: number; readonly text: string; readonly tone: 'act'
+    readonly entry: AddEntry }
 
 /** A drag begun on the picture: what it means wherever the pointer goes. */
 export interface CanvasGesture {

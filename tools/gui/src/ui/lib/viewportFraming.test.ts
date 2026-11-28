@@ -9,10 +9,10 @@ const WINDOW = { width: 1100, height: 700 }
 
 describe('the framing a diagram window opens on', () => {
   it('shows the whole of a picture that fits at half its size or more, centred across the window', () => {
-    const framing = openingFramingOf(picture(1000, 600), WINDOW)!
-    expect(framing.scale).toBeCloseTo(wholeScaleOf(picture(1000, 600), WINDOW))
+    const framing = openingFramingOf(picture(1600, 900), WINDOW)!
+    expect(framing.scale).toBeCloseTo(wholeScaleOf(picture(1600, 900), WINDOW))
     expect(framing.scale).toBeGreaterThanOrEqual(0.5)
-    expect(framing.tx).toBeCloseTo((1100 - 1000 * framing.scale) / 2)
+    expect(framing.tx).toBeCloseTo((1100 - 1600 * framing.scale) / 2)
   })
 
   it('fits a picture that would shrink below half but not below 35 % to the window\'s width', () => {
@@ -48,6 +48,17 @@ describe('the framing a diagram window opens on', () => {
     expect(framing.tx).toBeCloseTo((1100 - 800 * LARGE_OPENING) / 2)
   })
 
+  it('never opens a picture above its natural size, centred across the window', () => {
+    // A control structure of two boxes fitted the window at 296 %: the zoom cluster covered one box
+    // and the hint line another. Every other diagram window stops at the picture's own size.
+    const small = picture(340, 210)
+    expect(wholeScaleOf(small, WINDOW)).toBeGreaterThan(2)
+    const framing = openingFramingOf(small, WINDOW)!
+    expect(framing.scale).toBe(1)
+    expect(framing.tx).toBeCloseTo((1100 - 340) / 2)
+    expect(wholeFramingOf(small, WINDOW)!.scale).toBe(1)
+  })
+
   it('opens nothing for a picture with no extent', () => {
     expect(openingFramingOf(picture(0, 0), WINDOW)).toBeNull()
   })
@@ -55,7 +66,7 @@ describe('the framing a diagram window opens on', () => {
 
 describe('fitting the whole diagram', () => {
   it('is the opening framing where the window opens on the whole picture', () => {
-    expect(wholeFramingOf(picture(1000, 600), WINDOW)).toEqual(openingFramingOf(picture(1000, 600), WINDOW))
+    expect(wholeFramingOf(picture(1600, 900), WINDOW)).toEqual(openingFramingOf(picture(1600, 900), WINDOW))
   })
 
   it('shows all of a large picture, centred both ways, so a zoom about the centre zooms into it', () => {

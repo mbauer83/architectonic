@@ -15,14 +15,14 @@ const only = (links: readonly StructureLink[]): StructureLink | null =>
   (links.length === 1 && !ARMS.includes(links[0].connection) ? links[0] : null)
 
 /** The one plain flow into and out of a step, or null where it has another shape. */
-const plain = (session: CanvasSession, node: string): PlainStep | null => {
+export const plain = (session: CanvasSession, node: string): PlainStep | null => {
   const into = only(flowsInto(session.content, node))
   const out = only(flowsFrom(session.content, node))
   return into && out ? { into, out } : null
 }
 
 /** A flow of `like`'s kind from `source` to `target`. */
-const flow = (session: CanvasSession, like: StructureLink, source: string, target: string): PartCommand =>
+export const flow = (session: CanvasSession, like: StructureLink, source: string, target: string): PartCommand =>
   ({ op: 'diagram.part.connect', link: session.mint(`${source}-flow`), connection: like.connection, source, target })
 
 /** `first` and then `second` along plain flows change places, the flow bridged around them; null where they cannot. */

@@ -34,7 +34,7 @@ describe('nodeShapePoints', () => {
 
 describe('fitViewBox', () => {
   it('bounds every node with padding, aspect-corrected to the container', () => {
-    const box = fitViewBox([{ x: 0, y: 0 }, { x: 1000, y: 100 }], 800, 600, 50)
+    const box = fitViewBox([{ x: 0, y: 0 }, { x: 1000, y: 100 }], 800, 600, { padding: 50 })
     expect(box.x).toBe(-50)
     expect(box.w).toBe(1100)
     // Content is wider than the container ratio → height is corrected up to match.
@@ -42,6 +42,18 @@ describe('fitViewBox', () => {
     // Every node stays inside the box.
     expect(box.y).toBeLessThan(0)
     expect(box.y + box.h).toBeGreaterThan(100)
+  })
+
+  it('frames every label whole and nothing under the hint along the foot', () => {
+    // The README's hero had its lowest label under the canvas's gesture hint: the fit padded node
+    // centres, and a label four lines deep reaches further below its centre than the padding did.
+    const nodes = [{ x: 0, y: 0 }, { x: 300, y: 600 }]
+    const reachOf = () => ({ left: -70, right: 70, top: -32, bottom: 90 })
+    const box = fitViewBox(nodes, 800, 600, { padding: 10, reachOf, footInset: 40 })
+    const toScreenY = (y: number) => ((y - box.y) / box.h) * 600
+    expect(toScreenY(600 + 90)).toBeLessThanOrEqual(600 - 40 + 0.01)
+    expect(toScreenY(0 - 32)).toBeGreaterThanOrEqual(-0.01)
+    expect(box.w / box.h).toBeCloseTo(800 / 600)
   })
 
   it('falls back to the container rect when there is nothing to fit', () => {

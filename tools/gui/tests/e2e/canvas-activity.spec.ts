@@ -178,6 +178,10 @@ test('Alt+arrows move a step: sideways into the next lane, down along its flow (
   await settled(editor)
   await page.keyboard.press('Alt+ArrowDown')
   await expect(page.getByText(/after ‘Drag a link.*’ — the flow is joined where it left/)).toBeVisible()
-  await expect(editor.getByText(/^4 changes/)).toBeVisible({ timeout: 20_000 })
+  // Three flows let go and three made are one step, and one row in its own words (AC-29).
+  await expect(editor.getByText(/^2 changes/)).toBeVisible({ timeout: 20_000 })
+  await page.getByTestId('structure-changes').click()
+  await expect(page.getByTestId('change-list'))
+    .toContainText(/‘Optionally.*’ after ‘Drag a link.*’ — the flow is joined where it left/)
   await page.screenshot({ path: 'test-results/ac-29-moved.png' })
 })

@@ -6,6 +6,7 @@ components in order and emits entities, type boxes and hidden layout chains.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
@@ -298,6 +299,7 @@ def render_component_canvas(
             )
         emitter.group_index += 1
 
+    isolated = list(parts.isolated)
     if layered_members:
         member_set = set(layered_members)
         directed_in_layers = [
@@ -312,10 +314,16 @@ def render_component_canvas(
             emitter.emit_bare(ordered)
             emitter.group_index += 1
         else:
+            # A connectionless element whose type already has a boxed layer is drawn in that box:
+            # bare beside it, it would read as some other kind of element. It leads the layer, so
+            # where the layer wraps, the row nearest the next layer is held there by relations.
+            layer_sizes = Counter(_type_of(alias) for alias in layered_members)
+            joining = [alias for alias in isolated if type_boxing(layer_sizes[_type_of(alias)], False)]
+            isolated = [alias for alias in isolated if alias not in joining]
             grouped_by_label = {
                 label: grouped
                 for label, grouped in ordered_entity_type_groups(
-                    [entity_by_top_alias[alias] for alias in layered_members], registry
+                    [entity_by_top_alias[alias] for alias in [*joining, *layered_members]], registry
                 )
             }
             label_by_type = {
@@ -328,7 +336,7 @@ def render_component_canvas(
                 # declared reading order even when a minority edge points against it.
                 emitter.group_index += 1
 
-    if parts.isolated:
-        emitter.emit_typed_batch(parts.isolated, member_axis="down", box_singletons=False)
+    if isolated:
+        emitter.emit_typed_batch(isolated, member_axis="down", box_singletons=False)
         emitter.group_index += 1
     return emitter.lines

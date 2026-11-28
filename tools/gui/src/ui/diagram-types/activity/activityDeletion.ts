@@ -18,7 +18,7 @@ const remove = (node: string, resolution?: PartResolution): readonly PartCommand
 const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`
 
 /** An arm's words: its own label (an else-if, a case), else the decision's label for that arm. */
-const armWords = (node: StructureNode, arm: StructureLink): string => {
+export const armWords = (node: StructureNode, arm: StructureLink): string => {
   const own = arm.fields?.['label'] ?? (arm.connection === 'step-then' ? node.fields['then_label']
     : arm.connection === 'step-else' ? node.fields['else_label'] : null)
   // An arm with no words of its own is called by its connection: "then", "else", "fork-branch".

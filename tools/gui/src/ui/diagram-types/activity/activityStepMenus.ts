@@ -1,7 +1,8 @@
 /**
  * A step's menu (AC-12, AC-13, AC-14, AC-24): what may be added at it first — another arm of a decision, case of a
- * switch or branch of a fork; a decision made a switch; its name or a decision's strip (`F2`); a note beside it, a step
- * after it (`N`) — then what may be done to it: move it to another lane, delete it. A new arm starts empty, going
+ * switch or branch of a fork, or a fork's branch removed; a decision made a switch; its name or a decision's strip
+ * (`F2`); a note beside it, a step after it (`N`) — then what may be done to it: move it to another lane, delete it.
+ * A new arm starts empty, going
  * straight to where the arms meet, so it shows its own "+".
  */
 import type { AddEntry } from '../../../domain/partCommands'
@@ -33,7 +34,7 @@ export const meetingOf = (session: CanvasSession, node: string): string | null =
   return targets.find((target) => targets.filter((one) => one === target).length > 1) ?? targets.at(-1) ?? null
 }
 
-const growEntry = (session: CanvasSession, node: StructureNode): AddEntry[] => {
+export const growEntry = (session: CanvasSession, node: StructureNode): AddEntry[] => {
   const grows = GROWS[node.kind]
   const meeting = meetingOf(session, node.id)
   if (!grows || !meeting) return []
@@ -84,10 +85,30 @@ const renameEntry = (node: StructureNode): AddEntry[] => ['fork', 'end'].include
   : [{ kind: node.kind, label: node.kind === 'decision' ? 'Edit condition and labels' : 'Rename', key: 'F2',
     commands: [], names: node.id }]
 
+/**
+ * "Remove a branch" on a fork (AC-14): an empty branch goes at once; a fork keeps at least two branches (A10), so with
+ * two the entry says so and offers removing the fork instead (OD-refused-drop: the alternative in the fork's menu).
+ */
+const branchRemoval = (session: CanvasSession, node: StructureNode): AddEntry[] => {
+  if (node.kind !== 'fork') return []
+  const branches = flowsFrom(session.content, node.id).filter((link) => link.connection === 'step-fork-branch')
+  const empty = branches.find((link) => link.target === meetingOf(session, node.id))
+  if (branches.length > 2) {
+    return empty ? [{ kind: node.kind, label: 'Remove an empty branch', commands: [
+      { op: 'diagram.part.disconnect', link: empty.id }] }] : []
+  }
+  return [{ kind: node.kind, label: 'Remove a branch…', commands: [], follow: { menu: {
+    heading: 'A fork keeps at least two branches (A10)',
+    entries: [{ ...deletionEntry(session, node), label: `Remove the ${session.labelOf(node.kind).toLowerCase()} `
+      + 'instead' }],
+  } } }]
+}
+
 export const stepMenu = (session: CanvasSession, node: StructureNode): CanvasMenu => ({
   heading: named(session, node.id),
   entries: [
     ...growEntry(session, node),
+    ...branchRemoval(session, node),
     ...switchEntry(session, node),
     ...renameEntry(node),
     ...notes(session, node),

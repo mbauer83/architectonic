@@ -31,7 +31,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/assurance-control-structure.png",
-    "sha256": "35f0c852f9951c4412998e31d442484e01630eaefefe58a81dcbfc071e6d6315"
+    "sha256": "6b141688cc528c98bc00503e9b5f7f439cfcde8da47a3a35f7d14704cda29ba3"
   },
   {
     "test_name": "assurance FMEA matrix",
@@ -221,7 +221,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/diagram-activity.png",
-    "sha256": "7468807d496973a4680b25508644e2a3b38a8f4370d9dedd28da1908c26e552f"
+    "sha256": "6c7d07e9a666fa360da435cf7de7af807495c81ca5ccc4d41117f8150b8d2996"
   },
   {
     "test_name": "re-shoot ArchiMate diagram",
@@ -357,7 +357,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/diagram-sequence.png",
-    "sha256": "e0e25a38165d017f4e3268003208babfd56c3b230f8bac1c420265cac501db60"
+    "sha256": "4dd1dbd9b39daced66e51dcaab1321e60d23f33c65805b518b2bc472c3dd1f24"
   },
   {
     "test_name": "application entities catalog",
@@ -406,7 +406,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/graph-explore.gif",
-    "sha256": "67d2852d62c3e6cc7f736be3f70875747fa95afc77c97e56af42c5a876c4ef83"
+    "sha256": "b02e19c9424e3da64c97c7aefa0ecba84c561f8d72c4c8f2ce46513ead87eaf6"
   },
   {
     "test_name": "re-shoot group management",
@@ -453,7 +453,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/hero-overview.png",
-    "sha256": "381cb3d3a2e09f98e437d7c26bc313526084d047c5aa8c2ba15bec004457aee1"
+    "sha256": "819a1594e8dc3874baf7438a5cc98b7a9ed5c9282250dd086bdfe82a44fb4f67"
   },
   {
     "test_name": "motivation coverage live fallback",

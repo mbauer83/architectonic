@@ -3,13 +3,12 @@
  * and insertion points, and this maps the pointer to them — the place under it, and the insertion point it means.
  *
  * Over a place whose box holds insertion points of its own node (a lifeline's stem holds its slots; its head holds
- * none), the point is the nearest of those: a "+" belongs to the place it sits in (owner OD-r2). Over the paper,
- * it is the nearest point in reach. Names no type.
+ * none), the point is the nearest of those: a "+" belongs to the place it sits in (owner OD-r2) — anywhere in the
+ * place, or, where the arrangement leaves a place room of its own (a band), only within a hover "+"'s reach. Over the
+ * paper, it is the nearest point in reach. Names no type.
  */
 import { nextTick, ref, shallowRef, watch, type Ref } from 'vue'
-import {
-  type InsertionPoint, type PictureBox, type PictureReading, boxContains, nearestPoint, partAt, pointAt,
-} from '../../domain/canvasPicture'
+import { type PictureBox, type PictureReading, partAt, whereIn } from '../../domain/canvasPicture'
 import type { StructureContent } from '../../domain/structureOffers'
 import type { CanvasWhere, StructureCanvas } from '../lib/structureCanvases'
 import { neutralizeSentinelLink } from '../lib/diagramViewerExtensions'
@@ -18,6 +17,8 @@ import { HOVER_REACH } from './useInsertionPlus'
 export function useStructurePicture(
   stage: Readonly<Ref<HTMLElement | null>>, canvas: () => StructureCanvas | null,
   drawn: () => { readonly svg: string | null; readonly content: StructureContent },
+  /** Whether anywhere in a place means its nearest own point (the arrangement's `pointsFillTheirPlace`). */
+  pointsFillTheirPlace: () => boolean,
 ) {
   const reading = shallowRef<PictureReading | null>(null)
   /** Counts the times the picture was drawn at a new size (a zoom): what is placed over it is placed anew. */
@@ -71,19 +72,13 @@ export function useStructurePicture(
       height: `${to.top - from.top + 2 * pad}px` }
   }
 
-  const pointsIn = (node: string): readonly InsertionPoint[] =>
-    reading.value?.points.filter((point) => point.container === node) ?? []
-
   /** The place and the insertion point under a screen position. */
   const whereAt = (clientX: number, clientY: number): CanvasWhere => {
     const read = reading.value
     if (!read) return { place: null, point: null }
     const { x, y } = toPicture(clientX, clientY)
-    const place = pointAt(read, x, y)
-    const own = place ? pointsIn(place.node).filter((point) => boxContains(place.box, point.x, point.y)) : []
-    const point = place ? (own.length ? nearestPoint(own, x, y, Number.POSITIVE_INFINITY) : null)
-      : nearestPoint(read.points, x, y, HOVER_REACH)
-    return { place, point }
+    return whereIn(read, x, y,
+      { own: pointsFillTheirPlace() ? Number.POSITIVE_INFINITY : HOVER_REACH, paper: HOVER_REACH })
   }
 
   /** The part (a card's row) under a screen position, or null. */
