@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 
-from src.infrastructure.rest.routers.events import EventBus
+from src.infrastructure.rest.routers.events import ENGAGEMENT, EventBus
 
 # ── subscribe / unsubscribe ───────────────────────────────────────────────────
 
@@ -89,15 +89,15 @@ class TestPublish:
 class TestCoalesceKey:
     def test_artifact_write_completed(self) -> None:
         key = EventBus._coalesce_key({"type": "artifact_write_completed", "repo": "/p"})
-        assert key == ("artifact_write_completed", "/p")
+        assert key == ("artifact_write_completed", "/p", None)
 
     def test_sync_status_changed(self) -> None:
         key = EventBus._coalesce_key({"type": "sync_status_changed", "repo": "/p"})
-        assert key == ("sync_status_changed", "/p")
+        assert key == ("sync_status_changed", "/p", None)
 
     def test_sync_repository_updated(self) -> None:
         key = EventBus._coalesce_key({"type": "sync_repository_updated", "repo": "/p"})
-        assert key == ("sync_repository_updated", "/p")
+        assert key == ("sync_repository_updated", "/p", None)
 
     def test_unknown_type_returns_none(self) -> None:
         key = EventBus._coalesce_key({"type": "other_event"})
@@ -109,11 +109,15 @@ class TestCoalesceKey:
 
     def test_repo_none_when_missing(self) -> None:
         key = EventBus._coalesce_key({"type": "artifact_write_completed"})
-        assert key == ("artifact_write_completed", None)
+        assert key == ("artifact_write_completed", None, None)
+
+    def test_the_engagement_an_event_is_marked_with_is_part_of_the_key(self) -> None:
+        key = EventBus._coalesce_key({"type": "artifact_write_completed", ENGAGEMENT: "ENG-A"})
+        assert key == ("artifact_write_completed", None, "ENG-A")
 
     def test_repo_none_when_non_string(self) -> None:
         key = EventBus._coalesce_key({"type": "artifact_write_completed", "repo": 42})
-        assert key == ("artifact_write_completed", None)
+        assert key == ("artifact_write_completed", None, None)
 
 
 # ── _coalesce_queue ───────────────────────────────────────────────────────────
@@ -124,7 +128,7 @@ class TestCoalesceQueue:
         async def _run() -> None:
             bus = EventBus()
             q = await bus.subscribe()
-            key = ("artifact_write_completed", "/r")
+            key = ("artifact_write_completed", "/r", None)
             q.put_nowait({"type": "artifact_write_completed", "repo": "/r"})
             q.put_nowait({"type": "artifact_write_completed", "repo": "/r"})
             EventBus._coalesce_queue(q, key)
@@ -137,7 +141,7 @@ class TestCoalesceQueue:
         async def _run() -> None:
             bus = EventBus()
             q = await bus.subscribe()
-            key = ("artifact_write_completed", "/r")
+            key = ("artifact_write_completed", "/r", None)
             q.put_nowait({"type": "artifact_write_completed", "repo": "/other"})
             q.put_nowait({"type": "artifact_write_completed", "repo": "/r"})
             EventBus._coalesce_queue(q, key)
