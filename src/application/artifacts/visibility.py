@@ -45,7 +45,7 @@ class VisibilityScope:
     def is_unrestricted(self) -> bool:
         return self.readable is None
 
-    def admits(self, tier: Tier, kind: str, group: str) -> bool:
+    def admits(self, tier: str, kind: str, group: str) -> bool:
         """Whether content of `kind` in `group` of `tier` is within the scope."""
         if self.readable is None:
             return True
@@ -54,6 +54,12 @@ class VisibilityScope:
             and (entry.groups is None or group in entry.groups)
             for entry in self.readable
         )
+
+    def writes_some(self, tier: str, kind: str) -> bool:
+        """Whether any content of `kind` in `tier` is within the scope, in whichever group."""
+        if self.readable is None:
+            return True
+        return any(entry.tier == tier and entry.kind == kind for entry in self.readable)
 
 
 #: Everything, for the system's own reads. Said where it is meant; it is never a default.
@@ -77,6 +83,7 @@ class _Reader:
 
 
 _reader: ContextVar[_Reader | None] = ContextVar("reader_scope", default=None)
+_writer: ContextVar[_Reader | None] = ContextVar("writer_scope", default=None)
 
 
 @contextmanager
@@ -98,3 +105,23 @@ def reader_scope() -> VisibilityScope:
     startup, reconciliation, a command-line tool — and reads everything."""
     reader = _reader.get()
     return reader.scope() if reader is not None else UNRESTRICTED
+
+
+@contextmanager
+def writing_with(scope_of: Callable[[], VisibilityScope]) -> Iterator[None]:
+    """Writes made inside may change the content `scope_of` answers, and no other.
+
+    Bound where the reader's scope is. A write is queued and runs on another thread: the queue carries
+    both scopes with the job, as it carries who the job acts for, and binds them again around it.
+    """
+    token = _writer.set(_Reader(scope_of))
+    try:
+        yield
+    finally:
+        _writer.reset(token)
+
+
+def writer_scope() -> VisibilityScope:
+    """The content the current unit of work may change; everything where nobody bound a writer."""
+    writer = _writer.get()
+    return writer.scope() if writer is not None else UNRESTRICTED

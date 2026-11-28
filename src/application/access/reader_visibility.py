@@ -18,7 +18,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 
 from src.application.access.policy_model import ENTERPRISE
-from src.application.access.scope_mask import Cell, ScopeMask
+from src.application.access.scope_mask import Cell, MaskAction, ScopeMask
 from src.application.artifacts.visibility import UNRESTRICTED, Readable, VisibilityScope
 
 #: The groups of each kind that each space of the served engagement holds: space → kind → group names.
@@ -30,24 +30,29 @@ NO_SPACES: SpaceContent = {}
 
 def visibility_of(
     mask: ScopeMask, *, engagement: str | None, kinds: Sequence[str], content: SpaceContent,
+    action: MaskAction = "read",
 ) -> VisibilityScope:
-    """The rows `mask` lets its principal read. `UNRESTRICTED` exactly where every kind is read whole in
-    every repository this process serves, so a reader of everything is not filtered at all."""
+    """The rows `mask` lets its principal read — or, for `action` "write", change. `UNRESTRICTED` exactly
+    where every kind is admitted whole in every repository this process serves, so a reader of everything
+    is not filtered at all.
+
+    For writing, the baseline does not count against being unrestricted: nobody writes it through the
+    engagement's write path, which refuses it for everyone before any scope is asked."""
     readable: list[Readable] = []
     whole = True
     for kind in kinds:
-        if mask.permits("read", Cell(ENTERPRISE, None, kind)):
+        if mask.permits(action, Cell(ENTERPRISE, None, kind)):
             readable.append(Readable("enterprise", kind))
-        else:
+        elif action == "read":
             whole = False
         if engagement is None:
             continue
-        if mask.permits("read", Cell(engagement, None, kind)):
+        if mask.permits(action, Cell(engagement, None, kind)):
             readable.append(Readable("engagement", kind))
             continue
         whole = False
         groups = frozenset(
-            group for space, held in content.items() if mask.permits("read", Cell(engagement, space, kind))
+            group for space, held in content.items() if mask.permits(action, Cell(engagement, space, kind))
             for group in held.get(kind, ())
         )
         if groups:

@@ -8,6 +8,7 @@ from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
 from mcp.shared.exceptions import MCPError
 from mcp.types import CallToolRequestParams, CallToolResult, TextContent
 
+from src.application.artifacts.write_effects import OutsideYourScope
 from src.application.mutation_authorization import MutationRejected
 from src.application.repository_confinement import LocationRefused
 from src.application.response_contract import observe_response_size
@@ -212,7 +213,8 @@ def _refusal_in(failed: ToolError) -> str | None:
     if not isinstance(failed, UnexpectedToolError):
         return str(failed)
     cause = failed.__cause__
-    return str(cause) if isinstance(cause, ValueError | MutationRejected) and str(cause) else None
+    refusal = ValueError | MutationRejected | OutsideYourScope
+    return str(cause) if isinstance(cause, refusal) and str(cause) else None
 
 
 def _stated_nulls(tool_name: str, output_schema: dict[str, Any] | None) -> frozenset[str]:

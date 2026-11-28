@@ -31,6 +31,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.requests import Request
 
+from src.application.artifacts.write_effects import OutsideYourScope
 from src.infrastructure.git.credential_refusal import GitCredentialsRequired
 from src.infrastructure.git.held_credentials import CleartextRemoteRefused
 from src.infrastructure.rest.contracts.errors import (
@@ -227,10 +228,22 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
     )
 
 
+async def outside_your_scope_handler(request: Request, exc: Exception) -> JSONResponse:
+    """A write whose effects reach content its writer may not write: refused as a decision, with its code."""
+    assert isinstance(exc, OutsideYourScope)
+    request_id = request_id_of(request)
+    details = DenialDetails(reason_code=exc.code)
+    return _envelope(
+        403, ErrorBody(code="forbidden", message=str(exc), details=details, request_id=request_id),
+        request_id=request_id,
+    )
+
+
 def install_error_contracts(app: FastAPI) -> None:
     """Register the request-id middleware and all three handlers on the application."""
     app.middleware("http")(request_id_middleware)
     app.add_exception_handler(ApiError, api_error_handler)
+    app.add_exception_handler(OutsideYourScope, outside_your_scope_handler)
     app.add_exception_handler(GitCredentialsRequired, git_credentials_required_handler)
     app.add_exception_handler(CleartextRemoteRefused, cleartext_remote_handler)
     app.add_exception_handler(RequestValidationError, validation_error_handler)

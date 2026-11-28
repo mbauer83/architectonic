@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from src.application.access.acting import acting_as
-from src.application.artifacts.visibility import reading_with
+from src.application.artifacts.visibility import reading_with, writing_with
 from src.application.identity.oauth_grants import ACCESS_PREFIX as OAUTH_ACCESS_PREFIX
 from src.application.identity.sessions import principal_of_session, still_admitted
 from src.application.identity.tokens import principal_of_token
@@ -123,7 +123,10 @@ class Authentication:
             with reading_with(lambda: self._access.visibility_of(None)):
                 await self.app(scope, receive, send)
             return
-        with acting_as(admitted), reading_with(lambda: self._access.visibility_of(admitted)):
+        with (
+            acting_as(admitted), reading_with(lambda: self._access.visibility_of(admitted)),
+            writing_with(lambda: self._access.writable_of(admitted)),
+        ):
             await self.app(scope, receive, self._ending_with_the_credential(admitted, send))
 
     def _ending_with_the_credential(self, principal: Principal, send: Send) -> Send:

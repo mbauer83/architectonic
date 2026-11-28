@@ -30,6 +30,7 @@ from src.application.access.principal_facts import facts_at
 from src.application.access.reader_visibility import NO_SPACES, SpaceContent, visibility_of
 from src.application.access.scope_mask import (
     Cell,
+    MaskAction,
     MaskCache,
     MaskKey,
     ScopeMask,
@@ -149,11 +150,18 @@ class AccessRuntime:
     def visibility_of(self, principal: Principal | None) -> VisibilityScope:
         """The repository content `principal` reads: everything where the mask admits everything, nothing
         for a request made by nobody."""
+        return self._scope_of(principal, "read")
+
+    def writable_of(self, principal: Principal | None) -> VisibilityScope:
+        """The repository content `principal` may change: what a write's effects are held to."""
+        return self._scope_of(principal, "write")
+
+    def _scope_of(self, principal: Principal | None, action: MaskAction) -> VisibilityScope:
         if principal is None:
             return NOTHING
         return visibility_of(
             self.mask_of(principal), engagement=self.engagement, kinds=ARTIFACT_KIND_NAMES,
-            content=self.spaces() if self.spaces is not None else NO_SPACES,
+            content=self.spaces() if self.spaces is not None else NO_SPACES, action=action,
         )
 
     def grid(self) -> tuple[Cell, ...]:
@@ -243,6 +251,11 @@ class AccessRuntime:
         and an artifact there is not found, as an unknown one is not. So this decides only that there is
         something here the principal reads; the engine is asked each time, and a `forbid` on the operation
         refuses it in every space as it does for the whole.
+
+        **Writes are not placed.** A write is confined only where its effects are judged before they are
+        published (`artifacts.write_effects`), and that holds for the writes that publish through a staged
+        transaction — the batch writes — not for the ones that write their files directly. Until every
+        write does, a role in a space writes nothing, and writing takes a role on the engagement.
         """
         try:
             reference = resource()

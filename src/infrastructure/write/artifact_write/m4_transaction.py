@@ -10,6 +10,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Literal
 
+from src.application.artifacts.write_effects import refuse_effects_outside_the_writers_scope
+from src.config.workspace_paths import infer_repo_scope
 from src.domain.repository.repo_layout import ARCH_REPO, TRANSACTIONS
 from src.infrastructure.mutation_adapters import run_git
 from src.infrastructure.runtime_state_ignore import ensure_runtime_state_ignored
@@ -72,6 +74,11 @@ def write_transaction_intent(
     on_boundary: Callable[[str], None] | None = None,
 ) -> None:
     _validate_manifest(manifest)
+    # Before anything durable exists: a transaction that reaches content its writer may not write
+    # leaves no intent to recover and nothing staged to publish.
+    refuse_effects_outside_the_writers_scope(
+        repo_root, infer_repo_scope(repo_root.resolve()), [entry.dest for entry in manifest.entries],
+    )
     payload_root = transaction_dir / "payloads"
     payload_root.mkdir(exist_ok=True)
     fsync_directory(transaction_dir)
