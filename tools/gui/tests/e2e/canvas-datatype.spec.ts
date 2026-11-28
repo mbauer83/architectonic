@@ -213,6 +213,38 @@ test('naming a card as a classifier the workspace has warns under the name, and 
     await expect(page.getByText('1 change')).toBeVisible()
   })
 
+test('a composition\'s end multiplicity is typed in one field, "*" on the whole refused while typing (DT-14, DT-22)',
+  async ({ page }) => {
+    const editor = await openEditor(page)
+    const line = editor.locator('g.link[data-link-type="composition"] path').first()
+    const box = await line.boundingBox()
+    if (!box) throw new Error('no composition drawn')
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button: 'right' })
+    const menu = page.getByTestId('canvas-add-menu')
+    await expect(menu.getByRole('menuitem', { name: /^Attach an association class/ })).toBeVisible()
+    const ends = menu.getByRole('menuitem', { name: /^Multiplicity at / })
+    await expect(ends).toHaveCount(2)
+    await ends.first().click()
+
+    const entry = page.getByTestId('canvas-line-entry')
+    await entry.getByRole('textbox').fill('')
+    await expect(entry.getByTestId('line-entry-suggestions')).toContainText('n..m')
+    await entry.getByRole('textbox').fill('1..0')
+    await expect(entry.getByTestId('line-entry-refused')).toContainText('‘1..0’ is not a multiplicity')
+    await entry.getByRole('textbox').fill('*')
+    await expect(entry.getByTestId('line-entry-refused')).toContainText('at most 1')
+    await page.screenshot({ path: 'test-results/dt-14-refused.png' })
+    await page.keyboard.press('Enter')
+    await expect(entry).toBeVisible()
+    await entry.getByRole('textbox').fill('0..1')
+    await expect(entry.getByTestId('line-entry-refused')).toHaveCount(0)
+    await page.keyboard.press('Enter')
+    await expect(entry).toHaveCount(0)
+    await expect(page.getByText('1 change')).toBeVisible()
+    await expect(editor.locator('g.link[data-link-type="composition"]').first()).toContainText('0..1', {
+      timeout: 30_000 })
+  })
+
 test('a field goes at once, said in a notice whose Undo brings it back (DT-18, CC-B9)', async ({ page }) => {
   const editor = await openEditor(page)
   const at = await inCard(card(editor, ARTIFACT), 0.4)

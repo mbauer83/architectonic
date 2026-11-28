@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /**
  * A one-line entry parsed as typed (DT-8): the line, the suggestions for what is being typed under it (↑↓ walk them,
- * `Tab` takes one), a warning or the reason `Enter` was not taken under that, and a hint line naming the keys in
- * legible key caps with room between them (owner OD-r2). Where `Enter` offers a choice (an unknown type: create it, or
- * keep it unresolved), the choices replace the suggestions. Names no type: the entry is the canvas's.
+ * `Tab` takes one), a warning or the reason `Enter` was not taken — or will not be, said while typing — under that,
+ * and a hint line naming the keys in legible key caps with room between them (owner OD-r2). Where `Enter` offers a
+ * choice (an unknown type: create it, or keep it unresolved), the choices replace the suggestions. Names no type:
+ * the entry is the canvas's.
  */
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import type { EntryOutcome, LineEntry } from '../../domain/canvasMenu'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
 
@@ -17,10 +18,13 @@ const highlighted = ref(0)
 const outcome = ref<EntryOutcome | null>(null)
 const input = ref<HTMLInputElement | null>(null)
 
+// What `Enter` made of the line stands until the line changes, however it changes (typed, pasted, taken).
+watch(typed, () => { outcome.value = null })
 const suggestions = computed(() => props.entry.suggest(typed.value))
 const warning = computed(() => props.entry.warn(typed.value))
 const choices = computed(() => (outcome.value && 'choices' in outcome.value ? outcome.value.choices : []))
-const refused = computed(() => (outcome.value && 'refused' in outcome.value ? outcome.value.refused : null))
+const refused = computed(() => (outcome.value && 'refused' in outcome.value ? outcome.value.refused
+  : props.entry.refuses?.(typed.value) ?? null))
 
 const take = (text: string) => {
   typed.value = text

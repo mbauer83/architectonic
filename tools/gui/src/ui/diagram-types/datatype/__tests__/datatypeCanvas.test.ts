@@ -208,6 +208,33 @@ describe('deleting (DT-18, DT-23, DT-25)', () => {
   })
 })
 
+describe('a relation\'s ends (DT-14, DT-22)', () => {
+  const composition = { id: 'c1', conn_type: 'dt-composition', source: 'art', target: 'dia', src_multiplicity: '1',
+    tgt_multiplicity: '0..*' }
+  const menuOf = () => datatypeMenuAt({ place: { node: 'c1', kind: 'link', box: { x: 0, y: 0, width: 1,
+    height: 1 } }, point: null }, session(diagram({}, [composition])))
+
+  it('the relation\'s menu edits each end, then attaches an association class, then deletes', () => {
+    expect(labels(menuOf().entries)).toEqual(['Multiplicity at Artifact…', 'Multiplicity at Diagram…',
+      'Attach an association class', 'Delete relation'])
+  })
+
+  it('suggests the usual multiplicities and refuses, while typing, a bad one and "*" on the whole', () => {
+    const whole = entryOf(menuOf().entries[0].follow)
+
+    expect(whole.initial).toBe('1')
+    expect(whole.suggest('').map((one) => one.label)).toEqual(['1', '0..1', '*', '1..*', 'n..m'])
+    expect(whole.refuses?.('1..0')).toBe('‘1..0’ is not a multiplicity. Use n, n..m (m not below n), n..*, or *.')
+    expect(whole.refuses?.('*')).toBe('‘*’ is more than this end may be: at most 1.')
+    expect(whole.make('*')).toEqual({ refused: '‘*’ is more than this end may be: at most 1.' })
+    expect(whole.refuses?.('0..1')).toBeNull()
+    const part = entryOf(menuOf().entries[1].follow)
+    expect(part.refuses?.('*')).toBeNull()
+    expect(part.make('1..*')).toEqual({ commands: [{ op: 'diagram.part.edit', node: 'c1',
+      fields: { tgt_multiplicity: '1..*' } }] })
+  })
+})
+
 describe('a selection (DT-17, DT-20, DT-21)', () => {
   it('of three cards joins them in an n-ary association or puts them in a new package', () => {
     const menu = datatypeSelectionMenu(['art', 'dia', 'st'], session(diagram()))

@@ -8,6 +8,7 @@
  * Names no diagram type: kinds, fields and connections arrive in the served declaration.
  */
 import type { DiagramStructure, StructureFacet } from './schemas/diagramStructure'
+import { multiplicityProblem, parseMultiplicity } from './multiplicity'
 import type { StructureContent, StructureNode } from './structureOffers'
 
 type Facet<Name extends StructureFacet['facet']> = Extract<StructureFacet, { readonly facet: Name }>
@@ -54,4 +55,21 @@ export const connectRefusal = (
     ? content.links.find((link) => link.connection === connection && link.target === target.id) : undefined
   const holder = other ? content.nodes.find((node) => node.id === other.source) : undefined
   return holder ? `${named(target)} already belongs to ${named(holder)}` : null
+}
+
+/**
+ * Why a connection's end may not state `text` as its multiplicity `field`; null where it may (an empty text clears
+ * it). The grammar first (`n`, `n..m`, `n..*`, `*`), then the declared bound on that end (`end-multiplicity`: a
+ * composition's whole is at most one) — refused while typing, as the server refuses it on the step.
+ */
+export const endMultiplicityRefusal = (
+  structure: DiagramStructure, connection: string, field: string, text: string,
+): string | null => {
+  if (!text.trim()) return null
+  const problem = multiplicityProblem(text)
+  if (problem) return `‘${text.trim()}’ is not a multiplicity. ${problem}.`
+  const bounds = parseMultiplicity(text)
+  const bound = facetsOf(structure, 'end-multiplicity', connection).find((facet) => facet.field === field)
+  return bound && bounds && (bounds.upper === null || bounds.upper > bound.upper_at_most)
+    ? `‘${text.trim()}’ is more than this end may be: at most ${bound.upper_at_most}.` : null
 }

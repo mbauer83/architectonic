@@ -15,6 +15,7 @@ import {
   CLASSIFIER, CLASSIFIER_KINDS, KIND_NAMES, MEMBER, NARY, PACKAGE, editPart, isRecord, kindOf, linkOf, named, nameOf,
   packageOf,
 } from './datatypeContent'
+import { ENDED } from './datatypeEnds'
 import { kindChange } from './datatypeKindChange'
 import { nameClash } from './workspaceClassifiers'
 import { relationWord } from './datatypeRelations'
@@ -75,8 +76,6 @@ const endFields = (link: StructureLink, side: 'src' | 'tgt', end: string): reado
         }) })] },
   ]
 }
-
-const ENDED = ['dt-association', 'dt-aggregation', 'dt-composition']
 
 const relationSheet = (session: CanvasSession, link: StructureLink): PropertiesSheet => ({
   heading: `${named(session.content, link.source)} → ${named(session.content, link.target)}`,

@@ -144,6 +144,8 @@ export interface LineEntry {
   readonly keys: readonly { readonly key: string; readonly does: string }[]
   readonly suggest: (typed: string) => readonly EntrySuggestion[]
   readonly warn: (typed: string) => string | null
+  /** Why what is typed cannot be taken, said while typing rather than on `Enter` (a multiplicity, DT-14). */
+  readonly refuses?: (typed: string) => string | null
   readonly make: (typed: string) => EntryOutcome
 }
 

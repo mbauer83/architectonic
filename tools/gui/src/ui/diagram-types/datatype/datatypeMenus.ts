@@ -14,6 +14,7 @@ import {
   linkOf, named, nameOf,
 } from './datatypeContent'
 import { cardMenu } from './datatypeCardMenus'
+import { ENDED, endEntries } from './datatypeEnds'
 import { relationWord } from './datatypeRelations'
 
 const has = (session: CanvasSession, kind: string): boolean => session.structure.kinds.includes(kind)
@@ -63,8 +64,8 @@ const relationMenu = (session: CanvasSession, link: StructureLink): CanvasMenu =
   heading: `${named(session.content, link.source)} — ${relationWord(link.connection)} → ${
     named(session.content, link.target)}`,
   entries: [
-    ...(['dt-association', 'dt-aggregation', 'dt-composition'].includes(link.connection)
-      ? associationClass(session, link.id) : []),
+    ...endEntries(session, link),
+    ...(ENDED.includes(link.connection) ? associationClass(session, link.id) : []),
     { kind: CLASSIFIER, label: 'Delete relation', danger: true, key: 'Del',
       commands: [{ op: 'diagram.part.disconnect', link: link.id }],
       tells: `${capitalised(relationWord(link.connection))} deleted.` },
