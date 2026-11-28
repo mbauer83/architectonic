@@ -25,8 +25,7 @@ from src.infrastructure.mcp.artifact_mcp import auto_start_default_watcher
 from src.infrastructure.mcp.mcp_artifact_server import mcp_read, mcp_write
 from src.infrastructure.mcp.mcp_assurance_server import mcp_assurance_read, mcp_assurance_write
 from src.infrastructure.mcp.streamable_http_mount import mounted
-from src.infrastructure.rest.routers import state as gui_state
-from src.infrastructure.rest.routers.state import maybe_engagement_root, maybe_enterprise_root
+from src.infrastructure.rest.routers import _served
 
 logger = logging.getLogger(__name__)
 
@@ -37,10 +36,11 @@ if TYPE_CHECKING:
 
 
 def find_git_repos() -> "list[RepoSpec]":
-    """The workspace's git-backed repositories, from the cwd — see `workspace.git_repos`."""
+    """The workspace's git-backed repositories, from the cwd — see `workspace.git_repos` — including
+    those of every engagement this backend serves, not only the workspace's active one."""
     from src.infrastructure.workspace.git_repos import configured_git_repos
 
-    return configured_git_repos()
+    return configured_git_repos(also=[served.name for served in _served.served()])
 
 
 def _log_thread_dump(*, reason: str) -> None:
@@ -114,25 +114,28 @@ def _watch_the_roots_this_backend_serves() -> None:
     without a restart needs: stop the watcher, re-point `state`, rebuild, block reads until the index
     is ready, and call this again — no second place that has to be told the same thing.
     """
-    engagement = maybe_engagement_root()
-    if engagement is None:
+    engagements = _served.served()
+    if not engagements:
         # No backend has initialised the served state — an app built for a test, not a served
         # process. Leave the default resolution alone rather than inventing a root for it.
         auto_start_default_watcher()
         logger.warning("Watcher started on default roots: this process records no served repository")
         return
 
-    enterprise = maybe_enterprise_root()
-    auto_start_default_watcher(
-        repo_root=str(engagement),
-        enterprise_root=str(enterprise) if enterprise is not None else None,
-        repo_scope="both" if enterprise is not None else "engagement",
-    )
-    logger.info(
-        "Watcher started on the served roots — engagement=%s enterprise=%s",
-        engagement,
-        enterprise,
-    )
+    # One watcher per engagement served, each over that engagement's root and the enterprise root it is
+    # read over: a watcher is keyed by its roots, which is also what an index is shared by.
+    for served in engagements:
+        engagement, enterprise = served.root, served.enterprise_root
+        auto_start_default_watcher(
+            repo_root=str(engagement),
+            enterprise_root=str(enterprise) if enterprise is not None else None,
+            repo_scope="both" if enterprise is not None else "engagement",
+        )
+        logger.info(
+            "Watcher started on the served roots — engagement=%s enterprise=%s",
+            engagement,
+            enterprise,
+        )
 
 
 def _request_watchdogs(method: str, path: str) -> tuple[threading.Timer, threading.Timer]:
@@ -187,9 +190,13 @@ async def _log_requests(request, call_next):  # type: ignore[no-untyped-def]
 
 async def _on_repo_changed(repo_path: Path) -> None:
     """Refresh the artifact index and notify GUI clients after a git pull or merge."""
-    repo = gui_state.maybe_get_repo()
-    if repo is not None:
-        await asyncio.to_thread(repo.refresh)
+    # Every engagement served over the repository that moved: its own root, or the enterprise root
+    # all of them are read over. This runs for no request, so no engagement is bound to ask for.
+    moved = repo_path.resolve()
+    for served in _served.served():
+        roots = {served.root.resolve(), *([served.enterprise_root.resolve()] if served.enterprise_root else [])}
+        if moved in roots:
+            await asyncio.to_thread(served.repo.refresh)
     from src.infrastructure.rest.routers.events import event_bus  # noqa: PLC0415
     from src.infrastructure.rest.routers.sync.status_cache import invalidate_sync_status_cache  # noqa: PLC0415
 

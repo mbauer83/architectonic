@@ -113,7 +113,31 @@ def _served_engagement_root() -> Path | None:
     return gui_state.maybe_engagement_root()
 
 
+def _addressed_engagement_root() -> Path | None:
+    """The root of the engagement the current unit of work addressed, where it addressed one — or where
+    this backend serves several, which leaves no other engagement to mean.
+
+    Raises `RuntimeError`, as an unresolvable root does, where the work is about an engagement this
+    backend does not serve or about none of the several it does.
+    """
+    try:
+        from src.infrastructure.rest.routers import _served  # noqa: PLC0415
+    except Exception:  # noqa: BLE001
+        return None
+    if _served.bound_name() is None and len(_served.served()) < 2:
+        return None
+    served = _served.current()
+    if served is None:
+        raise RuntimeError("This call is addressed to no engagement this backend serves.")
+    return served.root
+
+
 def default_engagement_repo_root() -> Path:
+    # Before the process's own configuration: an address that names an engagement means that one,
+    # whatever root the process was started on or told about in its environment.
+    addressed = _addressed_engagement_root()
+    if addressed is not None:
+        return addressed
     configured = _configured_repo_root("ARCH_MCP_MODEL_REPO_ROOT", "ARCH_REPO_ROOT")
     if configured is not None:
         return configured
@@ -143,6 +167,8 @@ def default_enterprise_repo_root() -> Path:
 
 
 def repo_root_from_preset(preset: RepoPreset) -> Path:
+    if preset == "engagement" and (addressed := _addressed_engagement_root()) is not None:
+        return addressed  # "the engagement" is the one the address named, not the workspace's active one
     roots = _workspace_repo_roots()
     if roots is None:
         raise RuntimeError(

@@ -47,6 +47,7 @@ from src.infrastructure.backend.log_rotation import (
     point_output_at,
     policy_from_settings,
 )
+from src.infrastructure.backend.server_roots import engagements_also_served, served_engagement_name
 from src.infrastructure.backend.shutdown import DRAIN_SECONDS, shutdown_signal
 
 logger = logging.getLogger(__name__)
@@ -139,6 +140,9 @@ def _build_parser() -> argparse.ArgumentParser:
                    help="Engagement repository root (default: ARCH_REPO_ROOT or arch-init state)")
     p.add_argument("--enterprise-root", default=None,
                    help="Enterprise repository root (default: ARCH_ENTERPRISE_ROOT or arch-init state)")
+    p.add_argument("--engagement", action="append", default=[], metavar="NAME", dest="also_serve",
+                   help="Also serve this engagement of the workspace configuration, at /e/NAME/ (repeatable). "
+                        "Every engagement is then reached by its own address; none is the default")
     p.add_argument("--admin-mode", action="store_true", default=False,
                    help="Enable enterprise-repo writes through /admin/api/*")
     p.add_argument("--read-only", action="store_true", default=False,
@@ -361,9 +365,14 @@ def _run_foreground(args: argparse.Namespace, parser: argparse.ArgumentParser, r
 
     # Before anything is indexed: a backend that must not serve accounts as configured should say so at once.
     access = open_configured_access(parser.error, repo_root_path)
-    repo = initialise_repo(repo_root_path, enterprise_root_path, args)
-    run_startup_validations(repo)
-    _configure_server_state(repo, repo_root_path, enterprise_root_path, args, access)
+    serving = {served_engagement_name(repo_root_path, start=Path.cwd()): repo_root_path}
+    serving |= engagements_also_served(args.also_serve, serving, parser.error)
+    opened = []
+    for name, root in serving.items():
+        repo = initialise_repo(root, enterprise_root_path, args)
+        run_startup_validations(repo)
+        opened.append((name, repo, root))
+    _configure_server_state(opened, enterprise_root_path, args, access)
 
     # Started here rather than from the application's lifespan: rotation re-points *this process's*
     # descriptors, which the entry point owns and an app object does not. It is a no-op unless stdout
@@ -384,42 +393,50 @@ def _run_foreground(args: argparse.Namespace, parser: argparse.ArgumentParser, r
         logger.info("Removing this process's backend state file")
         remove_own_backend_state()
 def _configure_server_state(
-    repo: "ArtifactRepository", repo_root_path: Path, enterprise_root_path: Path | None, args: argparse.Namespace,
-    access: "AccessRuntime",
+    opened: "list[tuple[str, ArtifactRepository, Path]]", enterprise_root_path: Path | None,
+    args: argparse.Namespace, access: "AccessRuntime",
 ) -> None:
+    """Serve every opened engagement, and install the one write executor that authorizes each change
+    against the engagement it is addressed to."""
     from src.application.artifacts.document_schema import load_document_schemata
     from src.infrastructure.mcp.artifact_mcp.mutation_registration import install_mutation_executor
-    from src.infrastructure.rest.routers import state as gui_state
+    from src.infrastructure.rest.routers import _served
     from src.infrastructure.workspace.mutation_gate import get_workspace_gate
     from src.infrastructure.write.authorized_mutation_executor import build_workspace_mutation_executor
     from src.infrastructure.write.workspace_authorization import (
+        ServedAuthorizationSnapshots,
         WorkspaceAuthorizationSnapshots,
         persisted_sync_health,
     )
 
-    gui_state.init_state(
-        repo, repo_root_path, enterprise_root_path, admin_mode=args.admin_mode, read_only=args.read_only
-    )
-    load_document_schemata(repo_root_path)
     health_kwargs = (
         {"sync_health": persisted_sync_health(enterprise_root_path)} if enterprise_root_path is not None else {}
     )
+    snapshots = {}
+    _served.serve_none()
+    for name, repo, root in opened:
+        _served.serve(
+            _served.ServedEngagement(name, repo, root, enterprise_root_path, args.admin_mode, args.read_only),
+            beside_the_others=True,
+        )
+        load_document_schemata(root)
+        snapshots[name] = WorkspaceAuthorizationSnapshots(
+            engagement_root=root, enterprise_root=enterprise_root_path, admin_mode=args.admin_mode,
+            read_only=args.read_only, gate=get_workspace_gate(), **health_kwargs,
+        )
+        if args.read_only:
+            from src.infrastructure.workspace.write_block_manager import block_repo
+            block_repo(root, reason="read_only")
+
+    def of_the_addressed_engagement() -> WorkspaceAuthorizationSnapshots | None:
+        served = _served.current()
+        return snapshots.get(served.name) if served is not None else None
+
     install_mutation_executor(
         build_workspace_mutation_executor(
-            WorkspaceAuthorizationSnapshots(
-                engagement_root=repo_root_path,
-                enterprise_root=enterprise_root_path,
-                admin_mode=args.admin_mode,
-                read_only=args.read_only,
-                gate=get_workspace_gate(),
-                **health_kwargs,
-            ),
-            attribution=access.attribution_of,
+            ServedAuthorizationSnapshots(of_the_addressed_engagement), attribution=access.attribution_of,
         )
     )
-    if args.read_only:
-        from src.infrastructure.workspace.write_block_manager import block_repo
-        block_repo(repo_root_path, reason="read_only")
 
 if __name__ == "__main__":
     main()

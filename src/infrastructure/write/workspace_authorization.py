@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from src.application.mutation_authorization import AuthorizationSnapshot, SyncHealth
+from src.application.mutation_authorization import AuthorizationSnapshot, AuthorizationSnapshotProvider, SyncHealth
 from src.infrastructure.workspace.mutation_gate import WorkspaceMutationGate
 
 
@@ -79,3 +79,22 @@ class WorkspaceAuthorizationSnapshots:
             gate_block=self._gate.block_reason,
             sync_health=self._sync_health(),
         )
+
+
+class ServedAuthorizationSnapshots:
+    """The snapshots of whichever engagement the current unit of work is about.
+
+    A backend that serves several engagements has one write queue and one executor, and a snapshot per
+    engagement: its root, whether it is read-only, the health of its own synchronisation. `current`
+    answers the provider of the engagement in question, or None where the work is about none — and a
+    mutation for no engagement is refused rather than authorized against some other one's state.
+    """
+
+    def __init__(self, current: Callable[[], AuthorizationSnapshotProvider | None]) -> None:
+        self._current = current
+
+    def snapshot(self) -> AuthorizationSnapshot:
+        provider = self._current()
+        if provider is None:
+            raise ValueError("This change is addressed to no engagement this backend serves.")
+        return provider.snapshot()
