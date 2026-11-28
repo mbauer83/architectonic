@@ -58,8 +58,11 @@ test('with both panels open at 1440 px the view mode’s zoom enlarges the pictu
   const cluster = editor.getByTestId('zoom-cluster')
   await expect(cluster).toBeVisible()
   const percent = async () => Number((await cluster.getByTestId('zoom-percent').textContent())?.replace('%', ''))
-  const fitted = await percent()
   const width = async () => (await editor.locator('.svg-wrap svg').boundingBox())?.width ?? 0
+  // The Shapes panel narrows the window as it opens: the fit is read once the picture fills the narrowed width.
+  const room = () => editor.getByTestId('structure-canvas-picture').evaluate((element) => element.clientWidth - 16)
+  await expect.poll(async () => Math.abs((await width()) - (await room()))).toBeLessThan(2)
+  const fitted = await percent()
   const fittedWidth = await width()
   expect(fitted).toBeLessThan(100)
 
