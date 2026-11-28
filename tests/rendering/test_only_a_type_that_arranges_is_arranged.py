@@ -44,6 +44,15 @@ def test_the_type_list_says_which_types_edit_their_own_content_on_the_canvas() -
     assert listed["c4-container"]["edits_content_on_canvas"] is False
 
 
+def test_a_data_type_diagram_is_both_laid_out_and_edited_on_the_canvas() -> None:
+    """DT-28: its content and its layout are edited in one session, so the two answers are independent."""
+    listed = {row["key"]: row for row in list_diagram_types(process_runtime_catalogs())}
+    assert listed["datatype"]["arranges_on_canvas"] is True
+    assert listed["datatype"]["edits_content_on_canvas"] is True
+    assert listed["sequence"]["arranges_on_canvas"] is False
+    assert listed["activity"]["arranges_on_canvas"] is False
+
+
 @pytest.fixture
 def retyped(rendered_model: RenderedModel) -> tuple[RenderedModel, Path]:
     """One of the rendered ArchiMate diagrams, restated as a type the canvas does not arrange."""

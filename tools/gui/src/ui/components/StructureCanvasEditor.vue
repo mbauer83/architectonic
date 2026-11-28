@@ -15,6 +15,7 @@ import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { DiagramDetail } from '../../domain/schemas/diagrams'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
 import type { AddEntry } from '../../domain/partCommands'
+import type { LayoutStep } from '../../domain/layout/sessionLayout'
 import { modelServiceKey } from '../keys'
 import { useStructureEditing } from '../composables/useStructureEditing'
 import { useShapesPanel } from '../composables/useShapesPanel'
@@ -62,7 +63,7 @@ const { placed, framed } = picture
 const context = computed((): CanvasSession | null => session.structure.value ? {
   content: session.content.value, structure: session.structure.value, findings: session.findings.value,
   mint: session.mint, labelOf: session.labelOf, declared: session.declared, isNewDiagram: session.isNewDiagram,
-  primitives: session.primitives.value,
+  primitives: session.primitives.value, judge: session.judgeEntries,
 } : null)
 const selection = useStructureSelection({
   canvas: () => canvas.value, session: () => context.value, reading: () => picture.reading.value,
@@ -71,8 +72,8 @@ const notice = useStepNotice(session)
 /** One step; a part it creates to be named in place gets its naming once it is drawn (SQ-2); one it says is said with
  * Undo (CC-B9). */
 const step = (commands: readonly PartCommand[], names: string | null, tells: string | null = null,
-  says: string | null = null) => {
-  session.apply(commands, says)
+  says: string | null = null, layout?: LayoutStep) => {
+  session.apply(commands, says, layout)
   if (names) selection.name(names, commands.length > 0)
   if (tells) notice(tells, commands)
 }
@@ -123,6 +124,13 @@ const { drag, plus } = shapes
 /** The place a Shapes drag would drop into, outlined (CC-B6): a card that takes a field, a package. */
 const dropMarks = computed((): readonly GestureMark[] => (drag.target.value?.where.place?.box
   ? [{ box: drag.target.value.where.place.box, tone: 'target' }] : []))
+/** What *Check layout* marks: each node a breach of the layout rules concerns, while it is on (CC-L3). */
+const breachMarks = computed((): readonly GestureMark[] => {
+  const read = picture.reading.value
+  if (!session.checking.value || !read) return []
+  const nodes = new Set(session.breaches.value.flatMap((one) => one.nodes))
+  return read.places.filter((place) => nodes.has(place.node)).map((place) => ({ box: place.box, tone: 'dim' }))
+})
 const clickPlus = (event: MouseEvent, point: CanvasWhere['point']) =>
   openMenuAt(event.clientX, event.clientY, { place: null, point })
 /** `Enter` on the "+" `Tab` reached opens its menu there, as a click does (AC-10); false where the focus is no "+". */
@@ -138,7 +146,9 @@ const gesture = useStructureGesture({ picture, canvas: () => canvas.value, sessi
 
 /** An entry taken outside a menu (a key, a tag's button, AC-13): applied, or what follows opened by the selection. */
 const take = (entry: AddEntry) => {
-  if (!entry.follow) return step(entry.commands, entry.names ?? null, entry.tells ?? null, entry.says ?? null)
+  if (!entry.follow) {
+    return step(entry.commands, entry.names ?? null, entry.tells ?? null, entry.says ?? null, entry.layout)
+  }
   const { x, y } = selectionPoint()
   menus.follow(x, y, entry.follow)
 }
@@ -255,7 +265,7 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
           </p>
           <CanvasStructureOverlay
             :outlines="selection.outlines.value"
-            :marks="[...(gesture.meaning.value?.marks ?? []), ...dropMarks]"
+            :marks="[...(gesture.meaning.value?.marks ?? []), ...dropMarks, ...breachMarks]"
             :said="said"
             :frame="framed"
             :say-at="sayAt"

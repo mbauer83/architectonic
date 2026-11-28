@@ -95,7 +95,8 @@ def text_regions(picture: RenderedPicture, around: Sequence[Sequence[MeasuredWor
     regions += [
         TextRegion(padded(label), relation.ends)
         for relation in picture.relations
-        if (label := text_extent(relation.words)) is not None
+        for words in (relation.words, *relation.end_words)
+        if (label := text_extent(words)) is not None
     ]
     regions += [TextRegion(padded(text), ()) for words in around if (text := text_extent(words)) is not None]
     return tuple(regions)

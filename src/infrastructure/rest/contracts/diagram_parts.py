@@ -44,6 +44,15 @@ class DiagramPartCandidateJudgement(Closed):
     findings: list[DiagramPartFinding]
 
 
+class DiagramLayoutBreach(Closed):
+    """One place the session's picture breaks a layout rule (CC-L3, *Check layout*)."""
+
+    #: The rule broken, in a reviewer's words ("a relation drawn through text").
+    defect: str
+    #: The records whose shapes it concerns (a card, a package), by id.
+    nodes: list[str]
+
+
 class DiagramPartsPreviewResponse(Closed):
     """What the diagram would hold and draw after the commands — or the one that is refused.
 
@@ -61,3 +70,8 @@ class DiagramPartsPreviewResponse(Closed):
     loose_ends: list[str]
     #: Each candidate the request named, judged on top of the session, in the order asked (AC-17).
     judged: list[DiagramPartCandidateJudgement]
+    #: Whether the picture is drawn from a layout — the one Save would store — rather than PlantUML's own
+    #: arrangement: on a type laid out on the canvas (data-type), once something was placed by hand.
+    laid_out: bool
+    #: Where the picture breaks a layout rule, on a type laid out on the canvas: what *Check layout* marks.
+    layout_breaches: list[DiagramLayoutBreach]

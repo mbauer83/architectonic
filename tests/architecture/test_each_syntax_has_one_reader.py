@@ -662,10 +662,12 @@ SYNTAX_READERS: tuple[SyntaxReader, ...] = (
     SyntaxReader(
         syntax="the structure of the SVG PlantUML renders — which group is a shape or a relation, and what names it",
         owners=(
-            # One reading in two modules, split for length: the picture and its shapes, and a
-            # relation's ends. Both are reached only through `read_rendered_picture`.
+            # One reading in three modules, split for length: the picture and its shapes, a relation's
+            # ends, and the shapes a class picture draws loose (an n-ary diamond). All are reached only
+            # through `read_rendered_picture`.
             Path("src/infrastructure/rendering/layout/plantuml_svg_reader.py"),
             Path("src/infrastructure/rendering/layout/_svg_relations.py"),
+            Path("src/infrastructure/rendering/layout/_svg_joints.py"),
         ),
         instead=(
             "`src.infrastructure.rendering.layout.plantuml_svg_reader.read_rendered_picture`, which "

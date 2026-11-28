@@ -11,6 +11,7 @@
 import { onBeforeUnmount, shallowRef } from 'vue'
 import type { MenuFollow } from '../../domain/canvasMenu'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
+import type { LayoutStep } from '../../domain/layout/sessionLayout'
 import type { CanvasGesture, CanvasSession, GestureAt, StructureCanvas } from '../lib/structureCanvases'
 import type { DragPreview } from './useShapesDrag'
 import { hasTravelled } from './usePanGesture'
@@ -20,7 +21,7 @@ interface Sources {
   readonly picture: ReturnType<typeof useStructurePicture>
   readonly canvas: () => StructureCanvas | null
   readonly session: () => CanvasSession | null
-  readonly apply: (commands: readonly PartCommand[], says: string) => void
+  readonly apply: (commands: readonly PartCommand[], says: string, layout?: LayoutStep) => void
   readonly follow: (x: number, y: number, next: MenuFollow) => void
 }
 
@@ -66,7 +67,7 @@ export function useStructureGesture({ picture, canvas, session, apply, follow }:
     stop()
     swallowClick = travelled
     if (now === null || !('says' in now)) return
-    if ('commands' in now.release) apply(now.release.commands, now.says)
+    if ('commands' in now.release) apply(now.release.commands, now.says, now.release.layout)
     else follow(event.clientX, event.clientY, now.release.follow)
   }
 

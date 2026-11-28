@@ -15,7 +15,7 @@ import { armWords } from './activityDeletion'
 
 const BRANCHING = new Set(['decision', 'switch', 'fork', 'end'])
 /** What a target list is judged by: a loop the drawing cannot express (W049, Q20). */
-const LOOPS: readonly string[] = ['W049']
+export const LOOPS: readonly string[] = ['W049']
 
 /** The flow from `source` to `target`: an object flow where either end is an object node. */
 const connect = (session: CanvasSession, source: StructureNode, target: StructureNode): PartCommand => ({
@@ -46,7 +46,7 @@ const either = (
 }
 
 /** An arm of a branching step pointed at `target` instead: the same kind of arm, keeping its own words. */
-const repointed = (session: CanvasSession, node: StructureNode, arm: StructureLink, target: StructureNode):
+export const repointed = (session: CanvasSession, node: StructureNode, arm: StructureLink, target: StructureNode):
   AddEntry => ({ kind: target.kind, label: quoted(nameOf(target, session)), commands: [
   { op: 'diagram.part.disconnect', link: arm.id },
   { op: 'diagram.part.connect', link: session.mint(`${node.id}-${arm.connection}`), connection: arm.connection,

@@ -153,6 +153,36 @@ test('re-pointing an arm dims the targets whose loop cannot be drawn, saying W04
   await page.screenshot({ path: 'test-results/ac-17-repoint.png' })
 })
 
+test('dragging an arm\'s end onto another step points the arm there (AC-17, the deferred gesture)', async ({
+  page,
+}) => {
+  const editor = await openEditor(page)
+  // The step the ‘refused’ arm arrives at, and where it arrives: the middle of the top of its shape, which is the
+  // outline drawn just before its label (each word of a label is a link of its own).
+  const remedy = label(editor, /^Reverse$/)
+  await remedy.scrollIntoViewIfNeeded()
+  const shape = await remedy.evaluate((link) => {
+    const outline = link.previousElementSibling
+    const box = outline?.getBoundingClientRect()
+    return box ? { x: box.x, y: box.y, width: box.width } : null
+  })
+  if (!shape) throw new Error('the step has no shape')
+  const end = { x: shape.x + shape.width / 2, y: shape.y + 1 }
+  const onto = await label(editor, /^Report$/).boundingBox()
+  if (!onto) throw new Error('no target')
+
+  await page.mouse.move(end.x, end.y)
+  await page.mouse.down()
+  await page.mouse.move(end.x + 10, end.y + 6, { steps: 3 })
+  await page.mouse.move(onto.x + onto.width / 2, onto.y + onto.height / 2, { steps: 10 })
+  await expect(page.getByText(/^refused → ‘Report what would be/)).toBeVisible()
+  await page.screenshot({ path: 'test-results/ac-17-drag.png' })
+  await page.mouse.up()
+
+  await expect(editor.getByText(/^\d+ changes?/)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('button', { name: /^Undo/ })).toBeEnabled()
+})
+
 test('a module rule\'s finding is an amber tag on its step and never blocks Save (CC-B7, CC-B8)', async ({ page }) => {
   const editor = await openEditor(page)
 

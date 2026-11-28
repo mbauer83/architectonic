@@ -74,6 +74,11 @@ def _named(dangling: EntriesNamingNothing) -> str:
     return "; ".join(parts)
 
 
+def _arranged_on_canvas(verifier: ArtifactVerifier, diagram_type: str) -> bool:
+    module = verifier.runtime_catalogs.diagram_types.find_diagram_type(diagram_type)
+    return module is not None and module.arranges_on_canvas
+
+
 def layout_for_write(
     *,
     stated: Mapping[str, object] | None,
@@ -102,10 +107,10 @@ def layout_for_write(
     layout = read_layout(chosen)
     if manual_layout:
         raise ValueError(NEITHER_BOTH)
-    if diagram_entities_are_authoritative(verifier, diagram_type):
+    if diagram_entities_are_authoritative(verifier, diagram_type) and not _arranged_on_canvas(verifier, diagram_type):
         raise ValueError(
-            "Only a diagram drawn from the model takes a layout; this diagram type holds its own "
-            "records and is arranged by its own generator."
+            "Only a diagram drawn from the model, or of a type laid out on the canvas, takes a layout; this "
+            "diagram type holds its own records and is arranged by its own generator."
         )
     kept, dangling = pruned_to(
         layout,

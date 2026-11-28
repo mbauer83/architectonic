@@ -188,6 +188,15 @@ const isWrittenByHand = (detail: EditedDiagram): boolean => detail.extra?.['manu
  * (`written_by_hand`) is still arranged here: arranging keeps the body, and the save refuses a change to
  * what it draws, which the page says while editing.
  */
+/**
+ * Whether a diagram is arranged on the arranging canvas (ArchiMate's), as the diagram-type catalogue answers *can*:
+ * its type is arranged on the canvas and its own content is not edited there. A type that is both (data-type, DT-28)
+ * is laid out in the structure canvas's own session, which owns its one undo history.
+ */
+export const arrangedOnTheArrangingCanvas = (
+  can: (asked: 'arranges_on_canvas' | 'edits_content_on_canvas') => boolean,
+): boolean => can('arranges_on_canvas') && !can('edits_content_on_canvas')
+
 export const editsOnCanvas = (detail: EditedDiagram | null, arranges: boolean): boolean =>
   isOwnArranged(detail, arranges) && !isWrittenByHand(detail)
 

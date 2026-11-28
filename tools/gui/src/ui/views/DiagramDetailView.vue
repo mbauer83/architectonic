@@ -11,6 +11,7 @@ import {
   buildDrilldownByEntityId, byDomainTypeAndName, c4NavigationOf, diagramNeedsSvg, editRouteFor, editsOnCanvas,
   editableMetadataByEntityType, isADifferentDiagram, matrixHtmlOf, offersAutomaticLayout, viewportHint,
 } from './DiagramDetailView.helpers'
+import { arrangedOnTheArrangingCanvas } from './DiagramDetailView.helpers'
 import { membershipOf } from '../../domain/layout/diagramMembership'
 import DrilldownMenu from '../components/DrilldownMenu.vue'
 import DiagramDisplayOptionsPanel from '../components/DiagramDisplayOptionsPanel.vue'
@@ -61,8 +62,7 @@ const { lens, svgHtml } = reading
 
 const detail = computed(() => contextQuery.data.value?.diagram ?? null)
 const typeCan = useDiagramTypeCapabilities(svc)
-/** Whether this diagram's type is arranged on the canvas, as the diagram-type catalogue says. */
-const arranges = computed(() => typeCan(detail.value?.diagram_type, 'arranges_on_canvas'))
+const arranges = computed(() => arrangedOnTheArrangingCanvas((asked) => typeCan(detail.value?.diagram_type, asked)))
 const structureCanvas = useStructureCanvasEntry((type) => typeCan(type, 'edits_content_on_canvas'), detail)
 const structureEditor = ref<InstanceType<typeof StructureCanvasEditor> | null>(null)
 const c4Nav = computed<C4Navigation | null>(() => c4NavigationOf(contextQuery.data.value?.type_extras))

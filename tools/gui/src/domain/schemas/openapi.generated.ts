@@ -9849,6 +9849,16 @@ export interface components {
             total: number;
         };
         /**
+         * DiagramLayoutBreach
+         * @description One place the session's picture breaks a layout rule (CC-L3, *Check layout*).
+         */
+        DiagramLayoutBreach: {
+            /** Defect */
+            defect: string;
+            /** Nodes */
+            nodes: string[];
+        };
+        /**
          * DiagramLayoutContract
          * @description A diagram's stated layout: geometry only, keyed by the identities the diagram already uses.
          *
@@ -10101,6 +10111,20 @@ export interface components {
             key: string;
         };
         /**
+         * DiagramPartsLayoutBody
+         * @description Where the session has put things, for a type laid out on the canvas (as Save sends it).
+         */
+        DiagramPartsLayoutBody: {
+            /**
+             * Automatic
+             * @description The stored layout set aside: the diagram returned to automatic layout, the patch taken over from it.
+             * @default false
+             */
+            automatic: boolean;
+            /** @description The layout entries the session changed, by layout key. */
+            patch?: components["schemas"]["LayoutPatch"] | null;
+        };
+        /**
          * DiagramPartsPreviewBody
          * @description The session's part commands, in order, and the membership the diagram is drawn with (as Save sends it).
          */
@@ -10125,6 +10149,8 @@ export interface components {
              * @description The model elements the diagram draws.
              */
             entity_ids?: string[];
+            /** @description For a type laid out on the canvas: the session's layout changes, drawn as Save would store them. Absent, the stored layout is drawn, with what the commands add placed beside its neighbours. */
+            layout?: components["schemas"]["DiagramPartsLayoutBody"] | null;
         };
         /**
          * DiagramPartsPreviewResponse
@@ -10142,6 +10168,10 @@ export interface components {
             findings: components["schemas"]["DiagramPartFinding"][];
             /** Judged */
             judged: components["schemas"]["DiagramPartCandidateJudgement"][];
+            /** Laid Out */
+            laid_out: boolean;
+            /** Layout Breaches */
+            layout_breaches: components["schemas"]["DiagramLayoutBreach"][];
             /** Loose Ends */
             loose_ends: string[];
             refusal: components["schemas"]["DiagramPartRefusal"] | null;
@@ -10294,6 +10324,12 @@ export interface components {
             layout?: {
                 [key: string]: unknown;
             } | null;
+            /**
+             * Layout Automatic
+             * @description true sets the stored layout aside first: the diagram returns to automatic layout, and a layout_patch stated beside it applies to the picture PlantUML draws, taken over whole.
+             * @default false
+             */
+            layout_automatic: boolean;
             layout_patch?: components["schemas"]["LayoutPatch"] | null;
             /**
              * Manual Layout

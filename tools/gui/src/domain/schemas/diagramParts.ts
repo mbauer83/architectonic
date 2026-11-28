@@ -40,5 +40,9 @@ export const DiagramPartsPreviewSchema = Schema.Struct({
   loose_ends: Schema.Array(Schema.String),
   /** Each candidate the request named, judged on top of the session, in the order asked (AC-17). */
   judged: Schema.Array(DiagramPartCandidateJudgementSchema),
+  /** Whether the picture is drawn from a layout — the one Save would store — rather than PlantUML's arrangement. */
+  laid_out: Schema.Boolean,
+  /** Where the picture breaks a layout rule, on a type laid out on the canvas: what *Check layout* marks (CC-L3). */
+  layout_breaches: Schema.Array(Schema.Struct({ defect: Schema.String, nodes: Schema.Array(Schema.String) })),
 })
 export type DiagramPartsPreview = typeof DiagramPartsPreviewSchema.Type

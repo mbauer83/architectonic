@@ -2,7 +2,8 @@
 
 The commands go through `diagram_part_save.applied_parts` — the one application of them a save uses — over the
 stored diagram's content; the result is composed and rendered as a preview of a write is (`render_composition`),
-and judged by the type's rules, each finding marked where the stored diagram already gave it.
+drawn from the layout Save would store where the type is laid out on the canvas (`session_picture`), and judged by
+the type's rules, each finding marked where the stored diagram already gave it.
 """
 
 from __future__ import annotations
@@ -12,14 +13,16 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from src.application.modeling.diagram_layout_statement import DeclaresElementKinds
 from src.domain.diagrams.structure.content import DiagramContent, diagram_content
 from src.domain.diagrams.structure.evaluation import findings
 from src.domain.diagrams.structure.findings import StructureFinding
 from src.domain.ontology_representation.ontology_protocol import DiagramTypeModule
 from src.infrastructure.diagram_composition import DiagramComposition, render_composition
+from src.infrastructure.diagram_layout_reconciliation import LayoutChange
 from src.infrastructure.diagram_part_save import PartsApplied, applied_parts
 from src.infrastructure.diagram_transport_rows import split_diagram_entities
-from src.infrastructure.rendering.puml_runtime import render_puml_svg
+from src.infrastructure.session_picture import LayoutBreach, drawn_with_layout
 from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file
 
 
@@ -36,6 +39,10 @@ class PartsPreview:
     loose_ends: list[str]
     #: Each candidate step judged on top of the session: refused, or the findings it would add (AC-17).
     judged: list[dict[str, object]]
+    #: Whether the picture is drawn from a layout — what Save would store — rather than PlantUML's arrangement.
+    laid_out: bool
+    #: Where the picture breaks a layout rule, on a type laid out on the canvas (*Check layout*, CC-L3).
+    layout_breaches: list[LayoutBreach]
 
 
 @dataclass(frozen=True)
@@ -87,22 +94,26 @@ def _judged(
 
 def previewed_parts(
     commands: Sequence[Any], *, artifact_id: str, stored_path: Path, module: DiagramTypeModule, name: str,
-    membership: tuple[list[str], list[str]], repo: Any, repo_root: Path,
-    candidates: Sequence[PartsCandidate] = (),
+    membership: tuple[list[str], list[str]], repo: Any, repo_root: Path, ontology: DeclaresElementKinds,
+    candidates: Sequence[PartsCandidate] = (), layout: LayoutChange | None = None,
 ) -> PartsPreview:
     """`commands` applied to the stored diagram at `stored_path`, drawn and judged; nothing is written."""
     applied = applied_parts(commands, stated=None, stored_path=stored_path, module=module, artifact_id=artifact_id)
     if not isinstance(applied, PartsApplied):
         issues: list[dict[str, Any]] = (applied.verification or {}).get("issues") or [{}]
-        return PartsPreview(None, None, [], [], _refusal(issues[0]), [], [])
+        return PartsPreview(None, None, [], [], _refusal(issues[0]), [], [], False, [])
     entity_ids, connection_ids = membership
-    composed = render_composition(
-        DiagramComposition(diagram_type=str(module.name), name=name, entity_ids=entity_ids,
-                           connection_ids=connection_ids, diagram_entities=applied.diagram_entities),
-        repo=repo, repo_root=repo_root,
-    )
-    svg, warnings = render_puml_svg(composed.puml, repo_root, str(module.name))
+    body = DiagramComposition(diagram_type=str(module.name), name=name, entity_ids=entity_ids,
+                              connection_ids=connection_ids, diagram_entities=applied.diagram_entities)
+    composed = render_composition(body, repo=repo, repo_root=repo_root)
     stored = parse_diagram_file(stored_path).frontmatter
+    # A type laid out on the canvas is drawn from the layout Save would store, the session's changes or none.
+    change = (layout or LayoutChange({})) if module.arranges_on_canvas else None
+    drawn = drawn_with_layout(
+        stored, composed.statements(body), composed.puml, change,
+        repo_root=repo_root, ontology=ontology, diagram_type=str(module.name),
+    )
+    svg, warnings = drawn.svg, drawn.warnings
     checks = module.structure_checks()
     before = findings(diagram_content(stored.get("diagram-entities"), stored.get("connections")), module.structure,
                       checks)
@@ -110,4 +121,4 @@ def previewed_parts(
     judged = [_judged(one, commands, now, stored_path=stored_path, module=module, artifact_id=artifact_id)
               for one in candidates]
     return PartsPreview(applied.diagram_entities, svg, [*applied.notices, *warnings], _finding_rows(now, before), None,
-                        list(applied.loose_ends), judged)
+                        list(applied.loose_ends), judged, drawn.laid_out, drawn.breaches)

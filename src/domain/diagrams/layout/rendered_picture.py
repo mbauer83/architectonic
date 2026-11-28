@@ -124,13 +124,19 @@ class DrawnRelation:
     course: tuple[Point, ...]
     first_marks: tuple[EndMark, ...] = ()
     second_marks: tuple[EndMark, ...] = ()
-    #: Every run of text the relation carries, in the order set: its label, and a multiplicity at
-    #: either end where one is drawn. Empty when it carries none.
+    #: Its label: the runs of text set along the line rather than at an end. Empty when it carries none.
     words: tuple[MeasuredWord, ...] = ()
+    #: The text set at each end — a multiplicity, a role name, a qualifier — first end, then second.
+    end_words: tuple[tuple[MeasuredWord, ...], tuple[MeasuredWord, ...]] = ((), ())
 
     @property
     def label(self) -> str:
         return text_of(self.words)
+
+    @property
+    def every_word(self) -> tuple[MeasuredWord, ...]:
+        """Every run of text the relation carries: its label, then the text at its first end and its second."""
+        return (*self.words, *self.end_words[0], *self.end_words[1])
 
 
 @dataclass(frozen=True)

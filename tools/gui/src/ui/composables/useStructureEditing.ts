@@ -28,6 +28,7 @@ import type { PartCommand } from '../../ports/diagramWriteBodies'
 import type { LinkedDiagram } from '../../domain/canvasMenu'
 import { useDiagramCreations } from './useDiagramCreations'
 import { saveHold } from '../../domain/sessionBlocking'
+import { type LayoutStep, changesLayout, layoutPatchOf, sessionLayout } from '../../domain/layout/sessionLayout'
 
 /** The diagram-local connections a detail carries, beside its node arrays. */
 const CONNECTIONS = '_connections'
@@ -60,7 +61,12 @@ const contentOf = (entities: Readonly<Record<string, unknown>> | null | undefine
 interface SessionStep {
   readonly commands: readonly PartCommand[]
   readonly says: string | null
+  /** Where the step put things, on a type laid out freely (DT-28): one undo history for content and layout. */
+  readonly layout?: LayoutStep
 }
+
+/** The one row the change list gives the session's arranging, as ArchiMate's does. */
+const LAYOUT_ROW = { key: 'layout', text: 'Layout changed' }
 
 type Service = Pick<ModelService, 'getDiagramTypeStructure' | 'getDiagramTypeUiConfig' | 'editDiagram'
   | 'previewDiagramParts' | 'createDiagram' | 'deleteDiagram'>
@@ -74,6 +80,8 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
   const undone = shallowRef<readonly SessionStep[]>([])
   const preview = shallowRef<DiagramPartsPreview | null>(null)
   const saving = ref(false)
+  /** Whether *Check layout* is on: the picture's breaches marked and counted (CC-L3). */
+  const checking = ref(false)
   const drawing = ref(false)
   const error = ref<string | null>(null)
   const mint = minter()
@@ -83,8 +91,12 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
   let asked = 0
 
   const commands = computed(() => steps.value.flatMap((one) => one.commands))
+  const layout = computed(() => sessionLayout(steps.value.map((one) => one.layout)))
   const content = computed(() => contentOf(preview.value?.diagram_entities ?? detail.value?.diagram_entities))
   const policy = computed(() => arrangementPolicy(structure.value?.arrangement ?? null))
+  /** The session's layout as the server takes it, on a type laid out freely; nothing on any other. */
+  const layoutAsked = () => (policy.value.movesFreely
+    ? { patch: layoutPatchOf(layout.value), automatic: layout.value.automatic } : null)
   const labelOf = (kind: string): string => kinds.value.get(kind)?.label ?? kindWords(kind)
   const declared = (kind: string): DeclaredKind => {
     const served = kinds.value.get(kind)
@@ -108,15 +120,21 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
   }
   /** The rows of what Save would write: a step in its own words where it has them, else by what it is named by, so
    * an insert is one row (CC-B13). */
-  const changesOf = (taken: readonly SessionStep[]) => taken.flatMap((one, index) => (one.says
-    ? [{ key: `step:${index}`, content: true, text: capitalised(one.says) }]
+  const changesOf = (taken: readonly SessionStep[]) => [...taken.flatMap((one, index) => (one.says
+    && one.commands.length ? [{ key: `step:${index}`, content: true, text: capitalised(one.says) }]
     : contentChanges({ commands: namedBy(one.commands) }, new Set(),
       { alias: named, instance: named, box: named, kind: labelOf, part: partNamed })
-      .map((row) => ({ ...row, key: `step:${index}:${row.key}` }))))
+      .map((row) => ({ ...row, key: `step:${index}:${row.key}` })))),
+  ...(changesLayout(sessionLayout(taken.map((one) => one.layout))) ? [LAYOUT_ROW] : [])]
   const changes = computed(() => changesOf(steps.value))
   /** What the step from *before* to *after* did, named as the ArchiMate session names its steps (`stepName`). */
-  const stepBetween = (before: readonly SessionStep[], after: readonly SessionStep[]) =>
-    stepName({ returnedToAutomatic: false, before: changesOf(before), after: changesOf(after), arranged: [] })
+  const stepBetween = (before: readonly SessionStep[], after: readonly SessionStep[]) => {
+    const taken = after.at(-1)
+    return stepName({ returnedToAutomatic: taken?.layout?.kind === 'automatic', before: changesOf(before),
+      after: changesOf(after),
+      // A step that only puts things somewhere is named by what it says ("Move Tag").
+      arranged: taken && !taken.commands.length && taken.says ? [taken.says] : [] })
+  }
 
   /** Ask for the picture the steps make; a refused step is taken back, and the refusal said. */
   const draw = async (): Promise<boolean> => {
@@ -125,12 +143,21 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
     const ask = ++asked
     drawing.value = true
     try {
+      const asking = layoutAsked()
       const answer = await Effect.runPromise(svc.previewDiagramParts(detail.value.artifact_id, {
         commands: commands.value, entity_ids: drawn.entity_ids, connection_ids: drawn.connection_ids,
+        ...(asking ? { layout: asking } : {}),
       }))
       if (ask !== asked) return true
       if (answer.refusal) {
         error.value = `Not possible: ${answer.refusal.message}`
+        steps.value = steps.value.slice(0, -1)
+        return draw()
+      }
+      // A placement the layout cannot be drawn with (a line it leaves no route that keeps the rules) is not taken:
+      // the picture would fall back to PlantUML's arrangement, and Save would store a layout nobody sees.
+      if (steps.value.at(-1)?.layout?.kind === 'place' && !answer.laid_out) {
+        error.value = `Not possible: ${answer.warnings.at(-1) ?? 'the layout cannot be drawn'}`
         steps.value = steps.value.slice(0, -1)
         return draw()
       }
@@ -184,11 +211,12 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
     return structure.value.arrangement !== null && await draw()
   }
 
-  /** Take one step: the commands one menu entry, drop or choice proposes, and the words saying it where it has them. */
-  const apply = (step: readonly PartCommand[], says: string | null = null) => {
-    if (!step.length) return
+  /** Take one step: the commands one menu entry, drop or choice proposes, the words saying it where it has them, and
+   * where it puts things on a type laid out freely (a card moved, and joining a package where it was dropped). */
+  const apply = (step: readonly PartCommand[], says: string | null = null, placed?: LayoutStep) => {
+    if (!step.length && !placed) return
     error.value = null
-    steps.value = [...steps.value, { commands: step, says }]
+    steps.value = [...steps.value, { commands: step, says, ...(placed ? { layout: placed } : {}) }]
     undone.value = []
     void draw()
   }
@@ -236,13 +264,16 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
   const save = async (): Promise<boolean> => {
     const drawn = membershipOf(detail.value)
     const stored = detail.value
-    if (!drawn || !stored || commands.value.length === 0) return commands.value.length === 0
+    const unchanged = commands.value.length === 0 && !changesLayout(layout.value)
+    if (!drawn || !stored || unchanged) return unchanged
+    const asking = layoutAsked()
     saving.value = true
     error.value = null
     const write = async (written: readonly PartCommand[]): Promise<string | null> => {
       const answer = await Effect.runPromise(svc.editDiagram(stored.artifact_id, {
         ...drawn, entity_ids: [...drawn.entity_ids], connection_ids: [...drawn.connection_ids],
         commands: written, base_revision: stored.revision, dry_run: false,
+        ...(asking ? { layout_patch: asking.patch, layout_automatic: asking.automatic } : {}),
       }))
       return answer.wrote ? null : `The diagram was not written: ${answer.warnings.join(' ') || 'it was refused'}`
     }
@@ -268,6 +299,13 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
     /** A new diagram to create at Save, named by the placeholder it returns until then (SQ-26). */
     newDiagram: creations.register, isNewDiagram: creations.isPending,
     svg: computed(() => preview.value?.svg ?? null),
+    /** Whether the picture is drawn from a layout — arranged by hand — rather than PlantUML's own arrangement. */
+    arrangedByHand: computed(() => preview.value?.laid_out ?? false),
+    /** Where the picture breaks a layout rule, each by the nodes it concerns; marked while *Check layout* is on. */
+    breaches: computed(() => preview.value?.layout_breaches ?? []),
+    checking, toggleCheck: () => { checking.value = !checking.value },
+    /** Return the diagram to automatic layout, as one step Undo takes back (CC-L3). */
+    automatic: () => apply([], 'Automatic layout', { kind: 'automatic' }),
     findings: computed(() => preview.value?.findings ?? []),
     /** The steps a deletion left without their flow, in the order the picture numbers their stubs (AC-26). */
     looseEnds: computed(() => preview.value?.loose_ends ?? []),

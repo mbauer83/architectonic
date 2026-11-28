@@ -44,7 +44,7 @@ test('Edit opens the canvas in place, with Done in the header and the type\'s hi
   const editor = await openEditor(page)
 
   await expect(page.getByRole('button', { name: /Done/ })).toBeVisible()
-  await expect(page.getByTestId('structure-canvas-hint')).toContainText('Drag from a card’s edge')
+  await expect(page.getByTestId('structure-canvas-hint')).toContainText('Drag a card to move it')
   await expect(editor).toHaveAttribute('data-arrangement', 'free')
   await page.screenshot({ path: 'test-results/dt-0-edit.png' })
 
@@ -350,7 +350,8 @@ test('a card dragged into a package becomes its member, and dragged out onto the
   await page.mouse.up()
   const member = editor.locator(`g.entity[data-qualified-name$="${FRONTMATTER}"]`)
   await expect(member).toHaveAttribute('data-qualified-name', /_package/, { timeout: 30_000 })
-  await expect(page.getByText('2 changes')).toBeVisible()
+  // The package, the membership, and where the card was dropped (DT-28).
+  await expect(page.getByText('3 changes')).toBeVisible()
   await page.screenshot({ path: 'test-results/dt-20-member.png' })
 
   await dragOver(page, await inCard(card(editor, FRONTMATTER), 0.5), { x: paper.x + paper.width - 30,
@@ -377,4 +378,85 @@ test('a field goes at once, said in a notice whose Undo brings it back (DT-18, C
   await notice.getByRole('button', { name: 'Undo' }).click()
   await expect(editor.locator('.svg-wrap svg')).toContainText(field, { timeout: 30_000 })
   await expect(page.getByText('No changes')).toBeVisible()
+})
+
+/** Where a card's outline is drawn on the screen. */
+const boxOf = async (rect: Locator) => {
+  const box = await rect.boundingBox()
+  if (!box) throw new Error('not drawn')
+  return box
+}
+
+test('a card dragged on the paper moves there, the picture arranged by hand; Undo puts it back (DT-28, CC-L3)',
+  async ({ page }) => {
+    const editor = await openEditor(page)
+    const bar = page.getByTestId('layout-state')
+    await expect(bar).toHaveText('Automatic layout')
+    const before = await boxOf(card(editor, FRONTMATTER))
+
+    await dragOver(page, await inCard(card(editor, FRONTMATTER), 0.5),
+      { x: before.x + before.width + 200, y: before.y + 120 })
+    await expect(page.getByText(/^Move Frontmatter/)).toBeVisible()
+    await page.mouse.up()
+
+    await expect(bar).toContainText('Arranged by hand', { timeout: 30_000 })
+    const after = await boxOf(card(editor, FRONTMATTER))
+    expect(after.x - before.x).toBeGreaterThan(150)
+    await expect(page.getByText('1 change')).toBeVisible()
+    await page.getByTestId('structure-changes').click()
+    await expect(page.getByText('Layout changed')).toBeVisible()
+    await page.screenshot({ path: 'test-results/dt-28-moved.png' })
+
+    await page.getByRole('button', { name: 'Undo', exact: true }).click()
+    await expect(bar).toHaveText('Automatic layout', { timeout: 30_000 })
+    expect(Math.abs((await boxOf(card(editor, FRONTMATTER))).x - before.x)).toBeLessThan(2)
+  })
+
+test('Return to automatic gives the picture back to PlantUML, as one step (CC-L3)', async ({ page }) => {
+  const editor = await openEditor(page)
+  const before = await boxOf(card(editor, FRONTMATTER))
+  await dragOver(page, await inCard(card(editor, FRONTMATTER), 0.5),
+    { x: before.x + before.width + 200, y: before.y + 120 })
+  await page.mouse.up()
+  await expect(page.getByTestId('layout-state')).toContainText('Arranged by hand', { timeout: 30_000 })
+
+  await page.getByTestId('return-to-automatic').click()
+
+  await expect(page.getByTestId('layout-state')).toHaveText('Automatic layout', { timeout: 30_000 })
+  expect(Math.abs((await boxOf(card(editor, FRONTMATTER))).x - before.x)).toBeLessThan(2)
+})
+
+test('the arrows move a selected card one grid step, and Check layout counts what breaks the rules (DT-28)',
+  async ({ page }) => {
+    const editor = await openEditor(page)
+    const before = await boxOf(card(editor, FRONTMATTER))
+    const head = await inCard(card(editor, FRONTMATTER), 0.15)
+    await page.mouse.click(head.x, head.y)
+
+    await page.keyboard.press('ArrowRight')
+    await expect(page.getByTestId('layout-state')).toContainText('Arranged by hand', { timeout: 30_000 })
+    await expect.poll(async () => (await boxOf(card(editor, FRONTMATTER))).x).toBeGreaterThan(before.x + 2)
+
+    await page.getByTestId('edit-check-layout').click()
+    await expect(page.getByTestId('edit-check-count')).toHaveText(/^\d+$/)
+    await page.screenshot({ path: 'test-results/dt-28-check.png' })
+  })
+
+test('a row dragged by its grip moves along its card, tagged with its new place (DT-11)', async ({ page }) => {
+  const editor = await openEditor(page)
+  // The grip of the fifth row, path: the visibility mark drawn at the card's left, on that row.
+  const marks = editor.locator(`g.entity[data-qualified-name$="${ARTIFACT}"] g[data-visibility-modifier] ellipse`)
+  const fifth = await marks.nth(4).boundingBox()
+  const second = await marks.nth(1).boundingBox()
+  if (!fifth || !second) throw new Error('no grips drawn')
+  const grip = { x: fifth.x + fifth.width / 2, y: fifth.y + fifth.height / 2 }
+
+  await dragOver(page, grip, { x: grip.x, y: second.y })
+  await expect(page.getByText(/^path → \d(st|nd|rd|th) \(was 5th\)/)).toBeVisible()
+  await page.screenshot({ path: 'test-results/dt-11-grip.png' })
+  await page.mouse.up()
+
+  await expect(page.getByText('1 change')).toBeVisible({ timeout: 30_000 })
+  await expect(editor.locator(`g.entity[data-qualified-name$="${ARTIFACT}"] text`).filter({ hasText: /^path/ }))
+    .toHaveCount(1)
 })

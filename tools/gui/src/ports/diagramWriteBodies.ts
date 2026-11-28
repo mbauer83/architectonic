@@ -82,6 +82,8 @@ export interface DiagramPartsPreviewBody {
   readonly connection_ids: readonly string[]
   /** Steps the session might take next, each judged on top of it under its key (AC-17). */
   readonly candidates?: readonly { readonly key: string; readonly commands: readonly PartCommand[] }[]
+  /** On a type laid out freely: where the session put things, and whether it returned to automatic (DT-28). */
+  readonly layout?: { readonly patch: LayoutPatch; readonly automatic: boolean }
 }
 
 /** A connection a part command gives its node: of `connection`, to (`out`) or from (`in`) `node`, id `link`. */
@@ -182,6 +184,8 @@ export type DiagramReplaceBody = DiagramWriteBody & {
   /** false gives a hand-written body up: generated from the composition from then on, and arrangeable. */
   manual_layout?: boolean
   layout_patch?: LayoutPatch
+  /** The stored layout set aside first: automatic layout, the patch (if any) taken over from PlantUML's picture. */
+  layout_automatic?: boolean
   commands?: readonly SaveCommand[]
 }
 export type GeometryComposition = DiagramComposition & {

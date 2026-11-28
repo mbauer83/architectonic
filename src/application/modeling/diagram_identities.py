@@ -34,13 +34,16 @@ def strings_of(value: object) -> list[str]:
     return [str(item) for item in value] if isinstance(value, list) else []
 
 
-def alias_by_instance(frontmatter: Mapping[str, object]) -> dict[str, str]:
+def alias_by_instance(
+    frontmatter: Mapping[str, object], own_shapes: Mapping[str, str] | None = None
+) -> dict[str, str]:
     """The alias each instance is drawn under, as far as the diagram's own statements say.
 
     Resolved the way the product assigns one — from the element's id, a further occurrence numbered
     in the order stated, a held element by the alias its row states — and never from another file,
     so the answer cannot depend on what else a checkout happens to hold. An instance whose alias
-    cannot be told this way is absent, and a caller treats absence as not knowing.
+    cannot be told this way is absent, and a caller treats absence as not knowing. A record the diagram's
+    type draws as a shape of its own is named by *own_shapes*, the type's answer (`own_shape_aliases`).
     """
     aliases: dict[str, str] = {}
     for entity_id in strings_of(frontmatter.get("entity-ids-used")):
@@ -56,6 +59,8 @@ def alias_by_instance(frontmatter: Mapping[str, object]) -> dict[str, str]:
         for row in rows if isinstance(rows, list) else ():
             if isinstance(row, Mapping) and row.get("id") and row.get("alias"):
                 aliases[str(row["id"])] = normalize_puml_alias(str(row["alias"]))
+    for record_id, alias in (own_shapes or {}).items():
+        aliases.setdefault(canonical_entity_key(record_id), alias)
     return aliases
 
 
@@ -84,13 +89,25 @@ def occurrences_stated(diagram_entities: object, bindings: object) -> list[tuple
     return occurrence_statements(restore_diagram_shorthand(stated, bindings))
 
 
+def held_record_ids(diagram_entities: object) -> list[str]:
+    """The id of every record the diagram holds itself (a row of `diagram-entities` stating one), canonical."""
+    stated = diagram_entities.values() if isinstance(diagram_entities, Mapping) else ()
+    return [
+        canonical_entity_key(str(row["id"]))
+        for rows in stated for row in (rows if isinstance(rows, list) else ())
+        if isinstance(row, Mapping) and row.get("id")
+    ]
+
+
 def drawn_instances(
     entity_ids_used: Sequence[str] | None, diagram_entities: object, bindings: object = None
 ) -> frozenset[str]:
-    """Every instance a diagram draws: its entities' base instances and each further occurrence."""
+    """Every instance a diagram draws: its entities' base instances, each further occurrence, and each record it
+    holds itself — which its type may draw as a shape of its own, placed by a layout (a data-type card)."""
     return frozenset(
         [canonical_entity_key(str(entity_id)) for entity_id in entity_ids_used or ()]
         + [occurrence_id for occurrence_id, _backing in occurrences_stated(diagram_entities, bindings)]
+        + held_record_ids(diagram_entities)
     )
 
 

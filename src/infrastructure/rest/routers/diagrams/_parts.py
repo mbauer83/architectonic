@@ -15,6 +15,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.application.runtime_catalogs import RuntimeCatalogs
+from src.infrastructure.diagram_layout_reconciliation import LayoutChange
+from src.infrastructure.diagram_layout_wire import LayoutPatch
 from src.infrastructure.diagram_part_preview import PartsCandidate, previewed_parts
 from src.infrastructure.diagram_part_wire import DiagramPartCommand
 from src.infrastructure.rest.contracts.diagram_parts import DiagramPartsPreviewResponse
@@ -35,6 +37,16 @@ class DiagramPartsCandidateBody(BaseModel):
     commands: list[DiagramPartCommand] = Field(description="The candidate step's part commands, applied in order.")
 
 
+class DiagramPartsLayoutBody(BaseModel):
+    """Where the session has put things, for a type laid out on the canvas (as Save sends it)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    patch: LayoutPatch | None = Field(None, description="The layout entries the session changed, by layout key.")
+    automatic: bool = Field(False, description=(
+        "The stored layout set aside: the diagram returned to automatic layout, the patch taken over from it."))
+
+
 class DiagramPartsPreviewBody(BaseModel):
     """The session's part commands, in order, and the membership the diagram is drawn with (as Save sends it)."""
 
@@ -46,6 +58,9 @@ class DiagramPartsPreviewBody(BaseModel):
     candidates: list[DiagramPartsCandidateBody] = Field(
         default_factory=list,
         description="Steps the session might take next, each judged on top of it: refused, or the findings it adds.")
+    layout: DiagramPartsLayoutBody | None = Field(None, description=(
+        "For a type laid out on the canvas: the session's layout changes, drawn as Save would store them. Absent, "
+        "the stored layout is drawn, with what the commands add placed beside its neighbours."))
 
 
 @router.post(
@@ -70,6 +85,8 @@ def preview_diagram_parts(
     preview = previewed_parts(
         body.commands, artifact_id=artifact_id, stored_path=Path(record.path), module=module, name=record.name,
         membership=(body.entity_ids, body.connection_ids), repo=repo, repo_root=root,
-        candidates=[PartsCandidate(one.key, one.commands) for one in body.candidates],
+        candidates=[PartsCandidate(one.key, one.commands) for one in body.candidates], ontology=catalogs.ontology,
+        layout=None if body.layout is None else LayoutChange(
+            body.layout.patch.stated() if body.layout.patch is not None else {}, automatic=body.layout.automatic),
     )
     return asdict(preview)

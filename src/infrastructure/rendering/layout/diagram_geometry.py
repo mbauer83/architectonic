@@ -29,6 +29,7 @@ from src.domain.diagrams.layout.rendered_picture import (
     MeasuredWord,
     NotReadable,
     RenderedPicture,
+    text_of,
 )
 from src.domain.diagrams.layout.route_quality import square_course
 from src.domain.diagrams.layout.text_clearance import padded, text_extent, title_band
@@ -112,7 +113,7 @@ def _relation(
     source, target = relation.ends[::-1] if turned else relation.ends
     marks = (bool(relation.first_marks), bool(relation.second_marks))
     course = square_course(relation.path)
-    label = text_extent(relation.words)
+    label = text_extent(relation.every_word)
     return {
         "index": index,
         "key": drawn_as.key if drawn_as is not None else None,
@@ -120,7 +121,7 @@ def _relation(
         "target": target,
         "decorated": [marks[1], marks[0]] if turned else [marks[0], marks[1]],
         "course": [_point(point) for point in (course[::-1] if turned else course)],
-        "label": relation.label,
+        "label": text_of(relation.every_word),
         "label_size": [label.width, label.height] if label is not None else None,
         "drawing": relation_drawing(markup, relation, picture, turned=turned),
     }

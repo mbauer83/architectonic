@@ -3,7 +3,9 @@
  * The structure canvas's edit bar (CC-L2): Undo and Redo — their tooltips naming the step (CC-B15) — ▤ Shapes, then
  * at the right the count of changes (opening what Save will write, CC-B13), Discard and Save. *Done* is the page
  * header's.
- * Nothing about layout where order is the layout (OD-nochip). Names no type.
+ * On a type laid out freely (data-type, CC-L3) the layout controls ArchiMate's bar has lead it: the state —
+ * *Automatic layout*, or *Arranged by hand · Return to automatic* — and *Check layout*, which marks where the picture
+ * breaks a layout rule and counts them. Nothing about layout where order is the layout (OD-nochip). Names no type.
  */
 import { computed, ref } from 'vue'
 import DiagramChangeList from './DiagramChangeList.vue'
@@ -21,9 +23,12 @@ const props = defineProps<{
   panelOpen: boolean
 }>()
 const emit = defineEmits<{ shapes: []; save: []; 'new-tab': []; 'cancel-open': [] }>()
-/** What Save will write, opened from the count — the same list as ArchiMate's; it has no Layout group here, since
- * a structure canvas writes no layout (owner OD-no-layout-group). */
+/** What Save will write, opened from the count — the same list as ArchiMate's: its arranging is the one line
+ * "Layout changed", and a type whose order is its layout has none (owner OD-no-layout-group). */
 const listOpen = ref(false)
+const checkTitle = computed(() => (props.session.checking.value
+  ? props.session.breaches.value.map((one) => one.defect).join('\n') || 'Nothing breaks the layout rules'
+  : 'Check layout: mark where the picture breaks the layout rules'))
 const count = computed(() => {
   const changes = props.session.changes.value.length
   return changes === 0 ? 'No changes' : `${changes} change${changes === 1 ? '' : 's'}`
@@ -132,6 +137,22 @@ const count = computed(() => {
       </button>
     </EditBarQuestion>
     <template v-else>
+      <span
+        v-if="session.policy.value.showsLayoutControls"
+        class="bar__state"
+        data-testid="layout-state"
+      >
+        <template v-if="session.arrangedByHand.value">
+          Arranged by hand ·
+          <button
+            type="button"
+            class="bar__link"
+            data-testid="return-to-automatic"
+            @click="session.automatic"
+          >Return to automatic</button>
+        </template>
+        <template v-else>Automatic layout</template>
+      </span>
       <button
         type="button"
         :disabled="!session.canUndo.value"
@@ -147,6 +168,20 @@ const count = computed(() => {
         @click="session.redo"
       >
         Redo
+      </button>
+      <button
+        v-if="session.policy.value.showsLayoutControls"
+        type="button"
+        :aria-pressed="session.checking.value"
+        :title="checkTitle"
+        data-testid="edit-check-layout"
+        @click="session.toggleCheck"
+      >
+        Check layout<span
+          v-if="session.checking.value"
+          class="bar__badge"
+          data-testid="edit-check-count"
+        >{{ session.breaches.value.length }}</span>
       </button>
       <button
         type="button"
@@ -215,4 +250,9 @@ const count = computed(() => {
 .bar .bar__count { border-color: transparent; color: var(--accent, #2563eb); }
 .bar__count::after { content: ' ▾'; }
 .bar__hold { color: var(--danger, #b91c1c); font-size: 12px; }
+.bar__state { padding: 3px 8px; border-radius: 6px; background: var(--surface-muted, rgba(0, 0, 0, .05));
+  font-size: 12px; }
+.bar .bar__link { padding: 0; border: none; color: var(--accent, #2563eb); text-decoration: underline; }
+.bar__badge { margin-left: 6px; padding: 0 6px; border-radius: 8px; background: var(--danger, #b91c1c);
+  color: #fff; font-size: 11px; }
 </style>
