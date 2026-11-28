@@ -13,6 +13,7 @@ import {
 } from './activityOrder'
 import { activityNaming, activityProperties } from './activitySheet'
 import { activityPressAt } from './activityGestures'
+import { activityNotices } from './activityNotices'
 
 interface Group { readonly key: string; readonly heading: string | null; readonly kinds: readonly string[] }
 
@@ -50,6 +51,6 @@ export const activityCanvas: StructureCanvas = {
   properties: activityProperties,
   naming: activityNaming,
   pressAt: activityPressAt,
-  notices: () => [],
+  notices: activityNotices,
   linkOf: () => null,
 }

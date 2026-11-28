@@ -73,8 +73,8 @@ export interface StructureCanvas {
   readonly refusal: (kind: string, where: CanvasWhere, session: CanvasSession) => string
   /** The line under the canvas naming the type's gestures (CC-L11). */
   readonly hint: string
-  /** The nodes in reading order, as `Tab` visits them (CC-K8). */
-  readonly order: (session: CanvasSession) => readonly string[]
+  /** The nodes in reading order, as `Tab` visits them (CC-K8); a type may put the picture's "+"s among them (AC-10). */
+  readonly order: (session: CanvasSession, reading: PictureReading | null) => readonly string[]
   /** The node an arrow key moves the focus to from `node`, or null where there is none that way. */
   readonly neighbour: (node: string, arrow: CanvasArrow, session: CanvasSession) => string | null
   /** Moving `node` one step along the arrow (`Alt`+arrow, CC-K5), or null where that axis is not its own. */

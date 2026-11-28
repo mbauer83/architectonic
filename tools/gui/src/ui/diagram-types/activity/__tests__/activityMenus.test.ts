@@ -3,46 +3,12 @@
  * AC-28), from the structure the catalogue serves (`tests/fixtures/structure_offers.json`, held to the domain by the
  * server's own test).
  */
-import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { Schema } from 'effect'
 import { describe, expect, it } from 'vitest'
-import { DiagramStructureSchema } from '../../../../domain/schemas/diagramStructure'
-import { type StructureContent, structureContent } from '../../../../domain/structureOffers'
-import type { CanvasSession } from '../../../lib/structureCanvases'
+import { structureContent } from '../../../../domain/structureOffers'
 import { activityMenuAt } from '../activityMenus'
 import { activityKeyRefusal, activitySelectionMenu } from '../activityOrder'
-import { pointId } from '../activityPoints'
+import { diagram, plus, session } from './fixtures/activitySession'
 
-const { types } = JSON.parse(readFileSync(fileURLToPath(
-  new URL('../../../../../../../tests/fixtures/structure_offers.json', import.meta.url)), 'utf-8')) as {
-  types: Record<string, { structure: unknown }>
-}
-const structure = Schema.decodeUnknownSync(DiagramStructureSchema)(types['activity'].structure)
-
-const LABELS: Readonly<Record<string, string>> = { swimlane: 'Lane', action: 'Action', decision: 'Decision',
-  switch: 'Switch', fork: 'Fork', object_node: 'Object node', end: 'End', note: 'Note', partition: 'Partition',
-  interruptible_region: 'Interruptible region' }
-const session = (content: StructureContent): CanvasSession => {
-  let next = 0
-  return { content, structure, findings: [], mint: (kind) => `${kind}-${++next}`, isNewDiagram: () => false,
-    declared: () => ({ properties: [], represents: [] }), primitives: [], labelOf: (kind) => LABELS[kind] ?? kind }
-}
-const edge = (connection: string, source: string, target: string) =>
-  ({ id: `${connection}-${source}-${target}`, conn_type: connection, source, target })
-/** You: Ask → System: Check → Store, with a decision Valid? whose arms are Fix and Store. */
-const diagram = (): StructureContent => structureContent({
-  swimlane: [{ id: 'you', label: 'You' }, { id: 'sys', label: 'System' }],
-  action: [{ id: 'a1', label: 'Ask' }, { id: 'a2', label: 'Check' }, { id: 'a3', label: 'Fix' },
-    { id: 'a4', label: 'Store' }],
-  decision: [{ id: 'd1', condition: 'Valid', then_label: 'yes', else_label: 'no' }],
-}, [
-  edge('step-in-lane', 'a1', 'you'), ...['a2', 'd1', 'a3', 'a4'].map((one) => edge('step-in-lane', one, 'sys')),
-  edge('step-flow', 'a1', 'a2'), edge('step-flow', 'a2', 'd1'), edge('step-then', 'd1', 'a3'),
-  edge('step-else', 'd1', 'a4'), edge('step-flow', 'a3', 'a4'),
-])
-const plus = (link: string | null, lane: string, after: string | null = null) => ({
-  id: pointId({ link, after, lane, joins: [] }), x: 0, y: 0, container: lane, at: null, heading: `In ${lane}` })
 const labels = (entries: readonly { label: string }[]) => entries.map((entry) => entry.label)
 
 describe('the activity add menu', () => {
@@ -77,7 +43,7 @@ describe('the activity add menu', () => {
   it('offers an End where nothing follows', () => {
     const menu = activityMenuAt({ place: null, point: plus(null, 'sys', 'a4') }, session(diagram()))
 
-    expect(labels(menu.entries)).toContain('End')
+    expect(labels(menu.entries)).toContain('End…')
   })
 
   it('AC-8: inserts in the "+"s own lane, spliced into the flow, and names the new step in place', () => {
@@ -107,8 +73,8 @@ describe('the activity add menu', () => {
     const menu = activityMenuAt({ place: { node: 'd1', kind: 'decision', box: { x: 0, y: 0, width: 9, height: 9 } },
       point: null }, session(diagram()))
 
-    expect(labels(menu.entries)).toEqual(['Add branch (else if)', 'Note on ‘Valid’', 'Note on ‘Valid’, left',
-      'Move to lane', 'Delete ‘Valid’…'])
+    expect(labels(menu.entries)).toEqual(['Add branch (else if)', 'Make it a switch', 'Edit condition and labels',
+      'Note on ‘Valid’', 'Note on ‘Valid’, left', 'Move to lane', 'Delete ‘Valid’…'])
   })
 })
 

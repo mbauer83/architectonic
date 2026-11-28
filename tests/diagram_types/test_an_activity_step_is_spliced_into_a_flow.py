@@ -17,8 +17,11 @@ from src.domain.diagrams.structure.commands import (
     ConnectParts,
     CreatePart,
     DisconnectParts,
+    EditPart,
     EndLink,
+    MovePart,
     PartCommand,
+    RemovePart,
 )
 from src.domain.diagrams.structure.content import DiagramContent
 from src.domain.diagrams.structure.part_commands import Applied, StructureRefusal, apply_command
@@ -74,7 +77,7 @@ def test_a_decision_dropped_on_a_flow_has_two_empty_arms_meeting_where_the_flow_
     entities: dict[str, list[dict[str, object]]] = {}
     for node in after.nodes:
         entities.setdefault(node.kind, []).append({"id": node.id, **node.fields})
-    links = [{"id": link.id, "conn_type": link.connection_type, "source": link.source, "target": link.target}
+    links: list[dict[str, object]] = [{"id": link.id, "conn_type": link.connection_type, "source": link.source, "target": link.target}
              for link in after.links]
 
     body = ActivityPumlRenderer({}).render_body("d", [], [], "activity", Path("/tmp"),
@@ -82,3 +85,30 @@ def test_a_decision_dropped_on_a_flow_has_two_empty_arms_meeting_where_the_flow_
 
     assert "then ()\nelse ()\nendif\n" in body
     assert body.count(":[[arch://a2 Check]];") == 1
+
+
+def test_a_decision_made_a_switch_takes_its_place_with_a_case_per_arm() -> None:
+    """AC-12: the canvas lets the decision's connections go, makes the switch in its place, then removes it."""
+    decided = _applied(_chain(), [DisconnectParts("f"), _insert(
+        "decision", {"condition": "fresh", "then_label": "yes", "else_label": ""},
+        (EndLink("step-then", "a2", "n-then"), EndLink("step-else", "a2", "n-else"))),
+        CreatePart("memo", "note", {"text": "why"}, (EndLink("step-note-of", "n", "memo-of"),)),
+        CreatePart("p", "partition", {"label": "P"}, (EndLink("step-contains", "n", "p-n", "out"),))])
+    assert isinstance(decided, DiagramContent)
+
+    after = _applied(decided, [
+        *(DisconnectParts(link) for link in ("n-in", "n-then", "n-else")),
+        CreatePart("s", "switch", {"expression": "fresh"}, (
+            EndLink("step-in-lane", "sys", "s-out0"), EndLink("step-contains", "p", "s-in1", "in"),
+            EndLink("step-flow", "a1", "s-in2", "in"),
+            EndLink("step-case", "a2", "s-case1"), EndLink("step-case", "a2", "s-case2"))),
+        EditPart("s-case1", {"label": "yes"}), MovePart("memo", ends=(EndLink("step-note-of", "s", "s-note"),)),
+        RemovePart("n"),
+    ])
+
+    assert isinstance(after, DiagramContent)
+    assert {"n"} & {node.id for node in after.nodes} == set()
+    assert sorted((link.connection_type, link.source, link.target) for link in after.links
+                  if "s" in (link.source, link.target)) == [
+        ("step-case", "s", "a2"), ("step-case", "s", "a2"), ("step-contains", "p", "s"), ("step-flow", "a1", "s"),
+        ("step-in-lane", "s", "sys"), ("step-note-of", "memo", "s")]

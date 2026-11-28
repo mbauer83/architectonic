@@ -7,7 +7,9 @@ import type { AddEntry } from '../../../domain/partCommands'
 import type { InsertionPoint } from '../../../domain/canvasPicture'
 import type { StructureNode } from '../../../domain/structureOffers'
 import type { CanvasMenu, CanvasSession } from '../../lib/structureCanvases'
-import { NOTE, STEP_KINDS, createNote, insertStep, isStep, named, nodeOf, quoted } from './activityContent'
+import {
+  type InsertPlace, NOTE, STEP_KINDS, createNote, insertStep, isStep, named, nodeOf, quoted,
+} from './activityContent'
 import { flowPoint, insertPlace } from './activityPoints'
 
 /** The key each inserted kind is offered under. */
@@ -22,6 +24,22 @@ export const noteEntry = (session: CanvasSession, step: StructureNode, side: 'le
   return { kind: NOTE, label: `Note on ${quoted(named(session, step.id))}${side === 'left' ? ', left' : ''}`,
     commands: [made], ...(made.op === 'diagram.part.create' ? { names: made.node } : {}) }
 }
+
+/** How an end ends (AC-15): the declared kinds, each with what it means; chosen as the end is made. */
+const ENDS: readonly { readonly kind: string; readonly label: string }[] = [
+  { kind: 'stop', label: 'Stop — the activity ends' },
+  { kind: 'kill', label: 'Kill — the activity is aborted' },
+  { kind: 'detach', label: 'Detach — only this flow ends' },
+]
+
+/** An end, its kind chosen in a further menu rather than set afterwards in the panel (AC-15). */
+const endEntry = (session: CanvasSession, place: InsertPlace): AddEntry => ({
+  kind: 'end', label: `${session.labelOf('end')}…`, commands: [], follow: { menu: {
+    heading: `${session.labelOf('end')}: how does it end?`,
+    entries: ENDS.map((one) => ({ kind: 'end', label: one.label,
+      commands: insertStep(session, 'end', place, { end_kind: one.kind }) })),
+  } },
+})
 
 export const flowMenu = (session: CanvasSession, point: InsertionPoint): CanvasMenu => {
   const flow = flowPoint(point)
@@ -40,6 +58,7 @@ export const flowMenu = (session: CanvasSession, point: InsertionPoint): CanvasM
     heading: point.heading,
     entries: [
       ...kinds.map((kind): AddEntry => {
+        if (kind === 'end') return endEntry(session, place)
         const commands = insertStep(session, kind, place)
         const made = commands.find((one) => one.op === 'diagram.part.create')
         return { kind, label: session.labelOf(kind), ...(KEYS[kind] ? { key: KEYS[kind] } : {}), commands,

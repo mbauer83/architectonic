@@ -167,4 +167,28 @@ describe('the structure canvas keyboard', () => {
     selection.select('h1')
     expect(press('Enter')).toBe(false)
   })
+
+  it('says a "+" Tab reaches, and opens its menu with Enter (AC-10)', () => {
+    const selection = useStructureSelection({ canvas: () => canvas, session: () => session, reading: () => null })
+    const opened: string[] = []
+    const said: string[] = []
+    const reached = () => (selection.focus.value === 'h2' ? 'In You, after ‘Ask’' : null)
+    const keys = useStructureKeys({
+      canvas: () => canvas, session: () => session, selection, listening: () => true, focused: () => true,
+      apply: () => {}, openMenu: () => {}, menuAtNode: () => null, paperMenu: () => {}, say: (text) => said.push(text),
+      undo: () => {}, redo: () => {}, leave: () => {}, ordered: () => true,
+      reachedSays: reached, openReached: () => Boolean(reached() && opened.push(reached()!)),
+    })
+    const press = (key: string) => {
+      const event = new KeyboardEvent('keydown', { key, cancelable: true })
+      keys.onKey(event)
+      return event.defaultPrevented
+    }
+
+    press('Tab')
+    press('Tab')
+    expect(said).toEqual(['In You, after ‘Ask’'])
+    expect(press('Enter')).toBe(true)
+    expect(opened).toEqual(['In You, after ‘Ask’'])
+  })
 })

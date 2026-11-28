@@ -22,9 +22,13 @@ interface Sources {
   readonly freely: () => boolean
   /** The entry the menu at the drop offers for the kind, dropped at a screen point. */
   readonly dropped: (entry: AddEntry, x: number, y: number) => void
+  /** The id the keyboard focus is on: where it is an insertion point, its "+" shows (AC-10). */
+  readonly focused?: () => string | null
 }
 
-export function useStructureShapesDrop({ stage, picture, canvas, session, menuAt, freely, dropped }: Sources) {
+export function useStructureShapesDrop(
+  { stage, picture, canvas, session, menuAt, freely, dropped, focused }: Sources,
+) {
   const overPicture = (x: number, y: number): boolean => {
     const box = stage.value?.getBoundingClientRect()
     return Boolean(box && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom)
@@ -50,7 +54,7 @@ export function useStructureShapesDrop({ stage, picture, canvas, session, menuAt
     const kind = drag.preview.value?.kind
     return drag.dragging.value && kind
       ? (point) => Boolean(menuAt({ place: null, point })?.entries.some((one) => one.kind === kind)) : null
-  })
+  }, focused)
 
   /** During a Shapes drag the insertion points are the only drop targets; with none drawn yet, the paper is. */
   const dropWhere = (x: number, y: number): CanvasWhere | null => {
