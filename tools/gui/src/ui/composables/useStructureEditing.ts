@@ -18,7 +18,7 @@ import { arrangementPolicy } from '../../domain/arrangementPolicy'
 import { membershipOf } from '../../domain/layout/diagramMembership'
 import { contentChanges } from '../../domain/layout/sessionChanges'
 import { stepName } from '../../domain/layout/sessionSteps'
-import { joinedStep } from '../../domain/partCommands'
+import { joinedStep, namedBy } from '../../domain/partCommands'
 import { kindWords } from '../../domain/words'
 import type { DiagramStructure } from '../../domain/schemas/diagramStructure'
 import type { DiagramOwnEntityTypeUiConfig } from '../../domain/schemas/diagram-types'
@@ -27,6 +27,7 @@ import { structureContent } from '../../domain/structureOffers'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
 import type { LinkedDiagram } from '../../domain/canvasMenu'
 import { useDiagramCreations } from './useDiagramCreations'
+import { saveHold } from '../../domain/sessionBlocking'
 
 /** The diagram-local connections a detail carries, beside its node arrays. */
 const CONNECTIONS = '_connections'
@@ -87,7 +88,9 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
     const name = typeof record === 'object' && record !== null && 'name' in record ? record.name : null
     return typeof name === 'string' ? name : part
   }
-  const changesOf = (taken: readonly (readonly PartCommand[])[]) => contentChanges({ commands: taken.flat() },
+  /** The rows of what Save would write: each step by what it is named by, so an insert is one row (CC-B13). */
+  const changesOf = (taken: readonly (readonly PartCommand[])[]) => contentChanges(
+    { commands: taken.flatMap(namedBy) },
     new Set(), { alias: named, instance: named, box: named, kind: labelOf, part: partNamed })
   const changes = computed(() => changesOf(steps.value))
   /** What the step from *before* to *after* did, named as the ArchiMate session names its steps (`stepName`). */
@@ -227,6 +230,10 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
     newDiagram: creations.register, isNewDiagram: creations.isPending,
     svg: computed(() => preview.value?.svg ?? null),
     findings: computed(() => preview.value?.findings ?? []),
+    /** The steps a deletion left without their flow, in the order the picture numbers their stubs (AC-26). */
+    looseEnds: computed(() => preview.value?.loose_ends ?? []),
+    /** What holds Save, or null where nothing does (CC-B8, CC-B14). */
+    hold: computed(() => saveHold(preview.value?.loose_ends ?? [], preview.value?.findings ?? [], named)),
     /** The kinds the Shapes panel lists: every kind the type declares. */
     shapes: computed(() => structure.value ? [...structure.value.kinds].sort() : []),
     canUndo: computed(() => steps.value.length > 0),

@@ -169,10 +169,17 @@ const count = computed(() => {
         <DiagramChangeList
           v-if="listOpen && session.changes.value.length"
           :changes="session.changes.value"
+          :blocking="session.hold.value?.rows ?? []"
           :confirming="false"
           :saving="session.saving.value"
         />
       </span>
+      <span
+        v-if="session.hold.value"
+        class="bar__hold"
+        role="status"
+        data-testid="save-hold"
+      >{{ session.hold.value.hint }}</span>
       <button
         type="button"
         :disabled="!session.canUndo.value"
@@ -183,7 +190,9 @@ const count = computed(() => {
       <button
         type="button"
         class="primary"
-        :disabled="!session.canUndo.value || session.saving.value || session.drawing.value"
+        :disabled="!session.canUndo.value || session.saving.value || session.drawing.value
+          || session.hold.value !== null"
+        :title="session.hold.value?.hint"
         @click="emit('save')"
       >
         Save
@@ -205,4 +214,5 @@ const count = computed(() => {
 .bar__list { position: relative; }
 .bar .bar__count { border-color: transparent; color: var(--accent, #2563eb); }
 .bar__count::after { content: ' ▾'; }
+.bar__hold { color: var(--danger, #b91c1c); font-size: 12px; }
 </style>
