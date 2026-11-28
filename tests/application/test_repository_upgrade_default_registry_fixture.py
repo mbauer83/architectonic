@@ -126,6 +126,8 @@ def test_default_registry_reports_every_applicable_finding(tmp_path: Path) -> No
         "default-schemata-ensure",
         "default-document-types-ensure",
         "group-meta-ontology-archimate-4-rename",
+        # The same groups file declares a group and no space.
+        "spaces-seeded-from-group-slugs",
         # The outgoing-file fixture carries a date-only `last-updated`.
         "modification-stamp-datetime",
         "d11-rendered-output-under-a-former-slug",

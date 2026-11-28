@@ -8,12 +8,14 @@ always receive a fully populated registry.
 from __future__ import annotations
 
 import json
+import secrets
+from dataclasses import replace
 from pathlib import Path
 
 import yaml
 
 from src.domain.clock import epoch_seconds
-from src.domain.repository.groups import UNCATEGORIZED, GroupAxis, GroupEntry, GroupRegistry
+from src.domain.repository.groups import UNCATEGORIZED, GroupAxis, GroupEntry, GroupRegistry, SpaceEntry
 from src.domain.repository.repo_layout import ARCH_REPO
 from src.domain.yaml_documents import parse_yaml
 
@@ -29,6 +31,7 @@ _BASE_ENTRY_PROPS: dict[str, object] = {
     "order": {"type": "integer"},
     "archived": {"type": "boolean"},
     "default": {"type": "boolean"},
+    "space": {"type": "string", "minLength": 1},
 }
 
 _GROUPS_SCHEMA: dict[str, object] = {
@@ -42,9 +45,21 @@ _GROUPS_SCHEMA: dict[str, object] = {
         "diagram-collections": {"type": "array", "items": {"$ref": "#/$defs/collection_entry"}},
         "document-collections": {"type": "array", "items": {"$ref": "#/$defs/collection_entry"}},
         "analysis-collections": {"type": "array", "items": {"$ref": "#/$defs/collection_entry"}},
+        "spaces": {"type": "array", "items": {"$ref": "#/$defs/space_entry"}},
     },
     "additionalProperties": False,
     "$defs": {
+        "space_entry": {
+            "type": "object",
+            "required": ["slug", "id", "name"],
+            "properties": {
+                "slug": {"type": "string", "minLength": 1, "pattern": "^[^/:\\s]+$"},
+                "id": {"type": "string", "minLength": 1},
+                "name": {"type": "string", "minLength": 1},
+                "description": {"type": "string"},
+            },
+            "additionalProperties": False,
+        },
         "model_project_entry": {
             "type": "object",
             "required": ["slug", "id", "name"],
@@ -109,6 +124,7 @@ def _parse_entries(raw: list[dict[str, object]], axis: GroupAxis) -> list[GroupE
                 default=bool(item.get("default", False)),
                 meta_ontology=str(item.get("meta_ontology") or "") if is_model else "",
                 type_filter=tuple(str(t) for t in tf_raw) if isinstance(tf_raw, list) and not is_model else (),
+                space=str(item.get("space") or ""),
             )
         )
     if not any(e.slug == UNCATEGORIZED for e in entries):
@@ -169,27 +185,32 @@ def load_group_registry(repo_root: Path, *, engagement_label: str = "") -> Group
             )
         else:
             # Promote existing entry to default
-            model_projects = [
-                GroupEntry(
-                    slug=e.slug,
-                    id=e.id,
-                    name=e.name,
-                    description=e.description,
-                    order=e.order,
-                    archived=e.archived,
-                    default=True,
-                )
-                if e.slug == slug
-                else e
-                for e in model_projects
-            ]
+            model_projects = [replace(e, default=True) if e.slug == slug else e for e in model_projects]
 
     return GroupRegistry(
         model_projects=tuple(model_projects),
         diagram_collections=tuple(diagram_collections),
         document_collections=tuple(document_collections),
         analysis_collections=tuple(analysis_collections),
+        spaces=tuple(_parse_spaces(raw.get("spaces"))),
     )
+
+
+def _parse_spaces(raw: object) -> list[SpaceEntry]:
+    if not isinstance(raw, list):
+        return []
+    return [
+        SpaceEntry(
+            slug=str(item["slug"]), id=str(item["id"]), name=str(item["name"]),
+            description=str(item.get("description") or ""),
+        )
+        for item in raw if isinstance(item, dict)
+    ]
+
+
+def new_space_id() -> str:
+    """A fresh ``SPC@epoch.random`` id."""
+    return f"SPC@{epoch_seconds()}.{secrets.token_urlsafe(6)}"
 
 
 def _slug_from_label(label: str) -> str:
@@ -218,6 +239,8 @@ def registry_to_yaml(registry: GroupRegistry) -> str:
                 d["meta_ontology"] = e.meta_ontology
             if e.type_filter:
                 d["type_filter"] = list(e.type_filter)
+            if e.space:
+                d["space"] = e.space
             result.append(d)
         return result
 
@@ -230,6 +253,12 @@ def registry_to_yaml(registry: GroupRegistry) -> str:
         data["document-collections"] = _entries_to_list(registry.document_collections)
     if registry.analysis_collections:
         data["analysis-collections"] = _entries_to_list(registry.analysis_collections)
+    if registry.spaces:
+        data["spaces"] = [
+            {"slug": space.slug, "id": space.id, "name": space.name}
+            | ({"description": space.description} if space.description else {})
+            for space in registry.spaces
+        ]
 
     result = yaml.dump(data, default_flow_style=False, allow_unicode=True, sort_keys=False)
     return result if isinstance(result, str) else ""
