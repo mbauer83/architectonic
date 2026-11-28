@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import os
+from collections.abc import Callable
 from pathlib import Path
 
 from src.application.access.activation import (
@@ -140,11 +141,16 @@ def _keep_to_the_retention_periods(identity: Identity, settings: AuthSettings, s
         identity.journal.drop_before(now - kept_days * _DAY)
 
 
-def open_access(settings: AuthSettings, *, workspace: Path, engagement: str | None) -> AccessRuntime:
+def open_access(
+    settings: AuthSettings, *, workspace: Path, engagement: str | None,
+    spaces: Callable[[], frozenset[str]] | None = None,
+) -> AccessRuntime:
     """The access runtime for a backend starting now. Raises `AccessUnavailable` where it must not start."""
     networks = ClientNetworks.of(accepted=settings.client_networks, proxies=settings.trusted_proxies)
     if not settings.required:
-        return AccessRuntime(settings=settings, networks=networks, identity=None, engagement=engagement)
+        return AccessRuntime(
+            settings=settings, networks=networks, identity=None, engagement=engagement, spaces=spaces,
+        )
     identity = open_identity(settings, workspace)
     _refuse_a_store_behind_its_journal(identity)
     store_path = identity_paths(settings, workspace)[0]
@@ -157,6 +163,7 @@ def open_access(settings: AuthSettings, *, workspace: Path, engagement: str | No
         authorizer=ActivePolicySet(cedar_engine, activations=activations),
         sso=_single_sign_on(settings),
         oauth=mcp_authorization_server(settings, identity, engagement),
+        spaces=spaces,
     )
     _resume_the_policy_set(access)
     return access

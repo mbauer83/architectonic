@@ -19,7 +19,7 @@ from src.infrastructure.rest.contracts.access import (
     DecisionPageResponse,
     ReadCountPageResponse,
 )
-from src.infrastructure.rest.contracts.errors import ApiError
+from src.infrastructure.rest.contracts.errors import ApiError, FieldError, ValidationErrorDetails
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS, error_response
@@ -35,11 +35,22 @@ _SPACE = Query(default=None, description="A space of this engagement; omitted, t
 _ENDS = Query(default=None, description="When the role stops holding, in POSIX seconds; omitted, it has no end")
 
 
-def _engagement_scope(access: AccessRuntime, space: str | None) -> GrantScope:
+def _engagement_scope(access: AccessRuntime, space: str | None, *, giving: bool = False) -> GrantScope:
+    """The scope a role route addresses. A role is given only on a space the engagement declares: one on
+    a name nobody declared would read as access and reach nothing. Taking a role away needs no such
+    check — a space that was removed must not keep its assignments."""
     try:
-        return GrantScope(engagement=access.engagement or "", space=space)
+        scope = GrantScope(engagement=access.engagement or "", space=space)
     except GrantScopeInvalid as invalid:
         raise ApiError(422, "bad_request", str(invalid)) from invalid
+    declared = access.declared_spaces()
+    if giving and space is not None and declared is not None and space not in declared:
+        named = ", ".join(sorted(declared)) or "none"
+        raise ApiError(
+            422, "validation_error", f"This engagement has no space {space!r}. Its spaces: {named}.",
+            ValidationErrorDetails(field_errors=[FieldError(field="space", message="No such space.")]),
+        )
+    return scope
 
 
 def _give(access: AccessRuntime, grant: Grant, actor: str) -> None:
@@ -66,7 +77,8 @@ def assign_engagement_role(
     For an admin of the engagement and for system owners. Repeating it changes when the role ends.
     """
     actor = account_caller(request, access).id
-    _give(access, Grant(subject_kind, subject_id, role, _engagement_scope(access, space), expires_at), actor)
+    scope = _engagement_scope(access, space, giving=True)
+    _give(access, Grant(subject_kind, subject_id, role, scope, expires_at), actor)
 
 
 @router.delete("/admin/api/access/engagement-roles/{subject_kind}/{subject_id}/{role}", status_code=204,

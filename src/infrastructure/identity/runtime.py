@@ -98,6 +98,9 @@ class AccessRuntime:
     sso: SingleSignOn | None = None
     #: The MCP authorization server; None unless the deployment serves accounts over HTTPS.
     oauth: McpAuthorizationServer | None = None
+    #: Reads the spaces the served engagement declares, from its group registry; None where the process
+    #: was composed without one.
+    spaces: Callable[[], frozenset[str]] | None = None
 
     @property
     def accounts(self) -> Identity:
@@ -124,27 +127,29 @@ class AccessRuntime:
             with self.identity.store.reading() as view:
                 meta = view.meta()
             epoch, generation = meta.epoch, meta.generation
+        cells = self.grid()
         key = MaskKey(
             self.engagement, principal.id, credential_ceiling(principal), self.authorizer.activation_id,
-            epoch, generation,
+            epoch, generation, frozenset(cell.space for cell in cells if cell.space is not None),
         )
         if (held := self.masks.get(key, now)) is not None:
             return held
         facts = self.facts_of(principal)
-        spaces = {grant.scope.space for grant in facts.grants if grant.scope.space is not None}
-        mask = compute_mask(
-            principal, facts, engagement=self.engagement,
-            cells=grid_cells(self.engagement, spaces, ARTIFACT_KIND_NAMES), authorizer=self.authorizer,
-        )
+        mask = compute_mask(principal, facts, engagement=self.engagement, cells=cells, authorizer=self.authorizer)
         self.masks.put(mask)
         return mask
 
+    def declared_spaces(self) -> frozenset[str] | None:
+        """The spaces the served engagement declares now; None where this process has no registry to ask."""
+        return self.spaces() if self.spaces is not None else None
+
     def grid(self) -> tuple[Cell, ...]:
-        """Every cell this deployment decides over now: the wholes, and each space a grant names."""
-        spaces: set[str] = set()
+        """Every cell this deployment decides over now: the wholes, each space the engagement declares, and
+        each space a grant names — a grant on a space nobody declared still decides something."""
+        spaces: set[str] = set(self.declared_spaces() or ())
         if self.identity is not None:
             with self.identity.store.reading() as view:
-                spaces = {
+                spaces |= {
                     grant.scope.space for grant in current_grants(view, epoch_seconds())
                     if grant.scope.space is not None
                 }

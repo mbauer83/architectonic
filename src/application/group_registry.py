@@ -141,12 +141,17 @@ def _validate(data: dict[str, object]) -> None:
         pass  # jsonschema unavailable — skip; startup_validation covers this
 
 
+def group_registry_path(repo_root: Path) -> Path:
+    """Where a repository's group registry is."""
+    return repo_root / ARCH_REPO / _GROUPS_FILE
+
+
 def load_group_registry(repo_root: Path, *, engagement_label: str = "") -> GroupRegistry:
     """Load and return the GroupRegistry for repo_root.
 
     Falls back to synthesised defaults when groups.yaml is absent or a section is missing.
     """
-    groups_path = repo_root / ARCH_REPO / _GROUPS_FILE
+    groups_path = group_registry_path(repo_root)
 
     raw: dict[str, object] = {}
     if groups_path.exists():
