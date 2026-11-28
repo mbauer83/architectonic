@@ -95,3 +95,9 @@ ui:
     - entity_type: generalization_set
       label: Generalization set
       plural: Generalization sets
+    - entity_type: package
+      label: Package
+      plural: Packages
+    - entity_type: association_node
+      label: N-ary association
+      plural: N-ary associations

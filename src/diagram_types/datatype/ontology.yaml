@@ -230,8 +230,6 @@ entity_types:
         required: false
         description: Free-form note.
 
-  # Declared for full notation coverage (owner decision Q5); `structure.undrawn` holds them back
-  # until the renderer draws them.
   package:
     identity_scope: workspace
     id_prefix: PKG
@@ -364,8 +362,6 @@ connection_types:
     properties:
       note: {type: string, required: false}
 
-  # Declared for full notation coverage (owner decision Q5); `structure.undrawn` holds them back
-  # until the renderer draws them.
   dt-realization:
     embedding: none
     symmetric: false
@@ -439,17 +435,3 @@ structure:
   module_rules:
     - {code: E336, severity: refuse}
     - {code: E339, severity: refuse}
-  undrawn:
-    - {kind: classifier, field: classifier_kind, values: [interface]}
-    - {kind: classifier, field: association_class_of}
-    - {kind: package}
-    - {kind: association_node}
-    - {connection: dt-realization}
-    - {connection: dt-package-member}
-    - {connection: dt-association-end}
-    - {connection: dt-association, fields: [src_role, tgt_role, src_navigable, tgt_navigable, src_qualifiers,
-                                             tgt_qualifiers]}
-    - {connection: dt-aggregation, fields: [src_role, tgt_role, src_navigable, tgt_navigable, src_qualifiers,
-                                             tgt_qualifiers]}
-    - {connection: dt-composition, fields: [src_role, tgt_role, src_navigable, tgt_navigable, src_qualifiers,
-                                             tgt_qualifiers]}

@@ -1335,7 +1335,8 @@
      "here": {
       "": [
        "classifier",
-       "generalization_set"
+       "generalization_set",
+       "package"
       ]
      },
      "name": "empty",
@@ -1377,11 +1378,16 @@
      },
      "here": {
       "": [
+       "association_node",
        "classifier",
-       "generalization_set"
+       "generalization_set",
+       "package"
       ],
       "c": [],
-      "p": []
+      "p": [
+       "classifier",
+       "package"
+      ]
      },
      "name": "a package and a class",
      "palette": {
@@ -1837,233 +1843,6 @@
       "code": "E339",
       "facet": "module-rule",
       "severity": "refuse"
-     },
-     {
-      "facet": "undrawn",
-      "field": "classifier_kind",
-      "severity": "refuse",
-      "subject": {
-       "kind": "classifier"
-      },
-      "values": [
-       "interface"
-      ]
-     },
-     {
-      "facet": "undrawn",
-      "field": "association_class_of",
-      "severity": "refuse",
-      "subject": {
-       "kind": "classifier"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": null,
-      "severity": "refuse",
-      "subject": {
-       "kind": "package"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": null,
-      "severity": "refuse",
-      "subject": {
-       "kind": "association_node"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": null,
-      "severity": "refuse",
-      "subject": {
-       "connection": "dt-realization"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": null,
-      "severity": "refuse",
-      "subject": {
-       "connection": "dt-package-member"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": null,
-      "severity": "refuse",
-      "subject": {
-       "connection": "dt-association-end"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": "src_role",
-      "severity": "refuse",
-      "subject": {
-       "connection": "dt-association"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": "tgt_role",
-      "severity": "refuse",
-      "subject": {
-       "connection": "dt-association"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": "src_navigable",
-      "severity": "refuse",
-      "subject": {
-       "connection": "dt-association"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": "tgt_navigable",
-      "severity": "refuse",
-      "subject": {
-       "connection": "dt-association"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": "src_qualifiers",
-      "severity": "refuse",
-      "subject": {
-       "connection": "dt-association"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": "tgt_qualifiers",
-      "severity": "refuse",
-      "subject": {
-       "connection": "dt-association"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": "src_role",
-      "severity": "refuse",
-      "subject": {
-       "connection": "dt-aggregation"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": "tgt_role",
-      "severity": "refuse",
-      "subject": {
-       "connection": "dt-aggregation"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": "src_navigable",
-      "severity": "refuse",
-      "subject": {
-       "connection": "dt-aggregation"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": "tgt_navigable",
-      "severity": "refuse",
-      "subject": {
-       "connection": "dt-aggregation"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": "src_qualifiers",
-      "severity": "refuse",
-      "subject": {
-       "connection": "dt-aggregation"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": "tgt_qualifiers",
-      "severity": "refuse",
-      "subject": {
-       "connection": "dt-aggregation"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": "src_role",
-      "severity": "refuse",
-      "subject": {
-       "connection": "dt-composition"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": "tgt_role",
-      "severity": "refuse",
-      "subject": {
-       "connection": "dt-composition"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": "src_navigable",
-      "severity": "refuse",
-      "subject": {
-       "connection": "dt-composition"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": "tgt_navigable",
-      "severity": "refuse",
-      "subject": {
-       "connection": "dt-composition"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": "src_qualifiers",
-      "severity": "refuse",
-      "subject": {
-       "connection": "dt-composition"
-      },
-      "values": []
-     },
-     {
-      "facet": "undrawn",
-      "field": "tgt_qualifiers",
-      "severity": "refuse",
-      "subject": {
-       "connection": "dt-composition"
-      },
-      "values": []
      }
     ],
     "kinds": [
