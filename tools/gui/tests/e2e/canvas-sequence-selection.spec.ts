@@ -144,7 +144,7 @@ test('consecutive messages are grouped from their menu, the guard typed in place
   const at = await centre(arrow(editor, 4))
   await page.mouse.click(at.x, at.y, { button: 'right' })
   const menu = page.getByTestId('canvas-add-menu')
-  await expect(menu.locator('.add-menu__heading')).toContainText('2 messages')
+  await expect(menu.locator('.canvas-menu__heading')).toContainText('2 messages')
   await expect(menu.getByRole('menuitem', { name: 'Delete 2 messages' })).toBeVisible()
   await page.screenshot({ path: 'test-results/canvas-sequence-group-menu.png' })
   await menu.getByRole('menuitem', { name: 'Group as alt' }).click()
@@ -159,7 +159,7 @@ test('consecutive messages are grouped from their menu, the guard typed in place
   const tab = await centre(editor.locator('svg text', { hasText: /^alt$/ }))
   await page.mouse.click(tab.x, tab.y, { button: 'right' })
   const fragment = page.getByTestId('canvas-add-menu')
-  await expect(fragment.locator('.add-menu__heading')).toHaveText('alt [schema valid]')
+  await expect(fragment.locator('.canvas-menu__heading')).toHaveText('alt [schema valid]')
   for (const name of ['Add operand (else) after…', 'Change operator ▸', 'Ungroup',
     'Delete fragment and its 2 messages']) await expect(fragment.getByRole('menuitem', { name })).toBeVisible()
   await page.screenshot({ path: 'test-results/canvas-sequence-fragment.png' })

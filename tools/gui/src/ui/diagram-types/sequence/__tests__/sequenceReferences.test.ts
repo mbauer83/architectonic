@@ -49,4 +49,12 @@ describe('references on the sequence canvas', () => {
     expect(referenceFields(now, reference(now)).map((one) => [one.label, 'value' in one ? one.value : '']))
       .toEqual([['Refers to', 'Settle'], ['Covers', 'Shop … Ledger (3)'], ['After', '1 · pay']])
   })
+
+  it('says in its panel that the diagram it refers to is new, created at Save (SQ-26)', () => {
+    const now = session(diagram({ interaction_use: [{ id: 'r', label: 'Refund', refers_to: 'new-sequence-diagram-1',
+      lifeline_ids: ['a'] }] }))
+
+    expect(referenceFields(now, reference(now))[0]).toMatchObject({ label: 'Refers to',
+      value: 'Refund (new — created at Save)' })
+  })
 })

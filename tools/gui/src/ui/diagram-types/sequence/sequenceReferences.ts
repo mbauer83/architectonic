@@ -55,13 +55,20 @@ export const refersToEntry = (session: CanvasSession, node: StructureNode): AddE
     { label: diagram.name, refers_to: diagram.id, lifeline_ids: [...lifelines] })]) },
 })
 
+/** What a reference refers to, in its panel: a new diagram is said to be one, since it exists only once saved. */
+const refersTo = (session: CanvasSession, node: StructureNode): string => {
+  const target = linkOf(node)
+  if (!target) return 'nothing yet'
+  return session.isNewDiagram(target.id) ? `${target.name} (new — created at Save)` : target.name
+}
+
 /** The panel of a reference (SQ-ref2): what it refers to, the lifelines it covers, the message it follows. */
 export const referenceFields = (session: CanvasSession, node: StructureNode): readonly PropertyField[] => {
   const covered = coveredOf(node)
   const order = lifelinesOf(session.content).filter((one) => covered.includes(one.id))
   const after = messagesOf(session.content).findIndex((one) => one.id === node.fields['after_message_id'])
   return [
-    { control: 'line', key: 'refers_to', label: 'Refers to', value: linkOf(node)?.name ?? 'nothing yet' },
+    { control: 'line', key: 'refers_to', label: 'Refers to', value: refersTo(session, node) },
     { control: 'line', key: 'lifeline_ids', label: 'Covers', value: order.length > 2
       ? `${nameOf(order[0])} … ${nameOf(order[order.length - 1])} (${order.length})`
       : order.map((one) => named(session.content, one.id)).join(', ') },

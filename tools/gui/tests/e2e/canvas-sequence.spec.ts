@@ -52,7 +52,7 @@ test('a stem between two messages offers what may happen on that lifeline then (
 
   await page.mouse.click(stem.x, stem.y, { button: 'right' })
   const menu = page.getByTestId('canvas-add-menu')
-  await expect(menu.locator('.add-menu__heading')).toContainText('Model Verifier, after')
+  await expect(menu.locator('.canvas-menu__heading')).toContainText('Model Verifier, after')
   for (const name of ['Message from Model Verifier to…', 'Self message', 'Lost message',
     'Note right of Model Verifier', 'Lifeline to the right of Model Verifier']) {
     await expect(menu.getByRole('menuitem', { name })).toBeVisible()
@@ -94,7 +94,7 @@ test('the hover "+" shows only the nearest insertion point, and opens the menu t
   await expect(page.getByTestId('insertion-plus')).toHaveCount(1)
   await page.screenshot({ path: 'test-results/canvas-sequence-hover-plus.png' })
   await page.getByTestId('insertion-plus').click()
-  await expect(page.getByTestId('canvas-add-menu').locator('.add-menu__heading')).toContainText('Model Verifier')
+  await expect(page.getByTestId('canvas-add-menu').locator('.canvas-menu__heading')).toContainText('Model Verifier')
 })
 
 test('deleting a lifeline counts the messages that go with it first (SQ-28, CC-B10)', async ({ page }) => {

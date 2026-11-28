@@ -11,6 +11,7 @@
  * says what a point admits (`admits`) and why not (`refusal`); the canvas names no type.
  */
 import { onBeforeUnmount, ref, shallowRef } from 'vue'
+import { hasTravelled } from './usePanGesture'
 
 /** What the point under the pointer admits for the dragged kind: the place to drop on, or null for nothing. */
 export type DropTarget<Place> = (kind: string, clientX: number, clientY: number) => Place | null
@@ -29,8 +30,6 @@ export interface DragPreview {
 /** Why the point under the pointer does not admit the dragged kind, in a few words; null to say nothing. */
 export type DropRefusal = (kind: string, clientX: number, clientY: number) => string | null
 
-/** A press becomes a drag after this much travel; shorter, it is a click (as `usePanGesture`). */
-const TRAVEL = 4
 
 export function useShapesDrag<Place>(
   admits: DropTarget<Place>, dropped: (kind: string, place: Place) => void, refusal: DropRefusal = () => null,
@@ -45,7 +44,7 @@ export function useShapesDrag<Place>(
 
   const move = (event: PointerEvent) => {
     if (!start) return
-    if (!dragging.value && Math.hypot(event.clientX - start.x, event.clientY - start.y) < TRAVEL) return
+    if (!dragging.value && !hasTravelled(start, event.clientX, event.clientY)) return
     dragging.value = true
     target.value = admits(start.kind, event.clientX, event.clientY)
     const admitted = target.value !== null

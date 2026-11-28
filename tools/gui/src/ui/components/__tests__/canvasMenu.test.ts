@@ -8,7 +8,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick } from 'vue'
 import type { App } from 'vue'
 import CanvasMenu from '../CanvasMenu.vue'
-import { type CanvasMenuItem, menuStep } from '../canvasMenu'
+import { type CanvasMenuItem, addEntryItems, entryChosen, menuStep } from '../canvasMenu'
+import type { AddEntry } from '../../../domain/partCommands'
 import { elementMenuItems } from '../canvasElementMenu'
 import { CANDIDATE_WORDS, DIAGRAM_WORDS } from '../canvasWords'
 
@@ -138,5 +139,37 @@ describe("an element's menu", () => {
     const items = elementMenuItems(CANDIDATE_WORDS, false)
     expect(items.find((one) => one.id === 'remove')?.label).toBe(CANDIDATE_WORDS.removeEntry)
     expect(items.find((one) => one.id === 'delete')?.label).toBe(CANDIDATE_WORDS.deleteEntry)
+  })
+})
+
+describe("a structure canvas's menu, drawn by the same canvas menu", () => {
+  const ENTRIES: readonly AddEntry[] = [
+    { kind: 'lifeline', label: 'Lifeline here', key: 'L', commands: [] },
+    { kind: 'message', label: 'Self message', commands: [] },
+    { kind: 'lifeline', label: 'Delete Alice', key: 'Del', danger: true, commands: [] },
+  ]
+
+  it('draws each entry with its kind\'s glyph, its key at the right and a deletion in red', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const choose = vi.fn()
+    app = createApp({ render: () => h(CanvasMenu, { items: addEntryItems(ENTRIES), heading: 'Here', onChoose: choose }) })
+    app.mount(host)
+    await nextTick()
+    await nextTick()
+    const entries = [...host.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+    expect(entries.map((one) => document.getElementById(one.getAttribute('aria-labelledby')!)?.textContent))
+      .toEqual(['Lifeline here', 'Self message', 'Delete Alice'])
+    expect(entries.every((one) => one.querySelector('svg') !== null)).toBe(true)
+    expect(entries.map((one) => one.querySelector('.canvas-menu__key')?.textContent ?? null)).toEqual(['L', null, 'Del'])
+    expect(entries[2]?.classList.contains('canvas-menu__entry--danger')).toBe(true)
+    expect(document.activeElement).toBe(entries[0])
+    entries[1]?.click()
+    expect(entryChosen(ENTRIES, choose.mock.calls[0][0] as string)).toBe(ENTRIES[1])
+  })
+
+  it('draws no glyph for an entry of no kind, and reads back nothing for an unknown choice', () => {
+    expect(addEntryItems([{ kind: '', label: 'Moved', commands: [] }])[0]?.type).toBeUndefined()
+    expect(entryChosen(ENTRIES, '7')).toBeNull()
   })
 })

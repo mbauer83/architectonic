@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * The structure canvas's edit bar (CC-L2): Undo — its tooltip naming the step (CC-B15) — Redo, ▤ Shapes, then at the
- * right the count of changes (opening what Save will write, CC-B13), Discard and Save. *Done* is the page header's.
+ * The structure canvas's edit bar (CC-L2): Undo and Redo — their tooltips naming the step (CC-B15) — ▤ Shapes, then
+ * at the right the count of changes (opening what Save will write, CC-B13), Discard and Save. *Done* is the page
+ * header's.
  * Nothing about layout where order is the layout (OD-nochip). Names no type.
  */
 import { computed, ref } from 'vue'
@@ -9,6 +10,7 @@ import DiagramChangeList from './DiagramChangeList.vue'
 import EditBarQuestion from './EditBarQuestion.vue'
 import type { EditSessionExits } from '../composables/useEditSessionExits'
 import type { LinkedDiagram } from '../../domain/canvasMenu'
+import { redoTitle, undoTitle } from '../../domain/layout/sessionSteps'
 import type { StructureEditing } from '../composables/useStructureEditing'
 
 const props = defineProps<{
@@ -133,7 +135,7 @@ const count = computed(() => {
       <button
         type="button"
         :disabled="!session.canUndo.value"
-        :title="session.undoName.value ? `Undo: ${session.undoName.value}` : 'Undo'"
+        :title="undoTitle(session.undoStep.value)"
         @click="session.undo"
       >
         Undo
@@ -141,6 +143,7 @@ const count = computed(() => {
       <button
         type="button"
         :disabled="!session.canRedo.value"
+        :title="redoTitle(session.redoStep.value)"
         @click="session.redo"
       >
         Redo

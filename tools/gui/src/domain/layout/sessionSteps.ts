@@ -35,6 +35,10 @@ export const stepName = (step: Step): string => {
   return step.arranged.length ? `Arranged: ${summed(step.arranged)}` : 'the last change'
 }
 
+/** Undo's and Redo's tooltips on every canvas's edit bar: the step each would take, and its key (sketch 01·6). */
+export const undoTitle = (step: string | null): string => (step ? `Undo: ${step} (Ctrl+Z)` : 'Nothing to undo')
+export const redoTitle = (step: string | null): string => (step ? `Redo: ${step} (Ctrl+Shift+Z)` : 'Nothing to redo')
+
 /** The rows of what Save would write that go to the model, and those that go to this diagram only. */
 export const byWhatTheyChange = (rows: readonly PendingChange[]) => ({
   model: rows.filter((row) => row.model),

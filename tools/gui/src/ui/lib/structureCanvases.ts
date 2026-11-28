@@ -32,6 +32,8 @@ export interface CanvasSession {
   readonly labelOf: (kind: string) => string
   /** What the declaration serves about a kind: its properties, and what it may represent. */
   readonly declared: (kind: string) => DeclaredKind
+  /** Whether a diagram id is a new diagram the session creates at Save (SQ-26), not a stored one yet. */
+  readonly isNewDiagram: (id: string) => boolean
 }
 
 /** An arrow key, as the canvas passes it on: focus moves along it, `Alt` with it reorders (CC-K5, SQ-29). */

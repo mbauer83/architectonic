@@ -13,6 +13,7 @@ import type { MenuFollow } from '../../domain/canvasMenu'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
 import type { CanvasGesture, CanvasSession, GestureAt, StructureCanvas } from '../lib/structureCanvases'
 import type { DragPreview } from './useShapesDrag'
+import { hasTravelled } from './usePanGesture'
 import type { useStructurePicture } from './useStructurePicture'
 
 interface Sources {
@@ -22,9 +23,6 @@ interface Sources {
   readonly apply: (commands: readonly PartCommand[]) => void
   readonly follow: (x: number, y: number, next: MenuFollow) => void
 }
-
-/** A press becomes a drag after this much travel; shorter, it is a click (as `useShapesDrag`). */
-const TRAVEL = 4
 
 export function useStructureGesture({ picture, canvas, session, apply, follow }: Sources) {
   /** What the drag means where the pointer is now; null while nothing is dragged or nothing is meant there. */
@@ -44,7 +42,7 @@ export function useStructureGesture({ picture, canvas, session, apply, follow }:
 
   const move = (event: PointerEvent) => {
     if (!pressed) return
-    if (!pressed.travelled && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < TRAVEL) return
+    if (!pressed.travelled && !hasTravelled(pressed, event.clientX, event.clientY)) return
     pressed.travelled = true
     const now = at(event)
     meaning.value = now
