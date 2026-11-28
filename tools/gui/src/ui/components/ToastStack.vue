@@ -38,11 +38,18 @@ const act = (toast: Toast) => {
       >
         {{ toast.action.label }}
       </button>
+      <span
+        v-if="toast.action"
+        class="sr-only"
+      > {{ toast.action.label }} available.</span>
     </div>
   </div>
 </template>
 
 <style scoped>
+/* What a screen reader hears beside the action: "Field status deleted. Undo available." (CC-B9). */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 .toast-stack {
   position: fixed;
   bottom: 24px;

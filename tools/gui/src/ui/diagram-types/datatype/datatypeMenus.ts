@@ -6,6 +6,7 @@
  * dragging from a card, so they are not on the paper's menu.
  */
 import type { AddEntry } from '../../../domain/partCommands'
+import { capitalised } from '../../../domain/words'
 import type { StructureLink, StructureNode } from '../../../domain/structureOffers'
 import type { CanvasMenu, CanvasSession, CanvasWhere } from '../../lib/structureCanvases'
 import {
@@ -47,7 +48,7 @@ const packageMenu = (session: CanvasSession, pkg: StructureNode): CanvasMenu => 
   entries: [
     ...CLASSIFIER_KINDS.map((kind) => cardHere(session, kind, pkg.id)),
     { kind: PACKAGE, label: `Delete package ${nameOf(pkg)}`, danger: true, key: 'Del',
-      commands: [{ op: 'diagram.part.remove', node: pkg.id }] },
+      commands: [{ op: 'diagram.part.remove', node: pkg.id }], tells: `Package ${nameOf(pkg)} deleted.` },
   ],
 })
 
@@ -65,7 +66,8 @@ const relationMenu = (session: CanvasSession, link: StructureLink): CanvasMenu =
     ...(['dt-association', 'dt-aggregation', 'dt-composition'].includes(link.connection)
       ? associationClass(session, link.id) : []),
     { kind: CLASSIFIER, label: 'Delete relation', danger: true, key: 'Del',
-      commands: [{ op: 'diagram.part.disconnect', link: link.id }] },
+      commands: [{ op: 'diagram.part.disconnect', link: link.id }],
+      tells: `${capitalised(relationWord(link.connection))} deleted.` },
   ],
 })
 
@@ -74,7 +76,7 @@ const naryMenu = (session: CanvasSession, node: StructureNode): CanvasMenu => ({
   entries: [
     ...associationClass(session, node.id),
     { kind: NARY, label: 'Delete n-ary association', danger: true, key: 'Del',
-      commands: [{ op: 'diagram.part.remove', node: node.id }] },
+      commands: [{ op: 'diagram.part.remove', node: node.id }], tells: 'N-ary association deleted, with its ends.' },
   ],
 })
 
@@ -138,7 +140,7 @@ export const datatypeSelectionMenu = (nodes: readonly string[], session: CanvasS
       ...links.map((link) => ({ op: 'diagram.part.disconnect' as const, link: link.id })),
       ...nodes.filter((id) => !links.some((link) => link.id === id))
         .map((node) => ({ op: 'diagram.part.remove' as const, node })),
-    ] },
+    ], tells: `${nodes.length} parts deleted.` },
   ]
   return { heading: `${nodes.length} selected`, entries }
 }

@@ -174,6 +174,14 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
     undone.value = rest
     void draw()
   }
+  /** Take back `step` and every step after it; nothing where it is no longer in the history (a notice's Undo). */
+  const takeBack = (step: readonly PartCommand[]) => {
+    const at = steps.value.indexOf(step)
+    if (at < 0) return
+    undone.value = [...steps.value.slice(at), ...undone.value]
+    steps.value = steps.value.slice(0, at)
+    void draw()
+  }
   const discard = () => {
     steps.value = []
     undone.value = []
@@ -213,8 +221,8 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
   }
 
   return {
-    structure, policy, content, changes, saving, drawing, error, open, apply, amend, undo, redo, discard, save, mint,
-    labelOf, declared, named, created, primitives,
+    structure, policy, content, changes, saving, drawing, error, open, apply, amend, undo, redo, takeBack, discard,
+    save, mint, labelOf, declared, named, created, primitives,
     /** A new diagram to create at Save, named by the placeholder it returns until then (SQ-26). */
     newDiagram: creations.register, isNewDiagram: creations.isPending,
     svg: computed(() => preview.value?.svg ?? null),

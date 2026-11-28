@@ -27,6 +27,7 @@ import { useEditSessionExits } from '../composables/useEditSessionExits'
 import { useStructureLinks } from '../composables/useStructureLinks'
 import { useSaidLine } from '../composables/useSaidLine'
 import { useCanvasZoom } from '../composables/useCanvasZoom'
+import { useStepNotice } from '../composables/useStepNotice'
 import {
   type CanvasMenu, type CanvasSession, type CanvasWhere, type GestureMark, structureCanvasFor,
 } from '../lib/structureCanvases'
@@ -64,10 +65,13 @@ const context = computed((): CanvasSession | null => session.structure.value ? {
 const selection = useStructureSelection({
   canvas: () => canvas.value, session: () => context.value, reading: () => picture.reading.value,
 })
-/** One step; a part it creates to be named in place gets its naming once it is drawn (SQ-2). */
-const step = (commands: readonly PartCommand[], names: string | null) => {
+const notice = useStepNotice(session)
+/** One step; a part it creates to be named in place gets its naming once it is drawn (SQ-2); one it says is said with
+ * Undo (CC-B9). */
+const step = (commands: readonly PartCommand[], names: string | null, tells: string | null = null) => {
   session.apply(commands)
   if (names) selection.name(names, true)
+  if (tells) notice(tells, commands)
 }
 const menus = useCanvasMenus(step, session.newDiagram)
 const menuAt = (where: CanvasWhere) =>
@@ -133,7 +137,7 @@ const keys = useStructureKeys({
     && !exits.discarding.value,
   focused: () => document.activeElement === stage.value,
   apply: (entry) => {
-    if (!entry.follow) return step(entry.commands, entry.names ?? null)
+    if (!entry.follow) return step(entry.commands, entry.names ?? null, entry.tells ?? null)
     const { x, y } = selectionPoint()
     menus.follow(x, y, entry.follow)
   },

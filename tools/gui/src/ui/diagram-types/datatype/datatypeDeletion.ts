@@ -43,7 +43,9 @@ export const deleteRowEntry = (card: StructureNode, row: CardRow): AddEntry => {
   const inKey = ids(card.fields['identity']).includes(row.id)
     || keysOf(card).some((key) => inKeyOf(key).includes(row.id))
   return { kind: CLASSIFIER, label: `Delete ${rowCollection(card) === 'literals' ? 'literal' : 'field'} ${row.name}${
-    inKey ? ' (and take it out of its key)' : ''}`, key: 'Del', danger: true, commands: removeRow(card, row) }
+    inKey ? ' (and take it out of its key)' : ''}`, key: 'Del', danger: true, commands: removeRow(card, row),
+  tells: `${rowCollection(card) === 'literals' ? 'Literal' : 'Field'} ${row.name} deleted${
+    inKey ? ` and taken out of ${nameOf(card)}’s key` : ''}.` }
 }
 
 /** Where a field stands in its card's keys: " {id} — in Artifact’s identity key", or nothing. */
@@ -97,7 +99,9 @@ export const deleteCardEntry = (session: CanvasSession, card: StructureNode): Ad
       follow: { choice: typedChoice(session, card, typed) } }
   }
   const remove: readonly PartCommand[] = [{ op: 'diagram.part.remove', node: card.id }]
-  if (!relations.length) return { kind: CLASSIFIER, label, key: 'Del', danger: true, commands: remove }
+  if (!relations.length) {
+    return { kind: CLASSIFIER, label, key: 'Del', danger: true, commands: remove, tells: `${nameOf(card)} deleted.` }
+  }
   const confirm: Confirmation = {
     title: `Delete ${nameOf(card)}`,
     lead: `${relations.length} relation${relations.length === 1 ? ' goes' : 's go'} with it — a relation cannot `

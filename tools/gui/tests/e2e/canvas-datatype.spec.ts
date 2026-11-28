@@ -194,3 +194,22 @@ test('a kind change that would orphan fields asks once, listing them; Cancel kee
   await expect(page.getByText('1 change')).toBeVisible()
   await expect(editor.getByRole('alert')).toHaveCount(0)
 })
+
+test('a field goes at once, said in a notice whose Undo brings it back (DT-18, CC-B9)', async ({ page }) => {
+  const editor = await openEditor(page)
+  const at = await inCard(card(editor, ARTIFACT), 0.4)
+  await page.mouse.click(at.x, at.y, { button: 'right' })
+  const remove = page.getByTestId('canvas-add-menu').getByRole('menuitem', { name: /^Delete field / })
+  const field = /^Delete field (\S+)/.exec(await remove.innerText())?.[1] ?? ''
+  expect(field).not.toBe('')
+  await remove.click()
+
+  const notice = page.locator('.toast').filter({ hasText: `Field ${field} deleted` })
+  await expect(notice).toBeVisible()
+  await expect(notice).toContainText('Undo available.')
+  await expect(editor.locator('.svg-wrap svg')).not.toContainText(field, { timeout: 30_000 })
+  await page.screenshot({ path: 'test-results/dt-18-notice.png' })
+  await notice.getByRole('button', { name: 'Undo' }).click()
+  await expect(editor.locator('.svg-wrap svg')).toContainText(field, { timeout: 30_000 })
+  await expect(page.getByText('No changes')).toBeVisible()
+})

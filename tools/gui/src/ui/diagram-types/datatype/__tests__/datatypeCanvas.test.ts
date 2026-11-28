@@ -47,6 +47,7 @@ describe('a card\'s menu (DT-2, DT-3)', () => {
     expect(menu.heading).toBe('Inside Artifact, after ‘artifact_id’')
     expect(labels(menu.entries).slice(0, 3)).toEqual(['Field here', 'Add a unique key on artifact_id',
       'Delete field artifact_id (and take it out of its key)'])
+    expect(menu.entries[2].tells).toBe('Field artifact_id deleted and taken out of Artifact’s key.')
     expect(labels(menu.entries)).toContain('Connect Artifact to…')
     expect(menu.entries.at(-1)?.danger).toBe(true)
   })

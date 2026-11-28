@@ -31,8 +31,11 @@ export type OpenAtPointer = { readonly x: number; readonly y: number } & (
   | { readonly entry: LineEntry }
 )
 
-/** Apply one step; `names` is the node the step creates that is then named in place (SQ-2), else null. */
-export type ApplyStep = (commands: readonly PartCommand[], names: string | null) => void
+/**
+ * Apply one step; `names` is the node the step creates that is then named in place (SQ-2), else null; `tells` what
+ * is said of it once taken, with Undo (CC-B9).
+ */
+export type ApplyStep = (commands: readonly PartCommand[], names: string | null, tells?: string | null) => void
 
 /** A new diagram of a type, named as typed, created at Save: the placeholder its parts name it by until then. */
 export type NewDiagram = (name: string, diagramType: string) => LinkedDiagram
@@ -54,7 +57,7 @@ export function useCanvasMenus(apply: ApplyStep, newDiagram: NewDiagram) {
       return
     }
     close()
-    apply(entry.commands, entry.names ?? null)
+    apply(entry.commands, entry.names ?? null, entry.tells ?? null)
   }
   const chooseOption = (option: ChooserOption) => {
     if (option.refused !== null) return

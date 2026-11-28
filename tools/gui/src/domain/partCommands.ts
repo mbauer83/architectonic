@@ -99,6 +99,11 @@ export interface AddEntry {
   readonly follow?: MenuFollow
   /** The node this entry creates that is named in place once it is drawn (SQ-2): the name typed joins its step. */
   readonly names?: string
+  /**
+   * What the step did, said once it is taken in a notice offering Undo ("Field status deleted."): a deletion where
+   * nothing else changes is made at once and said this way rather than asked first (CC-B9).
+   */
+  readonly tells?: string
 }
 
 /**
