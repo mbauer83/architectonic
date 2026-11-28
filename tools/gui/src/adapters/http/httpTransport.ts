@@ -3,7 +3,7 @@ import { encodeIdentitySegment } from '../../domain/identitySegments'
 import { Effect, Schema, ParseResult } from 'effect'
 import { NetworkError, NotFoundError } from '../../domain/errors'
 import { TIMEOUT_BUDGET_MS, timeoutBudgetForPath } from './routeTimeoutPolicy'
-import { walkEveryPage } from './pageWalk'
+import { walkEveryPage, type PageEnvelope } from './pageWalk'
 
 // Shared HTTP transport for the REST adapters: URL building, timeout-bounded fetch,
 // and schema-decoded JSON verbs. Adapter files compose these; error mapping to the
@@ -129,6 +129,10 @@ type UrlParams = Readonly<Record<string, string | number | boolean | readonly st
  * cursor. For a port method whose callers want the whole collection — a facet count, a picker. The
  * walk is `pageWalk`'s, the one a view runs too; this decodes what it gathered, once.
  */
+const withoutCursor = ({ next_cursor: _cursor, ...rest }: PageEnvelope<unknown>): object => rest
+const cursorOf = (page: PageEnvelope<unknown>): object =>
+  'next_cursor' in page ? { next_cursor: page.next_cursor } : {}
+
 export const fetchEveryPage = <A extends PageOf, I>(
   path: string,
   params: UrlParams,
@@ -138,8 +142,10 @@ export const fetchEveryPage = <A extends PageOf, I>(
     try: () => walkEveryPage<unknown>(buildUrl(path, params), (url) => fetchWithTimeout(url)),
     catch: (e) => new NetworkError({ status: 0, message: String(e) }),
   }).pipe(
+    // The last page's cursor, in the form the route serves it: a null-omitting route leaves it absent,
+    // and its schema refuses a null there.
     Effect.flatMap((walk) => walk.ok
-      ? Effect.succeed({ ...walk.envelope, items: walk.items, next_cursor: null })
+      ? Effect.succeed({ ...withoutCursor(walk.envelope), items: walk.items, ...cursorOf(walk.last) })
       : Effect.fail(new NetworkError({ status: walk.status, message: `HTTP ${walk.status}` }))),
     Effect.flatMap(Schema.decodeUnknown(schema)),
   )

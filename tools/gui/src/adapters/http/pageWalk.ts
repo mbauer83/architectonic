@@ -18,9 +18,12 @@ export interface PageEnvelope<T> {
   readonly total: number
 }
 
-/** The outcome of a walk: the first page's envelope fields, and every item; or the status that stopped it. */
+/** The outcome of a walk: the first page's envelope fields, every item, and the last page as served (whose
+ *  cursor says, in the route's own form — null or absent — that nothing follows); or the status that
+ *  stopped it. */
 export type EveryPage<T, Envelope> =
-  | { readonly ok: true, readonly status: number, readonly items: T[], readonly envelope: Envelope }
+  | { readonly ok: true, readonly status: number, readonly items: T[], readonly envelope: Envelope,
+      readonly last: Envelope }
   | { readonly ok: false, readonly status: number }
 
 /** Fetches one page; `fetch` unless a test supplies its own. */
@@ -54,15 +57,16 @@ export async function walkEveryPageOf<T, Envelope extends PageEnvelope<unknown>>
   if (!first.ok) return { ok: false, status: first.status }
   const envelope = await first.json() as Envelope
   const items: T[] = [...itemsOf(envelope)]
+  let last = envelope
   let cursor = envelope.next_cursor ?? null
   while (cursor !== null) {
     const resp = await fetchPage(pageUrl(url, cursor))
     if (!resp.ok) return { ok: false, status: resp.status }
-    const page = await resp.json() as Envelope
-    items.push(...itemsOf(page))
-    cursor = page.next_cursor ?? null
+    last = await resp.json() as Envelope
+    items.push(...itemsOf(last))
+    cursor = last.next_cursor ?? null
   }
-  return { ok: true, status: first.status, items, envelope }
+  return { ok: true, status: first.status, items, envelope, last }
 }
 
 /** Walk `url`'s pages, taking each page's items as served. */
