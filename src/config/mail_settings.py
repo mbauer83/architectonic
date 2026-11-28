@@ -15,6 +15,7 @@ from __future__ import annotations
 import ipaddress
 from collections.abc import Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Literal, cast
 
 from src.config import settings
@@ -28,7 +29,10 @@ _DEFAULTS: dict[str, object] = {
     "from": None,
     "username": None,
     "timeout_seconds": 10,
+    "templates": {},
 }
+#: The messages a deployment may word itself, by the name each has under `mail.templates`.
+TEMPLATE_NAMES = ("invitation", "reset")
 #: The port each way of securing the connection is conventionally served on.
 _PORTS: dict[str, int] = {"starttls": 587, "tls": 465, "none": 25}
 #: The longest one attempt to hand over a message may take, whatever the setting says: the request that
@@ -49,6 +53,9 @@ class MailSettings:
     sender: str
     username: str | None
     timeout_seconds: int
+    #: Message name → the file holding the deployment's own text for it. A relative path is read from the
+    #: directory of the settings document.
+    templates: tuple[tuple[str, Path], ...] = ()
 
 
 def _text(section: Mapping[str, object], key: str) -> str | None:
@@ -65,6 +72,28 @@ def _whole(section: Mapping[str, object], key: str, *, most: int) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= most:
         raise MailSettingsInvalid(f"mail.{key} must be a whole number from 1 to {most}; it is {value!r}.")
     return value
+
+
+def _templates(section: Mapping[str, object]) -> tuple[tuple[str, Path], ...]:
+    stated = section["templates"]
+    if not isinstance(stated, dict):
+        raise MailSettingsInvalid(f"mail.templates maps a message to a file; it is {stated!r}.")
+    unknown = sorted(str(name) for name in stated if name not in TEMPLATE_NAMES)
+    if unknown:
+        raise MailSettingsInvalid(
+            f"mail.templates has no message {', '.join(repr(name) for name in unknown)}; "
+            f"the messages are {', '.join(TEMPLATE_NAMES)}."
+        )
+    files = []
+    for name in TEMPLATE_NAMES:
+        if name not in stated:
+            continue
+        path = _text({name: stated[name]}, name)
+        if path is None:
+            raise MailSettingsInvalid(f"mail.templates.{name} names a file; it is empty.")
+        file = Path(path).expanduser()
+        files.append((name, file if file.is_absolute() else settings.settings_document_path().parent / file))
+    return tuple(files)
 
 
 def is_loopback(host: str) -> bool:
@@ -94,7 +123,7 @@ def mail_settings_from(stated: Mapping[str, object]) -> MailSettings | None:
     section = {**_DEFAULTS, **stated}
     host = _text(section, "host")
     if host is None:
-        if any(value is not None for value in stated.values()):
+        if any(value not in (None, {}) for value in stated.values()):
             raise MailSettingsInvalid("mail.host is required to send mail; the section states other settings only.")
         return None
     security = section["security"]
@@ -115,4 +144,5 @@ def mail_settings_from(stated: Mapping[str, object]) -> MailSettings | None:
         sender=sender,
         username=_text(section, "username"),
         timeout_seconds=min(_whole(section, "timeout_seconds", most=600), TIMEOUT_CEILING_SECONDS),
+        templates=_templates(section),
     )

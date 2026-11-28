@@ -113,6 +113,7 @@ class RequestedReset:
     #: Where the account's holder reads their mail.
     email: str
     login: str
+    display_name: str | None
 
 
 def _asked_about(view: IdentityView, typed: str) -> Account | None:
@@ -150,7 +151,7 @@ def request_reset(identity: Identity, login: str, *, now: int) -> RequestedReset
         issued = issue_link(identity, account.id, kind="reset", by=BY_THE_HOLDER, now=now)
     except IdentityRefused:
         return None
-    return RequestedReset(issued, account.email, account.login or "")
+    return RequestedReset(issued, account.email, account.login or "", account.display_name)
 
 
 def greeting_of(identity: Identity, secret: str, *, now: int) -> LinkGreeting | None:

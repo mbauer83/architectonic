@@ -67,11 +67,13 @@ class RedeemedLink(BaseModel):
     password: str = Field(min_length=1, max_length=1024)
 
 
-def _mailed(access: AccessRuntime, issued: IssuedLink, *, to: str, login: str) -> tuple[bool, str | None]:
+def _mailed(
+    access: AccessRuntime, issued: IssuedLink, *, to: str, login: str, display_name: str | None,
+) -> tuple[bool, str | None]:
     origin = access.settings.public_origin or ""
     message = link_message(
-        issued.link.kind, public_origin=origin, secret=issued.secret, login=login,
-        lasts_seconds=issued.link.expires_at - issued.link.created_at,
+        issued.link.kind, public_origin=origin, secret=issued.secret, login=login, display_name=display_name,
+        lasts_seconds=issued.link.expires_at - issued.link.created_at, templates=access.link_templates,
     )
     delivery = access.mailer.send(to, message)
     return delivery.delivered, delivery.reason
@@ -110,7 +112,9 @@ def create_a_password_link(
     if not access.mailer.sends or not account.email:
         shown = link_address(access.settings.public_origin or "", issued.secret)
         return {**answer, "delivery": "shown", "reason": None, "link": shown}
-    delivered, reason = _mailed(access, issued, to=account.email, login=account.login)
+    delivered, reason = _mailed(
+        access, issued, to=account.email, login=account.login, display_name=account.display_name,
+    )
     return {**answer, "delivery": "sent" if delivered else "not_sent", "reason": reason, "link": None}
 
 
@@ -121,7 +125,10 @@ def _send_a_reset(access: AccessRuntime, login: str) -> None:
     try:
         requested = request_reset(identity, login, now=epoch_seconds())
         if requested is not None:
-            _mailed(access, requested.issued, to=requested.email, login=requested.login)
+            _mailed(
+                access, requested.issued, to=requested.email, login=requested.login,
+                display_name=requested.display_name,
+            )
     except Exception:  # noqa: BLE001 — after the answer: there is nobody to tell but the log.
         logger.exception("A requested password reset could not be sent")
 

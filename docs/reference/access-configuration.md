@@ -191,6 +191,7 @@ administrator who asked for it, to pass on, and the login page offers no passwor
 | `mail.from` | — | Required with `mail.host`: the address messages are sent from. |
 | `mail.username` | — | The user name the server asks for. Unset, the backend does not log in to it. |
 | `mail.timeout_seconds` | `10` | How long one attempt to hand over a message may take. At most 30. |
+| `mail.templates` | `{}` | The deployment's own wording of a message: `invitation`, `reset`, or both, each naming a file. See [below](#the-wording-of-the-messages). |
 
 The server's password is not a setting. Put it in a file readable only by the backend's user and
 name that file in the environment:
@@ -201,6 +202,51 @@ export ARCH_MAIL_PASSWORD_FILE=/run/secrets/mail-password
 
 Each message is attempted once. When the server does not take it, the administrator who asked is
 told why, and asking again sends a new link.
+
+### The wording of the messages
+
+There are two messages: `invitation`, for a new account, and `reset`. Each has a built-in English
+text. To word one yourself, write it to a file and name the file under `mail.templates`; a relative
+path is read from the directory of the settings document.
+
+```yaml
+mail:
+  host: smtp.example.org
+  from: architecture@example.org
+  templates:
+    invitation: mail/invitation.txt
+    reset: mail/reset.txt
+```
+
+A template is plain text. Its first line is the subject, the second is empty, and the body follows:
+
+```text
+Subject: Your architecture repository account
+
+Hello {name},
+
+an account with the login name {login} is ready for you at {deployment}.
+Choose your password here:
+
+{link}
+
+The link works once and for {expires}.
+```
+
+The placeholders are these and no others:
+
+| Placeholder | Stands for |
+| --- | --- |
+| `{login}` | the account's login name |
+| `{name}` | the account holder's display name, or the login name where there is none |
+| `{link}` | the link that sets the password |
+| `{expires}` | how long the link works, in words ("72 hours") |
+| `{deployment}` | the address of this deployment, as browsers reach it |
+
+Write `{{` and `}}` for a brace that is meant as one. The body must contain `{link}` and the subject
+must not: a subject is logged by the mail servers it passes. A template that breaks one of these
+rules, names another placeholder, or cannot be read stops the backend at start with a message naming
+the file and the placeholder.
 
 **How a password is set.** No administrator sets another account's password. A system administrator
 asks for a link for the account: an invitation for an account that has no password yet, a reset for

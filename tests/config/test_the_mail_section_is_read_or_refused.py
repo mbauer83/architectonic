@@ -81,3 +81,37 @@ def test_one_attempt_never_waits_longer_than_half_a_minute() -> None:
     read = mail_settings_from({**_SERVER, "timeout_seconds": 300})
 
     assert read is not None and read.timeout_seconds == 30
+
+
+class TestTemplates:
+    def test_a_file_is_read_from_beside_the_settings_document_unless_its_path_is_absolute(
+        self, tmp_path, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr(settings, "settings_document_path", lambda: tmp_path / "config" / "settings.yaml")
+        elsewhere = tmp_path / "elsewhere" / "reset.txt"
+
+        stated = {"invitation": "mail/invitation.txt", "reset": str(elsewhere)}
+
+        read = mail_settings_from({**_SERVER, "templates": stated})
+
+        assert read is not None
+        assert dict(read.templates) == {
+            "invitation": tmp_path / "config" / "mail" / "invitation.txt", "reset": elsewhere,
+        }
+
+    def test_none_is_stated_by_default(self) -> None:
+        read = mail_settings_from(_SERVER)
+
+        assert read is not None and read.templates == ()
+
+    @pytest.mark.parametrize(
+        "templates",
+        [{"welcome": "w.txt"}, {"invitation": ""}, {"invitation": 3}, "invitation.txt", ["invitation.txt"]],
+    )
+    def test_a_message_there_is_not_and_a_value_that_is_no_path_are_refused(self, templates: object) -> None:
+        with pytest.raises(MailSettingsInvalid, match="templates|must be a text"):
+            mail_settings_from({**_SERVER, "templates": templates})
+
+    def test_templates_without_a_server_are_refused(self) -> None:
+        with pytest.raises(MailSettingsInvalid, match="mail.host"):
+            mail_settings_from({"templates": {"invitation": "invitation.txt"}})
