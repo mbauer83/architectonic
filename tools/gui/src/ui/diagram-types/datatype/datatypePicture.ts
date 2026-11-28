@@ -1,0 +1,121 @@
+/**
+ * Reading a data-type diagram's picture for the canvas (canvas stage 4a): where each card (classifier), package and
+ * n-ary diamond is drawn, where each relation runs, and the insertion points on a card's row boundaries — from the top
+ * of its field compartment to its bottom edge.
+ *
+ * PlantUML marks a classifier with `g.entity` and a package with `g.cluster`, each named by `data-qualified-name`,
+ * whose last segment is the alias the renderer gives the node (`_` + its id,
+ * `src/diagram_types/datatype/_relations.py`).
+ * A relation is a `g.link` whose path is named by its two aliases — `<a>-<b>` for a plain line, `<a>-to-<b>` with
+ * a head, `-backto-` where PlantUML draws it reversed (an alias holds no `-`).
+ * An n-ary diamond is a filled polygon outside every group, drawn in declaration order. A card's field
+ * compartment lies between its first two separator lines; its rows divide that height evenly.
+ */
+import type { InsertionPoint, PictureBox, PicturePlace, PictureReading } from '../../../domain/canvasPicture'
+import type { StructureContent, StructureLink, StructureNode } from '../../../domain/structureOffers'
+import { CLASSIFIER, NARY, PACKAGE, nameOf, rowCollection, rowsOf } from './datatypeContent'
+
+/** How far around a relation's line a pointer still means the relation. */
+const LINE_REACH = 4
+
+export const aliasOf = (id: string): string => `_${id.replace(/[^A-Za-z0-9_]/g, '_')}`
+
+const number = (element: Element, name: string): number => Number(element.getAttribute(name) ?? NaN)
+
+/** The coordinates a path or polygon passes through, as pairs. */
+const pairsOf = (element: Element): readonly (readonly [number, number])[] => {
+  const raw = element.getAttribute(element.tagName.toLowerCase() === 'polygon' ? 'points' : 'd') ?? ''
+  const numbers = (raw.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number)
+  return Array.from({ length: Math.floor(numbers.length / 2) }, (_, index) =>
+    [numbers[2 * index], numbers[2 * index + 1]] as const)
+}
+
+const boxAround = (pairs: readonly (readonly [number, number])[], pad = 0): PictureBox | null => {
+  if (!pairs.length) return null
+  const xs = pairs.map(([x]) => x)
+  const ys = pairs.map(([, y]) => y)
+  const [left, top] = [Math.min(...xs) - pad, Math.min(...ys) - pad]
+  return { x: left, y: top, width: Math.max(...xs) + pad - left, height: Math.max(...ys) + pad - top }
+}
+
+const rectOf = (group: Element): PictureBox | null => {
+  const rect = group.querySelector('rect')
+  return rect ? { x: number(rect, 'x'), y: number(rect, 'y'), width: number(rect, 'width'),
+    height: number(rect, 'height') } : null
+}
+
+/** Groups by the alias their qualified name ends in. */
+const byAlias = (svg: Element, selector: string): ReadonlyMap<string, Element> =>
+  new Map([...svg.querySelectorAll(selector)].map((group) =>
+    [(group.getAttribute('data-qualified-name') ?? '').split('.').pop() ?? '', group]))
+
+/** The field compartment's top and bottom: the card's first two horizontal separator lines. */
+const compartmentOf = (group: Element): { readonly top: number; readonly bottom: number } | null => {
+  const ys = [...group.querySelectorAll('line')].filter((line) => number(line, 'y1') === number(line, 'y2'))
+    .map((line) => number(line, 'y1')).sort((a, b) => a - b)
+  return ys.length >= 2 ? { top: ys[0], bottom: ys[1] } : null
+}
+
+/** The "+" points on a card's row boundaries: before each row, and after the last at the bottom edge. */
+const rowPoints = (content: StructureContent, node: StructureNode, group: Element): InsertionPoint[] => {
+  const box = rectOf(group)
+  const compartment = compartmentOf(group)
+  if (!box || !compartment || rowCollection(node) === null) return []
+  const rows = rowsOf(content, node)
+  const step = (compartment.bottom - compartment.top) / Math.max(rows.length, 1)
+  const name = nameOf(node)
+  return Array.from({ length: rows.length + 1 }, (_, index) => ({
+    id: `${node.id}:${index}`, x: box.x, container: node.id, at: { index },
+    y: rows.length === 0 ? compartment.bottom : compartment.top + index * step,
+    heading: index === 0 ? `Inside ${name}, at the top` : `Inside ${name}, after ‘${rows[index - 1].name}’`,
+  }))
+}
+
+/** The relation each link group draws: the first not yet read whose two ends its path names, either way round. */
+const relationPlaces = (svg: Element, content: StructureContent): PicturePlace[] => {
+  const read = new Set<string>()
+  return [...svg.querySelectorAll('g.link')].flatMap((group): PicturePlace[] => {
+    const path = group.querySelector('path')
+    const ends = /^(_\w+)-(?:(?:back)?to-)?(_\w+)$/.exec(path?.getAttribute('id') ?? '')
+    const link = ends ? content.links.find((one: StructureLink) => !read.has(one.id)
+      && [aliasOf(one.source), aliasOf(one.target)].sort().join() === [ends[1], ends[2]].sort().join()) : undefined
+    if (!path || !link) return []
+    read.add(link.id)
+    const pairs = pairsOf(path)
+    return pairs.slice(1).flatMap((pair, index) => {
+      const box = boxAround([pairs[index], pair], LINE_REACH)
+      return box ? [{ node: link.id, kind: link.connection, box }] : []
+    })
+  })
+}
+
+/** The n-ary diamonds: filled polygons outside every group, in the order the associations are declared. */
+const diamondPlaces = (svg: Element, content: StructureContent): PicturePlace[] => {
+  const diamonds = [...svg.querySelectorAll('polygon')].filter((polygon) =>
+    polygon.closest('g.entity, g.link, g.cluster') === null && polygon.getAttribute('fill') !== 'none')
+  return content.nodes.filter((node) => node.kind === NARY).flatMap((node, index) => {
+    const box = diamonds[index] ? boxAround(pairsOf(diamonds[index])) : null
+    return box ? [{ node: node.id, kind: NARY, box }] : []
+  })
+}
+
+/**
+ * The places and insertion points of a data-type picture, or null where a classifier or package it holds is not
+ * drawn: the canvas then offers nothing it could not place.
+ */
+export const readDatatypePicture = (svg: Element, content: StructureContent): PictureReading | null => {
+  const entities = byAlias(svg, 'g.entity')
+  const clusters = byAlias(svg, 'g.cluster')
+  const places: PicturePlace[] = []
+  const points: InsertionPoint[] = []
+  for (const node of content.nodes) {
+    if (node.kind !== CLASSIFIER && node.kind !== PACKAGE) continue
+    const group = (node.kind === CLASSIFIER ? entities : clusters).get(aliasOf(node.id))
+    const box = group ? (node.kind === CLASSIFIER ? rectOf(group) : boxAround(pairsOf(group.querySelector('path')
+      ?? group))) : null
+    if (!group || !box) return null
+    places.push({ node: node.id, kind: node.kind, box })
+    if (node.kind === CLASSIFIER) points.push(...rowPoints(content, node, group))
+  }
+  return { places: [...places, ...diamondPlaces(svg, content), ...relationPlaces(svg, content)], points }
+}

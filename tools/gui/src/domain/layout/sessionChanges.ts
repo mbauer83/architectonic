@@ -4,7 +4,8 @@
  * The arranging is counted separately, against the arrangement (`arrangedUnits`).
  */
 import type { GroupingIntent, SaveCommand } from '../../ports/diagramWriteBodies'
-import { isModelCommand, isPartCommand, partCommandText } from '../partCommands'
+import { type PartNames, isModelCommand, isPartCommand, partCommandText } from '../partCommands'
+import { kindWords } from '../words'
 import type { DiagramOccurrence } from '../diagramOccurrences'
 import { connectionParts, stableConnectionId } from '../artifactId'
 import { connectionTypeLabel } from '../connectionTypeLabel'
@@ -30,13 +31,26 @@ interface Content {
 }
 
 /**
- * The content rows of *now*. *named* names an instance by its key or entity id, *boxNamed* a box by its
- * grouping id; *drawnBefore* are the aliases the session opened with, so removing what it added is no row.
+ * How the rows name what they speak of: a drawn shape by its alias, an instance by its key or entity id, a box by
+ * its grouping id — and, where the diagram's own content changed, a kind by the type's label and a part inside a node
+ * by its name (an ArchiMate session states none of those, so they read as the product's words).
  */
+export interface ChangeNames {
+  readonly alias: (alias: string) => string
+  readonly instance: (key: string) => string
+  readonly box: (grouping: string) => string
+  readonly kind?: PartNames['kind']
+  readonly part?: PartNames['part']
+}
+
+/** The content rows of *now*; *drawnBefore* are the aliases the session opened with, so removing what it added is
+ * no row. */
 export const contentChanges = (
-  now: Content, drawnBefore: ReadonlySet<string>, named: (alias: string) => string,
-  instanceNamed: (key: string) => string, boxNamed: (grouping: string) => string,
+  now: Content, drawnBefore: ReadonlySet<string>, names: ChangeNames,
 ): readonly PendingChange[] => {
+  const { alias: named, instance: instanceNamed, box: boxNamed } = names
+  const partNames: PartNames = { node: instanceNamed, kind: names.kind ?? kindWords,
+    part: names.part ?? ((_node, part) => part) }
   /** A relation by its ends' names and its type, read source to target; its id where it is no relation id. */
   const relationNamed = (id: string): string => {
     const parts = connectionParts(id)
@@ -44,7 +58,7 @@ export const contentChanges = (
       ? `${instanceNamed(parts.source)} — ${connectionTypeLabel(parts.type)} → ${instanceNamed(parts.target)}` : id
   }
   const parts = (now.commands ?? []).filter(isPartCommand).map((c, at) => ({
-    key: `part:${at}`, content: true, text: partCommandText(c, instanceNamed),
+    key: `part:${at}`, content: true, text: partCommandText(c, partNames),
   }))
   const model = (now.commands ?? []).filter(isModelCommand).map((c) => ({
     key: `${c.op}:${c.artifact_id}`, model: true,

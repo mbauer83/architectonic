@@ -52,7 +52,7 @@ class CreatePart:
 
 @dataclass(frozen=True)
 class EditPart:
-    """Set `fields` on a node; a field given as None is removed."""
+    """Set `fields` on a node or a connection; a field given as None is removed."""
 
     node_id: str
     fields: Mapping[str, object | None]

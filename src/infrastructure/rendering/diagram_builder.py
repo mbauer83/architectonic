@@ -173,13 +173,16 @@ def generate_puml_body(
         extra["label_attribute"] = label_attribute
     if authored_groupings:
         extra["authored_groupings"] = authored_groupings
+    # The model the type draws from, as the write's own render prepares it (`diagram_render`): a data-type
+    # attribute's typed reference becomes the words PlantUML draws.
+    prepared = None if diagram_entities is None else diagram_type_mod.prepare_render_model(dict(diagram_entities), None)
     return diagram_type_mod.renderer.render_body(
         name,
         entity_records,
         connection_records,
         diagram_type,
         repo_root,
-        diagram_entities=diagram_entities,
+        diagram_entities=prepared,
         diagram_connections=diagram_connections,
         **extra,
     )

@@ -28,7 +28,9 @@ import { useStructureLinks } from '../composables/useStructureLinks'
 import { useSaidLine } from '../composables/useSaidLine'
 import { useCanvasZoom } from '../composables/useCanvasZoom'
 import { clearReturnPoint, returnPointFor } from '../lib/diagramReturn'
-import { type CanvasMenu, type CanvasSession, type CanvasWhere, structureCanvasFor } from '../lib/structureCanvases'
+import {
+  type CanvasMenu, type CanvasSession, type CanvasWhere, type GestureMark, structureCanvasFor,
+} from '../lib/structureCanvases'
 import { sanitizeDiagramSvg } from '../lib/svgSanitize'
 import CanvasStructureBar from './CanvasStructureBar.vue'
 import CanvasShapesPanel from './CanvasShapesPanel.vue'
@@ -58,6 +60,7 @@ const { placed, framed } = picture
 const context = computed((): CanvasSession | null => session.structure.value ? {
   content: session.content.value, structure: session.structure.value, findings: session.findings.value,
   mint: session.mint, labelOf: session.labelOf, declared: session.declared, isNewDiagram: session.isNewDiagram,
+  primitives: session.primitives.value,
 } : null)
 const selection = useStructureSelection({
   canvas: () => canvas.value, session: () => context.value, reading: () => picture.reading.value,
@@ -72,7 +75,8 @@ const menuAt = (where: CanvasWhere) =>
   (canvas.value && context.value ? canvas.value.menuAt(where, context.value) : null)
 
 const groups = computed((): readonly ShapeGroup[] => (canvas.value?.shapeGroups(session.shapes.value) ?? [])
-  .map((group) => ({ ...group, kinds: group.kinds.map((kind) => ({ kind, label: session.labelOf(kind) })) })))
+  .map((group) => ({ ...group,
+    kinds: group.kinds.map((kind) => ({ kind, label: group.labels?.[kind] ?? session.labelOf(kind) })) })))
 
 const openMenuAt = (clientX: number, clientY: number, where: CanvasWhere) => {
   const menu = menuAt(where)
@@ -100,10 +104,16 @@ const empty = computed(() => session.content.value.nodes.length === 0)
 
 const shapes = useStructureShapesDrop({
   stage, picture, canvas: () => canvas.value, session: () => context.value, menuAt,
+  freely: () => session.policy.value.movesFreely,
   dropped: (entry, x, y) => (entry.follow ? menus.follow(x, y, entry.follow)
     : step(entry.commands, entry.names ?? null)),
 })
 const { drag, plus } = shapes
+/** The place a Shapes drag would drop into, outlined (CC-B6): a card that takes a field, a package. */
+const dropMarks = computed((): readonly GestureMark[] => {
+  const box = drag.target.value?.where.place?.box
+  return box ? [{ box, tone: 'target' }] : []
+})
 const clickPlus = (event: MouseEvent, point: CanvasWhere['point']) =>
   openMenuAt(event.clientX, event.clientY, { place: null, point })
 const gesture = useStructureGesture({ picture, canvas: () => canvas.value, session: () => context.value,
@@ -240,7 +250,7 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
           </p>
           <CanvasStructureOverlay
             :outlines="selection.outlines.value"
-            :marks="gesture.meaning.value?.marks ?? []"
+            :marks="[...(gesture.meaning.value?.marks ?? []), ...dropMarks]"
             :said="said"
             :frame="framed"
             :say-at="sayAt"
@@ -306,6 +316,7 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
       @link="menus.link"
       @link-new="menus.linkNew"
       @cover="menus.cover"
+      @enter="menus.enter"
       @close="menus.close"
     />
   </div>

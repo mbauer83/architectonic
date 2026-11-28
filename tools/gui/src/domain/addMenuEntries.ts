@@ -6,9 +6,9 @@
 import type { DiagramStructure } from './schemas/diagramStructure'
 import type { StructureContent } from './structureOffers'
 import { missingPrerequisite, placedIn, placementOffers, startingCount } from './structureOffers'
-import { type AddEntry, type MintId, createIn, creationEntry, kindWords } from './partCommands'
+import { type AddEntry, type MintId, createIn, creationEntry } from './partCommands'
+import { capitalised, kindWords } from './words'
 
-const capitalised = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
 
 const countOf = (content: StructureContent, kind: string): number =>
   content.nodes.filter((node) => node.kind === kind).length

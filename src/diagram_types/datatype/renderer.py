@@ -5,6 +5,8 @@ diagram_entities keys:
                 is_abstract?: bool, identity?: [attr_id...],
                 unique_keys?: [{name?, attribute_ids: [attr_id...]}]}]
   generalization_set: [{id, label?, is_covering?: bool, is_disjoint?: bool}]
+  package: [{id, label?}] — a frame around its members (`_packages.py`)
+  association_node: [{id}] — an n-ary association's diamond (`_relations.py`)
 
 diagram_connections (all with conn_type from the dt-* vocabulary):
   dt-association   — solid line (symmetric)
@@ -12,33 +14,35 @@ diagram_connections (all with conn_type from the dt-* vocabulary):
   dt-composition   — filled diamond at source (whole → part, exclusive)
   dt-generalization — hollow triangle at target (child → parent)
   dt-dependency    — dashed arrow (source uses/depends-on target)
+  dt-realization   — dashed line, hollow triangle at the interface
+  dt-package-member — no line: the member is drawn inside its package
+  dt-association-end — an n-ary association's diamond to one classifier
 
   Each connection dict: {source, target, conn_type, src_multiplicity?,
-                         tgt_multiplicity?, label?}
+                         tgt_multiplicity?, label?, src_role?, tgt_role?,
+                         src_navigable?, tgt_navigable?, src_qualifiers?,
+                         tgt_qualifiers?} (`_relations.py`)
 """
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from src.diagram_types.datatype._packages import packaged
+from src.diagram_types.datatype._relations import (
+    ASSOCIATION_NODE,
+    PUML_ARROWS,
+    render_association_classes,
+    render_association_nodes,
+    render_connection,
+)
+from src.diagram_types.datatype._relations import safe_alias as _safe_alias
+from src.diagram_types.datatype._relations import safe_text as _safe_text
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.domain.ontology_representation.ontology_protocol import DiagramRendererReferences
 from src.infrastructure.rendering.puml_label_wrapping import label_wrap_skinparams
-
-_ALIAS_RE = re.compile(r"[^A-Za-z0-9_]")
-_NEWLINE_RE = re.compile(r"\r?\n|\r")
-
-# dt-* conn_type → PlantUML arrow string
-_PUML_ARROWS: dict[str, str] = {
-    "dt-association": "--",
-    "dt-aggregation": "o--",
-    "dt-composition": "*--",
-    "dt-generalization": "--|>",
-    "dt-dependency": "..>",
-}
 
 # classifier_kind → (puml keyword, stereotype label or None, spot letter and colour or None)
 #
@@ -54,15 +58,8 @@ _KIND_META: dict[str, tuple[str, str | None, str | None]] = {
     "datatype": ("class", "datatype", "D,#B4A7E5"),
     "enumeration": ("enum", None, None),
     "primitive": ("class", "primitive", "P,#A9DCDF"),
+    "interface": ("interface", None, None),
 }
-
-
-def _safe_alias(raw_id: str) -> str:
-    return "_" + _ALIAS_RE.sub("_", raw_id)
-
-
-def _safe_text(text: str) -> str:
-    return _NEWLINE_RE.sub(" ", text)
 
 
 def _keyword(kind: str, is_abstract: bool) -> str:
@@ -201,24 +198,9 @@ def _render_generalization_sets(
     return lines
 
 
-def _render_connection(kc: dict[str, Any]) -> list[str]:
-    src = _safe_alias(str(kc.get("source") or ""))
-    tgt = _safe_alias(str(kc.get("target") or ""))
-    conn_type = str(kc.get("conn_type") or "dt-association")
-    arrow = _PUML_ARROWS.get(conn_type, "--")
-    src_card = str(kc.get("src_multiplicity") or "")
-    tgt_card = str(kc.get("tgt_multiplicity") or "")
-    label = _safe_text(str(kc.get("label") or ""))
-
-    src_part = f' "{src_card}"' if src_card else ""
-    tgt_part = f'"{tgt_card}" ' if tgt_card else ""
-    label_part = f" : {label}" if label else ""
-
-    lines = [f"{src}{src_part} {arrow} {tgt_part}{tgt}{label_part}"]
-    note = _safe_text(str(kc.get("note") or "")).strip()
-    if note:
-        lines.extend(("note on link", note, "end note"))
-    return lines
+def _records(entities: Mapping[str, object], kind: str) -> list[dict[str, Any]]:
+    raw = entities.get(kind)
+    return [record for record in (raw if isinstance(raw, (list, tuple)) else []) if isinstance(record, dict)]
 
 
 class DatatypePumlRenderer:
@@ -238,19 +220,11 @@ class DatatypePumlRenderer:
     ) -> str:
         del entities, connections, diagram_type, repo_root
         kd = diagram_entities or {}
-        raw_cls = kd.get("classifier")
-        classifiers: list[dict[str, Any]] = [
-            c for c in (raw_cls if isinstance(raw_cls, (list, tuple)) else [])
-            if isinstance(c, dict)
-        ]
+        classifiers = _records(kd, "classifier")
         kcs: list[dict[str, Any]] = [
             kc for kc in (diagram_connections or []) if isinstance(kc, dict)
         ]
-        raw_gs = kd.get("generalization_set")
-        gen_sets: list[dict[str, Any]] = [
-            g for g in (raw_gs if isinstance(raw_gs, (list, tuple)) else [])
-            if isinstance(g, dict)
-        ]
+        gen_sets = _records(kd, "generalization_set")
 
         lines: list[str] = [
             f"@startuml {_safe_text(name)}",
@@ -258,12 +232,13 @@ class DatatypePumlRenderer:
             *label_wrap_skinparams(self._config),
             "",
         ]
-        for c in classifiers:
-            lines.extend(_render_classifier(c))
-            lines.append("")
+        lines.extend(packaged(classifiers, _records(kd, "package"), kcs, _render_classifier))
+        nodes = _records(kd, ASSOCIATION_NODE)
         for kc in kcs:
-            if kc.get("conn_type") in _PUML_ARROWS:
-                lines.extend(_render_connection(kc))
+            if kc.get("conn_type") in PUML_ARROWS:
+                lines.extend(render_connection(kc))
+        lines.extend(render_association_nodes(nodes, kcs))
+        lines.extend(render_association_classes(classifiers, nodes, kcs))
         lines.extend(_render_generalization_sets(gen_sets, kcs))
         lines += ["", "@enduml"]
         return "\n".join(lines)

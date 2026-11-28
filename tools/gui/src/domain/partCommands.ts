@@ -9,28 +9,40 @@ import type { CanvasCommand, PartCommand, PartEnd, SaveCommand } from '../ports/
 import type { DiagramStructure } from './schemas/diagramStructure'
 import type { StructureContent } from './structureOffers'
 import { startingCount } from './structureOffers'
+import { capitalised, kindWords } from './words'
 import type { MenuFollow } from './canvasMenu'
 
 export const isPartCommand = (command: SaveCommand): command is PartCommand => command.op.startsWith('diagram.')
 export const isModelCommand = (command: SaveCommand): command is CanvasCommand => !isPartCommand(command)
 
-/** A kind in the product's words: `object_node` reads "object node". */
-export const kindWords = (kind: string): string => kind.replace(/[_-]+/g, ' ')
+/** How the change list names a node (by its name) and a kind (by the type's own label for it). */
+export interface PartNames {
+  readonly node: (node: string) => string
+  readonly kind: (kind: string) => string
+  /** A part inside a node (an attribute, a literal) by its name. */
+  readonly part: (node: string, part: string) => string
+}
 
-const capitalised = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
+const itemName = (item: Readonly<Record<string, unknown>> | string): string =>
+  typeof item === 'string' ? item : typeof item['name'] === 'string' ? item['name'] : ''
 
-/** One row of the change list's *Diagram content* group, in the product's words. */
-export const partCommandText = (command: PartCommand, named: (node: string) => string): string => {
+/** One row of the change list's *Diagram content* group, in the type's own words. */
+export const partCommandText = (command: PartCommand, names: PartNames): string => {
+  const named = names.node
   switch (command.op) {
     case 'diagram.part.create': {
       const label = command.fields?.['label']
-      return `Add ${kindWords(command.kind)}${typeof label === 'string' && label ? ` “${label}”` : ''}`
+      return `Add ${names.kind(command.kind).toLowerCase()}${typeof label === 'string' && label ? ` “${label}”` : ''}`
     }
     case 'diagram.part.edit': return `Edit ${named(command.node)}`
     case 'diagram.part.remove': return `Delete ${named(command.node)}`
     case 'diagram.part.connect': return `Connect ${named(command.source)} to ${named(command.target)}`
     case 'diagram.part.disconnect': return 'Remove a connection'
     case 'diagram.part.move': return `Move ${named(command.node)}`
+    case 'diagram.subpart.create': return `Add “${itemName(command.item)}” to ${named(command.node)}`
+    case 'diagram.subpart.edit': return `Edit ${named(command.node)}.${names.part(command.node, command.part)}`
+    case 'diagram.subpart.remove': return `Remove ${named(command.node)}.${names.part(command.node, command.part)}`
+    case 'diagram.subpart.move': return `Move ${named(command.node)}.${names.part(command.node, command.part)}`
   }
 }
 
@@ -49,6 +61,7 @@ export const proposedContent = (content: StructureContent, commands: readonly Sa
       }
       case 'diagram.part.disconnect': return { ...now, links: now.links.filter((link) => link.id !== command.link) }
       case 'diagram.part.edit': case 'diagram.part.move': return now
+      default: return now
     }
   }, content)
 

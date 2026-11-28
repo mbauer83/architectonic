@@ -17,11 +17,14 @@ interface Sources {
   readonly canvas: () => StructureCanvas | null
   readonly session: () => CanvasSession | null
   readonly menuAt: (where: CanvasWhere) => CanvasMenu | null
+  /** Whether the arrangement is free: a kind may then also drop on the place under the pointer (a card, the paper),
+   * where no insertion point takes it — positions are the layout's, not an order's. */
+  readonly freely: () => boolean
   /** The entry the menu at the drop offers for the kind, dropped at a screen point. */
   readonly dropped: (entry: AddEntry, x: number, y: number) => void
 }
 
-export function useStructureShapesDrop({ stage, picture, canvas, session, menuAt, dropped }: Sources) {
+export function useStructureShapesDrop({ stage, picture, canvas, session, menuAt, freely, dropped }: Sources) {
   const overPicture = (x: number, y: number): boolean => {
     const box = stage.value?.getBoundingClientRect()
     return Boolean(box && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom)
@@ -29,9 +32,12 @@ export function useStructureShapesDrop({ stage, picture, canvas, session, menuAt
 
   const drag = useShapesDrag<{ where: CanvasWhere; entry: AddEntry }>(
     (kind, x, y) => {
-      const where = dropWhere(x, y)
-      const entry = where ? menuAt(where)?.entries.find((one) => one.kind === kind) : undefined
-      return where && entry ? { where, entry } : null
+      const offering = (where: CanvasWhere | null) => {
+        const entry = where ? menuAt(where)?.entries.find((one) => one.kind === kind) : undefined
+        return where && entry ? { where, entry } : null
+      }
+      return offering(dropWhere(x, y))
+        ?? (freely() && overPicture(x, y) ? offering(picture.whereAt(x, y)) : null)
     },
     (_kind, { entry }) => dropped(entry, drag.preview.value?.x ?? 0, drag.preview.value?.y ?? 0),
     (kind, x, y) => {

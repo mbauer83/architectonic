@@ -42,7 +42,7 @@ describe('the list of what Save will write', () => {
     const rows = contentChanges({ commands: [
       { op: 'diagram.part.create', node: 'l1', kind: 'lifeline', fields: { label: 'Shop' } },
       { op: 'diagram.part.move', node: 'l1', at: { index: 0 } },
-    ] }, new Set(), (id) => id, (id) => id, (id) => id)
+    ] }, new Set(), { alias: (id) => id, instance: (id) => id, box: (id) => id })
 
     expect(byWhatTheyChange(rows)).toEqual({ model: [], content: rows, diagram: [] })
   })

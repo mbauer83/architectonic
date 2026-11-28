@@ -34,6 +34,8 @@ export interface CanvasSession {
   readonly declared: (kind: string) => DeclaredKind
   /** Whether a diagram id is a new diagram the session creates at Save (SQ-26), not a stored one yet. */
   readonly isNewDiagram: (id: string) => boolean
+  /** The primitive types the type's served UI config names (a field's `String`, `Integer`, …); empty where none. */
+  readonly primitives: readonly string[]
 }
 
 /** An arrow key, as the canvas passes it on: focus moves along it, `Alt` with it reorders (CC-K5, SQ-29). */
@@ -55,6 +57,8 @@ export interface CanvasShapeGroup {
   readonly key: string
   readonly heading: string | null
   readonly kinds: readonly string[]
+  /** What the panel calls a kind that is not a declared kind of its own (a classifier's kind, a field). */
+  readonly labels?: Readonly<Record<string, string>>
 }
 
 export interface StructureCanvas {

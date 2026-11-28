@@ -8,6 +8,8 @@ import { ref, watch } from 'vue'
 import type { ChooserOption, LinkedDiagram } from '../../domain/canvasMenu'
 import CanvasDiagramLinkForm from './CanvasDiagramLinkForm.vue'
 import CanvasPartsForm from './CanvasPartsForm.vue'
+import CanvasLineEntry from './CanvasLineEntry.vue'
+import type { PartCommand } from '../../ports/diagramWriteBodies'
 import type { AddEntry } from '../../domain/partCommands'
 import type { OpenAtPointer } from '../composables/useCanvasMenus'
 import { useViewportFit } from '../composables/useViewportFit'
@@ -22,7 +24,7 @@ const props = defineProps<{ open: OpenAtPointer | null; preview: DragPreview | n
 const emit = defineEmits<{
   choose: [entry: AddEntry]; option: [option: ChooserOption]; confirm: []; close: []
   link: [parts: readonly string[], diagram: LinkedDiagram]; linkNew: [parts: readonly string[], name: string]
-  cover: [parts: readonly string[]]
+  cover: [parts: readonly string[]]; enter: [commands: readonly PartCommand[]]
 }>()
 
 /** An entry of the open menu, chosen by its place in it. */
@@ -91,6 +93,16 @@ useViewportFit(popup, at, () => props.open)
         <CanvasPartsForm
           :choice="open.cover"
           @keep="emit('cover', $event)"
+          @close="emit('close')"
+        />
+      </div>
+      <div
+        v-else-if="'entry' in open"
+        class="canvas-pop canvas-pop--form"
+      >
+        <CanvasLineEntry
+          :entry="open.entry"
+          @keep="emit('enter', $event)"
           @close="emit('close')"
         />
       </div>
