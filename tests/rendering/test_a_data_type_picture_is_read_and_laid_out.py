@@ -20,7 +20,7 @@ from src.application.modeling.diagram_layout_statement import joined_to_its_pict
 from src.diagram_types.datatype._relations import drawn_shape_aliases
 from src.diagram_types.datatype.renderer import DatatypePumlRenderer
 from src.domain.diagrams.layout.geometry import Extent
-from src.domain.diagrams.layout.layout_block import Layout, Placed
+from src.domain.diagrams.layout.layout_block import EndTextOffset, Layout, Placed, Route
 from src.domain.diagrams.layout.rendered_picture import RenderedPicture, text_of
 from src.domain.diagrams.layout.text_clearance import text_extent
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
@@ -155,3 +155,27 @@ def test_the_point_an_association_class_meets_its_line_is_read_and_stays(noted: 
     after = _moved(noted, "tag", 700, 300)
 
     assert after.extent_of(points[0]) == before.extent_of(points[0])
+
+
+def test_the_text_at_an_end_is_set_where_its_route_puts_it(drawn: dict[str, Any]) -> None:
+    frontmatter = _frontmatter(drawn)
+    ontology = process_runtime_catalogs().ontology
+    key, (source, _target) = next(
+        (key, ends) for key, ends in joined_to_its_picture(frontmatter, Layout(), ontology).relations.items()
+        if "_st" in ends
+    )
+
+    def status_text(route: Route) -> Extent:
+        layout = Layout(elements={"st": Placed(900, 40)}, relations={key: route})
+        composed = compose(drawn["svg"], joined_to_its_picture(frontmatter, layout, ontology))
+        assert isinstance(composed, str), composed
+        relation = next(one for one in _read(composed).relations if "_st" in one.ends)
+        text = text_extent(relation.end_words[relation.ends.index("_st")])
+        assert text is not None
+        return text
+
+    offset = EndTextOffset(12, -9)
+    after = status_text(Route(source_text=offset) if source == "_st" else Route(target_text=offset))
+    before = status_text(Route())
+
+    assert (round(after.left - before.left), round(after.top - before.top)) == (12, -9)

@@ -23,14 +23,18 @@ interface Sources {
   readonly session: () => CanvasSession | null
   readonly apply: (commands: readonly PartCommand[], says: string, layout?: LayoutStep) => void
   readonly follow: (x: number, y: number, next: MenuFollow) => void
+  /** What is selected: a press on one of several selected shapes may move them all. */
+  readonly selected?: () => readonly string[]
 }
 
-export function useStructureGesture({ picture, canvas, session, apply, follow }: Sources) {
+export function useStructureGesture({ picture, canvas, session, apply, follow, selected }: Sources) {
   /** What the drag means where the pointer is now; null while nothing is dragged or nothing is meant there. */
   const meaning = shallowRef<GestureAt | null>(null)
   const preview = shallowRef<DragPreview | null>(null)
   /** The cursor of the drag a press would start where the pointer rests; null where it would start none. */
   const cursor = shallowRef<string | null>(null)
+  /** Whether a drag is under way (the press has travelled): the hover "+" hides until it ends. */
+  const active = shallowRef(false)
   let pressed: { gesture: CanvasGesture; x: number; y: number; travelled: boolean } | null = null
   /** The click that ends a drag is the drag's, not a selection. */
   let swallowClick = false
@@ -45,17 +49,19 @@ export function useStructureGesture({ picture, canvas, session, apply, follow }:
     if (!pressed) return
     if (!pressed.travelled && !hasTravelled(pressed, event.clientX, event.clientY)) return
     pressed.travelled = true
+    active.value = true
     const now = at(event)
     meaning.value = now
     preview.value = now === null ? null : { kind: '', label: '', x: event.clientX, y: event.clientY,
       admitted: 'says' in now, reason: 'says' in now ? now.says : now.refused }
-    document.body.style.cursor = now === null || 'says' in now ? 'grabbing' : 'not-allowed'
+    document.body.style.cursor = now === null || 'says' in now ? pressed.gesture.cursor ?? 'grabbing' : 'not-allowed'
   }
 
   const stop = () => {
     window.removeEventListener('pointermove', move)
     window.removeEventListener('pointerup', end)
     pressed = null
+    active.value = false
     meaning.value = null
     preview.value = null
     document.body.style.cursor = ''
@@ -83,7 +89,8 @@ export function useStructureGesture({ picture, canvas, session, apply, follow }:
     const reading = picture.reading.value
     const looseEnd = looseEndAt(event)
     return type && now && reading ? type.pressAt({ ...picture.whereAt(event.clientX, event.clientY),
-      ...(looseEnd ? { looseEnd } : {}) }, picture.toPicture(event.clientX, event.clientY), reading, now) : null
+      ...(looseEnd ? { looseEnd } : {}) }, picture.toPicture(event.clientX, event.clientY), reading, now,
+    selected?.() ?? []) : null
   }
 
   /** The pointer resting on the picture: the cursor of the drag a press would start there. */
@@ -110,5 +117,5 @@ export function useStructureGesture({ picture, canvas, session, apply, follow }:
   }
 
   onBeforeUnmount(stop)
-  return { meaning, preview, cursor, hover, press, ownsClick, cancel: stop }
+  return { meaning, preview, cursor, active, hover, press, ownsClick, cancel: stop }
 }

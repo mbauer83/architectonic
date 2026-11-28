@@ -9,6 +9,7 @@ import { Effect } from 'effect'
 import { shallowRef } from 'vue'
 import type { ModelService } from '../../../application/ModelService'
 import type { DiagramDetail } from '../../../domain/schemas/diagrams'
+import type { DiagramLayoutBreach } from '../../../domain/schemas/diagramParts'
 import type { DiagramPartsPreviewBody, DiagramReplaceBody } from '../../../ports/diagramWriteBodies'
 import { useStructureEditing } from '../useStructureEditing'
 
@@ -17,12 +18,13 @@ const detail = (diagramType: string) => ({
   entity_ids_used: [], connection_ids_used: [], diagram_entities: {},
 } as unknown as DiagramDetail)
 
-const answer = (laidOut: boolean) => ({
+const answer = (laidOut: boolean, breaches: readonly DiagramLayoutBreach[]) => ({
   diagram_entities: {}, svg: '<svg/>', warnings: laidOut ? [] : ['no route keeps every rule'], findings: [],
-  refusal: null, loose_ends: [], judged: [], laid_out: laidOut, layout_breaches: [],
+  refusal: null, loose_ends: [], judged: [], laid_out: laidOut, layout_breaches: breaches,
 })
 
-const serviceFor = (arrangement: string, laidOut = true) => {
+const serviceFor = (arrangement: string, laidOut = true,
+  breaches: () => readonly DiagramLayoutBreach[] = () => []) => {
   const asked: DiagramPartsPreviewBody[] = []
   const saved: DiagramReplaceBody[] = []
   const service = {
@@ -32,7 +34,7 @@ const serviceFor = (arrangement: string, laidOut = true) => {
     getDiagramTypeUiConfig: () => Effect.fail(new Error('none')),
     previewDiagramParts: (_id: string, body: DiagramPartsPreviewBody) => {
       asked.push(body)
-      return Effect.succeed(answer(laidOut || !body.layout?.patch.elements))
+      return Effect.succeed(answer(laidOut || !body.layout?.patch.elements, breaches()))
     },
     editDiagram: (_id: string, body: DiagramReplaceBody) => {
       saved.push(body)
@@ -87,6 +89,25 @@ describe('layout steps in a data-type session', () => {
 
     expect(saved[0]).toMatchObject({ commands: [], layout_automatic: false,
       layout_patch: { elements: { tag: { value: { x: 600, y: 400 } } } } })
+  })
+
+  it('shows a breach a move brings without Check layout, and every breach with it', async () => {
+    const had: DiagramLayoutBreach = { defect: 'a relation drawn through text', nodes: ['doc'], areas: [] }
+    const brought: DiagramLayoutBreach = { defect: 'two shapes drawn over each other',
+      nodes: ['frontmatter', 'artifact'], areas: [{ left: 1, top: 2, right: 3, bottom: 4 }] }
+    let breaches = [had]
+    const { service } = serviceFor('free', true, () => breaches)
+    const session = useStructureEditing(service, shallowRef(detail('datatype')), () => {})
+    await session.open()
+    expect(session.shownBreaches.value).toEqual([])
+
+    breaches = [had, brought]
+    session.apply([], 'Move Frontmatter', { kind: 'place', elements: { frontmatter: { x: 600, y: 400 } } })
+    await settle()
+    expect(session.shownBreaches.value).toEqual([brought])
+
+    session.toggleCheck()
+    expect(session.shownBreaches.value).toEqual([had, brought])
   })
 
   it('does not take a placement the server cannot draw from its layout, and says why', async () => {

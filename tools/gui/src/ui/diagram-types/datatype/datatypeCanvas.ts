@@ -13,6 +13,7 @@ import { datatypeMenuAt, datatypeSelectionMenu } from './datatypeMenus'
 import { addRowEntry } from './datatypeCardMenus'
 import { datatypeNaming, datatypeProperties } from './datatypeSheet'
 import { datatypeNudge, datatypePressAt } from './datatypeGestures'
+import { datatypeHandles } from './datatypeResize'
 import { datatypeNotices } from './datatypeNotices'
 import {
   datatypeInside, datatypeOutside, rowNeighbour, rowOf, rowStep, rowsMenu,
@@ -72,7 +73,8 @@ export const datatypeCanvas: StructureCanvas = {
     return at < 0 ? null : all[next] ?? null
   },
   step: rowStep,
-  selectionMenu: (nodes, session) => rowsMenu(session, nodes) ?? datatypeSelectionMenu(nodes, session),
+  selectionMenu: (nodes, session, reading) => rowsMenu(session, nodes)
+    ?? datatypeSelectionMenu(nodes, session, reading),
   newAt,
   keyRefusal: (key, nodes, session) => {
     const card = rowOf(session, nodes[0] ?? '')?.card ?? session.content.nodes.find((node) => node.id === nodes[0])
@@ -83,6 +85,7 @@ export const datatypeCanvas: StructureCanvas = {
   naming: datatypeNaming,
   pressAt: datatypePressAt,
   nudge: datatypeNudge,
+  handles: datatypeHandles,
   notices: datatypeNotices,
   inside: datatypeInside,
   outside: datatypeOutside,

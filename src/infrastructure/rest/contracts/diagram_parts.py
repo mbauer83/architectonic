@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
+from pydantic import ConfigDict, Field
+
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
 
@@ -44,13 +46,75 @@ class DiagramPartCandidateJudgement(Closed):
     findings: list[DiagramPartFinding]
 
 
+class DiagramPictureExtent(Closed):
+    """A rectangle of the session's picture, in its own units."""
+
+    left: float
+    top: float
+    right: float
+    bottom: float
+
+
+class DiagramLinePort(Closed):
+    side: Literal["top", "right", "bottom", "left"]
+    at: float
+
+
+class DiagramLineLabel(Closed):
+    at: float
+    dx: int
+    dy: int
+
+
+class DiagramLineEndText(Closed):
+    dx: int
+    dy: int
+
+
+class DiagramLineRoute(Closed):
+    """The route the layout states for a line, as the layout block writes one; each part null where it states none."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    from_: DiagramLinePort | None = Field(default=None, alias="from")
+    to: DiagramLinePort | None = None
+    via: list[tuple[int, int]] | None = None
+    label: DiagramLineLabel | None = None
+    from_text: DiagramLineEndText | None = None
+    to_text: DiagramLineEndText | None = None
+
+
 class DiagramLayoutBreach(Closed):
     """One place the session's picture breaks a layout rule (CC-L3, *Check layout*)."""
 
     #: The rule broken, in a reviewer's words ("a relation drawn through text").
     defect: str
-    #: The records whose shapes it concerns (a card, a package), by id.
+    #: The records whose shapes it concerns (a card, a package), by id; for a shape no record draws (a note against
+    #: a card), the record it belongs to.
     nodes: list[str]
+    #: Where each shape it concerns that no record draws is, so the canvas can mark the note itself.
+    areas: list[DiagramPictureExtent]
+
+
+class DiagramPicturePoint(Closed):
+    x: float
+    y: float
+
+
+class DiagramDrawnLine(Closed):
+    """One line of the session's picture as drawn, by the key its layout states a route under (DT-28)."""
+
+    key: str
+    #: Its corners, from the end at its source to the end at its target.
+    course: list[DiagramPicturePoint]
+    #: Where its label is set; null for a line with none.
+    label: DiagramPictureExtent | None
+    #: Where the text at its source end, then at its target end, is set (a multiplicity, a role); null where none.
+    ends: list[DiagramPictureExtent | None]
+    #: Whether its source end, then its target end, draws a decoration.
+    decorated: list[bool]
+    #: The route the layout Save would store states for it, as a layout block writes one; null where none.
+    route: DiagramLineRoute | None
 
 
 class DiagramPartsPreviewResponse(Closed):
@@ -75,3 +139,6 @@ class DiagramPartsPreviewResponse(Closed):
     laid_out: bool
     #: Where the picture breaks a layout rule, on a type laid out on the canvas: what *Check layout* marks.
     layout_breaches: list[DiagramLayoutBreach]
+    #: Each line as drawn, with the route its layout states, on a type laid out on the canvas: what a canvas shapes
+    #: lines from (DT-28). Empty on any other type.
+    drawn_lines: list[DiagramDrawnLine]

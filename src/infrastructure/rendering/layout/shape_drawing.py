@@ -7,7 +7,7 @@ Three cases, and in none of them is a notation drawn a second time:
   title and glyph carried along, centred over it;
 * an element **resized** is its own outline stretched the same way, its glyph carried, and its label
   set again line by line from the widths PlantUML measured for each word. No font is consulted: a
-  word is as wide as the renderer said it was.
+  word is as wide as the renderer said it was. A class card keeps its compartments (`card_drawing`).
 
 Every group keeps the attributes it had, so whatever identifies a shape on a rendered picture —
 `plantuml_svg_reader` reads it, and the viewer's element map does — identifies it here unchanged.
@@ -21,6 +21,7 @@ from xml.etree.ElementTree import Element
 
 from src.domain.diagrams.layout.geometry import Extent
 from src.infrastructure.rendering.layout._svg_drawing import numbers_of, tag_of
+from src.infrastructure.rendering.layout.card_drawing import dividing_lines, resized_card
 from src.infrastructure.rendering.layout.svg_markup import Motion, drawn_extent, fitted, moved
 
 #: The least room kept between a label and the side of its element.
@@ -187,7 +188,10 @@ def least_width(group: Element, drawn: Extent) -> float | None:
 
 
 def resized_element(group: Element, drawn: Extent, to: Extent) -> Element:
-    """An element's drawing at the size *to* states: outline stretched, glyph carried, label set again."""
+    """An element's drawing at the size *to* states: outline stretched, glyph carried, label set again — or, for a
+    class card, its compartments kept (`card_drawing`)."""
+    if dividing_lines(group, drawn):
+        return resized_card(group, drawn, to)
     outline = list(group)[0]
     resized = _like(group)
     resized.append(fitted(outline, drawn, to))

@@ -20,6 +20,8 @@ from src.domain.artifact_id import is_entity_id
 from src.domain.diagrams.authored_groupings import GroupingRule, RuleKey
 from src.domain.diagrams.drawn_relations import SOURCE_OCCURRENCE_KEY, TARGET_OCCURRENCE_KEY
 from src.domain.diagrams.layout.layout_block import (
+    END_TEXT_REACH,
+    EndTextOffset,
     LabelAnchor,
     Layout,
     MalformedLayout,
@@ -53,12 +55,16 @@ _size = st.integers(1, 5_000)
 _fractions = st.one_of(st.sampled_from([0.0, 1.0, 0.5]), st.floats(0, 1, allow_nan=False).map(lambda f: round(f, 3)))
 _placed = st.one_of(st.builds(Placed, _whole, _whole), st.builds(Placed, _whole, _whole, _size, _size))
 _ports = st.builds(Port, st.sampled_from(list(Side)), _fractions)
+_end_texts = st.builds(EndTextOffset, st.integers(-END_TEXT_REACH, END_TEXT_REACH),
+                       st.integers(-END_TEXT_REACH, END_TEXT_REACH))
 _routes = st.builds(
     Route,
     source=st.none() | _ports,
     target=st.none() | _ports,
     via=st.lists(st.tuples(_whole, _whole), max_size=4).map(tuple),
     label=st.none() | st.builds(LabelAnchor, _fractions, _whole, _whole),
+    source_text=st.none() | _end_texts,
+    target_text=st.none() | _end_texts,
 )
 
 
@@ -196,6 +202,8 @@ def test_an_entity_is_keyed_by_its_stable_id_however_it_was_spelled() -> None:
         ({"relations": {"A@1.aaaaaa---B@2.bbbbbb@@serving": {"via": [[1, 2, 3]]}}}, "a bend is a point"),
         ({"relations": {"A@1.aaaaaa---B@2.bbbbbb@@serving": {"via": [[1.5, 2]]}}}, "whole number"),
         ({"relations": {"A@1.aaaaaa---B@2.bbbbbb@@serving": {"label": {"at": -0.1}}}}, "fraction"),
+        ({"relations": {"A@1.aaaaaa---B@2.bbbbbb@@serving": {"to_text": {"dx": 400}}}}, "stays by its end"),
+        ({"relations": {"A@1.aaaaaa---B@2.bbbbbb@@serving": {"from_text": {"dx": 1.5}}}}, "whole number"),
         ({"z": {"APP@1.abcdef": "front"}}, "whole number"),
     ],
 )

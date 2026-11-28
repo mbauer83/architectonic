@@ -14,7 +14,7 @@ import type { AddEntry, MintId } from '../../domain/partCommands'
 import type { DeclaredKind, InPlaceNaming, PropertiesSheet } from '../../domain/canvasProperties'
 import type { LayoutStep } from '../../domain/layout/sessionLayout'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
-import type { DiagramPartFinding } from '../../domain/schemas/diagramParts'
+import type { DiagramDrawnLine, DiagramPartFinding } from '../../domain/schemas/diagramParts'
 import type { DiagramStructure } from '../../domain/schemas/diagramStructure'
 import type { StructureContent } from '../../domain/structureOffers'
 
@@ -43,6 +43,9 @@ export interface CanvasSession {
   /** What the rules of `codes` would warn of for each entry's step, taken on top of the session (AC-17), in the
    * entries' order: one server call judging them all; null where nothing. */
   readonly judge?: (entries: readonly AddEntry[], codes: readonly string[]) => Promise<readonly (string | null)[]>
+  /** Each line of the picture as the server drew it, with the route its layout states, on a type laid out freely
+   * (DT-28); none on any other. */
+  readonly lines?: readonly DiagramDrawnLine[]
 }
 
 /** An arrow key, as the canvas passes it on: focus moves along it, `Alt` with it reorders (CC-K5, SQ-29). */
@@ -85,8 +88,10 @@ export interface StructureCanvas {
   readonly neighbour: (node: string, arrow: CanvasArrow, session: CanvasSession) => string | null
   /** Moving `node` one step along the arrow (`Alt`+arrow, CC-K5), or null where that axis is not its own. */
   readonly step: (node: string, arrow: CanvasArrow, session: CanvasSession) => CanvasStep | null
-  /** The menu for several selected nodes, or null where nothing may be done to them together. */
-  readonly selectionMenu: (nodes: readonly string[], session: CanvasSession) => CanvasMenu | null
+  /** The menu for several selected nodes, or null where nothing may be done to them together; a type laid out
+   * freely arranges them from where `reading` draws them (align, distribute). */
+  readonly selectionMenu: (nodes: readonly string[], session: CanvasSession, reading?: PictureReading | null)
+    => CanvasMenu | null
   /** The menu `N` opens at a node: what may be added after or beside it (CC-K1, SQ-10). */
   readonly newAt: (node: string, session: CanvasSession) => CanvasMenu
   /** Why a key that acts on the selection does nothing there ("X has nothing open to close"); null to say nothing. */
@@ -95,9 +100,10 @@ export interface StructureCanvas {
   readonly properties: (node: string, session: CanvasSession) => PropertiesSheet | null
   /** Naming a node in place (SQ-2, `F2`), or null where it has no name to type. */
   readonly naming: (node: string, session: CanvasSession) => InPlaceNaming | null
-  /** A drag pressed at a place of the picture (moving a part, drawing a connection), or null where none starts. */
-  readonly pressAt: (where: CanvasWhere, at: PicturePoint, reading: PictureReading, session: CanvasSession)
-    => CanvasGesture | null
+  /** A drag pressed at a place of the picture (moving a part, drawing a connection), or null where none starts;
+   * `selected` is what is selected, so a press on one of several selected shapes may move them all (DT-28). */
+  readonly pressAt: (where: CanvasWhere, at: PicturePoint, reading: PictureReading, session: CanvasSession,
+    selected?: readonly string[]) => CanvasGesture | null
   /** The tags the type pins to its picture as it now stands. */
   readonly notices: (reading: PictureReading, session: CanvasSession) => readonly CanvasNotice[]
   /** The stored diagram a node opens (a reference, owner OD-ref): opened explicitly in edit mode. */
@@ -118,6 +124,9 @@ export interface StructureCanvas {
    */
   readonly nudge?: (node: string, arrow: CanvasArrow, session: CanvasSession, reading: PictureReading) =>
     CanvasStep | null
+  /** The handles the selection shows on a type laid out freely (a card's resize handles, DT-28); none where none. */
+  readonly handles?: (selected: readonly string[], reading: PictureReading, session: CanvasSession)
+    => readonly PictureBox[]
 }
 
 /** A part inside a node, as `Enter` goes into it: its id, and what is said on arriving at it. */
@@ -136,7 +145,7 @@ export interface PicturePoint { readonly x: number; readonly y: number }
 export type GestureMark =
   | { readonly line: { readonly x1: number; readonly y1: number; readonly x2: number; readonly y2: number }
     readonly tone: 'ghost' | 'slot' }
-  | { readonly box: PictureBox; readonly tone: 'target' | 'zone' | 'dim' }
+  | { readonly box: PictureBox; readonly tone: 'target' | 'zone' | 'dim' | 'breach' | 'handle' }
 
 /**
  * What a drag means where the pointer is: the words of its tag, what it draws, and what releasing there does — or,
@@ -160,8 +169,9 @@ export type CanvasNotice =
 /** A drag begun on the picture: what it means wherever the pointer goes. */
 export interface CanvasGesture {
   readonly over: (where: CanvasWhere, at: PicturePoint) => GestureAt | null
-  /** The cursor where the drag would start, for a drag that resizes (a bar's foot, a fragment's edge); else none. */
-  readonly cursor?: 'ns-resize'
+  /** The cursor where the drag would start, for a drag that resizes (a bar's foot, a fragment's edge, a card's
+   * handle); else none. */
+  readonly cursor?: 'ns-resize' | 'ew-resize' | 'nwse-resize'
 }
 
 const canvases = new Map<string, StructureCanvas>()

@@ -30,12 +30,20 @@ export interface LabelAnchor {
 
 export type Bend = readonly [number, number]
 
+/** How far the text at a relation's end is set from where its end puts it; it stays by its end. */
+export interface EndTextOffset {
+  readonly dx: number
+  readonly dy: number
+}
+
 /** How one drawn relation runs. Anything left unstated is the router's to decide. */
 export interface Route {
   readonly from?: Port
   readonly to?: Port
   readonly via?: readonly Bend[]
   readonly label?: LabelAnchor
+  readonly from_text?: EndTextOffset
+  readonly to_text?: EndTextOffset
 }
 
 /** How far a relation runs straight out of its element before it may turn: the router's margin. */

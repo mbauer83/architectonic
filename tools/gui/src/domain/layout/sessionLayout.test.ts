@@ -27,8 +27,19 @@ describe('a session’s layout', () => {
       { kind: 'automatic' },
       { kind: 'place', elements: { b: { x: 3, y: 4 } } },
     ])
-    expect(layout).toEqual({ automatic: true, elements: { b: { x: 3, y: 4 } } })
+    expect(layout).toEqual({ automatic: true, elements: { b: { x: 3, y: 4 } }, relations: {} })
     expect(changesLayout(sessionLayout([{ kind: 'automatic' }]))).toBe(true)
+  })
+
+  it('states the last route of each line beside the placements', () => {
+    const layout = sessionLayout([
+      { kind: 'place', elements: {}, relations: { t1: { label: { at: 0.5, dx: 0, dy: -10 } } } },
+      { kind: 'place', elements: { a: { x: 1, y: 2 } }, relations: { t1: { to_text: { dx: 4, dy: 4 } } } },
+    ])
+
+    expect(changesLayout(layout)).toBe(true)
+    expect(layoutPatchOf(layout)).toEqual({ elements: { a: { value: { x: 1, y: 2 } } },
+      relations: { t1: { value: { to_text: { dx: 4, dy: 4 } } } } })
   })
 
   it('places a shape by its travel, in whole picture units', () => {

@@ -16,6 +16,7 @@ import type { DiagramDetail } from '../../domain/schemas/diagrams'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
 import type { AddEntry } from '../../domain/partCommands'
 import type { LayoutStep } from '../../domain/layout/sessionLayout'
+import { useStructureMarks } from '../composables/useStructureMarks'
 import { modelServiceKey } from '../keys'
 import { useStructureEditing } from '../composables/useStructureEditing'
 import { useShapesPanel } from '../composables/useShapesPanel'
@@ -31,7 +32,7 @@ import { useSaidLine } from '../composables/useSaidLine'
 import { useCanvasZoom } from '../composables/useCanvasZoom'
 import { useStepNotice } from '../composables/useStepNotice'
 import {
-  type CanvasMenu, type CanvasSession, type CanvasWhere, type GestureMark, structureCanvasFor,
+  type CanvasMenu, type CanvasSession, type CanvasWhere, structureCanvasFor,
 } from '../lib/structureCanvases'
 import { sanitizeDiagramSvg } from '../lib/svgSanitize'
 import CanvasStructureBar from './CanvasStructureBar.vue'
@@ -63,7 +64,7 @@ const { placed, framed } = picture
 const context = computed((): CanvasSession | null => session.structure.value ? {
   content: session.content.value, structure: session.structure.value, findings: session.findings.value,
   mint: session.mint, labelOf: session.labelOf, declared: session.declared, isNewDiagram: session.isNewDiagram,
-  primitives: session.primitives.value, judge: session.judgeEntries,
+  primitives: session.primitives.value, judge: session.judgeEntries, lines: session.lines.value,
 } : null)
 const selection = useStructureSelection({
   canvas: () => canvas.value, session: () => context.value, reading: () => picture.reading.value,
@@ -121,16 +122,6 @@ const shapes = useStructureShapesDrop({
   focused: () => selection.focus.value,
 })
 const { drag, plus } = shapes
-/** The place a Shapes drag would drop into, outlined (CC-B6): a card that takes a field, a package. */
-const dropMarks = computed((): readonly GestureMark[] => (drag.target.value?.where.place?.box
-  ? [{ box: drag.target.value.where.place.box, tone: 'target' }] : []))
-/** What *Check layout* marks: each node a breach of the layout rules concerns, while it is on (CC-L3). */
-const breachMarks = computed((): readonly GestureMark[] => {
-  const read = picture.reading.value
-  if (!session.checking.value || !read) return []
-  const nodes = new Set(session.breaches.value.flatMap((one) => one.nodes))
-  return read.places.filter((place) => nodes.has(place.node)).map((place) => ({ box: place.box, tone: 'dim' }))
-})
 const clickPlus = (event: MouseEvent, point: CanvasWhere['point']) =>
   openMenuAt(event.clientX, event.clientY, { place: null, point })
 /** `Enter` on the "+" `Tab` reached opens its menu there, as a click does (AC-10); false where the focus is no "+". */
@@ -142,7 +133,10 @@ const openReached = (): boolean => {
   return true
 }
 const gesture = useStructureGesture({ picture, canvas: () => canvas.value, session: () => context.value,
-  apply: session.apply, follow: menus.follow })
+  apply: session.apply, follow: menus.follow, selected: () => selection.selected.value })
+const marks = useStructureMarks({ reading: () => picture.reading.value, canvas: () => canvas.value,
+  session: () => context.value, selected: () => selection.selected.value, breaches: () => session.shownBreaches.value,
+  meaning: () => gesture.meaning.value, dropping: () => drag.target.value?.where.place?.box ?? null })
 
 /** An entry taken outside a menu (a key, a tag's button, AC-13): applied, or what follows opened by the selection. */
 const take = (entry: AddEntry) => {
@@ -265,7 +259,7 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
           </p>
           <CanvasStructureOverlay
             :outlines="selection.outlines.value"
-            :marks="[...(gesture.meaning.value?.marks ?? []), ...dropMarks, ...breachMarks]"
+            :marks="marks"
             :said="said"
             :frame="framed"
             :say-at="sayAt"
@@ -275,7 +269,7 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
             @act="take"
           />
           <CanvasInsertionPluses
-            :points="plus.shown.value"
+            :points="gesture.active.value ? [] : plus.shown.value"
             :target="shapes.target.value?.id ?? null"
             :reached="plus.reached.value?.id ?? null"
             :placed="placed"
