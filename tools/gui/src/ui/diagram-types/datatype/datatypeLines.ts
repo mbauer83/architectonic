@@ -9,9 +9,7 @@
  * or its end puts it (the layout block refuses an end's text further away). Moving a segment is the canvas's own
  * route edit (`segmentMoved`, `tidiedRoute`), the run out of a decorated end kept.
  */
-import { Option, Schema } from 'effect'
 import { type PictureBox, type PictureReading, boxContains } from '../../../domain/canvasPicture'
-import { LayoutRouteSchema } from '../../../domain/schemas/diagramLayout'
 import type { Point } from '../../../domain/layout/geometry'
 import type { Route } from '../../../domain/layout/orthogonal'
 import { labelAnchoredAt, labelCentre, portNear, segmentMoved, tidiedRoute } from '../../../domain/layout/canvasRouteEdits'
@@ -36,9 +34,12 @@ const boxOf = (extent: Extent): PictureBox =>
 
 const kept = (value: number): number => Math.round(Math.max(-REACH, Math.min(REACH, value)))
 
-/** The route `line`'s layout states, read as one; none where it states none. */
-const statedOf = (line: DiagramDrawnLine): Route | undefined =>
-  (line.route === null ? undefined : Option.getOrUndefined(Schema.decodeUnknownOption(LayoutRouteSchema)(line.route)))
+/** The route `line`'s layout states, its unstated parts left out; none where it states none. */
+const statedOf = ({ route }: DiagramDrawnLine): Route | undefined => (route === null ? undefined : {
+  ...(route.from ? { from: route.from } : {}), ...(route.to ? { to: route.to } : {}),
+  ...(route.via ? { via: route.via } : {}), ...(route.label ? { label: route.label } : {}),
+  ...(route.from_text ? { from_text: route.from_text } : {}), ...(route.to_text ? { to_text: route.to_text } : {}),
+})
 
 /** The route a step states for `line`: what its layout states, with `change` over it. */
 const restated = (line: DiagramDrawnLine, change: Route): Route => ({ ...statedOf(line), ...change })

@@ -9824,14 +9824,11 @@ export interface components {
             /** Decorated */
             decorated: boolean[];
             /** Ends */
-            ends: (components["schemas"]["ExtentContract"] | null)[];
+            ends: (components["schemas"]["DiagramPictureExtent"] | null)[];
             /** Key */
             key: string;
-            label: components["schemas"]["ExtentContract"] | null;
-            /** Route */
-            route: {
-                [key: string]: unknown;
-            } | null;
+            label: components["schemas"]["DiagramPictureExtent"] | null;
+            route: components["schemas"]["DiagramLineRoute"] | null;
         };
         /**
          * DiagramEntityDiscoveryResponse
@@ -9881,7 +9878,7 @@ export interface components {
          */
         DiagramLayoutBreach: {
             /** Areas */
-            areas: components["schemas"]["ExtentContract"][];
+            areas: components["schemas"]["DiagramPictureExtent"][];
             /** Defect */
             defect: string;
             /** Nodes */
@@ -9994,6 +9991,48 @@ export interface components {
             warnings: string[];
             /** Wrote */
             wrote: boolean;
+        };
+        /** DiagramLineEndText */
+        DiagramLineEndText: {
+            /** Dx */
+            dx: number;
+            /** Dy */
+            dy: number;
+        };
+        /** DiagramLineLabel */
+        DiagramLineLabel: {
+            /** At */
+            at: number;
+            /** Dx */
+            dx: number;
+            /** Dy */
+            dy: number;
+        };
+        /** DiagramLinePort */
+        DiagramLinePort: {
+            /** At */
+            at: number;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "top" | "right" | "bottom" | "left";
+        };
+        /**
+         * DiagramLineRoute
+         * @description The route the layout states for a line, as the layout block writes one; each part null where it states none.
+         */
+        DiagramLineRoute: {
+            from?: components["schemas"]["DiagramLinePort"] | null;
+            from_text?: components["schemas"]["DiagramLineEndText"] | null;
+            label?: components["schemas"]["DiagramLineLabel"] | null;
+            to?: components["schemas"]["DiagramLinePort"] | null;
+            to_text?: components["schemas"]["DiagramLineEndText"] | null;
+            /** Via */
+            via?: [
+                number,
+                number
+            ][] | null;
         };
         /**
          * DiagramListResponse
@@ -10210,6 +10249,20 @@ export interface components {
             svg: string | null;
             /** Warnings */
             warnings: string[];
+        };
+        /**
+         * DiagramPictureExtent
+         * @description A rectangle of the session's picture, in its own units.
+         */
+        DiagramPictureExtent: {
+            /** Bottom */
+            bottom: number;
+            /** Left */
+            left: number;
+            /** Right */
+            right: number;
+            /** Top */
+            top: number;
         };
         /** DiagramPicturePoint */
         DiagramPicturePoint: {

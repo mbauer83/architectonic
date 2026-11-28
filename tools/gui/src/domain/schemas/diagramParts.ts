@@ -44,6 +44,20 @@ export const DiagramLayoutBreachSchema = Schema.Struct({
 })
 export type DiagramLayoutBreach = typeof DiagramLayoutBreachSchema.Type
 
+const stated = <S extends Schema.Schema.Any>(schema: S) => Schema.optional(Schema.NullOr(schema))
+const DeltaSchema = Schema.Struct({ dx: Schema.Number, dy: Schema.Number })
+
+/** The route the layout states for a line, as the layout block writes one; each part null where it states none. */
+export const DiagramLineRouteSchema = Schema.Struct({
+  from: stated(Schema.Struct({ side: Schema.Literal('top', 'right', 'bottom', 'left'), at: Schema.Number })),
+  to: stated(Schema.Struct({ side: Schema.Literal('top', 'right', 'bottom', 'left'), at: Schema.Number })),
+  via: stated(Schema.Array(Schema.Tuple(Schema.Number, Schema.Number))),
+  label: stated(Schema.Struct({ at: Schema.Number, dx: Schema.Number, dy: Schema.Number })),
+  from_text: stated(DeltaSchema),
+  to_text: stated(DeltaSchema),
+})
+export type DiagramLineRoute = typeof DiagramLineRouteSchema.Type
+
 /**
  * One line of the session's picture as drawn (DT-28): the key its route is stated under, its corners from its
  * source, where its label and the text at each end are, whether each end is decorated, and the route its layout
@@ -55,8 +69,7 @@ export const DiagramDrawnLineSchema = Schema.Struct({
   label: Schema.NullOr(PictureExtentSchema),
   ends: Schema.Array(Schema.NullOr(PictureExtentSchema)),
   decorated: Schema.Array(Schema.Boolean),
-  /** As the layout block writes it; read as a route with `LayoutRouteSchema` where it is used. */
-  route: Schema.NullOr(Schema.Record({ key: Schema.String, value: Schema.Unknown })),
+  route: Schema.NullOr(DiagramLineRouteSchema),
 })
 export type DiagramDrawnLine = typeof DiagramDrawnLineSchema.Type
 

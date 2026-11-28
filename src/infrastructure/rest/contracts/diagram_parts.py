@@ -10,7 +10,8 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from src.infrastructure.rest.contracts.diagram_layout_editing import ExtentContract
+from pydantic import ConfigDict, Field
+
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
 
@@ -45,6 +46,44 @@ class DiagramPartCandidateJudgement(Closed):
     findings: list[DiagramPartFinding]
 
 
+class DiagramPictureExtent(Closed):
+    """A rectangle of the session's picture, in its own units."""
+
+    left: float
+    top: float
+    right: float
+    bottom: float
+
+
+class DiagramLinePort(Closed):
+    side: Literal["top", "right", "bottom", "left"]
+    at: float
+
+
+class DiagramLineLabel(Closed):
+    at: float
+    dx: int
+    dy: int
+
+
+class DiagramLineEndText(Closed):
+    dx: int
+    dy: int
+
+
+class DiagramLineRoute(Closed):
+    """The route the layout states for a line, as the layout block writes one; each part null where it states none."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    from_: DiagramLinePort | None = Field(default=None, alias="from")
+    to: DiagramLinePort | None = None
+    via: list[tuple[int, int]] | None = None
+    label: DiagramLineLabel | None = None
+    from_text: DiagramLineEndText | None = None
+    to_text: DiagramLineEndText | None = None
+
+
 class DiagramLayoutBreach(Closed):
     """One place the session's picture breaks a layout rule (CC-L3, *Check layout*)."""
 
@@ -54,7 +93,7 @@ class DiagramLayoutBreach(Closed):
     #: a card), the record it belongs to.
     nodes: list[str]
     #: Where each shape it concerns that no record draws is, so the canvas can mark the note itself.
-    areas: list[ExtentContract]
+    areas: list[DiagramPictureExtent]
 
 
 class DiagramPicturePoint(Closed):
@@ -69,13 +108,13 @@ class DiagramDrawnLine(Closed):
     #: Its corners, from the end at its source to the end at its target.
     course: list[DiagramPicturePoint]
     #: Where its label is set; null for a line with none.
-    label: ExtentContract | None
+    label: DiagramPictureExtent | None
     #: Where the text at its source end, then at its target end, is set (a multiplicity, a role); null where none.
-    ends: list[ExtentContract | None]
+    ends: list[DiagramPictureExtent | None]
     #: Whether its source end, then its target end, draws a decoration.
     decorated: list[bool]
     #: The route the layout Save would store states for it, as a layout block writes one; null where none.
-    route: dict[str, Any] | None
+    route: DiagramLineRoute | None
 
 
 class DiagramPartsPreviewResponse(Closed):

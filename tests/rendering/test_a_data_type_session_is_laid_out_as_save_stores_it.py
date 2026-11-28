@@ -220,5 +220,5 @@ def test_each_line_is_answered_from_its_source_with_its_end_texts_and_its_stated
     start = tags["course"][0]
     assert doc.left - 1 <= start["x"] <= doc.right + 1 and doc.top - 1 <= start["y"] <= doc.bottom + 1
     assert tags["ends"][0] is not None and tags["ends"][1] is not None, "1 at Document, tags * at Tag"
-    assert tags["route"] == route
+    assert {key: value for key, value in tags["route"].items() if value is not None} == route
     assert lines["g1"]["decorated"] == [False, True], "a generalization's head is at its target"
