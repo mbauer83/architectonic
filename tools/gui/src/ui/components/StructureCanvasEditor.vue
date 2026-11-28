@@ -57,7 +57,7 @@ const { placed, framed } = picture
 
 const context = computed((): CanvasSession | null => session.structure.value ? {
   content: session.content.value, structure: session.structure.value, findings: session.findings.value,
-  mint: session.mint, labelOf: session.labelOf, declared: session.declared,
+  mint: session.mint, labelOf: session.labelOf, declared: session.declared, isNewDiagram: session.isNewDiagram,
 } : null)
 const selection = useStructureSelection({
   canvas: () => canvas.value, session: () => context.value, reading: () => picture.reading.value,

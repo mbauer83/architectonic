@@ -31,7 +31,7 @@ const diagram = (): StructureContent => structureContent(
 const session = (content: StructureContent): CanvasSession => {
   let next = 0
   return { content, structure, findings: [], mint: (kind) => `${kind}-${++next}`,
-    declared: () => ({ properties: [], represents: [] }), labelOf: (kind) =>
+    declared: () => ({ properties: [], represents: [] }), isNewDiagram: () => false, labelOf: (kind) =>
     ({ lifeline: 'Lifeline', interaction_use: 'Reference', divider: 'Divider', delay: 'Delay' })[kind] ?? kind }
 }
 const stem = (container: string, after: string | null): InsertionPoint => ({ id: 's', x: 0, y: 0, container,
