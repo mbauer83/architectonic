@@ -92,7 +92,15 @@ export function useStructurePicture(
     return reading.value ? partAt(reading.value, x, y) : null
   }
 
-  return { reading, toPicture, toClient, toStage, placed, framed, whereAt, partUnder,
+  /** Where a menu for a box of the picture opens on the screen: beside it, or at the stage's centre where none. */
+  const besideOf = (box: PictureBox | null) => {
+    if (box) return toClient(box.x + box.width, box.y + Math.min(box.height, 40))
+    const stageBox = stage.value?.getBoundingClientRect()
+    return { x: stageBox ? stageBox.left + stageBox.width / 2 : 0,
+      y: stageBox ? stageBox.top + stageBox.height / 3 : 0 }
+  }
+
+  return { reading, toPicture, toClient, toStage, placed, framed, whereAt, partUnder, besideOf,
     /** The picture was drawn at a new size: place what is over it anew. */
     remeasure: () => { measured.value += 1 } }
 }

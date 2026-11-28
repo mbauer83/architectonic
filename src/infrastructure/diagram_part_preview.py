@@ -32,6 +32,8 @@ class PartsPreview:
     warnings: list[str]
     findings: list[dict[str, object]]
     refusal: dict[str, object] | None
+    #: The steps a deletion left without their flow, still to be connected again before Save (AC-26).
+    loose_ends: list[str]
 
 
 def _content(diagram_entities: dict[str, Any] | None) -> DiagramContent:
@@ -65,7 +67,7 @@ def previewed_parts(
     applied = applied_parts(commands, stated=None, stored_path=stored_path, module=module, artifact_id=artifact_id)
     if not isinstance(applied, PartsApplied):
         issues: list[dict[str, Any]] = (applied.verification or {}).get("issues") or [{}]
-        return PartsPreview(None, None, [], [], _refusal(issues[0]))
+        return PartsPreview(None, None, [], [], _refusal(issues[0]), [])
     entity_ids, connection_ids = membership
     composed = render_composition(
         DiagramComposition(diagram_type=str(module.name), name=name, entity_ids=entity_ids,
@@ -78,4 +80,5 @@ def previewed_parts(
     before = findings(diagram_content(stored.get("diagram-entities"), stored.get("connections")), module.structure,
                       checks)
     now = findings(_content(applied.diagram_entities), module.structure, checks)
-    return PartsPreview(applied.diagram_entities, svg, [*applied.notices, *warnings], _finding_rows(now, before), None)
+    return PartsPreview(applied.diagram_entities, svg, [*applied.notices, *warnings], _finding_rows(now, before), None,
+                        list(applied.loose_ends))

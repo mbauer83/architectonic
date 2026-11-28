@@ -24,6 +24,21 @@ describe('the hover "+"', () => {
     expect(plus.shown.value.map((one) => one.id)).toEqual(['a', 'b', 'c'])
   })
 
+  it('shows the point the keyboard focus reached beside the hovered one, and not during a drag (AC-10)', () => {
+    const dragging = ref(false)
+    const focus = ref<string | null>('c')
+    const plus = useInsertionPlus(() => POINTS, () => (dragging.value ? (one) => one.id === 'a' : null),
+      () => focus.value)
+
+    plus.track(2, 30)
+    expect(plus.shown.value.map((one) => one.id)).toEqual(['b', 'c'])
+    expect(plus.reached.value?.id).toBe('c')
+    focus.value = 'b'
+    expect(plus.shown.value.map((one) => one.id)).toEqual(['b'])
+    dragging.value = true
+    expect(plus.shown.value.map((one) => one.id)).toEqual(['a'])
+  })
+
   it('drops on the nearest point within the drop reach', () => {
     const plus = useInsertionPlus(() => POINTS, () => () => true)
 

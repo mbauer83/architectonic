@@ -30,14 +30,17 @@ const at = computed(() => {
   return { left: `${Math.max(8, corner.x - 6)}px`, top: `${Math.max(8, corner.y - 6)}px` }
 })
 
-const kept = (typed: string, chosen: string | null) => {
+/** What is typed joins the step that created the part, or is a step itself; `Tab` out of it names the next part
+ * the naming says, joining the same way (the second of two new lanes, AC-2). */
+const kept = (typed: string, chosen: string | null, also: Readonly<Record<string, string>> = {}, onward = false) => {
   const now = naming.value
   const joins = props.selection.naming.value?.joins ?? false
   props.selection.stopNaming()
-  const commands = now ? now.edit(typed, chosen) : []
+  const commands = now ? now.edit(typed, chosen, also) : []
   if (joins) props.steps.amend(commands)
   else props.steps.apply(commands)
-  emit('done')
+  if (onward && now?.next) props.selection.name(now.next, joins || commands.length > 0)
+  else emit('done')
 }
 const cancelled = () => {
   props.selection.stopNaming()
@@ -58,7 +61,10 @@ const cancelled = () => {
       <CanvasLabelForm
         :title="`Name ${selection.sheet.value?.kind ?? ''}`.trim()"
         :value="naming.value"
-        field="Name"
+        :field="naming.label ?? 'Name'"
+        :also="naming.also"
+        :optional="(naming.also?.length ?? 0) > 0"
+        :onward="naming.next !== undefined"
         :choices="naming.choice?.values"
         :chosen="naming.choice?.current"
         choice-field="Kind"

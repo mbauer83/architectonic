@@ -1,10 +1,12 @@
 /**
  * The activity canvas's keyboard and selection (AC-22, AC-23, AC-29, CC-K5): `Tab` visits the lane headers left to
  * right, then the steps in flow order — an arm's steps before the next arm's — then notes and groupings; ↑↓ walk the
- * flow, ←→ go between lanes and into arms; `Alt`+←→ reorder a lane or move a step to the next lane; several
- * consecutive steps may be grouped in a partition or made an interruptible region (finding 8: only consecutive).
+ * flow, ←→ go between lanes and into arms; `Alt`+←→ reorder a lane or move a step to the next lane, `Alt`+↑↓ along the
+ * flow; several consecutive steps may be grouped in a partition or made an interruptible region (finding 8: only
+ * consecutive).
  */
 import type { AddEntry } from '../../../domain/partCommands'
+import type { PictureReading } from '../../../domain/canvasPicture'
 import type { StructureNode } from '../../../domain/structureOffers'
 import type { PartCommand, PartEnd } from '../../../ports/diagramWriteBodies'
 import type { CanvasArrow, CanvasMenu, CanvasSession, CanvasStep } from '../../lib/structureCanvases'
@@ -14,6 +16,7 @@ import {
 } from './activityContent'
 import { flowMenu } from './activityFlowMenu'
 import { afterPoint } from './activityStepMenus'
+import { shiftAlongFlow } from './activityShift'
 
 /** The steps in flow order: from each step nothing flows into, depth first, arms in their order. */
 const flowOrder = (session: CanvasSession): readonly string[] => {
@@ -29,9 +32,15 @@ const flowOrder = (session: CanvasSession): readonly string[] => {
   return seen
 }
 
-export const readingOrder = (session: CanvasSession): readonly string[] => [
+/** The "+"s drawn after a step (one in each lane a crossing flow passes), in the order the picture holds them. */
+const plusesAfter = (reading: PictureReading | null, step: string): readonly string[] =>
+  reading?.points.filter((point) => point.at !== null && 'after' in point.at && point.at.after === step)
+    .map((point) => point.id) ?? []
+
+/** Lanes left to right, then each step followed by its "+"s (AC-10), then notes and groupings. */
+export const readingOrder = (session: CanvasSession, reading: PictureReading | null): readonly string[] => [
   ...lanesOf(session.content).map((lane) => lane.id),
-  ...flowOrder(session),
+  ...flowOrder(session).flatMap((step) => [step, ...plusesAfter(reading, step)]),
   ...session.content.nodes.filter((node) => !isStep(node) && node.kind !== LANE).map((node) => node.id),
 ]
 
@@ -53,10 +62,14 @@ export const neighbourOf = (node: string, arrow: CanvasArrow, session: CanvasSes
   }
 }
 
-/** `Alt`+←→: a lane one place along, or a step into the next lane — same place in the flow. ↑↓ are the flow's. */
+/** `Alt`+←→: a lane one place along, or a step into the next lane — same place in the flow; `Alt`+↑↓: a step one place
+ * along its flow (AC-29). */
 export const stepOf = (node: string, arrow: CanvasArrow, session: CanvasSession): CanvasStep | null => {
   const found = nodeOf(session.content, node)
-  if (!found || (arrow !== 'ArrowLeft' && arrow !== 'ArrowRight')) return null
+  if (!found) return null
+  if (arrow === 'ArrowUp' || arrow === 'ArrowDown') {
+    return isStep(found) ? shiftAlongFlow(session, node, arrow === 'ArrowDown') : null
+  }
   const lanes = lanesOf(session.content)
   const by = arrow === 'ArrowRight' ? 1 : -1
   if (found.kind === LANE) {

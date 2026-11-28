@@ -12,6 +12,8 @@ import { byWhatTheyChange } from '../../domain/layout/sessionSteps'
 
 const props = defineProps<{
   changes: readonly PendingChange[]
+  /** What holds Save, each one thing to fix (CC-B14): shown first, as **Blocking Save**. */
+  blocking?: readonly string[]
   /** Whether Save waits on this list: a button confirms it. */
   confirming: boolean
   saving: boolean
@@ -30,6 +32,22 @@ const plural = (count: number): string => `${count} change${count === 1 ? '' : '
     data-testid="change-list"
   >
     <h3>Save will write</h3>
+    <template v-if="blocking?.length">
+      <p
+        class="group"
+        data-testid="change-group-blocking"
+      >
+        <span class="tag tag--blocking">Blocking Save</span> fix {{ blocking.length === 1 ? 'this' : 'these' }} first
+      </p>
+      <ul>
+        <li
+          v-for="row in blocking"
+          :key="row"
+        >
+          {{ row }}
+        </li>
+      </ul>
+    </template>
     <template v-if="groups.model.length">
       <p
         class="group"
@@ -116,6 +134,7 @@ h3 { font-size: 13px; margin: 0 0 6px; }
   margin-right: 4px;
 }
 .tag--model { background: var(--warn-soft); color: var(--warn-text); }
+.tag--blocking { background: var(--danger, #b91c1c); color: #fff; }
 ul { margin: 0 0 6px 16px; padding: 0; }
 li { margin-bottom: 3px; }
 .note { margin: 4px 0 6px; color: var(--muted); font-size: 11.5px; }

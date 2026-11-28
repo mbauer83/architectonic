@@ -1,7 +1,8 @@
 /**
- * A step's menu (AC-12, AC-13, AC-14, AC-24): what may be added at it first — a step after it (`N`), a note beside it,
- * another arm of a decision, case of a switch or branch of a fork — then what may be done to it: move it to another
- * lane, delete it. A new arm starts empty, going straight to where the arms meet, so it shows its own "+".
+ * A step's menu (AC-12, AC-13, AC-14, AC-24): what may be added at it first — another arm of a decision, case of a
+ * switch or branch of a fork; a decision made a switch; its name or a decision's strip (`F2`); a note beside it, a step
+ * after it (`N`) — then what may be done to it: move it to another lane, delete it. A new arm starts empty, going
+ * straight to where the arms meet, so it shows its own "+".
  */
 import type { AddEntry } from '../../../domain/partCommands'
 import type { InsertionPoint } from '../../../domain/canvasPicture'
@@ -14,6 +15,8 @@ import {
 import { flowMenu, noteEntry } from './activityFlowMenu'
 import { pointId } from './activityPoints'
 import { deletionEntry } from './activityDeletion'
+import { switchFrom } from './activityConversion'
+import { connectEntry } from './activityConnect'
 
 /** The arm each branching kind grows, and what the menu calls a new one. */
 const GROWS: Readonly<Record<string, { readonly connection: string; readonly label: string
@@ -71,12 +74,25 @@ const notes = (session: CanvasSession, node: StructureNode): AddEntry[] =>
     && link.connection === 'step-note-of')
     ? [noteEntry(session, node, 'right'), noteEntry(session, node, 'left')] : []
 
+/** "Make it a switch" (AC-12): the decision's question asked once, an arm per case. */
+const switchEntry = (session: CanvasSession, node: StructureNode): AddEntry[] =>
+  node.kind === 'decision' && session.structure.kinds.includes('switch')
+    ? [{ kind: 'switch', label: 'Make it a switch', commands: switchFrom(session, node) }] : []
+
+/** `F2` as an entry (AC-12, AC-24): a decision's condition and arm labels in their strip, any other step's name. */
+const renameEntry = (node: StructureNode): AddEntry[] => ['fork', 'end'].includes(node.kind) ? []
+  : [{ kind: node.kind, label: node.kind === 'decision' ? 'Edit condition and labels' : 'Rename', key: 'F2',
+    commands: [], names: node.id }]
+
 export const stepMenu = (session: CanvasSession, node: StructureNode): CanvasMenu => ({
   heading: named(session, node.id),
   entries: [
-    ...insertAfter(session, node),
     ...growEntry(session, node),
+    ...switchEntry(session, node),
+    ...renameEntry(node),
     ...notes(session, node),
+    ...connectEntry(session, node),
+    ...insertAfter(session, node),
     ...moveEntry(session, node),
     deletionEntry(session, node),
   ],

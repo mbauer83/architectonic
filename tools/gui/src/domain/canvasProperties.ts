@@ -52,10 +52,50 @@ export interface InPlaceNaming {
   readonly node: string
   readonly value: string
   readonly choice: { readonly values: readonly string[]; readonly current: string } | null
-  readonly edit: (typed: string, chosen: string | null) => readonly PartCommand[]
+  /** What is typed in the further fields arrives in `also`, by field; a field left empty is kept empty. */
+  readonly edit: (typed: string, chosen: string | null, also?: Readonly<Record<string, string>>)
+    => readonly PartCommand[]
   /** What to say under the field of what is typed, without refusing it (a name the workspace has, W333). */
   readonly warn?: (typed: string) => string | null
+  /** The first field's name where it is not "Name" ("Condition"). */
+  readonly label?: string
+  /**
+   * Further fields of the same node typed in the same strip, `Tab` between them (a decision's then and else labels,
+   * AC-11). Any of them, and the first, may be kept empty: nothing is invented, and the empty one stays marked.
+   */
+  readonly also?: readonly NamingField[]
+  /** The node named next when `Tab` leaves the last field (the second of two new lanes, AC-2). */
+  readonly next?: string
 }
+
+/** A further field in a naming strip: the node's field, its name, and what it holds now. */
+export interface NamingField {
+  readonly field: string
+  readonly label: string
+  readonly value: string
+}
+
+const textOf = (node: StructureNode, field: string): string =>
+  (typeof node.fields[field] === 'string' ? String(node.fields[field]) : '')
+
+/**
+ * Naming a node by several of its fields in one strip (AC-11): the first is `field`, the others `also`; what is typed
+ * and differs from what the node holds is one edit. Empty is allowed and kept — the declaration marks what it requires.
+ */
+export const stripNaming = (
+  node: StructureNode, field: { readonly field: string; readonly label: string },
+  also: readonly { readonly field: string; readonly label: string }[],
+): InPlaceNaming => ({
+  node: node.id, value: textOf(node, field.field), choice: null, label: field.label,
+  also: also.map((one) => ({ ...one, value: textOf(node, one.field) })),
+  edit: (typed, _chosen, more = {}) => {
+    const typedFields: Readonly<Record<string, string>> = { ...more, [field.field]: typed }
+    const fields = Object.fromEntries(Object.entries(typedFields)
+      .map(([key, value]) => [key, value.trim()] as const)
+      .filter(([key, value]) => value !== textOf(node, key)))
+    return Object.keys(fields).length ? [{ op: 'diagram.part.edit', node: node.id, fields }] : []
+  },
+})
 
 /** What the declaration serves about a kind: its properties and the model types it may represent. */
 export interface DeclaredKind {
