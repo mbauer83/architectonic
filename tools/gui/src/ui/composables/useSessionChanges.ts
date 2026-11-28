@@ -59,10 +59,10 @@ export function useSessionChanges(
   const contentOf = (now: ArrangementState): readonly PendingChange[] => {
     const geometry = session.geometry.value
     const boxes = now.groupings ? boxChanges(reads.stated?.() ?? [], now.groupings, saved.value?.picture) : []
-    return geometry ? [...contentChanges(
-      now, new Set(saved.value?.picture?.elements.map((e) => e.alias)), nameOf, (key) => nameOf(aliasOf(key)),
-      (grouping) => geometry.boxes.find((one) => one.key === grouping)?.label ?? grouping,
-    ), ...boxes] : []
+    return geometry ? [...contentChanges(now, new Set(saved.value?.picture?.elements.map((e) => e.alias)), {
+      alias: nameOf, instance: (key) => nameOf(aliasOf(key)),
+      box: (grouping) => geometry.boxes.find((one) => one.key === grouping)?.label ?? grouping,
+    }), ...boxes] : []
   }
 
   /** The names of what was arranged from *before* to *after* on the picture shown now: shapes and lines. */

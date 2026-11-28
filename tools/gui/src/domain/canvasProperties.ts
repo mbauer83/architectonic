@@ -8,6 +8,7 @@
 import type { PartCommand } from '../ports/diagramWriteBodies'
 import type { DiagramOwnEntityTypePropertySpec } from './schemas/diagram-types'
 import type { StructureNode } from './structureOffers'
+import { capitalised, kindWords } from './words'
 
 /** One choice of a choice field: its value, what it reads, and the commands choosing it makes. */
 export interface FieldChoice {
@@ -69,10 +70,7 @@ export const propertyChoices = (schema: Readonly<Record<string, unknown>>): read
   return Array.isArray(value) ? value.filter((one): one is string => typeof one === 'string') : []
 }
 
-const words = (name: string): string => {
-  const plain = name.replace(/[_-]+/g, ' ')
-  return plain.charAt(0).toUpperCase() + plain.slice(1)
-}
+const words = (name: string): string => capitalised(kindWords(name))
 
 const editOf = (node: string, field: string, value: unknown): readonly PartCommand[] =>
   [{ op: 'diagram.part.edit', node, fields: { [field]: value === '' ? null : value } }]

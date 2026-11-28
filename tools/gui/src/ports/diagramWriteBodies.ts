@@ -103,14 +103,16 @@ export type PartCommand =
       readonly ends?: readonly PartEnd[]
       readonly at?: { readonly after: string } | { readonly index: number }
     }
+  /** `node` names a node or a connection: a relation's ends and label are its own fields. */
   | { readonly op: 'diagram.part.edit'; readonly node: string; readonly fields: Readonly<Record<string, unknown>> }
-  | { readonly op: 'diagram.part.remove'; readonly node: string }
+  | { readonly op: 'diagram.part.remove'; readonly node: string; readonly resolution?: PartResolution }
   | {
       readonly op: 'diagram.part.connect'
       readonly link: string
       readonly connection: string
       readonly source: string
       readonly target: string
+      readonly fields?: Readonly<Record<string, unknown>>
     }
   | { readonly op: 'diagram.part.disconnect'; readonly link: string }
   | {
@@ -119,6 +121,31 @@ export type PartCommand =
       readonly at?: { readonly after: string } | { readonly index: number }
       readonly ends?: readonly PartEnd[]
     }
+  | SubpartCommand
+
+/**
+ * A change of a part inside a node (`diagram.subpart.*`): an attribute (a mapping with an `id`) or a literal (a plain
+ * value) of the node's `collection`; `part` names it by its id, or by its value in a list of plain values.
+ */
+export type SubpartCommand =
+  | {
+      readonly op: 'diagram.subpart.create'; readonly node: string; readonly collection: string
+      readonly item: Readonly<Record<string, unknown>> | string; readonly at?: number
+    }
+  | {
+      readonly op: 'diagram.subpart.edit'; readonly node: string; readonly collection: string
+      readonly part: string; readonly fields: Readonly<Record<string, unknown>>
+    }
+  | { readonly op: 'diagram.subpart.remove'; readonly node: string; readonly collection: string; readonly part: string }
+  | {
+      readonly op: 'diagram.subpart.move'; readonly node: string; readonly collection: string; readonly part: string
+      readonly to_index: number
+    }
+
+/** The author's answer to a deletion that waits for one (`PartResolution` in `diagram_part_wire.py`). */
+export type PartResolution =
+  | { readonly choice: 'clear-references' | 'remove-arms' }
+  | { readonly choice: 'move-held' | 'retarget-references' | 'keep-arm'; readonly to: string }
 
 /**
  * An element's details as its entity form edits them, kept in a canvas session until Save: the fields

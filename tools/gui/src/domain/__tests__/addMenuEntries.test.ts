@@ -62,6 +62,7 @@ describe('the add menu at a place', () => {
 
     expect(now.nodes.map((node) => node.kind)).toEqual(['swimlane', 'swimlane'])
     expect(addEntries(now, structure, now.nodes[0].id, minting()).map((entry) => entry.kind)).toContain('action')
-    expect(partCommandText(bands.commands[0], (id) => id)).toBe('Add swimlane')
+    expect(partCommandText(bands.commands[0], { node: (id) => id, kind: (kind) => kind, part: (_n, part) => part }))
+      .toBe('Add swimlane')
   })
 })

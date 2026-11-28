@@ -16,10 +16,25 @@ describe('the part commands of a session', () => {
         { op: 'model.element.rename', artifact_id: 'APP@1.a', name: 'Desk' },
         { op: 'diagram.part.create', node: 'a1', kind: 'action', fields: { label: 'Ship' } },
       ],
-    }, new Set(), named, named, named)
+    }, new Set(), { alias: named, instance: named, box: named })
 
     expect(rows.filter((row) => row.content).map((row) => row.text)).toEqual(['Add swimlane', 'Add action “Ship”'])
     expect(rows.filter((row) => row.model).map((row) => row.text)).toEqual(['Rename element: Desk'])
+  })
+
+  it('name a kind by the type\'s own label and a part inside a node by its name', () => {
+    const labels: Readonly<Record<string, string>> = { interaction_use: 'Reference' }
+    const rows = contentChanges({
+      commands: [
+        { op: 'diagram.part.create', node: 'r1', kind: 'interaction_use' },
+        { op: 'diagram.subpart.remove', node: 'c1', collection: 'attributes', part: 'a1' },
+      ],
+    }, new Set(), {
+      alias: named, instance: (key) => (key === 'c1' ? 'Artifact' : key), box: named,
+      kind: (kind) => labels[kind] ?? kind, part: (_node, part) => (part === 'a1' ? 'name' : part),
+    })
+
+    expect(rows.map((row) => row.text)).toEqual(['Add reference', 'Remove Artifact.name'])
   })
 })
 
@@ -33,7 +48,7 @@ describe('the rows of a session', () => {
           description: '', src_multiplicity: '', tgt_multiplicity: '',
         }],
       },
-      new Set(), named, named, (grouping) => grouping,
+      new Set(), { alias: named, instance: named, box: (grouping) => grouping },
     )
     expect(rows.map((row) => row.text)).toEqual([
       'Drawn from the model: Portal — access → Ledger',
@@ -52,7 +67,7 @@ describe('the rows of a session', () => {
         ],
         drawnRelations: ['APP@1.a---APP@3.c@@archimate-serving'],
       },
-      new Set(), named, named, (grouping) => grouping,
+      new Set(), { alias: named, instance: named, box: (grouping) => grouping },
     )
     expect(rows.map((row) => row.text)).toEqual([
       'Drawn from the model: Portal — serving → Ledger',

@@ -18,7 +18,8 @@ import { arrangementPolicy } from '../../domain/arrangementPolicy'
 import { membershipOf } from '../../domain/layout/diagramMembership'
 import { contentChanges } from '../../domain/layout/sessionChanges'
 import { stepName } from '../../domain/layout/sessionSteps'
-import { joinedStep, kindWords } from '../../domain/partCommands'
+import { joinedStep } from '../../domain/partCommands'
+import { kindWords } from '../../domain/words'
 import type { DiagramStructure } from '../../domain/schemas/diagramStructure'
 import type { DiagramOwnEntityTypeUiConfig } from '../../domain/schemas/diagram-types'
 import type { DeclaredKind } from '../../domain/canvasProperties'
@@ -76,8 +77,16 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
     const label = node?.fields['label'] ?? node?.fields['name'] ?? node?.fields['text']
     return typeof label === 'string' && label ? label : node ? labelOf(node.kind) : id
   }
-  const changesOf = (taken: readonly (readonly PartCommand[])[]) =>
-    contentChanges({ commands: taken.flat() }, new Set(), named, named, named)
+  /** A part inside a node (an attribute, a literal) by its name: a record names it, a plain value is its name. */
+  const partNamed = (node: string, part: string): string => {
+    const fields = content.value.nodes.find((one) => one.id === node)?.fields ?? {}
+    const found = Object.values(fields).flatMap((value) => (Array.isArray(value) ? value : []))
+      .find((item) => item === part || (typeof item === 'object' && item !== null && 'id' in item && item.id === part))
+    return typeof found === 'object' && found !== null && 'name' in found && typeof found.name === 'string'
+      ? found.name : part
+  }
+  const changesOf = (taken: readonly (readonly PartCommand[])[]) => contentChanges({ commands: taken.flat() },
+    new Set(), { alias: named, instance: named, box: named, kind: labelOf, part: partNamed })
   const changes = computed(() => changesOf(steps.value))
   /** What the step from *before* to *after* did, named as the ArchiMate session names its steps (`stepName`). */
   const stepBetween = (before: readonly (readonly PartCommand[])[], after: readonly (readonly PartCommand[])[]) =>

@@ -16,6 +16,7 @@ import { annotationMenu, fragmentMenu } from './sequenceFragmentMenus'
 import { REFERENCE, aroundLifeline, referenceEntry } from './sequenceReferences'
 import { messageTargets } from './sequenceSorts'
 import { nameOf } from './sequencePicture'
+import { capitalised } from '../../../domain/words'
 
 /** The kinds drawn around lifelines whose menu is the annotation's: what it refers to, if anything, and Delete. */
 const ANNOTATIONS: readonly string[] = ['note', 'interaction_use', 'participant_box']
@@ -40,7 +41,6 @@ const noteOver = (session: CanvasSession, lifeline: string, at: InsertionPoint['
   } },
 })
 
-const capitalised = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
 
 /** On a stem, between two messages: what may happen on that lifeline at that time (SQ-3, SQ-5, SQ-25). */
 const stemMenu = (session: CanvasSession, point: InsertionPoint, lifeline: StructureNode): AddEntry[] => {
