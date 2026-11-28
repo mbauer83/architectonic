@@ -81,6 +81,25 @@ export interface ChoicePrompt {
 export const choiceCommands = (option: ChoiceOption, value: number): readonly PartCommand[] =>
   ('commands' in option ? option.commands : option.values[value]?.commands) ?? []
 
+/** One place that blocks a step: the stored diagram, and what in it blocks ("ChangeSet.target"). */
+export interface BlockingPlace {
+  readonly diagram: LinkedDiagram
+  readonly detail: string
+}
+
+/**
+ * A step refused because something elsewhere depends on what it takes (CC-B12, sketch 00·6 `00-06-refuse`, 01·8
+ * `01-08-other`): "‹X› cannot be deleted", what blocks it with a link to each place, the alternative, Close.
+ */
+export interface BlockedStep {
+  readonly title: string
+  /** "2 other diagrams type fields by it." */
+  readonly reason: string
+  readonly places: readonly BlockingPlace[]
+  /** "Retype those first; each name opens the diagram." */
+  readonly alternative: string
+}
+
 /** A stored diagram a part links to (owner OD-ref): what opens it, and what it is called. */
 export interface LinkedDiagram {
   readonly id: string
@@ -155,6 +174,7 @@ export type MenuFollow =
   | { readonly chooser: Chooser }
   | { readonly confirm: Confirmation }
   | { readonly choice: ChoicePrompt }
+  | { readonly blocked: BlockedStep }
   | { readonly link: DiagramLinkForm }
   | { readonly cover: PartsChoice }
   | { readonly entry: LineEntry }

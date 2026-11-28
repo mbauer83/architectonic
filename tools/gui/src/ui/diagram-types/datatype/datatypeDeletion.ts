@@ -13,6 +13,7 @@ import type { CanvasSession } from '../../lib/structureCanvases'
 import {
   CLASSIFIER, type CardRow, classifiersOf, editPart, isRecord, linksOf, named, nameOf, rowCollection,
 } from './datatypeContent'
+import { deletionBlocked } from './classifierUses'
 import { relationWord } from './datatypeRelations'
 
 const ids = (value: unknown): readonly string[] =>
@@ -89,9 +90,12 @@ const relationLines = (session: CanvasSession, card: StructureNode): readonly st
     `${named(session.content, link.source)} — ${relationWord(link.connection)} → ${
       named(session.content, link.target)}`)
 
-/** Deleting a card: at once, after counting its relations, or after choosing what its typed fields become. */
+/** Deleting a card: refused where another diagram types by it (DT-24); else at once, after counting its relations, or
+ * after choosing what its typed fields become. */
 export const deleteCardEntry = (session: CanvasSession, card: StructureNode): AddEntry => {
   const label = `Delete ${nameOf(card)}…`
+  const blocked = deletionBlocked(card)
+  if (blocked) return { kind: CLASSIFIER, label, key: 'Del', danger: true, commands: [], follow: { blocked } }
   const typed = typedBy(session, card)
   const relations = relationLines(session, card)
   if (typed.length) {

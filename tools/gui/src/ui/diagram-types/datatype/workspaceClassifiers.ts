@@ -8,6 +8,7 @@
 import { shallowRef } from 'vue'
 import { Effect } from 'effect'
 import type { ModelService } from '../../../application/ModelService'
+import type { DatatypeClassifierInfo } from '../../../domain/schemas/diagram-types'
 import type { StructureContent } from '../../../domain/structureOffers'
 import { classifiersOf, nameOf } from './datatypeContent'
 
@@ -17,23 +18,27 @@ const known = shallowRef<ReadonlyMap<string, string>>(new Map())
 /** A page of the catalogue is at most this long; the cursor is followed past it. */
 const PAGE = 500
 
-/** Read the workspace's classifiers for the canvas of `diagram`; on failure nothing is warned of. */
+/**
+ * Read the workspace's classifiers for the canvas of `diagram`, and answer them — this diagram's own among them; on
+ * failure nothing is warned of, and none is answered.
+ */
 export const readWorkspaceClassifiers = async (
   service: Pick<ModelService, 'getDatatypeTypes'>, diagram: string,
-): Promise<void> => {
-  const names = new Map<string, string>()
+): Promise<readonly DatatypeClassifierInfo[]> => {
+  const all: DatatypeClassifierInfo[] = []
   let cursor: string | undefined
   try {
     do {
       const page = await Effect.runPromise(service.getDatatypeTypes({ limit: PAGE, cursor, diagramId: diagram }))
-      page.classifiers.filter((one) => one.host_diagram_id !== diagram)
-        .forEach((one) => names.set(one.label.trim().toLowerCase(), one.label))
+      all.push(...page.classifiers)
       cursor = page.next_cursor ?? undefined
     } while (cursor)
   } catch {
-    return
+    return []
   }
-  known.value = names
+  known.value = new Map(all.filter((one) => one.host_diagram_id !== diagram)
+    .map((one) => [one.label.trim().toLowerCase(), one.label]))
+  return all
 }
 
 /**

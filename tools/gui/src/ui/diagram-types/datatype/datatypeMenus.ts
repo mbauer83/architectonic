@@ -5,6 +5,7 @@
  * association or put in a new package; generalizations to one general may be put in a set. Relations are drawn by
  * dragging from a card, so they are not on the paper's menu.
  */
+import type { MenuFollow } from '../../../domain/canvasMenu'
 import type { AddEntry } from '../../../domain/partCommands'
 import { capitalised } from '../../../domain/words'
 import type { StructureLink, StructureNode } from '../../../domain/structureOffers'
@@ -14,6 +15,7 @@ import {
   linkOf, named, nameOf,
 } from './datatypeContent'
 import { cardMenu } from './datatypeCardMenus'
+import { deletionBlocked } from './classifierUses'
 import { ENDED, endEntries } from './datatypeEnds'
 import { relationWord } from './datatypeRelations'
 
@@ -130,6 +132,12 @@ const generalizationSet = (session: CanvasSession, links: readonly StructureLink
   ] }]
 }
 
+/** A selection holding a card another diagram types by is not deleted: the first such card's refusal (DT-24). */
+const blockedOf = (cards: readonly StructureNode[]): { readonly follow?: MenuFollow } => {
+  const blocked = cards.map(deletionBlocked).find((one) => one !== null)
+  return blocked ? { follow: { blocked } } : {}
+}
+
 /** The menu for several selected cards or relations. */
 export const datatypeSelectionMenu = (nodes: readonly string[], session: CanvasSession): CanvasMenu | null => {
   const cards = session.content.nodes.filter((node) => node.kind === CLASSIFIER && nodes.includes(node.id))
@@ -137,7 +145,8 @@ export const datatypeSelectionMenu = (nodes: readonly string[], session: CanvasS
   const entries = [
     ...(cards.length === nodes.length ? [...joinEntry(session, cards), ...newPackageEntry(session, cards)] : []),
     ...(links.length === nodes.length ? generalizationSet(session, links) : []),
-    { kind: CLASSIFIER, label: `Delete ${nodes.length} parts`, danger: true, key: 'Del', commands: [
+    { kind: CLASSIFIER, label: `Delete ${nodes.length} parts`, danger: true, key: 'Del', ...blockedOf(cards),
+      commands: [
       ...links.map((link) => ({ op: 'diagram.part.disconnect' as const, link: link.id })),
       ...nodes.filter((id) => !links.some((link) => link.id === id))
         .map((node) => ({ op: 'diagram.part.remove' as const, node })),

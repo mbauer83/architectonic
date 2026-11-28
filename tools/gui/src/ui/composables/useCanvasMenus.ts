@@ -8,8 +8,8 @@
  */
 import { shallowRef } from 'vue'
 import type {
-  ChoicePrompt, Chooser, ChooserOption, Confirmation, DiagramLinkForm, LineEntry, LinkedDiagram, MenuFollow,
-  PartsChoice,
+  BlockedStep, ChoicePrompt, Chooser, ChooserOption, Confirmation, DiagramLinkForm, LineEntry, LinkedDiagram,
+  MenuFollow, PartsChoice,
 } from '../../domain/canvasMenu'
 import type { AddEntry } from '../../domain/partCommands'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
@@ -26,6 +26,7 @@ export type OpenAtPointer = { readonly x: number; readonly y: number } & (
   | { readonly chooser: Chooser }
   | { readonly confirm: Confirmation }
   | { readonly choice: ChoicePrompt }
+  | { readonly blocked: BlockedStep }
   | { readonly link: DiagramLinkForm }
   | { readonly cover: PartsChoice }
   | { readonly entry: LineEntry }

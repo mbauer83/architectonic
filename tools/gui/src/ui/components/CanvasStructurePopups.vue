@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
  * What a structure canvas shows above the page (canvas stage 4): the menu, chooser or form open at the pointer, kept
- * on the screen (`useViewportFit`); the counted deletion (CC-B10) or the choice (CC-B11) that asks before a step; and,
- * during a drag, the preview that follows the pointer (`CanvasDragPreview`). Names no type.
+ * on the screen (`useViewportFit`); the counted deletion (CC-B10), the choice (CC-B11) that asks before a step, or
+ * the refusal (CC-B12) that names what blocks it; and, during a drag, the preview that follows the pointer
+ * (`CanvasDragPreview`). Names no type.
  */
 import { ref, watch } from 'vue'
 import type { ChooserOption, LinkedDiagram } from '../../domain/canvasMenu'
@@ -18,6 +19,7 @@ import CanvasMenu from './CanvasMenu.vue'
 import { addEntryItems, entryChosen } from './canvasMenu'
 import CanvasCountedDeletion from './CanvasCountedDeletion.vue'
 import CanvasChoicePrompt from './CanvasChoicePrompt.vue'
+import CanvasBlockedStep from './CanvasBlockedStep.vue'
 import CanvasDragPreview from './CanvasDragPreview.vue'
 import CanvasTypeChooser from './CanvasTypeChooser.vue'
 
@@ -47,7 +49,7 @@ useViewportFit(popup, at, () => props.open)
 <template>
   <Teleport to="body">
     <div
-      v-if="open && !('confirm' in open) && !('choice' in open)"
+      v-if="open && !('confirm' in open) && !('choice' in open) && !('blocked' in open)"
       ref="popup"
       class="menu-at"
       :style="{ left: `${at.x}px`, top: `${at.y}px` }"
@@ -127,6 +129,15 @@ useViewportFit(popup, at, () => props.open)
         :prompt="open.choice"
         @decide="emit('decide', $event)"
         @cancel="emit('close')"
+      />
+    </div>
+    <div
+      v-if="open && 'blocked' in open"
+      class="modal"
+    >
+      <CanvasBlockedStep
+        :blocked="open.blocked"
+        @close="emit('close')"
       />
     </div>
   </Teleport>
