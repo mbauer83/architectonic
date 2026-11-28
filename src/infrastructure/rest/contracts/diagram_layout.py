@@ -38,6 +38,13 @@ class LayoutLabelContract(NullsOmitted):
     dy: int = 0
 
 
+class LayoutEndTextContract(NullsOmitted):
+    """How far the text at a relation's end is set from where its end puts it; at most 40 either way."""
+
+    dx: int = 0
+    dy: int = 0
+
+
 class LayoutRouteContract(NullsOmitted):
     """How one drawn relation runs; anything absent is the router's to decide."""
 
@@ -47,6 +54,8 @@ class LayoutRouteContract(NullsOmitted):
     to: LayoutPortContract | None = None
     via: list[tuple[int, int]] | None = None
     label: LayoutLabelContract | None = None
+    from_text: LayoutEndTextContract | None = None
+    to_text: LayoutEndTextContract | None = None
 
 
 class DiagramLayoutContract(NullsOmitted):

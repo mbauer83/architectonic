@@ -55,6 +55,9 @@ class ArrangedRelation:
     course: tuple[Point, ...]
     #: Where the middle of its label goes, or None for a relation that carries none.
     label_centre: Point | None = None
+    #: How far the text at its first end, then its second, is set from where its end puts it (the layout's
+    #: `from_text` and `to_text`, in the picture's order of ends).
+    end_text_offsets: tuple[Point, Point] = (Point(0.0, 0.0), Point(0.0, 0.0))
 
 
 @dataclass(frozen=True)
@@ -332,8 +335,9 @@ class _Arranging:
         arranged: list[ArrangedRelation] = []
         for index, relation in enumerate(self._picture.relations):
             course, text = courses[index], label_extent(relation.words)
+            offsets = _end_text_offsets(routes[index], turned=keyed.get(index, ("", False))[1])
             if text is None:
-                arranged.append(ArrangedRelation(course))
+                arranged.append(ArrangedRelation(course, end_text_offsets=offsets))
                 continue
             size = (text.width, text.height)
             # An anchor is stated along the route from its source; the course here may run the other way.
@@ -341,8 +345,15 @@ class _Arranging:
             anchor = routes[index].label or placed_label(as_stated, size, taken, lines)
             box = label_box(as_stated, anchor, size)
             taken.append(box)
-            arranged.append(ArrangedRelation(course, box.centre))
+            arranged.append(ArrangedRelation(course, box.centre, offsets))
         return tuple(arranged)
+
+
+def _end_text_offsets(route: Route, *, turned: bool) -> tuple[Point, Point]:
+    """The offsets *route* states for the text at its source end and its target end, in the picture's order."""
+    source, target = (Point(offset.dx, offset.dy) if offset is not None else Point(0.0, 0.0)
+                      for offset in (route.source_text, route.target_text))
+    return (target, source) if turned else (source, target)
 
 
 def routing_input(picture: RenderedPicture, diagram: LaidOutDiagram) -> RoutingInput:

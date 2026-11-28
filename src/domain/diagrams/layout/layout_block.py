@@ -18,6 +18,7 @@ layout:
       to: {side: left, at: 0.45}
       via: [[480, 210], [480, 330]]
       label: {at: 0.31, dx: 6, dy: 59}
+      to_text: {dx: -4, dy: 12}    # the text at an end, from where its end puts it
   z: {g-7Fq2aB: 1, APP@1712870400.xVrBYD: -1}
 ```
 
@@ -78,6 +79,18 @@ class LabelAnchor:
     dy: int = 0
 
 
+#: How far the text at a relation's end may be set from where its end puts it: it stays by its end.
+END_TEXT_REACH = 40
+
+
+@dataclass(frozen=True)
+class EndTextOffset:
+    """How far the text at a relation's end — a multiplicity, a role name — is set from where its end puts it."""
+
+    dx: int = 0
+    dy: int = 0
+
+
 @dataclass(frozen=True)
 class Route:
     """How one drawn relation runs. Anything left unstated is the router's to decide."""
@@ -86,6 +99,9 @@ class Route:
     target: Port | None = None
     via: tuple[tuple[int, int], ...] = ()
     label: LabelAnchor | None = None
+    #: Where the text at its source end, and at its target end, is set from where the end puts it.
+    source_text: EndTextOffset | None = None
+    target_text: EndTextOffset | None = None
 
 
 @dataclass(frozen=True)
@@ -170,8 +186,19 @@ def _bend(value: object, where: str) -> tuple[int, int]:
     return _whole(value[0], f"{where}[0]"), _whole(value[1], f"{where}[1]")
 
 
+def _end_text(value: object, where: str) -> EndTextOffset:
+    stated = _mapping(value, where, frozenset({"dx", "dy"}))
+    offset = EndTextOffset(_whole(stated.get("dx", 0), f"{where}.dx"), _whole(stated.get("dy", 0), f"{where}.dy"))
+    if max(abs(offset.dx), abs(offset.dy)) > END_TEXT_REACH:
+        raise MalformedLayout(
+            f"{where} sets the text {offset.dx}, {offset.dy} from its end; it stays by its end, "
+            f"at most {END_TEXT_REACH} either way."
+        )
+    return offset
+
+
 def _route(value: object, where: str) -> Route:
-    stated = _mapping(value, where, frozenset({"from", "to", "via", "label"}))
+    stated = _mapping(value, where, frozenset({"from", "to", "via", "label", "from_text", "to_text"}))
     via = stated.get("via", [])
     if not isinstance(via, list | tuple):
         raise MalformedLayout(f"{where}.via is {via!r}; it is a list of points [x, y].")
@@ -188,6 +215,8 @@ def _route(value: object, where: str) -> Route:
         target=_port(stated["to"], f"{where}.to") if "to" in stated else None,
         via=tuple(_bend(point, f"{where}.via[{index}]") for index, point in enumerate(via)),
         label=label,
+        source_text=_end_text(stated["from_text"], f"{where}.from_text") if "from_text" in stated else None,
+        target_text=_end_text(stated["to_text"], f"{where}.to_text") if "to_text" in stated else None,
     )
 
 
@@ -251,6 +280,9 @@ def _route_as_written(route: Route) -> dict[str, object]:
         written["via"] = [[x, y] for x, y in route.via]
     if route.label is not None:
         written["label"] = {"at": _number(route.label.at), "dx": route.label.dx, "dy": route.label.dy}
+    for key, offset in (("from_text", route.source_text), ("to_text", route.target_text)):
+        if offset is not None:
+            written[key] = {"dx": offset.dx, "dy": offset.dy}
     return written
 
 

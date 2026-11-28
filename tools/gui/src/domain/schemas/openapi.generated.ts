@@ -13818,6 +13818,22 @@ export interface components {
             severity: "refuse" | "warn";
         };
         /**
+         * LayoutEndTextContract
+         * @description How far the text at a relation's end is set from where its end puts it; at most 40 either way.
+         */
+        LayoutEndTextContract: {
+            /**
+             * Dx
+             * @default 0
+             */
+            dx: number;
+            /**
+             * Dy
+             * @default 0
+             */
+            dy: number;
+        };
+        /**
          * LayoutEntryPatch
          * @description One entry of the layout: what it becomes, and what the caller read it as.
          */
@@ -13948,8 +13964,10 @@ export interface components {
          */
         LayoutRouteContract: {
             from?: components["schemas"]["LayoutPortContract"];
+            from_text?: components["schemas"]["LayoutEndTextContract"];
             label?: components["schemas"]["LayoutLabelContract"];
             to?: components["schemas"]["LayoutPortContract"];
+            to_text?: components["schemas"]["LayoutEndTextContract"];
             /** Via */
             via?: [
                 number,
