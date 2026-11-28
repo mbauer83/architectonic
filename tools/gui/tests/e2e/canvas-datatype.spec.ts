@@ -441,3 +441,22 @@ test('the arrows move a selected card one grid step, and Check layout counts wha
     await expect(page.getByTestId('edit-check-count')).toHaveText(/^\d+$/)
     await page.screenshot({ path: 'test-results/dt-28-check.png' })
   })
+
+test('a row dragged by its grip moves along its card, tagged with its new place (DT-11)', async ({ page }) => {
+  const editor = await openEditor(page)
+  // The grip of the fifth row, path: the visibility mark drawn at the card's left, on that row.
+  const marks = editor.locator(`g.entity[data-qualified-name$="${ARTIFACT}"] g[data-visibility-modifier] ellipse`)
+  const fifth = await marks.nth(4).boundingBox()
+  const second = await marks.nth(1).boundingBox()
+  if (!fifth || !second) throw new Error('no grips drawn')
+  const grip = { x: fifth.x + fifth.width / 2, y: fifth.y + fifth.height / 2 }
+
+  await dragOver(page, grip, { x: grip.x, y: second.y })
+  await expect(page.getByText(/^path → \d(st|nd|rd|th) \(was 5th\)/)).toBeVisible()
+  await page.screenshot({ path: 'test-results/dt-11-grip.png' })
+  await page.mouse.up()
+
+  await expect(page.getByText('1 change')).toBeVisible({ timeout: 30_000 })
+  await expect(editor.locator(`g.entity[data-qualified-name$="${ARTIFACT}"] text`).filter({ hasText: /^path/ }))
+    .toHaveCount(1)
+})

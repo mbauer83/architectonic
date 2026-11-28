@@ -89,3 +89,31 @@ describe('the arrows on a data-type card', () => {
     expect(datatypeNudge('art::a1', 'ArrowDown', session(diagram()), reading)).toBeNull()
   })
 })
+
+describe('dragging a row by its grip (DT-11)', () => {
+  const withRows: PictureReading = { ...reading, parts: [
+    { node: 'art::a1', kind: 'row', box: { x: 100, y: 130, width: 120, height: 20 } },
+    { node: 'art::a2', kind: 'row', box: { x: 100, y: 150, width: 120, height: 20 } },
+  ] }
+
+  it('moves the row to where the pointer is among the others, tagged with its new place', () => {
+    const drag = datatypePressAt(placeOf('art'), { x: 110, y: 140 }, withRows, session(diagram()))
+
+    const meant = released(drag, { x: 110, y: 168 })
+
+    expect(meant.says).toBe('artifact_id → 2nd (was 1st)')
+    expect(meant.release).toEqual({ commands: [{ op: 'diagram.subpart.move', node: 'art', collection: 'attributes',
+      part: 'a1', to_index: 1 }] })
+    expect(meant.marks).toEqual([{ line: { x1: 100, y1: 170, x2: 220, y2: 170 }, tone: 'slot' }])
+  })
+
+  it('means nothing while the row is where it was', () => {
+    const drag = datatypePressAt(placeOf('art'), { x: 110, y: 140 }, withRows, session(diagram()))
+    expect(drag?.over({ place: null, point: null }, { x: 110, y: 142 })).toBeNull()
+  })
+
+  it('leaves a press inside the card, off the grip, to move the card', () => {
+    const drag = datatypePressAt(placeOf('art'), { x: 160, y: 140 }, withRows, session(diagram()))
+    expect(released(drag, { x: 170, y: 140 }).says).toBe('Move Artifact')
+  })
+})

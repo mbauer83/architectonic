@@ -4,9 +4,11 @@
  * for the pair; from inside a card, a package's box or an n-ary diamond, the drag moves it (free layout) — the
  * outline follows the pointer, and a package carries what it holds. Dropped inside a package's box, a card or a
  * package also joins it; dropped outside the package it was in, it leaves it (a package is a box in the 0.12.0 sense,
- * DT-20). Moving is one step with its membership change, so one Undo takes both back.
+ * DT-20). Moving is one step with its membership change, so one Undo takes both back. A press on a row's grip — the
+ * strip at the card's left where its visibility mark is — drags the row along its card instead (DT-11): a slot line
+ * shows where it goes, tagged "path → 2nd (was 5th)".
  */
-import type { PictureBox, PictureReading } from '../../../domain/canvasPicture'
+import { type PictureBox, type PictureReading, partAt } from '../../../domain/canvasPicture'
 import { type LayoutStep, type PlacedAt, placedFrom } from '../../../domain/layout/sessionLayout'
 import type { StructureContent, StructureNode } from '../../../domain/structureOffers'
 import type { PartCommand } from '../../../ports/diagramWriteBodies'
@@ -15,9 +17,13 @@ import type {
 } from '../../lib/structureCanvases'
 import { CLASSIFIER, MEMBER, NARY, PACKAGE, nameOf, packageOf } from './datatypeContent'
 import { relationChooser } from './datatypeRelations'
+import { rowMovedTo, rowOf } from './datatypeRows'
 
 /** How close to a card's border a press starts a relation rather than moving the card. */
 const EDGE = 7
+
+/** How wide a row's grip is: the strip at the card's left its visibility mark is drawn in. */
+const GRIP = 16
 
 /** How far one arrow moves a card, as ArchiMate's arrows do: one grid step. */
 export const GRID = 10
@@ -111,11 +117,35 @@ const moveDrag = (
   }
 }
 
+/** Dragging the row `row` of a card along it (DT-11): the position is where the pointer is among the other rows. */
+const rowDrag = (session: CanvasSession, row: string, reading: PictureReading): CanvasGesture | null => {
+  const found = rowOf(session, row)
+  if (!found) return null
+  const rows = (reading.parts ?? []).filter((part) => rowOf(session, part.node)?.card.id === found.card.id)
+  return {
+    over: (_where, at): GestureAt | null => {
+      const to = rows.filter((part) => part.node !== row && part.box.y + part.box.height / 2 < at.y).length
+      const step = rowMovedTo(row, to, session)
+      if (!step || !('commands' in step)) return null
+      const others = rows.filter((part) => part.node !== row)
+      const above = others[to - 1]?.box
+      const y = above ? above.y + above.height : (others[0]?.box.y ?? at.y)
+      const across = rows[0]?.box
+      const slot = { line: { x1: across?.x ?? at.x, y1: y, x2: (across?.x ?? at.x) + (across?.width ?? 0), y2: y },
+        tone: 'slot' as const }
+      return { says: step.says, marks: [slot], release: { commands: step.commands } }
+    },
+  }
+}
+
 export const datatypePressAt = (
   where: CanvasWhere, at: PicturePoint, reading: PictureReading, session: CanvasSession,
 ): CanvasGesture | null => {
   const node = nodeAt(session, where)
   if (!node || !where.place || !MOVABLE.has(node.kind)) return null
+  const fromLeft = at.x - where.place.box.x
+  const row = node.kind === CLASSIFIER && fromLeft > EDGE && fromLeft <= GRIP ? partAt(reading, at.x, at.y) : null
+  if (row) return rowDrag(session, row.node, reading)
   return node.kind === CLASSIFIER && nearEdge(where.place.box, at) ? relationDrag(session, node, where.place.box)
     : moveDrag(session, node, where.place.box, at, reading)
 }

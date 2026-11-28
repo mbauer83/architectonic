@@ -55,16 +55,23 @@ const moveCommand = (card: StructureNode, row: CardRow, to: number): PartCommand
   ({ op: 'diagram.subpart.move', node: card.id, collection: rowCollection(card) ?? 'attributes', part: row.id,
     to_index: to })
 
-/** Moving a row one place up or down (`Alt`+`↑`/`↓`), said as the tag says it: "path → 2nd (was 5th)". */
-export const rowStep = (id: string, arrow: CanvasArrow, session: CanvasSession): CanvasStep | null => {
+/** Moving a row to position `to` of its card, said as the tag says it: "path → 2nd (was 5th)"; null where the row is
+ * there already or `id` is no row. The grip drag's step (DT-11), and the arrows' one place at a time. */
+export const rowMovedTo = (id: string, to: number, session: CanvasSession): CanvasStep | null => {
   const found = rowOf(session, id)
-  if (!found || (arrow !== 'ArrowUp' && arrow !== 'ArrowDown')) return null
-  const to = found.index + (arrow === 'ArrowDown' ? 1 : -1)
+  if (!found || to === found.index) return null
   if (to < 0 || to >= rowsOf(session.content, found.card).length) {
     return { refused: `${found.row.name} is already the ${to < 0 ? 'first' : 'last'} ${noun(found.card)}` }
   }
   return { commands: [moveCommand(found.card, found.row, to)],
     says: `${found.row.name} → ${ordinal(to + 1)} (was ${ordinal(found.index + 1)})` }
+}
+
+/** Moving a row one place up or down (`Alt`+`↑`/`↓`). */
+export const rowStep = (id: string, arrow: CanvasArrow, session: CanvasSession): CanvasStep | null => {
+  const found = rowOf(session, id)
+  if (!found || (arrow !== 'ArrowUp' && arrow !== 'ArrowDown')) return null
+  return rowMovedTo(id, found.index + (arrow === 'ArrowDown' ? 1 : -1), session)
 }
 
 /** The menu at one row: the card's at the boundary after it. */
