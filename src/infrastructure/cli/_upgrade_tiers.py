@@ -22,11 +22,11 @@ files are left written and the report says why — the operator's own changes ar
 from __future__ import annotations
 
 import sys
-from dataclasses import dataclass
 from pathlib import Path
 
 from src.application.repository_upgrade.registry import StepRegistry
 from src.application.repository_upgrade.workspace import RepoUpgradeTarget, evaluate_workspace
+from src.domain.deployment.repository_tiers import RepositoryTiers
 from src.domain.repository.operational_upgrade import TierLeftAlone
 from src.infrastructure.git.git_repository_state import has_uncommitted_changes, is_repository_top_level
 from src.infrastructure.git.git_work_commits import commit_format_upgrade
@@ -35,27 +35,6 @@ from src.infrastructure.repository_upgrade.fs_adapter import (
     FilesystemRepoUpgradeWriter,
 )
 from src.infrastructure.workspace.workspace_init import load_init_state
-
-
-@dataclass(frozen=True, slots=True)
-class UpgradeRoots:
-    """The roots an upgrade writes, and the enterprise roots it only reads and reports."""
-
-    written: tuple[Path, ...]
-    owned_upstream: tuple[Path, ...]
-
-
-def classify_roots(
-    *, repo_roots: list[Path], enterprise_roots: list[Path], admin_mode: bool
-) -> UpgradeRoots:
-    """Every named repository root is written; an enterprise root only where this deployment owns it."""
-    written = list(dict.fromkeys(repo_roots))
-    upstream: list[Path] = []
-    for root in dict.fromkeys(enterprise_roots):
-        if root in written:
-            continue
-        (written if admin_mode else upstream).append(root)
-    return UpgradeRoots(written=tuple(written), owned_upstream=tuple(upstream))
 
 
 def resolve_repo_roots(
@@ -77,7 +56,7 @@ def resolve_repo_roots(
 
 
 def report_tiers_left_alone(
-    tiers: UpgradeRoots, *, registry: StepRegistry, software_version: str
+    tiers: RepositoryTiers, *, registry: StepRegistry, software_version: str
 ) -> tuple[list[RepoUpgradeTarget], tuple[TierLeftAlone, ...]]:
     """Evaluate each enterprise tier this run does not write, report it, and return its read-only views.
 

@@ -94,6 +94,9 @@ if [ -f "$WORKSPACE_CONFIG" ]; then
     init_args=""
     is_enabled "${ARCH_INIT_ENGAGEMENT_IF_EMPTY:-true}" && init_args="$init_args --initialize-engagement-repo-if-empty"
     is_enabled "${ARCH_INIT_ENTERPRISE_IF_EMPTY:-true}" && init_args="$init_args --initialize-enterprise-repo-if-empty"
+    # arch-init leaves the generated files of the enterprise clone as upstream committed them, unless
+    # this deployment owns that tier: the same ARCH_ADMIN_MODE the upgrade and the backend read (B81).
+    [ -n "${ARCH_ADMIN_MODE:-}" ] && init_args="$init_args --admin-mode"
     log "Workspace init flags:${init_args:- (none)}"
     # shellcheck disable=SC2086
     arch-init --config "$WORKSPACE_CONFIG" $init_args
