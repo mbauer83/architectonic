@@ -1,10 +1,12 @@
 /**
  * The diagrams a structure canvas's parts link to (owner OD-ref, SQ-26): the one a selected part opens — on *Open ↗*,
  * a double-click or `Alt`+`Enter`, through `useStructureLinkOpening` — and Save, which leaves edit mode and opens the
- * new diagram it created, if it created one ("+ New sequence diagram '…', opened after Save"). A new diagram is not
+ * new diagram it created, if it created one ("+ New sequence diagram '…', opened after Save"); and Back from a
+ * diagram a link opened, which finds the selection and the scroll as they were left. A new diagram is not
  * opened before Save: until then it exists only as the session's placeholder. Names no type.
  */
-import { computed, type Ref } from 'vue'
+import { computed, nextTick, type Ref } from 'vue'
+import { clearReturnPoint, returnPointFor } from '../lib/diagramReturn'
 import type { LinkedDiagram } from '../../domain/canvasMenu'
 import type { CanvasSession, StructureCanvas } from '../lib/structureCanvases'
 import type { EditSessionExits } from './useEditSessionExits'
@@ -57,5 +59,15 @@ Sources) {
     if (made) links.open(made)
   }
 
-  return { ...links, selected, openAt, save }
+  /** Back from a diagram a link opened: the selection and the scroll as they were left (SQ-ref4). */
+  const restore = async () => {
+    const point = returnPointFor(diagramId())
+    clearReturnPoint()
+    if (!point) return
+    await nextTick()
+    selection.selected.value = point.selection
+    stage.value?.scrollTo(point.scroll.left, point.scroll.top)
+  }
+
+  return { ...links, selected, openAt, save, restore }
 }

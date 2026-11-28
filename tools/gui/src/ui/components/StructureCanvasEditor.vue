@@ -11,7 +11,7 @@
  *
  * Names no type: the reading of the picture, the menus, the sheets and the words are the registered type canvas's.
  */
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { DiagramDetail } from '../../domain/schemas/diagrams'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
 import { modelServiceKey } from '../keys'
@@ -27,7 +27,6 @@ import { useEditSessionExits } from '../composables/useEditSessionExits'
 import { useStructureLinks } from '../composables/useStructureLinks'
 import { useSaidLine } from '../composables/useSaidLine'
 import { useCanvasZoom } from '../composables/useCanvasZoom'
-import { clearReturnPoint, returnPointFor } from '../lib/diagramReturn'
 import {
   type CanvasMenu, type CanvasSession, type CanvasWhere, type GestureMark, structureCanvasFor,
 } from '../lib/structureCanvases'
@@ -169,20 +168,11 @@ const onKey = (event: KeyboardEvent) => {
   else keys.onKey(event)
 }
 
-/** Back from a diagram a link opened: the selection and the scroll as they were left (SQ-ref4). */
-const restore = async () => {
-  const point = returnPointFor(props.detail.artifact_id)
-  clearReturnPoint()
-  if (!point) return
-  await nextTick()
-  selection.selected.value = point.selection
-  stage.value?.scrollTo(point.scroll.left, point.scroll.top)
-}
 onMounted(async () => {
   window.addEventListener('keydown', onKey)
   ready.value = await session.open()
   if (!ready.value) emit('done')
-  else await restore()
+  else await links.restore()
 })
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
@@ -317,6 +307,7 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
       @link-new="menus.linkNew"
       @cover="menus.cover"
       @enter="menus.enter"
+      @decide="menus.enter"
       @close="menus.close"
     />
   </div>

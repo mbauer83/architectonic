@@ -3,7 +3,9 @@
  * DT-23, DT-25), over the structure the catalogue serves.
  */
 import { describe, expect, it } from 'vitest'
-import type { Chooser, Confirmation, LineEntry, MenuFollow } from '../../../../domain/canvasMenu'
+import {
+  type ChoicePrompt, type Confirmation, type LineEntry, type MenuFollow, choiceCommands,
+} from '../../../../domain/canvasMenu'
 import type { AddEntry } from '../../../../domain/partCommands'
 import type { InsertionPoint } from '../../../../domain/canvasPicture'
 import { datatypeMenuAt, datatypeSelectionMenu } from '../datatypeMenus'
@@ -22,10 +24,6 @@ const point = (container: string, index: number, heading = 'Inside'): InsertionP
 const entryOf = (follow: MenuFollow | undefined): LineEntry => {
   if (!follow || !('entry' in follow)) throw new Error('no entry')
   return follow.entry
-}
-const chooserOf = (follow: MenuFollow | undefined): Chooser => {
-  if (!follow || !('chooser' in follow)) throw new Error('no chooser')
-  return follow.chooser
 }
 
 describe('the paper menu (DT-1)', () => {
@@ -137,16 +135,25 @@ describe('the relation chooser (DT-12)', () => {
 })
 
 describe('deleting (DT-18, DT-23, DT-25)', () => {
-  it('a classifier that types fields asks what they become', () => {
+  it('a classifier typing fields asks what they become, in a choice (CC-B11), naming each field and its key', () => {
     const content = diagram()
-    const entry = datatypeMenuAt({ place: { node: 'st', kind: 'classifier', box: { x: 0, y: 0, width: 1, height: 1 } },
+    const entry = datatypeMenuAt({ place: { node: 'id', kind: 'classifier', box: { x: 0, y: 0, width: 1, height: 1 } },
       point: null }, session(content)).entries.at(-1)
-    const chooser = chooserOf(entry?.follow)
+    const follow = entry?.follow
+    const prompt: ChoicePrompt | null = follow && 'choice' in follow ? follow.choice : null
 
-    expect(chooser.title).toBe('Status types 1 field: Artifact.status : Status')
-    expect(chooser.options[0].commands).toEqual([{ op: 'diagram.part.remove', node: 'st',
+    expect(prompt?.title).toBe('Delete Id?')
+    expect(prompt?.lead).toBe('1 field on this diagram is typed by it:')
+    expect(prompt?.items).toEqual([{ name: 'Artifact.artifact_id', rest: ' : Id {id} — in Artifact’s identity key' }])
+    expect(prompt?.action).toBe('Delete Id')
+    const [untyped, retype] = prompt?.options ?? []
+    expect(untyped.label).toBe('Leave them untyped')
+    expect(choiceCommands(untyped, 0)).toEqual([{ op: 'diagram.part.remove', node: 'id',
       resolution: { choice: 'clear-references' } }])
-    expect(chooser.options.map((one) => one.label)).toContain('Delete it and retype them to Diagram')
+    expect(retype.label).toBe('Retype them to…')
+    expect('values' in retype ? retype.values.map((one) => one.label) : []).toEqual(['Artifact', 'Diagram', 'Status'])
+    expect(choiceCommands(retype, 1)).toEqual([{ op: 'diagram.part.remove', node: 'id',
+      resolution: { choice: 'retarget-references', to: 'dia' } }])
   })
 
   it('a classifier with relations only counts them first', () => {

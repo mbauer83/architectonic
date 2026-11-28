@@ -1,8 +1,8 @@
 /**
  * What a canvas menu entry may lead to besides applying its commands at once (canvas stage 4): a further menu
  * ("Message from X to…" lists the lifelines), a chooser (owner OD-chooser: permitted choices first, the refused
- * ones only in a collapsed group at the bottom, each with its reason), or a confirmation that counts first what
- * goes with a deletion (CC-B10).
+ * ones only in a collapsed group at the bottom, each with its reason), a confirmation that counts first what goes
+ * with a deletion (CC-B10), or a choice the author must make before it (CC-B11).
  *
  * Names no diagram type: each type's canvas builds these from its declaration and its own words.
  */
@@ -38,6 +38,48 @@ export interface Confirmation {
   readonly action: string
   readonly commands: readonly PartCommand[]
 }
+
+/** One thing a choice is about, its name set apart: "**Artifact.artifact_id** : ArtifactId {id} — in its key". */
+export interface ChoiceItem {
+  readonly name: string
+  readonly rest: string
+}
+
+/** One value an option is completed with ("Retype them to… ‹String›"), and the commands choosing it makes. */
+export interface ChoiceValue {
+  readonly label: string
+  readonly commands: readonly PartCommand[]
+}
+
+/**
+ * One option of a choice, said as a sentence with a line under it: its commands, or — where it needs a value — the
+ * values it is completed with, the first chosen to begin with.
+ */
+export type ChoiceOption = { readonly label: string; readonly detail: string | null } & (
+  | { readonly commands: readonly PartCommand[] }
+  | { readonly values: readonly ChoiceValue[] }
+)
+
+/**
+ * A deletion — or any step — that needs the author to choose (CC-B11, sketch 00·6 `00-06-choice`, `01-08-prompt`):
+ * what it is about, listed; the question; the options as sentences, the first chosen to begin with; Cancel and a red
+ * action named after the step. Whatever is chosen is one undo step.
+ */
+export interface ChoicePrompt {
+  readonly title: string
+  /** "3 fields on this diagram are typed by it:" */
+  readonly lead: string
+  readonly items: readonly ChoiceItem[]
+  /** "The fields and the keys stay. What should the fields be typed by?" */
+  readonly question: string
+  readonly options: readonly ChoiceOption[]
+  /** The red button ("Delete ArtifactId"). */
+  readonly action: string
+}
+
+/** The commands an option makes, completed with the value at `value` where it takes one; none where there is none. */
+export const choiceCommands = (option: ChoiceOption, value: number): readonly PartCommand[] =>
+  ('commands' in option ? option.commands : option.values[value]?.commands) ?? []
 
 /** A stored diagram a part links to (owner OD-ref): what opens it, and what it is called. */
 export interface LinkedDiagram {
@@ -110,6 +152,7 @@ export type MenuFollow =
   | { readonly menu: { readonly heading: string; readonly entries: readonly AddEntry[] } }
   | { readonly chooser: Chooser }
   | { readonly confirm: Confirmation }
+  | { readonly choice: ChoicePrompt }
   | { readonly link: DiagramLinkForm }
   | { readonly cover: PartsChoice }
   | { readonly entry: LineEntry }

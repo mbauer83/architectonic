@@ -1,12 +1,12 @@
 /**
  * @verifies REQ@1795678685.0iGUiHR  edit a diagram on its canvas
  *
- * Canvas stage 4a, data-type (ACCEPTANCE-0.13.0-canvas DT-0 … DT-3, DT-5, DT-8 … DT-10, DT-12, DT-13, DT-23, CC-L5,
+ * Canvas stage 4a, data-type (ACCEPTANCE-0.13.0-canvas DT-0 … DT-3, DT-5, DT-8 … DT-10, DT-12, DT-13, DT-23, CC-B11, CC-L5,
  * CC-L11): *Edit* opens the canvas in place with *Done* in the header; the paper's menu offers the classifier kinds
  * and no relation; a card's menu at a row boundary offers a field there; a primitive offers no field; the one-line
  * field entry suggests types and refuses a name the card has; `C` connects through the relation chooser, whose
  * refused choices are collapsed at the bottom; a new class is drawn and named in place; deleting a classifier that
- * types fields asks what they become. The picture redraws from the server after every step.
+ * types fields asks what they become, in a choice taken as one step. The picture redraws from the server after every step.
  *
  * Nothing here saves: every session is left with nothing written.
  */
@@ -144,13 +144,26 @@ test('a new class is drawn and named in place (DT-5)', async ({ page }) => {
   await page.screenshot({ path: 'test-results/dt-5-named.png' })
 })
 
-test('deleting a classifier that types fields asks what they become (DT-23)', async ({ page }) => {
-  const editor = await openEditor(page)
-  const at = await inCard(card(editor, ARTIFACT_ID), 0.5)
-  await page.mouse.click(at.x, at.y, { button: 'right' })
-  await page.getByTestId('canvas-add-menu').getByRole('menuitem', { name: /^Delete ArtifactId…/ }).click()
+test('deleting a classifier that types fields asks what they become, in a choice taken as one step (DT-23, CC-B11)',
+  async ({ page }) => {
+    const editor = await openEditor(page)
+    const at = await inCard(card(editor, ARTIFACT_ID), 0.5)
+    await page.mouse.click(at.x, at.y, { button: 'right' })
+    await page.getByTestId('canvas-add-menu').getByRole('menuitem', { name: /^Delete ArtifactId…/ }).click()
 
-  await expect(page.getByText(/ArtifactId types \d+ fields?/)).toBeVisible()
-  await expect(page.getByText('Delete it and leave them untyped')).toBeVisible()
-  await page.screenshot({ path: 'test-results/dt-23-delete.png' })
-})
+    const prompt = page.getByTestId('canvas-choice-prompt')
+    await expect(prompt.getByRole('heading', { name: 'Delete ArtifactId?' })).toBeVisible()
+    await expect(prompt).toContainText(/\d+ fields? on this diagram (is|are) typed by it/)
+    await expect(prompt).toContainText('identity key')
+    await expect(prompt.getByRole('button', { name: 'Cancel' })).toBeFocused()
+    await expect(prompt.getByText('Leave them untyped')).toBeVisible()
+    await prompt.getByTestId('choice-value').selectOption({ label: 'Artifact' })
+    await page.screenshot({ path: 'test-results/dt-23-choice.png' })
+
+    await prompt.getByTestId('choice-action').click()
+    await expect(prompt).toHaveCount(0)
+    await expect(card(editor, ARTIFACT_ID)).toHaveCount(0, { timeout: 30_000 })
+    await expect(page.getByText('1 change')).toBeVisible()
+    await page.keyboard.press('Control+z')
+    await expect(card(editor, ARTIFACT_ID)).toHaveCount(1, { timeout: 30_000 })
+  })

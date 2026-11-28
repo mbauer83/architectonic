@@ -1,14 +1,15 @@
 /**
  * What a structure canvas has open at the pointer, and what choosing in it does (canvas stage 4): a menu whose
  * entries apply their commands as one step or open what follows them in the same place — a further menu, a chooser
- * (OD-chooser), a counted deletion (CC-B10), a choice of parts or of a linked diagram. One thing is open at a
- * time; choosing, `Esc` or Cancel closes it.
+ * (OD-chooser), a counted deletion (CC-B10), a choice between consequences (CC-B11), a choice of parts or of a
+ * linked diagram. One thing is open at a time; choosing, `Esc` or Cancel closes it.
  *
  * Names no type: menus, choosers and confirmations arrive built by the type's canvas.
  */
 import { shallowRef } from 'vue'
 import type {
-  Chooser, ChooserOption, Confirmation, DiagramLinkForm, LineEntry, LinkedDiagram, MenuFollow, PartsChoice,
+  ChoicePrompt, Chooser, ChooserOption, Confirmation, DiagramLinkForm, LineEntry, LinkedDiagram, MenuFollow,
+  PartsChoice,
 } from '../../domain/canvasMenu'
 import type { AddEntry } from '../../domain/partCommands'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
@@ -24,6 +25,7 @@ export type OpenAtPointer = { readonly x: number; readonly y: number } & (
   | { readonly menu: OpenMenu }
   | { readonly chooser: Chooser }
   | { readonly confirm: Confirmation }
+  | { readonly choice: ChoicePrompt }
   | { readonly link: DiagramLinkForm }
   | { readonly cover: PartsChoice }
   | { readonly entry: LineEntry }
@@ -82,7 +84,7 @@ export function useCanvasMenus(apply: ApplyStep, newDiagram: NewDiagram) {
     close()
     apply(made, null)
   }
-  /** What a one-line entry made: one step. */
+  /** What a one-line entry made, or the option a choice was answered with: one step. */
   const enter = (commands: readonly PartCommand[]) => {
     close()
     apply(commands, null)
