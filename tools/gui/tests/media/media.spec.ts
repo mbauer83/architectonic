@@ -62,6 +62,7 @@ test('hero intent-to-implementation exploration', async ({ page }) => {
   await expect(page.locator('.domain-chip')).toHaveCount(3)
   await page.locator('.graph-node').filter({ hasText: HERO_SIDEBAR_NODE }).first().click()
   await expect(page.locator('.graph-sidebar')).toContainText('application-component')
+  await expect(page.locator('.graph-svg[data-edges="at-rest"]')).toHaveCount(1)
 
   await capture(page, 'hero-overview.png', {
     ...provenance('hero intent-to-implementation exploration'),
@@ -230,6 +231,9 @@ test('re-shoot graph exploration walk', async ({ page }) => {
           const cluster = page.getByRole('button', { name: 'Cluster', exact: true })
           await cluster.click()
           await expect(cluster).toHaveClass(/spacing-btn--active/)
+          // A cluster's elbows are routed once the nodes have arrived; until then they are drawn
+          // the quick way, through whatever lies between. The figure is of the routes.
+          await expect(page.locator('.graph-svg[data-edges="at-rest"]')).toHaveCount(1)
         },
       },
       {
