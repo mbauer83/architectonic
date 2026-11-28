@@ -8,7 +8,7 @@ import type { AddEntry } from '../../../domain/partCommands'
 import type { PropertyField } from '../../../domain/canvasProperties'
 import type { StructureNode } from '../../../domain/structureOffers'
 import type { CanvasMenu, CanvasSession } from '../../lib/structureCanvases'
-import { type Operand, editPart, messagesOf, operandsOf, removePart } from './sequenceContent'
+import { type Operand, editPart, messagesOf, operandsOf, removePart, textOf } from './sequenceContent'
 import { nameOf } from './sequencePicture'
 import { REFERENCE, refersToEntry } from './sequenceReferences'
 
@@ -55,7 +55,8 @@ const operatorEntry = (fragment: StructureNode): AddEntry => {
 
 /** "alt [schema valid]": a fragment named by its operator and its first guard. */
 export const fragmentHeading = (fragment: StructureNode): string => {
-  const guard = String(operandsOf(fragment)[0]?.['guard'] ?? '')
+  const first = operandsOf(fragment)[0]
+  const guard = first ? textOf(first, 'guard') : ''
   return `${String(fragment.fields['kind'])}${guard ? ` [${guard}]` : ''}`
 }
 
@@ -74,7 +75,7 @@ export const fragmentFields = (session: CanvasSession, fragment: StructureNode):
         .map((kind) => ({ value: kind, label: kind, commands: [editPart(fragment.id, { kind })] })) },
     ...operands.map((operand, index): PropertyField => ({
       control: 'text', key: `operand-${index}`, label: `Operand ${index + 1}${span(operand)}`,
-      value: String(operand['guard'] ?? ''),
+      value: textOf(operand, 'guard'),
       edit: (guard) => [editPart(fragment.id, { operands: operands.map((one, at) =>
         (at === index ? { ...one, guard: guard.trim() } : one)) })],
     })),

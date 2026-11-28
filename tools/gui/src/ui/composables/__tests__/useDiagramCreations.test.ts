@@ -5,7 +5,6 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { Effect } from 'effect'
-import type { ModelService } from '../../../application/ModelService'
 import type { WriteResult } from '../../../domain/schemas/write-results'
 import type { PartCommand } from '../../../ports/diagramWriteBodies'
 import { useDiagramCreations } from '../useDiagramCreations'
@@ -21,9 +20,7 @@ const setup = (created: readonly WriteResult[]) => {
   const createDiagram = vi.fn(() => Effect.succeed(created[at++] ?? result(true, `SEQ@${at}`)))
   const deleteDiagram = vi.fn(() => Effect.succeed(undefined))
   let minted = 0
-  const creations = useDiagramCreations(
-    { createDiagram, deleteDiagram } as unknown as Pick<ModelService, 'createDiagram' | 'deleteDiagram'>,
-    (kind) => `${kind}-${++minted}`)
+  const creations = useDiagramCreations({ createDiagram, deleteDiagram }, (kind) => `${kind}-${++minted}`)
   return { creations, createDiagram, deleteDiagram }
 }
 const referring = (id: string): PartCommand => ({ op: 'diagram.part.create', node: 'r', kind: 'interaction_use',
@@ -33,7 +30,7 @@ describe('creating new diagrams at Save', () => {
   it('creates the new diagram, writes the reference by its real id, and says what was created', async () => {
     const { creations, createDiagram } = setup([result(true, 'SEQ@1.a.stage')])
     const placeholder = creations.register('Stage', 'sequence')
-    const write = vi.fn(async () => null)
+    const write = vi.fn(() => Promise.resolve(null))
 
     const outcome = await creations.writeWith([referring(placeholder.id)], 'platform', write)
 
@@ -48,7 +45,7 @@ describe('creating new diagrams at Save', () => {
     const { creations, createDiagram } = setup([])
     creations.register('Undone', 'sequence')
 
-    expect(await creations.writeWith([], undefined, async () => null)).toEqual({ created: [] })
+    expect(await creations.writeWith([], undefined, () => Promise.resolve(null))).toEqual({ created: [] })
     expect(createDiagram).not.toHaveBeenCalled()
   })
 
@@ -57,7 +54,7 @@ describe('creating new diagrams at Save', () => {
       const { creations, deleteDiagram } = setup([result(true, 'SEQ@1.a.first'), result(false, '', 'name taken')])
       const first = creations.register('First', 'sequence')
       const second = creations.register('Second', 'sequence')
-      const write = vi.fn(async () => null)
+      const write = vi.fn(() => Promise.resolve(null))
 
       const outcome = await creations.writeWith([referring(first.id), referring(second.id)], undefined, write)
 
@@ -73,7 +70,7 @@ describe('creating new diagrams at Save', () => {
     const placeholder = creations.register('Stage', 'sequence')
 
     const outcome = await creations.writeWith([referring(placeholder.id)], undefined,
-      async () => 'The diagram was not written: it changed since it was read.')
+      () => Promise.resolve('The diagram was not written: it changed since it was read.'))
 
     expect(deleteDiagram).toHaveBeenCalledWith('SEQ@1.a.stage')
     expect(outcome).toEqual({ refused: 'The diagram was not written: it changed since it was read.' })

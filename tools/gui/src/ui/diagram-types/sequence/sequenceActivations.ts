@@ -11,7 +11,7 @@ import type { AddEntry } from '../../../domain/partCommands'
 import type { StructureContent, StructureNode } from '../../../domain/structureOffers'
 import type { CanvasNotice, CanvasSession } from '../../lib/structureCanvases'
 import {
-  FROM, MESSAGE, TO, editPart, endOf, messagesOf, named, openActivations, operandsOf, removePart,
+  FROM, MESSAGE, TO, editPart, endOf, messagesOf, named, openActivations, operandsOf, removePart, textOf,
 } from './sequenceContent'
 import { nameOf } from './sequencePicture'
 
@@ -38,7 +38,8 @@ const fragmentsMoved = (content: StructureContent, message: StructureNode): stri
   const at = order.indexOf(message)
   return content.nodes.filter((node) => node.kind === 'grouping').flatMap((fragment) => operandsOf(fragment)
     .flatMap((operand) => {
-      const name = `${String(fragment.fields['kind'])}${operand['guard'] ? ` [${String(operand['guard'])}]` : ''}`
+      const guard = textOf(operand, 'guard')
+      const name = `${String(fragment.fields['kind'])}${guard ? ` [${guard}]` : ''}`
       const starts = operand['start_message_id'] === message.id && operand['end_message_id'] !== message.id
       const ends = operand['end_message_id'] === message.id && operand['start_message_id'] !== message.id
       return [
