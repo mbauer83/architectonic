@@ -233,3 +233,33 @@ def test_the_readings_agree_for_content_anywhere(workspace: Workspace, content: 
     rc, _, stderr = run_repo_git(workspace.engagement, *STAGE_ALL_BUT_RUNTIME_STATE)
     assert rc == 0, stderr
     assert git(workspace.engagement, "diff", "--cached", "--name-only").splitlines() == [content]
+
+
+CANDIDATE = Path("candidate-architectures") / "CAND@1000000933.UnsCa.unsaved-candidate.candidate.yaml"
+
+
+def test_an_unsaved_candidate_architecture_is_listed_as_its_kind(workspace: Workspace) -> None:
+    """A candidate architecture is a kind the layout declares and a save commits, so the save dialog lists
+    it. The list's contract named its own kinds and left this one out, so an unsaved candidate made the
+    whole list answer 500 and the dialog showed nothing at all."""
+    (workspace.engagement / CANDIDATE).parent.mkdir(exist_ok=True)
+    (workspace.engagement / CANDIDATE).write_text("id: CAND@1000000933.UnsCa.unsaved-candidate\n", encoding="utf-8")
+
+    response = workspace.client.get("/api/sync/changes", params={"repo": "engagement"})
+
+    assert response.status_code == 200, response.text
+    assert [row["record_type"] for row in response.json()["artifacts"]] == ["candidate-architecture"]
+
+
+def test_the_save_lists_every_kind_the_layout_declares() -> None:
+    """The list names a changed file by the layout's kind, so its contract admits every kind the layout
+    declares — less a connection, which is listed under its source entity — and `file` for content the
+    layout gives no kind. Spelled twice, the two lists drifted apart once."""
+    from typing import get_args
+
+    from src.domain.repository.artifact_location import ArtifactKindName
+    from src.infrastructure.rest.contracts.sync import SyncChangedArtifact
+
+    listed = set(get_args(SyncChangedArtifact.model_fields["record_type"].annotation))
+
+    assert listed == (set(get_args(ArtifactKindName)) - {"connection"}) | {"file"}
