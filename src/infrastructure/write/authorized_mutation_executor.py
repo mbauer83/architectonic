@@ -89,12 +89,14 @@ class AuthorizedMutationExecutor:
         self._authorize_or_raise(request)
 
         def _authorized_and_gated() -> _T:
-            self._authorize_or_raise(request)
-            with (
-                self._gate.writing(), acting_as(actor, attribution),
-                reading_with(lambda: reads), writing_with(lambda: writes), addressing(engagement),
-            ):
-                return operation()
+            # The engagement first: the fresh snapshot the worker re-checks is that engagement's.
+            with addressing(engagement):
+                self._authorize_or_raise(request)
+                with (
+                    self._gate.writing(), acting_as(actor, attribution),
+                    reading_with(lambda: reads), writing_with(lambda: writes),
+                ):
+                    return operation()
 
         return self._submitter(operation_name, _authorized_and_gated)
 
