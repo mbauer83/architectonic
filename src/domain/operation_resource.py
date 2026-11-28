@@ -26,6 +26,11 @@ class RepositoryResource:
     artifact_id: str | None = None
     repository_id: str | None = None
     space_id: str | None = None
+    #: True for a read answered from the rows of the index, whichever kinds they are: a search, a count,
+    #: a viewpoint. It is of every space at once, and each reader is shown their own rows. A resource of
+    #: no kind without it is the repository as one thing — its history, its working tree — which no space
+    #: holds a part of.
+    across_rows: bool = False
 
 
 @dataclass(frozen=True, slots=True)

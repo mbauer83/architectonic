@@ -165,6 +165,16 @@ class TestOverHttpAReaderOfOneSpace:
 
         assert ada.get("/api/documents").status_code == 403
 
+    @pytest.mark.parametrize("path", [
+        "/api/changes", "/api/sync/status", "/api/sync/changes", "/api/candidates", "/api/scratchpads",
+    ])
+    def test_what_no_space_holds_a_part_of_needs_a_role_on_the_engagement(
+        self, served: ServedAccounts, path: str,
+    ) -> None:
+        """The working tree, the history, candidates and scratchpads are not selected row by row."""
+        assert _as(served, "ada").get(path).status_code == 403
+        assert _as(served, "grace").get(path).status_code != 403
+
     def test_a_write_is_not_let_through_by_this(self, served: ServedAccounts) -> None:
         ada = _as(served, "ada")
 

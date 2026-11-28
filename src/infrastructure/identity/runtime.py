@@ -47,6 +47,7 @@ from src.domain.identity.client_networks import ClientNetworks
 from src.domain.identity.principal import ImplicitCredential, Principal
 from src.domain.operation_resource import RepositoryResource, ResourceReference
 from src.domain.repository.artifact_location import ARTIFACT_KIND_NAMES
+from src.domain.repository.groups import SPACE_KINDS
 from src.infrastructure.identity.mcp_oauth import McpAuthorizationServer
 from src.infrastructure.identity.oidc_client import SingleSignOn
 
@@ -247,11 +248,15 @@ class AccessRuntime:
             reference = resource()
         except ValueError:
             # Its identity is in its body, which is not read before the decision: the engine decided it on
-            # the engagement as a whole, and so is it placed here.
-            reference = RepositoryResource("engagement")
+            # the engagement as a whole, and there is no kind to place in a space.
+            return refused
         if not isinstance(reference, RepositoryResource) or reference.space_id is not None:
             return refused
         if reference.scope == "enterprise" or self.engagement is None:
+            return refused
+        if not (reference.kind in SPACE_KINDS or (reference.kind is None and reference.across_rows)):
+            # Not something a space holds a part of: a candidate, a scratchpad, the working tree, the
+            # history. Its answers are not selected row by row, so only a role on the engagement reads it.
             return refused
         spaces = sorted({cell.space for cell in self.grid() if cell.space is not None})
         for space in spaces:

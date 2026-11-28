@@ -4,7 +4,7 @@ from src.application.operations import resolvers as r
 from src.application.operations.entry import Operation, named_tool
 
 OPERATIONS = (
-    named_tool("artifact_query_list_artifacts", "read", r.repository(tier="both", selection="repo_scope")),
+    named_tool("artifact_query_list_artifacts", "read", r.rows(selection="repo_scope")),
     named_tool(
         "artifact_query_read_artifact", "read", r.repository(None, "artifact_id", tier="both", selection="repo_scope")
     ),

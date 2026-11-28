@@ -57,6 +57,15 @@ def repository(
     return resolve
 
 
+def rows(*, tier: RepositoryScope = "both", selection: str | None = None) -> Resolver:
+    """A read answered from the index's rows, of whichever kinds: see `RepositoryResource.across_rows`."""
+
+    def resolve(args: Arguments) -> RepositoryResource:
+        return RepositoryResource(_scope(args, tier, selection), across_rows=True)
+
+    return resolve
+
+
 def configuration(family: str, *keys: str) -> Resolver:
     def resolve(args: Arguments) -> ConfigurationResource:
         return ConfigurationResource("engagement", family, tuple(_text(args, key) for key in keys))
@@ -118,7 +127,7 @@ def snapshot_or_anchor(args: Arguments) -> AssuranceStoreItem:
 
 def viewpoint_query(args: Arguments) -> ResourceReference:
     if args.get("action") == "execute":
-        return repository(tier="both", selection="repo_scope")(args)
+        return rows(selection="repo_scope")(args)
     return ConfigurationResource(_scope(args, "both", "repo_scope"), "viewpoint")
 
 

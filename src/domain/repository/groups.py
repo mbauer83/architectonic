@@ -11,6 +11,9 @@ from typing import Literal
 
 GroupAxis = Literal["model-project", "diagram-collection", "document-collection", "analysis-collection"]
 
+#: The kinds of artifact a space can hold: those filed in groups a space is made of.
+SPACE_KINDS = ("entity", "connection", "diagram", "document")
+
 UNCATEGORIZED = "uncategorized"
 """Uniform fallback group returned by group_fn when no group segment is present."""
 
