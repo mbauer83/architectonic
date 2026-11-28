@@ -36,6 +36,7 @@ from src.domain.diagrams.layout.routing.router import route_all
 from src.domain.diagrams.layout.routing.scene import Connector, RoutingScene
 from src.domain.diagrams.layout.text_clearance import padded, text_extent, title_band
 from src.infrastructure.rendering.layout.box_identities import box_keys_by_alias
+from src.infrastructure.rendering.layout.carried_shapes import carried_along
 from src.infrastructure.rendering.layout.label_placement import label_box, placed_label
 from src.infrastructure.rendering.layout.relation_identities import relation_keys_by_index
 
@@ -173,6 +174,7 @@ class _Arranging:
             self._children[shape.inside].append(shape.alias)
         self.resized: set[str] = set()
         self.elements = {alias: self._element_extent(alias) for alias in picture.elements}
+        self.elements.update(carried_along(picture, diagram, self.elements))
         self.boxes = fitted_boxes(picture, self.elements, lambda alias: _stated_reach(self._stated_for(alias)))
 
     def _extent_now(self, alias: str) -> Extent:

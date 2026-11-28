@@ -1,7 +1,9 @@
 """Reads the geometry of a diagram out of the SVG PlantUML rendered for it.
 
 PlantUML draws a description diagram — the kind an ArchiMate, C4 or component body lays out through
-GraphViz — as one group per shape, in absolute coordinates: `class="entity"` for a shape with nothing
+GraphViz — and a class diagram — a data-type body's cards, whose rows carry a visibility mark each, and
+whose n-ary diamonds it draws loose in the layer (`_svg_joints`) — as one group per shape, in absolute
+coordinates: `class="entity"` for a shape with nothing
 inside it, `class="cluster"` for a box with shapes inside, `class="link"` for a relation, each naming
 what it is in `data-qualified-name` or `data-entity-1`/`-2`. This is the one module family that reads
 those names; `tests/architecture/test_each_syntax_has_one_reader.py` holds it to that.
@@ -43,10 +45,16 @@ from src.infrastructure.rendering.layout._svg_drawing import (
     outline_extent,
     tag_of,
 )
+from src.infrastructure.rendering.layout._svg_joints import read_joints
 from src.infrastructure.rendering.layout._svg_relations import RelationMarkup, read_relation
 
-#: The diagram kind PlantUML states on the root for a picture laid out as shapes and links.
-_DESCRIPTION_KIND = "DESCRIPTION"
+#: The diagram kinds PlantUML states on the root for a picture laid out as shapes and links: a description
+#: diagram's, and a class diagram's — whose cards hold rows, and whose n-ary diamonds are drawn loose
+#: (`_svg_joints`).
+_KINDS_READ = frozenset({"DESCRIPTION", "CLASS"})
+
+#: The one group PlantUML puts inside a shape: the mark before a class's row saying its visibility.
+_VISIBILITY_MARK = "data-visibility-modifier"
 
 _BOX_CLASS, _ELEMENT_CLASS, _RELATION_CLASS = "cluster", "entity", "link"
 
@@ -136,9 +144,18 @@ def _classed_groups(layer: Element) -> Iterator[tuple[str, Element]]:
             continue
         if group_class not in (_BOX_CLASS, _ELEMENT_CLASS, _RELATION_CLASS):
             raise Unreadable(f"a group of class {group_class!r}")
-        if any(tag_of(inner) == "g" for inner in child.iter() if inner is not child):
+        if any(tag_of(inner) == "g" and not _is_a_visibility_mark(inner, group_class)
+               for inner in child.iter() if inner is not child):
             raise Unreadable(f"a {group_class!r} group with a group inside it")
         yield group_class, child
+
+
+def _is_a_visibility_mark(group: Element, holder_class: str) -> bool:
+    """Whether *group*, inside a shape of *holder_class*, is a row's visibility mark: outlines and nothing else."""
+    return (
+        holder_class == _ELEMENT_CLASS and group.get(_VISIBILITY_MARK) is not None
+        and all(tag_of(inner) in OUTLINE_TAGS for inner in group)
+    )
 
 
 def _shape(group: Element, *, is_box: bool) -> _Shape:
@@ -150,6 +167,8 @@ def _shape(group: Element, *, is_box: bool) -> _Shape:
         met = tag_of(drawings[0]) if drawings else "nothing"
         raise Unreadable(f"the shape {name!r}, which opens with {met} where its outline was expected")
     for drawing in drawings:
+        if tag_of(drawing) == "g":
+            continue  # a row's visibility mark, admitted by `_classed_groups`
         if tag_of(drawing) == "image":
             numbers_of(drawing, "x", "y", "width", "height")
         elif tag_of(drawing) not in OUTLINE_TAGS | {"text", "line"}:
@@ -185,13 +204,13 @@ def _enclosing_box(shape: _Shape, boxes: Mapping[str, _Shape]) -> _Shape | None:
 
 
 def _another_kind(root: Element) -> str | None:
-    """What *root* is, where it is not a description diagram PlantUML drew; None where it is one."""
+    """What *root* is, where it is not a kind of picture read here; None where it is one."""
     if root.tag != "{" + SVG_NAMESPACE + "}svg":
         return f"a document whose root is {root.tag!r}"
     kind = root.get("data-diagram-type")
     if kind is None:
         return "an <svg> that does not state which kind of diagram PlantUML drew"
-    return None if kind == _DESCRIPTION_KIND else f"a picture of PlantUML's {kind} kind"
+    return None if kind in _KINDS_READ else f"a picture of PlantUML's {kind} kind"
 
 
 def _drawing(root: Element) -> RenderedDrawing:
@@ -229,6 +248,17 @@ def _drawing(root: Element) -> RenderedDrawing:
         else:
             elements[alias] = DrawnElement(alias=alias, extent=shape.extent, inside=inside, words=shape.words)
 
+    loose = [child for child in layer if tag_of(child) in _LOOSE_DRAWING_TAGS]
+    links = [group for group_class, group in groups if group_class == _RELATION_CLASS]
+    joints = read_joints(links, loose, alias_by_group_id)
+    for joint in joints.values():
+        if joint.alias in alias_by_name.values() or joint.alias in markup_by_alias:
+            raise Unreadable(f"two shapes drawn under the one name {joint.alias!r}")
+        alias_by_group_id[joint.group_id] = joint.alias
+        elements[joint.alias] = DrawnElement(alias=joint.alias, extent=joint.extent, inside=None)
+        markup_by_alias[joint.alias] = joint.drawing
+    jointed = {id(joint.drawing) for joint in joints.values()}
+
     extent_by_alias = {alias: drawn.extent for alias, drawn in (*elements.items(), *boxes.items())}
     relations = [
         read_relation(group, alias_by_group_id=alias_by_group_id, extent_by_alias=extent_by_alias)
@@ -247,7 +277,7 @@ def _drawing(root: Element) -> RenderedDrawing:
             ),
         ),
         root=root,
-        backdrop=tuple(child for child in layer if tag_of(child) in _LOOSE_DRAWING_TAGS),
+        backdrop=tuple(child for child in loose if id(child) not in jointed),
         chrome=tuple(group for group_class, group in groups if group_class in _CHROME_CLASSES),
         shapes=markup_by_alias,
         relations=tuple(markup for _drawn, markup in relations),

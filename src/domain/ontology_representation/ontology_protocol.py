@@ -249,8 +249,9 @@ class DiagramTypeModule(Protocol):
     @property
     def edits_content_on_canvas(self) -> bool:
         """Whether a diagram of this type has its own content edited on its page by part commands: its type
-        declares how that content is arranged (`structure.arrangement`), and it is not arranged on the canvas.
-        The GUI's *Edit* opens that canvas where it also reads the type's picture."""
+        declares how that content is arranged (`structure.arrangement`). Independent of `arranges_on_canvas`: a
+        type may be both, its content and its layout then edited in one session (data-type). The GUI's *Edit*
+        opens that canvas where it also reads the type's picture."""
         ...
 
     @property
@@ -259,6 +260,13 @@ class DiagramTypeModule(Protocol):
 
         The further drawings and their labels are statements in `diagram-entities` (`occurrence`,
         `display_labels`) that only a type which says True renders.
+        """
+        ...
+
+    def own_shape_aliases(self, diagram_entities: object) -> Mapping[str, str]:
+        """The shapes a diagram of this type draws for records it holds itself, each by the record's id, with the
+        alias the picture draws it under: what a layout places and a picture of it is joined to (a data-type
+        card, package or n-ary diamond). Empty for a type that draws none, or arranges none on the canvas.
         """
         ...
 

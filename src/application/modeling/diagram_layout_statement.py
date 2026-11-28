@@ -25,6 +25,7 @@ from src.application.modeling.diagram_identities import (
 )
 from src.domain.artifact_id import MalformedArtifactIdError, canonical_entity_key, parse_entity_id
 from src.domain.diagrams.authored_groupings import GROUPING_ID_KEY, check_groupings, states_a_ruled_grouping
+from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.grouping_membership import DrawingTraits, PlacedGrouping, place_in_groupings
 from src.domain.diagrams.layout.laid_out_diagram import DrawnKind, LaidOutDiagram, StatedGrouping
 from src.domain.diagrams.layout.layout_block import LAYOUT_KEY, Layout, MalformedLayout, read_layout
@@ -32,11 +33,19 @@ from src.domain.ontology_representation.ontology_types import EntityTypeInfo
 
 
 class DeclaresElementKinds(Protocol):
-    """What this asks of the ontology: which type an id's prefix names, and which domain that type is of."""
+    """What this asks of the ontology: which type an id's prefix names, which domain that type is of, and which
+    records a diagram's type draws as shapes of its own."""
 
     def entity_type_prefixes(self) -> Mapping[str, str]: ...
 
     def all_entity_types(self) -> Mapping[str, EntityTypeInfo]: ...
+
+    def own_shape_aliases(self, diagram_type: str, diagram_entities: object) -> Mapping[str, str]: ...
+
+
+def own_shapes_of(frontmatter: Mapping[str, object], ontology: DeclaresElementKinds) -> Mapping[str, str]:
+    """The records *frontmatter*'s diagram draws as shapes of their own, by id, with their aliases."""
+    return ontology.own_shape_aliases(diagram_type_of(frontmatter), frontmatter.get("diagram-entities"))
 
 
 def stated_layout(frontmatter: Mapping[str, object]) -> Layout | None:
@@ -117,7 +126,7 @@ def joined_to_its_picture(
     Whatever the frontmatter itself says about a layout is not consulted: this is the join alone, for
     a layout that is not (or not yet) the stored one — the stored one goes through `laid_out_diagram`.
     """
-    aliases = alias_by_instance(frontmatter)
+    aliases = alias_by_instance(frontmatter, own_shapes_of(frontmatter, ontology))
     kinds = _kinds(frontmatter, aliases, ontology)
     ends = drawn_relation_ends(
         strings_of(frontmatter.get("connection-ids-used")), frontmatter.get("diagram-entities"),
@@ -128,7 +137,9 @@ def joined_to_its_picture(
         instance_by_alias={alias: instance for instance, alias in aliases.items()},
         relations={
             key: (aliases[source], aliases[target])
-            for key, (source, target) in ends.items()
+            for key, ends_stated in ends.items()
+            # A held relation states its ends as written; an instance is known by its canonical spelling.
+            for source, target in [tuple(canonical_entity_key(end) for end in ends_stated)]
             if source in aliases and target in aliases
         },
         groupings=_groupings(frontmatter, aliases, kinds),

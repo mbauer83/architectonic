@@ -39,6 +39,21 @@ def safe_alias(raw_id: str) -> str:
     return "_" + _ALIAS_RE.sub("_", raw_id)
 
 
+#: The kinds of record a data-type diagram draws as shapes of their own: a card, a package, an n-ary diamond.
+_DRAWN_AS_SHAPES = ("classifier", "package", ASSOCIATION_NODE)
+
+
+def drawn_shape_aliases(diagram_entities: object) -> dict[str, str]:
+    """Each record the diagram draws as a shape, by its id, with the alias it is declared under (`safe_alias`)."""
+    stated = diagram_entities if isinstance(diagram_entities, Mapping) else {}
+    rows = [row for kind in _DRAWN_AS_SHAPES if isinstance(listed := stated.get(kind), list) for row in listed]
+    return {
+        str(record["id"]): safe_alias(str(record["id"]))
+        for record in rows
+        if isinstance(record, Mapping) and record.get("id")
+    }
+
+
 def safe_text(text: str) -> str:
     return _NEWLINE_RE.sub(" ", text)
 

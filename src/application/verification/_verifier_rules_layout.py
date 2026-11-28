@@ -7,7 +7,8 @@ Errors, because the file says something that cannot be acted on and its author c
   write path never stores one (it drops them with the member an edit removes), so this is a hand
   edit or a merge.
 * **E372** — a layout on a diagram that cannot carry one: a ``manual-layout`` diagram, whose body is
-  kept verbatim, or a type that holds its own records.
+  kept verbatim, or a type that holds its own records and is not laid out on the canvas (a data-type
+  diagram is: its cards are placed by its layout).
 * **E373** — ``authored-groupings`` is not what a grouping may say: no id (a diagram from before
   groupings had identities, with what to run), a repeated id, a rule that is not one, both a rule and
   a list.

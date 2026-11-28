@@ -52,6 +52,7 @@ class OntologyCatalog(Protocol):
     def archimate_stereotype_to_connection_type(self) -> Mapping[str, str]: ...
     def entity_type_prefixes(self) -> Mapping[str, str]: ...
     def matrix_abbreviations_by_connection_type(self) -> Mapping[str, str]: ...
+    def own_shape_aliases(self, diagram_type: str, diagram_entities: object) -> Mapping[str, str]: ...
     def matrix_connection_type_abbreviations(self) -> Mapping[str, str]: ...
 
 
@@ -272,6 +273,12 @@ class OntologyCatalogImpl:
 
     def matrix_abbreviations_by_connection_type(self) -> Mapping[str, str]:
         return self._matrix_abbrevs
+
+    def own_shape_aliases(self, diagram_type: str, diagram_entities: object) -> Mapping[str, str]:
+        """The shapes a diagram of *diagram_type* draws for records it holds, as its type names them; none for
+        a type that is not registered."""
+        module = self._catalog.find_diagram_type(diagram_type)
+        return module.own_shape_aliases(diagram_entities) if module is not None else {}
 
     def matrix_connection_type_abbreviations(self) -> Mapping[str, str]:
         return {ct: abbrev for abbrev, ct in self._matrix_abbrevs.items()}

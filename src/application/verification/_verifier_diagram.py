@@ -107,7 +107,8 @@ def _check_layout(
 
     check_layout(
         fm, registry, result, loc, domain_of_type=domain_of_type,
-        holds_its_own_records=module is not None and module.body_is_rendered_from_diagram_entities,
+        holds_its_own_records=module is not None and module.body_is_rendered_from_diagram_entities
+        and not module.arranges_on_canvas,
     )
 
 

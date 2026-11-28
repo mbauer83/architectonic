@@ -112,14 +112,15 @@ def relation_drawing(
         _end(markup.first_marks, frame_as_drawn(drawn.first_marks, drawn.course[::-1], first_end)),
         _end(markup.second_marks, frame_as_drawn(drawn.second_marks, drawn.course, second_end)),
     ]
-    label = label_extent(drawn.words)
+    # The canvas draws every text a line carries as one label, as it always has.
+    label = label_extent(drawn.every_word)
     return {
         # As PlantUML drew it, for as long as the line is PlantUML's own.
         "group": node_of(markup.group),
         "line": node_of(markup.line),
         "ends": ends[::-1] if turned else ends,
         "label": None if label is None else {
-            "texts": [node_of(text) for text in markup.texts],
+            "texts": [node_of(text) for text in markup.every_text],
             "centre": _point(label.centre),
         },
     }

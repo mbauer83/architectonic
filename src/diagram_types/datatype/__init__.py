@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 from src.diagram_types._base import DiagramTypeBase
 from src.diagram_types._ontology_loader import load_diagram_ontology
+from src.diagram_types.datatype._relations import drawn_shape_aliases
 from src.diagram_types.datatype.renderer import DatatypePumlRenderer
 from src.domain.diagrams.diagram_entities_schema import derive_diagram_entities_schema
 from src.domain.diagrams.diagram_ontology_loader import DiagramOntology
@@ -147,6 +149,15 @@ class _DatatypeDiagramType(DiagramTypeBase):
     @property
     def bridges(self) -> tuple[BridgeDeclaration, ...]:
         return self._ontology.bridges
+
+    @property
+    def arranges_on_canvas(self) -> bool:
+        """A data-type diagram is laid out freely on the canvas (`arrangement: free`), in the session that edits it."""
+        return True
+
+    def own_shape_aliases(self, diagram_entities: object) -> Mapping[str, str]:
+        """Each card, package and n-ary diamond, by its id, under the alias the renderer declares it with."""
+        return drawn_shape_aliases(diagram_entities)
 
     @property
     def structure(self) -> StructureDeclaration:

@@ -175,9 +175,15 @@ class DiagramTypeBase:
 
     @property
     def edits_content_on_canvas(self) -> bool:
-        """Yes where the type declares how its content is arranged and the canvas does not arrange it freely: its
-        own content is then edited on its page by part commands, which the declaration governs."""
-        return self.structure.arrangement is not None and not self.arranges_on_canvas
+        """Yes where the type declares how its content is arranged: its own content is then edited on its page by
+        part commands, which the declaration governs — and, where it is also arranged on the canvas, laid out there
+        in the same session."""
+        return self.structure.arrangement is not None
+
+    def own_shape_aliases(self, diagram_entities: object) -> Mapping[str, str]:
+        """None, unless the type draws records it holds as shapes a layout places."""
+        del diagram_entities
+        return {}
 
     @property
     def draws_occurrences(self) -> bool:

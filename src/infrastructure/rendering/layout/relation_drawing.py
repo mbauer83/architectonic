@@ -8,20 +8,21 @@ every attribute it had, so whatever identifies a relation on a rendered picture 
 from __future__ import annotations
 
 import copy
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from xml.etree.ElementTree import Element
 
 from src.domain.diagrams.layout.geometry import Extent, Point
 from src.domain.diagrams.layout.rendered_picture import DrawnRelation
-from src.infrastructure.rendering.layout._svg_relations import RelationMarkup
+from src.infrastructure.rendering.layout._svg_relations import RelationMarkup, middle_of
 from src.infrastructure.rendering.layout.arrangement import ArrangedRelation, label_extent
+from src.infrastructure.rendering.layout.end_texts import Shift, end_box_shift, end_text_shift
 from src.infrastructure.rendering.layout.relation_decorations import (
     frame_as_drawn,
     frame_at_end,
     placed_decorations,
     stopping_short,
 )
-from src.infrastructure.rendering.layout.svg_markup import Motion, moved
+from src.infrastructure.rendering.layout.svg_markup import Motion, drawn_extent, moved
 from src.infrastructure.rendering.layout.svg_path_data import written_number
 
 #: How round a bend is drawn.
@@ -85,4 +86,24 @@ def drawn_relation(
     if was is not None and arranged.label_centre is not None:
         carried = Motion.shift(arranged.label_centre.x - was.centre.x, arranged.label_centre.y - was.centre.y)
         group.extend(moved(text, carried) for text in markup.texts)
+    frames = ((first_as_drawn, frame_at_end(backwards, 0.0)), (second_as_drawn, frame_at_end(course, 0.0)))
+    for boxed, (_drawn_at, wanted) in zip(markup.end_boxes, frames, strict=True):
+        group.extend(_carried_together(boxed, lambda extent, at=wanted: end_box_shift(extent, at)))
+    for texts, (drawn_at, wanted) in zip(markup.end_texts, frames, strict=True):
+        group.extend(_carried_together(texts, lambda extent, was=drawn_at, at=wanted: end_text_shift(extent, was, at)))
+    if markup.remarks:
+        before, after = middle_of(drawn.course), middle_of(course)
+        group.extend(moved(part, Motion.shift(after.x - before.x, after.y - before.y)) for part in markup.remarks)
     return group
+
+
+def _carried_together(parts: Sequence[Element], shift_of: Callable[[Extent], Shift]) -> list[Element]:
+    """*parts* moved as one piece, by the shift *shift_of* answers for the rectangle they occupy together."""
+    extents = [extent for part in parts if (extent := drawn_extent(part)) is not None]
+    if not extents:
+        return [copy.deepcopy(part) for part in parts]
+    shift = shift_of(Extent(
+        min(one.left for one in extents), min(one.top for one in extents),
+        max(one.right for one in extents), max(one.bottom for one in extents),
+    ))
+    return [moved(part, Motion.shift(shift.dx, shift.dy)) for part in parts]
