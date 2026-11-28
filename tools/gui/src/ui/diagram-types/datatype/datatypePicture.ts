@@ -13,7 +13,7 @@
  */
 import type { InsertionPoint, PictureBox, PicturePlace, PictureReading } from '../../../domain/canvasPicture'
 import type { StructureContent, StructureLink, StructureNode } from '../../../domain/structureOffers'
-import { CLASSIFIER, NARY, PACKAGE, nameOf, rowCollection, rowsOf } from './datatypeContent'
+import { CLASSIFIER, NARY, PACKAGE, nameOf, rowCollection, rowRef, rowsOf } from './datatypeContent'
 
 /** How far around a relation's line a pointer still means the relation. */
 const LINE_REACH = 4
@@ -71,6 +71,19 @@ const rowPoints = (content: StructureContent, node: StructureNode, group: Elemen
   }))
 }
 
+/** Each row of a card as a part of its own (DT-16, DT-27): between the row boundaries, the card's width. */
+const rowParts = (content: StructureContent, node: StructureNode, points: readonly InsertionPoint[],
+  box: PictureBox): PicturePlace[] => {
+  const rows = rowsOf(content, node)
+  return rows.flatMap((row, index): PicturePlace[] => {
+    const [top, bottom] = [points[index]?.y, points[index + 1]?.y]
+    return top !== undefined && bottom !== undefined && bottom > top
+      ? [{ node: rowRef(node.id, row.id), kind: 'row',
+        box: { x: box.x, y: top, width: box.width, height: bottom - top } }]
+      : []
+  })
+}
+
 /** The relation each link group draws: the first not yet read whose two ends its path names, either way round. */
 const relationPlaces = (svg: Element, content: StructureContent): PicturePlace[] => {
   const read = new Set<string>()
@@ -108,6 +121,7 @@ export const readDatatypePicture = (svg: Element, content: StructureContent): Pi
   const clusters = byAlias(svg, 'g.cluster')
   const places: PicturePlace[] = []
   const points: InsertionPoint[] = []
+  const parts: PicturePlace[] = []
   for (const node of content.nodes) {
     if (node.kind !== CLASSIFIER && node.kind !== PACKAGE) continue
     const group = (node.kind === CLASSIFIER ? entities : clusters).get(aliasOf(node.id))
@@ -115,7 +129,9 @@ export const readDatatypePicture = (svg: Element, content: StructureContent): Pi
       ?? group))) : null
     if (!group || !box) return null
     places.push({ node: node.id, kind: node.kind, box })
-    if (node.kind === CLASSIFIER) points.push(...rowPoints(content, node, group))
+    const rows = node.kind === CLASSIFIER ? rowPoints(content, node, group) : []
+    points.push(...rows)
+    parts.push(...rowParts(content, node, rows, box))
   }
-  return { places: [...places, ...diamondPlaces(svg, content), ...relationPlaces(svg, content)], points }
+  return { places: [...places, ...diamondPlaces(svg, content), ...relationPlaces(svg, content)], points, parts }
 }

@@ -16,6 +16,7 @@ import {
 } from './datatypeContent'
 import { cardMenu } from './datatypeCardMenus'
 import { deletionBlocked } from './classifierUses'
+import { rowMenu } from './datatypeRows'
 import { ENDED, endEntries } from './datatypeEnds'
 import { relationWord } from './datatypeRelations'
 
@@ -86,6 +87,8 @@ const naryMenu = (session: CanvasSession, node: StructureNode): CanvasMenu => ({
 /** The menu at a place of a data-type picture. */
 export const datatypeMenuAt = (where: CanvasWhere, session: CanvasSession): CanvasMenu => {
   const id = where.place?.node ?? where.point?.container ?? null
+  const row = id === null ? null : rowMenu(session, id)
+  if (row) return row
   const node = id === null ? null : session.content.nodes.find((one) => one.id === id) ?? null
   const link = id === null || node ? null : linkOf(session.content, id)
   if (node?.kind === CLASSIFIER) return cardMenu(session, node, where.point)

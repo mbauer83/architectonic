@@ -96,8 +96,22 @@ export interface StructureCanvas {
   readonly notices: (reading: PictureReading, session: CanvasSession) => readonly CanvasNotice[]
   /** The stored diagram a node opens (a reference, owner OD-ref): opened explicitly in edit mode. */
   readonly linkOf: (node: string, session: CanvasSession) => LinkedDiagram | null
+  /**
+   * The parts inside a node, in order, that `Enter` goes into (a card's rows, DT-27), each with what is said on
+   * arriving ("In Artifact, field 1 of 5: artifact_id"); none where it holds none. A part is selected, walked with the
+   * arrows, moved with `Alt`+arrows and offered its menu by `neighbour`, `step` and `menuAt` like any node.
+   */
+  readonly inside?: (node: string, session: CanvasSession) => readonly CanvasPart[]
+  /** The node a part is inside (`Esc` goes back out to it); null where `id` is no part. */
+  readonly outside?: (id: string, session: CanvasSession) => string | null
   /** What the type reads from the service once the canvas opens on `diagram`, beyond the session (a catalogue). */
   readonly opens?: (service: ModelService, diagram: string) => Promise<void>
+}
+
+/** A part inside a node, as `Enter` goes into it: its id, and what is said on arriving at it. */
+export interface CanvasPart {
+  readonly id: string
+  readonly says: string
 }
 
 /** A point of the picture (picture units). */

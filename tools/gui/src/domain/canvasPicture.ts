@@ -38,11 +38,20 @@ export interface InsertionPoint {
   readonly heading: string
 }
 
-/** A picture as read: its places and its insertion points. */
+/**
+ * A picture as read: its places and its insertion points; and the parts drawn inside a node (a card's rows, DT-16,
+ * DT-27), which a pointer does not hit as places — a click on a row still means its card — but which may be chosen
+ * one by one (`Shift`+click, the keyboard) and are outlined when they are.
+ */
 export interface PictureReading {
   readonly places: readonly PicturePlace[]
   readonly points: readonly InsertionPoint[]
+  readonly parts?: readonly PicturePlace[]
 }
+
+/** The part drawn under a point, or null. */
+export const partAt = (reading: PictureReading, x: number, y: number): PicturePlace | null =>
+  reading.parts?.find((part) => boxContains(part.box, x, y)) ?? null
 
 export const EMPTY_READING: PictureReading = { places: [], points: [] }
 

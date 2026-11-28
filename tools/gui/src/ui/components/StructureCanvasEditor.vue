@@ -88,19 +88,23 @@ const openMenuAt = (clientX: number, clientY: number, where: CanvasWhere) => {
 const onContextMenu = (event: MouseEvent) => {
   event.preventDefault()
   const where = picture.whereAt(event.clientX, event.clientY)
-  if (where.place && selection.selected.value.length > 1 && selection.selected.value.includes(where.place.node)) {
+  const under = picture.partUnder(event.clientX, event.clientY)?.node ?? where.place?.node ?? ''
+  if (selection.selected.value.length > 1 && selection.selected.value.includes(under)) {
     const together = keys.selectionMenu()
     if (together) return menus.show(event.clientX, event.clientY, together)
   }
   openMenuAt(event.clientX, event.clientY, where)
 }
-/** A click selects what is under it (`Shift`/`Ctrl` adds); on the paper it clears; on an empty picture it opens the
- * menu (SQ-1: "click to add one"). */
+/** A click selects what is under it (`Shift`/`Ctrl` adds, a part inside a node such as a card's row, DT-16); on the
+ * paper it clears; on an empty picture it opens the menu (SQ-1: "click to add one"). */
 const onClick = (event: MouseEvent) => {
   if (gesture.ownsClick()) return
   if (empty.value) return openMenuAt(event.clientX, event.clientY, { place: null, point: null })
   const { place } = picture.whereAt(event.clientX, event.clientY)
-  selection.select(place?.node ?? null, event.shiftKey || event.ctrlKey || event.metaKey)
+  const extend = event.shiftKey || event.ctrlKey || event.metaKey
+  const part = extend ? picture.partUnder(event.clientX, event.clientY) : null
+  if (part) selection.togglePart(part.node)
+  else selection.select(place?.node ?? null, extend)
   stage.value?.focus()
 }
 const empty = computed(() => session.content.value.nodes.length === 0)
@@ -155,10 +159,8 @@ const keys = useStructureKeys({
 })
 
 /** Leaving never discards silently: with changes the edit bar asks first (owner, D15), as ArchiMate's does. */
-const exits = useEditSessionExits({
-  unsaved: () => session.changes.value.length > 0, save: () => session.save(), discard: session.discard,
-  close: () => emit('done'),
-})
+const exits = useEditSessionExits({ unsaved: () => session.changes.value.length > 0, save: () => session.save(),
+  discard: session.discard, close: () => emit('done') })
 const leave = () => exits.done()
 /** Opening the diagram a selected part links to (OD-ref), and the new one Save created (SQ-26). */
 const links = useStructureLinks({ diagramId: () => props.detail.artifact_id, canvas: () => canvas.value,

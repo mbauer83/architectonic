@@ -23,21 +23,26 @@ const keysOf = (node: StructureNode): readonly Readonly<Record<string, unknown>>
   (Array.isArray(node.fields['unique_keys']) ? node.fields['unique_keys'] : []).filter(isRecord)
 const inKeyOf = (key: Readonly<Record<string, unknown>>): readonly string[] => ids(key['attribute_ids'])
 
-/** Removing a field: out of the identity and every unique key first (an emptied key goes), then the field. */
-export const removeRow = (card: StructureNode, row: CardRow): readonly PartCommand[] => {
+/** Removing fields: out of the identity and every unique key first (an emptied key goes), then the fields. */
+export const removeRows = (card: StructureNode, rows: readonly CardRow[]): readonly PartCommand[] => {
   const collection = rowCollection(card)
   if (!collection) return []
+  const gone = new Set(rows.map((row) => row.id))
   const identity = ids(card.fields['identity'])
   const keys = keysOf(card)
-  const inKey = identity.includes(row.id) || keys.some((key) => inKeyOf(key).includes(row.id))
+  const inKey = identity.some((one) => gone.has(one)) || keys.some((key) => inKeyOf(key).some((one) => gone.has(one)))
+  const kept = identity.filter((one) => !gone.has(one))
   const keyEdit = inKey ? [editPart(card.id, {
-    identity: identity.includes(row.id) ? (identity.length > 1 ? identity.filter((one) => one !== row.id) : null)
-      : identity.length ? identity : null,
-    unique_keys: keys.map((key) => ({ ...key, attribute_ids: inKeyOf(key).filter((one) => one !== row.id) }))
+    identity: kept.length ? kept : null,
+    unique_keys: keys.map((key) => ({ ...key, attribute_ids: inKeyOf(key).filter((one) => !gone.has(one)) }))
       .filter((key) => key.attribute_ids.length > 0),
   })] : []
-  return [...keyEdit, { op: 'diagram.subpart.remove', node: card.id, collection, part: row.id }]
+  return [...keyEdit, ...rows.map((row): PartCommand => ({ op: 'diagram.subpart.remove', node: card.id, collection,
+    part: row.id }))]
 }
+
+/** Removing one field, as `removeRows` removes several. */
+export const removeRow = (card: StructureNode, row: CardRow): readonly PartCommand[] => removeRows(card, [row])
 
 /** The entry deleting a field, saying where it also leaves a key (DT-18). */
 export const deleteRowEntry = (card: StructureNode, row: CardRow): AddEntry => {

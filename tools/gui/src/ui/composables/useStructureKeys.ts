@@ -3,8 +3,8 @@
  * reading order, arrows along its axes, `Alt`+arrows reordering, `Menu` / `Shift`+`F10` the menu at the selection,
  * `N` what may be added there, `F2` naming in place, `Delete` and the letter keys the entry of the selection's menu
  * that carries that key — so a key does exactly what its entry would, and is refused in words where none fits.
- * `[` / `]` say once that order is meaning here. `Ctrl`+`Z` / `Ctrl`+`Y` step the history; `Esc` clears the
- * selection, then leaves.
+ * `[` / `]` say once that order is meaning here. `Enter` goes into a node's parts (a card's rows) and `Esc` back out
+ * of them. `Ctrl`+`Z` / `Ctrl`+`Y` step the history; `Esc` clears the selection, then leaves.
  *
  * Names no type: every answer is the registered canvas's.
  */
@@ -79,6 +79,7 @@ export function useStructureKeys(actions: StructureKeyActions) {
     if (!reorder) {
       const next = type.neighbour(node, key, now)
       if (next) selection.select(next)
+      if (next) sayPart(next)
       return
     }
     const step = type.step(node, key, now)
@@ -105,6 +106,33 @@ export function useStructureKeys(actions: StructureKeyActions) {
     return why !== null
   }
 
+  /** `Enter` goes into the focused node's parts (a card's rows): the first is selected, and said. */
+  const into = (): boolean => {
+    const type = actions.canvas()
+    const now = actions.session()
+    const node = selection.focus.value
+    const first = type && now && node ? type.inside?.(node, now)[0] : undefined
+    if (!first) return false
+    selection.select(first.id)
+    actions.say(first.says)
+    return true
+  }
+  /** The node the focused part is inside, where the focus is a part: `Esc` goes back out to it. */
+  const outOf = (): string | null => {
+    const type = actions.canvas()
+    const now = actions.session()
+    const part = selection.focus.value
+    return type && now && part ? type.outside?.(part, now) ?? null : null
+  }
+  /** Saying where an arrow moved the focus to, where it moved among a node's parts. */
+  const sayPart = (part: string) => {
+    const type = actions.canvas()
+    const now = actions.session()
+    const parent = type && now ? type.outside?.(part, now) ?? null : null
+    const said = parent && type && now ? type.inside?.(parent, now).find((one) => one.id === part)?.says : undefined
+    if (said) actions.say(said)
+  }
+
   const opensMenu = (event: KeyboardEvent): boolean =>
     event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')
 
@@ -119,10 +147,13 @@ export function useStructureKeys(actions: StructureKeyActions) {
   const handled = (event: KeyboardEvent): boolean => {
     if (event.ctrlKey || event.metaKey) return history(event)
     if (event.key === 'Escape') {
-      if (selection.selected.value.length) selection.clear()
+      const out = outOf()
+      if (out) selection.select(out)
+      else if (selection.selected.value.length) selection.clear()
       else actions.leave()
       return true
     }
+    if (event.key === 'Enter' && !event.altKey) return actions.focused() && into()
     if (event.key === 'Tab') return actions.focused() && tab(event.shiftKey)
     if (isArrow(event.key)) {
       arrow(event.key, event.altKey)

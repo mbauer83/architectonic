@@ -13,9 +13,10 @@ import type { StructureLink, StructureNode } from '../../../domain/structureOffe
 import type { CanvasSession } from '../../lib/structureCanvases'
 import {
   CLASSIFIER, CLASSIFIER_KINDS, KIND_NAMES, MEMBER, NARY, PACKAGE, editPart, isRecord, kindOf, linkOf, named, nameOf,
-  packageOf,
+  packageOf, rowCollection,
 } from './datatypeContent'
 import { ENDED } from './datatypeEnds'
+import { rowOf } from './datatypeRows'
 import { kindChange } from './datatypeKindChange'
 import { nameClash } from './workspaceClassifiers'
 import { relationWord } from './datatypeRelations'
@@ -90,12 +91,29 @@ const relationSheet = (session: CanvasSession, link: StructureLink): PropertiesS
   ],
 })
 
-/** The Properties panel for one selected card, package, diamond or relation. */
+/** One row chosen on its own (DT-27): its name and multiplicity, a field's type said as it reads. */
+const rowSheet = (session: CanvasSession, id: string): PropertiesSheet | null => {
+  const found = rowOf(session, id)
+  if (!found) return null
+  const { card, row } = found
+  const collection = rowCollection(card)
+  const subEdit = (key: string) => (value: string) => [{ op: 'diagram.subpart.edit' as const, node: card.id,
+    collection: collection ?? 'attributes', part: row.id, fields: { [key]: value.trim() === '' ? null : value.trim() } }]
+  return collection === 'literals' ? { heading: row.name, kind: 'literal', fields: [] } : {
+    heading: row.name, kind: 'field', fields: [
+      { control: 'text', key: 'name', label: 'Name', value: row.name, edit: subEdit('name') },
+      { control: 'line', key: 'type', label: 'Type', value: row.type || 'untyped' },
+      { control: 'text', key: 'multiplicity', label: 'Multiplicity', value: row.multiplicity,
+        edit: subEdit('multiplicity') },
+    ] }
+}
+
+/** The Properties panel for one selected card, package, diamond, relation or row. */
 export const datatypeProperties = (node: string, session: CanvasSession): PropertiesSheet | null => {
   const found = session.content.nodes.find((one) => one.id === node)
   if (!found) {
     const link = linkOf(session.content, node)
-    return link ? relationSheet(session, link) : null
+    return link ? relationSheet(session, link) : rowSheet(session, node)
   }
   switch (found.kind) {
     case CLASSIFIER: return { heading: nameOf(found), kind: KIND_NAMES[kindOf(found)].toLowerCase(), fields: [
