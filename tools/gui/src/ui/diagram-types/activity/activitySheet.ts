@@ -6,6 +6,7 @@
  */
 import {
   type InPlaceNaming, type PropertiesSheet, type PropertyField, declaredFields, fieldNaming, representsField,
+  stripNaming,
 } from '../../../domain/canvasProperties'
 import type { CanvasSession } from '../../lib/structureCanvases'
 import { LANE, isStep, laneOf, lanesOf, moveToLane, nameOf, nodeOf } from './activityContent'
@@ -49,8 +50,18 @@ export const activityProperties = (id: string, session: CanvasSession): Properti
   }
 }
 
-/** Naming a node in place: by the field its kind is named by; a fork, an end and a lane-less note have none. */
+/**
+ * Naming a node in place: by the field its kind is named by; a fork and an end have none. A decision is named in one
+ * strip — Condition, then, else (AC-11, A8) — none invented; a lane's `Tab` goes on to the lane to its right (AC-2).
+ */
 export const activityNaming = (id: string, session: CanvasSession): InPlaceNaming | null => {
   const node = nodeOf(session.content, id)
-  return node && !['fork', 'end'].includes(node.kind) ? fieldNaming(node, nameField(node.kind), null) : null
+  if (!node || ['fork', 'end'].includes(node.kind)) return null
+  if (node.kind === 'decision') {
+    return stripNaming(node, { field: 'condition', label: 'Condition' },
+      [{ field: 'then_label', label: 'then' }, { field: 'else_label', label: 'else' }])
+  }
+  const lanes = lanesOf(session.content)
+  const right = node.kind === LANE ? lanes[lanes.findIndex((lane) => lane.id === id) + 1] : undefined
+  return { ...fieldNaming(node, nameField(node.kind), null), ...(right ? { next: right.id } : {}) }
 }
