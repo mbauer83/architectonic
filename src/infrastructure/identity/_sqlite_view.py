@@ -14,6 +14,8 @@ from src.application.identity.records import (
     OAuthGrant,
     RoleAssignment,
     SessionRecord,
+    Space,
+    SpaceMember,
     StoreMeta,
     TokenRecord,
     TokenSource,
@@ -100,6 +102,35 @@ class SqliteIdentityView:
 
     def groups(self) -> tuple[Group, ...]:
         return tuple(_group(row) for row in self._all("SELECT id, name, scope, engagement FROM groups ORDER BY name"))
+
+    def space(self, space_id: str) -> Space | None:
+        row = self._one("SELECT id, name, description FROM spaces WHERE id = ?", space_id)
+        return Space(row["id"], row["name"], row["description"]) if row else None
+
+    def space_by_name(self, name: str) -> Space | None:
+        row = self._one("SELECT id, name, description FROM spaces WHERE name = ?", name)
+        return Space(row["id"], row["name"], row["description"]) if row else None
+
+    def spaces(self) -> tuple[Space, ...]:
+        rows = self._all("SELECT id, name, description FROM spaces ORDER BY name")
+        return tuple(Space(row["id"], row["name"], row["description"]) for row in rows)
+
+    def space_members(self, space_id: str) -> tuple[SpaceMember, ...]:
+        rows = self._all(
+            "SELECT engagement, kind, content_group FROM space_members WHERE space_id = ? "
+            "ORDER BY engagement, kind, content_group", space_id,
+        )
+        return tuple(SpaceMember(row["engagement"], row["kind"], row["content_group"]) for row in rows)
+
+    def space_content(self) -> tuple[tuple[str, SpaceMember], ...]:
+        """Every space by name with each thing it holds; a space that holds nothing is not in it."""
+        rows = self._all(
+            "SELECT spaces.name AS name, engagement, kind, content_group FROM space_members "
+            "JOIN spaces ON spaces.id = space_members.space_id ORDER BY name, engagement, kind, content_group",
+        )
+        return tuple(
+            (row["name"], SpaceMember(row["engagement"], row["kind"], row["content_group"])) for row in rows
+        )
 
     def account_of_external(self, issuer: str, subject: str) -> PrincipalId | None:
         row = self._one(

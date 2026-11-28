@@ -24,14 +24,15 @@ def test_every_scope_the_form_permits_reads_back(scope: GrantScope) -> None:
     assert GrantScope.from_text(scope.text) == scope
 
 
-def test_the_three_forms() -> None:
+def test_the_four_forms() -> None:
     assert DEPLOYMENT_SCOPE.text == "deployment"
     assert GrantScope("ENG-A").text == "engagement:ENG-A"
+    assert GrantScope(space="core").text == "space:core"
     assert GrantScope("ENG-A", "core").text == "space:ENG-A/core"
 
 
 @pytest.mark.parametrize(
-    "text", ["", "engagement:", "space:ENG-A", "space:/core", "space:ENG-A/", "repo:x", "Deployment"],
+    "text", ["", "engagement:", "space:", "space:/core", "space:ENG-A/", "space:a/b/c", "repo:x", "Deployment"],
 )
 def test_text_that_names_no_scope_is_refused(text: str) -> None:
     with pytest.raises(GrantScopeInvalid):
@@ -46,9 +47,12 @@ def test_a_name_that_would_read_as_another_scope_is_refused(name: str) -> None:
         GrantScope(engagement="ENG-A", space=name)
 
 
-def test_a_space_needs_its_engagement() -> None:
-    with pytest.raises(GrantScopeInvalid):
-        GrantScope(space="core")
+def test_a_space_alone_is_the_space_in_every_engagement() -> None:
+    """Spaces are the deployment's: a grant on one reaches what it holds wherever that is filed."""
+    everywhere = GrantScope.from_text("space:core")
+
+    assert (everywhere.engagement, everywhere.space) == (None, "core")
+    assert GrantScope("ENG-A", "core").within(everywhere) and not everywhere.within(GrantScope("ENG-A"))
 
 
 def test_what_lies_within_what() -> None:

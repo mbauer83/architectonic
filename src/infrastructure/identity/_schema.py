@@ -45,6 +45,24 @@ CREATE TABLE IF NOT EXISTS groups (
 ) STRICT;
 CREATE UNIQUE INDEX IF NOT EXISTS groups_by_name ON groups (name, IFNULL(engagement, ''));
 
+CREATE TABLE IF NOT EXISTS spaces (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    description TEXT NOT NULL DEFAULT ''
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS space_members (
+    space_id TEXT NOT NULL REFERENCES spaces (id),
+    engagement TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT '' CHECK (kind IN ('', 'entity', 'diagram', 'document')),
+    content_group TEXT NOT NULL DEFAULT '',
+    CHECK ((kind = '') = (content_group = '')),
+    PRIMARY KEY (space_id, engagement, kind, content_group)
+) STRICT;
+-- A content group is in one space at most. A whole engagement may be held by a space beside them.
+CREATE UNIQUE INDEX IF NOT EXISTS space_members_one_space_per_group
+    ON space_members (engagement, kind, content_group) WHERE kind <> '';
+
 CREATE TABLE IF NOT EXISTS memberships (
     group_id TEXT NOT NULL REFERENCES groups (id),
     principal_id TEXT NOT NULL REFERENCES accounts (id),
