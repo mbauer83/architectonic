@@ -98,7 +98,8 @@ const rowSheet = (session: CanvasSession, id: string): PropertiesSheet | null =>
   const { card, row } = found
   const collection = rowCollection(card)
   const subEdit = (key: string) => (value: string) => [{ op: 'diagram.subpart.edit' as const, node: card.id,
-    collection: collection ?? 'attributes', part: row.id, fields: { [key]: value.trim() === '' ? null : value.trim() } }]
+    collection: collection ?? 'attributes', part: row.id,
+    fields: { [key]: value.trim() === '' ? null : value.trim() } }]
   return collection === 'literals' ? { heading: row.name, kind: 'literal', fields: [] } : {
     heading: row.name, kind: 'field', fields: [
       { control: 'text', key: 'name', label: 'Name', value: row.name, edit: subEdit('name') },
