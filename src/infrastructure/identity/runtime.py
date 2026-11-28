@@ -20,6 +20,7 @@ from src.application.access.activation import (
     ActivationRecord,
     ActivePolicySet,
     PolicyEngine,
+    PolicyPreview,
     Subject,
     account_subjects,
     reference_subjects,
@@ -183,6 +184,12 @@ class AccessRuntime:
 
     def problems_of(self, policies: str) -> tuple[str, ...]:
         return self.authorizer.problems_of(
+            policies, subjects=self.subjects(), cells=self.grid(), engagement=self.engagement,
+        )
+
+    def preview(self, policies: str) -> PolicyPreview:
+        """What activating `policies` would change for this deployment's subjects, and why it may not."""
+        return self.authorizer.preview(
             policies, subjects=self.subjects(), cells=self.grid(), engagement=self.engagement,
         )
 

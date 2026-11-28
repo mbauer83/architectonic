@@ -75,7 +75,10 @@ class SqlitePolicyActivations:
             os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
         self._db = sqlite3.connect(path, isolation_level=None, check_same_thread=False, timeout=10.0)
         self._db.row_factory = sqlite3.Row
-        self._db.execute("PRAGMA journal_mode = WAL")
+        # Not write-ahead logging: an activation is a rare write, and without a separate log file the
+        # database file alone is the whole store, so a backup that copies it has every activation.
+        self._db.execute("PRAGMA journal_mode = DELETE")
+        self._db.execute("PRAGMA synchronous = FULL")
         self._db.execute(_TABLE)
 
     def latest(self) -> ActivationRecord | None:

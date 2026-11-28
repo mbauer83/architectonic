@@ -29,6 +29,7 @@ action "access_list_read_counts" in ["administer"] appliesTo { principal: [User]
 action "access_list_tokens" in ["read"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };
 action "access_open_session" in ["write"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };
 action "access_open_single_sign_on" in ["read"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };
+action "access_preview_policy_set" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };
 action "access_read_oauth_authorization" in ["read"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };
 action "access_read_policy_set" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };
 action "access_read_single_sign_on" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AssuranceStore, Analysis], context: {} };

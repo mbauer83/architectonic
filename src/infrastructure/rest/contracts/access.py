@@ -321,3 +321,31 @@ class OAuthAnswerResponse(Closed):
     """Where the browser goes with the user's answer."""
 
     redirect_to: str
+
+
+class MaskChangeResponse(Closed):
+    """One subject gaining or losing one action in one place."""
+
+    #: An account, or a kind of subject every deployment has: an owner, an account with no role, a holder
+    #: of a role.
+    subject: str
+    repository: str
+    space: str | None
+    kind: str
+    type: str
+    action: Literal["read", "write"]
+
+
+class PolicyPreviewResponse(Closed):
+    """What activating a policy set would change, and why it could not be activated.
+
+    `gained` and `lost` hold at most 500 entries each; the totals count all of them.
+    """
+
+    problems: list[str]
+    gained: list[MaskChangeResponse]
+    lost: list[MaskChangeResponse]
+    gained_total: int
+    lost_total: int
+    #: Names exactly this change. Sent back with the activation, it holds the activation to what was shown.
+    digest: str

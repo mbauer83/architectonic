@@ -46,5 +46,6 @@ OPERATIONS = (
     Operation("access_read_oauth_authorization", "read", r.deployment, session_only=True, self_service=True),
     Operation("access_replace_oauth_authorization", "write", r.deployment, session_only=True, self_service=True),
     Operation("access_read_policy_set", "administer", r.deployment),
+    Operation("access_preview_policy_set", "administer", r.deployment),
     Operation("access_replace_policy_set", "administer", r.deployment),
 )

@@ -238,6 +238,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/api/access/policy-set/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What activating a policy set would change
+         * @description Who would gain and who would lose what, against what is in force now, and every reason the set
+         *     could not be activated. Changes nothing.
+         */
+        post: operations["access_preview_policy_set"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/api/access/read-counts": {
         parameters: {
             query?: never;
@@ -14077,6 +14098,27 @@ export interface components {
             write: boolean;
         };
         /**
+         * MaskChangeResponse
+         * @description One subject gaining or losing one action in one place.
+         */
+        MaskChangeResponse: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "read" | "write";
+            /** Kind */
+            kind: string;
+            /** Repository */
+            repository: string;
+            /** Space */
+            space: string | null;
+            /** Subject */
+            subject: string;
+            /** Type */
+            type: string;
+        };
+        /**
          * MatrixAxisIdsResponse
          * @description The row and column populations of a criteria-axes matrix.
          *
@@ -14514,6 +14556,8 @@ export interface components {
         };
         /** NewPolicySet */
         NewPolicySet: {
+            /** Expected Digest */
+            expected_digest?: string | null;
             /** Policies */
             policies: string;
         };
@@ -15259,6 +15303,26 @@ export interface components {
             value?: components["schemas"]["LayoutPlacedContract"];
         };
         /**
+         * PolicyPreviewResponse
+         * @description What activating a policy set would change, and why it could not be activated.
+         *
+         *     `gained` and `lost` hold at most 500 entries each; the totals count all of them.
+         */
+        PolicyPreviewResponse: {
+            /** Digest */
+            digest: string;
+            /** Gained */
+            gained: components["schemas"]["MaskChangeResponse"][];
+            /** Gained Total */
+            gained_total: number;
+            /** Lost */
+            lost: components["schemas"]["MaskChangeResponse"][];
+            /** Lost Total */
+            lost_total: number;
+            /** Problems */
+            problems: string[];
+        };
+        /**
          * PolicySetResponse
          * @description The deployment's own policies as they are in force, beside the shipped ones.
          */
@@ -15273,6 +15337,11 @@ export interface components {
             awaiting_reactivation: components["schemas"]["HeldBackCellResponse"][];
             /** Engine Version */
             engine_version: string;
+            /** Policies */
+            policies: string;
+        };
+        /** PolicySetText */
+        PolicySetText: {
             /** Policies */
             policies: string;
         };
@@ -19618,6 +19687,48 @@ export interface operations {
                 };
             };
             /** @description The policy set is refused; each reason names what is at fault */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_preview_policy_set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicySetText"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyPreviewResponse"];
+                };
+            };
+            /** @description Request validation failed */
             422: {
                 headers: {
                     [name: string]: unknown;

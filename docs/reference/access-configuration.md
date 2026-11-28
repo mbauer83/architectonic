@@ -342,8 +342,14 @@ that writes needs one made with write access.
 
 ## Backup and restore
 
-Back up the identity store, the revocation journal and the pepper file. The journal belongs on a
-different volume than the store.
+Back up the identity store's directory, the revocation journal and the pepper file. The journal
+belongs on a different volume than the store.
+
+The directory holds three databases: the identity store (`identity.sqlite3`), the decision log
+(`access-decisions.sqlite3`) and the policy sets with their activations (`access-policies.sqlite3`).
+The first two use a write-ahead log, kept in files of the same name ending in `-wal` and `-shm`: copy
+those with them, or take the copy while the backend is stopped. Restoring the directory brings back
+the policy set that was in force when the backup was taken, with the record of who activated it.
 
 An identity store is restored with one command, after its backup file is put in place:
 

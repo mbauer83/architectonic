@@ -103,6 +103,10 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
     ),
     RouteRow("GET", "/admin/api/access/policy-set", "singleton", "access_read_policy_set", TYPED, response=ITEM),
     RouteRow(
+        "POST", "/admin/api/access/policy-set/preview", "operation", "access_preview_policy_set", TYPED,
+        max_body_bytes=_POLICY_BODY_BYTES, response=ITEM,
+    ),
+    RouteRow(
         "PUT", "/admin/api/access/policy-set", "singleton", "access_replace_policy_set", TYPED,
         mutation_domain="identity", max_body_bytes=_POLICY_BODY_BYTES,
     ),
