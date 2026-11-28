@@ -6,15 +6,12 @@ backend serve accounts, and may it", made before anything is indexed.
 
 from __future__ import annotations
 
-import functools
 import logging
 from collections.abc import Callable
 from pathlib import Path
 from typing import NoReturn
 
 from src.application.access.acting import serve_accounts_only
-from src.application.access.reader_visibility import SpaceContent
-from src.application.group_registry import group_registry_path, load_group_registry
 from src.config.auth_settings import AuthSettingsInvalid, auth_settings
 from src.config.secret_files import SecretFileUnreadable
 from src.domain.identity.principal import Principal
@@ -33,38 +30,15 @@ def access_at(base: AccessRuntime) -> AccessRuntime:
     served = _served.find(name) if name is not None else None
     if name is None or served is None:
         return base
-    return base.at(name, _space_content_of(served.root))
+    return base.at(name, None)
 
 
 def readable_engagements(access: AccessRuntime, principal: Principal) -> list[str]:
     """The served engagements `principal` reads something of, in the order they are served."""
     return [
         served.name for served in _served.served()
-        if access.at(served.name, _space_content_of(served.root)).reads_something_here(principal)
+        if access.at(served.name, None).reads_something_here(principal)
     ]
-
-
-@functools.cache
-def _space_content_of(engagement_root: Path) -> Callable[[], SpaceContent]:
-    """Reads which groups each space of the engagement holds, again only when its group registry file has
-    changed: the answer is asked for with every request's scope mask, and the file changes rarely.
-
-    The one place this process learns where spaces are kept."""
-    groups_file = group_registry_path(engagement_root)
-    read: tuple[tuple[int, int] | None, SpaceContent] = (None, {})
-
-    def content() -> SpaceContent:
-        nonlocal read
-        try:
-            stat = groups_file.stat()
-            stamp: tuple[int, int] | None = (stat.st_mtime_ns, stat.st_size)
-        except OSError:
-            stamp = None
-        if stamp != read[0] or stamp is None:
-            read = (stamp, load_group_registry(engagement_root).space_content())
-        return read[1]
-
-    return content
 
 
 def open_configured_access(refuse: Callable[[str], NoReturn], engagement_root: Path) -> AccessRuntime:
@@ -77,8 +51,7 @@ def open_configured_access(refuse: Callable[[str], NoReturn], engagement_root: P
     try:
         access = open_access(
             auth_settings(), workspace=Path.cwd(), engagement=engagement,
-            spaces=_space_content_of(engagement_root),
-            served=lambda: [(served.name, _space_content_of(served.root)) for served in _served.served()],
+            served=lambda: [(served.name, None) for served in _served.served()],
         )
     except (AccessUnavailable, AuthSettingsInvalid, SecretFileUnreadable) as exc:
         refuse(str(exc))

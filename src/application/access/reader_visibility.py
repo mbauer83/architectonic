@@ -21,9 +21,10 @@ from src.application.access.policy_model import ENTERPRISE
 from src.application.access.scope_mask import Cell, MaskAction, ScopeMask
 from src.application.artifacts.visibility import UNRESTRICTED, Readable, VisibilityScope
 
-#: The groups of each kind that each space of the served engagement holds: space → kind → group names.
-#: A space that holds nothing is still named, because a grant may be made on it.
-SpaceContent = Mapping[str, Mapping[str, frozenset[str]]]
+#: The groups of each kind that each space holds of the served engagement: space → kind → group names, or
+#: None where the space holds the engagement whole. A space that holds nothing of it is still named,
+#: because a grant may be made on it.
+SpaceContent = Mapping[str, Mapping[str, frozenset[str] | None]]
 
 NO_SPACES: SpaceContent = {}
 
@@ -54,10 +55,15 @@ def visibility_of(
             readable.append(Readable("engagement", kind))
             continue
         whole = False
-        groups = frozenset(
-            group for space, held in content.items() if mask.permits(action, Cell(engagement, space, kind))
-            for group in held.get(kind, ())
-        )
+        held = [
+            of_space.get(kind, frozenset())
+            for space, of_space in content.items() if mask.permits(action, Cell(engagement, space, kind))
+        ]
+        if any(groups is None for groups in held):
+            # A space that holds the engagement whole: every group of the kind, placed or not.
+            readable.append(Readable("engagement", kind))
+            continue
+        groups = frozenset(group for of_one in held if of_one is not None for group in of_one)
         if groups:
             readable.append(Readable("engagement", kind, groups))
     if whole:

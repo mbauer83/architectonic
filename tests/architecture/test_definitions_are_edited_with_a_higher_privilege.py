@@ -16,7 +16,8 @@ from src.domain.operation_resource import ConfigurationResource
 #: Configuration a writer may change, and why it is not a definition.
 _A_WRITERS_TO_CHANGE: dict[str, str] = {
     "viewpoints_replace_viewpoint_pins": "which viewpoints one pins is a reader's own arrangement, not a definition",
-    # A content group is a folder content is filed in. Creating one creates no space and joins none.
+    # A content group is a folder content is filed in. Spaces are the deployment's and say which groups
+    # they hold; creating a group creates no space and joins none.
     "groups_create_group": "a group is where content is filed, not what content is made of",
 }
 
