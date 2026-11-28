@@ -11,7 +11,7 @@ import type { StructureContent, StructureNode } from '../../../domain/structureO
 import type { PartCommand } from '../../../ports/diagramWriteBodies'
 import type { AddEntry } from '../../../domain/partCommands'
 import type { CanvasArrow, CanvasSession, CanvasStep } from '../../lib/structureCanvases'
-import { LIFELINE, MESSAGE, lifelinesOf, messagesOf, operandsOf } from './sequenceContent'
+import { LIFELINE, MESSAGE, lifelinesOf, messagesOf, operandsOf, textOf } from './sequenceContent'
 import { nameOf } from './sequencePicture'
 import { placementRefusal } from './sequenceSorts'
 
@@ -61,8 +61,8 @@ interface Box { readonly node: StructureNode; readonly members: readonly string[
 /** Each participant box with the heads it frames, in order (first to last lifeline). */
 const boxesOf = (content: StructureContent, order: readonly string[]): readonly Box[] =>
   content.nodes.filter((node) => node.kind === 'participant_box').flatMap((node) => {
-    const first = order.indexOf(String(node.fields['first_lifeline_id'] ?? ''))
-    const last = order.indexOf(String(node.fields['last_lifeline_id'] ?? ''))
+    const first = order.indexOf(textOf(node.fields, 'first_lifeline_id'))
+    const last = order.indexOf(textOf(node.fields, 'last_lifeline_id'))
     return first >= 0 && last >= first ? [{ node, members: order.slice(first, last + 1) }] : []
   })
 
