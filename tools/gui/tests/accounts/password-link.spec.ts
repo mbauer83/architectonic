@@ -11,7 +11,10 @@ import { expect, logIn, test } from './deployment'
 
 const PASSWORD = 'nine amber lanterns over the weir'
 
-/** A request the page makes as its logged-in reader; the application's own `fetch` adds what a changing request carries. */
+/**
+ * A request the page makes as its logged-in reader; the application's own `fetch` adds what a changing
+ * request carries.
+ */
 const askAsThePage = (page: Page, path: string, body: unknown): Promise<{ status: number, body: string }> =>
   page.evaluate(async ({ path: asked, body: sent }) => {
     const response = await fetch(asked, {

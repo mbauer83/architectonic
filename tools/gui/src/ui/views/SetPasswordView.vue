@@ -9,7 +9,7 @@
  *
  * Setting the password logs nobody in. The reader goes on to the login page and uses what they chose.
  */
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { AccessRefused, readPasswordLink, setPasswordByLink } from '../../adapters/http/accessClient'
 import type { PasswordLink } from '../../domain/schemas/access'
 import { LOGIN_PATH, useAccess } from '../composables/useAccess'
@@ -19,6 +19,8 @@ const { unencrypted } = useAccess()
 
 const secret = ref('')
 const link = ref<PasswordLink | null>(null)
+const greeting = computed(() =>
+  link.value?.kind === 'invite' ? 'Choose the password for your new account' : 'Choose a new password for the account')
 const stage = ref<'reading' | 'usable' | 'unusable' | 'unreachable' | 'done'>('reading')
 const password = ref('')
 const repeated = ref('')
@@ -27,7 +29,8 @@ const busy = ref(false)
 
 onMounted(async () => {
   secret.value = window.location.hash.slice(1)
-  if (secret.value) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+  const withoutIt = window.location.pathname + window.location.search
+  if (secret.value) window.history.replaceState(window.history.state, '', withoutIt)
   if (!secret.value) {
     stage.value = 'unusable'
     return
@@ -105,7 +108,7 @@ const submit = async () => {
       @submit.prevent="submit"
     >
       <p data-testid="link-account">
-        {{ link?.kind === 'invite' ? 'Choose the password for your new account' : 'Choose a new password for the account' }}
+        {{ greeting }}
         <strong>{{ link?.login }}</strong>.
       </p>
       <!-- For the browser's password manager: which account the new password belongs to. -->

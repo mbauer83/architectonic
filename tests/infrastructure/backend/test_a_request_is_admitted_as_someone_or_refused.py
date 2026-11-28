@@ -79,6 +79,7 @@ class TestLoggingIn:
         assert logged_in.status_code == 200
         assert logged_in.json()["principal"] == {
             "id": ada.id, "login": "ada", "display_name": "Ada", "system_administrator": False, "credential": "session",
+            "password_change_required": False,
         }
         assert browser.get("/api/modules").status_code == 200
         assert browser.get("/api/access/me").json()["authenticated"] is True
@@ -363,7 +364,7 @@ class TestASingleUserBackendIsUnchanged:
         assert (state["mode"], state["authenticated"]) == ("none", True)
         assert state["principal"] == {
             "id": "local-user", "login": None, "display_name": None, "system_administrator": True,
-            "credential": "implicit",
+            "credential": "implicit", "password_change_required": False,
         }
 
     def test_a_changing_request_needs_no_header_and_no_origin(self, browser: TestClient) -> None:
