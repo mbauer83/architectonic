@@ -15,24 +15,22 @@ from typing import TYPE_CHECKING, Any, Self, TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
-from src.application.modeling.diagram_identities import diagram_identities, drawn_instances, strings_of
 from src.application.modeling.diagram_layout_statement import DeclaresElementKinds
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.artifact_id import stable_conn_id
 from src.domain.diagrams.grouping_intents import Nest, Unnest, regrouped
 from src.domain.diagrams.layout.arrange_intents import read_intents
-from src.domain.diagrams.layout.layout_block import LAYOUT_KEY, Layout, read_layout
+from src.domain.diagrams.layout.layout_block import LAYOUT_KEY, read_layout
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.infrastructure.artifact_home_wire import Rehomeable
+from src.infrastructure.diagram_layout_reconciliation import LayoutChange, reconciled_source_and_layout
 from src.infrastructure.diagram_layout_wire import LayoutPatch, RegroupIntent, stated_intents
 from src.infrastructure.diagram_part_wire import DiagramPartCommand
 from src.infrastructure.diagram_transport_rows import extract_conn_bindings, split_diagram_entities
 from src.infrastructure.purpose_lines_wire import StatesPurposeLines, entries_as_stated
 from src.infrastructure.rendering.diagram_selection import resolve_diagram_selection
-from src.infrastructure.rendering.layout.diagram_picture import placed_on_its_picture
 from src.infrastructure.write.artifact_write.boundary import assert_engagement_write_root
 from src.infrastructure.write.artifact_write.canvas_commands import CanvasCommand
-from src.infrastructure.write.artifact_write.diagram_layout_patch import reconciled_layout
 from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file
 from src.infrastructure.write.artifact_write.types import WriteResult
 
@@ -157,6 +155,13 @@ class DiagramReplacement(DiagramComposition, _Body, Rehomeable, StatesPurposeLin
     #: the stored layout in the same write that changes the membership, which then drops whatever names
     #: what the diagram no longer holds (D12). So the stored layout always matches the body written.
     layout_patch: LayoutPatch | None = None
+    layout_automatic: bool = Field(
+        default=False,
+        description=(
+            "true sets the stored layout aside first: the diagram returns to automatic layout, and a layout_patch "
+            "stated beside it applies to the picture PlantUML draws, taken over whole."
+        ),
+    )
     manual_layout: bool | None = Field(
         default=None,
         description=(
@@ -264,7 +269,7 @@ def source_and_layout_to_store(
     """*body*'s whole layout, or its patch applied to the stored one and pruned to the new membership."""
     if body.layout_patch is not None and body.layout is not None:
         raise ValueError("State either layout or layout_patch, not both.")
-    if body.layout_patch is None and (body.layout is not None or not body.refit):
+    if body.layout_patch is None and not body.layout_automatic and (body.layout is not None or not body.refit):
         return composed.puml, body.layout
     record = repo.get_diagram(artifact_id)
     if record is None or not Path(record.path).exists():
@@ -276,31 +281,10 @@ def source_and_layout_to_store(
     placed = (body.layout_patch.boxes if body.layout_patch is not None else None) or {}
     if refit := [key for key in body.refit if key in stored_boxes and key not in placed]:
         patch["boxes"] = {**patch["boxes"], **dict.fromkeys(refit)} if placed else dict.fromkeys(refit)
-    identities = diagram_identities(
-        entity_ids_used=composed.entity_ids_used, connection_ids_used=composed.connection_ids_used,
-        diagram_entities=composed.diagram_entities, diagram_connections=composed.diagram_connections,
-        authored_groupings=body.authored_groupings, bindings=composed.conn_bindings or None,
+    return reconciled_source_and_layout(
+        before, composed.statements(body), composed.puml, LayoutChange(patch, automatic=body.layout_automatic),
+        repo_root=repo_root, ontology=ontology,
     )
-    previous = drawn_instances(
-        strings_of(before.get("entity-ids-used")), before.get("diagram-entities"), before.get("bindings"),
-    )
-    changed = previous != identities.instances or before.get("authored-groupings") != body.authored_groupings
-
-    source = composed.puml
-
-    def place(layout: Layout) -> Layout:
-        nonlocal source
-        source, placed = placed_on_its_picture(
-            source, composed.statements(body), layout, new=identities.instances - previous,
-            repo_root=repo_root, ontology=ontology,
-        )
-        return placed
-
-    result = reconciled_layout(
-        stored=before.get(LAYOUT_KEY), patch=patch, identities=identities,
-        place_members=place if changed else None,
-    )
-    return source, result
 
 
 #: How a replacement is written once its model commands are staged: over the staged repo, by its verifier.

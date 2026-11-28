@@ -58,17 +58,20 @@ class LayoutPatchResult:
 
 def reconciled_layout(
     *, stored: object, patch: Mapping[str, object], identities: DiagramIdentities,
-    place_members: Callable[[Layout], Layout] | None = None,
+    place_members: Callable[[Layout], Layout] | None = None, taken_over: Layout | None = None,
 ) -> dict[str, object]:
     """The layout a diagram write stores when what the diagram holds changes in the same write (D12).
 
     The stored layout with the editor's patch applied — each entry checked against what the editor read —
     less every entry naming what the diagram no longer holds: placed instances keep their places, removed
     ones and their routes go. Unstated boxes are fitted round their members when the picture is composed.
-    Raises `LayoutConflict` or `MalformedLayout` (a ValueError) for a patch that cannot apply.
+    Raises `LayoutConflict` or `MalformedLayout` (a ValueError) for a patch that cannot apply. *taken_over*,
+    where given, is what the patch applies to instead — the picture written down whole — while each entry is
+    still checked against what was read, *stored*.
     """
-    base = read_layout(stored) if isinstance(stored, Mapping) and stored else Layout()
-    return layout_as_written(matched_to(patched(base, read_layout_patch(patch), stored=base), identities,
+    read = read_layout(stored) if isinstance(stored, Mapping) and stored else Layout()
+    base = taken_over if taken_over is not None else read
+    return layout_as_written(matched_to(patched(base, read_layout_patch(patch), stored=read), identities,
                                         place_members))
 
 

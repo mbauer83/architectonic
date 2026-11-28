@@ -61,3 +61,6 @@ class DiagramPartsPreviewResponse(Closed):
     loose_ends: list[str]
     #: Each candidate the request named, judged on top of the session, in the order asked (AC-17).
     judged: list[DiagramPartCandidateJudgement]
+    #: Whether the picture is drawn from a layout — the one Save would store — rather than PlantUML's own
+    #: arrangement: on a type laid out on the canvas (data-type), once something was placed by hand.
+    laid_out: bool
