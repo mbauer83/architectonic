@@ -121,3 +121,7 @@ export function analysisErrorMessage(body: Record<string, unknown>, status: numb
   if (typeof body['message'] === 'string') return body['message']
   return `HTTP ${status}`
 }
+
+/** The address of the analyses, or of the one called `id`. */
+export const analysesUrl = (id?: string): string =>
+  apiUrl(id === undefined ? '/api/assurance/analyses' : `/api/assurance/analyses/${encodeURIComponent(id)}`)

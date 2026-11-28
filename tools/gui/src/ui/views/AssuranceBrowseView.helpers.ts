@@ -7,6 +7,7 @@
  * question (the store's supported sort columns), which is why only some columns are sortable.
  */
 
+import { apiUrl } from '../../adapters/http/apiAddress'
 import { connectionColumn, connectionTotal } from '../components/connectionCounts'
 import type { DataTableColumn } from '../components/DataTable.types'
 
@@ -131,3 +132,6 @@ export const scopeNodes = (
   scope: string | null,
 ): readonly AssuranceBrowseNode[] =>
   scope === NO_ANALYSIS_SCOPE ? nodes.filter((node) => !node.analysis_id) : nodes
+
+/** An address of the assurance API: `path` under `/api/assurance`, in the page's engagement. */
+export const assuranceUrl = (path: string): string => apiUrl(`/api/assurance${path}`)

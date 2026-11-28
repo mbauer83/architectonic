@@ -46,7 +46,8 @@ async function requestJson(url: string, init?: RequestInit) {
 
 async function loadGuidance() {
   const topic = stepKey.value === 'completeness' ? 'assurance-case-completeness' : 'assurance-case-gsn'
-  guidance.value = await requestJson(apiUrl(`/api/assurance/guidance/${encodeURIComponent(topic)}`)) as Record<string, string>
+  const address = apiUrl(`/api/assurance/guidance/${encodeURIComponent(topic)}`)
+  guidance.value = await requestJson(address) as Record<string, string>
 }
 
 async function buildDraft() {
