@@ -29,6 +29,7 @@ from pydantic import BaseModel
 
 from src.application.access.acting import acting_as, acting_principal
 from src.application.access.authorization import Decision, Denied
+from src.application.addressed_engagement import addressing
 from src.application.artifacts.visibility import (
     VisibilityScope,
     reader_scope,
@@ -78,7 +79,23 @@ def _refuse(decision: Denied) -> MCPError:
 
 
 async def enforce_tool_access(ctx: ServerRequestContext[Any, Any], call_next: CallNext) -> HandlerResult:
-    """The one middleware of every mount: decide a call, filter a listing, and bind the acting principal."""
+    """The one middleware of every mount: decide a call, filter a listing, and bind the acting principal —
+    for the engagement the message's own request addressed.
+
+    A session's messages are handled in a task its first request started, which still holds whatever that
+    request had bound. The engagement is therefore taken from *this* message's request, as the principal
+    is: the request is what authentication judged, and a session identifier carried to another
+    engagement's address must not bring the first engagement with it.
+    """
+    from src.infrastructure.backend.engagement_address import engagement_of  # noqa: PLC0415
+
+    if ctx.request is None:
+        return await _enforced(ctx, call_next)
+    with addressing(engagement_of(ctx.request.scope)):
+        return await _enforced(ctx, call_next)
+
+
+async def _enforced(ctx: ServerRequestContext[Any, Any], call_next: CallNext) -> HandlerResult:
     if ctx.method not in ("tools/call", "tools/list"):
         return await call_next(ctx)
     principal, decide_for, would_permit, (reads, writes) = _served_by(ctx)
