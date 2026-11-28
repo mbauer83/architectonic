@@ -13,35 +13,13 @@ import type {
 } from '../../../domain/canvasPicture'
 import type { StructureContent, StructureNode } from '../../../domain/structureOffers'
 import { readAnnotations } from './sequenceAnnotations'
+import { shapeBoxOf } from '../../lib/svgShapeBox'
 
 const LIFELINE = 'lifeline'
 const MESSAGE = 'message'
 /** How far beyond the outer heads the outer insertion points sit, and below the last message the last slot. */
 const MARGIN = 28
 const AFTER_LAST = 22
-
-const number = (element: Element, name: string): number => Number(element.getAttribute(name) ?? NaN)
-
-/** The box an SVG shape is drawn in, from its own attributes (no layout engine needed to read a picture). */
-const boxOf = (element: Element): PictureBox | null => {
-  switch (element.tagName.toLowerCase()) {
-    case 'rect': return { x: number(element, 'x'), y: number(element, 'y'),
-      width: number(element, 'width'), height: number(element, 'height') }
-    case 'ellipse': return { x: number(element, 'cx') - number(element, 'rx'),
-      y: number(element, 'cy') - number(element, 'ry'), width: 2 * number(element, 'rx'),
-      height: 2 * number(element, 'ry') }
-    case 'line': {
-      const [x1, x2, y1, y2] = ['x1', 'x2', 'y1', 'y2'].map((name) => number(element, name))
-      return { x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1) }
-    }
-    case 'text': {
-      const size = Number(element.getAttribute('font-size') ?? 13)
-      return { x: number(element, 'x'), y: number(element, 'y') - size, width: number(element, 'textLength'),
-        height: size + 3 }
-    }
-    default: return null
-  }
-}
 
 const union = (boxes: readonly PictureBox[]): PictureBox | null => {
   const real = boxes.filter((box) => [box.x, box.y, box.width, box.height].every(Number.isFinite))
@@ -54,7 +32,7 @@ const union = (boxes: readonly PictureBox[]): PictureBox | null => {
 }
 
 const drawnBox = (group: Element, selector = 'rect, ellipse, line, text'): PictureBox | null =>
-  union([...group.querySelectorAll(selector)].flatMap((shape) => boxOf(shape) ?? []))
+  union([...group.querySelectorAll(selector)].flatMap((shape) => shapeBoxOf(shape) ?? []))
 
 const uidOrder = (group: Element): number => Number((group.getAttribute('data-entity-uid') ?? '').replace(/\D/g, ''))
 

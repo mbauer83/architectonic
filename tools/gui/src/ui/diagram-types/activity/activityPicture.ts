@@ -17,33 +17,13 @@ import type { StructureContent, StructureNode } from '../../../domain/structureO
 import { sentinelTarget } from '../../lib/diagramViewerExtensions'
 import { ARMS, LANE, PARTITION, flowsFrom, groupingsOf, laneOf, nameOf, nodeOf, quoted } from './activityContent'
 import { pointId } from './activityPoints'
+import { shapeBoxOf } from '../../lib/svgShapeBox'
 
 /** How far below a step its "+" sits, and above a target its "before" "+". */
 const GAP = 9
 
 const num = (element: Element, name: string): number => Number(element.getAttribute(name) ?? NaN)
 
-const boxOf = (element: Element): PictureBox | null => {
-  switch (element.tagName.toLowerCase()) {
-    case 'rect': return { x: num(element, 'x'), y: num(element, 'y'), width: num(element, 'width'),
-      height: num(element, 'height') }
-    case 'polygon': {
-      const values = (element.getAttribute('points') ?? '').split(/[\s,]+/).filter(Boolean).map(Number)
-      const xs = values.filter((_, index) => index % 2 === 0)
-      const ys = values.filter((_, index) => index % 2 === 1)
-      return xs.length ? { x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs),
-        height: Math.max(...ys) - Math.min(...ys) } : null
-    }
-    case 'ellipse': return { x: num(element, 'cx') - num(element, 'rx'), y: num(element, 'cy') - num(element, 'ry'),
-      width: 2 * num(element, 'rx'), height: 2 * num(element, 'ry') }
-    case 'text': {
-      const size = Number(element.getAttribute('font-size') ?? 12)
-      return { x: num(element, 'x'), y: num(element, 'y') - size, width: num(element, 'textLength'),
-        height: size + 3 }
-    }
-    default: return null
-  }
-}
 const real = (box: PictureBox | null | undefined): box is PictureBox =>
   box != null && [box.x, box.y, box.width, box.height].every(Number.isFinite)
 const centre = (box: PictureBox) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 })
@@ -61,11 +41,11 @@ const nodeNamed = (content: StructureContent, sentinel: string): StructureNode |
 /** The box a labelled node is drawn in: a step's shape before its label, a grouping's box before its title tab. */
 const drawnBox = (anchor: Element, node: StructureNode): PictureBox | null => {
   const before = anchor.previousElementSibling
-  const label = boxOf(anchor.querySelector('text') ?? anchor)
+  const label = shapeBoxOf(anchor.querySelector('text') ?? anchor)
   if (node.kind === LANE) return real(label) ? label : null
-  const shape = before && ['rect', 'polygon'].includes(before.tagName.toLowerCase()) ? boxOf(before)
+  const shape = before && ['rect', 'polygon'].includes(before.tagName.toLowerCase()) ? shapeBoxOf(before)
     : before?.tagName.toLowerCase() === 'path' && before.previousElementSibling
-      ? boxOf(before.previousElementSibling) : null
+      ? shapeBoxOf(before.previousElementSibling) : null
   return real(shape) ? shape : real(label) ? label : null
 }
 
@@ -99,7 +79,7 @@ const unlabelled = (
     const away = (box: PictureBox): number => Math.hypot(centre(box).x - x, box.y - below)
     const shapes = (node.kind === 'fork' ? bars : circles).filter((shape) => !claimed.has(shape))
       .flatMap((shape) => {
-        const box = boxOf(shape)
+        const box = shapeBoxOf(shape)
         return real(box) && box.y >= below ? [{ shape, box }] : []
       })
       .sort((a, b) => away(a.box) - away(b.box))
