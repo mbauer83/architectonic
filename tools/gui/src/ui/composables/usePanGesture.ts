@@ -9,6 +9,13 @@ import { onUnmounted, type Ref } from 'vue'
 const PAN_THRESHOLD_PX = 4
 
 /**
+ * Whether a press has travelled far enough to be a drag rather than a click: the pan's figure, for every press on
+ * a canvas that may become a drag (a Shapes-panel kind, a part of a structure picture), in screen pixels.
+ */
+export const hasTravelled = (from: { readonly x: number; readonly y: number }, toX: number, toY: number): boolean =>
+  Math.hypot(toX - from.x, toY - from.y) >= PAN_THRESHOLD_PX
+
+/**
  * Elements that own their press outright, so a drag starting on one is never a pan.
  *
  * Deliberately short. Anything that merely *responds* to a click — a diagram entity, a connection,
@@ -63,7 +70,7 @@ export function usePanGesture(tx: Ref<number>, ty: Ref<number>) {
     if (pressed === null) return
     const dx = event.clientX - pressed.x
     const dy = event.clientY - pressed.y
-    if (!panning && Math.hypot(dx, dy) < PAN_THRESHOLD_PX) return
+    if (!panning && !hasTravelled(pressed, event.clientX, event.clientY)) return
     panning = true
     // Anchored on where the press started rather than on where the threshold was crossed, so the
     // content tracks the pointer one-to-one instead of trailing it by the threshold distance.

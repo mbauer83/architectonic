@@ -11,7 +11,7 @@ import { modelServiceKey } from '../keys'
 import { getDomainLabel } from '../lib/domains'
 import { useShapesDrag } from '../composables/useShapesDrag'
 import CanvasShapesPanel from './CanvasShapesPanel.vue'
-import CanvasKindGlyph from './CanvasKindGlyph.vue'
+import CanvasDragPreview from './CanvasDragPreview.vue'
 import type { DropPoint as Point, ShapeGroup, ShapesDropTarget } from './canvasShapes'
 import { typeWords } from './canvasTypeList'
 
@@ -72,20 +72,7 @@ const drag = useShapesDrag<Point>(
     >
       {{ error }}
     </p>
-    <Teleport to="body">
-      <div
-        v-if="drag.preview.value"
-        class="dock__ghost"
-        :class="{ refused: !drag.preview.value.admitted }"
-        :style="{ left: `${drag.preview.value.x + 8}px`, top: `${drag.preview.value.y + 8}px` }"
-        data-testid="shapes-drag-preview"
-      >
-        <CanvasKindGlyph
-          :type="drag.preview.value.kind"
-          :size="14"
-        />{{ drag.preview.value.label }}
-      </div>
-    </Teleport>
+    <CanvasDragPreview :preview="drag.preview.value" />
   </div>
 </template>
 
@@ -93,8 +80,4 @@ const drag = useShapesDrag<Point>(
 .dock { position: absolute; left: 8px; top: 8px; bottom: 40px; z-index: 5; display: flex; flex-direction: column; }
 .dock :deep(.shapes) { flex: 1; box-shadow: 0 4px 14px rgba(0, 0, 0, .08); }
 .dock__err { color: var(--danger, #b91c1c); font-size: 12px; }
-.dock__ghost { position: fixed; z-index: 60; display: flex; gap: 6px; align-items: center; padding: 4px 8px;
-  border: 1px dashed var(--accent, #2563eb); border-radius: 6px; background: var(--surface); pointer-events: none;
-  font-size: 12px; }
-.dock__ghost.refused { opacity: .4; }
 </style>
