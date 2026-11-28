@@ -6,6 +6,7 @@ backend serve accounts, and may it", made before anything is indexed.
 
 from __future__ import annotations
 
+import functools
 import logging
 from collections.abc import Callable
 from pathlib import Path
@@ -19,10 +20,22 @@ from src.config.secret_files import SecretFileUnreadable
 from src.infrastructure.backend.server_roots import served_engagement_name
 from src.infrastructure.identity.deployment import open_access
 from src.infrastructure.identity.runtime import AccessRuntime, AccessUnavailable
+from src.infrastructure.rest.routers import _served
 
 logger = logging.getLogger(__name__)
 
 
+def access_at(base: AccessRuntime) -> AccessRuntime:
+    """`base` for the engagement the current unit of work addressed. Work that addressed none — every
+    request of a backend serving one engagement at its plain addresses — is decided by `base` as it is."""
+    name = _served.bound_name()
+    served = _served.find(name) if name is not None else None
+    if name is None or served is None:
+        return base
+    return base.at(name, _space_content_of(served.root))
+
+
+@functools.cache
 def _space_content_of(engagement_root: Path) -> Callable[[], SpaceContent]:
     """Reads which groups each space of the engagement holds, again only when its group registry file has
     changed: the answer is asked for with every request's scope mask, and the file changes rarely.

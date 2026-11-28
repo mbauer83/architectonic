@@ -73,6 +73,10 @@ def is_read_only() -> bool:
 def get_repo() -> ArtifactRepository:
     repo = whole_repo()
     if repo is None:
+        if _served.served():
+            # Something is served, and this request is about none of it: its address names no engagement
+            # where there are several, or names one that is not served.
+            raise HTTPException(404, "Not found")
         raise HTTPException(500, "Repository not initialized")
     return repo.read_as(reader_scope())
 

@@ -79,6 +79,11 @@ def serving(name: str) -> Iterator[None]:
         _bound.reset(token)
 
 
+def bound_name() -> str | None:
+    """The name the current unit of work was bound to, whether or not it is served."""
+    return _bound.get()
+
+
 def current() -> ServedEngagement | None:
     """The engagement the current unit of work is about, or None where there is none: nothing is
     served, the one bound is not served, or several are served and none was bound."""

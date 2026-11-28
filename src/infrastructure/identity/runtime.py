@@ -147,6 +147,17 @@ class AccessRuntime:
         """The spaces the served engagement declares now; None where this process has no registry to ask."""
         return frozenset(self.spaces()) if self.spaces is not None else None
 
+    def at(self, engagement: str, spaces: Callable[[], SpaceContent] | None) -> AccessRuntime:
+        """This runtime for a request about `engagement`: the same accounts, policies, masks and log,
+        deciding for that engagement and its spaces."""
+        if engagement == self.engagement:
+            return self
+        return replace(self, engagement=engagement, spaces=spaces)
+
+    def reads_something_here(self, principal: Principal) -> bool:
+        """Whether `principal` reads anything of this runtime's engagement — what makes it exist for them."""
+        return any(cell.repository == self.engagement for cell in self.mask_of(principal).readable)
+
     def visibility_of(self, principal: Principal | None) -> VisibilityScope:
         """The repository content `principal` reads: everything where the mask admits everything, nothing
         for a request made by nobody."""

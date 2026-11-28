@@ -15,6 +15,7 @@ from fastapi import Request
 from src.domain.identity.principal import Principal
 from src.domain.modules.module_registry import ModuleRegistry
 from src.infrastructure.app_bootstrap import RuntimeCatalogs, module_registry_from_app, runtime_catalogs_from_app
+from src.infrastructure.backend._access_startup import access_at
 from src.infrastructure.backend.authentication import CLIENT_ADDRESS_KEY, PRINCIPAL_KEY
 from src.infrastructure.identity.runtime import AccessRuntime, single_user_access
 from src.infrastructure.rest.contracts.errors import ApiError, NotConfiguredDetails
@@ -44,7 +45,7 @@ def access_dependency(request: Request) -> AccessRuntime:
     accounts, and what a single-user backend guards by other means (the local-operator gate) still holds.
     """
     access: AccessRuntime | None = getattr(request.app.state, _ACCESS_STATE_KEY, None)
-    return access if access is not None else single_user_access()
+    return access_at(access) if access is not None else single_user_access()
 
 
 def principal_of(request: Request) -> Principal | None:

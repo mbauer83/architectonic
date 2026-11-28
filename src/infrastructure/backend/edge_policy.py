@@ -15,6 +15,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 
 from src.infrastructure.backend.authentication import Authentication, is_public_operation
+from src.infrastructure.backend.engagement_address import EngagementAddress
 from src.infrastructure.backend.host_guard import HostGuard
 from src.infrastructure.backend.security_headers import SecurityHeaders
 from src.infrastructure.identity.runtime import AccessRuntime
@@ -26,5 +27,7 @@ def install_edge_policy(app: FastAPI, *, documentation_pages: frozenset[str], ac
     Call it after every other middleware, so nothing ends up outside them.
     """
     app.add_middleware(Authentication, access=access, is_public=is_public_operation)
+    # Outside authentication: what needs a principal is decided on the address without its engagement.
+    app.add_middleware(EngagementAddress)
     app.add_middleware(HostGuard)
     app.add_middleware(SecurityHeaders, is_documentation=documentation_pages.__contains__)
