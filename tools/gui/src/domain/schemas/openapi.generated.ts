@@ -11263,7 +11263,7 @@ export interface components {
         };
         /**
          * EditPartCommand
-         * @description Set `fields` on a node; a field given as null is removed.
+         * @description Set `fields` on a node or a connection; a field given as null is removed.
          */
         EditPartCommand: {
             /** Fields */
