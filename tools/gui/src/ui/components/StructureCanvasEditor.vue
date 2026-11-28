@@ -175,6 +175,7 @@ const onKey = (event: KeyboardEvent) => {
 onMounted(async () => {
   window.addEventListener('keydown', onKey)
   ready.value = await session.open()
+  void canvas.value?.opens?.(svc, props.detail.artifact_id)
   if (!ready.value) emit('done')
   else await links.restore()
 })

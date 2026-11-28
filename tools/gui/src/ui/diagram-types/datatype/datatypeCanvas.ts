@@ -13,6 +13,7 @@ import { datatypeMenuAt, datatypeSelectionMenu } from './datatypeMenus'
 import { addRowEntry } from './datatypeCardMenus'
 import { datatypeNaming, datatypeProperties } from './datatypeSheet'
 import { datatypePressAt } from './datatypeGestures'
+import { readWorkspaceClassifiers } from './workspaceClassifiers'
 
 const LABELS: Readonly<Record<string, string>> = { ...KIND_NAMES, attribute: 'Field', literal: 'Literal' }
 
@@ -75,4 +76,5 @@ export const datatypeCanvas: StructureCanvas = {
   pressAt: datatypePressAt,
   notices: () => [],
   linkOf: () => null,
+  opens: readWorkspaceClassifiers,
 }

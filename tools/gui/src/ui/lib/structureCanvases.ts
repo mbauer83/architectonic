@@ -7,6 +7,7 @@
  * with no registration is not edited on the canvas — its *Edit* keeps opening its editor page — so a type plugs
  * in by registering, without the core being rebuilt.
  */
+import type { ModelService } from '../../application/ModelService'
 import type { InsertionPoint, PictureBox, PicturePlace, PictureReading } from '../../domain/canvasPicture'
 import type { LinkedDiagram, MenuFollow } from '../../domain/canvasMenu'
 import type { AddEntry, MintId } from '../../domain/partCommands'
@@ -95,6 +96,8 @@ export interface StructureCanvas {
   readonly notices: (reading: PictureReading, session: CanvasSession) => readonly CanvasNotice[]
   /** The stored diagram a node opens (a reference, owner OD-ref): opened explicitly in edit mode. */
   readonly linkOf: (node: string, session: CanvasSession) => LinkedDiagram | null
+  /** What the type reads from the service once the canvas opens on `diagram`, beyond the session (a catalogue). */
+  readonly opens?: (service: ModelService, diagram: string) => Promise<void>
 }
 
 /** A point of the picture (picture units). */

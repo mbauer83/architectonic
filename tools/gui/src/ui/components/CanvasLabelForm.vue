@@ -4,9 +4,9 @@
  * Enter keeps it, Escape is the popover's to cancel. *before* is drawn ahead of the field and is never in
  * it: a relation's multiplicity, which its label is drawn after (02·5). Where the part has a list to choose from as
  * it is named (a lifeline's kinds, SQ-2), the list is under the field: `↑`/`↓` in the field move through it, and
- * the choice is kept with the label.
+ * the choice is kept with the label. A warning about what is typed is said under the field and never stops `Enter`.
  */
-import { nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 
 const props = defineProps<{
   title: string
@@ -22,10 +22,13 @@ const props = defineProps<{
   chosen?: string
   /** The list's accessible name ("Kind"). */
   choiceField?: string
+  /** What to say under the field of what is typed, without refusing it (a name the workspace has, W333). */
+  warn?: (typed: string) => string | null
 }>()
 const emit = defineEmits<{ keep: [text: string, chosen: string | null]; cancel: [] }>()
 
 const text = ref(props.value)
+const warning = computed(() => props.warn?.(text.value) ?? null)
 const choice = ref<string | null>(props.chosen ?? props.choices?.[0] ?? null)
 const step = (event: KeyboardEvent) => {
   const values = props.choices ?? []
@@ -66,6 +69,14 @@ const keep = () => {
         @keydown="step"
       >
     </span></label>
+    <p
+      v-if="warning"
+      class="warning"
+      role="status"
+      data-testid="label-form-warning"
+    >
+      {{ warning }}
+    </p>
     <ul
       v-if="choices?.length"
       class="choices"
@@ -113,6 +124,7 @@ const keep = () => {
   border: 1px solid var(--hair, var(--border)); border-radius: 5px; }
 .choices li { padding: 3px 10px; cursor: pointer; }
 .choices li.current { background: var(--accent-soft, #eff6ff); color: var(--accent-strong, #1d4ed8); }
+.warning { margin: 0; color: var(--warn-text, #92400e); font-size: 12px; }
 .label-row { display: flex; gap: 6px; align-items: center; min-width: 0; }
 .label-before { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
 </style>

@@ -195,6 +195,24 @@ test('a kind change that would orphan fields asks once, listing them; Cancel kee
   await expect(editor.getByRole('alert')).toHaveCount(0)
 })
 
+test('naming a card as a classifier the workspace has warns under the name, and Enter still names it (DT-6)',
+  async ({ page }) => {
+    const editor = await openEditor(page)
+    const box = await editor.getByTestId('structure-canvas-picture').boundingBox()
+    if (!box) throw new Error('no picture')
+    await page.mouse.click(box.x + 12, box.y + 4, { button: 'right' })
+    await page.getByTestId('canvas-add-menu').getByRole('menuitem', { name: 'Class here', exact: true }).click()
+
+    const naming = page.getByTestId('canvas-in-place-name')
+    await expect(naming).toBeVisible({ timeout: 30_000 })
+    await page.keyboard.type('Entity')
+    await expect(naming.getByTestId('label-form-warning')).toHaveText(/A classifier named Entity .*\(W333\)/)
+    await page.screenshot({ path: 'test-results/dt-6-warning.png' })
+    await page.keyboard.press('Enter')
+    await expect(naming).toHaveCount(0)
+    await expect(page.getByText('1 change')).toBeVisible()
+  })
+
 test('a field goes at once, said in a notice whose Undo brings it back (DT-18, CC-B9)', async ({ page }) => {
   const editor = await openEditor(page)
   const at = await inCard(card(editor, ARTIFACT), 0.4)

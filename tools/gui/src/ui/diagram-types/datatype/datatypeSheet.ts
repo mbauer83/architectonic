@@ -16,6 +16,7 @@ import {
   packageOf,
 } from './datatypeContent'
 import { kindChange } from './datatypeKindChange'
+import { nameClash } from './workspaceClassifiers'
 import { relationWord } from './datatypeRelations'
 
 const textOf = (fields: Readonly<Record<string, unknown>>, key: string): string =>
@@ -109,8 +110,11 @@ export const datatypeProperties = (node: string, session: CanvasSession): Proper
   }
 }
 
-/** Naming a card or a package in place (DT-5, `F2`). */
+/** Naming a card or a package in place (DT-5, `F2`); a card's name the workspace has is warned of (DT-6, W333). */
 export const datatypeNaming = (node: string, session: CanvasSession): InPlaceNaming | null => {
   const found = session.content.nodes.find((one) => one.id === node)
-  return found && (found.kind === CLASSIFIER || found.kind === PACKAGE) ? fieldNaming(found, 'label', null) : null
+  if (!found || (found.kind !== CLASSIFIER && found.kind !== PACKAGE)) return null
+  const naming = fieldNaming(found, 'label', null)
+  return found.kind === CLASSIFIER
+    ? { ...naming, warn: (typed) => nameClash(session.content, session.primitives, found.id, typed) } : naming
 }

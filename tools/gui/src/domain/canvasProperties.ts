@@ -53,6 +53,8 @@ export interface InPlaceNaming {
   readonly value: string
   readonly choice: { readonly values: readonly string[]; readonly current: string } | null
   readonly edit: (typed: string, chosen: string | null) => readonly PartCommand[]
+  /** What to say under the field of what is typed, without refusing it (a name the workspace has, W333). */
+  readonly warn?: (typed: string) => string | null
 }
 
 /** What the declaration serves about a kind: its properties and the model types it may represent. */
