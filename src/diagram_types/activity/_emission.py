@@ -47,48 +47,22 @@ and `_contributions` reports why rather than leaving a reader to notice by eye.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Sequence
 from typing import Any
 
-from ._step_cycles import Loop
-from ._step_graph import StepGraph
-from ._step_links import (
-    lane_header,
-    link_suffix,
-    puml_text,
-    sentinel_wrapped,
-    user_link_suffix,
+from ._emission_context import (
+    EmissionContext,
+    LaneCursor,
+    Swimlanes,
+    asked,
+    emit_step_note,
+    maybe_switch_lane,
 )
+from ._emission_steps import emit_action, emit_decision, emit_end, emit_object, emit_switch
+from ._step_cycles import Loop
+from ._step_links import puml_text, sentinel_wrapped, user_link_suffix
 
-
-@dataclass
-class LaneCursor:
-    """Which swimlane the emission is currently in — the only thing the walk mutates."""
-
-    current: str | None
-
-
-@dataclass(frozen=True)
-class Swimlanes:
-    """The lane a step belongs to, the lanes themselves, and where the emission stands."""
-
-    index: Mapping[str, str]
-    by_id: Mapping[str, dict[str, Any]]
-    declared: bool
-    cursor: LaneCursor
-
-
-@dataclass(frozen=True)
-class EmissionContext:
-    """Everything the walk reads. Passed whole so no emission function grows a parameter list."""
-
-    graph: StepGraph
-    lanes: Swimlanes
-    notes: Mapping[str, dict[str, Any]]
-    #: The drawable loops of this graph, keyed by the step each one opens at. Computed once by the
-    #: renderer with the root it chose, because which step a cycle is entered at is that choice.
-    loops: Mapping[str, Loop] = field(default_factory=dict)
+__all__ = ["EmissionContext", "LaneCursor", "Swimlanes", "emit_from", "emit_orphans", "emit_until_join"]
 
 
 def is_join(step_id: str, ctx: EmissionContext) -> bool:
@@ -142,7 +116,25 @@ def emit_until_join(
     is what ends the walk — so a step another branch already drew is drawn again here, and a step
     this walk is already inside is not. `drawn` only records what has been drawn at all, for the
     pass over whatever the walk never reached.
+
+    The groupings this walk opens around its steps (`_groupings`) are closed where it ends, so a
+    partition never outlives the arm that opened it.
     """
+    base = len(ctx.groups.open)
+    reached = _walk(start_id, ctx, lines, drawn, stops, path, base)
+    ctx.groups.close_to(base, lines)
+    return reached
+
+
+def _walk(
+    start_id: str,
+    ctx: EmissionContext,
+    lines: list[str],
+    drawn: set[str],
+    stops: frozenset[str],
+    path: frozenset[str],
+    base: int,
+) -> str | None:
     graph = ctx.graph
     step_id: str | None = start_id
     # A join reached *by* this walk belongs to the fork that opened it, and is handed back. A join
@@ -154,6 +146,7 @@ def emit_until_join(
     while step_id and step_id not in stops and step_id not in walked:
         if is_join(step_id, ctx) and not resumed_at_convergence:
             return step_id
+        ctx.groups.enter(step_id, base, lines)
         loop = ctx.loops.get(step_id)
         if loop is not None and step_id not in drawn:
             # The whole loop is emitted here, condition included, and the walk resumes past it. Only
@@ -208,7 +201,7 @@ def _emit_loop(
     # (`_step_cycles` refuses one that does), so the header's lane is the loop's. A header with no
     # lane is left to the walk, which reports it.
     if ctx.lanes.index.get(loop.header):
-        _maybe_switch_lane(loop.header, ctx, lines)
+        maybe_switch_lane(loop.header, ctx, lines)
     lines.append("repeat")
     # Marked before the body is walked, because the walk asks `ctx.loops` at every step and would
     # otherwise re-open this same `repeat` on reaching the header again — endlessly. The mark does not
@@ -226,7 +219,7 @@ def _emit_loop(
     # Marked drawn *by* this line: the condition is the diamond at the foot of the loop, so nothing
     # else may draw it — and `emit_orphans` would otherwise find it unemitted and draw it again.
     drawn.add(loop.condition)
-    question = _asked(condition_step)
+    question = asked(condition_step)
     then_label = puml_text(str(condition_step.get("then_label") or "yes"))
     else_label = puml_text(str(condition_step.get("else_label") or "no"))
     going_round, leaving = (
@@ -237,33 +230,6 @@ def _emit_loop(
         f"{user_link_suffix(condition_step)}) is ({going_round}) not ({leaving})"
     )
     return loop.exit_target
-
-
-def _arm_label(label: str, first: str | None, ctx: EmissionContext, path: frozenset[str]) -> str:
-    """A decision arm's label, naming the step it returns to when the drawing cannot show the return.
-
-    An arm whose first step is one this walk is already inside is a back edge. Outside a `repeat` the
-    notation has no arrow for it, so the walk draws nothing in the arm, and an empty arm reads as a
-    dead end — the opposite of what the model declares. W048/W049 tell the author; this tells the
-    reader. An arm that is empty because it goes straight to the convergence point is a forward edge
-    the `endif` draws, and is not in *path*.
-    """
-    if not first or first not in path:
-        return label
-    target = ctx.graph.step_by_id.get(first) or {}
-    named = _asked(target) if target.get("type") == "decision" else puml_text(str(target.get("label") or first))
-    return f"{label}, back to {named}"
-
-
-def _asked(step: Mapping[str, Any]) -> str:
-    """A decision's condition as the question its diamond asks — with exactly one question mark.
-
-    The mark was appended unconditionally, so a condition authored as a question ("does the model
-    already hold this?") rendered "…this??", and a decision with no condition at all rendered "??"
-    (B87). A condition is often written either way, so the diamond asks it once whichever way it came.
-    """
-    text = str(step.get("condition") or "").strip()
-    return puml_text(text if text.endswith("?") else f"{text}?")
 
 
 def emit_orphans(
@@ -294,57 +260,33 @@ def _emit_step(
     path: frozenset[str],
 ) -> str | None:
     """Emit this step, and hand back a join reached inside it for an enclosing fork to close on."""
-    stype = str(step.get("type") or "")
 
-    if stype == "action":
-        _maybe_switch_lane(step_id, ctx, lines)
-        label = puml_text(str(step.get("label") or "action"))
-        lines.append(f":{sentinel_wrapped(step, label)}{user_link_suffix(step)};")
-        _emit_step_note(step_id, ctx, lines)
+    def walk(first: str) -> str | None:
+        return emit_until_join(first, ctx, lines, drawn, stops, path)
 
-    elif stype == "decision":
-        _maybe_switch_lane(step_id, ctx, lines)
-        question = _asked(step)
-        then_label = puml_text(str(step.get("then_label") or "yes"))
-        else_label = puml_text(str(step.get("else_label") or "no"))
-        # Before the `if`, never inside the then-branch. A note emitted after `then (...)` sits in a
-        # branch, and a branch that switches lane renders the note once per lane — so a note on a
-        # decision appeared twice while a note on an action appeared once. Measured on a minimal
-        # two-lane diagram: inside-branch 2, floating-inside-branch 2, before-the-if 1.
-        _emit_step_note(step_id, ctx, lines)
-        then_first = ctx.graph.then_target.get(step_id)
-        else_first = ctx.graph.else_target.get(step_id)
-        lines.append(
-            f"if ({sentinel_wrapped(step, question)}{user_link_suffix(step)}) "
-            f"then ({_arm_label(then_label, then_first, ctx, path)})"
-        )
-        from_then = emit_until_join(then_first, ctx, lines, drawn, stops, path) if then_first else None
-        lines.append(f"else ({_arm_label(else_label, else_first, ctx, path)})")
-        from_else = emit_until_join(else_first, ctx, lines, drawn, stops, path) if else_first else None
-        lines.append("endif")
-        return from_then or from_else
-
-    elif stype == "fork":
-        # No sentinel link here: PlantUML's `fork` keyword takes no label/link argument at
-        # all (`fork [[url]]` is a syntax error) and renders as an unlabeled, ungrouped bar
-        # with no distinguishing SVG attribute — forks are not selectable in the viewer.
-        branches = ctx.graph.fork_branches.get(step_id) or ()
-        if branches:
-            # Only a fork switches lane. A join emits nothing at all, so a lane switch before one
-            # would be a bar in a lane with no activity in it.
-            _maybe_switch_lane(step_id, ctx, lines)
-            _emit_fork(step_id, branches, ctx, lines, drawn, stops, path)
-            # A fork consumes its own join and must not hand it to an enclosing fork.
-            return None
-
-    elif stype == "partition":
-        label = puml_text(str(step.get("label") or "Partition"))
-        lines.append(f'partition "{label}"{link_suffix(step)} {{')
-        _emit_step_note(step_id, ctx, lines)
-        contains_id = ctx.graph.contains_first.get(step_id)
-        inside = emit_until_join(contains_id, ctx, lines, drawn, stops, path) if contains_id else None
-        lines.append("}")
-        return inside
+    match str(step.get("type") or ""):
+        case "action":
+            emit_action(step, step_id, ctx, lines)
+        case "object_node":
+            emit_object(step, step_id, ctx, lines)
+        case "end":
+            emit_end(step, step_id, ctx, lines)
+        case "decision":
+            return emit_decision(step, step_id, ctx, lines, walk, path)
+        case "switch":
+            return emit_switch(step, step_id, ctx, lines, walk)
+        case "fork":
+            # No sentinel link here: PlantUML's `fork` keyword takes no label/link argument at
+            # all (`fork [[url]]` is a syntax error) and renders as an unlabeled, ungrouped bar
+            # with no distinguishing SVG attribute — forks are not selectable in the viewer.
+            branches = ctx.graph.fork_branches.get(step_id) or ()
+            if branches:
+                # Only a fork switches lane. A join emits nothing at all, so a lane switch before one
+                # would be a bar in a lane with no activity in it.
+                maybe_switch_lane(step_id, ctx, lines)
+                _emit_fork(step_id, branches, ctx, lines, drawn, stops, path)
+    # A fork consumes its own join and must not hand it to an enclosing fork.
+    return None
 
 
 def _emit_fork(
@@ -357,7 +299,7 @@ def _emit_fork(
     path: frozenset[str],
 ) -> None:
     lines.append("fork")
-    _emit_step_note(step_id, ctx, lines)
+    emit_step_note(step_id, ctx, lines)
     # Each branch stops where it reaches the join or the step every branch converges on. Without
     # that stop every branch ran on to the end of the graph, so the whole continuation was repeated
     # once per branch and nested forks multiplied it.
@@ -379,39 +321,3 @@ def _emit_fork(
         after_join = ctx.graph.flow_next.get(join_id)
         if after_join:
             emit_from(after_join, ctx, lines, drawn, stops, path | {join_id})
-
-
-def _maybe_switch_lane(step_id: str, ctx: EmissionContext, lines: list[str]) -> None:
-    lanes = ctx.lanes
-    lane_id = lanes.index.get(step_id)
-    if not lane_id:
-        if lanes.declared and step_id:
-            lines.append(f"' WARNING: step '{step_id}' has no step-in-lane connection")
-        return
-    if lane_id == lanes.cursor.current:
-        return
-    lane = lanes.by_id.get(lane_id)
-    if lane:
-        lines.append(lane_header(lane))
-        lanes.cursor.current = lane_id
-
-
-def _emit_step_note(step_id: str, ctx: EmissionContext, lines: list[str]) -> None:
-    note = ctx.notes.get(step_id)
-    if not note:
-        return
-    side = str(note.get("side") or "right")
-    if side not in ("left", "right"):
-        side = "right"
-    text = str(note.get("text") or "")
-    if not text:
-        return
-    if "\n" in text:
-        lines.append(f"note {side}")
-        for note_line in text.split("\n"):
-            lines.append(puml_text(note_line))
-        lines.append("end note")
-    else:
-        lines.append(f"note {side}: {puml_text(text)}")
-
-

@@ -107,21 +107,30 @@ def test_q7_removing_the_arms_takes_their_steps_and_joins_the_flow() -> None:
     assert flows == {("a1", "after")}
 
 
-def test_q7_a_node_with_one_arm_keeps_it() -> None:
-    """Removing a partition ungroups its steps: its one arm stays in the flow."""
-    content = _built(activity, [
+def _grouped() -> DiagramContent:
+    """a1 → in1 → in2 → after, with in1 and in2 grouped in partition p (finding 8)."""
+    return _built(activity, [
         CreatePart("you", "swimlane", {"label": "You"}), _action("a1"), _action("in1"), _action("in2"),
         _action("after"),
-        CreatePart("p", "partition", {"label": "P"}, (EndLink("step-contains", "in1", "pc"),)),
-        ConnectParts("f", "step-flow", "a1", "p"), ConnectParts("fi", "step-flow", "in1", "in2"),
-        ConnectParts("fp", "step-flow", "p", "after"),
+        ConnectParts("f", "step-flow", "a1", "in1"), ConnectParts("fi", "step-flow", "in1", "in2"),
+        ConnectParts("fa", "step-flow", "in2", "after"),
+        CreatePart("p", "partition", {"label": "P"},
+                   (EndLink("step-contains", "in1", "pc1"), EndLink("step-contains", "in2", "pc2"))),
     ])
 
-    outcome = consequences(content, activity.structure, "p")
+
+def test_removing_a_partition_ungroups_its_steps_and_leaves_the_flow() -> None:
+    outcome = consequences(_grouped(), activity.structure, "p")
 
     assert isinstance(outcome, Consequences) and outcome.removed == ("p",)
     flows = {(link.source, link.target) for link in outcome.content.links if link.connection_type == "step-flow"}
     assert flows == {("a1", "in1"), ("in1", "in2"), ("in2", "after")}
+
+
+def test_finding_8_a_flow_from_or_to_a_partition_is_refused() -> None:
+    """A partition groups steps; no flow edge starts or ends at one (UML 2.5.1 §15.6)."""
+    for command in (ConnectParts("x", "step-flow", "p", "after"), ConnectParts("y", "step-flow", "a1", "p")):
+        assert isinstance(apply_command(_grouped(), activity.structure, command), StructureRefusal), command
 
 
 def test_q6_the_first_or_last_step_leaves_no_loose_end() -> None:

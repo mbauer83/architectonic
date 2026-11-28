@@ -315,7 +315,8 @@ class _OverDrawnStepContribution:
 #: The connection types by which control arrives at a step. `step-in-lane` and `step-note-of` are
 #: absent because neither carries control: a lane assignment says where a step is drawn and a note
 #: says what annotates it.
-_ARRIVING_TYPES = ("step-flow", "step-then", "step-else", "step-fork-branch", "step-contains")
+_ARRIVING_TYPES = ("step-flow", "step-then", "step-else", "step-elseif", "step-case", "step-fork-branch",
+                   "object-flow", "region-interrupt")
 
 
 def _arrivals_per_step(fm: dict[str, Any]) -> dict[str, int]:

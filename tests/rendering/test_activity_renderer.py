@@ -233,6 +233,7 @@ def test_decision_branch_lane_switch() -> None:
 
 
 def test_partition_step_renders_partition_block() -> None:
+    """The partition's title carries its sentinel, so PlantUML draws its name — not 'arch://p1' — as the link."""
     puml = _render(
         diagram_entities={
             "partition": [{"type": "partition", "id": "p1", "label": "My Partition"}],
@@ -240,9 +241,21 @@ def test_partition_step_renders_partition_block() -> None:
         },
         diagram_connections=[_contains("p1", "a1")],
     )
-    assert 'partition "My Partition" [[arch://p1]] {' in puml
-    assert ":[[arch://a1 Inside]];" in puml
-    assert "}" in puml
+    assert 'partition "[[arch://p1 My Partition]]" {\n:[[arch://a1 Inside]];\n}' in puml
+
+
+def test_a_partition_encloses_its_consecutive_steps_and_the_flow_runs_on_from_the_last() -> None:
+    """Finding 8: a partition groups consecutive steps; the flow before and after it is the steps' own."""
+    puml = _render(
+        diagram_entities={
+            "partition": [{"id": "p1", "label": "Intake"}],
+            "action": [{"id": a, "label": a.upper()} for a in ("a0", "a1", "a2", "a3")],
+        },
+        diagram_connections=[_flow("a0", "a1"), _flow("a1", "a2"), _flow("a2", "a3"),
+                             _contains("p1", "a1"), _contains("p1", "a2")],
+    )
+    assert (':[[arch://a0 A0]];\npartition "[[arch://p1 Intake]]" {\n:[[arch://a1 A1]];\n:[[arch://a2 A2]];\n}\n'
+            ':[[arch://a3 A3]];') in puml
 
 
 def test_action_link_renders_bracket_syntax() -> None:
@@ -309,19 +322,19 @@ def test_note_on_fork_follows_fork_keyword() -> None:
     assert fork_pos < note_pos < branch_pos
 
 
-def test_note_on_partition_follows_opening_brace() -> None:
+def test_a_note_on_a_step_inside_a_partition_is_drawn_inside_it() -> None:
     puml = _render(
         diagram_entities={
             "partition": [{"type": "partition", "id": "p1", "label": "Phase"}],
             "action": [{"type": "action", "id": "a1", "label": "Inside"}],
             "note": [{"id": "n1", "side": "right", "text": "Phase note"}],
         },
-        diagram_connections=[_contains("p1", "a1"), _note_kc("n1", "p1")],
+        diagram_connections=[_contains("p1", "a1"), _note_kc("n1", "a1")],
     )
-    brace_pos = puml.index('partition "Phase" [[arch://p1]] {')
-    note_pos = puml.index("note right: Phase note")
+    brace_pos = puml.index('partition "[[arch://p1 Phase]]" {')
     inside_pos = puml.index(":[[arch://a1 Inside]];")
-    assert brace_pos < note_pos < inside_pos
+    note_pos = puml.index("note right: Phase note")
+    assert brace_pos < inside_pos < note_pos < puml.index("}", note_pos)
 
 
 def test_empty_note_text_not_emitted() -> None:

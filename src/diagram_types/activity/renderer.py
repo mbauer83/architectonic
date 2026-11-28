@@ -5,15 +5,23 @@ diagram_entities keys (entity type → flat list of items):
   action:    [{id, label?, link?, entity_id?}]
   decision:  [{id, condition, then_label, else_label, entity_id?}]
   fork:      [{id, entity_id?}]
-  partition: [{id, label?}]
+  switch:    [{id, expression}]
+  end:       [{id, end_kind}]               stop / kill / detach
+  object_node: [{id, label, state?}]
+  partition: [{id, label?}]                 a grouping of consecutive steps
+  interruptible_region: [{id, label?}]      a grouping an event interrupts
   note:      [{id, text, side?}]
 
 diagram_connections encodes all structure as local-ID connections:
   step-flow:        source → target  (sequential flow between steps / top-level ordering)
   step-then:        decision → first step of then-branch
+  step-elseif:      decision → first step of an else-if arm, with its condition and label
   step-else:        decision → first step of else-branch
+  step-case:        switch → first step of a case, with its label
   step-fork-branch: fork → first step of each parallel branch (one conn per branch)
-  step-contains:    partition → first step inside the partition
+  object-flow:      step → object node → step
+  step-contains:    partition → each step it groups
+  region-contains:  region → each step it groups; region-interrupt: region → where the flow goes on
   step-in-lane:     step → swimlane
   step-note-of:     note → step
 
@@ -42,9 +50,13 @@ from ._emission import (
     emit_from,
     emit_orphans,
 )
+from ._groupings import groupings_from_declarations
 from ._step_cycles import cycles_of
 from ._step_graph import branch_owned, entry_step, graph_from_declarations, lane_of_step
 from ._step_links import lane_header, puml_text
+
+#: The lines an end step becomes (`_emission_steps`): a body ending on one needs no closing `stop`.
+_ENDING_LINES = frozenset({"stop", "kill", "end"})
 
 
 class ActivityPumlRenderer:
@@ -92,6 +104,7 @@ class ActivityPumlRenderer:
             # entered at *is* that choice — `_find_root`'s own docstring says so. Keyed by header so
             # the walk can ask "does a loop open here" without carrying a list.
             loops={loop.header: loop for loop in cycles_of(graph, lane_index, start=root_id)[0]},
+            groups=groupings_from_declarations(kd, kcs, graph.step_by_id),
         )
         body_lines: list[str] = []
         drawn: set[str] = set()
@@ -121,7 +134,9 @@ class ActivityPumlRenderer:
         lines.append("")
         lines.extend(body_lines)
         lines.append("")
-        lines.append("stop")
+        # A flow whose last step is an end has ended there; a second `stop` would hang below it.
+        if not body_lines or body_lines[-1] not in _ENDING_LINES:
+            lines.append("stop")
         lines.append("@enduml")
 
         body = "\n".join(lines)

@@ -2,7 +2,7 @@
 
 W045 asks whether every declared *step* is drawn. Nothing asked it of a declared *edge*, and the loss
 starts earlier than any walk — before a walk exists. `_build_single_target` is a dict comprehension
-keyed by `source`, so a second `step-flow`, `step-then`, `step-else`, `step-contains` or `step-in-lane`
+keyed by `source`, so a second `step-flow`, `step-then`, `step-else`, `step-in-lane` or `object-flow`
 out of one step is discarded when the index is built. `_build_notes_index` is keyed by **target**, so
 two notes on one step lose one: the same accident with the opposite key.
 
@@ -62,7 +62,7 @@ def _run(connections: list[dict[str, str]]) -> list[Any]:
 
 class TestWhatIsReported:
     @pytest.mark.parametrize(
-        "conn_type", ["step-flow", "step-then", "step-else", "step-contains", "step-in-lane"]
+        "conn_type", ["step-flow", "step-then", "step-else", "step-in-lane", "object-flow"]
     )
     def test_a_second_edge_of_one_type_out_of_one_step_is_reported(self, conn_type: str) -> None:
         """Every type the renderer indexes single-target by source. Parametrised rather than tested

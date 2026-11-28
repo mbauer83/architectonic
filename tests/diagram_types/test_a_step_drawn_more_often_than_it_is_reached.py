@@ -157,7 +157,7 @@ class TestItIsTheSameBoundTheGoldenShapesAssert:
 
     def test_the_shape_that_prompted_it_is_caught_end_to_end(self) -> None:
         """The real shape, rendered by the real renderer: three decision arms converging on a
-        three-step partition. Each contained step has one arrival and is drawn three times."""
+        three-step partition. Its second and third steps have one arrival each and are drawn three times."""
         from pathlib import Path  # noqa: PLC0415
 
         from src.diagram_types.activity.renderer import ActivityPumlRenderer  # noqa: PLC0415
@@ -171,12 +171,12 @@ class TestItIsTheSameBoundTheGoldenShapesAssert:
         connections = [
             _edge("step-flow", "start", "a1"),
             _edge("step-flow", "a1", "d1"), _edge("step-then", "d1", "a2"),
-            _edge("step-else", "d1", "blk"),
+            _edge("step-else", "d1", "p1"),
             _edge("step-flow", "a2", "d2"), _edge("step-then", "d2", "a3"),
-            _edge("step-else", "d2", "blk"),
+            _edge("step-else", "d2", "p1"),
             _edge("step-flow", "a3", "d3"), _edge("step-then", "d3", "done"),
-            _edge("step-else", "d3", "blk"),
-            _edge("step-contains", "blk", "p1"),
+            _edge("step-else", "d3", "p1"),
+            *[_edge("step-contains", "blk", step) for step in ("p1", "p2", "p3")],
             _edge("step-flow", "p1", "p2"), _edge("step-flow", "p2", "p3"),
             *[_edge("step-in-lane", s, "L1") for s in
               ("start", "a1", "a2", "a3", "done", "blk", "p1", "p2", "p3", "d1", "d2", "d3")],
@@ -188,4 +188,4 @@ class TestItIsTheSameBoundTheGoldenShapesAssert:
 
         reported = {issue.message.split("'")[1] for issue in _run(entities, connections, body)}
 
-        assert {"p1", "p2", "p3"} <= reported, reported
+        assert {"p2", "p3"} <= reported, reported

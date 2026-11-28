@@ -366,10 +366,11 @@ A_PARTITION_AROUND_A_DECISION = ActivityShape(
         "partition": [{"id": "intake", "label": "Intake"}],
     },
     connections=[
-        {"conn_type": "step-contains", "source": "intake", "target": "ready"},
+        *({"conn_type": "step-contains", "source": "intake", "target": step}
+          for step in ("ready", "gather", "skip", "reconcile")),
         then("ready", "gather"), otherwise("ready", "skip"),
         flow("gather", "reconcile"), flow("skip", "reconcile"),
-        flow("intake", "hand_off"),
+        flow("reconcile", "hand_off"),
     ],
 )
 

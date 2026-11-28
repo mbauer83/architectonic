@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import pytest
 
-from src.diagram_types.activity._step_links import _is_lane_header, sentinel_of
+from src.diagram_types.activity._step_links import is_lane_header, sentinel_of
 
 from ._activity_shapes import (
     A_FORK_INSIDE_A_LOOP_BODY,
@@ -65,11 +65,11 @@ def _lanes_at_each_repeat(body: str) -> list[tuple[str | None, str | None]]:
     found: list[tuple[str | None, str | None]] = []
     lines = [line.strip() for line in body.splitlines()]
     for index, line in enumerate(lines):
-        if _is_lane_header(line):
+        if is_lane_header(line):
             current = sentinel_of(line)
         elif line == "repeat":
             following = next((sentinel_of(later) for later in lines[index + 1:]
-                              if sentinel_of(later) and not _is_lane_header(later)), None)
+                              if sentinel_of(later) and not is_lane_header(later)), None)
             found.append((current, following))
     return found
 
@@ -92,5 +92,5 @@ def test_the_lane_is_not_switched_twice() -> None:
     # Every lane is declared before `start` (plan A14); the switches the walk makes come after it.
     walk = body.split("\nstart\n", 1)[1]
 
-    headers = [line.strip() for line in walk.splitlines() if _is_lane_header(line)]
+    headers = [line.strip() for line in walk.splitlines() if is_lane_header(line)]
     assert [sentinel_of(h) for h in headers] == ["lane_service", "lane_caller"]
