@@ -9,6 +9,7 @@
  * Names no type: every answer is the registered canvas's.
  */
 import type { AddEntry } from '../../domain/partCommands'
+import type { PictureReading } from '../../domain/canvasPicture'
 import type { CanvasArrow, CanvasMenu, CanvasSession, StructureCanvas } from '../lib/structureCanvases'
 import { isTypingIn } from '../lib/keyboardScheme'
 import { editKeyOf } from './editModeKeys'
@@ -35,6 +36,12 @@ export interface StructureKeyActions {
   readonly leave: () => void
   /** Whether order on this canvas is meaning (ordinal, banded-flow): then `[` / `]` say so. */
   readonly ordered: () => boolean
+  /** Where `Tab` reached an insertion point (AC-10): open its menu, true; false where the focus is on none. */
+  readonly openReached?: () => boolean
+  /** The heading of the insertion point `Tab` reached, said on arriving there; null where it reached none. */
+  readonly reachedSays?: () => string | null
+  /** The picture as read now: the "+"s a type may put in its `Tab` order. */
+  readonly reading?: () => PictureReading | null
 }
 
 const ARROWS: readonly string[] = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
@@ -62,12 +69,14 @@ export function useStructureKeys(actions: StructureKeyActions) {
   const tab = (back: boolean): boolean => {
     const type = actions.canvas()
     const now = actions.session()
-    const order = type && now ? type.order(now) : []
+    const order = type && now ? type.order(now, actions.reading?.() ?? null) : []
     if (!order.length) return false
     const at = selection.focus.value ? order.indexOf(selection.focus.value) : -1
     const next = at < 0 ? (back ? order.length - 1 : 0) : at + (back ? -1 : 1)
     if (next < 0 || next >= order.length) return false
     selection.select(order[next])
+    const heading = actions.reachedSays?.()
+    if (heading) actions.say(heading)
     return true
   }
 
@@ -153,7 +162,7 @@ export function useStructureKeys(actions: StructureKeyActions) {
       else actions.leave()
       return true
     }
-    if (event.key === 'Enter' && !event.altKey) return actions.focused() && into()
+    if (event.key === 'Enter' && !event.altKey) return actions.focused() && (actions.openReached?.() || into())
     if (event.key === 'Tab') return actions.focused() && tab(event.shiftKey)
     if (isArrow(event.key)) {
       arrow(event.key, event.altKey)

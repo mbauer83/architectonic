@@ -44,6 +44,9 @@ class PartsApplied:
 
     diagram_entities: dict[str, Any]
     notices: tuple[str, ...]
+    #: The steps a deletion left without the flow they had, not connected again by a later command (Q6, AC-26):
+    #: the session shows them and may go on; Save waits until there are none.
+    loose_ends: tuple[str, ...] = ()
 
 
 def part_commands_of(commands: Sequence[object]) -> tuple[Any, ...]:
@@ -69,7 +72,8 @@ def applied_parts(
     commands: Sequence[Any], *, stated: dict[str, Any] | None, stored_path: Path, module: DiagramTypeModule,
     artifact_id: str,
 ) -> PartsApplied | WriteResult:
-    """The content after `commands`, or the refusal of the first the rules refuse (a WriteResult that wrote nothing)."""
+    """The content after `commands` with the loose ends it leaves, or the refusal of the first the rules refuse (a
+    WriteResult that wrote nothing). Loose ends are reported, not refused: that is the save's to do."""
     content = _stated_content(stated, stored_path)
     notices: list[str] = []
     #: Each loose end a deletion left, with how connected it was then: it must gain a flow (Q6).
@@ -82,15 +86,23 @@ def applied_parts(
                 loose |= {end: bridged_degree(content, module.structure, end) for end in applied.loose_ends}
             case StructureRefusal() as refusal:
                 return _refused(refusal, index, wire.op, stored_path, artifact_id)
-    if left := tuple(
+    left = tuple(
         end for end, degree in loose.items()
         if content.node(end) is not None and bridged_degree(content, module.structure, end) <= degree
-    ):
-        reason = f"a deletion left {', '.join(left)} unconnected; connect them again before saving"
-        refusal = StructureRefusal(STRUCTURE_CODES["deletion"].refusal, reason, left)
-        return _refused(refusal, len(commands) - 1, "diagram.part.remove", stored_path, artifact_id)
+    )
     entities = stored_entities(content)
-    return PartsApplied({**entities, _CONNECTIONS: stored_connections(content)}, tuple(notices))
+    return PartsApplied({**entities, _CONNECTIONS: stored_connections(content)}, tuple(notices), left)
+
+
+def _held_for_loose_ends(
+    applied: PartsApplied, commands: Sequence[Any], stored_path: Path, artifact_id: str,
+) -> PartsApplied | WriteResult:
+    """A save holds while a deletion's loose end is left: nothing is written, and the ends are named."""
+    if not applied.loose_ends:
+        return applied
+    reason = f"a deletion left {', '.join(applied.loose_ends)} unconnected; connect them again before saving"
+    refusal = StructureRefusal(STRUCTURE_CODES["deletion"].refusal, reason, applied.loose_ends)
+    return _refused(refusal, len(commands) - 1, "diagram.part.remove", stored_path, artifact_id)
 
 
 def _refused(refusal: StructureRefusal, index: int, op: str, path: Path, artifact_id: str) -> WriteResult:
@@ -124,4 +136,6 @@ def with_parts_applied(
     record = repo.get_diagram(artifact_id)
     if module is None or record is None:
         raise ValueError(f"Diagram '{artifact_id}' of type '{diagram_type}' takes no part commands here")
-    return applied_parts(parts, stated=stated, stored_path=Path(record.path), module=module, artifact_id=artifact_id)
+    path = Path(record.path)
+    applied = applied_parts(parts, stated=stated, stored_path=path, module=module, artifact_id=artifact_id)
+    return _held_for_loose_ends(applied, parts, path, artifact_id) if isinstance(applied, PartsApplied) else applied

@@ -29,5 +29,7 @@ export const DiagramPartsPreviewSchema = Schema.Struct({
   warnings: Schema.Array(Schema.String),
   findings: Schema.Array(DiagramPartFindingSchema),
   refusal: Schema.NullOr(DiagramPartRefusalSchema),
+  /** The steps a deletion left without their flow (Q6): the session goes on, Save waits until none is left. */
+  loose_ends: Schema.Array(Schema.String),
 })
 export type DiagramPartsPreview = typeof DiagramPartsPreviewSchema.Type

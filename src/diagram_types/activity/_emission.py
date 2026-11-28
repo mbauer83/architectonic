@@ -220,8 +220,8 @@ def _emit_loop(
     # else may draw it — and `emit_orphans` would otherwise find it unemitted and draw it again.
     drawn.add(loop.condition)
     question = asked(condition_step)
-    then_label = puml_text(str(condition_step.get("then_label") or "yes"))
-    else_label = puml_text(str(condition_step.get("else_label") or "no"))
+    then_label = puml_text(str(condition_step.get("then_label") or ""))
+    else_label = puml_text(str(condition_step.get("else_label") or ""))
     going_round, leaving = (
         (then_label, else_label) if loop.looping_arm == "then" else (else_label, then_label)
     )

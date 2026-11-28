@@ -113,7 +113,10 @@ const inward = (session: CanvasSession, kind: string, connection: string | null,
  * out of its source would be refused — then the node created in its lane, spliced into the flow. The create comes last
  * in the step, but it is what the step is named after.
  */
-export const insertStep = (session: CanvasSession, kind: string, place: InsertPlace): readonly PartCommand[] => {
+export const insertStep = (
+  session: CanvasSession, kind: string, place: InsertPlace,
+  fields: Readonly<Record<string, unknown>> = FIELDS[kind] ?? {},
+): readonly PartCommand[] => {
   const node = session.mint(kind)
   const source = place.link?.source ?? place.after
   const ends: PartEnd[] = [
@@ -126,7 +129,7 @@ export const insertStep = (session: CanvasSession, kind: string, place: InsertPl
   ]
   return [
     ...(place.link ? [{ op: 'diagram.part.disconnect', link: place.link.id } as const] : []),
-    { op: 'diagram.part.create', node, kind, fields: FIELDS[kind] ?? {}, ends },
+    { op: 'diagram.part.create', node, kind, fields, ends },
   ]
 }
 

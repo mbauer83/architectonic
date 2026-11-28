@@ -10003,6 +10003,8 @@ export interface components {
             } | null;
             /** Findings */
             findings: components["schemas"]["DiagramPartFinding"][];
+            /** Loose Ends */
+            loose_ends: string[];
             refusal: components["schemas"]["DiagramPartRefusal"] | null;
             /** Svg */
             svg: string | null;

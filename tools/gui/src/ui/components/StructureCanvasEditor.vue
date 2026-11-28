@@ -39,6 +39,7 @@ import CanvasPropertiesPanel from './CanvasPropertiesPanel.vue'
 import CanvasNamingPopover from './CanvasNamingPopover.vue'
 import CanvasStructurePopups from './CanvasStructurePopups.vue'
 import CanvasStructureOverlay from './CanvasStructureOverlay.vue'
+import CanvasInsertionPluses from './CanvasInsertionPluses.vue'
 import DiagramViewportControls from './DiagramViewportControls.vue'
 import type { ShapeGroup } from './canvasShapes'
 
@@ -70,7 +71,7 @@ const notice = useStepNotice(session)
  * Undo (CC-B9). */
 const step = (commands: readonly PartCommand[], names: string | null, tells: string | null = null) => {
   session.apply(commands)
-  if (names) selection.name(names, true)
+  if (names) selection.name(names, commands.length > 0)
   if (tells) notice(tells, commands)
 }
 const menus = useCanvasMenus(step, session.newDiagram)
@@ -114,6 +115,7 @@ const shapes = useStructureShapesDrop({
   freely: () => session.policy.value.movesFreely,
   dropped: (entry, x, y) => (entry.follow ? menus.follow(x, y, entry.follow)
     : step(entry.commands, entry.names ?? null)),
+  focused: () => selection.focus.value,
 })
 const { drag, plus } = shapes
 /** The place a Shapes drag would drop into, outlined (CC-B6): a card that takes a field, a package. */
@@ -123,16 +125,19 @@ const dropMarks = computed((): readonly GestureMark[] => {
 })
 const clickPlus = (event: MouseEvent, point: CanvasWhere['point']) =>
   openMenuAt(event.clientX, event.clientY, { place: null, point })
+/** `Enter` on the "+" `Tab` reached opens its menu there, as a click does (AC-10); false where the focus is no "+". */
+const openReached = (): boolean => {
+  const point = plus.reached.value
+  if (!point) return false
+  const at = picture.toClient(point.x, point.y)
+  openMenuAt(at.x, at.y, { place: null, point })
+  return true
+}
 const gesture = useStructureGesture({ picture, canvas: () => canvas.value, session: () => context.value,
   apply: session.apply, follow: menus.follow })
 
 /** Where a menu for the selection opens: beside it, or at the picture's centre where nothing is selected. */
-const selectionPoint = () => {
-  const box = selection.bounds.value
-  if (box) return picture.toClient(box.x + box.width, box.y + Math.min(box.height, 40))
-  const stageBox = stage.value?.getBoundingClientRect()
-  return { x: stageBox ? stageBox.left + stageBox.width / 2 : 0, y: stageBox ? stageBox.top + stageBox.height / 3 : 0 }
-}
+const selectionPoint = () => picture.besideOf(selection.bounds.value)
 const { said, say, at: sayAt } = useSaidLine(selection.bounds, placed)
 
 const keys = useStructureKeys({
@@ -156,6 +161,7 @@ const keys = useStructureKeys({
   },
   say, undo: session.undo, redo: session.redo, leave: () => leave(),
   ordered: () => !session.policy.value.movesFreely,
+  openReached, reachedSays: () => plus.reached.value?.heading ?? null, reading: () => picture.reading.value,
 })
 
 /** Leaving never discards silently: with changes the edit bar asks first (owner, D15), as ArchiMate's does. */
@@ -255,24 +261,18 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
             :notices="notices"
             @open="selectedLink && links.open(selectedLink)"
           />
-          <button
-            v-for="point in plus.shown.value"
-            :key="point.id"
-            type="button"
-            class="plus"
-            :class="{ target: shapes.target.value?.id === point.id }"
-            :style="placed(point.x, point.y)"
-            :aria-label="`Add: ${point.heading}`"
-            data-testid="insertion-plus"
-            :data-point="point.id"
-            @click.stop="clickPlus($event, point)"
-          >
-            +
-          </button>
+          <CanvasInsertionPluses
+            :points="plus.shown.value"
+            :target="shapes.target.value?.id ?? null"
+            :reached="plus.reached.value?.id ?? null"
+            :placed="placed"
+            @open="clickPlus"
+          />
           <CanvasFindingMarks
             :findings="session.findings.value"
             :places="picture.reading.value?.places ?? []"
             :placed="placed"
+            :loose-ends="session.looseEnds.value"
           />
         </div>
         <DiagramViewportControls
@@ -341,9 +341,5 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
 /* Zoomed, the picture is as wide as the zoom makes it, and the paper scrolls. */
 .svg-wrap.zoomed :deep(svg) { width: 100% !important; max-width: none; }
 .empty { position: absolute; inset: 40% 0 auto; margin: 0; text-align: center; color: var(--text-muted); }
-.plus { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; padding: 0; border: none;
-  border-radius: 50%; background: var(--accent, #2563eb); color: #fff; font: 700 14px/18px sans-serif;
-  cursor: pointer; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
-.plus.target { outline: 2px dashed var(--ok, #16a34a); outline-offset: 3px; }
 .hint { margin: 0; color: var(--text-muted); font-size: 12px; }
 </style>

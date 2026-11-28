@@ -147,3 +147,21 @@ export const joinedStep = (step: readonly PartCommand[], more: readonly PartComm
       .filter(([, value]) => value !== null))
     return now.map((one, index) => (index === created ? { ...target, fields } : one))
   }, step)
+
+/**
+ * The commands a step is named by in the change list (CC-B13: a compound step is one line): where it creates or deletes
+ * a part, those and its edits of parts that were there before — the connections it lets go or makes, the moves, and
+ * the edits of what it made itself are its means, not rows of their own (an insert into a flow lets the flow go
+ * first). A step that neither creates nor deletes is named by its other commands, a connection it lets go only where
+ * it lets nothing else happen (a flow re-pointed is named by where it now goes).
+ */
+export const namedBy = (step: readonly PartCommand[]): readonly PartCommand[] => {
+  const creates = step.flatMap((one) => (one.op === 'diagram.part.create' ? [one] : []))
+  if (!creates.length && !step.some((one) => one.op === 'diagram.part.remove')) {
+    const rest = step.filter((one) => one.op !== 'diagram.part.disconnect')
+    return rest.length ? rest : step
+  }
+  const made = new Set(creates.flatMap((one) => [one.node, ...(one.ends ?? []).map((end) => end.link)]))
+  return step.filter((one) => one.op === 'diagram.part.create' || one.op === 'diagram.part.remove'
+    || (one.op === 'diagram.part.edit' && !made.has(one.node)) || one.op.startsWith('diagram.subpart.'))
+}
