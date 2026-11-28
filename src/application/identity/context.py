@@ -57,6 +57,8 @@ class IdentityPeriods:
     #: How long an invitation to set a first password stays usable, and a reset of an existing one.
     invite_seconds: int = 72 * 3600
     reset_seconds: int = 3600
+    #: The least time between two resets sent to one account because somebody typed its login name.
+    reset_request_spacing_seconds: int = 300
 
 
 @dataclass(frozen=True, slots=True)

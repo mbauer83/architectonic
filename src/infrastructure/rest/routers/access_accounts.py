@@ -1,4 +1,7 @@
-"""Accounts: a user's own password, and — for a system administrator — every account."""
+"""Accounts: a user's own password, and — for a system administrator — every account.
+
+No route here sets another account's password: its holder does, through a link (`access_password_links`).
+"""
 
 from __future__ import annotations
 
@@ -15,7 +18,6 @@ from src.application.identity.accounts import (
     enable_account,
     make_system_administrator,
     set_account_expiry,
-    set_password,
 )
 from src.application.identity.context import IdentityRefused
 from src.application.identity.ports import IdentityView
@@ -60,10 +62,6 @@ class AccountChange(BaseModel):
     system_administrator: bool | None = None
     #: When the account stops working; null removes the end.
     expires_at: int | None = None
-
-
-class NewPassword(BaseModel):
-    password: str = _PASSWORD
 
 
 class OwnPasswordChange(BaseModel):
@@ -161,16 +159,3 @@ def update_an_account(
         raise identity_refusal(refused) from refused
     with identity.store.reading() as view:
         return _read(view, account_id, now)
-
-
-@router.put("/admin/api/access/accounts/{account_id}/password", status_code=204,
-            responses={404: error_response("No such account")}, summary="Set an account's password")
-def replace_account_password(
-    account_id: str, body: NewPassword, request: Request, access: AccessRuntime = Depends(access_dependency),
-) -> None:
-    """Give the account a new password. Its sessions end. For system administrators."""
-    account_caller(request, access)
-    try:
-        set_password(access.accounts, PrincipalId(account_id), body.password)
-    except IdentityRefused as refused:
-        raise identity_refusal(refused) from refused

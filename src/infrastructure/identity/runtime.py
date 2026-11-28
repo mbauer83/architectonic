@@ -49,6 +49,7 @@ from src.application.artifacts.visibility import NOTHING, VisibilityScope
 from src.application.identity.context import Identity
 from src.application.identity.ports import IdentityView
 from src.application.identity.spaces import content_of
+from src.application.mail import Mailer, NoMailer
 from src.application.operations.entry import Operation
 from src.config.auth_settings import AuthSettings, auth_settings_from
 from src.domain.clock import epoch_seconds
@@ -120,6 +121,8 @@ class AccessRuntime:
     #: engagement's: its operations are refused under every other engagement's address. None where the
     #: process serves one engagement and the question does not arise.
     assurance_engagement: str | None = None
+    #: What outbound e-mail is handed to; the mailer that sends nothing where no mail server is configured.
+    mailer: Mailer = field(default_factory=NoMailer)
 
     @property
     def accounts(self) -> Identity:

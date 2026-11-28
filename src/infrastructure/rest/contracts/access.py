@@ -156,6 +156,36 @@ class AccountResponse(Closed):
     expires_at: int | None
 
 
+class PasswordLinkIssuedResponse(Closed):
+    """A link by which an account's holder sets their password, and how it reached them.
+
+    `delivery` is `sent` where the deployment's mail server took the message, `not_sent` where it did not
+    (`reason` says why; asking again sends a new link), and `shown` where the deployment sends no mail:
+    `link` then carries the link, this once, for the administrator to pass on. It is null otherwise.
+    """
+
+    kind: Literal["invite", "reset"]
+    expires_at: int
+    delivery: Literal["sent", "not_sent", "shown"]
+    reason: str | None
+    link: str | None
+
+
+class PasswordResetRequestedResponse(Closed):
+    """The answer to asking for a reset. It is about the deployment and never about the name asked for:
+    `mail` where the deployment sends reset links by e-mail, `none` where it sends none and a password is
+    reset by asking an administrator."""
+
+    delivery: Literal["mail", "none"]
+
+
+class PasswordLinkResponse(Closed):
+    """Whose password a usable link sets."""
+
+    kind: Literal["invite", "reset"]
+    login: str
+
+
 class AccountListResponse(PageEnvelope):
     items: list[AccountResponse]
 

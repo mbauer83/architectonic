@@ -21,7 +21,9 @@ from src.application.identity.accounts import purge_deactivated
 from src.application.identity.context import Identity, IdentityPeriods
 from src.application.identity.oauth_grants import OAuthLifetimes
 from src.application.identity.restoration import store_behind_journal
+from src.application.mail import Mailer, NoMailer
 from src.config.auth_settings import AuthSettings
+from src.config.mail_settings import MailSettingsInvalid, mail_settings
 from src.config.secret_files import read_secret_file, secret_file_variable
 from src.domain.clock import epoch_seconds
 from src.domain.identity.client_networks import ClientNetworks
@@ -34,6 +36,7 @@ from src.infrastructure.identity.mcp_oauth import McpAuthorizationServer
 from src.infrastructure.identity.oidc_client import SingleSignOn
 from src.infrastructure.identity.runtime import AccessRuntime, AccessUnavailable, cedar_engine
 from src.infrastructure.identity.sqlite_store import SqliteIdentityStore
+from src.infrastructure.mail.smtp_mailer import SmtpMailer, read_mail_password
 
 logger = logging.getLogger(__name__)
 
@@ -171,9 +174,20 @@ def open_access(
         spaces=spaces,
         served=served,
         assurance_engagement=engagement,
+        mailer=open_mailer(),
     )
     _resume_the_policy_set(access)
     return access
+
+
+def open_mailer() -> Mailer:
+    """The mailer the `mail:` section asks for. A section that cannot be acted on stops the start, as a
+    half-configured identity provider does: a deployment that meant to send mail must not run sending none."""
+    try:
+        settings = mail_settings()
+        return NoMailer() if settings is None else SmtpMailer(settings, password=read_mail_password())
+    except (MailSettingsInvalid, ValueError) as invalid:
+        raise AccessUnavailable(str(invalid)) from invalid
 
 
 def mcp_authorization_server(

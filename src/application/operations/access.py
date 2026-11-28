@@ -26,7 +26,12 @@ OPERATIONS = (
     Operation("access_list_accounts", "administer", r.deployment),
     Operation("access_create_account", "administer", r.deployment),
     Operation("access_update_account", "administer", r.deployment),
-    Operation("access_replace_account_password", "administer", r.deployment),
+    # Session only: a link is a credential for somebody else's account, and a token must not make one.
+    Operation("access_create_password_link", "administer", r.deployment, session_only=True),
+    # Public, and open to someone logged in as well, as logging in is.
+    Operation("access_create_password_reset", "write", r.deployment, self_service=True),
+    Operation("access_read_password_link", "read", r.deployment, self_service=True),
+    Operation("access_replace_password_by_link", "write", r.deployment, self_service=True),
     # Roles on the engagement this address serves are an engagement admin's to give; roles on the whole
     # deployment are a system administrator's.
     Operation("access_assign_engagement_role", "administer", r.repository()),

@@ -79,7 +79,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/api/access/accounts/{account_id}/password": {
+    "/admin/api/access/accounts/{account_id}/password-links": {
         parameters: {
             query?: never;
             header?: never;
@@ -87,12 +87,16 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        put?: never;
         /**
-         * Set an account's password
-         * @description Give the account a new password. Its sessions end. For system administrators.
+         * Send an account's holder a link to set their password
+         * @description Make the one usable link of the account: an invitation where it has no password yet, a reset where
+         *     it has. Any earlier unused link stops working.
+         *
+         *     Where the deployment sends mail the link goes to the account's address and is not in the answer.
+         *     Where it sends none, the answer carries the link once. For system administrators, from a browser session.
          */
-        put: operations["access_replace_account_password"];
-        post?: never;
+        post: operations["access_create_password_link"];
         delete?: never;
         options?: never;
         head?: never;
@@ -576,6 +580,56 @@ export interface paths {
          */
         put: operations["access_replace_password"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/access/password-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whose password a link sets
+         * @description Whether the link is usable, and for which login name, so the page can say whose password it sets.
+         *     Needs no login.
+         */
+        get: operations["access_read_password_link"];
+        /**
+         * Set a password through a link
+         * @description Set the password of the link's account and use the link up. Every session, token and client grant
+         *     of the account ends. Needs no login, and starts no session: the holder logs in with the new password.
+         */
+        put: operations["access_replace_password_by_link"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/access/password-resets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for a link to reset a password
+         * @description Ask that the account with this login name be sent a link to reset its password. Needs no login.
+         *
+         *     The answer is the same whether or not there is such an account, and nothing is sent to one that was
+         *     sent a link in the last few minutes. What it does say is about the deployment: whether it sends such
+         *     links by mail at all, so the page can tell the reader to ask an administrator where it does not.
+         */
+        post: operations["access_create_password_reset"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14067,6 +14121,14 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /** LinkRequest */
+        LinkRequest: {
+            /**
+             * Sign Out
+             * @default false
+             */
+            sign_out: boolean;
+        };
         /** LinkRequestWire */
         LinkRequestWire: {
             /** Connection-Type */
@@ -14672,11 +14734,6 @@ export interface components {
              */
             scope: "deployment" | "engagement";
         };
-        /** NewPassword */
-        NewPassword: {
-            /** Password */
-            password: string;
-        };
         /** NewPolicySet */
         NewPolicySet: {
             /** Expected Digest */
@@ -15250,6 +15307,58 @@ export interface components {
             severity: "refuse" | "warn";
             /** Unique By */
             unique_by: string | null;
+        };
+        /**
+         * PasswordLinkIssuedResponse
+         * @description A link by which an account's holder sets their password, and how it reached them.
+         *
+         *     `delivery` is `sent` where the deployment's mail server took the message, `not_sent` where it did not
+         *     (`reason` says why; asking again sends a new link), and `shown` where the deployment sends no mail:
+         *     `link` then carries the link, this once, for the administrator to pass on. It is null otherwise.
+         */
+        PasswordLinkIssuedResponse: {
+            /**
+             * Delivery
+             * @enum {string}
+             */
+            delivery: "sent" | "not_sent" | "shown";
+            /** Expires At */
+            expires_at: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "invite" | "reset";
+            /** Link */
+            link: string | null;
+            /** Reason */
+            reason: string | null;
+        };
+        /**
+         * PasswordLinkResponse
+         * @description Whose password a usable link sets.
+         */
+        PasswordLinkResponse: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "invite" | "reset";
+            /** Login */
+            login: string;
+        };
+        /**
+         * PasswordResetRequestedResponse
+         * @description The answer to asking for a reset. It is about the deployment and never about the name asked for:
+         *     `mail` where the deployment sends reset links by e-mail, `none` where it sends none and a password is
+         *     reset by asking an administrator.
+         */
+        PasswordResetRequestedResponse: {
+            /**
+             * Delivery
+             * @enum {string}
+             */
+            delivery: "mail" | "none";
         };
         /**
          * PatchDiagramEntityMetadataBody
@@ -16168,6 +16277,13 @@ export interface components {
             /** Vex Status */
             vex_status: string;
         };
+        /** RedeemedLink */
+        RedeemedLink: {
+            /** Link */
+            link: string;
+            /** Password */
+            password: string;
+        };
         /**
          * ReferenceSearchHit
          * @description One artifact a document may cite.
@@ -16518,6 +16634,11 @@ export interface components {
              * @enum {string}
              */
             severity: "refuse" | "warn";
+        };
+        /** ResetRequest */
+        ResetRequest: {
+            /** Login */
+            login: string;
         };
         /** ReturnToAutomatic */
         ReturnToAutomatic: {
@@ -19298,7 +19419,7 @@ export interface operations {
             };
         };
     };
-    access_replace_account_password: {
+    access_create_password_link: {
         parameters: {
             query?: never;
             header?: never;
@@ -19309,19 +19430,30 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NewPassword"];
+                "application/json": components["schemas"]["LinkRequest"];
             };
         };
         responses: {
             /** @description Successful Response */
-            204: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["PasswordLinkIssuedResponse"];
+                };
             };
             /** @description No such account */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The account has no address to send to, or this deployment keeps passwords for break-glass administrators only */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -21226,6 +21358,156 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_read_password_link: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The link's secret */
+                "X-Password-Link": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordLinkResponse"];
+                };
+            };
+            /** @description The link is unknown, used or expired; the answer does not say which */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_replace_password_by_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedeemedLink"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The link is unknown, used or expired; the answer does not say which */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This backend has no password to set that way */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The password is not acceptable; the link stays usable */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_create_password_reset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordResetRequestedResponse"];
                 };
             };
             /** @description Request validation failed */

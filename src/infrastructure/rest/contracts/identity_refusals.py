@@ -19,7 +19,7 @@ _FIELDS: dict[RefusalCode, str] = {
 #: Refusals of authority: the caller is who they say, and may not do this.
 _NOT_THEIRS: frozenset[RefusalCode] = frozenset({"group_authority"})
 _ABSENT: frozenset[RefusalCode] = frozenset({
-    "unknown_account", "unknown_group", "unknown_token", "unknown_space",
+    "unknown_account", "unknown_group", "unknown_token", "unknown_space", "link_unusable",
 })
 
 

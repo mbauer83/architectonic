@@ -145,9 +145,23 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
         "DELETE", "/admin/api/access/deployment-roles/{subject_kind}/{subject_id}/{role}", "detail",
         "access_remove_deployment_role", BODYLESS, identity_parameters=_GRANT, mutation_domain="identity",
     ),
+    # An administrator causes a link to exist; the account's holder sets the password with it.
     RouteRow(
-        "PUT", "/admin/api/access/accounts/{account_id}/password", "subresource",
-        "access_replace_account_password", BODYLESS,
+        "POST", "/admin/api/access/accounts/{account_id}/password-links", "subresource",
+        "access_create_password_link", TYPED,
         identity_parameters=("account_id",), mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
+    ),
+    # The three below are how someone without a password gets one, so none of them can need a principal.
+    RouteRow(
+        "POST", "/api/access/password-resets", "collection", "access_create_password_reset", TYPED,
+        mutation_domain="identity", gate="public", max_body_bytes=_LOGIN_BODY_BYTES,
+    ),
+    RouteRow(
+        "GET", "/api/access/password-link", "singleton", "access_read_password_link", TYPED, gate="public",
+        response=ITEM,
+    ),
+    RouteRow(
+        "PUT", "/api/access/password-link", "singleton", "access_replace_password_by_link", BODYLESS,
+        mutation_domain="identity", gate="public", max_body_bytes=_LOGIN_BODY_BYTES,
     ),
 )

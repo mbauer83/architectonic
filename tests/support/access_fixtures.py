@@ -18,6 +18,7 @@ from src.application.access.reader_visibility import SpaceContent
 from src.application.access.scope_mask import MaskCache
 from src.application.identity.context import Identity, IdentityPeriods
 from src.application.identity.oauth_grants import OAuthLifetimes
+from src.application.mail import Mailer, NoMailer
 from src.config.auth_settings import auth_settings_from
 from src.domain.identity.client_networks import ClientNetworks
 from src.infrastructure.access.sqlite_decision_log import SqliteDecisionLog
@@ -86,7 +87,7 @@ def _authorization_server(
 def serving_accounts(
     directory: Path, *, periods: IdentityPeriods = IdentityPeriods(), deployment_policies: str = "",
     provider: TestProvider | None = None, client_documents: Mapping[str, bytes] | None = None,
-    spaces: Callable[[], SpaceContent] | None = None, **auth: object,
+    spaces: Callable[[], SpaceContent] | None = None, mailer: Mailer | None = None, **auth: object,
 ) -> ServedAccounts:
     """An application under `auth.mode: required`, with `auth` overriding the section's other values.
 
@@ -107,6 +108,7 @@ def serving_accounts(
         ),
         oauth=_authorization_server(settings, identity, client_documents),
         spaces=spaces,
+        mailer=mailer or NoMailer(),
         settings=settings,
         networks=ClientNetworks.of(accepted=settings.client_networks, proxies=settings.trusted_proxies),
         identity=identity,

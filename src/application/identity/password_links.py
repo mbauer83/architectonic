@@ -62,21 +62,26 @@ def _refuse_where_links_are_off(identity: Identity) -> None:
 
 
 def issue_link(
-    identity: Identity, principal_id: PrincipalId, *, kind: LinkKind, by: str, now: int, sign_out: bool = False,
+    identity: Identity, principal_id: PrincipalId, *, kind: LinkKind | None = None, by: str, now: int,
+    sign_out: bool = False,
 ) -> IssuedLink:
     """Make the one usable link of the account, replacing any earlier unused one.
+
+    Without a stated `kind` it is an invitation for an account that has no password and a reset for one
+    that has.
 
     With `sign_out` the account's sessions, tokens and client grants end now and its present password
     stops working: for a password that may be known to somebody else. Without it, the account goes on
     as it is until the link is redeemed — a forgotten password locks nobody out twice.
     """
     _refuse_where_links_are_off(identity)
-    seconds = identity.periods.invite_seconds if kind == "invite" else identity.periods.reset_seconds
     secret = SECRET_PREFIX + secrets.token_urlsafe(32)
     with identity.store.writing() as change:
         account = existing_account(change, principal_id)
         if not account.usable_at(now):
             raise IdentityRefused("unknown_account", "There is no such account.")
+        kind = kind or ("invite" if account.password_hash is None else "reset")
+        seconds = identity.periods.invite_seconds if kind == "invite" else identity.periods.reset_seconds
         link = PasswordLink(
             id=f"pwl_{secrets.token_hex(8)}", principal_id=principal_id, kind=kind, created_at=now,
             expires_at=now + seconds, created_by=by,
@@ -90,6 +95,39 @@ def issue_link(
             "account": principal_id, "kind": kind, "by": by, "signed_out": str(sign_out).lower(),
         })
     return IssuedLink(link, secret)
+
+
+@dataclass(frozen=True, slots=True)
+class RequestedReset:
+    issued: IssuedLink
+    #: Where the account's holder reads their mail.
+    email: str
+
+
+def request_reset(identity: Identity, login: str, *, now: int) -> RequestedReset | None:
+    """The reset somebody asked for by typing a login name, where there is one to send.
+
+    None — and nothing changed — for a name that is no account, an account that cannot log in, one without
+    a password of its own or without an address, and one that was sent a link a moment ago. The caller
+    answers the same whatever this returns: who asked is not known to be the account's holder.
+    """
+    if identity.password_logins is not None:
+        return None
+    with identity.store.reading() as view:
+        account = view.account_by_login(login.strip())
+        if account is None or not account.usable_at(now) or account.password_hash is None or not account.email:
+            return None
+        recent = any(
+            now - link.created_at < identity.periods.reset_request_spacing_seconds
+            for link in view.password_links_of(account.id)
+        )
+    if recent:
+        return None
+    try:
+        issued = issue_link(identity, account.id, kind="reset", by=BY_THE_HOLDER, now=now)
+    except IdentityRefused:
+        return None
+    return RequestedReset(issued, account.email)
 
 
 def greeting_of(identity: Identity, secret: str, *, now: int) -> LinkGreeting | None:

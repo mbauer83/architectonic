@@ -199,7 +199,18 @@ export ARCH_MAIL_PASSWORD_FILE=/run/secrets/mail-password
 ```
 
 Each message is attempted once. When the server does not take it, the administrator who asked is
-told why and the link stays usable, so it can be sent again.
+told why, and asking again sends a new link.
+
+**How a password is set.** No administrator sets another account's password. A system administrator
+asks for a link for the account: an invitation for an account that has no password yet, a reset for
+one that has. The link works once, for `auth.invite_hours` or `auth.reset_minutes`, and asking for a
+new one ends the one before. Using it sets the password and ends every session and token of the
+account. A reset can also end the account's sessions and its present password at the moment it is
+asked for, for a password somebody else may know. Where the deployment sends mail, a person can ask
+for a reset from the login page; an account is sent at most one such link in five minutes.
+
+With `auth.password_login: break_glass` there are no links. The break-glass administrators' passwords
+are set on the host with `arch-identity`.
 
 &nbsp;
 
