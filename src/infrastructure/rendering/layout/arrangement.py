@@ -46,6 +46,10 @@ _SAME_SIZE = 0.5
 #: The least room kept either side of a box's title.
 _TITLE_MARGIN = 8.0
 
+#: The most room beside a box's title that is kept as the title's own: enough for the glyph an element holding
+#: its parts draws before its name. Room beyond it was left for what the box held, not for the title.
+_TITLE_ROOM = 24.0
+
 
 @dataclass(frozen=True)
 class ArrangedRelation:
@@ -93,12 +97,18 @@ def _stated_reach(stated: Placed | None) -> Extent | None:
 
 
 def _wide_enough_for_its_title(needed: Extent, box: DrawnBox) -> Extent:
-    """*needed* widened about its middle until the box's title fits with the margin PlantUML gave it."""
+    """*needed* widened about its middle until the box's title fits with the margin PlantUML gave it.
+
+    That margin is the room beside the title, up to `_TITLE_ROOM`: a box whose title set its width keeps it
+    as drawn, while a box drawn wide for what it held, with a short title centred over it
+    (`shape_drawing.fitted_box`), narrows to what it holds now.
+    """
     across = extent_across(box.words)
     if across is None:
         return needed
     title, drawn = across[1] - across[0], box.extent
-    least = title + 2 * max(_TITLE_MARGIN, min(across[0] - drawn.left, drawn.right - across[1]))
+    beside = min(across[0] - drawn.left, drawn.right - across[1], _TITLE_ROOM)
+    least = title + 2 * max(_TITLE_MARGIN, beside)
     if needed.width >= least:
         return needed
     grow = (least - needed.width) / 2

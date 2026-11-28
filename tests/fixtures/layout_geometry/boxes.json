@@ -204,9 +204,53 @@
    "stated": {},
    "fitted": {
     "G": {
-     "left": 6.0,
+     "left": 82.0,
      "top": 10,
-     "right": 236.0,
+     "right": 160.0,
+     "bottom": 90
+    },
+    "I": {
+     "left": 320,
+     "top": 240,
+     "right": 520,
+     "bottom": 380
+    },
+    "O": {
+     "left": 300,
+     "top": 200,
+     "right": 600,
+     "bottom": 400
+    },
+    "E": {
+     "left": -18.0,
+     "top": 450,
+     "right": 118.0,
+     "bottom": 500
+    }
+   }
+  },
+  {
+   "name": "a box drawn wide for its members narrows to them, whatever room was beside its title",
+   "moved": {
+    "A": {
+     "left": 20,
+     "top": 40,
+     "right": 60,
+     "bottom": 80
+    },
+    "B": {
+     "left": 62,
+     "top": 40,
+     "right": 102,
+     "bottom": 80
+    }
+   },
+   "stated": {},
+   "fitted": {
+    "G": {
+     "left": 10,
+     "top": 10,
+     "right": 112,
      "bottom": 90
     },
     "I": {
