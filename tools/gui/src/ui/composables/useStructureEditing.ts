@@ -74,8 +74,10 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
     const served = kinds.value.get(kind)
     return { properties: served?.properties ?? [], represents: served?.permitted_mappings.entity_types ?? [] }
   }
+  /** A node by its name: as the session has it, else as stored — what a deletion took is still named. */
+  const stored = computed(() => contentOf(detail.value?.diagram_entities))
   const named = (id: string): string => {
-    const node = content.value.nodes.find((one) => one.id === id)
+    const node = [...content.value.nodes, ...stored.value.nodes].find((one) => one.id === id)
     const label = node?.fields['label'] ?? node?.fields['name'] ?? node?.fields['text']
     return typeof label === 'string' && label ? label : node ? labelOf(node.kind) : id
   }
