@@ -33,6 +33,7 @@ from functools import wraps
 from pathlib import Path
 from typing import Any, ParamSpec, TypeVar, cast
 
+from src.application.repository_confinement import is_within
 from src.application.verification.artifact_verifier import ArtifactRegistry, ArtifactVerifier
 from src.infrastructure.write.artifact_write.batch_transaction import (
     BatchCommitResult,
@@ -62,7 +63,7 @@ def _in_live(result: _R, staged: Path, live: Path) -> _R:
             {**issue, "location": location_in_live(issue.get("location"), staged, live)}
             for issue in verification.get("issues", [])
         ]
-    path = live / result.path.relative_to(staged) if result.path.is_relative_to(staged) else result.path
+    path = live / result.path.relative_to(staged) if is_within(result.path, staged) else result.path
     warnings = [text_in_live(warning, staged, live) for warning in result.warnings]
     return replace(result, path=path, warnings=warnings, verification=verification)
 

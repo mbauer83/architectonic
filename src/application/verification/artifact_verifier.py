@@ -104,17 +104,6 @@ class ArtifactVerifier(_VerifierAdapters):
         self._picture_inspector = picture_inspector
         self._icon_library = icon_library
 
-    def over(self, registry: ArtifactRegistry) -> ArtifactVerifier:
-        """This verifier, checking against `registry`: the same catalogs, ports and bindings over another
-        state of the repository — the one a write has staged and not yet published."""
-        return ArtifactVerifier(
-            registry, check_puml_syntax=self.check_puml_syntax, catalogs=self._catalogs,
-            committed_repo=self._committed_repo, puml_syntax=self._puml_port, scheduler=self._scheduler_port,
-            file_inventory=self._inventory_port, incremental_state=self._incremental_port,
-            picture_inspector=self._picture_inspector, icon_library=self._icon_library,
-            kind_bindings=self._kind_bindings,
-        )
-
     @property
     def runtime_catalogs(self) -> RuntimeCatalogs:
         """The catalogs this verifier checks against, for a write path that must decide by the same ones."""
