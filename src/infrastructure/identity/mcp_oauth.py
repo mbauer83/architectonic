@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import re
 import secrets
 import socket
 import threading
@@ -79,6 +80,15 @@ MOUNT_SCOPES: Mapping[str, tuple[str, ...]] = {
 
 class ClientDocumentRefused(Exception):
     """A client's metadata document could not be used; the message says why."""
+
+
+#: A resource below the issuer: optionally an engagement, then a mount.
+_RESOURCE = re.compile(r"(?:/e/[A-Za-z0-9][A-Za-z0-9._-]{0,63})?(?P<mount>/mcp/[a-z-]+)")
+
+
+def engagement_path(engagement: str | None) -> str:
+    """What the addresses of `engagement` begin with; nothing for none."""
+    return f"/e/{engagement}" if engagement else ""
 
 
 def _is_loopback(host: str | None) -> bool:
@@ -202,16 +212,34 @@ class McpAuthorizationServer:
         """The MCP mount a request path is under, by its path."""
         return next((mount for mount in MOUNT_SCOPES if path == mount or path.startswith(f"{mount}/")), None)
 
-    def resource(self, mount: str) -> str:
-        return f"{self.issuer}{mount}"
+    def resource(self, mount: str, engagement: str | None = None) -> str:
+        """The address a token is issued for: a mount, under an engagement where the address names one.
 
-    def metadata_url(self, mount: str) -> str:
-        return f"{self.issuer}/.well-known/oauth-protected-resource{mount}"
+        A resource is an address of the deployment, and an engagement is part of its addresses
+        (`/e/<engagement>/mcp/…`). So a token for one engagement's mount is not one for another's, by
+        the same comparison that keeps a token for one mount from another mount.
+        """
+        return f"{self.issuer}{engagement_path(engagement)}{mount}"
 
-    def access(self, token: str, mount: str) -> OAuthAccess | None:
-        """Who a token acts for at `mount`; None unless it is a usable token issued for exactly that mount."""
-        found = grants.access_of(self._identity, token, engagement=self._engagement, now=epoch_seconds())
-        return found if found is not None and found.resource == self.resource(mount) else None
+    def metadata_url(self, mount: str, engagement: str | None = None) -> str:
+        return f"{self.issuer}/.well-known/oauth-protected-resource{engagement_path(engagement)}{mount}"
+
+    def is_a_resource(self, resource: str) -> bool:
+        """Whether `resource` is a mount of this deployment, under an engagement or under none.
+
+        Any name an engagement can be called is taken: whether one of that name is served is not said
+        here, and a token for an address that serves nothing opens nothing.
+        """
+        stated = _RESOURCE.fullmatch(resource.removeprefix(self.issuer)) if resource.startswith(self.issuer) else None
+        return stated is not None and stated["mount"] in MOUNT_SCOPES
+
+    def access(self, token: str, mount: str, engagement: str | None = None) -> OAuthAccess | None:
+        """Who a token acts for at `mount` of `engagement`; None unless it is a usable token issued for
+        exactly that address. Under no engagement in the address, the one this deployment was started on."""
+        found = grants.access_of(
+            self._identity, token, engagement=engagement or self._engagement, now=epoch_seconds(),
+        )
+        return found if found is not None and found.resource == self.resource(mount, engagement) else None
 
     # -- clients ------------------------------------------------------------------------------------
 
@@ -256,7 +284,7 @@ class McpAuthorizationServer:
     async def authorize(self, client: OAuthClientInformationFull, params: AuthorizationParams) -> str:
         """Keep the request and send the browser to the consent view of this application."""
         resource = (params.resource or "").rstrip("/")
-        if resource not in {self.resource(mount) for mount in MOUNT_SCOPES}:
+        if not self.is_a_resource(resource):
             raise AuthorizeError("invalid_request", "resource must name one MCP address of this deployment")
         if client.client_id is None:
             raise AuthorizeError("unauthorized_client", "the client has no id")

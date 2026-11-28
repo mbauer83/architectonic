@@ -198,41 +198,50 @@ class Authentication:
             return _Refusal(403, "client_network", "This deployment is not reachable from your network address.")
         now = epoch_seconds()
         mount = access.oauth.mount_of(path) if access.oauth is not None else None
+        engagement = engagement_of(scope)
+        challenge = self._challenge(mount, engagement)
         if bearer := _BEARER.fullmatch(_header(scope, b"authorization") or ""):
             if bearer.group(1).startswith(OAUTH_ACCESS_PREFIX):
-                return self._admit_an_oauth_client(bearer.group(1), mount)
+                return self._admit_an_oauth_client(bearer.group(1), mount, engagement)
             principal = principal_of_token(access.identity, bearer.group(1), source=client, now=now)
-            return principal or _Refusal(401, "token", "The access token is not valid.", self._challenge(mount))
+            return principal or _Refusal(401, "token", "The access token is not valid.", challenge)
         session_id = session_id_in(_header(scope, b"cookie"), access.settings.transport)
         principal = principal_of_session(access.identity, session_id, now=now) if session_id else None
         if principal is None and not self._is_public(method, path):
-            return _Refusal(401, "session", "Log in to use this deployment.", self._challenge(mount))
+            return _Refusal(401, "session", "Log in to use this deployment.", challenge)
         # Reached by a session, or by nobody on a public operation: either way a browser may have been made
         # to send it, and a login made that way would put the victim into the attacker's account.
         if method in _STATE_CHANGING and (refusal := self._cross_site(scope)):
             return refusal
         return principal
 
-    def _challenge(self, mount: str | None, *, lacking: bool = False) -> str | None:
+    def _challenge(
+        self, mount: str | None, engagement: str | None = None, *, lacking: bool = False,
+    ) -> str | None:
         """What an OAuth client is told at an MCP mount: where the resource's metadata is and which scopes
         the mount needs; with `lacking`, that the token it presented does not carry them."""
         oauth = self._access.oauth
         if oauth is None or mount is None:
             return None
-        told = f'resource_metadata="{oauth.metadata_url(mount)}", scope="{" ".join(MOUNT_SCOPES[mount])}"'
+        where = oauth.metadata_url(mount, engagement)
+        told = f'resource_metadata="{where}", scope="{" ".join(MOUNT_SCOPES[mount])}"'
         return f'Bearer error="insufficient_scope", {told}' if lacking else f"Bearer {told}"
 
-    def _admit_an_oauth_client(self, token: str, mount: str | None) -> Principal | _Refusal:
-        """An OAuth access token is for one MCP mount and nothing else: not for another mount, and not for
-        the REST surface. At its mount it must carry every scope the mount needs."""
+    def _admit_an_oauth_client(
+        self, token: str, mount: str | None, engagement: str | None,
+    ) -> Principal | _Refusal:
+        """An OAuth access token is for one MCP mount of one engagement and nothing else: not for another
+        mount, not for the same mount of another engagement, and not for the REST surface. At its mount it
+        must carry every scope the mount needs."""
         oauth = self._access.oauth
-        found = oauth.access(token, mount) if oauth is not None and mount is not None else None
+        found = oauth.access(token, mount, engagement) if oauth is not None and mount is not None else None
         if found is None:
-            return _Refusal(401, "token", "The access token is not valid here.", self._challenge(mount))
+            challenge = self._challenge(mount, engagement)
+            return _Refusal(401, "token", "The access token is not valid here.", challenge)
         if mount is not None and not set(MOUNT_SCOPES[mount]) <= set(found.scopes):
             return _Refusal(
                 403, "insufficient_scope", "The access token does not carry the scope this address needs.",
-                self._challenge(mount, lacking=True),
+                self._challenge(mount, engagement, lacking=True),
             )
         return found.principal
 
