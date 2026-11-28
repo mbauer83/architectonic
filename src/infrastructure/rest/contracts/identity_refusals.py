@@ -13,10 +13,14 @@ _FIELDS: dict[RefusalCode, str] = {
     "token_name": "name",
     "unknown_role": "role",
     "group_scope": "subject_id",
+    "space_name": "name",
+    "space_member": "members",
 }
 #: Refusals of authority: the caller is who they say, and may not do this.
 _NOT_THEIRS: frozenset[RefusalCode] = frozenset({"group_authority"})
-_ABSENT: frozenset[RefusalCode] = frozenset({"unknown_account", "unknown_group", "unknown_token"})
+_ABSENT: frozenset[RefusalCode] = frozenset({
+    "unknown_account", "unknown_group", "unknown_token", "unknown_space",
+})
 
 
 def identity_refusal(refused: IdentityRefused) -> ApiError:

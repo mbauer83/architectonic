@@ -12,6 +12,8 @@ from src.infrastructure.rest.route_policy._types import BODYLESS, MEDIA, TYPED, 
 
 #: A login carries a name and a password and nothing else.
 _LOGIN_BODY_BYTES = 8 * 1024
+#: A space names what it holds: a few hundred content groups at the outside.
+_SPACE_BODY_BYTES = 256 * 1024
 #: A token request names a few engagements and spaces.
 _TOKEN_BODY_BYTES = 64 * 1024
 _GRANT = ("subject_kind", "subject_id", "role")
@@ -87,6 +89,19 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
     ),
     RouteRow("GET", "/admin/api/access/decisions", "collection", "access_list_decisions", TYPED, response=PAGE),
     RouteRow("GET", "/admin/api/access/read-counts", "collection", "access_list_read_counts", TYPED, response=PAGE),
+    RouteRow("GET", "/admin/api/spaces", "collection", "access_list_spaces", TYPED, response=PAGE),
+    RouteRow(
+        "POST", "/admin/api/spaces", "collection", "access_create_space", TYPED,
+        mutation_domain="identity", max_body_bytes=_SPACE_BODY_BYTES,
+    ),
+    RouteRow(
+        "PATCH", "/admin/api/spaces/{space_id}", "detail", "access_update_space", TYPED,
+        identity_parameters=("space_id",), mutation_domain="identity", max_body_bytes=_SPACE_BODY_BYTES,
+    ),
+    RouteRow(
+        "DELETE", "/admin/api/spaces/{space_id}", "detail", "access_delete_space", BODYLESS,
+        identity_parameters=("space_id",), mutation_domain="identity",
+    ),
     RouteRow("GET", "/admin/api/access/groups", "collection", "access_list_groups", TYPED, response=PAGE),
     RouteRow(
         "POST", "/admin/api/access/groups", "collection", "access_create_group", TYPED,

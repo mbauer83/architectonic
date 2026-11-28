@@ -298,6 +298,36 @@ class GroupPageResponse(Closed):
     total: int
 
 
+class SpaceMemberResponse(Closed):
+    """What a space holds: one content group of an engagement, or the whole of an engagement."""
+
+    engagement: str
+    #: The kind of artifact the group files — `entity` (with its relations), `diagram` or `document`.
+    #: Null, with `group`, where the space holds the engagement whole.
+    kind: Literal["entity", "diagram", "document"] | None
+    group: str | None
+
+
+class SpaceResponse(Closed):
+    """A space: a named part of the deployment's content that roles are given on."""
+
+    id: str
+    #: What role assignments and policies name; unique in the deployment.
+    name: str
+    description: str
+    members: list[SpaceMemberResponse]
+    #: How many role assignments name the space. While it is not zero the space keeps its name and stays.
+    roles_assigned: int
+
+
+class SpacePageResponse(Closed):
+    """A page of spaces by name. ``next_cursor`` is null on the last page."""
+
+    items: list[SpaceResponse]
+    next_cursor: str | None
+    total: int
+
+
 class SingleSignOnStateResponse(Closed):
     """The identity provider in use and the clocks. For system owners."""
 

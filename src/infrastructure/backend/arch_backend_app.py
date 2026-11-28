@@ -261,14 +261,7 @@ def _build_app(  # type: ignore[no-untyped-def]
     from src.infrastructure.rest.enforcement import enforce_operation, refuse_a_token_in_content
     from src.infrastructure.rest.routers._docs_views import documentation_pages, install_docs_views
     from src.infrastructure.rest.routers._openapi import APP_RESPONSES
-    from src.infrastructure.rest.routers.access import router as access_router
-    from src.infrastructure.rest.routers.access_accounts import router as access_accounts_router
-    from src.infrastructure.rest.routers.access_groups import router as access_groups_router
-    from src.infrastructure.rest.routers.access_oauth import router as access_oauth_router
-    from src.infrastructure.rest.routers.access_policies import router as access_policies_router
-    from src.infrastructure.rest.routers.access_roles import router as access_roles_router
-    from src.infrastructure.rest.routers.access_sso import router as access_sso_router
-    from src.infrastructure.rest.routers.access_tokens import router as access_tokens_router
+    from src.infrastructure.rest.routers.access_area import ACCESS_ROUTERS
     from src.infrastructure.rest.routers.admin import router as admin_router
     from src.infrastructure.rest.routers.assurance.router import router as assurance_router
     from src.infrastructure.rest.routers.authoring_guidance import router as authoring_guidance_router
@@ -410,8 +403,7 @@ def _build_app(  # type: ignore[no-untyped-def]
         scratchpads_router, icons_router, sync_router, admin_router, events_router, assurance_router,
         authoring_guidance_router,
         viewpoints_router, viewpoint_authoring_router,
-        access_router, access_tokens_router, access_accounts_router, access_roles_router,
-        access_policies_router, access_groups_router, access_sso_router, access_oauth_router,
+        *ACCESS_ROUTERS,
     ):
         app.include_router(router)
     verify_registered_operations(app)

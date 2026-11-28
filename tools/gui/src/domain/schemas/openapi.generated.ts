@@ -471,6 +471,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/api/spaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The spaces, with what each holds */
+        get: operations["access_list_spaces"];
+        put?: never;
+        /**
+         * Create a space
+         * @description A content group is in one space at most: naming one that another space holds is refused, and
+         *     nothing is made.
+         */
+        post: operations["access_create_space"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api/spaces/{space_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a space
+         * @description The content stays where it is filed. Refused while a role is assigned on the space.
+         */
+        delete: operations["access_delete_space"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename a space, describe it, or replace what it holds
+         * @description A space that roles are assigned on keeps its name. What it holds may change, and whoever holds a
+         *     role on it reads and writes accordingly from their next request.
+         */
+        patch: operations["access_update_space"];
+        trace?: never;
+    };
     "/api/access/me": {
         parameters: {
             query?: never;
@@ -14251,6 +14298,18 @@ export interface components {
             y: number;
         };
         /**
+         * Member
+         * @description A content group of an engagement — `kind` and `group` together — or, with neither, the engagement.
+         */
+        Member: {
+            /** Engagement */
+            engagement: string;
+            /** Group */
+            group?: string | null;
+            /** Kind */
+            kind?: ("entity" | "diagram" | "document") | null;
+        };
+        /**
          * MetadataSchemaBlock
          * @description The effective metadata schema a (connection type, specialization) pair authors against.
          *
@@ -14589,6 +14648,18 @@ export interface components {
             expected_digest?: string | null;
             /** Policies */
             policies: string;
+        };
+        /** NewSpace */
+        NewSpace: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Members */
+            members?: components["schemas"]["Member"][];
+            /** Name */
+            name: string;
         };
         /** NodesOfStructure */
         NodesOfStructure: {
@@ -17195,6 +17266,58 @@ export interface components {
          */
         SnapshotRecord: {
             [key: string]: unknown;
+        };
+        /**
+         * SpaceChange
+         * @description What is stated is changed; `members`, where stated, replaces everything the space holds.
+         */
+        SpaceChange: {
+            /** Description */
+            description?: string | null;
+            /** Members */
+            members?: components["schemas"]["Member"][] | null;
+            /** Name */
+            name?: string | null;
+        };
+        /**
+         * SpaceMemberResponse
+         * @description What a space holds: one content group of an engagement, or the whole of an engagement.
+         */
+        SpaceMemberResponse: {
+            /** Engagement */
+            engagement: string;
+            /** Group */
+            group: string | null;
+            /** Kind */
+            kind: ("entity" | "diagram" | "document") | null;
+        };
+        /**
+         * SpacePageResponse
+         * @description A page of spaces by name. ``next_cursor`` is null on the last page.
+         */
+        SpacePageResponse: {
+            /** Items */
+            items: components["schemas"]["SpaceResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /**
+         * SpaceResponse
+         * @description A space: a named part of the deployment's content that roles are given on.
+         */
+        SpaceResponse: {
+            /** Description */
+            description: string;
+            /** Id */
+            id: string;
+            /** Members */
+            members: components["schemas"]["SpaceMemberResponse"][];
+            /** Name */
+            name: string;
+            /** Roles Assigned */
+            roles_assigned: number;
         };
         /** SpanStructure */
         SpanStructure: {
@@ -20640,6 +20763,227 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ServerInfoResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_list_spaces: {
+        parameters: {
+            query?: {
+                /** @description The `next_cursor` of the page before this one */
+                cursor?: string | null;
+                /** @description How many spaces on this page */
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpacePageResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_create_space: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewSpace"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceResponse"];
+                };
+            };
+            /** @description No such space */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description A space of that name exists, a group is in another space, or roles are assigned on it */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_delete_space: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such space */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description A space of that name exists, a group is in another space, or roles are assigned on it */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_update_space: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpaceChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceResponse"];
+                };
+            };
+            /** @description No such space */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description A space of that name exists, a group is in another space, or roles are assigned on it */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
             /** @description Request validation failed */
