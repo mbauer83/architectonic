@@ -171,7 +171,7 @@ const onKey = (event: KeyboardEvent) => {
 
 /** Back from a diagram a link opened: the selection and the scroll as they were left (SQ-ref4). */
 const restore = async () => {
-  const point = returnPointFor(props.detail.artifact_id, window.history.state?.forward)
+  const point = returnPointFor(props.detail.artifact_id)
   clearReturnPoint()
   if (!point) return
   await nextTick()
