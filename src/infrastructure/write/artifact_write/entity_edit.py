@@ -12,6 +12,10 @@ from src.application.verification.artifact_verifier import ArtifactRegistry, Art
 from src.domain.artifact_id import parse_entity_id
 from src.domain.modules.module_types import EntityTypeName
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
+from src.infrastructure.write.artifact_write.single_write import (
+    after_publishing,
+    published_through_a_transaction_unless,
+)
 
 if TYPE_CHECKING:
     from src.application.artifacts.query import ArtifactRepository
@@ -31,7 +35,7 @@ from ._entity_rename import (
     rewrite_document_links_for_moved_artifact,
 )
 from .boundary import assert_engagement_write_root, refuse_diagram_hosted
-from .enterprise_edit_arguments import Interception, entity_change
+from .enterprise_edit_arguments import Interception, entity_change, recorded_as_a_change
 from .entity import entity_path, verification_to_entity_dict
 from .parse_existing import parse_entity_file
 from .types import WriteResult
@@ -94,6 +98,7 @@ def _entity_result(
     )
 
 
+@published_through_a_transaction_unless(recorded_as_a_change)
 def edit_entity(
     *,
     repo_root: Path,
@@ -301,9 +306,8 @@ def edit_entity(
     # follow, and one that cannot — a locked confidential store, an unconfigured capability — leaves
     # the rename alone. References there resolve by the id's stem, so they stay correct meanwhile and
     # the next rename heals them.
-    warnings.extend(
-        announce_rename(ArtifactRenamed(old_artifact_id=artifact_id, new_artifact_id=effective_artifact_id))
-    )
+    renamed = ArtifactRenamed(old_artifact_id=artifact_id, new_artifact_id=effective_artifact_id)
+    warnings.extend(after_publishing(lambda: announce_rename(renamed)))
     return _entity_result(
         wrote=True, path=target_entity_file, artifact_id=effective_artifact_id,
         content=None, warnings=warnings, verification=res,

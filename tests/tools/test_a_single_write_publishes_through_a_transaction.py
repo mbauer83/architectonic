@@ -17,8 +17,10 @@ from pathlib import Path
 
 import pytest
 
+from src.application import rename_followers
 from src.application.artifacts.visibility import Readable, VisibilityScope, writing_with
 from src.application.artifacts.write_effects import OutsideYourScope
+from src.application.rename_followers import ArtifactRenamed
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.mcp.artifact_mcp.write.group import artifact_group
 from src.infrastructure.workspace.engagement_repo_template import ensure_arch_repo_defaults
@@ -162,3 +164,132 @@ class TestAWriterOfEverything:
             )
 
         assert _state(repo) == before and _transactions_left(repo) == []
+
+
+def _entity_file(repo: Path, artifact_id: str) -> Path:
+    [found] = [path for path in repo.rglob("*.md") if path.name.startswith(artifact_id.rsplit(".", 1)[0])
+               and not path.name.endswith(".outgoing.md")]
+    return found
+
+
+class TestEntitiesForAWriterOfOneSpace:
+    def test_creates_edits_and_deletes_their_own(self, repo: Path) -> None:
+        with writing_with(lambda: OF_OPEN):
+            mine = _entity(repo, "Mine", "open")
+            edited = mcp.artifact_edit_entity(artifact_id=mine, summary="Mine, described", dry_run=False,
+                                              repo_root=str(repo))
+            assert edited["wrote"], edited
+            assert "Mine, described" in _entity_file(repo, mine).read_text()
+            deleted = mcp.artifact_delete_entity(artifact_id=mine, dry_run=False, repo_root=str(repo))
+
+        assert deleted["wrote"], deleted
+        assert not list((repo / "projects" / "open").rglob("*.mine.md"))
+        assert _transactions_left(repo) == []
+
+    def test_is_refused_creating_one_outside_it(self, repo: Path) -> None:
+        before = _state(repo)
+
+        with writing_with(lambda: OF_OPEN), pytest.raises(OutsideYourScope):
+            mcp.artifact_create_entity(
+                artifact_type="value", name="Planted", group="closed", dry_run=False, repo_root=str(repo),
+            )
+
+        assert _state(repo) == before and _transactions_left(repo) == []
+
+    def test_is_refused_editing_and_deleting_one_outside_it(self, repo: Path, pair: tuple[str, str]) -> None:
+        _, theirs = pair
+        before = _state(repo)
+
+        with writing_with(lambda: OF_OPEN), pytest.raises(OutsideYourScope):
+            mcp.artifact_edit_entity(artifact_id=theirs, summary="defaced", dry_run=False, repo_root=str(repo))
+        with writing_with(lambda: OF_OPEN), pytest.raises(OutsideYourScope):
+            mcp.artifact_delete_entity(artifact_id=theirs, dry_run=False, repo_root=str(repo))
+
+        assert _state(repo) == before and _transactions_left(repo) == []
+
+    def test_is_refused_moving_their_own_into_a_group_outside_it(self, repo: Path, pair: tuple[str, str]) -> None:
+        mine, _ = pair
+        before = _state(repo)
+
+        with writing_with(lambda: OF_OPEN), pytest.raises(OutsideYourScope):
+            mcp.artifact_edit_entity(artifact_id=mine, group="closed", dry_run=False, repo_root=str(repo))
+
+        assert _state(repo) == before, "arriving in a group is a write there"
+
+    def test_is_refused_a_rename_that_rewrites_a_relation_stored_outside_it(
+        self, repo: Path, pair: tuple[str, str],
+    ) -> None:
+        """Until maintenance is told apart from a direct change, what a rename rewrites elsewhere counts
+        as the writer's own change. The refusal is whole: neither the entity nor the relation moved."""
+        mine, theirs = pair
+        assert _relate(repo, theirs, mine)["wrote"]
+        before = _state(repo)
+
+        with writing_with(lambda: OF_OPEN), pytest.raises(OutsideYourScope):
+            mcp.artifact_edit_entity(artifact_id=mine, name="Mine renamed", dry_run=False, repo_root=str(repo))
+
+        assert _state(repo) == before and _transactions_left(repo) == []
+
+
+class TestARenameIsAnnouncedOnceItIsPublished:
+    def test_the_other_tiers_hear_of_it_after_the_files_are_there_and_never_of_a_refused_one(
+        self, repo: Path, pair: tuple[str, str], monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        mine, theirs = pair
+        assert _relate(repo, theirs, mine)["wrote"]
+        heard: list[tuple[str, bool]] = []
+
+        def follower(rename: ArtifactRenamed) -> tuple[str, ...]:
+            if rename.old_artifact_id == mine:
+                published = bool(list(repo.rglob(f"{rename.new_artifact_id}.md")))
+                heard.append((rename.new_artifact_id, published))
+            return ()
+
+        monkeypatch.setattr(rename_followers, "_FOLLOWERS", [*rename_followers.registered_rename_followers(), follower])
+
+        with writing_with(lambda: OF_OPEN), pytest.raises(OutsideYourScope):
+            mcp.artifact_edit_entity(artifact_id=mine, name="Mine renamed", dry_run=False, repo_root=str(repo))
+        assert heard == [], "a rename that was refused changed nothing, so nobody is told"
+
+        renamed = mcp.artifact_edit_entity(artifact_id=mine, name="Mine renamed", dry_run=False, repo_root=str(repo))
+
+        assert renamed["wrote"], renamed
+        assert [published for _, published in heard] == [True], "told once, with the renamed file in place"
+
+
+class TestNothingOfATransactionOutlivesIt:
+    """An operation in a stage may ask for an index of its staged root. The cache of shared indexes is
+    for the life of the process, so each one left there is kept for good."""
+
+    @staticmethod
+    def _indexes_of_stages() -> list[str]:
+        from src.infrastructure.artifact_index import bootstrap  # noqa: PLC0415
+
+        return [key for key in (*bootstrap._services, *bootstrap._combined_views) if "transactions" in key]
+
+    def test_a_single_write_leaves_no_index_of_its_staging_tree(self, repo: Path, pair: tuple[str, str]) -> None:
+        mine, theirs = pair
+        for number in range(3):
+            _entity(repo, f"Another {number}", "open")
+        assert _relate(repo, mine, theirs)["wrote"]
+
+        assert self._indexes_of_stages() == []
+
+    def test_a_refused_write_leaves_none_either(self, repo: Path) -> None:
+        with writing_with(lambda: OF_OPEN), pytest.raises(OutsideYourScope):
+            mcp.artifact_create_entity(
+                artifact_type="value", name="Planted", group="closed", dry_run=False, repo_root=str(repo),
+            )
+
+        assert self._indexes_of_stages() == []
+
+    def test_a_batch_leaves_none(self, repo: Path) -> None:
+        from src.infrastructure.mcp.artifact_mcp.bulk_tools import artifact_bulk_write  # noqa: PLC0415
+
+        made = artifact_bulk_write(
+            items=[{"op": "create_entity", "artifact_type": "value", "name": "Batched", "group": "open"}],
+            dry_run=False, repo_root=str(repo),
+        )
+
+        assert list((repo / "projects" / "open").rglob("*.batched.md")), made
+        assert self._indexes_of_stages() == []

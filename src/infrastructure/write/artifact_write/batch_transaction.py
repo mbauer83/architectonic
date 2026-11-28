@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.config.repo_paths import DIAGRAM_CATALOG, DOCS, MODEL, PROJECTS
+from src.infrastructure.artifact_index.bootstrap import close_shared_indexes_under
 
 from .m4_transaction import (
     ChangeKind,
@@ -44,6 +45,8 @@ class StagingDirectory:
 
     def cleanup(self) -> None:
         deactivate_staged_workspace(self.path / "staged")
+        # Before the tree goes: an operation may have asked for an index of its staged root.
+        close_shared_indexes_under(self.path)
         if (self.path / "intent").exists():
             return
         shutil.rmtree(self.path, ignore_errors=True)
