@@ -42,7 +42,7 @@ describe('the add menu at a place', () => {
 
     const inside = addEntries(lanes, structure, 'sys', minting())
 
-    expect(inside.map((entry) => entry.kind)).toEqual(['action', 'decision', 'fork'])
+    expect(inside.map((entry) => entry.kind)).toEqual(['action', 'decision', 'end', 'fork', 'object_node', 'switch'])
     expect(inside[0].commands[0]).toMatchObject({ kind: 'action', ends: [{ connection: 'step-in-lane', node: 'sys' }] })
     expect(addEntries(lanes, structure, null, minting()).map((entry) => entry.kind)).not.toContain('action')
   })
