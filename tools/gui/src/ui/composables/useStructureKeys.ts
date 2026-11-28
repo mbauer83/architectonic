@@ -85,6 +85,13 @@ export function useStructureKeys(actions: StructureKeyActions) {
     const now = actions.session()
     const node = selection.focus.value
     if (!type || !now || !node) return
+    const read = actions.reading?.() ?? null
+    const nudged = !reorder && read && type.nudge ? type.nudge(node, key, now, read) : null
+    if (nudged && 'commands' in nudged) {
+      actions.apply({ kind: '', label: nudged.says, commands: nudged.commands, says: nudged.says,
+        ...(nudged.layout ? { layout: nudged.layout } : {}) })
+      return
+    }
     if (!reorder) {
       const next = type.neighbour(node, key, now)
       if (next) selection.select(next)
@@ -94,7 +101,8 @@ export function useStructureKeys(actions: StructureKeyActions) {
     const step = type.step(node, key, now)
     if (!step) return
     if ('refused' in step) return actions.say(step.refused)
-    actions.apply({ kind: '', label: step.says, commands: step.commands, says: step.says })
+    actions.apply({ kind: '', label: step.says, commands: step.commands, says: step.says,
+      ...(step.layout ? { layout: step.layout } : {}) })
     actions.say(step.says)
   }
 

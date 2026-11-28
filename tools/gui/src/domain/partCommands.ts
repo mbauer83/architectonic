@@ -5,6 +5,7 @@
  *
  * Names no diagram type: kinds and connections are the served declaration's.
  */
+import type { LayoutStep } from './layout/sessionLayout'
 import type { CanvasCommand, PartCommand, PartEnd, SaveCommand } from '../ports/diagramWriteBodies'
 import type { DiagramStructure } from './schemas/diagramStructure'
 import type { StructureContent } from './structureOffers'
@@ -109,6 +110,8 @@ export interface AddEntry {
   readonly says?: string
   /** What the type's rules would warn of, were it chosen ("W049 · …"): the entry is dimmed, saying it (AC-17). */
   readonly warns?: string
+  /** Where the step puts things, on a type laid out freely (DT-28): a card moved by its arrows. */
+  readonly layout?: LayoutStep
 }
 
 /**

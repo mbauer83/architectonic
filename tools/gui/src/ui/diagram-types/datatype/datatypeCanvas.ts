@@ -12,7 +12,7 @@ import { readDatatypePicture } from './datatypePicture'
 import { datatypeMenuAt, datatypeSelectionMenu } from './datatypeMenus'
 import { addRowEntry } from './datatypeCardMenus'
 import { datatypeNaming, datatypeProperties } from './datatypeSheet'
-import { datatypePressAt } from './datatypeGestures'
+import { datatypeNudge, datatypePressAt } from './datatypeGestures'
 import { datatypeNotices } from './datatypeNotices'
 import {
   datatypeInside, datatypeOutside, rowNeighbour, rowOf, rowStep, rowsMenu,
@@ -61,8 +61,8 @@ export const datatypeCanvas: StructureCanvas = {
     const card = session.content.nodes.find((node) => node.id === where.place?.node && node.kind === CLASSIFIER)
     return refusalOf(kind, card ? kindOf(card) : null)
   },
-  hint: 'Drag from a card’s edge to another card to draw a relation · drag a card into a package · '
-    + 'Field here inside a card · right-click for what fits there',
+  hint: 'Drag a card to move it · drag from a card’s edge to draw a relation · + add field inside a card · '
+    + 'right-click for what fits there',
   order,
   neighbour: (node, arrow, session) => {
     if (rowOf(session, node)) return rowNeighbour(node, arrow, session)
@@ -82,6 +82,7 @@ export const datatypeCanvas: StructureCanvas = {
   properties: datatypeProperties,
   naming: datatypeNaming,
   pressAt: datatypePressAt,
+  nudge: datatypeNudge,
   notices: datatypeNotices,
   inside: datatypeInside,
   outside: datatypeOutside,

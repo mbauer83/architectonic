@@ -4,7 +4,7 @@
  * nothing else is — whatever its type is called.
  */
 import { describe, expect, it } from 'vitest'
-import { editsOnCanvas, offersAutomaticLayout } from '../DiagramDetailView.helpers'
+import { arrangedOnTheArrangingCanvas, editsOnCanvas, offersAutomaticLayout } from '../DiagramDetailView.helpers'
 
 const diagram = (diagram_type: string, is_global = false, manual = false, drawnByHand = false) =>
   ({ diagram_type, is_global, extra: manual ? { 'manual-layout': true } : {},
@@ -32,5 +32,13 @@ describe('how a diagram is edited', () => {
   it('offers nothing before the diagram is read', () => {
     expect(editsOnCanvas(null, true)).toBe(false)
     expect(offersAutomaticLayout(null, true)).toBe(false)
+  })
+})
+
+describe('which canvas arranges a diagram', () => {
+  it('is the arranging canvas only for a type whose content is not edited on its own canvas', () => {
+    expect(arrangedOnTheArrangingCanvas(true, false)).toBe(true) // ArchiMate
+    expect(arrangedOnTheArrangingCanvas(true, true)).toBe(false) // data-type: its structure session lays it out
+    expect(arrangedOnTheArrangingCanvas(false, true)).toBe(false) // sequence, activity
   })
 })

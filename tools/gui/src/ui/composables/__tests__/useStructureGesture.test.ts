@@ -42,7 +42,7 @@ describe('dragging on a structure canvas', () => {
 
     expect(drag.preview.value).toMatchObject({ admitted: true, reason: 'h → position 3 (was 1)' })
     pointer('pointerup', 80)
-    expect(apply).toHaveBeenCalledWith([moveTo], 'h → position 3 (was 1)')
+    expect(apply).toHaveBeenCalledWith([moveTo], 'h → position 3 (was 1)', undefined)
     expect(drag.preview.value).toBeNull()
     expect(drag.ownsClick()).toBe(true)
   })

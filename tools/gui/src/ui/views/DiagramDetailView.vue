@@ -8,8 +8,8 @@ import { useQuery } from '../composables/useQuery'
 import { useDiagramTypeUiConfig } from '../composables/useDiagramTypeUiConfig'
 import { renderMatrixMarkdown } from '../lib/matrixMarkdown'
 import {
-  buildDrilldownByEntityId, byDomainTypeAndName, c4NavigationOf, diagramNeedsSvg, editRouteFor, editsOnCanvas,
-  editableMetadataByEntityType, isADifferentDiagram, matrixHtmlOf, offersAutomaticLayout, viewportHint,
+  arrangedOnTheArrangingCanvas, buildDrilldownByEntityId, byDomainTypeAndName, c4NavigationOf, diagramNeedsSvg,
+  editRouteFor, editsOnCanvas, editableMetadataByEntityType, isADifferentDiagram, matrixHtmlOf, offersAutomaticLayout, viewportHint,
 } from './DiagramDetailView.helpers'
 import { membershipOf } from '../../domain/layout/diagramMembership'
 import DrilldownMenu from '../components/DrilldownMenu.vue'
@@ -61,8 +61,11 @@ const { lens, svgHtml } = reading
 
 const detail = computed(() => contextQuery.data.value?.diagram ?? null)
 const typeCan = useDiagramTypeCapabilities(svc)
-/** Whether this diagram's type is arranged on the canvas, as the diagram-type catalogue says. */
-const arranges = computed(() => typeCan(detail.value?.diagram_type, 'arranges_on_canvas'))
+/** Whether this diagram is arranged on the arranging canvas, as the diagram-type catalogue says: a type arranged on
+ * the canvas whose own content is not edited there — one that is both (data-type) is laid out in the structure
+ * canvas's session instead (DT-28). */
+const arranges = computed(() => arrangedOnTheArrangingCanvas(typeCan(detail.value?.diagram_type,
+  'arranges_on_canvas'), typeCan(detail.value?.diagram_type, 'edits_content_on_canvas')))
 const structureCanvas = useStructureCanvasEntry((type) => typeCan(type, 'edits_content_on_canvas'), detail)
 const structureEditor = ref<InstanceType<typeof StructureCanvasEditor> | null>(null)
 const c4Nav = computed<C4Navigation | null>(() => c4NavigationOf(contextQuery.data.value?.type_extras))

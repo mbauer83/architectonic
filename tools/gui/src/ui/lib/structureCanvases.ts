@@ -12,6 +12,7 @@ import type { InsertionPoint, PictureBox, PicturePlace, PictureReading } from '.
 import type { LinkedDiagram, MenuFollow } from '../../domain/canvasMenu'
 import type { AddEntry, MintId } from '../../domain/partCommands'
 import type { DeclaredKind, InPlaceNaming, PropertiesSheet } from '../../domain/canvasProperties'
+import type { LayoutStep } from '../../domain/layout/sessionLayout'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
 import type { DiagramPartFinding } from '../../domain/schemas/diagramParts'
 import type { DiagramStructure } from '../../domain/schemas/diagramStructure'
@@ -46,7 +47,7 @@ export type CanvasArrow = 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown'
 
 /** What moving a node one step proposes: its commands and the words saying where it goes, or why it cannot. */
 export type CanvasStep =
-  | { readonly commands: readonly PartCommand[]; readonly says: string }
+  | { readonly commands: readonly PartCommand[]; readonly says: string; readonly layout?: LayoutStep }
   | { readonly refused: string }
 
 /** A menu: the heading naming the place, and only what may be done there (owner OD-norefuse). */
@@ -108,6 +109,12 @@ export interface StructureCanvas {
   readonly outside?: (id: string, session: CanvasSession) => string | null
   /** What the type reads from the service once the canvas opens on `diagram`, beyond the session (a catalogue). */
   readonly opens?: (service: ModelService, diagram: string) => Promise<void>
+  /**
+   * An arrow on a node of a type laid out freely: the node moved one grid step that way (DT-28, as ArchiMate's
+   * arrows do), or null where the arrow walks to a neighbour instead (a row inside a card).
+   */
+  readonly nudge?: (node: string, arrow: CanvasArrow, session: CanvasSession, reading: PictureReading) =>
+    CanvasStep | null
 }
 
 /** A part inside a node, as `Enter` goes into it: its id, and what is said on arriving at it. */
@@ -134,7 +141,8 @@ export type GestureMark =
  */
 export type GestureAt =
   | { readonly says: string; readonly marks: readonly GestureMark[]
-    readonly release: { readonly commands: readonly PartCommand[] } | { readonly follow: MenuFollow } }
+    readonly release: { readonly commands: readonly PartCommand[]; readonly layout?: LayoutStep }
+      | { readonly follow: MenuFollow } }
   | { readonly refused: string; readonly marks: readonly GestureMark[] }
 
 /**
