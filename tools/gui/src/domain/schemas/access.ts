@@ -12,6 +12,7 @@ export const AccessPrincipalSchema = Schema.Struct({
   display_name: Schema.NullOr(Schema.String),
   system_administrator: Schema.Boolean,
   credential: Schema.Literal('session', 'token', 'implicit'),
+  password_change_required: Schema.Boolean,
 })
 
 export const AccessNoticeSchema = Schema.Struct({
@@ -53,6 +54,19 @@ export const AccessStateSchema = Schema.Struct({
 })
 export type AccessState = typeof AccessStateSchema.Type
 export type AccessNotice = typeof AccessNoticeSchema.Type
+
+/** Whose password a usable link sets. */
+export const PasswordLinkSchema = Schema.Struct({
+  kind: Schema.Literal('invite', 'reset'),
+  login: Schema.String,
+})
+export type PasswordLink = typeof PasswordLinkSchema.Type
+
+/** Whether the deployment sends reset links by mail; it says nothing about the name asked for. */
+export const PasswordResetRequestedSchema = Schema.Struct({
+  delivery: Schema.Literal('mail', 'none'),
+})
+export type PasswordResetDelivery = typeof PasswordResetRequestedSchema.Type['delivery']
 
 export const TokenScopeSchema = Schema.Struct({
   engagements: Schema.Array(Schema.String),

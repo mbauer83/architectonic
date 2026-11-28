@@ -57,7 +57,8 @@ class LinkRequest(BaseModel):
 
 
 class ResetRequest(BaseModel):
-    login: str = Field(min_length=1, max_length=256)
+    #: The account's login name, or its e-mail address.
+    login: str = Field(min_length=1, max_length=320)
 
 
 class RedeemedLink(BaseModel):
@@ -66,11 +67,13 @@ class RedeemedLink(BaseModel):
     password: str = Field(min_length=1, max_length=1024)
 
 
-def _mailed(access: AccessRuntime, issued: IssuedLink, *, to: str, login: str) -> tuple[bool, str | None]:
+def _mailed(
+    access: AccessRuntime, issued: IssuedLink, *, to: str, login: str, display_name: str | None,
+) -> tuple[bool, str | None]:
     origin = access.settings.public_origin or ""
     message = link_message(
-        issued.link.kind, public_origin=origin, secret=issued.secret, login=login,
-        lasts_seconds=issued.link.expires_at - issued.link.created_at,
+        issued.link.kind, public_origin=origin, secret=issued.secret, login=login, display_name=display_name,
+        lasts_seconds=issued.link.expires_at - issued.link.created_at, templates=access.link_templates,
     )
     delivery = access.mailer.send(to, message)
     return delivery.delivered, delivery.reason
@@ -80,8 +83,8 @@ def _mailed(access: AccessRuntime, issued: IssuedLink, *, to: str, login: str) -
     "/admin/api/access/accounts/{account_id}/password-links", response_model=PasswordLinkIssuedResponse,
     status_code=201, summary="Send an account's holder a link to set their password",
     responses={404: error_response("No such account"),
-               409: error_response("The account has no address to send to, or this deployment keeps passwords "
-                                   "for break-glass administrators only")},
+               409: error_response("The account logs in through the identity provider, has no address to send "
+                                   "to, or this deployment keeps passwords for break-glass administrators only")},
 )
 def create_a_password_link(
     account_id: str, body: LinkRequest, request: Request, access: AccessRuntime = Depends(access_dependency),
@@ -96,9 +99,10 @@ def create_a_password_link(
     identity, target, now = access.accounts, PrincipalId(account_id), epoch_seconds()
     with identity.store.reading() as view:
         account = view.account(target)
+        provider = view.provider_of(target)
     if account is None or account.login is None:
         raise ApiError(404, "not_found", "There is no such account.")
-    if access.mailer.sends and not account.email:
+    if provider is None and access.mailer.sends and not account.email:
         raise ApiError(409, "conflict", "This account has no e-mail address to send the link to.")
     try:
         issued = issue_link(identity, target, by=caller.id, now=now, sign_out=body.sign_out)
@@ -108,7 +112,9 @@ def create_a_password_link(
     if not access.mailer.sends or not account.email:
         shown = link_address(access.settings.public_origin or "", issued.secret)
         return {**answer, "delivery": "shown", "reason": None, "link": shown}
-    delivered, reason = _mailed(access, issued, to=account.email, login=account.login)
+    delivered, reason = _mailed(
+        access, issued, to=account.email, login=account.login, display_name=account.display_name,
+    )
     return {**answer, "delivery": "sent" if delivered else "not_sent", "reason": reason, "link": None}
 
 
@@ -119,7 +125,10 @@ def _send_a_reset(access: AccessRuntime, login: str) -> None:
     try:
         requested = request_reset(identity, login, now=epoch_seconds())
         if requested is not None:
-            _mailed(access, requested.issued, to=requested.email, login=login.strip())
+            _mailed(
+                access, requested.issued, to=requested.email, login=requested.login,
+                display_name=requested.display_name,
+            )
     except Exception:  # noqa: BLE001 — after the answer: there is nobody to tell but the log.
         logger.exception("A requested password reset could not be sent")
 
@@ -129,7 +138,8 @@ def _send_a_reset(access: AccessRuntime, login: str) -> None:
 def create_a_password_reset(
     body: ResetRequest, background: BackgroundTasks, access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
-    """Ask that the account with this login name be sent a link to reset its password. Needs no login.
+    """Ask that the account with this login name or e-mail address be sent a link to reset its password.
+    Needs no login.
 
     The answer is the same whether or not there is such an account, and nothing is sent to one that was
     sent a link in the last few minutes. What it does say is about the deployment: whether it sends such

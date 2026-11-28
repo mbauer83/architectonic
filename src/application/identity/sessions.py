@@ -43,7 +43,11 @@ def _locked(identity: Identity, change: IdentityChange, account: Account, now: i
 
 def _verified(identity: Identity, change: IdentityChange, login: str, password: str, now: int) -> Account | None:
     account = change.account_by_login(login.strip()) if identity.admits_a_password_for(login) else None
-    if account is None or account.password_hash is None or not account.usable_at(now):
+    if (
+        account is None or account.password_hash is None or not account.usable_at(now)
+        # An account that comes through the identity provider logs in there and nowhere else.
+        or change.provider_of(account.id) is not None
+    ):
         identity.hasher.spend_a_verification()
         return None
     if _locked(identity, change, account, now):

@@ -35,6 +35,44 @@ describe('a deployment that serves accounts', () => {
   })
 })
 
+describe('the page a password link leads to', () => {
+  it('is open to a reader who has not logged in: it is how they come to have a password', () => {
+    expect(loginRedirect(access({}), '/access/set-password', '/access/set-password#arch_pwl_x')).toBe(true)
+  })
+
+  it('is open to a reader who is logged in as well', () => {
+    expect(loginRedirect(access({ authenticated: true }), '/access/set-password', '/access/set-password')).toBe(true)
+  })
+})
+
+describe('a reader whose password somebody else chose', () => {
+  const due = access({
+    authenticated: true,
+    principal: {
+      id: 'usr_1', login: 'ada', display_name: null, system_administrator: false, credential: 'session',
+      password_change_required: true,
+    },
+  })
+
+  it('is taken to the page that replaces it from everywhere else', () => {
+    expect(loginRedirect(due, '/entities', '/entities')).toEqual({ path: '/access/password' })
+    expect(loginRedirect(due, '/access/tokens', '/access/tokens')).toEqual({ path: '/access/password' })
+    expect(loginRedirect(due, '/login', '/login')).toEqual({ path: '/access/password' })
+  })
+
+  it('reaches that page and the page of a password link', () => {
+    expect(loginRedirect(due, '/access/password', '/access/password')).toBe(true)
+    expect(loginRedirect(due, '/access/set-password', '/access/set-password')).toBe(true)
+  })
+
+  it('is not held there once the password is their own', () => {
+    const own = access({ authenticated: true, principal: { ...due.principal!, password_change_required: false } })
+
+    expect(loginRedirect(own, '/entities', '/entities')).toBe(true)
+    expect(loginRedirect(own, '/access/password', '/access/password')).toBe(true)
+  })
+})
+
 describe('a single-user installation', () => {
   it('has no login and no tokens: the model is reachable and the access pages lead home', () => {
     const local = access({ mode: 'none', authenticated: true })
@@ -42,6 +80,8 @@ describe('a single-user installation', () => {
     expect(loginRedirect(local, '/entities', '/entities')).toBe(true)
     expect(loginRedirect(local, '/login', '/login')).toEqual({ path: '/' })
     expect(loginRedirect(local, '/access/tokens', '/access/tokens')).toEqual({ path: '/' })
+    expect(loginRedirect(local, '/access/password', '/access/password')).toEqual({ path: '/' })
+    expect(loginRedirect(local, '/access/set-password', '/access/set-password')).toEqual({ path: '/' })
   })
 })
 

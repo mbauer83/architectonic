@@ -33,6 +33,7 @@ RefusalCode = Literal[
     "space_in_use",
     "unknown_space",
     "link_unusable",
+    "provider_account",
     "password_links_off",
 ]
 

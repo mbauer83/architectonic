@@ -93,3 +93,42 @@ describe('a deployment with one', () => {
     expect(page.querySelector('[data-testid="sso-refused"]')?.textContent).toContain('did not complete')
   })
 })
+
+describe('a reader who has forgotten their password', () => {
+  const asked = async (delivery: 'mail' | 'none', name: string) => {
+    const page = await shown(null)
+    const fetched = vi.fn<(address: string, init?: RequestInit) => Promise<Response>>(
+      () => Promise.resolve(new Response(JSON.stringify({ delivery }), { status: 200 })),
+    )
+    vi.stubGlobal('fetch', fetched)
+    const input = page.querySelector<HTMLInputElement>('input[name="login"]')
+    if (input === null) throw new Error('no name field')
+    input.value = name
+    input.dispatchEvent(new Event('input'))
+    page.querySelector<HTMLButtonElement>('[data-testid="forgot-password"]')?.click()
+    await settle()
+    return { page, fetched }
+  }
+
+  it('asks for a reset by name and is told the same whether or not the name is an account', async () => {
+    const { page, fetched } = await asked('mail', 'ada')
+
+    expect(fetched.mock.calls[0]?.[0]).toContain('/api/access/password-resets')
+    expect(fetched.mock.calls[0]?.[1]).toMatchObject({ method: 'POST', body: JSON.stringify({ login: 'ada' }) })
+    expect(page.querySelector('[data-testid="reset-asked"]')?.textContent).toContain('If there is an account')
+  })
+
+  it('is told to ask an administrator where the deployment sends no such mail', async () => {
+    const { page } = await asked('none', 'ada')
+
+    expect(page.querySelector('[data-testid="reset-asked"]')?.textContent).toContain('Ask an administrator')
+  })
+
+  it('is asked for the name first, and the server is not asked without one', async () => {
+    const { page, fetched } = await asked('mail', '  ')
+
+    expect(fetched).not.toHaveBeenCalled()
+    expect(page.querySelector('[data-testid="reset-asked"]')).toBeNull()
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain('Type your name or e-mail address first')
+  })
+})

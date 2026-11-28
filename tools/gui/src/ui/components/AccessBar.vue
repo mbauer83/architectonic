@@ -29,6 +29,10 @@ const { servesAccounts, unencrypted, principal, notices, signOut, dismissNotices
     >
       {{ principal.display_name ?? principal.login }}
       <RouterLink to="/access/tokens">Access tokens</RouterLink>
+      <RouterLink
+        v-if="principal.credential === 'session'"
+        to="/access/password"
+      >Change password</RouterLink>
       <button
         type="button"
         class="access-logout"

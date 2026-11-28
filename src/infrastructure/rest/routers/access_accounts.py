@@ -71,8 +71,9 @@ class OwnPasswordChange(BaseModel):
     new: str = _PASSWORD
 
 
-def _account(account: Account, administrators: frozenset[PrincipalId]) -> dict[str, Any]:
+def _account(account: Account, administrators: frozenset[PrincipalId], provider: str | None) -> dict[str, Any]:
     return {
+        "origin": "local" if provider is None else "provider", "provider": provider,
         "id": account.id, "login": account.login, "display_name": account.display_name, "email": account.email,
         "state": account.state, "system_administrator": account.id in administrators, "created_at": account.created_at,
         "disabled_at": account.disabled_at, "expires_at": account.expires_at,
@@ -83,11 +84,11 @@ def _read(view: IdentityView, account_id: str, now: int) -> dict[str, Any]:
     account = view.account(PrincipalId(account_id))
     if account is None:
         raise ApiError(404, "not_found", "There is no such account.")
-    return _account(account, system_administrators(view, now))
+    return _account(account, system_administrators(view, now), view.provider_of(account.id))
 
 
 @router.put("/api/access/password", status_code=204, summary="Change the caller's own password",
-            responses={401: error_response("The current password is not right")})
+            responses={422: error_response("The current password is not right, or the new one is not acceptable")})
 def replace_own_password(
     body: OwnPasswordChange, request: Request, access: AccessRuntime = Depends(access_dependency),
 ) -> None:
@@ -98,7 +99,12 @@ def replace_own_password(
     except IdentityRefused as refused:
         raise identity_refusal(refused) from refused
     if not changed:
-        raise ApiError(401, "unauthenticated", "The current password is not right.")
+        # Not a 401: the caller is known. A 401 says "log in", and the page would leave for the login page.
+        message = "The current password is not right."
+        raise ApiError(
+            422, "validation_error", message,
+            ValidationErrorDetails(field_errors=[FieldError(field="current", message=message)]),
+        )
 
 
 @router.get("/admin/api/access/accounts", response_model=AccountListResponse, summary="Every account")
@@ -111,7 +117,8 @@ def list_accounts(
     now = epoch_seconds()
     with access.accounts.store.reading() as view:
         administrators = system_administrators(view, now)
-        rows = [_account(account, administrators) for account in view.accounts()]
+        providers = view.providers()
+        rows = [_account(account, administrators, providers.get(account.id)) for account in view.accounts()]
     return page_body(page_in_order(rows, key=row_by_id, request=page))
 
 

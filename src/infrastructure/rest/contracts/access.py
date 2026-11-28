@@ -18,6 +18,9 @@ class AccessPrincipalResponse(Closed):
     system_administrator: bool
     #: What carried the caller: a browser session, a personal access token, or nothing (single-user mode).
     credential: Literal["session", "token", "implicit"]
+    #: The account's password was chosen by whoever created it. Until its holder replaces it, the session
+    #: may read this state, replace the password and log out, and nothing else.
+    password_change_required: bool
 
 
 class AccessNoticeResponse(Closed):
@@ -150,6 +153,11 @@ class AccountResponse(Closed):
     display_name: str | None
     email: str | None
     state: Literal["active", "disabled", "purged"]
+    #: `provider`: the account was created by a login through the identity provider and logs in there. It
+    #: has no password here, and none can be set, sent or reset. `local`: it logs in with a password.
+    origin: Literal["local", "provider"]
+    #: The issuer of that identity provider; null for a local account.
+    provider: str | None
     system_administrator: bool
     created_at: int
     disabled_at: int | None

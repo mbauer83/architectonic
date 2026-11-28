@@ -12,6 +12,10 @@ one way in per account.
 
 A link that is unknown, used or expired is refused in the same words.
 
+An account that comes through the identity provider has no password here and gets no link: its holder
+proves who they are to the provider, and a local password would be a second way in that the provider
+does not know about and cannot take away.
+
 Links exist only where every account may log in with a password. A deployment that keeps passwords for
 its break-glass administrators alone sends everyone else through its identity provider, and resets those
 few with `arch-identity` on the host — no mailbox can take over a break-glass account.
@@ -24,7 +28,8 @@ from dataclasses import dataclass, replace
 
 from src.application.identity.accounts import acceptable_password, end_everything_of, existing_account, record
 from src.application.identity.context import Identity, IdentityRefused
-from src.application.identity.records import LinkKind, PasswordLink
+from src.application.identity.ports import IdentityView
+from src.application.identity.records import Account, LinkKind, PasswordLink
 from src.domain.identity.principal import PrincipalId
 
 #: What a link's secret begins with, so one found in a log or a paste is recognisable for what it is.
@@ -80,6 +85,11 @@ def issue_link(
         account = existing_account(change, principal_id)
         if not account.usable_at(now):
             raise IdentityRefused("unknown_account", "There is no such account.")
+        if (provider := change.provider_of(principal_id)) is not None:
+            raise IdentityRefused(
+                "provider_account",
+                f"This account logs in through the identity provider ({provider}) and has no password here.",
+            )
         kind = kind or ("invite" if account.password_hash is None else "reset")
         seconds = identity.periods.invite_seconds if kind == "invite" else identity.periods.reset_seconds
         link = PasswordLink(
@@ -102,19 +112,32 @@ class RequestedReset:
     issued: IssuedLink
     #: Where the account's holder reads their mail.
     email: str
+    login: str
+    display_name: str | None
+
+
+def _asked_about(view: IdentityView, typed: str) -> Account | None:
+    """The account a typed login name or e-mail address means. An address that several accounts share
+    means none of them: a reset must not go to whichever happened to be first."""
+    named = view.account_by_login(typed)
+    if named is not None:
+        return named
+    sharing = view.accounts_by_email(typed) if "@" in typed else ()
+    return sharing[0] if len(sharing) == 1 else None
 
 
 def request_reset(identity: Identity, login: str, *, now: int) -> RequestedReset | None:
-    """The reset somebody asked for by typing a login name, where there is one to send.
+    """The reset somebody asked for by typing a login name or an e-mail address, where there is one to send.
 
-    None — and nothing changed — for a name that is no account, an account that cannot log in, one without
-    a password of its own or without an address, and one that was sent a link a moment ago. The caller
-    answers the same whatever this returns: who asked is not known to be the account's holder.
+    None — and nothing changed — for what names no account, an account that cannot log in, one that comes
+    through the identity provider, one without a password of its own or without an address, and one that
+    was sent a link a moment ago. The caller answers the same whatever this returns: who asked is not
+    known to be the account's holder.
     """
     if identity.password_logins is not None:
         return None
     with identity.store.reading() as view:
-        account = view.account_by_login(login.strip())
+        account = _asked_about(view, login.strip())
         if account is None or not account.usable_at(now) or account.password_hash is None or not account.email:
             return None
         recent = any(
@@ -124,10 +147,11 @@ def request_reset(identity: Identity, login: str, *, now: int) -> RequestedReset
     if recent:
         return None
     try:
+        # Issuing refuses an account that comes through the identity provider, as it does for anyone who asks.
         issued = issue_link(identity, account.id, kind="reset", by=BY_THE_HOLDER, now=now)
     except IdentityRefused:
         return None
-    return RequestedReset(issued, account.email)
+    return RequestedReset(issued, account.email, account.login or "", account.display_name)
 
 
 def greeting_of(identity: Identity, secret: str, *, now: int) -> LinkGreeting | None:

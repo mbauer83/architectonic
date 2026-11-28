@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections.abc import Mapping
 
 from src.application.identity.records import (
     Account,
@@ -161,6 +162,20 @@ class SqliteIdentityView:
             "SELECT principal_id FROM external_identities WHERE issuer = ? AND subject = ?", issuer, subject,
         )
         return PrincipalId(row["principal_id"]) if row else None
+
+    def provider_of(self, principal_id: PrincipalId) -> str | None:
+        row = self._one(
+            "SELECT issuer FROM external_identities WHERE principal_id = ? ORDER BY linked_at LIMIT 1", principal_id,
+        )
+        return row["issuer"] if row else None
+
+    def providers(self) -> Mapping[PrincipalId, str]:
+        rows = self._all("SELECT principal_id, issuer FROM external_identities ORDER BY linked_at DESC")
+        return {PrincipalId(row["principal_id"]): row["issuer"] for row in rows}
+
+    def accounts_by_email(self, email: str) -> tuple[Account, ...]:
+        rows = self._all(f"SELECT {_ACCOUNT} FROM accounts WHERE email = ? COLLATE NOCASE ORDER BY id", email)
+        return tuple(_account(row) for row in rows)
 
     def oauth_client(self, client_id: str) -> str | None:
         row = self._one("SELECT document FROM oauth_clients WHERE client_id = ?", client_id)

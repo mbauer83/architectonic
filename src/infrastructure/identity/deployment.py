@@ -20,6 +20,12 @@ from src.application.access.reader_visibility import SpaceContent
 from src.application.identity.accounts import purge_deactivated
 from src.application.identity.context import Identity, IdentityPeriods
 from src.application.identity.oauth_grants import OAuthLifetimes
+from src.application.identity.password_link_mail import (
+    TEMPLATE_NAMES,
+    LinkTemplates,
+    MailTemplateInvalid,
+    parse_template,
+)
 from src.application.identity.restoration import store_behind_journal
 from src.application.mail import Mailer, NoMailer
 from src.config.auth_settings import AuthSettings
@@ -165,6 +171,7 @@ def open_access(
     _keep_to_the_retention_periods(identity, settings, store_path)
     decision_log = open_decision_log(settings, workspace)
     decision_log.drop_before(epoch_seconds() - settings.decision_log_retention_days * _DAY)
+    mailer, link_templates = open_mail()
     activations = SqlitePolicyActivations(store_path.parent / POLICY_ACTIVATIONS_FILE)
     access = AccessRuntime(
         settings=settings, networks=networks, identity=identity, engagement=engagement, decision_log=decision_log,
@@ -174,19 +181,34 @@ def open_access(
         spaces=spaces,
         served=served,
         assurance_engagement=engagement,
-        mailer=open_mailer(),
+        mailer=mailer,
+        link_templates=link_templates,
     )
     _resume_the_policy_set(access)
     return access
 
 
-def open_mailer() -> Mailer:
-    """The mailer the `mail:` section asks for. A section that cannot be acted on stops the start, as a
-    half-configured identity provider does: a deployment that meant to send mail must not run sending none."""
+def open_mail() -> tuple[Mailer, LinkTemplates]:
+    """The mailer the `mail:` section asks for, and the deployment's own wording of what it sends.
+
+    A section or a template that cannot be acted on stops the start, as a half-configured identity
+    provider does: a deployment that meant to send mail must not run sending none, and a template with a
+    mistake in it must not be found by the first person who needs a password."""
     try:
         settings = mail_settings()
-        return NoMailer() if settings is None else SmtpMailer(settings, password=read_mail_password())
-    except (MailSettingsInvalid, ValueError) as invalid:
+        if settings is None:
+            return NoMailer(), LinkTemplates()
+        stated = {}
+        for name, file in settings.templates:
+            try:
+                text = file.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError) as unreadable:
+                raise MailTemplateInvalid(
+                    f"mail.templates.{name}: {file} cannot be read ({type(unreadable).__name__})."
+                ) from unreadable
+            stated[TEMPLATE_NAMES[name]] = parse_template(text, source=f"mail.templates.{name} ({file})")
+        return SmtpMailer(settings, password=read_mail_password()), LinkTemplates(stated)
+    except (MailSettingsInvalid, MailTemplateInvalid, ValueError) as invalid:
         raise AccessUnavailable(str(invalid)) from invalid
 
 

@@ -6,10 +6,14 @@
  */
 import type { RouteLocationRaw, RouteRecordRaw } from 'vue-router'
 import type { AccessState } from '../../domain/schemas/access'
-import { LOGIN_PATH, mustLogIn } from '../composables/useAccess'
+import {
+  CHANGE_PASSWORD_PATH, LOGIN_PATH, SET_PASSWORD_PATH, mustLogIn, mustReplacePassword,
+} from '../composables/useAccess'
 
 export const accessRoutes: RouteRecordRaw[] = [
   { path: LOGIN_PATH, component: () => import('../views/LoginView.vue') },
+  { path: SET_PASSWORD_PATH, component: () => import('../views/SetPasswordView.vue') },
+  { path: CHANGE_PASSWORD_PATH, component: () => import('../views/ChangePasswordView.vue') },
   { path: '/access/tokens', component: () => import('../views/AccessTokensView.vue') },
   { path: '/oauth/consent', component: () => import('../views/OAuthConsentView.vue') },
 ]
@@ -20,13 +24,23 @@ export const accessRoutes: RouteRecordRaw[] = [
  * A reader who must log in is sent to the login page with the address they asked for. A reader who is
  * logged in is taken away from the login page. A single-user installation has no accounts, so every
  * page of this area leads home there: the token page would have nothing to show but a refusal.
+ *
+ * The page a password link leads to is open to a reader who has not logged in: it is how someone
+ * without a password gets one. A reader whose password somebody else chose is taken to the page that
+ * replaces it from everywhere else, because the server refuses them everything else.
  */
+const OPEN_WITHOUT_LOGIN: readonly string[] = [LOGIN_PATH, SET_PASSWORD_PATH]
+const OPEN_BEFORE_REPLACING: readonly string[] = [CHANGE_PASSWORD_PATH, SET_PASSWORD_PATH]
+
 export const loginRedirect = (
   access: AccessState | null, path: string, fullPath: string,
 ): RouteLocationRaw | true => {
   // Unreadable: let the navigation through; the shell says what it cannot reach.
   if (access === null) return true
-  if (mustLogIn(access)) return path === LOGIN_PATH ? true : { path: LOGIN_PATH, query: { next: fullPath } }
+  if (mustLogIn(access)) {
+    return OPEN_WITHOUT_LOGIN.includes(path) ? true : { path: LOGIN_PATH, query: { next: fullPath } }
+  }
+  if (mustReplacePassword(access)) return OPEN_BEFORE_REPLACING.includes(path) ? true : { path: CHANGE_PASSWORD_PATH }
   const ofThisArea = accessRoutes.some((route) => route.path === path)
   return path === LOGIN_PATH || (access.mode === 'none' && ofThisArea) ? { path: '/' } : true
 }

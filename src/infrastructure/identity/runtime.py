@@ -47,6 +47,7 @@ from src.application.access.scope_mask import (
 )
 from src.application.artifacts.visibility import NOTHING, VisibilityScope
 from src.application.identity.context import Identity
+from src.application.identity.password_link_mail import LinkTemplates
 from src.application.identity.ports import IdentityView
 from src.application.identity.spaces import content_of
 from src.application.mail import Mailer, NoMailer
@@ -123,6 +124,8 @@ class AccessRuntime:
     assurance_engagement: str | None = None
     #: What outbound e-mail is handed to; the mailer that sends nothing where no mail server is configured.
     mailer: Mailer = field(default_factory=NoMailer)
+    #: The deployment's own wording of the messages that carry a password link, where it states any.
+    link_templates: LinkTemplates = field(default_factory=LinkTemplates)
 
     @property
     def accounts(self) -> Identity:
