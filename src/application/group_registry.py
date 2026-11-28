@@ -8,7 +8,6 @@ always receive a fully populated registry.
 from __future__ import annotations
 
 import json
-import secrets
 from dataclasses import replace
 from pathlib import Path
 
@@ -141,12 +140,17 @@ def _validate(data: dict[str, object]) -> None:
         pass  # jsonschema unavailable — skip; startup_validation covers this
 
 
+def group_registry_path(repo_root: Path) -> Path:
+    """Where a repository's group registry is."""
+    return repo_root / ARCH_REPO / _GROUPS_FILE
+
+
 def load_group_registry(repo_root: Path, *, engagement_label: str = "") -> GroupRegistry:
     """Load and return the GroupRegistry for repo_root.
 
     Falls back to synthesised defaults when groups.yaml is absent or a section is missing.
     """
-    groups_path = repo_root / ARCH_REPO / _GROUPS_FILE
+    groups_path = group_registry_path(repo_root)
 
     raw: dict[str, object] = {}
     if groups_path.exists():
@@ -206,11 +210,6 @@ def _parse_spaces(raw: object) -> list[SpaceEntry]:
         )
         for item in raw if isinstance(item, dict)
     ]
-
-
-def new_space_id() -> str:
-    """A fresh ``SPC@epoch.random`` id."""
-    return f"SPC@{epoch_seconds()}.{secrets.token_urlsafe(6)}"
 
 
 def _slug_from_label(label: str) -> str:

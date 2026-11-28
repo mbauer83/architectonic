@@ -5,6 +5,7 @@ grid cell is expressed in them. The hierarchy is
 
     Deployment ⊇ Repository ⊇ Space ⊇ Collection        Deployment ⊇ AssuranceStore ⊇ Analysis
                  Repository ⊇ Configuration
+                 Repository ⊇ AttributeProfile
 
 A `Collection` is a kind of artifact — and, where known, a type — within a space or a repository: the unit
 the scope mask is computed over, and the only resource whose attributes a policy may condition on. An
@@ -38,6 +39,10 @@ REPOSITORY: Final = "Repository"
 SPACE: Final = "Space"
 COLLECTION: Final = "Collection"
 CONFIGURATION: Final = "Configuration"
+#: A named set of attributes an entity type carries. A resource of its own, so that who may edit a
+#: profile, and later who may see its values, can be said in a policy without a change of schema. Nothing
+#: is decided on it yet: no operation addresses a profile.
+ATTRIBUTE_PROFILE: Final = "AttributeProfile"
 ASSURANCE_STORE: Final = "AssuranceStore"
 ANALYSIS: Final = "Analysis"
 ARTIFACT_KIND: Final = "ArtifactKind"

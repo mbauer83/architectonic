@@ -28,7 +28,7 @@ import cedarpy
 from src.application.access import policy_model as m
 from src.application.access.activation import Activation, PolicySetInvalid
 from src.application.access.authorization import AccessRequest, PolicyAnswer, PrincipalFacts
-from src.application.access.default_policies import DEFAULT_POLICIES, ROLES, role_template_id
+from src.application.access.default_policies import DEFAULT_POLICIES, role_template_id
 from src.application.access.grants import Grant
 from src.application.access.policy_schema import current_schema
 from src.application.access.scope_mask import MASK_ACTIONS, Cell, MaskAction
@@ -52,6 +52,45 @@ def _annotated_ids(policies: str) -> dict[str, str]:
     }
 
 
+_ROLE_PREFIX = role_template_id("")
+
+
+def role_templates(policies: str) -> tuple[str, ...]:
+    """The roles a policy text defines: its templates named `role-<name>`, held to the shape a role has.
+
+    A role is a `permit` over a principal slot and a resource slot — that is what an assignment fills in.
+    A template under a role's name with another shape would be linked wrongly or not at all, and a
+    `forbid` template would make an assignment take access away; both are refused. So is a policy id used
+    twice, which is how a deployment's text would silently shadow a shipped role.
+    """
+    try:
+        document = json.loads(cedarpy.policies_to_json_str(policies))
+    except ValueError as unparsable:
+        raise PolicySetInvalid([str(unparsable)]) from unparsable
+    ids = [
+        str(policy.get("annotations", {}).get("id") or assigned)
+        for section in ("staticPolicies", "templates")
+        for assigned, policy in document.get(section, {}).items()
+    ]
+    problems = [f"policy id `{name}` is used more than once" for name in sorted({i for i in ids if ids.count(i) > 1})]
+    roles = []
+    for policy in document.get("templates", {}).values():
+        name = str(policy.get("annotations", {}).get("id") or "")
+        if not name.startswith(_ROLE_PREFIX) or name == _ROLE_PREFIX:
+            continue
+        slots = (policy.get("principal", {}).get("slot"), policy.get("resource", {}).get("slot"))
+        if policy.get("effect") != "permit" or slots != ("?principal", "?resource"):
+            problems.append(
+                f"policy `{name}` is named as a role and is not one: a role is a permit over "
+                "`principal in ?principal` and `resource in ?resource`"
+            )
+            continue
+        roles.append(name.removeprefix(_ROLE_PREFIX))
+    if problems:
+        raise PolicySetInvalid(problems)
+    return tuple(sorted(roles))
+
+
 def validated(policies: str, schema: str) -> None:
     """Raise `PolicySetInvalid` unless `policies` parse and validate against `schema`."""
     names = _annotated_ids(policies)
@@ -72,6 +111,8 @@ class CedarAuthorizer:
         policies = f"{DEFAULT_POLICIES}\n{deployment_policies}"
         validated(policies, self._schema_text)
         self._names = _annotated_ids(policies)
+        #: Every role an assignment may name: the shipped three, and those the deployment's text defines.
+        self.roles = role_templates(policies)
         self._base = cedarpy.PolicySet.from_str(policies)
         self._schema = cedarpy.Schema.from_str(self._schema_text)
         self.activation = Activation(
@@ -92,7 +133,7 @@ class CedarAuthorizer:
                 },
             }
             for grant in grants
-            if grant.role in ROLES
+            if grant.role in self.roles
         ]
         return self._base.with_linked_batch(links) if links else self._base
 

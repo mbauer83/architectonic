@@ -192,21 +192,27 @@ class TestTheRegistryIsWrittenAndReadAlike:
 
 
 class TestANewGroup:
-    def test_it_joins_the_space_of_its_slug_where_the_repository_uses_spaces(self, tmp_path: Path) -> None:
+    """Owner, 2026-11-28: creating a content group never creates a space, and never joins one by itself.
+    Which space a group is in is an administrator's decision, made separately."""
+
+    def test_it_is_in_no_space_and_declares_none_and_the_repository_says_so(self, tmp_path: Path) -> None:
         from src.infrastructure.write.artifact_write.group_ops import group_create
 
         root = _repository(tmp_path, _BEFORE_SPACES)
         _upgraded(root)
+        before = {space.slug for space in load_group_registry(root).spaces}
 
-        group_create(root, axis="document-collection", slug="payments", name="Payments")
         group_create(root, axis="model-project", slug="billing", name="Billing")
+        group_create(root, axis="document-collection", slug="payments", name="Payments")
 
         registry = load_group_registry(root)
-        assert registry.space_of("document-collection", "payments") == "payments"
-        assert registry.space_of("model-project", "billing") == "billing"
-        assert registry.find_space("billing") is not None
-        assert [space.slug for space in registry.spaces].count("payments") == 1
-        assert _findings(root) == []
+        assert {space.slug for space in registry.spaces} == before
+        assert registry.space_of("model-project", "billing") is None
+        assert registry.space_of("document-collection", "payments") is None, "not even a space of its own name"
+        assert sorted(_findings(root)) == [
+            "Group 'billing' (model-project) is in no space; only a role on the whole repository reaches it",
+            "Group 'payments' (document-collection) is in no space; only a role on the whole repository reaches it",
+        ]
 
     def test_a_repository_without_spaces_gets_none_from_creating_a_group(self, tmp_path: Path) -> None:
         from src.infrastructure.write.artifact_write.group_ops import group_create
@@ -215,6 +221,4 @@ class TestANewGroup:
 
         group_create(root, axis="model-project", slug="billing", name="Billing")
 
-        registry = load_group_registry(root)
-        assert registry.spaces == ()
-        assert registry.space_of("model-project", "billing") is None
+        assert load_group_registry(root).spaces == ()

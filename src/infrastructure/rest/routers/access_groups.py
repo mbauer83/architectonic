@@ -14,7 +14,7 @@ from src.application.identity.groups import (
     Administers,
     GroupListing,
     create_group_as,
-    groups_visible_in,
+    groups_listed,
     membership_rule,
 )
 from src.application.identity.ports import IdentityView
@@ -72,7 +72,7 @@ def _group(listing: GroupListing) -> dict[str, Any]:
 
 
 @router.get("/admin/api/access/groups", response_model=GroupPageResponse,
-            summary="The deployment's groups and this engagement's, with their members")
+            summary="The groups, with their members and what they hold roles on")
 def list_groups(
     request: Request,
     limit: int | None = Query(default=None, ge=1, description="How many groups on this page"),
@@ -81,7 +81,7 @@ def list_groups(
 ) -> dict[str, Any]:
     account_caller(request, access)
     with access.accounts.store.reading() as view:
-        listings = groups_visible_in(view, access.engagement, epoch_seconds())
+        listings = groups_listed(view, epoch_seconds())
     page = page_after(
         listings, key=lambda listing: (listing.group.name, listing.group.id), limit=limit, cursor=cursor,
     )

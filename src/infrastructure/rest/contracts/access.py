@@ -260,6 +260,8 @@ class PolicySetResponse(Closed):
     activation_id: str
     engine_version: str
     awaiting_reactivation: list[HeldBackCellResponse]
+    #: Every role an assignment may name: the shipped ones and those this text defines.
+    roles: list[str]
 
 
 class GroupMemberResponse(Closed):

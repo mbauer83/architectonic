@@ -406,3 +406,64 @@ class TestBackupAndRestore:
         record = restored.authorizer.record
         assert record is not None and record.by == "owner"
         assert SqlitePolicyActivations(store).count() == 2, "the first start's record and the owner's activation"
+
+
+class TestADeploymentsOwnRoles:
+    """Owner decision 2026-11-28: a deployment may define roles beside reader, writer and admin."""
+
+    _REVIEWER = '''
+    @id("role-reviewer")
+    permit(principal in ?principal, action in Action::"read", resource in ?resource)
+    when { resource is Collection && resource.kind == ArtifactKind::"document" };
+    '''
+
+    def _owner(self, served: ServedAccounts) -> Any:
+        return _session(served, "owner", role=None, owner=True)
+
+    def test_a_role_the_policy_text_defines_can_be_given_and_gives_what_it_says(self, tmp_path: Path) -> None:
+        served = serving_accounts(tmp_path)
+        owner = self._owner(served)
+        ada = account(served.identity, "ada", role=None)
+        route = f"/admin/api/access/engagement-roles/account/{ada.id}/reviewer"
+        before = owner.put(route, headers=served.page_headers)
+
+        activated = _put(owner, served, self._REVIEWER)
+        given = owner.put(route, headers=served.page_headers)
+
+        assert (before.status_code, activated.status_code, given.status_code) == (422, 200, 204)
+        assert activated.json()["roles"] == ["admin", "reader", "reviewer", "writer"]
+        mask = served.access.mask_of(Principal(ada.id, SessionCredential("ses_1")))
+        assert mask.permits("read", Cell(ENGAGEMENT, None, "document"))
+        assert not mask.permits("read", _ENTITIES) and not mask.permits("write", Cell(ENGAGEMENT, None, "document"))
+
+    def test_taking_the_role_out_of_the_text_shows_in_the_preview_and_leaves_its_holders_with_nothing(
+        self, tmp_path: Path,
+    ) -> None:
+        served = serving_accounts(tmp_path)
+        owner = self._owner(served)
+        ada = account(served.identity, "ada", role=None)
+        _put(owner, served, self._REVIEWER)
+        owner.put(f"/admin/api/access/engagement-roles/account/{ada.id}/reviewer", headers=served.page_headers)
+
+        shown = owner.post(
+            "/admin/api/access/policy-set/preview", json={"policies": ""}, headers=served.page_headers,
+        ).json()
+        _put(owner, served, "")
+
+        lost = {(change["subject"], change["kind"]) for change in shown["lost"]}
+        assert (f"account {ada.id}", "document") in lost
+        mask = served.access.mask_of(Principal(ada.id, SessionCredential("ses_1")))
+        assert not mask.permits("read", Cell(ENGAGEMENT, None, "document"))
+
+    @pytest.mark.parametrize(("text", "said"), [
+        ('@id("role-reader")\npermit(principal in ?principal, action, resource in ?resource);', "used more than once"),
+        ('@id("role-blocker")\nforbid(principal in ?principal, action, resource in ?resource);', "not one"),
+        ('@id("role-everywhere")\npermit(principal in ?principal, action in Action::"read", resource);', "not one"),
+    ])
+    def test_what_is_named_as_a_role_and_is_not_one_is_refused(self, tmp_path: Path, text: str, said: str) -> None:
+        served = serving_accounts(tmp_path)
+
+        refused = _put(self._owner(served), served, text)
+
+        assert refused.status_code == 422
+        assert any(said in error["message"] for error in refused.json()["detail"]["details"]["field_errors"])

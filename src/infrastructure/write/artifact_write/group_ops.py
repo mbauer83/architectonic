@@ -11,9 +11,9 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Literal
 
-from src.application.group_registry import load_group_registry, new_space_id
+from src.application.group_registry import load_group_registry
 from src.application.repository_confinement import require_segment
-from src.domain.repository.groups import UNCATEGORIZED, GroupAxis, GroupEntry, GroupRegistry, SpaceEntry
+from src.domain.repository.groups import UNCATEGORIZED, GroupAxis, GroupEntry, GroupRegistry
 
 from ._group_fs import (
     _collection_dirs,
@@ -112,29 +112,13 @@ def group_create(
     if registry.find(axis, slug) is not None:
         raise GroupOpError(f"Group {slug!r} already exists on axis {axis!r}.")
     is_model = axis == "model-project"
-    registry, space = _with_the_space_of(registry, slug, name)
     entry = GroupEntry(
         slug=slug, id=_new_id(), name=name, description=description, order=order,
         meta_ontology=meta_ontology if is_model else "",
         type_filter=type_filter if not is_model else (),
-        space=space,
     )
     effects.persist_axis(repo_root, registry, axis, [*registry._by_axis(axis), entry])
     return {"action": "created", "axis": axis, "slug": slug, "id": entry.id}
-
-
-def _with_the_space_of(registry: GroupRegistry, slug: str, name: str) -> tuple[GroupRegistry, str]:
-    """The space a new group joins, and the registry declaring it.
-
-    Where a repository uses spaces, a new group joins the space of its own slug — the rule the upgrade
-    seeded them by — so a model project and the diagram collection made for it land in one space without
-    anyone saying so, and no group is ever created in none. An owner regroups afterwards. A repository
-    that has no spaces gets none from creating a group."""
-    if not registry.spaces:
-        return registry, ""
-    if registry.find_space(slug) is not None:
-        return registry, slug
-    return replace(registry, spaces=(*registry.spaces, SpaceEntry(slug=slug, id=new_space_id(), name=name))), slug
 
 
 def group_rename(

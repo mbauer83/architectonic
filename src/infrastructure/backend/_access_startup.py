@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import NoReturn
 
 from src.application.access.acting import serve_accounts_only
+from src.application.group_registry import group_registry_path, load_group_registry
 from src.config.auth_settings import AuthSettingsInvalid, auth_settings
 from src.config.secret_files import SecretFileUnreadable
 from src.infrastructure.backend.server_roots import served_engagement_name
@@ -19,6 +20,26 @@ from src.infrastructure.identity.deployment import open_access
 from src.infrastructure.identity.runtime import AccessRuntime, AccessUnavailable
 
 logger = logging.getLogger(__name__)
+
+
+def _declared_spaces_of(engagement_root: Path) -> Callable[[], frozenset[str]]:
+    """Reads the engagement's declared spaces, again only when its group registry file has changed: the
+    answer is asked for with every request's scope mask, and the file changes a few times a year."""
+    groups_file = group_registry_path(engagement_root)
+    read: tuple[tuple[int, int] | None, frozenset[str]] = (None, frozenset())
+
+    def declared() -> frozenset[str]:
+        nonlocal read
+        try:
+            stat = groups_file.stat()
+            stamp: tuple[int, int] | None = (stat.st_mtime_ns, stat.st_size)
+        except OSError:
+            stamp = None
+        if stamp != read[0] or stamp is None:
+            read = (stamp, frozenset(space.slug for space in load_group_registry(engagement_root).spaces))
+        return read[1]
+
+    return declared
 
 
 def open_configured_access(refuse: Callable[[str], NoReturn], engagement_root: Path) -> AccessRuntime:
@@ -29,7 +50,10 @@ def open_configured_access(refuse: Callable[[str], NoReturn], engagement_root: P
     """
     engagement = served_engagement_name(engagement_root, start=Path.cwd())
     try:
-        access = open_access(auth_settings(), workspace=Path.cwd(), engagement=engagement)
+        access = open_access(
+            auth_settings(), workspace=Path.cwd(), engagement=engagement,
+            spaces=_declared_spaces_of(engagement_root),
+        )
     except (AccessUnavailable, AuthSettingsInvalid, SecretFileUnreadable) as exc:
         refuse(str(exc))
     if access.identity is not None:

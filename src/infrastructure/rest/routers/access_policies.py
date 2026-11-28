@@ -58,6 +58,7 @@ def _read(access: AccessRuntime) -> dict[str, Any]:
         "activated_by": record.by if record else None,
         "activation_id": active.activation_id,
         "engine_version": active.activation.engine_version,
+        "roles": list(active.roles),
         "awaiting_reactivation": [
             {
                 "repository": cell.repository, "space": cell.space, "kind": cell.kind, "type": cell.artifact_type,

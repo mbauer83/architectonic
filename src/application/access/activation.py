@@ -74,6 +74,11 @@ class PolicyEngine(Authorizer, GridAuthorizer, Protocol):
     @property
     def activation(self) -> Activation: ...
 
+    @property
+    def roles(self) -> tuple[str, ...]:
+        """The roles an assignment may name under this policy text."""
+        ...
+
 
 @dataclass(frozen=True, slots=True)
 class Subject:
@@ -213,6 +218,7 @@ class NoPolicySet:
 
     activation = Activation(NO_POLICY_SET, "", "")
     activation_id = activation.id
+    roles: tuple[str, ...] = ()
 
     def answer(self, request: AccessRequest) -> PolicyAnswer:
         return PolicyAnswer(False, (NO_POLICY_SET,))
@@ -259,6 +265,10 @@ class ActivePolicySet:
     @property
     def activation(self) -> Activation:
         return self._engine.activation
+
+    @property
+    def roles(self) -> tuple[str, ...]:
+        return self._engine.roles
 
     @property
     def activation_id(self) -> str:

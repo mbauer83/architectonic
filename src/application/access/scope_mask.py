@@ -86,13 +86,17 @@ class MaskKey:
     activation_id: str
     epoch: str
     generation: int
+    #: The spaces the grid was drawn over. A space declared or removed in the repository changes what
+    #: there is to decide, with no write to the identity store to announce it.
+    spaces: frozenset[str] = frozenset()
 
     @property
     def version(self) -> str:
         """The key as one opaque text: what a client's cached answer is bound to."""
-        text = json.dumps(
-            [self.engagement, self.principal_id, self.credential, self.activation_id, self.epoch, self.generation]
-        )
+        text = json.dumps([
+            self.engagement, self.principal_id, self.credential, self.activation_id, self.epoch, self.generation,
+            sorted(self.spaces),
+        ])
         return hashlib.sha256(text.encode()).hexdigest()[:24]
 
 
@@ -163,7 +167,7 @@ def compute_mask(
     return ScopeMask(
         key=MaskKey(
             engagement, principal.id, credential_ceiling(principal), authorizer.activation_id,
-            facts.epoch, facts.generation,
+            facts.epoch, facts.generation, frozenset(cell.space for cell in cells if cell.space is not None),
         ),
         readable=frozenset(permitted["read"]),
         writable=frozenset(permitted["write"]),

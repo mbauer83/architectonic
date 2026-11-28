@@ -14,6 +14,7 @@ backend.
 - [Every `auth.*` setting](#every-auth-setting)
 - [Which addresses reach the backend](#which-addresses-reach-the-backend)
 - [Scenarios](#scenarios)
+- [Roles, groups and spaces](#roles-groups-and-spaces)
 - [Single sign-on](#single-sign-on)
 - [MCP clients](#mcp-clients)
 - [Commits and who made them](#commits-and-who-made-them)
@@ -197,6 +198,43 @@ auth:
 
 The proxy must set `X-Forwarded-For`. Moving an intranet deployment from HTTP to HTTPS changes
 `auth.transport` and `auth.public_origin` and nothing else; people log in again.
+
+&nbsp;
+
+## Roles, groups and spaces
+
+An account reads and changes an engagement through a **role**: reader, writer or admin. A role is
+given on the whole engagement or on one **space** of it, to an account or to a group of accounts.
+A system owner can give a role on the whole deployment, which covers every engagement.
+
+A group is a set of accounts that roles are given to; its members hold every role the group holds.
+Changing who is in a group needs administration of everything the group holds a role on.
+
+A system owner can define further roles in the deployment's policy text: a policy template named
+`role-<name>` that permits over `principal in ?principal` and `resource in ?resource`, for example
+a reviewer who reads documents only:
+
+```cedar
+@id("role-reviewer")
+permit(principal in ?principal, action in Action::"read", resource in ?resource)
+when { resource is Collection && resource.kind == ArtifactKind::"document" };
+```
+
+Once the text is activated the role is given like the shipped ones. Removing a role from the text
+leaves its holders with nothing from it; the preview of the change lists them.
+
+A **space** is a slice of an engagement: the model projects, diagram collections and document
+collections that belong together. Each group of a repository names the one space it is in
+(`space:` in `.arch-repo/groups.yaml`, with the spaces declared in its `spaces:` section).
+`arch-repair upgrade` puts every existing group into a space named like the group; regroup them
+afterwards as the engagement needs. Content in no space — the `uncategorized` groups and files
+directly under the repository — is reached only through a role on the whole engagement.
+
+**Spaces restrict what the application shows and accepts. They are not a restriction on the
+repository.** An engagement is one git repository, and anyone who can read that repository on the
+git platform, or on the server's disk, reads all of it whatever role they hold here. Where two
+groups of people must not see each other's content at all, keep that content in separate
+engagements with separate repositories, or in separate deployments.
 
 &nbsp;
 
