@@ -1,10 +1,12 @@
 """The canvas offers what the server would accept: both evaluators are held to one fixture (plan §3.3).
 
 `tests/fixtures/structure_offers.json` states, for every diagram type that declares an arrangement, the structure
-the catalogue serves for it and a few scenes of its content with the answers to two questions: may each kind be
-created yet (`palette_offer`), and which kinds may be created at each place — on the paper, or inside each node
-(`placement_offers`). This test holds the fixture to the domain; `tools/gui/src/domain/__tests__/structureOffers
-.test.ts` holds the canvas's TypeScript evaluator to the same fixture. A declaration that changes makes this fail
+the catalogue serves for it and a few scenes of its content with the answers to three questions: may each kind be
+created yet (`palette_offer`), which kinds may be created at each place — on the paper, or inside each node
+(`placement_offers`) — and which connections drawn between two of its nodes the facets about ends refuse
+(`introduced_refusals`). This test holds the fixture to the domain;
+`tools/gui/src/domain/__tests__/structureOffers.test.ts` and `connectOffers.test.ts` hold the canvas's TypeScript
+evaluators to the same fixture. A declaration that changes makes this fail
 with the command that writes the fixture again:
 
     STRUCTURE_OFFERS_WRITE=1 uv run pytest tests/diagram_types/test_structure_offers_fixture.py
@@ -19,8 +21,10 @@ from typing import Any
 
 import pytest
 
-from src.domain.diagrams.structure.content import DiagramContent, diagram_content
+from src.domain.diagrams.structure.content import DiagramContent, Link, diagram_content
 from src.domain.diagrams.structure.declaration import StructureDeclaration
+from src.domain.diagrams.structure.evaluation import introduced_refusals
+from src.domain.diagrams.structure.facets import Acyclic, ExclusiveTarget, KindCompatibility, PermittedEnd
 from src.domain.diagrams.structure.offers import Disabled, palette_offer, placement_offers
 from src.infrastructure.app_bootstrap import build_module_registry
 from src.infrastructure.rest.contracts.diagram_structure import structure_payload
@@ -52,8 +56,32 @@ _SCENES: dict[str, list[dict[str, Any]]] = {
             },
             "connections": [],
         },
+        {
+            "name": "classifiers of every kind, a generalization and a composition",
+            "entities": {
+                "package": [{"id": "p", "label": "Model"}],
+                "classifier": [
+                    {"id": "art", "label": "Artifact", "classifier_kind": "class"},
+                    {"id": "dia", "label": "Diagram", "classifier_kind": "class"},
+                    {"id": "fm", "label": "Frontmatter", "classifier_kind": "datatype"},
+                    {"id": "nm", "label": "Named", "classifier_kind": "interface"},
+                    {"id": "st", "label": "Status", "classifier_kind": "enumeration"},
+                    {"id": "aid", "label": "ArtifactId", "classifier_kind": "primitive"},
+                    {"id": "un", "label": "Unkinded"},
+                ],
+            },
+            "connections": [
+                {"id": "g", "conn_type": "dt-generalization", "source": "dia", "target": "art"},
+                {"id": "c", "conn_type": "dt-composition", "source": "dia", "target": "fm"},
+            ],
+        },
     ],
 }
+
+#: The facets about a connection's ends, and the rules they report under: what the canvas's chooser answers
+#: before the step is taken.
+_CONNECT_FACETS = (PermittedEnd, KindCompatibility, Acyclic, ExclusiveTarget)
+_CONNECT_RULES = frozenset({"permitted-end", "kind-compatibility", "acyclic", "exclusive-target"})
 
 
 def _structure(diagram_type: str) -> StructureDeclaration:
@@ -76,6 +104,23 @@ def _here(content: DiagramContent, declaration: StructureDeclaration) -> dict[st
     return {place or "": list(placement_offers(content, declaration, place)) for place in places}
 
 
+def _connect(content: DiagramContent, declaration: StructureDeclaration) -> dict[str, list[str]]:
+    """For each connection a facet about ends names, the `source>target` pairs drawing it would be refused."""
+    connections = sorted({
+        facet.connection for facet in declaration.facets if isinstance(facet, _CONNECT_FACETS)
+    })
+
+    def refused(connection: str, source: str, target: str) -> bool:
+        drawn = content.with_links([*content.links, Link("drawn", connection, source, target)])
+        return any(finding.rule in _CONNECT_RULES for finding in introduced_refusals(content, drawn, declaration))
+
+    ids = [node.id for node in content.nodes]
+    return {
+        connection: [f"{source}>{target}" for source in ids for target in ids if refused(connection, source, target)]
+        for connection in connections
+    }
+
+
 def _answers() -> dict[str, Any]:
     stated: dict[str, Any] = {}
     for diagram_type, scenes in _SCENES.items():
@@ -88,6 +133,7 @@ def _answers() -> dict[str, Any]:
                     "palette": _palette(content := diagram_content(scene["entities"], scene["connections"]),
                                         declaration),
                     "here": _here(content, declaration),
+                    "connect": _connect(content, declaration),
                 }
                 for scene in scenes
             ],

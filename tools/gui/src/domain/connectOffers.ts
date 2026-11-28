@@ -41,7 +41,10 @@ export const connectRefusal = (
       const value = node.fields[facet.field]
       return typeof value === 'string' ? value.toLowerCase() : ''
     })
-    if (!facet.permits.some(([one, other]) => one === from && other === to)) return `not from a ${from} to a ${to}`
+    // As the server: a pair is judged only where both ends state the field.
+    if (from && to && !facet.permits.some(([one, other]) => one === from && other === to)) {
+      return `not from a ${from} to a ${to}`
+    }
   }
   if (facetsOf(structure, 'acyclic', connection).length
     && (source.id === target.id || reaches(content, connection, target.id, source.id))) {

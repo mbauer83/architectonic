@@ -3,6 +3,20 @@
   "activity": {
    "scenes": [
     {
+     "connect": {
+      "object-flow": [],
+      "region-contains": [],
+      "region-interrupt": [],
+      "step-case": [],
+      "step-contains": [],
+      "step-else": [],
+      "step-elseif": [],
+      "step-flow": [],
+      "step-fork-branch": [],
+      "step-in-lane": [],
+      "step-note-of": [],
+      "step-then": []
+     },
      "connections": [],
      "entities": {},
      "here": {
@@ -55,6 +69,80 @@
      }
     },
     {
+     "connect": {
+      "object-flow": [
+       "you>you",
+       "you>sys",
+       "sys>you",
+       "sys>sys"
+      ],
+      "region-contains": [
+       "you>you",
+       "you>sys",
+       "sys>you",
+       "sys>sys"
+      ],
+      "region-interrupt": [
+       "you>you",
+       "you>sys",
+       "sys>you",
+       "sys>sys"
+      ],
+      "step-case": [
+       "you>you",
+       "you>sys",
+       "sys>you",
+       "sys>sys"
+      ],
+      "step-contains": [
+       "you>you",
+       "you>sys",
+       "sys>you",
+       "sys>sys"
+      ],
+      "step-else": [
+       "you>you",
+       "you>sys",
+       "sys>you",
+       "sys>sys"
+      ],
+      "step-elseif": [
+       "you>you",
+       "you>sys",
+       "sys>you",
+       "sys>sys"
+      ],
+      "step-flow": [
+       "you>you",
+       "you>sys",
+       "sys>you",
+       "sys>sys"
+      ],
+      "step-fork-branch": [
+       "you>you",
+       "you>sys",
+       "sys>you",
+       "sys>sys"
+      ],
+      "step-in-lane": [
+       "you>you",
+       "you>sys",
+       "sys>you",
+       "sys>sys"
+      ],
+      "step-note-of": [
+       "you>you",
+       "you>sys",
+       "sys>you",
+       "sys>sys"
+      ],
+      "step-then": [
+       "you>you",
+       "you>sys",
+       "sys>you",
+       "sys>sys"
+      ]
+     },
      "connections": [],
      "entities": {
       "swimlane": [
@@ -126,6 +214,137 @@
      }
     },
     {
+     "connect": {
+      "object-flow": [
+       "you>you",
+       "you>sys",
+       "you>a",
+       "sys>you",
+       "sys>sys",
+       "sys>a",
+       "a>you",
+       "a>sys",
+       "a>a"
+      ],
+      "region-contains": [
+       "you>you",
+       "you>sys",
+       "you>a",
+       "sys>you",
+       "sys>sys",
+       "sys>a",
+       "a>you",
+       "a>sys",
+       "a>a"
+      ],
+      "region-interrupt": [
+       "you>you",
+       "you>sys",
+       "you>a",
+       "sys>you",
+       "sys>sys",
+       "sys>a",
+       "a>you",
+       "a>sys",
+       "a>a"
+      ],
+      "step-case": [
+       "you>you",
+       "you>sys",
+       "you>a",
+       "sys>you",
+       "sys>sys",
+       "sys>a",
+       "a>you",
+       "a>sys",
+       "a>a"
+      ],
+      "step-contains": [
+       "you>you",
+       "you>sys",
+       "you>a",
+       "sys>you",
+       "sys>sys",
+       "sys>a",
+       "a>you",
+       "a>sys",
+       "a>a"
+      ],
+      "step-else": [
+       "you>you",
+       "you>sys",
+       "you>a",
+       "sys>you",
+       "sys>sys",
+       "sys>a",
+       "a>you",
+       "a>sys",
+       "a>a"
+      ],
+      "step-elseif": [
+       "you>you",
+       "you>sys",
+       "you>a",
+       "sys>you",
+       "sys>sys",
+       "sys>a",
+       "a>you",
+       "a>sys",
+       "a>a"
+      ],
+      "step-flow": [
+       "you>you",
+       "you>sys",
+       "you>a",
+       "sys>you",
+       "sys>sys",
+       "sys>a",
+       "a>you",
+       "a>sys"
+      ],
+      "step-fork-branch": [
+       "you>you",
+       "you>sys",
+       "you>a",
+       "sys>you",
+       "sys>sys",
+       "sys>a",
+       "a>you",
+       "a>sys",
+       "a>a"
+      ],
+      "step-in-lane": [
+       "you>you",
+       "you>sys",
+       "you>a",
+       "sys>you",
+       "sys>sys",
+       "sys>a",
+       "a>a"
+      ],
+      "step-note-of": [
+       "you>you",
+       "you>sys",
+       "you>a",
+       "sys>you",
+       "sys>sys",
+       "sys>a",
+       "a>you",
+       "a>sys",
+       "a>a"
+      ],
+      "step-then": [
+       "you>you",
+       "you>sys",
+       "you>a",
+       "sys>you",
+       "sys>sys",
+       "sys>a",
+       "a>you",
+       "a>sys",
+       "a>a"
+      ]
+     },
      "connections": [
       {
        "conn_type": "step-in-lane",
@@ -1330,6 +1549,16 @@
   "datatype": {
    "scenes": [
     {
+     "connect": {
+      "dt-aggregation": [],
+      "dt-association": [],
+      "dt-association-end": [],
+      "dt-composition": [],
+      "dt-dependency": [],
+      "dt-generalization": [],
+      "dt-package-member": [],
+      "dt-realization": []
+     },
      "connections": [],
      "entities": {},
      "here": {
@@ -1360,6 +1589,51 @@
      }
     },
     {
+     "connect": {
+      "dt-aggregation": [
+       "p>p",
+       "p>c",
+       "c>p"
+      ],
+      "dt-association": [
+       "p>p",
+       "p>c",
+       "c>p"
+      ],
+      "dt-association-end": [
+       "p>p",
+       "p>c",
+       "c>p",
+       "c>c"
+      ],
+      "dt-composition": [
+       "p>p",
+       "p>c",
+       "c>p"
+      ],
+      "dt-dependency": [
+       "p>p",
+       "p>c",
+       "c>p"
+      ],
+      "dt-generalization": [
+       "p>p",
+       "p>c",
+       "c>p",
+       "c>c"
+      ],
+      "dt-package-member": [
+       "p>p",
+       "p>c",
+       "c>c"
+      ],
+      "dt-realization": [
+       "p>p",
+       "p>c",
+       "c>p",
+       "c>c"
+      ]
+     },
      "connections": [],
      "entities": {
       "classifier": [
@@ -1390,6 +1664,407 @@
       ]
      },
      "name": "a package and a class",
+     "palette": {
+      "association_node": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "classifier": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "generalization_set": {
+       "offered": true,
+       "prerequisite": null
+      },
+      "package": {
+       "offered": true,
+       "prerequisite": null
+      }
+     }
+    },
+    {
+     "connect": {
+      "dt-aggregation": [
+       "p>p",
+       "p>art",
+       "p>dia",
+       "p>fm",
+       "p>nm",
+       "p>st",
+       "p>aid",
+       "p>un",
+       "art>p",
+       "dia>p",
+       "fm>p",
+       "nm>p",
+       "st>p",
+       "aid>p",
+       "un>p"
+      ],
+      "dt-association": [
+       "p>p",
+       "p>art",
+       "p>dia",
+       "p>fm",
+       "p>nm",
+       "p>st",
+       "p>aid",
+       "p>un",
+       "art>p",
+       "dia>p",
+       "fm>p",
+       "nm>p",
+       "st>p",
+       "aid>p",
+       "un>p"
+      ],
+      "dt-association-end": [
+       "p>p",
+       "p>art",
+       "p>dia",
+       "p>fm",
+       "p>nm",
+       "p>st",
+       "p>aid",
+       "p>un",
+       "art>p",
+       "art>art",
+       "art>dia",
+       "art>fm",
+       "art>nm",
+       "art>st",
+       "art>aid",
+       "art>un",
+       "dia>p",
+       "dia>art",
+       "dia>dia",
+       "dia>fm",
+       "dia>nm",
+       "dia>st",
+       "dia>aid",
+       "dia>un",
+       "fm>p",
+       "fm>art",
+       "fm>dia",
+       "fm>fm",
+       "fm>nm",
+       "fm>st",
+       "fm>aid",
+       "fm>un",
+       "nm>p",
+       "nm>art",
+       "nm>dia",
+       "nm>fm",
+       "nm>nm",
+       "nm>st",
+       "nm>aid",
+       "nm>un",
+       "st>p",
+       "st>art",
+       "st>dia",
+       "st>fm",
+       "st>nm",
+       "st>st",
+       "st>aid",
+       "st>un",
+       "aid>p",
+       "aid>art",
+       "aid>dia",
+       "aid>fm",
+       "aid>nm",
+       "aid>st",
+       "aid>aid",
+       "aid>un",
+       "un>p",
+       "un>art",
+       "un>dia",
+       "un>fm",
+       "un>nm",
+       "un>st",
+       "un>aid",
+       "un>un"
+      ],
+      "dt-composition": [
+       "p>p",
+       "p>art",
+       "p>dia",
+       "p>fm",
+       "p>nm",
+       "p>st",
+       "p>aid",
+       "p>un",
+       "art>p",
+       "art>fm",
+       "dia>p",
+       "dia>fm",
+       "fm>p",
+       "fm>fm",
+       "nm>p",
+       "nm>fm",
+       "st>p",
+       "st>fm",
+       "aid>p",
+       "aid>fm",
+       "un>p",
+       "un>fm"
+      ],
+      "dt-dependency": [
+       "p>p",
+       "p>art",
+       "p>dia",
+       "p>fm",
+       "p>nm",
+       "p>st",
+       "p>aid",
+       "p>un",
+       "art>p",
+       "dia>p",
+       "fm>p",
+       "nm>p",
+       "st>p",
+       "aid>p",
+       "un>p"
+      ],
+      "dt-generalization": [
+       "p>p",
+       "p>art",
+       "p>dia",
+       "p>fm",
+       "p>nm",
+       "p>st",
+       "p>aid",
+       "p>un",
+       "art>p",
+       "art>art",
+       "art>dia",
+       "art>fm",
+       "art>nm",
+       "art>st",
+       "art>aid",
+       "dia>p",
+       "dia>dia",
+       "dia>fm",
+       "dia>nm",
+       "dia>st",
+       "dia>aid",
+       "fm>p",
+       "fm>art",
+       "fm>dia",
+       "fm>fm",
+       "fm>nm",
+       "fm>st",
+       "fm>aid",
+       "nm>p",
+       "nm>art",
+       "nm>dia",
+       "nm>fm",
+       "nm>nm",
+       "nm>st",
+       "nm>aid",
+       "st>p",
+       "st>art",
+       "st>dia",
+       "st>nm",
+       "st>st",
+       "st>aid",
+       "aid>p",
+       "aid>art",
+       "aid>dia",
+       "aid>nm",
+       "aid>st",
+       "aid>aid",
+       "un>p",
+       "un>un"
+      ],
+      "dt-package-member": [
+       "p>p",
+       "p>art",
+       "p>dia",
+       "p>fm",
+       "p>nm",
+       "p>st",
+       "p>aid",
+       "p>un",
+       "art>art",
+       "art>dia",
+       "art>fm",
+       "art>nm",
+       "art>st",
+       "art>aid",
+       "art>un",
+       "dia>art",
+       "dia>dia",
+       "dia>fm",
+       "dia>nm",
+       "dia>st",
+       "dia>aid",
+       "dia>un",
+       "fm>art",
+       "fm>dia",
+       "fm>fm",
+       "fm>nm",
+       "fm>st",
+       "fm>aid",
+       "fm>un",
+       "nm>art",
+       "nm>dia",
+       "nm>fm",
+       "nm>nm",
+       "nm>st",
+       "nm>aid",
+       "nm>un",
+       "st>art",
+       "st>dia",
+       "st>fm",
+       "st>nm",
+       "st>st",
+       "st>aid",
+       "st>un",
+       "aid>art",
+       "aid>dia",
+       "aid>fm",
+       "aid>nm",
+       "aid>st",
+       "aid>aid",
+       "aid>un",
+       "un>art",
+       "un>dia",
+       "un>fm",
+       "un>nm",
+       "un>st",
+       "un>aid",
+       "un>un"
+      ],
+      "dt-realization": [
+       "p>p",
+       "p>art",
+       "p>dia",
+       "p>fm",
+       "p>nm",
+       "p>st",
+       "p>aid",
+       "p>un",
+       "art>p",
+       "art>art",
+       "art>dia",
+       "art>fm",
+       "art>st",
+       "art>aid",
+       "dia>p",
+       "dia>art",
+       "dia>dia",
+       "dia>fm",
+       "dia>st",
+       "dia>aid",
+       "fm>p",
+       "fm>art",
+       "fm>dia",
+       "fm>fm",
+       "fm>st",
+       "fm>aid",
+       "nm>p",
+       "nm>art",
+       "nm>dia",
+       "nm>fm",
+       "nm>nm",
+       "nm>st",
+       "nm>aid",
+       "st>p",
+       "st>art",
+       "st>dia",
+       "st>fm",
+       "st>nm",
+       "st>st",
+       "st>aid",
+       "aid>p",
+       "aid>art",
+       "aid>dia",
+       "aid>fm",
+       "aid>nm",
+       "aid>st",
+       "aid>aid",
+       "un>p"
+      ]
+     },
+     "connections": [
+      {
+       "conn_type": "dt-generalization",
+       "id": "g",
+       "source": "dia",
+       "target": "art"
+      },
+      {
+       "conn_type": "dt-composition",
+       "id": "c",
+       "source": "dia",
+       "target": "fm"
+      }
+     ],
+     "entities": {
+      "classifier": [
+       {
+        "classifier_kind": "class",
+        "id": "art",
+        "label": "Artifact"
+       },
+       {
+        "classifier_kind": "class",
+        "id": "dia",
+        "label": "Diagram"
+       },
+       {
+        "classifier_kind": "datatype",
+        "id": "fm",
+        "label": "Frontmatter"
+       },
+       {
+        "classifier_kind": "interface",
+        "id": "nm",
+        "label": "Named"
+       },
+       {
+        "classifier_kind": "enumeration",
+        "id": "st",
+        "label": "Status"
+       },
+       {
+        "classifier_kind": "primitive",
+        "id": "aid",
+        "label": "ArtifactId"
+       },
+       {
+        "id": "un",
+        "label": "Unkinded"
+       }
+      ],
+      "package": [
+       {
+        "id": "p",
+        "label": "Model"
+       }
+      ]
+     },
+     "here": {
+      "": [
+       "association_node",
+       "classifier",
+       "generalization_set",
+       "package"
+      ],
+      "aid": [],
+      "art": [],
+      "dia": [],
+      "fm": [],
+      "nm": [],
+      "p": [
+       "classifier",
+       "package"
+      ],
+      "st": [],
+      "un": []
+     },
+     "name": "classifiers of every kind, a generalization and a composition",
      "palette": {
       "association_node": {
        "offered": true,
@@ -1883,6 +2558,10 @@
   "sequence": {
    "scenes": [
     {
+     "connect": {
+      "seq-from": [],
+      "seq-to": []
+     },
      "connections": [],
      "entities": {},
      "here": {
@@ -1929,6 +2608,14 @@
      }
     },
     {
+     "connect": {
+      "seq-from": [
+       "l1>l1"
+      ],
+      "seq-to": [
+       "l1>l1"
+      ]
+     },
      "connections": [],
      "entities": {
       "lifeline": [
