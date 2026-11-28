@@ -17,8 +17,10 @@ from pathlib import Path
 
 import pytest
 
+from src.application import rename_followers
 from src.application.artifacts.visibility import Readable, VisibilityScope, writing_with
 from src.application.artifacts.write_effects import OutsideYourScope
+from src.application.rename_followers import ArtifactRenamed
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.mcp.artifact_mcp.write.group import artifact_group
 from src.infrastructure.workspace.engagement_repo_template import ensure_arch_repo_defaults
@@ -162,3 +164,94 @@ class TestAWriterOfEverything:
             )
 
         assert _state(repo) == before and _transactions_left(repo) == []
+
+
+def _entity_file(repo: Path, artifact_id: str) -> Path:
+    [found] = [path for path in repo.rglob("*.md") if path.name.startswith(artifact_id.rsplit(".", 1)[0])
+               and not path.name.endswith(".outgoing.md")]
+    return found
+
+
+class TestEntitiesForAWriterOfOneSpace:
+    def test_creates_edits_and_deletes_their_own(self, repo: Path) -> None:
+        with writing_with(lambda: OF_OPEN):
+            mine = _entity(repo, "Mine", "open")
+            edited = mcp.artifact_edit_entity(artifact_id=mine, summary="Mine, described", dry_run=False,
+                                              repo_root=str(repo))
+            assert edited["wrote"], edited
+            assert "Mine, described" in _entity_file(repo, mine).read_text()
+            deleted = mcp.artifact_delete_entity(artifact_id=mine, dry_run=False, repo_root=str(repo))
+
+        assert deleted["wrote"], deleted
+        assert not list((repo / "projects" / "open").rglob("*.mine.md"))
+        assert _transactions_left(repo) == []
+
+    def test_is_refused_creating_one_outside_it(self, repo: Path) -> None:
+        before = _state(repo)
+
+        with writing_with(lambda: OF_OPEN), pytest.raises(OutsideYourScope):
+            mcp.artifact_create_entity(
+                artifact_type="value", name="Planted", group="closed", dry_run=False, repo_root=str(repo),
+            )
+
+        assert _state(repo) == before and _transactions_left(repo) == []
+
+    def test_is_refused_editing_and_deleting_one_outside_it(self, repo: Path, pair: tuple[str, str]) -> None:
+        _, theirs = pair
+        before = _state(repo)
+
+        with writing_with(lambda: OF_OPEN), pytest.raises(OutsideYourScope):
+            mcp.artifact_edit_entity(artifact_id=theirs, summary="defaced", dry_run=False, repo_root=str(repo))
+        with writing_with(lambda: OF_OPEN), pytest.raises(OutsideYourScope):
+            mcp.artifact_delete_entity(artifact_id=theirs, dry_run=False, repo_root=str(repo))
+
+        assert _state(repo) == before and _transactions_left(repo) == []
+
+    def test_is_refused_moving_their_own_into_a_group_outside_it(self, repo: Path, pair: tuple[str, str]) -> None:
+        mine, _ = pair
+        before = _state(repo)
+
+        with writing_with(lambda: OF_OPEN), pytest.raises(OutsideYourScope):
+            mcp.artifact_edit_entity(artifact_id=mine, group="closed", dry_run=False, repo_root=str(repo))
+
+        assert _state(repo) == before, "arriving in a group is a write there"
+
+    def test_is_refused_a_rename_that_rewrites_a_relation_stored_outside_it(
+        self, repo: Path, pair: tuple[str, str],
+    ) -> None:
+        """Until maintenance is told apart from a direct change, what a rename rewrites elsewhere counts
+        as the writer's own change. The refusal is whole: neither the entity nor the relation moved."""
+        mine, theirs = pair
+        assert _relate(repo, theirs, mine)["wrote"]
+        before = _state(repo)
+
+        with writing_with(lambda: OF_OPEN), pytest.raises(OutsideYourScope):
+            mcp.artifact_edit_entity(artifact_id=mine, name="Mine renamed", dry_run=False, repo_root=str(repo))
+
+        assert _state(repo) == before and _transactions_left(repo) == []
+
+
+class TestARenameIsAnnouncedOnceItIsPublished:
+    def test_the_other_tiers_hear_of_it_after_the_files_are_there_and_never_of_a_refused_one(
+        self, repo: Path, pair: tuple[str, str], monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        mine, theirs = pair
+        assert _relate(repo, theirs, mine)["wrote"]
+        heard: list[tuple[str, bool]] = []
+
+        def follower(rename: ArtifactRenamed) -> tuple[str, ...]:
+            if rename.old_artifact_id == mine:
+                published = bool(list(repo.rglob(f"{rename.new_artifact_id}.md")))
+                heard.append((rename.new_artifact_id, published))
+            return ()
+
+        monkeypatch.setattr(rename_followers, "_FOLLOWERS", [*rename_followers.registered_rename_followers(), follower])
+
+        with writing_with(lambda: OF_OPEN), pytest.raises(OutsideYourScope):
+            mcp.artifact_edit_entity(artifact_id=mine, name="Mine renamed", dry_run=False, repo_root=str(repo))
+        assert heard == [], "a rename that was refused changed nothing, so nobody is told"
+
+        renamed = mcp.artifact_edit_entity(artifact_id=mine, name="Mine renamed", dry_run=False, repo_root=str(repo))
+
+        assert renamed["wrote"], renamed
+        assert [published for _, published in heard] == [True], "told once, with the renamed file in place"

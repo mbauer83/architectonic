@@ -58,6 +58,18 @@ if TYPE_CHECKING:
     from src.application.verification.artifact_verifier import ArtifactVerifier
     from src.application.verification.artifact_verifier_registry import ArtifactRegistry
 
+def is_recorded_instead_of_written(
+    registry: "ArtifactRegistry | None", repo_root: Path, artifact_id: str,
+) -> bool:
+    """Whether an edit of `artifact_id` is recorded as a change and writes nothing of this repository's
+    own: the artifact is a reference to enterprise content, or is not this repository's at all."""
+    path = registry.find_file_by_id(artifact_id) if registry is not None else None
+    if path is None or not path.exists():
+        return False
+    frontmatter = parse_frontmatter(path.read_text(encoding="utf-8")) or {}
+    return enterprise_target(frontmatter) is not None or not owned_by(path, repo_root)
+
+
 def recorded_instead_of_written(
     *,
     kind: ArtifactKind,

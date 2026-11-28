@@ -21,7 +21,7 @@ owner between them. `edit_diagram` takes its defaults from here.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -29,6 +29,7 @@ from typing import TYPE_CHECKING, Any
 from src.application.modeling.edit_field_catalogue import ArtifactKind
 from src.infrastructure.write.artifact_write._entity_edit_support import _UNSET
 from src.infrastructure.write.artifact_write.enterprise_change_capture import (
+    is_recorded_instead_of_written,
     recorded_instead_of_written,
 )
 from src.infrastructure.write.artifact_write.types import WriteResult
@@ -51,6 +52,12 @@ _DIAGRAM_ABSENT: dict[str, object] = {
     "viewpoint": VIEWPOINT_UNSET,
     "edge_labels": EDGE_LABELS_UNSET,
 }
+
+
+def recorded_as_a_change(given: Mapping[str, Any]) -> bool:
+    """Whether an edit called with `given` is recorded as a change and writes nothing of this repository's
+    own — asked of the call's arguments, before the edit runs."""
+    return is_recorded_instead_of_written(given.get("registry"), given["repo_root"], given["artifact_id"])
 
 
 def entity_change(*, into: "Interception", **candidates: Any) -> WriteResult | None:

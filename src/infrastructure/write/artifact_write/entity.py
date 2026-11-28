@@ -16,6 +16,7 @@ from src.domain.repository.groups import UNCATEGORIZED
 from src.domain.verification_advice import checked_acknowledgements
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.atomic_file import write_atomic
+from src.infrastructure.write.artifact_write.single_write import published_through_a_transaction
 
 from ._artifact_deduplication import (
     ensure_unique_entity_random_part,
@@ -65,6 +66,7 @@ def _render_display(info: EntityTypeInfo, name: str, eid: str) -> tuple[str, str
     return ontology.display_section_id, ontology.render_display_section(info.artifact_type, name, _alias_for(info, eid))
 
 
+@published_through_a_transaction
 def create_entity(
     *,
     repo_root: Path,

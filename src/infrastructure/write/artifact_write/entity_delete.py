@@ -7,6 +7,7 @@ from pathlib import Path
 
 from src.application.verification.artifact_verifier import ArtifactRegistry
 from src.domain.artifact_id import connection_id, stable_id
+from src.infrastructure.write.artifact_write.single_write import published_through_a_transaction
 
 from .boundary import assert_engagement_write_root, assert_owned_by, refuse_diagram_hosted
 from .types import WriteResult
@@ -192,6 +193,7 @@ def _delete_entity_core(
     )
 
 
+@published_through_a_transaction
 def delete_entity(
     *,
     repo_root: Path,
