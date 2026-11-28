@@ -185,6 +185,7 @@ def backup_store(db_path: Path, *, backup_path: Path | None = None) -> dict[str,
 
     `-shm` is deliberately not copied: it is scratch state SQLite rebuilds on open, and a stale one
     is a liability rather than a record.
+    For a store nobody has open; one a backend may be writing to is copied by `store_snapshot`.
     """
     if not db_path.exists():
         raise FileNotFoundError(f"No store at {db_path}. Run `arch-assurance init` first.")

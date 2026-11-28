@@ -201,7 +201,7 @@ activation policy.
 | `arch-assurance status` | Show backends, DB path, key presence, and unlock state |
 | `arch-assurance export-key` | Print the recovery key (store offline) |
 | `arch-assurance rotate-key` | Generate a new key and re-encrypt the database |
-| `arch-assurance backup [--backup-path P]` | Copy the encrypted DB to a timestamped backup |
+| `arch-assurance backup [--backup-path P]` | Copy the encrypted DB to a timestamped backup, consistently, while the backend keeps running |
 | `arch-assurance export -o out.json` | Export all data as plaintext JSON |
 | `arch-assurance verify` | Backend-aware chain integrity check (all archive backends) |
 | `arch-assurance verify-chain` | Verify the audit hash chain (SQLCipher only) |

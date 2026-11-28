@@ -136,7 +136,7 @@ class DatabaseTargetHandle:
         return DatabaseUnitOfWork(self.connect())
 
     def backup(self, destination_dir: Path) -> Path | None:
-        """A file copy with its write-ahead log — the same copy `arch-assurance backup` takes.
+        """A file copy with its write-ahead log, taken by the upgrade while nothing serves the store.
 
         Through that one function rather than a second `copy2`, because the log is the point: a
         WAL-mode store's latest commits live in `<db>-wal` until a checkpoint, and a copy of the

@@ -232,15 +232,18 @@ def cmd_lock(args: argparse.Namespace) -> int:
 
 
 def cmd_backup(args: argparse.Namespace) -> int:
-    from src.infrastructure.assurance.lifecycle import backup_store  # noqa: PLC0415
+    from src.domain.clock import utc_now_compact  # noqa: PLC0415
+    from src.infrastructure.assurance.store_snapshot import SnapshotRefused, snapshot_store  # noqa: PLC0415
 
     db_path = Path(args.db_path) if args.db_path else _default_db_path()
-    backup_path = Path(args.backup_path) if args.backup_path else None
+    backup_path = (
+        Path(args.backup_path) if args.backup_path
+        else db_path.with_name(f"store.backup.{utc_now_compact()}.db")
+    )
     try:
-        result = backup_store(db_path, backup_path=backup_path)
-        print(f"Backed up to {result['backup_path']}.")
+        print(f"Backed up to {snapshot_store(db_path, backup_path)}.")
         return 0
-    except FileNotFoundError as exc:
+    except SnapshotRefused as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 
