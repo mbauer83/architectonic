@@ -30,8 +30,8 @@ describe('a decision', () => {
     const made = entry(activityMenuAt(stepAt('d1', 'decision'), session(diagram())).entries, 'Make it a switch')
     const create = made.commands.find((one) => one.op === 'diagram.part.create')
 
-    expect(made.commands.slice(0, 4).map((one) => one.op)).toEqual([...Array(3).fill('diagram.part.disconnect'),
-      'diagram.part.create'])
+    expect(made.commands.slice(0, 4).map((one) => one.op)).toEqual(['diagram.part.disconnect', 'diagram.part.disconnect',
+      'diagram.part.disconnect', 'diagram.part.create'])
     expect(create).toMatchObject({ kind: 'switch', fields: { expression: 'Valid' }, ends: [
       { connection: 'step-in-lane', node: 'sys' },
       { connection: 'step-flow', node: 'a2', direction: 'in' },
