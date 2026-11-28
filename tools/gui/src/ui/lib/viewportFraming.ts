@@ -5,7 +5,8 @@ import { heightOf, widthOf } from '../../domain/layout/geometry'
  * How a diagram window frames its picture when it opens, and when the reader asks for the whole of it.
  *
  * Three framings, by how far the whole picture would have to shrink to fit the window:
- * - it fits at half its size or more: the whole picture, centred;
+ * - it fits at half its size or more: the whole picture, centred, never above its natural size — a
+ *   magnified picture reads no better and pushes its corners under the window's controls;
  * - it fits only between 35 % and half its size: fitted to the window's width at up to its natural
  *   size, top aligned, the rest reached by panning — a squeezed strip reads worse than a pan;
  * - it fits only below 35 % (owner, Q19): at 60 % on its top-left box — the drawn box nearest its top-left
@@ -19,6 +20,8 @@ export const LARGE_BELOW = 0.35
 export const LARGE_OPENING = 0.6
 /** Below this whole-picture fit, a picture is fitted to the window's width rather than squeezed. */
 const LEGIBLE_MIN_SCALE = 0.5
+/** No framing enlarges a picture beyond its own size: the edit canvas and a part's framing stop there too. */
+const NATURAL_SIZE = 1
 
 /** The scale and the offset of the picture's origin in the window, in window pixels. */
 export interface Framing {
@@ -102,6 +105,7 @@ export const openingFramingOf = (
   if (whole < LARGE_BELOW) {
     return openedOnCorner(content, window, room, corner ?? { x: content.left, y: content.top })
   }
-  const scale = whole >= LEGIBLE_MIN_SCALE ? whole : Math.min(room.width / widthOf(content), 1)
+  const scale = whole >= LEGIBLE_MIN_SCALE
+    ? Math.min(whole, NATURAL_SIZE) : Math.min(room.width / widthOf(content), NATURAL_SIZE)
   return framedAt(content, window, room, scale, 'centre')
 }
