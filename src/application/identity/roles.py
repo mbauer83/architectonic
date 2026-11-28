@@ -10,7 +10,7 @@ past its end is simply not a grant any more.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from src.application.access.default_policies import ROLES
@@ -43,17 +43,21 @@ def _known(view: IdentityView, kind: SubjectKind, subject_id: str) -> bool:
 
 def assign_role(
     identity: Identity, grant: Grant, *, actor: str, now: int, roles: Sequence[str] = ROLES,
+    rule: Callable[[IdentityView, Grant], None] | None = None,
 ) -> None:
     """Give the subject the role on the scope, or change when that ends.
 
     `roles` are the roles there are to give: the shipped ones, and those the deployment's policy text
-    defines. Who may give a role where is the caller's to have decided; a group is a subject like an
-    account, and what it reaches is what it was given."""
+    defines. Who may give a role where is the caller's to have decided; `rule`, where given, is what else
+    the assignment must pass — for a group, that whoever gives it a role outside its own place also
+    administers the place it belongs to (`groups.group_role_rule`)."""
     if grant.role not in roles:
         raise IdentityRefused("unknown_role", f"There is no role {grant.role!r}; the roles are {', '.join(roles)}.")
     with identity.store.writing() as change:
         if not _known(change, grant.subject_kind, grant.subject_id):
             raise IdentityRefused("unknown_account", "There is no such account or group.")
+        if rule is not None:
+            rule(change, grant)  # judged on the state the assignment is made to
         change.put_assignment(_assignment(grant), actor=actor, at=now)
         record(identity, change, now, "assignment-added", _subject(grant))
 

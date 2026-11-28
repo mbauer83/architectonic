@@ -9,10 +9,11 @@ from fastapi import APIRouter, Depends, Query, Request
 from src.application.access.decision_log import day_of
 from src.application.access.grants import Grant
 from src.application.identity.context import IdentityRefused
+from src.application.identity.groups import group_role_rule
 from src.application.identity.roles import assign_role, grants_held_by, remove_role
 from src.domain.clock import epoch_seconds
 from src.domain.identity.grant_scope import DEPLOYMENT_SCOPE, GrantScope, GrantScopeInvalid
-from src.domain.identity.principal import PrincipalId
+from src.domain.identity.principal import Principal, PrincipalId
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import (
     AccountGrantsResponse,
@@ -22,6 +23,7 @@ from src.infrastructure.rest.contracts.access import (
 from src.infrastructure.rest.contracts.errors import ApiError, FieldError, ValidationErrorDetails
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
+from src.infrastructure.rest.routers._access_authority import administers
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS, error_response
 
 router = APIRouter(tags=[TAG_ACCESS])
@@ -53,7 +55,7 @@ def _engagement_scope(access: AccessRuntime, space: str | None, *, giving: bool 
     return scope
 
 
-def _give(access: AccessRuntime, grant: Grant, actor: str) -> None:
+def _give(access: AccessRuntime, grant: Grant, caller: Principal, operation_id: str) -> None:
     if access.writes_through(grant):
         # A write is held to its writer's space only where its effects are judged before they are
         # published, and that does not hold for every write yet. Until it does, a role that writes is
@@ -67,7 +69,10 @@ def _give(access: AccessRuntime, grant: Grant, actor: str) -> None:
             ValidationErrorDetails(field_errors=[FieldError(field="role", message=message)]),
         )
     try:
-        assign_role(access.accounts, grant, actor=actor, now=epoch_seconds(), roles=access.authorizer.roles)
+        assign_role(
+            access.accounts, grant, actor=caller.id, now=epoch_seconds(), roles=access.authorizer.roles,
+            rule=group_role_rule(administers(access, caller, operation_id)),
+        )
     except IdentityRefused as refused:
         raise identity_refusal(refused) from refused
 
@@ -88,9 +93,9 @@ def assign_engagement_role(
 
     For an admin of the engagement and for system administrators. Repeating it changes when the role ends.
     """
-    actor = account_caller(request, access).id
+    caller = account_caller(request, access)
     scope = _engagement_scope(access, space, giving=True)
-    _give(access, Grant(subject_kind, subject_id, role, scope, expires_at), actor)
+    _give(access, Grant(subject_kind, subject_id, role, scope, expires_at), caller, "access_assign_engagement_role")
 
 
 @router.delete("/admin/api/access/engagement-roles/{subject_kind}/{subject_id}/{role}", status_code=204,
@@ -112,8 +117,9 @@ def assign_deployment_role(
     access: AccessRuntime = Depends(access_dependency),
 ) -> None:
     """Give an account or a group a role on every engagement of the deployment. For system administrators."""
-    actor = account_caller(request, access).id
-    _give(access, Grant(subject_kind, subject_id, role, DEPLOYMENT_SCOPE, expires_at), actor)
+    caller = account_caller(request, access)
+    grant = Grant(subject_kind, subject_id, role, DEPLOYMENT_SCOPE, expires_at)
+    _give(access, grant, caller, "access_assign_deployment_role")
 
 
 @router.delete("/admin/api/access/deployment-roles/{subject_kind}/{subject_id}/{role}", status_code=204,

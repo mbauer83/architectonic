@@ -1,14 +1,18 @@
-"""Who may change a group, and what a group is: the rules that keep membership from being a way around a grant.
+"""What a group is, and who may change it or give it a role.
 
-A group is a subject of role assignments, so putting an account into a group gives it everything the group
-holds. Changing a group's membership is therefore allowed only to someone who administers **every scope the
-group holds a role on** — otherwise an admin of one engagement could add themself to a group that reaches
-another. That one rule also covers a caller's own membership: an admin of one engagement cannot join a
-group that reaches further, and whoever administers all of it gains nothing by joining.
+A group is a set of accounts that roles are given to. **It belongs to one place** — the deployment, or one
+engagement — and that place's administrators are the ones who say who is in it. Nobody else does, whatever
+the group has come to hold.
 
-A group is a subject of roles like an account: what it reaches is what it was given, wherever that is.
-Its `scope` and `engagement` say one thing only — who manages it while it holds no role yet: whoever
-administers the scope it was created in, the deployment or one engagement.
+Putting an account into a group gives it everything the group holds, so the other half of the rule is
+about roles: **a group is given a role outside its own place only by someone who administers both** — the
+place the role is on, and the place the group belongs to. The administrators of the first thereby accept
+that the administrators of the second decide who holds it. Without that, an administrator of one
+engagement could give their own group a role elsewhere, or have it given without anyone who answers for
+the group agreeing.
+
+One role is not open to that at all: system administrator is held by accounts and by groups of the
+deployment, never by a group whose members an engagement's administrators choose.
 """
 
 from __future__ import annotations
@@ -16,10 +20,11 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from src.application.access.grants import Grant
 from src.application.identity.accounts import MembershipRule, new_group_id
 from src.application.identity.context import Identity, IdentityRefused
 from src.application.identity.ports import IdentityView
-from src.application.identity.records import Group, GroupScope
+from src.application.identity.records import SYSTEM_ADMINISTRATOR, Group, GroupScope
 from src.domain.identity.grant_scope import DEPLOYMENT_SCOPE, GrantScope
 from src.domain.identity.principal import PrincipalId
 
@@ -28,26 +33,52 @@ from src.domain.identity.principal import PrincipalId
 Administers = Callable[[IdentityView, GrantScope], bool]
 
 
-def scopes_of(view: IdentityView, group: Group) -> frozenset[GrantScope]:
-    """Every scope the group reaches: where it belongs, and wherever it holds a role."""
-    in_deployment = group.scope == "deployment" or group.engagement is None
-    home = DEPLOYMENT_SCOPE if in_deployment else GrantScope(group.engagement)
-    held = {
-        GrantScope.from_text(assignment.resource)
-        for assignment in view.assignments()
-        if assignment.subject_kind == "group" and assignment.subject_id == group.id
-    }
-    return frozenset({home, *held})
+def home_of(group: Group) -> GrantScope:
+    """The place a group belongs to: the deployment, or its engagement."""
+    in_the_deployment = group.scope == "deployment" or group.engagement is None
+    return DEPLOYMENT_SCOPE if in_the_deployment else GrantScope(group.engagement)
+
+
+def _where(scope: GrantScope) -> str:
+    return "the deployment" if scope.engagement is None else f"the engagement {scope.engagement}"
 
 
 def membership_rule(administers: Administers) -> MembershipRule:
-    """The rule a change of a group's membership must pass."""
+    """The rule a change of a group's membership must pass: the caller administers where it belongs."""
 
     def rule(view: IdentityView, group: Group) -> None:
-        if not all(administers(view, scope) for scope in scopes_of(view, group)):
+        home = home_of(group)
+        if not administers(view, home):
             raise IdentityRefused(
                 "group_authority",
-                "Changing who is in this group needs administration of everything the group holds a role on.",
+                f"This group belongs to {_where(home)}; its administrators say who is in it.",
+            )
+
+    return rule
+
+
+#: Run inside the change that gives a role, before it is made: raises `IdentityRefused` to stop it.
+RoleRule = Callable[[IdentityView, Grant], None]
+
+
+def group_role_rule(administers: Administers) -> RoleRule:
+    """The rule giving a role to a group must pass, beyond administering where the role is given."""
+
+    def rule(view: IdentityView, grant: Grant) -> None:
+        if grant.subject_kind != "group" or (group := view.group(grant.subject_id)) is None:
+            return
+        home = home_of(group)
+        if grant.role == SYSTEM_ADMINISTRATOR and home != DEPLOYMENT_SCOPE:
+            raise IdentityRefused(
+                "group_authority",
+                "System administrator is given to accounts and to groups of the deployment, not to a group "
+                "whose members an engagement's administrators choose.",
+            )
+        if not grant.scope.within(home) and not administers(view, home):
+            raise IdentityRefused(
+                "group_authority",
+                f"This group belongs to {_where(home)}. Giving it a role elsewhere needs someone who "
+                "administers both places, because its administrators decide who would then hold the role.",
             )
 
     return rule

@@ -236,7 +236,9 @@ given on the whole engagement or on a **space**, to an account or to a group of 
 A system administrator can give a role on the whole deployment, which covers every engagement.
 
 A group is a set of accounts that roles are given to; its members hold every role the group holds.
-Changing who is in a group needs administration of everything the group holds a role on.
+A group belongs to one place, the deployment or one engagement, and the administrators of that
+place decide who is in it. A group is given a role outside its own place only by someone who
+administers both places.
 
 A system administrator can define further roles in the deployment's policy text: a policy template named
 `role-<name>` that permits over `principal in ?principal` and `resource in ?resource`, for example
