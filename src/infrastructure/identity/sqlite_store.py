@@ -25,6 +25,8 @@ from src.application.identity.records import (
     OAuthGrant,
     RoleAssignment,
     SessionRecord,
+    Space,
+    SpaceMember,
     StoreMeta,
     TokenRecord,
 )
@@ -78,6 +80,28 @@ class _SqliteIdentityChange(SqliteIdentityView):
             "INSERT INTO groups (id, name, scope, engagement) VALUES (?, ?, ?, ?)",
             group.id, group.name, group.scope, group.engagement,
         )
+
+    def insert_space(self, space: Space) -> None:
+        self._authority(
+            "INSERT INTO spaces (id, name, description) VALUES (?, ?, ?)", space.id, space.name, space.description,
+        )
+
+    def replace_space(self, space: Space) -> None:
+        self._authority(
+            "UPDATE spaces SET name = ?, description = ? WHERE id = ?", space.name, space.description, space.id,
+        )
+
+    def delete_space(self, space_id: str) -> None:
+        self._authority("DELETE FROM space_members WHERE space_id = ?", space_id)
+        self._authority("DELETE FROM spaces WHERE id = ?", space_id)
+
+    def replace_space_members(self, space_id: str, members: tuple[SpaceMember, ...]) -> None:
+        self._authority("DELETE FROM space_members WHERE space_id = ?", space_id)
+        for member in members:
+            self._authority(
+                "INSERT INTO space_members (space_id, engagement, kind, content_group) VALUES (?, ?, ?, ?)",
+                space_id, member.engagement, member.kind, member.group,
+            )
 
     def put_membership(self, membership: Membership) -> None:
         self._authority(

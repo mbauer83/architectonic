@@ -91,7 +91,7 @@ def test_a_kill_first_in_its_arm_is_the_circled_cross_plantuml_accepts_there() -
     puml = _render({"action": _actions("b"), "decision": [{"id": "d", "condition": "c"}],
                     "end": [{"id": "e", "end_kind": "kill"}]},
                    [_edge("step-then", "d", "e"), _edge("step-else", "d", "b")])
-    assert "then (yes)\nend\nelse" in puml
+    assert "then ()\nend\nelse" in puml
 
 
 def test_an_arm_that_ends_on_its_own_does_not_stop_the_others_meeting() -> None:
@@ -167,3 +167,28 @@ def test_a_diagram_holding_every_kind_renders_clean(tmp_path: Path) -> None:
     svg, warnings = render_puml_svg(_render(entities, connections), tmp_path, "activity")
 
     assert svg is not None and warnings == [], warnings
+
+
+def test_an_unlabelled_decision_draws_empty_arm_labels_and_invents_no_yes_or_no() -> None:
+    """AC-11 (owner, 2026-11-28): an arm the author has not labelled yet is drawn bare, never as "yes"/"no"."""
+    puml = _render(
+        {"decision": [{"id": "d", "condition": "fresh", "then_label": "", "else_label": ""}],
+         "action": _actions("a", "b", "c", "z")},
+        [_edge("step-then", "d", "a"), _edge("step-elseif", "d", "b", condition="stale"),
+         _edge("step-else", "d", "c"), *(_edge("step-flow", one, "z") for one in ("a", "b", "c"))],
+    )
+
+    assert "then ()" in puml and "else ()" in puml
+    assert "(yes)" not in puml and "(no)" not in puml
+
+
+def test_an_unlabelled_returning_arm_says_only_where_it_returns() -> None:
+    """A back edge with no label of its own reads "back to …", not ", back to …"."""
+    puml = _render(
+        {"decision": [{"id": "d", "condition": "again", "then_label": "", "else_label": ""}],
+         "action": _actions("a", "y", "z")},
+        [_edge("step-flow", "a", "y"), _edge("step-flow", "y", "d"), _edge("step-then", "d", "z"),
+         _edge("step-else", "d", "y"), _edge("step-flow", "z", "y")],
+    )
+
+    assert "(, back to" not in puml and "(yes" not in puml and "(no" not in puml

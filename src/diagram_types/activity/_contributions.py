@@ -12,11 +12,9 @@ from typing import Any
 from src.domain.diagrams.diagram_verification import BaseDiagramVerificationContext
 
 from ._edge_collisions import colliding_declarations
-from ._step_cycles import cycles_of
-from ._step_graph import STEP_KEYS, entry_step, graph_from_declarations, lane_of_step
+from ._module_rules import overdrawn_steps, unexpressed_returns
 from ._step_links import (
     LABELLED_STEP_KINDS,
-    drawn_step_counts,
     drawn_step_ids,
     sentinel_target,
 )
@@ -231,22 +229,8 @@ class _CycleRefusalContribution:
         if not isinstance(entities, dict) or not isinstance(connections, list):
             return
         declared = [c for c in connections if isinstance(c, dict)]
-        graph = graph_from_declarations(entities, declared)
-        if not graph.step_by_id:
-            return
-        # The same entry the renderer walks from. Which step a cycle is *entered* at is a choice, and
-        # a different choice can turn a drawable loop into a refused one — so asking with a second
-        # entry would report cycles the picture does not have.
-        _loops, refused = cycles_of(graph, lane_of_step(declared), start=entry_step(graph))
-        for cycle in refused:
-            result.issues.append(Issue(
-                Severity.WARNING,
-                "W049",
-                f"Steps {', '.join(cycle.steps)} form a returning flow the drawing cannot express: "
-                f"{cycle.reason}. It is drawn as though the flow falls through instead, which is the "
-                f"opposite of what is declared.",
-                ctx.loc,
-            ))
+        for _steps, message in unexpressed_returns(entities, declared):
+            result.issues.append(Issue(Severity.WARNING, "W049", message, ctx.loc))
 
 
 
@@ -287,51 +271,10 @@ class _OverDrawnStepContribution:
         entities = ctx.fm.get("diagram-entities")
         if not isinstance(entities, dict):
             return
-        declared = {
-            str(step.get("id"))
-            for key in STEP_KEYS
-            for step in (entities.get(key) or [])
-            if isinstance(step, dict) and step.get("id")
-        }
-        arrivals = _arrivals_per_step(ctx.fm)
-        drawn = drawn_step_counts(ctx.body)
-        for step_id in sorted(declared):
-            times = drawn.get(step_id, 0)
-            allowed = max(arrivals.get(step_id, 0), 1)
-            if times <= allowed:
-                continue
-            result.issues.append(Issue(
-                Severity.WARNING,
-                "W050",
-                f"Step '{step_id}' is drawn {times} times and the model reaches it {allowed} "
-                f"{'way' if allowed == 1 else 'ways'}. A step is drawn once per arrival the drawing "
-                f"cannot converge; more than that means a block was inlined per arrival, so its whole "
-                f"contents repeat. Give the arrivals one convergence point, or take the shared steps "
-                f"out of the block.",
-                ctx.loc,
-            ))
-
-
-#: The connection types by which control arrives at a step. `step-in-lane` and `step-note-of` are
-#: absent because neither carries control: a lane assignment says where a step is drawn and a note
-#: says what annotates it.
-_ARRIVING_TYPES = ("step-flow", "step-then", "step-else", "step-elseif", "step-case", "step-fork-branch",
-                   "object-flow", "region-interrupt")
-
-
-def _arrivals_per_step(fm: dict[str, Any]) -> dict[str, int]:
-    """How many ways the model gives control into each step."""
-    connections = fm.get("connections")
-    if not isinstance(connections, list):
-        return {}
-    counts: dict[str, int] = {}
-    for item in connections:
-        if not isinstance(item, dict) or item.get("conn_type") not in _ARRIVING_TYPES:
-            continue
-        target = str(item.get("target") or "")
-        if target:
-            counts[target] = counts.get(target, 0) + 1
-    return counts
+        connections = ctx.fm.get("connections")
+        declared = [c for c in connections if isinstance(c, dict)] if isinstance(connections, list) else []
+        for _steps, message in overdrawn_steps(entities, declared, ctx.body):
+            result.issues.append(Issue(Severity.WARNING, "W050", message, ctx.loc))
 
 
 STEP_COVERAGE_CONTRIBUTION = _StepCoverageContribution()

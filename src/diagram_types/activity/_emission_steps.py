@@ -74,7 +74,7 @@ def arm_label(label: str, first: str | None, ctx: EmissionContext, path: frozens
         return label
     target = ctx.graph.step_by_id.get(first) or {}
     named = asked(target) if target.get("type") == "decision" else puml_text(str(target.get("label") or first))
-    return f"{label}, back to {named}"
+    return ", ".join(part for part in (label, f"back to {named}") if part)
 
 
 def emit_decision(
@@ -82,8 +82,8 @@ def emit_decision(
 ) -> str | None:
     """`if` / `elseif` … / `else` / `endif`, each arm walked; hands back a join reached in any arm."""
     maybe_switch_lane(step_id, ctx, lines)
-    then_label = puml_text(str(step.get("then_label") or "yes"))
-    else_label = puml_text(str(step.get("else_label") or "no"))
+    then_label = puml_text(str(step.get("then_label") or ""))
+    else_label = puml_text(str(step.get("else_label") or ""))
     # Before the `if`, never inside the then-branch. A note emitted after `then (...)` sits in a
     # branch, and a branch that switches lane renders the note once per lane — so a note on a
     # decision appeared twice while a note on an action appeared once. Measured on a minimal
@@ -97,7 +97,7 @@ def emit_decision(
     )
     reached = [walk(then_first) if then_first else None]
     for arm in ctx.graph.elseif_arms.get(step_id, ()):
-        label = arm_label(puml_text(arm.label or "yes"), arm.target, ctx, path)
+        label = arm_label(puml_text(arm.label or ""), arm.target, ctx, path)
         lines.append(f"elseif ({asked({'condition': arm.condition})}) then ({label})")
         reached.append(walk(arm.target))
     lines.append(f"else ({arm_label(else_label, else_first, ctx, path)})")

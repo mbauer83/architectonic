@@ -1,0 +1,144 @@
+/**
+ * @verifies REQ@1795678685.0iGUiHR  edit a diagram on its canvas
+ *
+ * Canvas stage 4c, activity, part 2 (ACCEPTANCE-0.13.0-canvas AC-2, AC-10, AC-11, AC-12, AC-15, AC-16, AC-19,
+ * CC-B8, CC-B14, AC-26, AC-18): a decision's condition and arm labels are typed in one strip; a decision may be made a
+ * switch; an end's kind is chosen as it is made; a lane's name goes on to the next lane's with Tab; an object node
+ * placed off the flow is tagged; the stored diagram's W050 is amber on open and never blocks Save; a "+" is in the Tab
+ * order after its step; a deletion's loose ends are marked and hold Save until Connect to reconnects them.
+ *
+ * Nothing here saves: every session is left with nothing written.
+ */
+import { expect, test } from '@playwright/test'
+import { drawn, label, menu, openEditor, rightClick, settled } from './activityCanvas'
+
+test('a decision is named in one strip — condition, then, else — and may be made a switch (AC-11, AC-12)', async ({
+  page,
+}) => {
+  const editor = await openEditor(page)
+
+  await rightClick(page, label(editor, /^permit$/))
+  await expect(menu(page).getByRole('menuitem')).toContainText([/Add branch/, /Make it a switch/,
+    /Edit condition and labels/, /Note on/, /Move to lane/, /Delete/])
+  await page.screenshot({ path: 'test-results/ac-12-menu.png' })
+  await menu(page).getByRole('menuitem', { name: /Edit condition and labels/ }).click()
+
+  const strip = page.getByTestId('canvas-in-place-name')
+  await expect(strip.getByLabel('Condition')).toHaveValue('Does the meta-ontology permit this pair?')
+  await expect(strip.getByLabel('then')).toHaveValue('permitted')
+  await expect(strip.getByLabel('else')).toHaveValue('refused')
+  await strip.getByLabel('Condition').press('Tab')
+  await expect(strip.getByLabel('then')).toBeFocused()
+  await strip.getByLabel('then').fill('allowed')
+  await page.screenshot({ path: 'test-results/ac-11-strip.png' })
+  await strip.getByLabel('then').press('Enter')
+  await expect(drawn(editor, /^allowed$/)).toBeVisible({ timeout: 20_000 })
+
+  await rightClick(page, label(editor, /^permit$/))
+  await menu(page).getByRole('menuitem', { name: /Make it a switch/ }).click()
+  await expect(editor.getByText(/^3 changes/)).toBeVisible({ timeout: 20_000 })
+  await settled(editor)
+  await rightClick(page, label(editor, /^permit$/))
+  await expect(menu(page).getByRole('menuitem')).toContainText([/\+ case/])
+  await page.keyboard.press('Escape')
+  await expect(drawn(editor, /^allowed$/)).toBeVisible()
+  await page.screenshot({ path: 'test-results/ac-12-switch.png' })
+})
+
+test('an end\'s kind is chosen as it is made (AC-15)', async ({ page }) => {
+  const editor = await openEditor(page)
+
+  await label(editor, /^transaction,$/).click()
+  await page.keyboard.press('n')
+  await expect(menu(page).getByRole('menuitem', { name: /End…/ })).toBeVisible()
+  await menu(page).getByRole('menuitem', { name: /End…/ }).click()
+  await expect(menu(page).getByRole('menuitem')).toHaveText([/Stop/, /Kill/, /Detach/])
+  await page.screenshot({ path: 'test-results/ac-15-end.png' })
+  await menu(page).getByRole('menuitem', { name: /Kill/ }).click()
+  await expect(editor.getByText(/^1 change/)).toBeVisible({ timeout: 20_000 })
+})
+
+test('Tab goes on from a lane\'s name to the next lane\'s (AC-2)', async ({ page }) => {
+  const editor = await openEditor(page)
+
+  await label(editor, /^You$/).click()
+  await page.keyboard.press('F2')
+  const naming = page.getByTestId('canvas-in-place-name').getByRole('textbox')
+  await expect(naming).toHaveValue('You')
+  await naming.press('Tab')
+  await expect(page.getByTestId('canvas-in-place-name').getByRole('textbox')).toHaveValue('Architectonic')
+  await page.screenshot({ path: 'test-results/ac-2-tab.png' })
+})
+
+test('an object node placed off the flow is tagged until a flow joins it (AC-16)', async ({ page }) => {
+  const editor = await openEditor(page)
+  const picture = editor.getByTestId('structure-canvas-picture')
+
+  // In a lane holding steps a right-click is at the nearest "+"; a new lane has none yet.
+  await rightClick(page, picture, 0.5, 0.01)
+  await menu(page).getByRole('menuitem', { name: /Lane at the right end/ }).click()
+  await page.getByTestId('canvas-in-place-name').getByRole('textbox').press('Enter')
+  await expect(label(editor, /Lane/)).toBeVisible({ timeout: 20_000 })
+  await rightClick(page, picture, 0.97, 0.5)
+  await menu(page).getByRole('menuitem', { name: /Object node here/ }).click()
+  const naming = page.getByTestId('canvas-in-place-name').getByRole('textbox')
+  await naming.fill('Draft')
+  await naming.press('Enter')
+  await expect(editor.getByText('not in the flow — connect it')).toBeVisible({ timeout: 20_000 })
+  await page.screenshot({ path: 'test-results/ac-16-object.png' })
+})
+
+test('a module rule\'s finding is an amber tag on its step and never blocks Save (CC-B7, CC-B8)', async ({ page }) => {
+  const editor = await openEditor(page)
+
+  await rightClick(page, label(editor, /^bound$/))
+  await menu(page).getByRole('menuitem', { name: /Connect to/ }).click()
+  await menu(page).getByRole('menuitem', { name: /Where does it come/ }).click()
+  await expect(editor.getByTestId('finding-mark-W049').first()).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('button', { name: /^Save/ })).toBeEnabled()
+  await page.screenshot({ path: 'test-results/cc-b7-w049.png' })
+})
+
+test('a "+" is in the Tab order after its step, and Enter on it opens its menu (AC-10)', async ({ page }) => {
+  const editor = await openEditor(page)
+
+  await label(editor, /^Drag$/).click()
+  await page.keyboard.press('Tab')
+  const reached = editor.locator('[data-testid="insertion-plus"][data-reached]')
+  await expect(reached).toBeVisible()
+  await page.screenshot({ path: 'test-results/ac-10-reached.png' })
+  await page.keyboard.press('Enter')
+  await expect(menu(page)).toContainText(/after ‘Drag a link/i)
+  await expect(menu(page).getByRole('menuitem').first()).toContainText('Action')
+})
+
+test('a deletion that leaves loose ends marks them, holds Save, and Connect to reconnects (AC-26, CC-B14, AC-18)',
+  async ({ page }) => {
+    const editor = await openEditor(page)
+    const connect = async (from: RegExp, to: RegExp) => {
+      await rightClick(page, label(editor, from))
+      await menu(page).getByRole('menuitem', { name: /Connect to/ }).click()
+      await menu(page).getByRole('menuitem', { name: to }).click()
+      await settled(editor)
+    }
+
+    // A second way into "Report what…" makes it a join, so deleting it leaves loose ends rather than a chain.
+    await connect(/^Reverse$/, /Report what/)
+    await rightClick(page, label(editor, /^Report$/))
+    await menu(page).getByRole('menuitem', { name: /Delete/ }).click()
+    await expect(page.getByTestId('save-hold')).toContainText(/loose ends? — reconnect them or undo/,
+      { timeout: 20_000 })
+    await expect(editor.getByTestId('loose-end').first()).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Save/ })).toBeDisabled()
+    await page.getByTestId('structure-changes').click()
+    await expect(page.getByTestId('change-group-blocking')).toBeVisible()
+    // A deleted step is named as it was, not by its id.
+    await expect(page.getByTestId('change-list')).toContainText('Delete Report what')
+    await page.screenshot({ path: 'test-results/ac-26-loose.png' })
+    await page.getByTestId('structure-changes').click()
+
+    const stubs = await editor.getByTestId('loose-end').count()
+    await connect(/^Reverse$/, /Write it/)
+    await expect(editor.getByTestId('loose-end')).not.toHaveCount(stubs, { timeout: 20_000 })
+    await page.screenshot({ path: 'test-results/ac-26-reconnected.png' })
+  })

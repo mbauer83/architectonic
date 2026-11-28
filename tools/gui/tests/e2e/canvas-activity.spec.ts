@@ -1,40 +1,18 @@
 /**
  * @verifies REQ@1795678685.0iGUiHR  edit a diagram on its canvas
  *
- * Canvas stage 4c, activity (ACCEPTANCE-0.13.0-canvas AC-0, AC-3, AC-4, AC-7, AC-8, AC-9, AC-22, AC-24, AC-25,
- * AC-28, CC-L5, CC-L11): *Edit* opens the canvas in place with *Done* in the header; above the lanes only a lane is
- * offered; a "+" on a flow offers the step kinds and inserts in its own lane, naming the new step in place; a step's
+ * Canvas stage 4c, activity (ACCEPTANCE-0.13.0-canvas AC-0, AC-3, AC-4, AC-7, AC-8, AC-9, AC-20, AC-22, AC-23, AC-24,
+ * AC-25, AC-28, AC-29, CC-B13, CC-L5, CC-L11): *Edit* opens the canvas in place with *Done* in the header; above the
+ * lanes only a lane is offered; a "+" on a flow offers the step kinds and inserts in its own lane, naming the new step in place; a step's
  * menu offers what may be added at it, then a move and Delete; deleting a step in a plain chain goes at once with
  * Undo; a lane holding steps asks where they move; a lane's panel shows its name and binding; consecutive steps group
- * in a partition. The picture redraws from the server after every step.
+ * in a partition; a region asks where an interruption goes; `Alt`+arrows move a step into the next lane and along
+ * its flow. An insert is one row of the change list. The picture redraws from the server after every step.
  *
  * Nothing here saves: every session is left with nothing written.
  */
-import { expect, test, type Locator, type Page } from '@playwright/test'
-
-const activity = 'ACT@1786234873.w_H9LsR.working-in-a-scratchpad-area'
-
-const openEditor = async (page: Page): Promise<Locator> => {
-  await page.addInitScript(() => window.localStorage.removeItem('arch.canvas.shapes-panel'))
-  await page.goto(`/diagrams/${encodeURIComponent(activity)}`)
-  await expect(page.locator('.svg-wrap svg')).toBeVisible({ timeout: 30_000 })
-  await page.getByTestId('diagram-edit').click()
-  const editor = page.getByTestId('structure-canvas-editor')
-  await expect(editor).toHaveAttribute('data-ready', 'true', { timeout: 30_000 })
-  await expect(editor.locator('.svg-wrap svg')).toBeVisible()
-  return editor
-}
-
-/** The drawn text of a label, inside the editor's picture. */
-const label = (editor: Locator, text: RegExp) => editor.locator('.svg-wrap svg a').filter({ hasText: text }).first()
-
-const rightClick = async (page: Page, target: Locator, dx = 0.5, dy = 0.5) => {
-  const box = await target.boundingBox()
-  if (!box) throw new Error('not drawn')
-  await page.mouse.click(box.x + box.width * dx, box.y + box.height * dy, { button: 'right' })
-}
-
-const menu = (page: Page) => page.getByRole('menu')
+import { expect, test } from '@playwright/test'
+import { label, menu, openEditor, rightClick, settled } from './activityCanvas'
 
 test('Edit opens the canvas in place, with Done in the header and the activity hint (AC-0, CC-L11)', async ({
   page,
@@ -85,7 +63,8 @@ test('a "+" on a flow offers the step kinds and inserts in its own lane, named i
   await naming.fill('Check the area')
   await naming.press('Enter')
   await expect(label(editor, /^area$/)).toBeVisible({ timeout: 20_000 })
-  await expect(editor.getByText(/^[12] changes?/)).toBeVisible()
+  // One row for the insert, though it lets the flow go first (CC-B13).
+  await expect(editor.getByText(/^1 change\b/)).toBeVisible()
   await page.screenshot({ path: 'test-results/ac-8-named.png' })
 })
 
@@ -95,8 +74,8 @@ test('a step\'s menu offers what may be added at it, then a move and Delete; Del
     const target = label(editor, /Drag/)
 
     await rightClick(page, target)
-    await expect(menu(page).getByRole('menuitem')).toContainText([/Insert after/, /Note on/, /Move to lane/,
-      /Delete/])
+    await expect(menu(page).getByRole('menuitem')).toContainText([/Rename/, /Note on/, /Insert after/,
+      /Move to lane/, /Delete/])
     await page.screenshot({ path: 'test-results/ac-24-menu.png' })
     await menu(page).getByRole('menuitem', { name: /Delete/ }).click()
 
@@ -173,4 +152,32 @@ test('consecutive steps group in a partition (AC-22, finding 8)', async ({ page 
   await naming.press('Enter')
   await expect(label(editor, /^Linking$/)).toBeVisible({ timeout: 20_000 })
   await page.screenshot({ path: 'test-results/ac-22-grouped.png' })
+})
+
+test('a region asks where the flow goes when interrupted, offering only steps outside it (AC-23)', async ({ page }) => {
+  const editor = await openEditor(page)
+
+  await label(editor, /Optionally/).click()
+  await label(editor, /Drag/).click({ modifiers: ['Shift'] })
+  await rightClick(page, label(editor, /Drag/))
+  await menu(page).getByRole('menuitem', { name: /Make interruptible region/ }).click()
+  await expect(menu(page)).toContainText('Where does the flow go when this is interrupted?')
+  await expect(menu(page).getByRole('menuitem', { name: /Drag a link/ })).toHaveCount(0)
+  await page.screenshot({ path: 'test-results/ac-23-region.png' })
+  await menu(page).getByRole('menuitem', { name: /Report what/ }).click()
+  await expect(editor.getByText(/^1 change\b/)).toBeVisible({ timeout: 20_000 })
+})
+
+test('Alt+arrows move a step: sideways into the next lane, down along its flow (AC-20, AC-29)', async ({ page }) => {
+  const editor = await openEditor(page)
+
+  await label(editor, /Optionally/).click()
+  await page.keyboard.press('Alt+ArrowRight')
+  await expect(page.getByText('into Architectonic — same place in the flow')).toBeVisible()
+  await expect(editor.getByText(/^1 change\b/)).toBeVisible({ timeout: 20_000 })
+  await settled(editor)
+  await page.keyboard.press('Alt+ArrowDown')
+  await expect(page.getByText(/after ‘Drag a link.*’ — the flow is joined where it left/)).toBeVisible()
+  await expect(editor.getByText(/^4 changes/)).toBeVisible({ timeout: 20_000 })
+  await page.screenshot({ path: 'test-results/ac-29-moved.png' })
 })

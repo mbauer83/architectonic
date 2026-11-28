@@ -27,7 +27,7 @@ from src.application.access.authorization import Decision, Denied, Permitted, Pr
 from src.application.access.decision_log import DecisionLog, log_decision
 from src.application.access.grants import current_grants
 from src.application.access.principal_facts import facts_at
-from src.application.access.reader_visibility import NO_SPACES, SpaceContent, visibility_of
+from src.application.access.reader_visibility import NO_SPACES, SHARED_KIND, SpaceContent, visibility_of
 from src.application.access.scope_mask import (
     Cell,
     MaskAction,
@@ -41,6 +41,7 @@ from src.application.access.scope_mask import (
 from src.application.artifacts.visibility import NOTHING, VisibilityScope
 from src.application.identity.context import Identity
 from src.application.identity.ports import IdentityView
+from src.application.identity.spaces import content_of
 from src.application.operations.entry import Operation
 from src.config.auth_settings import AuthSettings, auth_settings_from
 from src.domain.clock import epoch_seconds
@@ -102,8 +103,8 @@ class AccessRuntime:
     sso: SingleSignOn | None = None
     #: The MCP authorization server; None unless the deployment serves accounts over HTTPS.
     oauth: McpAuthorizationServer | None = None
-    #: Reads which groups each space of the served engagement holds; None where the process was composed
-    #: without a source for it. The only thing here that knows spaces exist outside the identity store.
+    #: Another source for what each space holds of the engagement than the access store — which is where
+    #: spaces are kept, and what is read where this is None. For a test that states the content directly.
     spaces: Callable[[], SpaceContent] | None = None
     #: Every engagement this process serves, with the reader of its spaces; None where it serves the one
     #: this runtime is for. A policy set is one for the deployment, so it is verified over all of them.
@@ -148,7 +149,19 @@ class AccessRuntime:
 
     def declared_spaces(self) -> frozenset[str] | None:
         """The spaces the served engagement declares now; None where this process has no registry to ask."""
-        return frozenset(self.spaces()) if self.spaces is not None else None
+        if self.spaces is None and self.identity is None:
+            return None
+        return frozenset(self._content())
+
+    def _content(self) -> SpaceContent:
+        """What each of the deployment's spaces holds of this runtime's engagement: read from the access
+        store, where spaces are kept, unless whoever composed the runtime handed it another source."""
+        if self.spaces is not None:
+            return self.spaces()
+        if self.identity is None:
+            return NO_SPACES
+        with self.identity.store.reading() as view:
+            return content_of(view, self.engagement)
 
     def at(self, engagement: str, spaces: Callable[[], SpaceContent] | None) -> AccessRuntime:
         """This runtime for a request about `engagement`: the same accounts, policies, masks and log,
@@ -175,7 +188,7 @@ class AccessRuntime:
             return NOTHING
         return visibility_of(
             self.mask_of(principal), engagement=self.engagement, kinds=ARTIFACT_KIND_NAMES,
-            content=self.spaces() if self.spaces is not None else NO_SPACES, action=action,
+            content=self._content(), action=action,
         )
 
     def grid(self) -> tuple[Cell, ...]:
@@ -299,6 +312,10 @@ class AccessRuntime:
             return refused
         if reference.scope == "enterprise" or self.engagement is None:
             return refused
+        if reference.kind == SHARED_KIND:
+            # Shared by every reader of the engagement, unless a policy said otherwise by name.
+            shared = not refused.determining and self.reads_something_here(principal)
+            return Permitted((READS_THE_ENGAGEMENT,)) if shared else refused
         if not (reference.kind in SPACE_KINDS or (reference.kind is None and reference.across_rows)):
             # Not something a space holds a part of: a candidate, a scratchpad, the working tree, the
             # history. Its answers are not selected row by row, so only a role on the engagement reads it.
@@ -334,6 +351,10 @@ class AccessRuntime:
                 now=epoch_seconds(),
             )
         return decision
+
+
+#: What a decision says determined it where a reader of the engagement reads what all its readers share.
+READS_THE_ENGAGEMENT = "reads-the-engagement"
 
 
 @functools.cache

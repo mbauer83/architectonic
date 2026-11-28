@@ -21,11 +21,15 @@ from src.application.access.policy_model import ENTERPRISE
 from src.application.access.scope_mask import Cell, MaskAction, ScopeMask
 from src.application.artifacts.visibility import UNRESTRICTED, Readable, VisibilityScope
 
-#: The groups of each kind that each space of the served engagement holds: space → kind → group names.
-#: A space that holds nothing is still named, because a grant may be made on it.
-SpaceContent = Mapping[str, Mapping[str, frozenset[str]]]
+#: The groups of each kind that each space holds of the served engagement: space → kind → group names, or
+#: None where the space holds the engagement whole. A space that holds nothing of it is still named,
+#: because a grant may be made on it.
+SpaceContent = Mapping[str, Mapping[str, frozenset[str] | None]]
 
 NO_SPACES: SpaceContent = {}
+
+#: The kind every reader of an engagement reads, whatever space their role is in.
+SHARED_KIND = "icon"
 
 
 def visibility_of(
@@ -51,10 +55,26 @@ def visibility_of(
             readable.append(Readable("engagement", kind))
             continue
         whole = False
-        groups = frozenset(
-            group for space, held in content.items() if mask.permits(action, Cell(engagement, space, kind))
-            for group in held.get(kind, ())
-        )
+        held = [
+            of_space.get(kind, frozenset())
+            for space, of_space in content.items() if mask.permits(action, Cell(engagement, space, kind))
+        ]
+        if any(groups is None for groups in held):
+            # A space that holds the engagement whole: every group of the kind, placed or not.
+            readable.append(Readable("engagement", kind))
+            continue
+        groups = frozenset(group for of_one in held if of_one is not None for group in of_one)
         if groups:
             readable.append(Readable("engagement", kind, groups))
-    return UNRESTRICTED if whole else VisibilityScope.of(readable)
+    if whole:
+        return UNRESTRICTED
+    if action == "read" and engagement is not None and _reads_some_of(mask, engagement):
+        # Icons are the engagement's shared drawing assets, filed in no group and so in no space: whoever
+        # reads anything of the engagement reads them, or its diagrams could not be drawn for them.
+        if not any(entry.tier == "engagement" and entry.kind == SHARED_KIND for entry in readable):
+            readable.append(Readable("engagement", SHARED_KIND))
+    return VisibilityScope.of(readable)
+
+
+def _reads_some_of(mask: ScopeMask, engagement: str) -> bool:
+    return any(cell.repository == engagement for cell in mask.readable)
