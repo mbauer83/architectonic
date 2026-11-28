@@ -9805,6 +9805,25 @@ export interface components {
             written_by_hand?: string;
         };
         /**
+         * DiagramDrawnLine
+         * @description One line of the session's picture as drawn, by the key its layout states a route under (DT-28).
+         */
+        DiagramDrawnLine: {
+            /** Course */
+            course: components["schemas"]["DiagramPicturePoint"][];
+            /** Decorated */
+            decorated: boolean[];
+            /** Ends */
+            ends: (components["schemas"]["ExtentContract"] | null)[];
+            /** Key */
+            key: string;
+            label: components["schemas"]["ExtentContract"] | null;
+            /** Route */
+            route: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
          * DiagramEntityDiscoveryResponse
          * @description Three ways to find the next thing to put on a diagram, answered together.
          *
@@ -10164,6 +10183,8 @@ export interface components {
             diagram_entities: {
                 [key: string]: unknown;
             } | null;
+            /** Drawn Lines */
+            drawn_lines: components["schemas"]["DiagramDrawnLine"][];
             /** Findings */
             findings: components["schemas"]["DiagramPartFinding"][];
             /** Judged */
@@ -10179,6 +10200,13 @@ export interface components {
             svg: string | null;
             /** Warnings */
             warnings: string[];
+        };
+        /** DiagramPicturePoint */
+        DiagramPicturePoint: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
         };
         /**
          * DiagramPreviewBody

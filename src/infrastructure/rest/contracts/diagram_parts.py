@@ -57,6 +57,27 @@ class DiagramLayoutBreach(Closed):
     areas: list[ExtentContract]
 
 
+class DiagramPicturePoint(Closed):
+    x: float
+    y: float
+
+
+class DiagramDrawnLine(Closed):
+    """One line of the session's picture as drawn, by the key its layout states a route under (DT-28)."""
+
+    key: str
+    #: Its corners, from the end at its source to the end at its target.
+    course: list[DiagramPicturePoint]
+    #: Where its label is set; null for a line with none.
+    label: ExtentContract | None
+    #: Where the text at its source end, then at its target end, is set (a multiplicity, a role); null where none.
+    ends: list[ExtentContract | None]
+    #: Whether its source end, then its target end, draws a decoration.
+    decorated: list[bool]
+    #: The route the layout Save would store states for it, as a layout block writes one; null where none.
+    route: dict[str, Any] | None
+
+
 class DiagramPartsPreviewResponse(Closed):
     """What the diagram would hold and draw after the commands — or the one that is refused.
 
@@ -79,3 +100,6 @@ class DiagramPartsPreviewResponse(Closed):
     laid_out: bool
     #: Where the picture breaks a layout rule, on a type laid out on the canvas: what *Check layout* marks.
     layout_breaches: list[DiagramLayoutBreach]
+    #: Each line as drawn, with the route its layout states, on a type laid out on the canvas: what a canvas shapes
+    #: lines from (DT-28). Empty on any other type.
+    drawn_lines: list[DiagramDrawnLine]

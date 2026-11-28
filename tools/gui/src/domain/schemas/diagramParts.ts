@@ -30,6 +30,9 @@ export const DiagramPartCandidateJudgementSchema = Schema.Struct({
   findings: Schema.Array(DiagramPartFindingSchema),
 })
 
+const PictureExtentSchema = Schema.Struct({ left: Schema.Number, top: Schema.Number, right: Schema.Number,
+  bottom: Schema.Number })
+
 /**
  * One place the session's picture breaks a layout rule: the rule, the records whose shapes it concerns — for a note
  * against a card, that card — and where each shape no record draws is (the note itself).
@@ -37,10 +40,25 @@ export const DiagramPartCandidateJudgementSchema = Schema.Struct({
 export const DiagramLayoutBreachSchema = Schema.Struct({
   defect: Schema.String,
   nodes: Schema.Array(Schema.String),
-  areas: Schema.Array(Schema.Struct({ left: Schema.Number, top: Schema.Number, right: Schema.Number,
-    bottom: Schema.Number })),
+  areas: Schema.Array(PictureExtentSchema),
 })
 export type DiagramLayoutBreach = typeof DiagramLayoutBreachSchema.Type
+
+/**
+ * One line of the session's picture as drawn (DT-28): the key its route is stated under, its corners from its
+ * source, where its label and the text at each end are, whether each end is decorated, and the route its layout
+ * states.
+ */
+export const DiagramDrawnLineSchema = Schema.Struct({
+  key: Schema.String,
+  course: Schema.Array(Schema.Struct({ x: Schema.Number, y: Schema.Number })),
+  label: Schema.NullOr(PictureExtentSchema),
+  ends: Schema.Array(Schema.NullOr(PictureExtentSchema)),
+  decorated: Schema.Array(Schema.Boolean),
+  /** As the layout block writes it; read as a route with `LayoutRouteSchema` where it is used. */
+  route: Schema.NullOr(Schema.Record({ key: Schema.String, value: Schema.Unknown })),
+})
+export type DiagramDrawnLine = typeof DiagramDrawnLineSchema.Type
 
 export const DiagramPartsPreviewSchema = Schema.Struct({
   diagram_entities: Schema.NullOr(Schema.Record({ key: Schema.String, value: Schema.Unknown })),
@@ -56,5 +74,7 @@ export const DiagramPartsPreviewSchema = Schema.Struct({
   laid_out: Schema.Boolean,
   /** Where the picture breaks a layout rule, on a type laid out on the canvas: what *Check layout* marks (CC-L3). */
   layout_breaches: Schema.Array(DiagramLayoutBreachSchema),
+  /** Each line as drawn, with the route its layout states, on a type laid out on the canvas (DT-28). */
+  drawn_lines: Schema.Array(DiagramDrawnLineSchema),
 })
 export type DiagramPartsPreview = typeof DiagramPartsPreviewSchema.Type

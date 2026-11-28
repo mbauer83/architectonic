@@ -200,3 +200,25 @@ def test_check_layout_names_a_card_moved_over_another(client: tuple[Path, TestCl
     assert answer["laid_out"] is True, answer["warnings"]
     overlaps = [one for one in answer["layout_breaches"] if one["defect"] == "two shapes drawn over each other"]
     assert overlaps and {ids["Tag"], ids["Artifact"]} <= set(overlaps[0]["nodes"])
+
+
+def test_each_line_is_answered_from_its_source_with_its_end_texts_and_its_stated_route(
+    client: tuple[Path, TestClient],
+) -> None:
+    repo, test_client = client
+    ids = _ids(repo)
+    route = {"label": {"at": 0.5, "dx": 0, "dy": 0}}
+
+    answer = _preview(test_client, layout={"patch": {"elements": {ids["Tag"]: {"value": {"x": 600, "y": 400}}},
+                                                     "relations": {"t1": {"value": route}}}})
+
+    doc = _picture(answer["svg"]).extent_of(safe_alias(ids["Document"]))
+    assert doc is not None
+    lines = {line["key"]: line for line in answer["drawn_lines"]}
+    assert {"g1", "t1"} <= set(lines)
+    tags = lines["t1"]
+    start = tags["course"][0]
+    assert doc.left - 1 <= start["x"] <= doc.right + 1 and doc.top - 1 <= start["y"] <= doc.bottom + 1
+    assert tags["ends"][0] is not None and tags["ends"][1] is not None, "1 at Document, tags * at Tag"
+    assert tags["route"] == route
+    assert lines["g1"]["decorated"] == [False, True], "a generalization's head is at its target"

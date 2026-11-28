@@ -10,7 +10,7 @@ layout at all, and its picture is PlantUML's.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from src.application.modeling.diagram_layout_statement import (
@@ -19,12 +19,14 @@ from src.application.modeling.diagram_layout_statement import (
     own_shapes_of,
 )
 from src.domain.diagrams.layout.geometry import Extent
+from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
 from src.domain.diagrams.layout.layout_block import read_layout
 from src.domain.diagrams.layout.picture_checks import KEPT_BY_THE_ROUTER, check_picture
 from src.domain.diagrams.layout.rendered_picture import RenderedPicture
 from src.infrastructure.diagram_layout_reconciliation import LayoutChange, reconciled_source_and_layout
 from src.infrastructure.rendering.laid_out_rendering import drawn_from_layout
 from src.infrastructure.rendering.layout.carried_shapes import owners_of
+from src.infrastructure.rendering.layout.drawn_lines import drawn_lines
 from src.infrastructure.rendering.layout.plantuml_svg_reader import read_rendered_picture
 from src.infrastructure.rendering.puml_runtime import render_puml_svg
 
@@ -77,6 +79,18 @@ class SessionPicture:
     laid_out: bool = False
     #: Where the picture breaks a layout rule (*Check layout*).
     breaches: list[LayoutBreach] = field(default_factory=list)
+    #: Each line the diagram states a relation for, as drawn (`drawn_lines`), with the route the layout states for
+    #: it (`route`, as the layout block writes one; None where it states none): what a canvas shapes lines from.
+    lines: list[dict[str, object]] = field(default_factory=list)
+
+
+def _lines(svg: str | None, diagram: LaidOutDiagram, layout: Mapping[str, object]) -> list[dict[str, object]]:
+    picture = read_rendered_picture(svg) if svg is not None else None
+    if not isinstance(picture, RenderedPicture):
+        return []
+    stated = layout.get("relations")
+    routes = stated if isinstance(stated, Mapping) else {}
+    return [{**asdict(line), "route": routes.get(line.key)} for line in drawn_lines(picture, diagram)]
 
 
 def drawn_with_layout(
@@ -94,9 +108,12 @@ def drawn_with_layout(
     svg, warnings = render_puml_svg(source, repo_root, diagram_type)
     stated = read_layout(layout)
     records = {alias: record for record, alias in own_shapes_of(statements, ontology).items()}
+    joined = joined_to_its_picture(statements, stated, ontology)
     if svg is None or stated.states_nothing():
-        return SessionPicture(svg, warnings, layout, breaches=_breaches(svg, records, laid_out=False))
-    composed, why = drawn_from_layout(svg, joined_to_its_picture(statements, stated, ontology))
+        return SessionPicture(svg, warnings, layout, breaches=_breaches(svg, records, laid_out=False),
+                              lines=_lines(svg, joined, layout))
+    composed, why = drawn_from_layout(svg, joined)
     drawn = read_rendered_picture(svg)
     return SessionPicture(composed, [*warnings, *why], layout, laid_out=not why, breaches=_breaches(
-        composed, records, laid_out=not why, drawn=drawn if isinstance(drawn, RenderedPicture) else None))
+        composed, records, laid_out=not why, drawn=drawn if isinstance(drawn, RenderedPicture) else None),
+        lines=_lines(composed, joined, layout))
