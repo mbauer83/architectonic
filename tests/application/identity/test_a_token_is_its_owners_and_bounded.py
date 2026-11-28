@@ -142,7 +142,7 @@ def test_nobody_revokes_anothers_token_as_their_own_and_an_owner_revokes_any(tmp
 def test_disabling_an_account_ends_its_token_and_its_session_in_one_action(tmp_path: Path) -> None:
     """Acceptance 1.4b: within one request of the disable, both are refused."""
     identity = identity_in(tmp_path)
-    account(identity, "owner", owner=True)
+    account(identity, "owner", administrator=True)
     ada = account(identity, "ada")
     minted = mint_token(identity, ada.id, name="agent", scope=_SCOPE, now=NOW)
     session_id = log_in(identity, login="ada", password=PASSWORD, now=NOW).session_id  # type: ignore[union-attr]

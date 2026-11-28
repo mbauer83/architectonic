@@ -43,8 +43,8 @@ _SERVERS = {
 }
 
 
-def _token(served: ServedAccounts, login: str, scope: TokenScope, *, owner: bool = False) -> dict[str, str]:
-    holder = account(served.identity, login, owner=owner)
+def _token(served: ServedAccounts, login: str, scope: TokenScope, *, administrator: bool = False) -> dict[str, str]:
+    holder = account(served.identity, login, administrator=administrator)
     minted = mint_token(served.identity, holder.id, name="agent", scope=scope, now=NOW)
     return {"Authorization": f"Bearer {minted.text}"}
 
@@ -100,9 +100,9 @@ class TestATokenOverRest:
 
     @pytest.mark.parametrize("row", _ADMINISTER_ROWS, ids=lambda row: row.operation_id)
     def test_no_administration_operation_is_reachable_by_a_token(self, tmp_path: Path, row: Any) -> None:
-        """A walk over the route policy: the widest token there can be, held by a system owner."""
+        """A walk over the route policy: the widest token there can be, held by a system administrator."""
         served = serving_accounts(tmp_path)
-        token = _token(served, "owner", _EVERYTHING_A_TOKEN_CAN_HOLD, owner=True)
+        token = _token(served, "owner", _EVERYTHING_A_TOKEN_CAN_HOLD, administrator=True)
 
         refused = served.client().request(row.method, _address(row.template), json={}, headers=token)
 
@@ -121,8 +121,8 @@ class TestATokenOverRest:
         served = serving_accounts(tmp_path)
         # Held by owners: until clearance exists (stage 7), only an owner's own access reaches the store.
         scope = TokenScope(engagements=frozenset({ENGAGEMENT}), write=True, assurance=True)
-        without = _token(served, "ada", scope, owner=True)
-        with_it = _token(served, "grace", _EVERYTHING_A_TOKEN_CAN_HOLD, owner=True)
+        without = _token(served, "ada", scope, administrator=True)
+        with_it = _token(served, "grace", _EVERYTHING_A_TOKEN_CAN_HOLD, administrator=True)
         client = served.client()
 
         refused = client.delete("/api/assurance/nodes/HAZ@1.x", headers=without)
@@ -156,9 +156,11 @@ class TestASession:
         assert _reason(browser.post("/api/viewpoints", json={}, headers=served.page_headers)) == "not_permitted"
 
     @pytest.mark.parametrize("row", _ADMINISTER_ROWS, ids=lambda row: row.operation_id)
-    def test_a_system_owners_session_reaches_every_administration_operation(self, tmp_path: Path, row: Any) -> None:
+    def test_a_system_administrators_session_reaches_every_administration_operation(
+        self, tmp_path: Path, row: Any,
+    ) -> None:
         served = serving_accounts(tmp_path)
-        account(served.identity, "owner", owner=True)
+        account(served.identity, "owner", administrator=True)
         browser = served.client()
         served.log_in(browser, "owner")
 
@@ -201,7 +203,7 @@ class TestNothingIsPrivilegedByClientAddress:
     @pytest.mark.parametrize("row", _GATED, ids=lambda row: row.operation_id)
     def test_an_owners_session_from_anywhere_needs_no_operator_header(self, tmp_path: Path, row: Any) -> None:
         served = serving_accounts(tmp_path)
-        account(served.identity, "owner", owner=True)
+        account(served.identity, "owner", administrator=True)
         elsewhere = served.client(address="10.20.1.5")
         served.log_in(elsewhere, "owner")
 
@@ -266,7 +268,7 @@ class TestAnMcpTool:
     @pytest.mark.parametrize("mount", sorted(_SERVERS))
     def test_a_token_is_listed_no_administration_tool(self, tmp_path: Path, mount: str) -> None:
         served = serving_accounts(tmp_path)
-        principal = _principal_of(served, _token(served, "owner", _EVERYTHING_A_TOKEN_CAN_HOLD, owner=True))
+        principal = _principal_of(served, _token(served, "owner", _EVERYTHING_A_TOKEN_CAN_HOLD, administrator=True))
 
         listed = _listing(served, mount, principal)
 
@@ -275,7 +277,7 @@ class TestAnMcpTool:
 
     def test_a_listing_handed_over_as_a_model_is_filtered_too(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
-        principal = _principal_of(served, _token(served, "owner", _EVERYTHING_A_TOKEN_CAN_HOLD, owner=True))
+        principal = _principal_of(served, _token(served, "owner", _EVERYTHING_A_TOKEN_CAN_HOLD, administrator=True))
 
         async def everything(_ctx: Any) -> ListToolsResult:
             return ListToolsResult(tools=await _SERVERS["write"].list_tools())
@@ -326,7 +328,7 @@ class TestAnMcpTool:
         self, tmp_path: Path, tool: str, scope: TokenScope, reason: str,
     ) -> None:
         served = serving_accounts(tmp_path)
-        principal = _principal_of(served, _token(served, "owner", scope, owner=True))
+        principal = _principal_of(served, _token(served, "owner", scope, administrator=True))
         ran: list[str] = []
 
         async def the_tool(_ctx: Any) -> None:

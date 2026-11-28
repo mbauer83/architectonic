@@ -1,4 +1,4 @@
-"""The deployment's policy set: reading what is in force, and activating another. For system owners."""
+"""The deployment's policy set: reading what is in force, and activating another. For system administrators."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ router = APIRouter(tags=[TAG_ACCESS])
 class NewPolicySet(BaseModel):
     #: Cedar policy text; empty for the shipped policies alone.
     policies: str = Field(max_length=200_000)
-    #: The digest of the preview the owner was shown. Given, the set is activated only if activating it
+    #: The digest of the preview the system administrator was shown. Given, the set is activated only if activating it
     #: now would change exactly that.
     expected_digest: str | None = Field(default=None, max_length=64)
 
@@ -98,7 +98,7 @@ def replace_policy_set(
     body: NewPolicySet, request: Request, access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
     """The set is checked before it replaces the one in force, and refused as a whole: where it does not
-    parse or validate, where it would deny a system owner an administration operation, and where a policy
+    parse or validate, where it would deny a system administrator an administration operation, and where a policy
     fails to evaluate. A refused set changes nothing. Activating also releases what was held back."""
     caller = account_caller(request, access)
     actor = caller.id

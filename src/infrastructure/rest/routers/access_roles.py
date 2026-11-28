@@ -74,7 +74,7 @@ def assign_engagement_role(
 ) -> None:
     """Give an account or a group reader, writer or admin on the engagement this address serves.
 
-    For an admin of the engagement and for system owners. Repeating it changes when the role ends.
+    For an admin of the engagement and for system administrators. Repeating it changes when the role ends.
     """
     actor = account_caller(request, access).id
     scope = _engagement_scope(access, space, giving=True)
@@ -99,7 +99,7 @@ def assign_deployment_role(
     subject_kind: SubjectKind, subject_id: str, role: str, request: Request, expires_at: int | None = _ENDS,
     access: AccessRuntime = Depends(access_dependency),
 ) -> None:
-    """Give an account or a group a role on every engagement of the deployment. For system owners."""
+    """Give an account or a group a role on every engagement of the deployment. For system administrators."""
     actor = account_caller(request, access).id
     _give(access, Grant(subject_kind, subject_id, role, DEPLOYMENT_SCOPE, expires_at), actor)
 
@@ -111,7 +111,7 @@ def remove_deployment_role(
     subject_kind: SubjectKind, subject_id: str, role: str, request: Request,
     access: AccessRuntime = Depends(access_dependency),
 ) -> None:
-    """Take the role away. For system owners."""
+    """Take the role away. For system administrators."""
     actor = account_caller(request, access).id
     _take(access, Grant(subject_kind, subject_id, role, DEPLOYMENT_SCOPE), actor)
 
@@ -129,7 +129,7 @@ def list_account_grants(
     account_id: str, request: Request, access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
     """The account's roles, the roles of the groups it is in, and its working tokens with their scope and
-    expiry — one answer to "what can this account do, and through what". For system owners."""
+    expiry — one answer to "what can this account do, and through what". For system administrators."""
     account_caller(request, access)
     now = epoch_seconds()
     with access.accounts.store.reading() as view:
@@ -137,7 +137,7 @@ def list_account_grants(
             raise ApiError(404, "not_found", "There is no such account.")
         held = grants_held_by(view, PrincipalId(account_id), now)
     return {
-        "system_owner": held.system_owner,
+        "system_administrator": held.system_administrator,
         "direct": [_grant(grant) for grant in held.direct],
         "through_groups": [_grant(grant) for grant in held.through_groups],
         "groups": list(held.groups),
@@ -163,7 +163,7 @@ def list_decisions(
     cursor: str | None = Query(default=None, description="The `next_cursor` of the page before this one"),
     access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
-    """Who was allowed or refused what. Personal data: for system owners only."""
+    """Who was allowed or refused what. Personal data: for system administrators only."""
     account_caller(request, access)
     log = access.decision_log
     if log is None:
@@ -192,7 +192,7 @@ def list_read_counts(
     cursor: str | None = Query(default=None, description="The `next_cursor` of the page before this one"),
     access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
-    """Allowed reads are counted, not listed. Personal data: for system owners only."""
+    """Allowed reads are counted, not listed. Personal data: for system administrators only."""
     account_caller(request, access)
     log = access.decision_log
     if log is None:

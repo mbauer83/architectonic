@@ -1,8 +1,8 @@
 """`arch-identity` — act on the identity store from the machine it is on. No network, no session.
 
     arch-identity status
-    arch-identity init-owner --login NAME [--password-file PATH]
-    arch-identity recover-owner --login NAME [--password-file PATH]
+    arch-identity init-administrator --login NAME [--password-file PATH]
+    arch-identity recover-administrator --login NAME [--password-file PATH]
     arch-identity restore
     arch-identity purge
 
@@ -24,9 +24,9 @@ from pathlib import Path
 
 from src.application.identity.accounts import purge_deactivated
 from src.application.identity.context import Identity, IdentityRefused
-from src.application.identity.owners import system_owners
-from src.application.identity.recovery import create_first_owner, recover_owner
+from src.application.identity.recovery import create_first_owner, recover_administrator
 from src.application.identity.restoration import high_water, restore, store_behind_journal
+from src.application.identity.system_administrators import system_administrators
 from src.config.auth_settings import AuthSettingsInvalid, auth_settings
 from src.config.secret_files import SecretFileUnreadable
 from src.domain.clock import epoch_seconds
@@ -61,29 +61,29 @@ def _refuse_if_behind(identity: Identity) -> None:
 def _status(identity: Identity, _args: argparse.Namespace) -> None:
     now = epoch_seconds()
     with identity.store.reading() as view:
-        meta, owners, accounts = view.meta(), system_owners(view, now), view.accounts()
+        meta, administrators, accounts = view.meta(), system_administrators(view, now), view.accounts()
     mark = high_water(identity.journal.entries())
     print(f"store      : epoch {meta.epoch[:8]}…, generation {meta.generation}")
     print(f"journal    : {'empty' if mark is None else f'epoch {mark[0][:8]}…, generation {mark[1]}'}")
-    print(f"accounts   : {len(accounts)}, of which system owners able to log in: {len(owners)}")
+    print(f"accounts   : {len(accounts)}, of which system administrators able to log in: {len(administrators)}")
     print(f"in step    : {'no — ' + reason if (reason := _behind(identity)) else 'yes'}")
 
 
-def _init_owner(identity: Identity, args: argparse.Namespace) -> None:
+def _init_administrator(identity: Identity, args: argparse.Namespace) -> None:
     _refuse_if_behind(identity)
     account = create_first_owner(
         identity, login=args.login, password=_password(args), by=getpass.getuser(), now=epoch_seconds(),
     )
-    print(f"Created system owner {args.login} ({account.id}).")
+    print(f"Created system administrator {args.login} ({account.id}).")
 
 
-def _recover_owner(identity: Identity, args: argparse.Namespace) -> None:
+def _recover_administrator(identity: Identity, args: argparse.Namespace) -> None:
     _refuse_if_behind(identity)
-    account = recover_owner(
+    account = recover_administrator(
         identity, login=args.login, password=_password(args), by=getpass.getuser(), now=epoch_seconds(),
     )
-    print(f"{args.login} ({account.id}) is a system owner and can log in with the new password.")
-    print("Every system owner is shown this recovery at their next login.")
+    print(f"{args.login} ({account.id}) is a system administrator and can log in with the new password.")
+    print("Every system administrator is shown this recovery at their next login.")
 
 
 def _restore(identity: Identity, _args: argparse.Namespace) -> None:
@@ -117,10 +117,12 @@ def _backup(_identity: Identity, args: argparse.Namespace) -> None:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="arch-identity", description=(__doc__ or "").split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("status", help="Whether the store and the journal are in step, and how many owners there are")
+    commands.add_parser(
+        "status", help="Whether the store and the journal are in step, and how many system administrators there are",
+    )
     for name, text in (
-        ("init-owner", "Create the deployment's first system owner"),
-        ("recover-owner", "Create or reset a system owner when none can log in"),
+        ("init-administrator", "Create the deployment's first system administrator"),
+        ("recover-administrator", "Create or reset a system administrator when none can log in"),
     ):
         command = commands.add_parser(name, help=text)
         command.add_argument("--login", required=True)
@@ -135,7 +137,8 @@ def _parser() -> argparse.ArgumentParser:
 
 
 _COMMANDS = {
-    "status": _status, "init-owner": _init_owner, "recover-owner": _recover_owner, "restore": _restore,
+    "status": _status, "init-administrator": _init_administrator,
+    "recover-administrator": _recover_administrator, "restore": _restore,
     "purge": _purge, "backup": _backup,
 }
 

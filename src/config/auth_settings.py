@@ -1,7 +1,7 @@
 """The `auth:` section of the settings document: who may reach this backend, and how a browser holds a session.
 
 Two modes. `none` is the single-user mode a local installation runs in: no accounts, every request is
-the one local owner, and the backend listens on the loopback only. `required` means accounts, sessions
+the one local user, and the backend listens on the loopback only. `required` means accounts, sessions
 and personal access tokens.
 
 The transport is stated, never guessed from a request: `https` gives the browser a `__Host-` prefixed
@@ -59,7 +59,7 @@ _DEFAULTS: dict[str, object] = {
     "oidc_scopes": ["openid", "profile", "email"],
     "oidc_groups_claim": "groups",
     "oidc_group_mapping": {},
-    "oidc_may_grant_ownership": False,
+    "oidc_may_grant_system_administration": False,
     "oidc_leeway_seconds": 120,
     "mcp_oauth": True,
     "mcp_oauth_access_minutes": 60,
@@ -112,8 +112,8 @@ class AuthSettings:
     oidc_groups_claim: str = "groups"
     #: A value of that claim → the name of the local group it puts the account in.
     oidc_group_mapping: tuple[tuple[str, str], ...] = ()
-    #: Whether a mapped group that holds the system-owner role may be entered through the provider.
-    oidc_may_grant_ownership: bool = False
+    #: Whether a mapped group that holds the system-administrator role may be entered through the provider.
+    oidc_may_grant_system_administration: bool = False
     oidc_leeway_seconds: int = OIDC_LEEWAY_CEILING_SECONDS
     #: Whether MCP clients may obtain tokens by OAuth. It takes effect under `transport: https` only.
     mcp_oauth: bool = True
@@ -280,7 +280,7 @@ def auth_settings_from(stated: Mapping[str, object]) -> AuthSettings:
         oidc_scopes=_texts(section, "oidc_scopes"),
         oidc_groups_claim=_optional_text(section, "oidc_groups_claim") or "groups",
         oidc_group_mapping=_text_pairs(section, "oidc_group_mapping"),
-        oidc_may_grant_ownership=_flag(section, "oidc_may_grant_ownership"),
+        oidc_may_grant_system_administration=_flag(section, "oidc_may_grant_system_administration"),
         oidc_leeway_seconds=_positive(section, "oidc_leeway_seconds", ceiling=OIDC_LEEWAY_CEILING_SECONDS),
         mcp_oauth=_flag(section, "mcp_oauth"),
         mcp_oauth_access_seconds=_positive(section, "mcp_oauth_access_minutes", ceiling=24 * 60) * 60,

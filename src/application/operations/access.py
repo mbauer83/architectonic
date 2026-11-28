@@ -28,7 +28,7 @@ OPERATIONS = (
     Operation("access_update_account", "administer", r.deployment),
     Operation("access_replace_account_password", "administer", r.deployment),
     # Roles on the engagement this address serves are an engagement admin's to give; roles on the whole
-    # deployment are a system owner's.
+    # deployment are a system administrator's.
     Operation("access_assign_engagement_role", "administer", r.repository()),
     Operation("access_remove_engagement_role", "administer", r.repository()),
     Operation("access_assign_deployment_role", "administer", r.deployment),

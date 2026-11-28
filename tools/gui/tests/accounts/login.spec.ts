@@ -5,7 +5,7 @@
  * page after; a wrong password says nothing about which half was wrong; logging out leaves nothing
  * of the application reachable.
  */
-import { expect, getFromThePage, logIn, owner, test } from './deployment'
+import { administrator, expect, getFromThePage, logIn, test } from './deployment'
 
 test('the page is outside a secure context, as an intranet host over HTTP is', async ({ page }) => {
   await page.goto('/login')
@@ -22,22 +22,22 @@ test('nobody logged in is taken to the login page and told the connection is not
 })
 
 test('a wrong password and an unknown name are refused in the same words', async ({ page }) => {
-  await logIn(page, owner().login, 'not the password at all')
+  await logIn(page, administrator().login, 'not the password at all')
   await expect(page.getByRole('alert')).toBeVisible()
   const wrongPassword = await page.getByRole('alert').textContent()
 
-  await logIn(page, 'nobody-of-that-name', owner().password)
+  await logIn(page, 'nobody-of-that-name', administrator().password)
   await expect(page.getByRole('alert')).toBeVisible()
 
   expect(await page.getByRole('alert').textContent()).toBe(wrongPassword)
   await expect(page).toHaveURL(/\/login/)
 })
 
-test('the owner logs in, is taken where they were going, and is still told on every page', async ({ page }) => {
+test('the administrator logs in, is taken where they were going, and is still told on every page', async ({ page }) => {
   await page.goto('/entities')
   await expect(page).toHaveURL(/\/login\?next=/)
-  await page.getByLabel('Name').fill(owner().login)
-  await page.getByLabel('Password').fill(owner().password)
+  await page.getByLabel('Name').fill(administrator().login)
+  await page.getByLabel('Password').fill(administrator().password)
   await page.getByRole('button', { name: 'Log in' }).click()
 
   await expect(page).toHaveURL(/\/entities/)

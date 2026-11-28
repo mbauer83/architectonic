@@ -13,7 +13,7 @@ const state = {
   sso: null,
   engagements: [],
   engagement: null,
-  principal: { id: 'usr_1', login: 'ada', display_name: 'Ada', system_owner: false, credential: 'session' },
+  principal: { id: 'usr_1', login: 'ada', display_name: 'Ada', system_administrator: false, credential: 'session' },
 }
 const token = {
   id: 'tok_1', name: 'agent', created_at: 1, expires_at: 2, revoked_at: null, last_used_at: null,

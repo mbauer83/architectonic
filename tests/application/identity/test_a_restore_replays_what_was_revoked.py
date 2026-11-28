@@ -8,16 +8,16 @@ from pathlib import Path
 
 from src.application.identity.accounts import (
     create_account,
-    demote_system_owner,
+    demote_system_administrator,
     disable_account,
     enable_account,
-    make_system_owner,
+    make_system_administrator,
     purge_deactivated,
 )
 from src.application.identity.context import Identity, IdentityPeriods
-from src.application.identity.owners import system_owners
 from src.application.identity.restoration import restore, store_behind_journal
 from src.application.identity.sessions import log_in, principal_of_session
+from src.application.identity.system_administrators import system_administrators
 from src.application.identity.tokens import mint_token, principal_of_token, revoke_token
 from src.domain.identity.token_scope import TokenScope
 from tests.support.identity_fixtures import NOW, PASSWORD, account, identity_in
@@ -51,7 +51,7 @@ def _behind(identity: Identity) -> str | None:
 
 def test_a_store_in_step_with_its_journal_is_served(tmp_path: Path) -> None:
     identity = identity_in(tmp_path)
-    owner = account(identity, "owner", owner=True)
+    owner = account(identity, "owner", administrator=True)
     disable_account(identity, account(identity, "ada").id, now=NOW)
     mint_token(identity, owner.id, name="agent", scope=_SCOPE, now=NOW)
 
@@ -60,7 +60,7 @@ def test_a_store_in_step_with_its_journal_is_served(tmp_path: Path) -> None:
 
 def test_a_store_copied_back_by_hand_is_not_served(tmp_path: Path) -> None:
     identity = identity_in(tmp_path)
-    account(identity, "owner", owner=True)
+    account(identity, "owner", administrator=True)
     ada = account(identity, "ada")
     backup = _back_up(identity, tmp_path)
     disable_account(identity, ada.id, now=NOW + 10)
@@ -73,7 +73,7 @@ def test_a_store_copied_back_by_hand_is_not_served(tmp_path: Path) -> None:
 def test_restoring_refuses_every_credential_and_keeps_what_was_revoked(tmp_path: Path) -> None:
     """Back up; mint T2; revoke T1; disable X; restore: T1, T2 and every session are refused, X stays disabled."""
     identity = identity_in(tmp_path)
-    owner = account(identity, "owner", owner=True)
+    owner = account(identity, "owner", administrator=True)
     x = account(identity, "x")
     t1 = mint_token(identity, owner.id, name="t1", scope=_SCOPE, now=NOW)
     session_before = log_in(identity, login="owner", password=PASSWORD, now=NOW)
@@ -109,7 +109,7 @@ def test_a_token_that_was_never_revoked_also_ends_at_a_restore(tmp_path: Path) -
     """[Q-C] The epoch is new, so a credential the backup holds as valid is refused all the same: a journal
     that came back with the backup could not have said otherwise."""
     identity = identity_in(tmp_path)
-    owner = account(identity, "owner", owner=True)
+    owner = account(identity, "owner", administrator=True)
     kept = mint_token(identity, owner.id, name="kept", scope=_SCOPE, now=NOW)
     backup = _back_up(identity, tmp_path)
 
@@ -122,7 +122,7 @@ def test_a_token_that_was_never_revoked_also_ends_at_a_restore(tmp_path: Path) -
 
 def test_a_store_from_before_a_restore_is_not_served_afterwards(tmp_path: Path) -> None:
     identity = identity_in(tmp_path)
-    account(identity, "owner", owner=True)
+    account(identity, "owner", administrator=True)
     backup = _back_up(identity, tmp_path)
     restore(identity, by="operator", now=NOW + 1)
 
@@ -133,28 +133,28 @@ def test_a_store_from_before_a_restore_is_not_served_afterwards(tmp_path: Path) 
 
 def test_what_was_given_back_before_the_restore_stays_given_and_nothing_is_granted(tmp_path: Path) -> None:
     identity = identity_in(tmp_path)
-    owner = account(identity, "owner", owner=True)
+    owner = account(identity, "owner", administrator=True)
     ada, grace = account(identity, "ada"), account(identity, "grace")
-    make_system_owner(identity, ada.id, actor="test", now=NOW)
+    make_system_administrator(identity, ada.id, actor="test", now=NOW)
     backup = _back_up(identity, tmp_path)
     # Ada: disabled then enabled, demoted then made owner again. Grace: made owner only after the backup.
     disable_account(identity, ada.id, now=NOW + 1)
     enable_account(identity, ada.id, now=NOW + 2)
-    demote_system_owner(identity, ada.id, actor="test", now=NOW + 3)
-    make_system_owner(identity, ada.id, actor="test", now=NOW + 4)
-    make_system_owner(identity, grace.id, actor="test", now=NOW + 5)
+    demote_system_administrator(identity, ada.id, actor="test", now=NOW + 3)
+    make_system_administrator(identity, ada.id, actor="test", now=NOW + 4)
+    make_system_administrator(identity, grace.id, actor="test", now=NOW + 5)
 
     restored = _copy_back(identity, tmp_path, backup)
     restore(restored, by="operator", now=NOW + 10)
 
     with restored.store.reading() as view:
         assert view.account(ada.id).state == "active"  # type: ignore[union-attr]
-        assert system_owners(view, NOW + 11) == {owner.id, ada.id}, "the journal gives nothing the backup lacks"
+        assert system_administrators(view, NOW + 11) == {owner.id, ada.id}, "the journal gives nothing the backup lacks"
 
 
 def test_the_restore_is_shown_to_owners_and_journaled(tmp_path: Path) -> None:
     identity = identity_in(tmp_path)
-    owner = account(identity, "owner", owner=True)
+    owner = account(identity, "owner", administrator=True)
 
     restore(identity, by="operator", now=NOW + 1)
 
@@ -165,7 +165,7 @@ def test_the_restore_is_shown_to_owners_and_journaled(tmp_path: Path) -> None:
 
 def test_a_deactivated_account_is_purged_after_the_period_and_its_journal_entries_remain(tmp_path: Path) -> None:
     identity = identity_in(tmp_path, periods=IdentityPeriods(deactivated_retention_days=90))
-    account(identity, "owner", owner=True)
+    account(identity, "owner", administrator=True)
     ada = account(identity, "ada")
     disable_account(identity, ada.id, now=NOW)
 
@@ -186,7 +186,7 @@ def test_a_deactivated_account_is_purged_after_the_period_and_its_journal_entrie
 
 def test_a_new_account_never_receives_an_old_id_and_may_take_a_purged_name(tmp_path: Path) -> None:
     identity = identity_in(tmp_path)
-    account(identity, "owner", owner=True)
+    account(identity, "owner", administrator=True)
     ada = account(identity, "ada")
     disable_account(identity, ada.id, now=NOW)
     purge_deactivated(identity, now=NOW + 91 * _DAY)
@@ -202,15 +202,15 @@ def test_the_journal_holds_opaque_ids_only(tmp_path: Path) -> None:
     identity = identity_in(tmp_path)
     owner = create_account(
         identity, login="grace.hopper", password=PASSWORD, display_name="Grace Hopper",
-        email="grace@example.org", system_owner=True, actor="test", now=NOW,
+        email="grace@example.org", system_administrator=True, actor="test", now=NOW,
     )
     zoltan = account(identity, "zoltan")
     token = mint_token(identity, zoltan.id, name="zoltan's laptop", scope=_SCOPE, now=NOW)
     revoke_token(identity, token.record.id, on_behalf_of=zoltan.id, now=NOW + 1)
     disable_account(identity, zoltan.id, now=NOW + 2)
     purge_deactivated(identity, now=NOW + 91 * _DAY)
-    demote_target = account(identity, "second", owner=True)
-    demote_system_owner(identity, owner.id, actor="grace.hopper", now=NOW + 3)
+    demote_target = account(identity, "second", administrator=True)
+    demote_system_administrator(identity, owner.id, actor="grace.hopper", now=NOW + 3)
 
     journal = (tmp_path / "journal" / "revocations.jsonl").read_text()
 
@@ -223,7 +223,7 @@ def test_the_journal_holds_opaque_ids_only(tmp_path: Path) -> None:
 def test_disable_purge_then_restore_an_older_backup_leaves_the_account_disabled_and_purged(tmp_path: Path) -> None:
     """Acceptance 1.8c: the journal outlives the identity record it revokes."""
     identity = identity_in(tmp_path)
-    account(identity, "owner", owner=True)
+    account(identity, "owner", administrator=True)
     ada = account(identity, "ada")
     backup = _back_up(identity, tmp_path)
     disable_account(identity, ada.id, now=NOW + 1)

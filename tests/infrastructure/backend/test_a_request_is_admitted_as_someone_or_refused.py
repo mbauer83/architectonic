@@ -78,7 +78,7 @@ class TestLoggingIn:
 
         assert logged_in.status_code == 200
         assert logged_in.json()["principal"] == {
-            "id": ada.id, "login": "ada", "display_name": "Ada", "system_owner": False, "credential": "session",
+            "id": ada.id, "login": "ada", "display_name": "Ada", "system_administrator": False, "credential": "session",
         }
         assert browser.get("/api/modules").status_code == 200
         assert browser.get("/api/access/me").json()["authenticated"] is True
@@ -148,16 +148,16 @@ class TestLoggingIn:
 
     def test_an_owner_is_told_what_happened_since_their_last_login_once(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
-        account(served.identity, "owner", owner=True)
+        account(served.identity, "owner", administrator=True)
         account(served.identity, "ada")
         with served.identity.store.writing() as change:
-            change.add_notice(at=NOW, kind="owner-recovered", detail="An owner was reset by OS user root.")
+            change.add_notice(at=NOW, kind="administrator-recovered", detail="An owner was reset by OS user root.")
 
         assert served.log_in(served.client(), "ada").json()["notices"] == []
         first = served.log_in(served.client(), "owner").json()["notices"]
         second = served.log_in(served.client(), "owner").json()["notices"]
 
-        assert [notice["kind"] for notice in first] == ["owner-recovered"]
+        assert [notice["kind"] for notice in first] == ["administrator-recovered"]
         assert second == []
 
 
@@ -347,7 +347,7 @@ class TestTheClientNetwork:
 
 
 class TestASingleUserBackendIsUnchanged:
-    """Acceptance 1.8: `auth.mode: none` admits every request as the local owner and asks for nothing."""
+    """Acceptance 1.8: `auth.mode: none` admits every request as the local user and asks for nothing."""
 
     @pytest.fixture
     def browser(self) -> TestClient:
@@ -362,7 +362,8 @@ class TestASingleUserBackendIsUnchanged:
 
         assert (state["mode"], state["authenticated"]) == ("none", True)
         assert state["principal"] == {
-            "id": "local-owner", "login": None, "display_name": None, "system_owner": True, "credential": "implicit",
+            "id": "local-user", "login": None, "display_name": None, "system_administrator": True,
+            "credential": "implicit",
         }
 
     def test_a_changing_request_needs_no_header_and_no_origin(self, browser: TestClient) -> None:

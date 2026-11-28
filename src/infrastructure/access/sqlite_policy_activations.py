@@ -50,7 +50,8 @@ def _read_pairs(text: str) -> frozenset[Pair]:
 
 def _subject(subject: Subject) -> dict[str, Any]:
     return {
-        "label": subject.label, "principal_id": subject.principal_id, "system_owner": subject.system_owner,
+        "label": subject.label, "principal_id": subject.principal_id,
+        "system_administrator": subject.system_administrator,
         "groups": sorted(subject.groups),
         "grants": [[grant.subject_kind, grant.subject_id, grant.role, grant.scope.text] for grant in subject.grants],
     }
@@ -59,7 +60,7 @@ def _subject(subject: Subject) -> dict[str, Any]:
 def _read_subject(record: dict[str, Any]) -> Subject:
     return Subject(
         label=record["label"], principal_id=PrincipalId(record["principal_id"]),
-        system_owner=record["system_owner"], groups=frozenset(record["groups"]),
+        system_administrator=record["system_administrator"], groups=frozenset(record["groups"]),
         grants=tuple(
             Grant(kind, who, role, GrantScope.from_text(scope)) for kind, who, role, scope in record["grants"]
         ),

@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from src.application.identity.ports import IdentityView
-from src.application.identity.records import SYSTEM_OWNER, SubjectKind
+from src.application.identity.records import SYSTEM_ADMINISTRATOR, SubjectKind
 from src.domain.identity.grant_scope import GrantScope
 
 
@@ -28,9 +28,10 @@ class Grant:
 
 
 def current_grants(view: IdentityView, now: int) -> tuple[Grant, ...]:
-    """Every role assignment that holds at `now`. The owner role is not a template role: it is a group."""
+    """Every role assignment that holds at `now`. The system administrator role is not a template role: it is
+    a group."""
     return tuple(
         Grant(row.subject_kind, row.subject_id, row.role, GrantScope.from_text(row.resource), row.expires_at)
         for row in view.assignments()
-        if row.role != SYSTEM_OWNER and row.holds_at(now)
+        if row.role != SYSTEM_ADMINISTRATOR and row.holds_at(now)
     )

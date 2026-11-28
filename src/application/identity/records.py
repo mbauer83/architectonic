@@ -18,7 +18,7 @@ MembershipSource = Literal["local", "provider"]
 SubjectKind = Literal["account", "group"]
 
 #: The one role stage 1 assigns: administration of the deployment itself.
-SYSTEM_OWNER = "system-owner"
+SYSTEM_ADMINISTRATOR = "system-administrator"
 #: The resource a deployment-wide assignment is made on.
 DEPLOYMENT = "deployment"
 
@@ -155,7 +155,7 @@ class LoginFailures:
 
 @dataclass(frozen=True, slots=True)
 class Notice:
-    """Something every system owner is shown at their next login, such as a local recovery."""
+    """Something every system administrator is shown at their next login, such as a local recovery."""
 
     id: int
     at: int

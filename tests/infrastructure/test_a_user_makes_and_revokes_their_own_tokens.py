@@ -18,8 +18,8 @@ from tests.support.identity_fixtures import NOW, account
 _DAY = 86400
 
 
-def _browser(served: ServedAccounts, login: str, *, owner: bool = False) -> Any:
-    account(served.identity, login, owner=owner)
+def _browser(served: ServedAccounts, login: str, *, administrator: bool = False) -> Any:
+    account(served.identity, login, administrator=administrator)
     browser = served.client()
     assert served.log_in(browser, login).status_code == 200
     return browser
@@ -79,7 +79,7 @@ class TestMakingAToken:
 
     def test_a_token_cannot_ask_for_administration_because_the_request_has_no_such_field(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
-        browser = _browser(served, "owner", owner=True)
+        browser = _browser(served, "owner", administrator=True)
 
         made = _mint(served, browser, administer=True, write=True)
 
@@ -144,9 +144,9 @@ class TestRevoking:
         bearer = {"Authorization": f"Bearer {made['token']}"}
         assert served.client().get("/api/modules", headers=bearer).status_code == 200
 
-    def test_a_system_owner_lists_and_revokes_any_token_and_nobody_else_does(self, tmp_path: Path) -> None:
+    def test_a_system_administrator_lists_and_revokes_any_token_and_nobody_else_does(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
-        ada, owner = _browser(served, "ada"), _browser(served, "owner", owner=True)
+        ada, owner = _browser(served, "ada"), _browser(served, "owner", administrator=True)
         made = _mint(served, ada).json()
 
         assert ada.get("/admin/api/access/tokens").status_code == 403
@@ -162,7 +162,7 @@ class TestRevoking:
 class TestAUseFromANewAddressIsShown:
     def test_the_second_address_is_flagged_to_the_owner_and_to_admins_until_acknowledged(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
-        browser, owner = _browser(served, "ada"), _browser(served, "owner", owner=True)
+        browser, owner = _browser(served, "ada"), _browser(served, "owner", administrator=True)
         made = _mint(served, browser).json()
         bearer = {"Authorization": f"Bearer {made['token']}"}
 
@@ -215,7 +215,7 @@ class TestATokenIsNotStoredAsContent:
     ) -> None:
         served = serving_accounts(tmp_path)
         # An owner, so that the assurance store is within reach and the content check is what refuses.
-        browser = _browser(served, "ada", owner=True)
+        browser = _browser(served, "ada", administrator=True)
         leaked = mint_token_text()
 
         refused = browser.request(

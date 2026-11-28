@@ -1,4 +1,4 @@
-"""The last system owner cannot be removed, disabled or demoted (acceptance 1.8a, SC06)."""
+"""The last system administrator cannot be removed, disabled or demoted (acceptance 1.8a, SC06)."""
 
 from __future__ import annotations
 
@@ -10,30 +10,30 @@ import pytest
 from src.application.identity.accounts import (
     add_member,
     create_group,
-    demote_system_owner,
+    demote_system_administrator,
     disable_account,
-    make_system_owner,
+    make_system_administrator,
     remove_member,
 )
 from src.application.identity.context import IdentityRefused
-from src.application.identity.owners import system_owners
-from src.application.identity.records import DEPLOYMENT, SYSTEM_OWNER, RoleAssignment
+from src.application.identity.records import DEPLOYMENT, SYSTEM_ADMINISTRATOR, RoleAssignment
+from src.application.identity.system_administrators import system_administrators
 from tests.support.identity_fixtures import NOW, account, identity_in
 
 
 def _owners(identity, now: int = NOW) -> frozenset[str]:  # type: ignore[no-untyped-def]
     with identity.store.reading() as view:
-        return frozenset(system_owners(view, now))
+        return frozenset(system_administrators(view, now))
 
 
 def test_the_last_owner_cannot_be_demoted(tmp_path: Path) -> None:
     identity = identity_in(tmp_path)
-    owner = account(identity, "owner", owner=True)
+    owner = account(identity, "owner", administrator=True)
 
     with pytest.raises(IdentityRefused) as refusal:
-        demote_system_owner(identity, owner.id, actor="test", now=NOW)
+        demote_system_administrator(identity, owner.id, actor="test", now=NOW)
 
-    assert refusal.value.code == "last_system_owner"
+    assert refusal.value.code == "last_system_administrator"
     assert _owners(identity) == {owner.id}
 
 
@@ -42,7 +42,7 @@ def test_the_last_owner_cannot_be_disabled_and_keeps_what_it_held(tmp_path: Path
     from tests.support.identity_fixtures import PASSWORD
 
     identity = identity_in(tmp_path)
-    owner = account(identity, "owner", owner=True)
+    owner = account(identity, "owner", administrator=True)
     session_id = log_in(identity, login="owner", password=PASSWORD, now=NOW).session_id  # type: ignore[union-attr]
 
     with pytest.raises(IdentityRefused):
@@ -54,9 +54,9 @@ def test_the_last_owner_cannot_be_disabled_and_keeps_what_it_held(tmp_path: Path
 
 def test_one_of_two_owners_can_go(tmp_path: Path) -> None:
     identity = identity_in(tmp_path)
-    first, second = account(identity, "first", owner=True), account(identity, "second", owner=True)
+    first, second = account(identity, "first", administrator=True), account(identity, "second", administrator=True)
 
-    demote_system_owner(identity, first.id, actor="test", now=NOW)
+    demote_system_administrator(identity, first.id, actor="test", now=NOW)
 
     assert _owners(identity) == {second.id}
 
@@ -66,7 +66,7 @@ def test_two_concurrent_demotions_of_the_last_two_owners_leave_one(tmp_path: Pat
     for attempt in range(8):
         directory = tmp_path / str(attempt)
         identity = identity_in(directory)
-        first, second = account(identity, "first", owner=True), account(identity, "second", owner=True)
+        first, second = account(identity, "first", administrator=True), account(identity, "second", administrator=True)
         # A second connection to the same file, as the recovery command or another worker would hold.
         other = identity_in(directory)
         start = threading.Barrier(2)
@@ -75,7 +75,7 @@ def test_two_concurrent_demotions_of_the_last_two_owners_leave_one(tmp_path: Pat
         def demote(through, principal_id) -> None:  # type: ignore[no-untyped-def]
             start.wait()
             try:
-                demote_system_owner(through, principal_id, actor="test", now=NOW)
+                demote_system_administrator(through, principal_id, actor="test", now=NOW)
             except IdentityRefused as refused:
                 refusals.append(refused.code)
 
@@ -88,7 +88,7 @@ def test_two_concurrent_demotions_of_the_last_two_owners_leave_one(tmp_path: Pat
         for thread in threads:
             thread.join(timeout=30)
 
-        assert refusals == ["last_system_owner"], attempt
+        assert refusals == ["last_system_administrator"], attempt
         assert len(_owners(identity)) == 1, attempt
 
 
@@ -97,14 +97,15 @@ def test_an_owner_through_a_group_counts_and_removing_the_membership_is_guarded(
     ada = account(identity, "ada")
     owners = create_group(identity, name="owners", scope="deployment")
     with identity.store.writing() as change:
-        change.put_assignment(RoleAssignment("group", owners.id, SYSTEM_OWNER, DEPLOYMENT), actor="test", at=NOW)
+        held = RoleAssignment("group", owners.id, SYSTEM_ADMINISTRATOR, DEPLOYMENT)
+        change.put_assignment(held, actor="test", at=NOW)
     add_member(identity, owners.id, ada.id, now=NOW)
     assert _owners(identity) == {ada.id}
 
     with pytest.raises(IdentityRefused) as refusal:
         remove_member(identity, owners.id, ada.id, now=NOW)
 
-    assert refusal.value.code == "last_system_owner"
+    assert refusal.value.code == "last_system_administrator"
     assert _owners(identity) == {ada.id}
 
 
@@ -113,9 +114,11 @@ def test_an_expired_assignment_or_membership_no_longer_makes_an_owner(tmp_path: 
     ada, grace = account(identity, "ada"), account(identity, "grace")
     owners = create_group(identity, name="owners", scope="deployment")
     with identity.store.writing() as change:
-        change.put_assignment(RoleAssignment("group", owners.id, SYSTEM_OWNER, DEPLOYMENT), actor="test", at=NOW)
+        held = RoleAssignment("group", owners.id, SYSTEM_ADMINISTRATOR, DEPLOYMENT)
+        change.put_assignment(held, actor="test", at=NOW)
         change.put_assignment(
-            RoleAssignment("account", grace.id, SYSTEM_OWNER, DEPLOYMENT, expires_at=NOW + 50), actor="test", at=NOW,
+            RoleAssignment("account", grace.id, SYSTEM_ADMINISTRATOR, DEPLOYMENT, expires_at=NOW + 50),
+            actor="test", at=NOW,
         )
     add_member(identity, owners.id, ada.id, expires_at=NOW + 100, now=NOW)
 
@@ -129,6 +132,6 @@ def test_a_deployment_with_no_owner_yet_can_be_given_its_first(tmp_path: Path) -
     ada = account(identity, "ada")
     disable_account(identity, account(identity, "grace").id, now=NOW)
 
-    make_system_owner(identity, ada.id, actor="test", now=NOW)
+    make_system_administrator(identity, ada.id, actor="test", now=NOW)
 
     assert _owners(identity) == {ada.id}

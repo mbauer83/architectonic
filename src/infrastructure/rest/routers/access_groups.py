@@ -41,7 +41,7 @@ _REFUSALS: dict[int | str, dict[str, Any]] = {
 
 class NewGroup(BaseModel):
     name: str = Field(min_length=1, max_length=128)
-    #: `engagement`: a group of the engagement this address serves. `deployment`: for system owners.
+    #: `engagement`: a group of the engagement this address serves. `deployment`: for system administrators.
     scope: Literal["deployment", "engagement"] = "engagement"
 
 
@@ -95,7 +95,7 @@ def list_groups(
 def create_a_group(
     body: NewGroup, request: Request, access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
-    """An admin of the engagement creates its groups; a deployment group is created by a system owner."""
+    """An admin of the engagement creates its groups; a deployment group is created by a system administrator."""
     caller = account_caller(request, access)
     try:
         group = create_group_as(

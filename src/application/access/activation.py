@@ -1,10 +1,10 @@
-"""The active policy set: what a system owner verified and activated, and what holds until they do again.
+"""The active policy set: what a system administrator verified and activated, and what holds until they do again.
 
-A deployment decides by the shipped policies and by a set of its own that system owners write. That set
+A deployment decides by the shipped policies and by a set of its own that system administrators write. That set
 takes effect only through **activation**, which refuses a set that
 
 * does not parse or validate against the schema,
-* would deny a system owner an administration operation — the owner floor already ignores such a policy,
+* would deny a system administrator an administration operation — the administrator floor already ignores such a policy,
   so accepting it would store a rule that reads as in force and is not,
 * has a policy whose evaluation fails on any cell of the grid: Cedar skips an erroring policy, a `forbid`
   included, so every cell it errors on would silently answer without it.
@@ -13,10 +13,11 @@ takes effect only through **activation**, which refuses a set that
 of subjects, with the facts those answers were computed from. The answers depend on three things: the
 policies, the schema and the engine. When the schema or the engine changes under the same policies — an
 upgrade — the same subjects are asked again with the same facts. A cell that answers less applies at once.
-A cell that answers more is denied to everyone until a system owner activates again, and owners are told.
+A cell that answers more is denied to everyone until a system administrator activates again, and system
+administrators are told.
 
 With no usable set at all — the stored policies no longer validate — nothing is permitted except what the
-owner floor gives system owners, which is what they need to activate one.
+administrator floor gives system administrators, which is what they need to activate one.
 """
 
 from __future__ import annotations
@@ -87,13 +88,13 @@ class Subject:
 
     label: str
     principal_id: PrincipalId
-    system_owner: bool = False
+    system_administrator: bool = False
     groups: frozenset[str] = frozenset()
     grants: tuple[Grant, ...] = ()
 
     @property
     def facts(self) -> PrincipalFacts:
-        return PrincipalFacts(self.system_owner, self.groups, self.grants)
+        return PrincipalFacts(self.system_administrator, self.groups, self.grants)
 
 
 @dataclass(frozen=True, slots=True)
@@ -120,13 +121,16 @@ class PolicyActivations(Protocol):
     def amend_latest(self, *, awaiting: frozenset[Pair], evaluated_as: str) -> None: ...
 
 
-_OWNER = PrincipalId("reference:owner")
+_ADMINISTRATOR = PrincipalId("reference:system-administrator")
 
 
 def reference_subjects(engagement: str | None) -> tuple[Subject, ...]:
-    """Subjects every deployment has in kind, whoever its accounts are: an owner, an account with no role,
+    """Subjects every deployment has in kind, whoever its accounts are: a system administrator, an account with no role,
     and a holder of each role on the engagement."""
-    subjects = [Subject("an owner", _OWNER, system_owner=True), Subject("an account with no role", _nobody())]
+    subjects = [
+        Subject("a system administrator", _ADMINISTRATOR, system_administrator=True),
+        Subject("an account with no role", _nobody()),
+    ]
     if engagement:
         subjects += [
             Subject(
@@ -149,7 +153,8 @@ def account_subjects(view: IdentityView, now: int) -> tuple[Subject, ...]:
         if not account.usable_at(now):
             continue
         facts = facts_at(view, account.id, now)
-        subjects.append(Subject(f"account {account.id}", account.id, facts.system_owner, facts.groups, facts.grants))
+        administers = facts.system_administrator
+        subjects.append(Subject(f"account {account.id}", account.id, administers, facts.groups, facts.grants))
     return tuple(subjects)
 
 
@@ -167,11 +172,11 @@ def _evaluated(
     return tuple(snapshot), tuple(sorted(errors))
 
 
-def _owner_floor_problems(engine: PolicyEngine, engagement: str | None) -> list[str]:
-    """Administration operations the set would deny a system owner."""
+def _administrator_floor_problems(engine: PolicyEngine, engagement: str | None) -> list[str]:
+    """Administration operations the set would deny a system administrator."""
     from src.application.operations import CATALOG  # noqa: PLC0415
 
-    owner = PrincipalFacts(system_owner=True)
+    administrator = PrincipalFacts(system_administrator=True)
     places: tuple[ResourceReference, ...] = (Deployment(), RepositoryResource("engagement"))
     problems = []
     for operation in sorted(CATALOG.by_id.values(), key=lambda operation: operation.operation_id):
@@ -179,13 +184,15 @@ def _owner_floor_problems(engine: PolicyEngine, engagement: str | None) -> list[
             continue
         for place in places:
             asked = AccessRequest(
-                _OWNER, owner, "administer", operation.operation_id, lambda place=place: place, engagement,
+                _ADMINISTRATOR, administrator, "administer", operation.operation_id, lambda place=place: place,
+                engagement,
             )
             answer = engine.answer(asked)
             if answer.errors or not answer.permitted:
                 blamed = ", ".join(answer.errors or answer.determining) or "no policy permits it"
                 problems.append(
-                    f"It would deny a system owner `{operation.operation_id}` ({blamed}). System owners always "
+                    f"It would deny a system administrator `{operation.operation_id}` ({blamed}). "
+                    "System administrators always "
                     "reach the administration operations."
                 )
                 break
@@ -203,7 +210,7 @@ class MaskChange:
 
 @dataclass(frozen=True, slots=True)
 class PolicyPreview:
-    """What activating a policy set would change, for the owner who decides whether to."""
+    """What activating a policy set would change, for the system administrator who decides whether to."""
 
     problems: tuple[str, ...]
     gained: tuple[MaskChange, ...]
@@ -214,7 +221,7 @@ class PolicyPreview:
 
 
 class NoPolicySet:
-    """Permits nothing. What decides when the stored set cannot be used; the owner floor is outside it."""
+    """Permits nothing. What decides when the stored set cannot be used; the administrator floor is outside it."""
 
     activation = Activation(NO_POLICY_SET, "", "")
     activation_id = activation.id
@@ -316,7 +323,7 @@ class ActivePolicySet:
             f"A policy fails to evaluate, and a policy that fails is skipped, a forbid included: {error}"
             for error in errors
         ]
-        return (*_owner_floor_problems(engine, engagement), *failing)
+        return (*_administrator_floor_problems(engine, engagement), *failing)
 
     def preview(
         self, policies: str, *, subjects: Sequence[Subject], cells: Sequence[Cell], engagement: str | None,
@@ -367,7 +374,7 @@ class ActivePolicySet:
     def resume(
         self, *, now: int, subjects: Sequence[Subject], cells: Sequence[Cell], engagement: str | None,
     ) -> str | None:
-        """Take up the set that was last activated, at start-up. Returns what system owners must be told,
+        """Take up the set that was last activated, at start-up. Returns what system administrators must be told,
         if anything: that cells are held back, or that the stored set can no longer be used."""
         if self._activations is None:
             return None
@@ -385,7 +392,7 @@ class ActivePolicySet:
                 self._record = record
             return (
                 "The active policy set is no longer valid under this version, so nothing is permitted except "
-                f"administration by system owners. Correct and activate it again: {invalid}"
+                f"administration by system administrators. Correct and activate it again: {invalid}"
             )
         awaiting, told = record.awaiting, None
         if engine.activation.id != record.evaluated_as:
@@ -400,7 +407,7 @@ class ActivePolicySet:
             if widened:
                 told = (
                     "After an upgrade the active policy set permits more than when it was activated, in "
-                    f"{len({cell for cell, _ in widened})} place(s). Those stay denied until a system owner "
+                    f"{len({cell for cell, _ in widened})} place(s). Those stay denied until a system administrator "
                     "activates the policy set again."
                 )
         with self._lock:

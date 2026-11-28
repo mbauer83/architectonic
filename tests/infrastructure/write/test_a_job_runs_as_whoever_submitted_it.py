@@ -29,7 +29,7 @@ from src.application.mutation_authorization import (
     SyncHealth,
 )
 from src.config.git_identity import load_service_git_identity
-from src.domain.identity.principal import LOCAL_OWNER, Principal, PrincipalId, SessionCredential, TokenCredential
+from src.domain.identity.principal import LOCAL_USER, Principal, PrincipalId, SessionCredential, TokenCredential
 from src.domain.identity.token_scope import TokenScope
 from src.infrastructure.git._git_command import commit_with_identity
 from src.infrastructure.workspace.mutation_gate import WorkspaceMutationGate
@@ -152,14 +152,14 @@ def test_the_worker_does_not_keep_the_last_jobs_principal(
 ) -> None:
     with acting_as(_ADA):
         executor.run(_request(repository), lambda: _write_and_commit(repository, "ada"), operation_name="write")
-    with acting_as(LOCAL_OWNER):
+    with acting_as(LOCAL_USER):
         ran_as = executor.run(
             _request(repository), lambda: _write_and_commit(repository, "local"), operation_name="write",
         )
 
     local, ada = _log(repository)
     service = load_service_git_identity()
-    assert ran_as == LOCAL_OWNER
+    assert ran_as == LOCAL_USER
     assert ada["author"] == "Ada Lovelace"
     assert (local["author"], local["requested_by"]) == (service.name, "")
 
@@ -235,7 +235,7 @@ class TestWhatAnAccountIsAttributedAs:
 
         served = serving_accounts(tmp_path)
 
-        assert served.access.attribution_of(LOCAL_OWNER) is None
+        assert served.access.attribution_of(LOCAL_USER) is None
         assert served.access.attribution_of(SYSTEM) is None
 
 

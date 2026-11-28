@@ -8,9 +8,9 @@ from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 
 from src.application.access.scope_mask import cell_key
-from src.application.identity.owners import is_system_owner
 from src.application.identity.records import Notice
 from src.application.identity.sessions import log_in, log_out
+from src.application.identity.system_administrators import is_system_administrator
 from src.domain.clock import epoch_seconds
 from src.domain.identity.principal import Principal, SessionCredential, TokenCredential
 from src.infrastructure.backend._access_startup import readable_engagements
@@ -45,15 +45,16 @@ def _credential(principal: Principal) -> str:
 
 def _principal(access: AccessRuntime, principal: Principal, now: int) -> dict[str, Any]:
     if access.identity is None:
-        return {"id": principal.id, "login": None, "display_name": None, "system_owner": True, "credential": "implicit"}
+        local = {"login": None, "display_name": None, "system_administrator": True, "credential": "implicit"}
+        return {"id": principal.id, **local}
     with access.identity.store.reading() as view:
         account = view.account(principal.id)
-        owner = is_system_owner(view, principal.id, now)
+        administers = is_system_administrator(view, principal.id, now)
     return {
         "id": principal.id,
         "login": account.login if account else None,
         "display_name": account.display_name if account else None,
-        "system_owner": owner,
+        "system_administrator": administers,
         "credential": _credential(principal),
     }
 
@@ -93,9 +94,9 @@ def _mask(access: AccessRuntime, principal: Principal) -> dict[str, Any]:
 
 
 def _owner_notices(access: AccessRuntime, principal: Principal, now: int) -> tuple[Notice, ...]:
-    """What this owner has not been told yet; telling them marks it told."""
+    """What this system administrator has not been told yet; telling them marks it told."""
     with access.accounts.store.writing() as change:
-        if not is_system_owner(change, principal.id, now):
+        if not is_system_administrator(change, principal.id, now):
             return ()
         notices = change.notices_unseen_by(principal.id)
         change.mark_notices_seen(principal.id)

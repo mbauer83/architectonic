@@ -10,8 +10,8 @@ from typing import Any
 from src.application.access.default_policies import ADMIN, READER, WRITER
 from src.application.access.grants import Grant
 from src.application.identity.accounts import create_group
-from src.application.identity.owners import groups_of
 from src.application.identity.records import Account, RoleAssignment
+from src.application.identity.system_administrators import groups_of
 from src.domain.identity.grant_scope import DEPLOYMENT_SCOPE, GrantScope
 from tests.support.access_fixtures import ENGAGEMENT, ServedAccounts, serving_accounts
 from tests.support.identity_fixtures import NOW, account
@@ -19,8 +19,10 @@ from tests.support.identity_fixtures import NOW, account
 _GROUPS = "/admin/api/access/groups"
 
 
-def _session(served: ServedAccounts, login: str, *, role: str | None, owner: bool = False) -> tuple[Any, Account]:
-    made = account(served.identity, login, role=role, owner=owner)
+def _session(
+    served: ServedAccounts, login: str, *, role: str | None, administrator: bool = False,
+) -> tuple[Any, Account]:
+    made = account(served.identity, login, role=role, administrator=administrator)
     browser = served.client()
     assert served.log_in(browser, login).status_code == 200
     return browser, made
@@ -149,9 +151,9 @@ class TestMembershipIsNoWayAroundAGrant:
 
 
 class TestDeploymentGroupsAreTheOwners:
-    def test_a_system_owner_creates_one_and_puts_another_account_in_it(self, tmp_path: Path) -> None:
+    def test_a_system_administrator_creates_one_and_puts_another_account_in_it(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
-        owner, _ = _session(served, "owner", role=None, owner=True)
+        owner, _ = _session(served, "owner", role=None, administrator=True)
         _, ada = _session(served, "ada", role=None)
 
         created = owner.post(_GROUPS, json={"name": "platform", "scope": "deployment"}, headers=served.page_headers)
@@ -161,7 +163,7 @@ class TestDeploymentGroupsAreTheOwners:
 
     def test_an_owner_may_join_one_themself_because_they_administer_all_it_holds(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
-        owner, owner_account = _session(served, "owner", role=None, owner=True)
+        owner, owner_account = _session(served, "owner", role=None, administrator=True)
         group_id = owner.post(
             _GROUPS, json={"name": "platform", "scope": "deployment"}, headers=served.page_headers,
         ).json()["id"]
@@ -170,7 +172,7 @@ class TestDeploymentGroupsAreTheOwners:
 
     def test_the_groups_are_listed_with_members_and_what_they_hold(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
-        owner, _ = _session(served, "owner", role=None, owner=True)
+        owner, _ = _session(served, "owner", role=None, administrator=True)
         _, ada = _session(served, "ada", role=None)
         group_id = owner.post(_GROUPS, json={"name": "modellers"}, headers=served.page_headers).json()["id"]
         owner.put(f"/admin/api/access/engagement-roles/group/{group_id}/{READER}", headers=served.page_headers)

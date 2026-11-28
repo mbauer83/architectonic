@@ -1,6 +1,6 @@
 """The identity store: one SQLite file, one connection, one writer at a time.
 
-A write is one `BEGIN IMMEDIATE` transaction, so a rule checked inside it (the last system owner) is checked
+A write is one `BEGIN IMMEDIATE` transaction, so a rule checked inside it (the last system administrator) is checked
 against the state the change is made to. A change to who may do what raises the generation in the same
 transaction; bookkeeping (a session seen, a token used, a failed login) does not.
 

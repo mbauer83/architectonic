@@ -44,7 +44,7 @@ class TokenCredential:
 
 @dataclass(frozen=True, slots=True)
 class ImplicitCredential:
-    """No credential was presented: the single local owner, or work the server does for itself."""
+    """No credential was presented: the single local user, or work the server does for itself."""
 
 
 Credential = SessionCredential | TokenCredential | ImplicitCredential
@@ -65,7 +65,7 @@ class Principal:
 
 
 #: Every request of a backend that runs without accounts (`auth.mode: none`): the one person at this machine.
-LOCAL_OWNER = Principal(PrincipalId("local-owner"), ImplicitCredential())
+LOCAL_USER = Principal(PrincipalId("local-user"), ImplicitCredential())
 
 #: Work the server starts itself: background sync, scheduled verification, maintenance.
 SYSTEM = Principal(PrincipalId("system"), ImplicitCredential())

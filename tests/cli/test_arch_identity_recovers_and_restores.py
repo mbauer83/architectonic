@@ -68,27 +68,27 @@ def _password_file(deployment: Path) -> str:
 
 
 class TestTheFirstOwner:
-    def test_init_owner_creates_an_owner_who_can_log_in(self, deployment: Path) -> None:
-        _run("init-owner", "--login", "owner", "--password-file", _password_file(deployment))
+    def test_init_administrator_creates_an_owner_who_can_log_in(self, deployment: Path) -> None:
+        _run("init-administrator", "--login", "owner", "--password-file", _password_file(deployment))
 
         logged_in = log_in(_identity(deployment), login="owner", password=_PASSWORD, now=epoch_seconds())
 
         assert logged_in is not None
 
     def test_it_is_refused_once_an_owner_exists(self, deployment: Path, capsys: pytest.CaptureFixture[str]) -> None:
-        _run("init-owner", "--login", "owner", "--password-file", _password_file(deployment))
+        _run("init-administrator", "--login", "owner", "--password-file", _password_file(deployment))
 
         with pytest.raises(SystemExit) as refused:
-            _run("init-owner", "--login", "second", "--password-file", _password_file(deployment))
+            _run("init-administrator", "--login", "second", "--password-file", _password_file(deployment))
 
-        assert "recover-owner" in str(refused.value)
+        assert "recover-administrator" in str(refused.value)
 
     def test_a_weak_password_is_refused(self, deployment: Path) -> None:
         weak = deployment / "secrets" / "weak"
         weak.write_text("short\n")
 
         with pytest.raises(SystemExit) as refused:
-            _run("init-owner", "--login", "owner", "--password-file", str(weak))
+            _run("init-administrator", "--login", "owner", "--password-file", str(weak))
 
         assert "15 characters" in str(refused.value)
 
@@ -97,31 +97,33 @@ class TestRecovery:
     def test_an_owner_whose_password_is_lost_is_reset_and_every_owner_is_told(self, deployment: Path) -> None:
         identity = _identity(deployment)
         now = epoch_seconds()
-        create_account(identity, login="lost", password="a password nobody remembers", system_owner=True,
+        create_account(identity, login="lost", password="a password nobody remembers", system_administrator=True,
                        actor="test", now=now)
-        other = create_account(identity, login="other", password=_PASSWORD, system_owner=True, actor="test", now=now)
+        other = create_account(
+            identity, login="other", password=_PASSWORD, system_administrator=True, actor="test", now=now,
+        )
         identity.store.close()  # type: ignore[attr-defined]
 
-        _run("recover-owner", "--login", "lost", "--password-file", _password_file(deployment))
+        _run("recover-administrator", "--login", "lost", "--password-file", _password_file(deployment))
 
         identity = _identity(deployment)
         assert log_in(identity, login="lost", password=_PASSWORD, now=epoch_seconds()) is not None
         with identity.store.reading() as view:
             (notice,) = view.notices_unseen_by(other.id)
-        assert notice.kind == "owner-recovered" and getpass.getuser() in notice.detail
+        assert notice.kind == "administrator-recovered" and getpass.getuser() in notice.detail
         entry = identity.journal.entries()[-1]
-        assert entry.kind == "owner-recovered" and entry.subject["by"] == getpass.getuser()
+        assert entry.kind == "administrator-recovered" and entry.subject["by"] == getpass.getuser()
         assert abs(entry.at - epoch_seconds()) < 60
 
     def test_recovery_creates_the_owner_where_there_is_no_such_account(self, deployment: Path) -> None:
-        _run("recover-owner", "--login", "rescue", "--password-file", _password_file(deployment))
+        _run("recover-administrator", "--login", "rescue", "--password-file", _password_file(deployment))
 
         assert log_in(_identity(deployment), login="rescue", password=_PASSWORD, now=epoch_seconds()) is not None
 
     def test_recovery_does_not_act_on_a_store_that_is_behind_its_journal(self, deployment: Path) -> None:
         identity = _identity(deployment)
         now = epoch_seconds()
-        create_account(identity, login="owner", password=_PASSWORD, system_owner=True, actor="test", now=now)
+        create_account(identity, login="owner", password=_PASSWORD, system_administrator=True, actor="test", now=now)
         ada = create_account(identity, login="ada", password=_PASSWORD, actor="test", now=now)
         identity.store.close()  # type: ignore[attr-defined]
         shutil.copytree(deployment / "identity", deployment / "backup")
@@ -132,7 +134,7 @@ class TestRecovery:
         shutil.copytree(deployment / "backup", deployment / "identity")
 
         with pytest.raises(SystemExit) as refused:
-            _run("recover-owner", "--login", "owner", "--password-file", _password_file(deployment))
+            _run("recover-administrator", "--login", "owner", "--password-file", _password_file(deployment))
 
         assert "arch-identity restore" in str(refused.value)
 
@@ -142,7 +144,9 @@ class TestRestoreAndStartup:
         """An owner with two tokens; a backup; then one token revoked and an account disabled."""
         identity = _identity(deployment)
         now = epoch_seconds()
-        owner = create_account(identity, login="owner", password=_PASSWORD, system_owner=True, actor="test", now=now)
+        owner = create_account(
+            identity, login="owner", password=_PASSWORD, system_administrator=True, actor="test", now=now,
+        )
         ada = create_account(identity, login="ada", password=_PASSWORD, actor="test", now=now)
         kept = mint_token(identity, owner.id, name="kept", scope=_SCOPE, now=now)
         identity.store.close()  # type: ignore[attr-defined]
@@ -284,7 +288,7 @@ class TestBackup:
     def test_the_copy_has_what_a_copy_of_the_database_file_alone_would_miss(self, deployment: Path) -> None:
         import sqlite3
 
-        _run("init-owner", "--login", "owner", "--password-file", _password_file(deployment))
+        _run("init-administrator", "--login", "owner", "--password-file", _password_file(deployment))
         settings = auth_settings()
         store = identity_paths(settings, deployment)[0]
         # Held open, as a running backend holds it: the owner's row is still in the write-ahead log.
@@ -310,7 +314,7 @@ class TestBackup:
         from src.application.identity.accounts import create_account
         from src.infrastructure.identity.backup import back_up_databases
 
-        _run("init-owner", "--login", "owner", "--password-file", _password_file(deployment))
+        _run("init-administrator", "--login", "owner", "--password-file", _password_file(deployment))
         settings = auth_settings()
         running = open_access(settings, workspace=deployment, engagement=None)
         assert running.identity is not None
@@ -337,7 +341,7 @@ class TestBackup:
             assert ("owner",) in copy.execute("SELECT login FROM accounts").fetchall()
 
     def test_it_refuses_a_destination_that_is_not_its_own_empty_directory(self, deployment: Path) -> None:
-        _run("init-owner", "--login", "owner", "--password-file", _password_file(deployment))
+        _run("init-administrator", "--login", "owner", "--password-file", _password_file(deployment))
         occupied = deployment / "occupied"
         occupied.mkdir()
         (occupied / "something").write_text("x")

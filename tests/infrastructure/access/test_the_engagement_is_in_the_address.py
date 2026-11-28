@@ -87,7 +87,7 @@ class TestTheCallerIsToldWhichEngagementsTheyRead:
         assert _as(served, "bob").get("/api/access/me").json()["engagements"] == [OTHER]
 
     def test_an_owner_is_listed_all_of_them_in_the_order_they_are_served(self, served: ServedAccounts) -> None:
-        account(served.identity, "olga", owner=True, role=None)
+        account(served.identity, "olga", administrator=True, role=None)
 
         assert _as(served, "olga").get("/api/access/me").json()["engagements"] == [ENGAGEMENT, OTHER]
 

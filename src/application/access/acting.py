@@ -11,7 +11,7 @@ It is never read on one side of a queue to mean something on the other: a job re
 when it is submitted, and the worker binds that field.
 
 A process that serves accounts (`auth.mode: required`) has no principal until one is bound, and asking for
-one fails. A single-user process acts as the local owner whenever nothing else is bound, which is what a
+one fails. A single-user process acts as the local user whenever nothing else is bound, which is what a
 command-line tool, a test and an `auth.mode: none` backend are.
 """
 
@@ -22,7 +22,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 
-from src.domain.identity.principal import LOCAL_OWNER, Principal
+from src.domain.identity.principal import LOCAL_USER, Principal
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,7 +46,7 @@ class _Acting:
 
 
 _bound: ContextVar[_Acting | None] = ContextVar("acting_principal", default=None)
-_when_unbound: Principal | None = LOCAL_OWNER
+_when_unbound: Principal | None = LOCAL_USER
 
 
 class NoActingPrincipal(RuntimeError):
@@ -60,9 +60,9 @@ def serve_accounts_only() -> None:
 
 
 def serve_the_local_owner() -> None:
-    """From now on this process acts as the local owner where no principal is bound (the default)."""
+    """From now on this process acts as the local user where no principal is bound (the default)."""
     global _when_unbound
-    _when_unbound = LOCAL_OWNER
+    _when_unbound = LOCAL_USER
 
 
 @contextmanager

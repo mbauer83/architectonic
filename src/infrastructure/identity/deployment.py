@@ -203,7 +203,7 @@ def _single_sign_on(settings: AuthSettings) -> SingleSignOn | None:
 
 
 def _resume_the_policy_set(access: AccessRuntime) -> None:
-    """Take up the set last activated, and leave system owners a notice where it holds something back."""
+    """Take up the set last activated, and leave system administrators a notice where it holds something back."""
     now = epoch_seconds()
     told = access.authorizer.resume(
         now=now, subjects=access.subjects_everywhere(), cells=access.grid_everywhere(),

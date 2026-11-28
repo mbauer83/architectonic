@@ -6,9 +6,9 @@ The decision is a composition, in a fixed order, of things that answer different
    so, works only in the engagements it names, reaches the assurance store only when opted in, and deletes
    what no history can restore only with a second opt-in. None of this is policy: no policy can lift it.
 2. **Self-service.** Logging out, changing one's own password and managing one's own tokens need no role.
-3. **The owner floor.** A system owner always reaches the administration operations. This is outside the
+3. **The administrator floor.** A system administrator always reaches the administration operations. This is outside the
    policy language on purpose, so that no policy — and no absent or broken policy set — can lock every
-   owner out.
+   system administrator out.
 4. **The policy** (`Authorizer`), asked whether this principal, with these groups, may take this action on
    this resource. An answer that carries an evaluation error is a denial.
 
@@ -47,7 +47,7 @@ class PrincipalFacts:
     that held at the generation it names — never a later reading of the same store.
     """
 
-    system_owner: bool
+    system_administrator: bool
     groups: frozenset[str] = frozenset()
     #: The role assignments the principal holds itself or through `groups`.
     grants: tuple[Grant, ...] = ()
@@ -87,7 +87,8 @@ class Authorizer(Protocol):
 
 
 class PrincipalDirectory(Protocol):
-    """Reads a principal's current facts. A principal it does not know has none: not an owner, no groups."""
+    """Reads a principal's current facts. A principal it does not know has none: not a system administrator,
+    no groups."""
 
     def facts_of(self, principal: Principal) -> PrincipalFacts: ...
 
@@ -106,7 +107,7 @@ class Denied:
 
 Decision = Permitted | Denied
 
-OWNER_FLOOR = "owner-floor"
+ADMINISTRATOR_FLOOR = "administrator-floor"
 SELF_SERVICE = "self-service"
 
 
@@ -155,8 +156,8 @@ def decide(
     if operation.self_service:
         return Permitted((SELF_SERVICE,))
     facts = directory.facts_of(principal)
-    if operation.action == "administer" and facts.system_owner:
-        return Permitted((OWNER_FLOOR,))
+    if operation.action == "administer" and facts.system_administrator:
+        return Permitted((ADMINISTRATOR_FLOOR,))
     answer = authorizer.answer(
         AccessRequest(principal.id, facts, operation.action, operation.operation_id, resource, engagement)
     )

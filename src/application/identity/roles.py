@@ -17,9 +17,9 @@ from src.application.access.default_policies import ROLES
 from src.application.access.grants import Grant, current_grants
 from src.application.identity.accounts import record
 from src.application.identity.context import Identity, IdentityRefused
-from src.application.identity.owners import groups_of, is_system_owner
 from src.application.identity.ports import IdentityView
 from src.application.identity.records import RoleAssignment, SubjectKind, TokenRecord
+from src.application.identity.system_administrators import groups_of, is_system_administrator
 from src.domain.identity.principal import PrincipalId
 
 
@@ -71,7 +71,7 @@ def remove_role(identity: Identity, grant: Grant, *, actor: str, now: int) -> bo
 class HeldGrants:
     """Everything through which one principal reaches anything, in one answer."""
 
-    system_owner: bool
+    system_administrator: bool
     #: Roles the account holds itself, and roles it holds through a group, each with the group's id.
     direct: tuple[Grant, ...]
     through_groups: tuple[Grant, ...]
@@ -84,7 +84,7 @@ def grants_held_by(view: IdentityView, principal_id: PrincipalId, now: int) -> H
     groups = groups_of(view, principal_id, now)
     held = current_grants(view, now)
     return HeldGrants(
-        system_owner=is_system_owner(view, principal_id, now),
+        system_administrator=is_system_administrator(view, principal_id, now),
         direct=tuple(grant for grant in held if grant.subject_kind == "account" and grant.subject_id == principal_id),
         through_groups=tuple(grant for grant in held if grant.subject_kind == "group" and grant.subject_id in groups),
         groups=tuple(sorted(groups)),

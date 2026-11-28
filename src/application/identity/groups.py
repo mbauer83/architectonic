@@ -56,7 +56,7 @@ def membership_rule(administers: Administers) -> MembershipRule:
 def create_group_as(
     identity: Identity, *, name: str, scope: GroupScope, engagement: str | None, administers: Administers,
 ) -> Group:
-    """Create a deployment group (system owners) or a group of `engagement` (its admins)."""
+    """Create a deployment group (system administrators) or a group of `engagement` (its admins)."""
     if scope == "engagement" and engagement is None:
         raise IdentityRefused("group_scope", "A group of an engagement names the engagement.")
     home = DEPLOYMENT_SCOPE if scope == "deployment" else GrantScope(engagement)
@@ -65,7 +65,7 @@ def create_group_as(
     )
     with identity.store.writing() as change:
         if not administers(change, home):
-            raise IdentityRefused("group_authority", "A deployment group is created by a system owner.")
+            raise IdentityRefused("group_authority", "A deployment group is created by a system administrator.")
         change.insert_group(group)
     return group
 

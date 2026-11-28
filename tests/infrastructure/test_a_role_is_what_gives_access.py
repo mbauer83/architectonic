@@ -25,8 +25,8 @@ from tests.support.identity_fixtures import NOW, account
 _ENTITIES = "/api/entities"
 
 
-def _session(served: ServedAccounts, login: str, *, role: str | None, owner: bool = False) -> tuple[Any, str]:
-    made = account(served.identity, login, role=role, owner=owner)
+def _session(served: ServedAccounts, login: str, *, role: str | None, administrator: bool = False) -> tuple[Any, str]:
+    made = account(served.identity, login, role=role, administrator=administrator)
     browser = served.client()
     assert served.log_in(browser, login).status_code == 200
     return browser, made.id
@@ -98,7 +98,7 @@ class TestTakingARoleAwayNarrowsAtTheNextRequest:
     def test_the_session_and_the_token_are_both_narrowed(self, tmp_path: Path) -> None:
         """Acceptance 1.4: removing the user's role narrows the token at the next request."""
         served = serving_accounts(tmp_path)
-        owner, _ = _session(served, "owner", role=None, owner=True)
+        owner, _ = _session(served, "owner", role=None, administrator=True)
         browser, ada_id = _session(served, "ada", role=WRITER)
         scope = TokenScope(engagements=frozenset({ENGAGEMENT}), write=True)
         token = mint_token(served.identity, ada_id, name="agent", scope=scope, now=epoch_seconds())  # type: ignore[arg-type]
@@ -149,7 +149,7 @@ class TestAnAssignmentThatEnds:
 
     def test_an_end_is_given_through_the_route(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
-        owner, _ = _session(served, "owner", role=None, owner=True)
+        owner, _ = _session(served, "owner", role=None, administrator=True)
         auditor = account(served.identity, "auditor", role=None)
         ends = epoch_seconds() + 3600
 
@@ -205,7 +205,7 @@ class TestWhoMayGiveRoles:
 
     def test_a_token_gives_no_role_even_for_an_owner(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
-        owner = account(served.identity, "owner", owner=True)
+        owner = account(served.identity, "owner", administrator=True)
         scope = TokenScope(engagements=frozenset({ENGAGEMENT}), write=True)
         token = mint_token(served.identity, owner.id, name="agent", scope=scope, now=epoch_seconds())
 
@@ -218,7 +218,7 @@ class TestWhoMayGiveRoles:
 
     def test_an_unknown_role_and_an_unknown_subject_are_refused(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
-        owner, owner_id = _session(served, "owner", role=None, owner=True)
+        owner, owner_id = _session(served, "owner", role=None, administrator=True)
 
         no_role = owner.put(
             f"/admin/api/access/engagement-roles/account/{owner_id}/superuser", headers=served.page_headers,
@@ -230,7 +230,7 @@ class TestWhoMayGiveRoles:
     def test_a_group_is_given_a_role_wherever_the_giver_administers(self, tmp_path: Path) -> None:
         """A group is a subject like an account: where it was created does not limit what it is given."""
         served = serving_accounts(tmp_path)
-        owner, _ = _session(served, "owner", role=None, owner=True)
+        owner, _ = _session(served, "owner", role=None, administrator=True)
         theirs = create_group(served.identity, name="b-team", scope="engagement", engagement="ENG-B")
         ours = create_group(served.identity, name="a-team", scope="engagement", engagement=ENGAGEMENT)
 
@@ -261,7 +261,7 @@ class TestEverythingAnAccountHolds:
     def test_one_answer_lists_roles_groups_and_tokens_with_their_scope(self, tmp_path: Path) -> None:
         """Acceptance 3.4c (SC29): the list shows a token with assurance scope."""
         served = serving_accounts(tmp_path)
-        owner, _ = _session(served, "owner", role=None, owner=True)
+        owner, _ = _session(served, "owner", role=None, administrator=True)
         ada = account(served.identity, "ada", role=READER)
         team = create_group(served.identity, name="team", scope="engagement", engagement=ENGAGEMENT)
         assign_role(
@@ -273,7 +273,7 @@ class TestEverythingAnAccountHolds:
 
         held = owner.get(f"/admin/api/access/accounts/{ada.id}/grants").json()
 
-        assert held["system_owner"] is False
+        assert held["system_administrator"] is False
         assert [grant["role"] for grant in held["direct"]] == ["reader"]
         assert [(grant["subject_id"], grant["role"]) for grant in held["through_groups"]] == [(team.id, "writer")]
         assert held["groups"] == [team.id]
@@ -299,7 +299,7 @@ class TestAnOwnersForbidOverTheServedApplication:
     @pytest.mark.parametrize("who", ["writer", "owner"])
     def test_it_overrides_an_assignments_permit_and_binds_owners_too(self, tmp_path: Path, who: str) -> None:
         served = serving_accounts(tmp_path, deployment_policies=self._FORBID)
-        browser, _ = _session(served, who, role=WRITER, owner=who == "owner")
+        browser, _ = _session(served, who, role=WRITER, administrator=who == "owner")
 
         refused = browser.put("/api/diagrams/ARC@1.x", json={}, headers=served.page_headers)
 

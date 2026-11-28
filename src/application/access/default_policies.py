@@ -6,12 +6,12 @@ Three things are granted to everyone who is admitted — and nothing else is gra
 * reading the enterprise baseline, which is shared reference content. A deployment that wants it narrower
   forbids it in its own policy set.
 
-System owners reach everything: in a single-user installation the one user is the owner, so this is what
+System administrators reach everything: in a single-user installation the one user is one, so this is what
 that installation has always allowed.
 
 A role is a template linked to a principal and a scope. `reader` reads; `writer` reads and writes; `admin`
 also administers what lies inside the scope it was granted on — never the deployment itself, whose
-administration is the system owners'.
+administration is the system administrators'.
 """
 
 from __future__ import annotations
@@ -29,8 +29,8 @@ def role_template_id(role: str) -> str:
 
 
 DEFAULT_POLICIES: Final = '''\
-@id("owners-reach-everything")
-permit(principal in Group::"system-owners", action, resource);
+@id("system-administrators-reach-everything")
+permit(principal in Group::"system-administrators", action, resource);
 
 @id("everyone-reads-the-deployment")
 permit(principal, action in Action::"read", resource == Deployment::"deployment");

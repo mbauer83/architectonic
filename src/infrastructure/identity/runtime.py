@@ -71,7 +71,7 @@ class _FactsIn:
 
     def facts_of(self, principal: Principal) -> PrincipalFacts:
         if isinstance(principal.credential, ImplicitCredential):
-            return PrincipalFacts(system_owner=True)
+            return PrincipalFacts(system_administrator=True)
         return facts_at(self.view, principal.id, epoch_seconds())
 
 
@@ -117,12 +117,12 @@ class AccessRuntime:
         return self.identity
 
     def facts_of(self, principal: Principal) -> PrincipalFacts:
-        """What the store says about the principal now. One that carries no credential — the local owner,
+        """What the store says about the principal now. One that carries no credential — the local user,
         the server's own work — owns the deployment; one the store does not know owns nothing."""
         if isinstance(principal.credential, ImplicitCredential):
-            return PrincipalFacts(system_owner=True)
+            return PrincipalFacts(system_administrator=True)
         if self.identity is None:
-            return PrincipalFacts(system_owner=False)
+            return PrincipalFacts(system_administrator=False)
         with self.identity.store.reading() as view:
             return facts_at(view, principal.id, epoch_seconds())
 
@@ -362,7 +362,7 @@ def single_user_access() -> AccessRuntime:
     """A backend without accounts, whatever the settings document says about the rest.
 
     The same engine and the same shipped policies decide here as where accounts are served: the one user is
-    a system owner, and owners reach everything. Built once per process; it holds no state.
+    a system administrator, and system administrators reach everything. Built once per process; it holds no state.
     """
     return AccessRuntime(
         settings=auth_settings_from({}), networks=ClientNetworks.of(accepted=(), proxies=()), identity=None,

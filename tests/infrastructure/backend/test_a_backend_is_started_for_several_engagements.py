@@ -27,7 +27,7 @@ from src.application.mutation_authorization import (
     RepositoryWrite,
     SyncHealth,
 )
-from src.domain.identity.principal import LOCAL_OWNER
+from src.domain.identity.principal import LOCAL_USER
 from src.infrastructure.backend.server_roots import engagements_also_served
 from src.infrastructure.rest.routers import _served
 from src.infrastructure.workspace.mutation_gate import WorkspaceMutationGate
@@ -120,10 +120,10 @@ class TestOneExecutorAuthorizesForTheAddressedEngagement:
     ) -> None:
         run, open_, shut = executor
 
-        with acting_as(LOCAL_OWNER), addressing("ENG-A"):
+        with acting_as(LOCAL_USER), addressing("ENG-A"):
             made = run.run(MutationRequest("engagement_authoring", RepositoryWrite(open_)), lambda: "made",
                            operation_name="write")
-        with acting_as(LOCAL_OWNER), addressing("ENG-B"), pytest.raises(MutationRejected):
+        with acting_as(LOCAL_USER), addressing("ENG-B"), pytest.raises(MutationRejected):
             run.run(MutationRequest("engagement_authoring", RepositoryWrite(shut)), lambda: "made",
                     operation_name="write")
 
@@ -134,7 +134,7 @@ class TestOneExecutorAuthorizesForTheAddressedEngagement:
     ) -> None:
         run, _open, shut = executor
 
-        with acting_as(LOCAL_OWNER), addressing("ENG-A"), pytest.raises(MutationRejected):
+        with acting_as(LOCAL_USER), addressing("ENG-A"), pytest.raises(MutationRejected):
             run.run(MutationRequest("engagement_authoring", RepositoryWrite(shut)), lambda: "made",
                     operation_name="write")
 
@@ -143,7 +143,7 @@ class TestOneExecutorAuthorizesForTheAddressedEngagement:
     ) -> None:
         run, open_, _shut = executor
 
-        with acting_as(LOCAL_OWNER), pytest.raises(ValueError, match="no engagement"):
+        with acting_as(LOCAL_USER), pytest.raises(ValueError, match="no engagement"):
             run.run(MutationRequest("engagement_authoring", RepositoryWrite(open_)), lambda: "made",
                     operation_name="write")
 

@@ -18,7 +18,7 @@ from starlette.requests import Request
 
 from src.application.addressed_engagement import addressed_engagement, addressing
 from src.application.repository_confinement import LocationRefused
-from src.domain.identity.principal import LOCAL_OWNER
+from src.domain.identity.principal import LOCAL_USER
 from src.infrastructure.backend.authentication import PRINCIPAL_KEY
 from src.infrastructure.backend.engagement_address import ENGAGEMENT_KEY
 from src.infrastructure.mcp.artifact_mcp import context
@@ -77,7 +77,7 @@ class TestARootGivenAsAnArgument:
 
 
 def _message(engagement: str | None) -> Any:
-    state = {PRINCIPAL_KEY: LOCAL_OWNER} | ({ENGAGEMENT_KEY: engagement} if engagement is not None else {})
+    state = {PRINCIPAL_KEY: LOCAL_USER} | ({ENGAGEMENT_KEY: engagement} if engagement is not None else {})
     request = Request({"type": "http", "app": FastAPI(), "state": state, "headers": []})
     return ServerRequestContext(
         session=None, lifespan_context=None, protocol_version=None,  # type: ignore[arg-type]

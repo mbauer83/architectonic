@@ -47,7 +47,7 @@ _IDENTITY_FREE_KINDS = frozenset({"collection", "singleton", "catalog", "stream"
 MutationDomain = Literal["repository", "assurance", "process", "identity", "none"]
 
 #: Who may make the request at all, before any other policy. `none`: whoever the backend admits — the
-#: local owner in a single-user backend, an authenticated principal where accounts are served.
+#: local user in a single-user backend, an authenticated principal where accounts are served.
 #: `local_operator`: only a local operator request (`routers._operator_gate.require_local_operator`), which
 #: the route declares. `public`: reachable without a principal, as logging in must be.
 Gate = Literal["none", "local_operator", "public"]

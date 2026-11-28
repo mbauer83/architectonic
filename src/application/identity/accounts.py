@@ -1,6 +1,7 @@
-"""Accounts, groups and the owner role: creating them, and taking access away.
+"""Accounts, groups and the system administrator role: creating them, and taking access away.
 
-Everything that takes access away — disabling an account, removing an owner or a membership — is written to
+Everything that takes access away — disabling an account, removing a system administrator or a membership —
+is written to
 the revocation journal in the same step, before the store commits, and so is its reversal: a restored backup
 is brought to the state the journal ends in.
 
@@ -15,9 +16,9 @@ from collections.abc import Callable, Mapping
 from dataclasses import replace
 
 from src.application.identity.context import Identity, IdentityRefused
-from src.application.identity.owners import keeping_an_owner, owner_assignment
 from src.application.identity.ports import IdentityChange, IdentityView
 from src.application.identity.records import Account, Group, GroupScope, Membership
+from src.application.identity.system_administrators import keeping_an_owner, owner_assignment
 from src.domain.identity.password_rule import password_refusal
 from src.domain.identity.principal import PrincipalId, new_principal_id
 
@@ -48,7 +49,7 @@ def create_account(
     password: str | None,
     display_name: str | None = None,
     email: str | None = None,
-    system_owner: bool = False,
+    system_administrator: bool = False,
     expires_at: int | None = None,
     actor: str,
     now: int,
@@ -66,7 +67,7 @@ def create_account(
         if not name or change.account_by_login(name) is not None:
             raise IdentityRefused("login_taken", "That login name is not available.")
         change.insert_account(account)
-        if system_owner:
+        if system_administrator:
             change.put_assignment(owner_assignment(account.id), actor=actor, at=now)
             record(identity, change, now, "assignment-added", _owner_subject(account.id))
     return account
@@ -134,14 +135,14 @@ def _owner_subject(principal_id: PrincipalId) -> dict[str, str]:
     }
 
 
-def make_system_owner(identity: Identity, principal_id: PrincipalId, *, actor: str, now: int) -> None:
+def make_system_administrator(identity: Identity, principal_id: PrincipalId, *, actor: str, now: int) -> None:
     with identity.store.writing() as change:
         _existing(change, principal_id)
         change.put_assignment(owner_assignment(principal_id), actor=actor, at=now)
         record(identity, change, now, "assignment-added", _owner_subject(principal_id))
 
 
-def demote_system_owner(identity: Identity, principal_id: PrincipalId, *, actor: str, now: int) -> None:
+def demote_system_administrator(identity: Identity, principal_id: PrincipalId, *, actor: str, now: int) -> None:
     with identity.store.writing() as change:
         keeping_an_owner(
             change, now, lambda: change.remove_assignment(owner_assignment(principal_id), actor=actor, at=now)

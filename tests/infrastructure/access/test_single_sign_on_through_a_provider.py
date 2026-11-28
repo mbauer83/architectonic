@@ -15,7 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 
 from src.application.identity.accounts import create_group
-from src.application.identity.owners import groups_of
+from src.application.identity.system_administrators import groups_of
 from src.domain.identity.principal import PrincipalId
 from tests.support.access_fixtures import ORIGIN, ServedAccounts, serving_accounts
 from tests.support.identity_fixtures import NOW, account
@@ -219,18 +219,18 @@ class TestWhatIsNotAccepted:
 
 
 class TestWhenTheProviderIsDown:
-    """[8.1] "the break-glass owner logs in with OIDC down"."""
+    """[8.1] "the break-glass administrator logs in with OIDC down"."""
 
     def test_the_break_glass_owner_logs_in_with_a_password_and_nobody_else_does(self, tmp_path: Path) -> None:
         provider = TestProvider(down=True)
         served = _served(tmp_path, provider, password_login="break_glass", break_glass_logins=["owner"])
-        account(served.identity, "owner", owner=True)
+        account(served.identity, "owner", administrator=True)
         account(served.identity, "ada")
         owner, ada = served.client(), served.client()
 
         assert served.log_in(owner, "owner").status_code == 200
         assert served.log_in(ada, "ada").status_code == 401
-        assert _me(owner)["principal"]["system_owner"] is True
+        assert _me(owner)["principal"]["system_administrator"] is True
         assert _me(ada)["sso"]["password_login_for_everyone"] is False
 
     def test_starting_a_single_sign_on_then_lands_on_the_login_page_saying_so(self, tmp_path: Path) -> None:
@@ -243,7 +243,7 @@ class TestWhatAnOwnerSees:
     def test_the_provider_in_use_and_the_clock_offset(self, tmp_path: Path) -> None:
         provider = TestProvider(clock_ahead=95.0)
         served = _served(tmp_path, provider)
-        account(served.identity, "owner", owner=True)
+        account(served.identity, "owner", administrator=True)
         owner = served.client()
         served.log_in(owner, "owner")
 

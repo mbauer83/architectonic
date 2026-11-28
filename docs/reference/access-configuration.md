@@ -10,7 +10,7 @@ backend.
 
 - [The two modes](#the-two-modes)
 - [The identity pepper](#the-identity-pepper)
-- [The first system owner](#the-first-system-owner)
+- [The first system administrator](#the-first-system-administrator)
 - [Every `auth.*` setting](#every-auth-setting)
 - [Which addresses reach the backend](#which-addresses-reach-the-backend)
 - [Scenarios](#scenarios)
@@ -32,7 +32,7 @@ backend.
 
 Switching an installation to `required` takes three steps: provide
 [the identity pepper](#the-identity-pepper), set the mode with its public origin, and create
-[the first system owner](#the-first-system-owner).
+[the first system administrator](#the-first-system-administrator).
 
 ```yaml
 auth:
@@ -100,7 +100,7 @@ pepper. Before it:
 2. Set `ARCH_IDENTITY_PEPPER_FILE` where the backend and `arch-identity` read it.
 3. Set `auth.mode`, `auth.transport` and `auth.public_origin`, and start the backend. It creates the
    identity store and the revocation journal on that start.
-4. Create [the first system owner](#the-first-system-owner).
+4. Create [the first system administrator](#the-first-system-administrator).
 
 In a Docker deployment, `docker-compose.yml` mounts the identity store and the revocation journal on
 volumes of their own, `arch-identity` and `arch-identity-journal`. A compose file kept from 0.12
@@ -108,25 +108,25 @@ lacks the second; take the current one, or add the volume as it does.
 
 &nbsp;
 
-## The first system owner
+## The first system administrator
 
-A system owner administers the deployment: its accounts, their roles, and the tokens of others. A
+A system administrator administers the deployment: its accounts, their roles, and the tokens of others. A
 deployment with accounts always has at least one. The first is created on the
 machine itself:
 
 ```bash
-arch-identity init-owner --login <name>          # asks for the password
+arch-identity init-administrator --login <name>          # asks for the password
 ```
 
-In a container: `docker compose exec app arch-identity init-owner --login <name>`.
+In a container: `docker compose exec app arch-identity init-administrator --login <name>`.
 
-When no owner can log in any more, the same command line recovers one:
+When no system administrator can log in any more, the same command line recovers one:
 
 ```bash
-arch-identity recover-owner --login <name>
+arch-identity recover-administrator --login <name>
 ```
 
-It creates the account or resets its password, and every system owner is shown at their next
+It creates the account or resets its password, and every system administrator is shown at their next
 login that this was done, and by which operating-system user.
 
 Passwords have at least 15 characters. No character classes are required.
@@ -161,10 +161,10 @@ Passwords have at least 15 characters. No character classes are required.
 | `auth.oidc_scopes` | `openid`, `profile`, `email` | The scopes asked for. Add the one your provider needs to release the groups claim. |
 | `auth.oidc_groups_claim` | `groups` | The claim of the ID token that lists the user's groups at the provider. |
 | `auth.oidc_group_mapping` | `{}` | Provider group → name of a local group. Groups not named here are ignored. |
-| `auth.oidc_may_grant_ownership` | `False` | Whether a mapped group that makes its members system owners may be entered through the provider. |
+| `auth.oidc_may_grant_system_administration` | `False` | Whether a mapped group that makes its members system administrators may be entered through the provider. |
 | `auth.oidc_leeway_seconds` | `120` | The clock difference tolerated when an ID token's validity is checked. At most 120. |
 | `auth.password_login` | `everyone` | `everyone` or `break_glass`. With `break_glass`, only the accounts in `auth.break_glass_logins` log in with a password. |
-| `auth.break_glass_logins` | `[]` | Login names of the system owners who keep a password login when `auth.password_login` is `break_glass`. |
+| `auth.break_glass_logins` | `[]` | Login names of the system administrators who keep a password login when `auth.password_login` is `break_glass`. |
 | `auth.mcp_oauth` | `True` | Whether MCP clients may obtain a token by OAuth. It takes effect only with `auth.transport: https`. See [MCP clients](#mcp-clients). |
 | `auth.mcp_oauth_access_minutes` | `60` | Lifetime of an access token issued to an MCP client. At most 1440. |
 | `auth.mcp_oauth_refresh_days` | `30` | Lifetime of the refresh token issued with it. At most 90. |
@@ -233,12 +233,12 @@ The proxy must set `X-Forwarded-For`. Moving an intranet deployment from HTTP to
 
 An account reads and changes an engagement through a **role**: reader, writer or admin. A role is
 given on the whole engagement or on a **space**, to an account or to a group of accounts.
-A system owner can give a role on the whole deployment, which covers every engagement.
+A system administrator can give a role on the whole deployment, which covers every engagement.
 
 A group is a set of accounts that roles are given to; its members hold every role the group holds.
 Changing who is in a group needs administration of everything the group holds a role on.
 
-A system owner can define further roles in the deployment's policy text: a policy template named
+A system administrator can define further roles in the deployment's policy text: a policy template named
 `role-<name>` that permits over `principal in ?principal` and `resource in ?resource`, for example
 a reviewer who reads documents only:
 
@@ -253,7 +253,7 @@ leaves its holders with nothing from it; the preview of the change lists them.
 
 A **space** is a named part of the deployment's content: content groups of one or more engagements
 — model projects, diagram collections, document collections — or whole engagements. Spaces are kept
-in the deployment's access data, not in any repository. A system owner creates a space and says what
+in the deployment's access data, not in any repository. A system administrator creates a space and says what
 it holds, and a content group is in one space at most.
 
 A role is given on a space in two ways. On the space itself it covers what the space holds in every
@@ -312,15 +312,15 @@ account's does not become that account; they get one of their own, named `<name>
 at the provider, and `auth.oidc_group_mapping` names the local group each one corresponds to.
 Create the local groups and give them their roles here. At every login the memberships that came
 from the provider are set to what the claim lists now; memberships an administrator made here are
-left as they are. A local group that makes its members system owners is entered through the
-provider only with `auth.oidc_may_grant_ownership: true`.
+left as they are. A local group that makes its members system administrators is entered through the
+provider only with `auth.oidc_may_grant_system_administration: true`.
 
 **Keeping a password login.** Set `auth.password_login: break_glass` and name at least one system
-owner in `auth.break_glass_logins`. Those accounts keep logging in with their password, including
+administrator in `auth.break_glass_logins`. Those accounts keep logging in with their password, including
 while the provider is unreachable; everyone else uses the provider.
 
 **Clocks.** An ID token is valid for a few minutes. `auth.oidc_leeway_seconds` (120 at most) is the
-clock difference tolerated. `GET /admin/api/access/sso` shows a system owner the provider in use and
+clock difference tolerated. `GET /admin/api/access/sso` shows a system administrator the provider in use and
 how far this server's clock is from the provider's.
 
 **Over plain HTTP.** Many providers accept an `http://` redirect URI only for `localhost`. On an

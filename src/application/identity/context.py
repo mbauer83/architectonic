@@ -19,7 +19,7 @@ RefusalCode = Literal[
     "unknown_account",
     "unknown_group",
     "unknown_token",
-    "last_system_owner",
+    "last_system_administrator",
     "token_lifetime",
     "token_name",
     "not_the_owner_of_the_token",
@@ -62,7 +62,7 @@ class Identity:
     pepper: bytes
     periods: IdentityPeriods = IdentityPeriods()
     #: The login names that may log in with a password; None admits every account. Set where a deployment
-    #: keeps passwords for its break-glass owners only and sends everyone else through its identity provider.
+    #: keeps passwords for its break-glass administrators only and sends everyone else through its identity provider.
     password_logins: frozenset[str] | None = None
 
     def admits_a_password_for(self, login: str) -> bool:

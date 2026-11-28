@@ -9,19 +9,19 @@ from src.infrastructure.rest.contracts.wire_shape import Closed
 
 
 class AccessPrincipalResponse(Closed):
-    """The caller. `login` and `display_name` are null for the single local owner, who has no account."""
+    """The caller. `login` and `display_name` are null for the single local user, who has no account."""
 
     id: str
     login: str | None
     display_name: str | None
     #: Whether the caller administers the deployment.
-    system_owner: bool
+    system_administrator: bool
     #: What carried the caller: a browser session, a personal access token, or nothing (single-user mode).
     credential: Literal["session", "token", "implicit"]
 
 
 class AccessNoticeResponse(Closed):
-    """Something every system owner is told at their next login, such as a local recovery of an owner."""
+    """Something every system administrator is told at their next login, such as a local recovery of one."""
 
     at: int
     kind: str
@@ -132,7 +132,7 @@ class MintedTokenResponse(Closed):
 
 
 class OwnedTokenResponse(TokenResponse):
-    """A token as a system owner sees it: with the account it belongs to."""
+    """A token as a system administrator sees it: with the account it belongs to."""
 
     owner_id: str
     owner_login: str | None
@@ -143,14 +143,14 @@ class AllTokensResponse(PageEnvelope):
 
 
 class AccountResponse(Closed):
-    """An account as a system owner sees it. `login`, `display_name` and `email` are null once purged."""
+    """An account as a system administrator sees it. `login`, `display_name` and `email` are null once purged."""
 
     id: str
     login: str | None
     display_name: str | None
     email: str | None
     state: Literal["active", "disabled", "purged"]
-    system_owner: bool
+    system_administrator: bool
     created_at: int
     disabled_at: int | None
     expires_at: int | None
@@ -196,7 +196,7 @@ class HeldTokenResponse(Closed):
 class AccountGrantsResponse(Closed):
     """Everything through which one account reaches anything."""
 
-    system_owner: bool
+    system_administrator: bool
     direct: list[GrantResponse]
     through_groups: list[GrantResponse]
     groups: list[str]
@@ -329,7 +329,7 @@ class SpacePageResponse(Closed):
 
 
 class SingleSignOnStateResponse(Closed):
-    """The identity provider in use and the clocks. For system owners."""
+    """The identity provider in use and the clocks. For system administrators."""
 
     configured: bool
     issuer: str | None
@@ -365,7 +365,7 @@ class OAuthAnswerResponse(Closed):
 class MaskChangeResponse(Closed):
     """One subject gaining or losing one action in one place."""
 
-    #: An account, or a kind of subject every deployment has: an owner, an account with no role, a holder
+    #: An account, or a kind of subject every deployment has: a system administrator, an account with no role, a holder
     #: of a role.
     subject: str
     repository: str

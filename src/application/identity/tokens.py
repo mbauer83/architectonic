@@ -97,13 +97,13 @@ def tokens_of(identity: Identity, principal_id: PrincipalId) -> tuple[TokenListi
 
 
 def all_tokens(identity: Identity) -> tuple[TokenListing, ...]:
-    """Every token of every account, for a system owner."""
+    """Every token of every account, for a system administrator."""
     with identity.store.reading() as view:
         return tuple(TokenListing(token, view.token_sources(token.id)) for token in view.tokens())
 
 
 def revoke_token(identity: Identity, token_id: str, *, on_behalf_of: PrincipalId | None, now: int) -> None:
-    """Revoke the token. `on_behalf_of` is its owner revoking their own; None is a system owner revoking any."""
+    """Revoke the token. `on_behalf_of` is its owner revoking their own; None is a system administrator revoking any."""
     with identity.store.writing() as change:
         token = change.token(token_id)
         if token is None:

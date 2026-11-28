@@ -147,7 +147,8 @@ class CedarAuthorizer:
         resource = m.resource_entities(reference, request.engagement)
         entities = [
             *m.principal_entities(
-                request.principal_id, sorted(request.facts.groups), system_owner=request.facts.system_owner,
+                request.principal_id, sorted(request.facts.groups),
+                system_administrator=request.facts.system_administrator,
             ),
             *resource.entities,
         ]
@@ -177,7 +178,7 @@ class CedarAuthorizer:
         asked = [(cell, action) for cell in cells for action in MASK_ACTIONS]
         collections = {cell: m.collection(cell.repository, cell.space, cell.kind, cell.artifact_type) for cell in cells}
         entities = [
-            *m.principal_entities(principal_id, sorted(facts.groups), system_owner=facts.system_owner),
+            *m.principal_entities(principal_id, sorted(facts.groups), system_administrator=facts.system_administrator),
             *(item for collection in collections.values() for item in collection.entities),
         ]
         if not asked:

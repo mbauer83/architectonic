@@ -60,12 +60,12 @@ def identity_in(
 
 
 def account(
-    identity: Identity, login: str, *, owner: bool = False, role: str | None = WRITER, now: int = NOW,
+    identity: Identity, login: str, *, administrator: bool = False, role: str | None = WRITER, now: int = NOW,
 ) -> Account:
     """An account that — unless told otherwise — writes the fixture's engagement, as a colleague would."""
     made = create_account(
         identity, login=login, password=PASSWORD, display_name=login.title(), email=f"{login}@example.org",
-        system_owner=owner, actor="test", now=now,
+        system_administrator=administrator, actor="test", now=now,
     )
     if role is not None:
         assign_role(identity, Grant("account", made.id, role, GrantScope(ENGAGEMENT)), actor="test", now=now)
