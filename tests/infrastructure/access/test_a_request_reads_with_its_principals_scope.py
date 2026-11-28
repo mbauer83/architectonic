@@ -4,11 +4,9 @@ The engagement has two spaces, each holding one group of every kind. Ada has a r
 none on the engagement; Grace reads the engagement, under a deployment policy that keeps documents from
 every reader.
 
-Grace asks the served application over HTTP: her answers hold everything but documents, which are absent
-from lists, from search and from the counts, and not found by id. Ada's scope is the groups her space
-holds; the repository a unit of work bound to it is handed holds those and nothing else. (Her requests
-over HTTP are still refused at the operation, which decides a read against the engagement as a whole
-until the decision is made on the artifact's own space.)
+Both ask the served application over HTTP. Grace's answers hold everything but documents, which are
+absent from lists, from search and from the counts. Ada's hold the content of her space: the rest is
+absent, and an artifact outside it is not found, exactly as an id of nothing is not.
 """
 
 from __future__ import annotations
@@ -119,6 +117,65 @@ class TestOverHttpAKindTheReaderIsDenied:
         linus = account(served.identity, "linus", role=READER)
 
         assert served.access.visibility_of(Principal(linus.id, SessionCredential("ses_1"))).is_unrestricted
+
+
+class TestOverHttpAReaderOfOneSpace:
+    """The operation is decided for the engagement's spaces where it is refused for the whole, and the
+    answer then holds what the scope admits."""
+
+    def test_lists_hold_that_spaces_content(self, served: ServedAccounts) -> None:
+        ada = _as(served, "ada")
+
+        assert _listed(ada, "/api/entities") == {OPEN_A, OPEN_B}
+        assert _listed(ada, "/api/diagrams") == {OPEN_VIEW}
+
+    @pytest.mark.parametrize("path", [
+        f"/api/entities/{SHUT_A}", f"/api/entities/{SHUT_A}/context", f"/api/diagrams/{SHUT_VIEW}",
+    ])
+    def test_hidden_content_is_not_found_as_an_unknown_id_is_not(self, served: ServedAccounts, path: str) -> None:
+        ada = _as(served, "ada")
+
+        hidden, unknown = ada.get(path), ada.get(path.replace("1000000", "1999999"))
+
+        assert (hidden.status_code, unknown.status_code) == (404, 404)
+        assert _as(served, "grace").get(path).status_code == 200
+
+    def test_an_entitys_relations_stop_at_the_edge_of_the_space(self, served: ServedAccounts) -> None:
+        ada = _as(served, "ada")
+
+        context = ada.get(f"/api/entities/{OPEN_B}/context")
+        neighbours = ada.get(f"/api/entities/{OPEN_B}/neighbors", params={"max_hops": 3})
+
+        assert context.status_code == 200 and neighbours.status_code == 200
+        assert OPEN_A in context.text
+        assert SHUT_A not in context.text and "ShutA" not in context.text and "ShutA" not in neighbours.text
+
+    def test_search_and_statistics_name_nothing_outside_it(self, served: ServedAccounts) -> None:
+        ada = _as(served, "ada")
+
+        found = ada.get("/api/search", params={"q": "widget", "limit": 50})
+        stats = ada.get("/api/stats")
+
+        assert found.status_code == 200 and OPEN_A in found.text
+        assert "Shut" not in found.text and "CrossView" not in found.text
+        assert stats.status_code == 200 and stats.json()["entities"] == 2
+
+    def test_a_kind_forbidden_to_everyone_stays_refused_in_every_space(self, served: ServedAccounts) -> None:
+        ada = _as(served, "ada")
+
+        assert ada.get("/api/documents").status_code == 403
+
+    def test_a_write_is_not_let_through_by_this(self, served: ServedAccounts) -> None:
+        ada = _as(served, "ada")
+
+        refused = ada.post("/api/entities", json={}, headers=served.page_headers)
+
+        assert refused.status_code == 403
+
+    def test_an_account_with_no_role_anywhere_is_still_refused(self, served: ServedAccounts) -> None:
+        account(served.identity, "mallory", role=None)
+
+        assert _as(served, "mallory").get("/api/entities").status_code == 403
 
 
 class TestAReaderOfOneSpace:

@@ -131,6 +131,10 @@ def resource_entities(reference: ResourceReference, engagement: str | None) -> R
             if kind is not None:
                 return collection(name, space, kind)
             repository_uid, repository_entity = _repository(name)
+            if space is not None:
+                # No kind: the space itself, as a grant on it names it.
+                of = uid(SPACE, f"{name}/{space}")
+                return ResourceEntities(of, (entity(of, repository_uid), repository_entity, deployment))
             return ResourceEntities(repository_uid, (repository_entity, deployment))
         case ConfigurationResource(scope=scope, family=family):
             name = ENTERPRISE if scope == "enterprise" else (engagement or "")

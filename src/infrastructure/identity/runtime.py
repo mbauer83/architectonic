@@ -10,7 +10,7 @@ from __future__ import annotations
 import functools
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from urllib.parse import urlsplit
 
 from src.application.access.acting import CommitAttribution
@@ -23,7 +23,7 @@ from src.application.access.activation import (
     account_subjects,
     reference_subjects,
 )
-from src.application.access.authorization import Decision, PrincipalFacts, decide
+from src.application.access.authorization import Decision, Denied, Permitted, PrincipalFacts, decide
 from src.application.access.decision_log import DecisionLog, log_decision
 from src.application.access.grants import current_grants
 from src.application.access.principal_facts import facts_at
@@ -45,7 +45,7 @@ from src.config.auth_settings import AuthSettings, auth_settings_from
 from src.domain.clock import epoch_seconds
 from src.domain.identity.client_networks import ClientNetworks
 from src.domain.identity.principal import ImplicitCredential, Principal
-from src.domain.operation_resource import ResourceReference
+from src.domain.operation_resource import RepositoryResource, ResourceReference
 from src.domain.repository.artifact_location import ARTIFACT_KIND_NAMES
 from src.infrastructure.identity.mcp_oauth import McpAuthorizationServer
 from src.infrastructure.identity.oidc_client import SingleSignOn
@@ -217,9 +217,49 @@ class AccessRuntime:
         self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],
     ) -> Decision:
         """Whether `principal` could perform `operation` here — asked to decide what to offer, and not logged."""
+        decision = self._decided(principal, operation, resource)
+        if isinstance(decision, Denied) and decision.reason == "not_permitted" and operation.action == "read":
+            return self._read_within_a_space(principal, operation, resource, decision)
+        return decision
+
+    def _decided(
+        self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],
+    ) -> Decision:
         return decide(
             principal, operation, resource, directory=self, authorizer=self.authorizer, engagement=self.engagement,
         )
+
+    def _read_within_a_space(
+        self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],
+        refused: Denied,
+    ) -> Decision:
+        """A read of the engagement that was refused for the engagement as a whole, decided again for each of
+        its spaces: it is permitted where the same operation is permitted in one of them.
+
+        A read names a kind of content or one artifact, never the space it is in — a resource is resolved
+        from the request alone, before anything is looked up. Which rows the reader then gets is the
+        visibility scope's, bound to the same request: content of another space is absent from every answer,
+        and an artifact there is not found, as an unknown one is not. So this decides only that there is
+        something here the principal reads; the engine is asked each time, and a `forbid` on the operation
+        refuses it in every space as it does for the whole.
+        """
+        try:
+            reference = resource()
+        except ValueError:
+            # Its identity is in its body, which is not read before the decision: the engine decided it on
+            # the engagement as a whole, and so is it placed here.
+            reference = RepositoryResource("engagement")
+        if not isinstance(reference, RepositoryResource) or reference.space_id is not None:
+            return refused
+        if reference.scope == "enterprise" or self.engagement is None:
+            return refused
+        spaces = sorted({cell.space for cell in self.grid() if cell.space is not None})
+        for space in spaces:
+            placed = replace(reference, space_id=space)
+            decision = self._decided(principal, operation, lambda placed=placed: placed)
+            if isinstance(decision, Permitted):
+                return decision
+        return refused
 
     def would_permit_in(
         self, view: IdentityView, principal: Principal, operation: Operation,
