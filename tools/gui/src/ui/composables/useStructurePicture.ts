@@ -6,9 +6,9 @@
  * none), the point is the nearest of those: a "+" belongs to the place it sits in (owner OD-r2). Over the paper,
  * it is the nearest point in reach. Names no type.
  */
-import { nextTick, shallowRef, watch, type Ref } from 'vue'
+import { nextTick, ref, shallowRef, watch, type Ref } from 'vue'
 import {
-  type InsertionPoint, type PictureReading, boxContains, nearestPoint, pointAt,
+  type InsertionPoint, type PictureBox, type PictureReading, boxContains, nearestPoint, pointAt,
 } from '../../domain/canvasPicture'
 import type { StructureContent } from '../../domain/structureOffers'
 import type { CanvasWhere, StructureCanvas } from '../lib/structureCanvases'
@@ -20,6 +20,8 @@ export function useStructurePicture(
   drawn: () => { readonly svg: string | null; readonly content: StructureContent },
 ) {
   const reading = shallowRef<PictureReading | null>(null)
+  /** Counts the times the picture was drawn at a new size (a zoom): what is placed over it is placed anew. */
+  const measured = ref(0)
   const svgOf = (): SVGSVGElement | null => stage.value?.querySelector('svg') ?? null
 
   watch(drawn, async () => {
@@ -33,6 +35,7 @@ export function useStructurePicture(
 
   /** How many screen pixels one picture unit is, and where the picture's origin is on the screen. */
   const frame = () => {
+    void measured.value
     const svg = svgOf()
     const box = svg?.getBoundingClientRect()
     const width = svg?.viewBox?.baseVal?.width || box?.width || 1
@@ -54,6 +57,19 @@ export function useStructurePicture(
       top: client.y - (box?.top ?? 0) + (stage.value?.scrollTop ?? 0) }
   }
 
+  /** Where a point sits within the stage, as a style. */
+  const placed = (x: number, y: number) => {
+    const at = toStage(x, y)
+    return { left: `${at.left}px`, top: `${at.top}px` }
+  }
+  /** A box of the picture with `pad` around it, within the stage, as a style. */
+  const framed = (box: PictureBox, pad: number) => {
+    const from = toStage(box.x, box.y)
+    const to = toStage(box.x + box.width, box.y + box.height)
+    return { left: `${from.left - pad}px`, top: `${from.top - pad}px`, width: `${to.left - from.left + 2 * pad}px`,
+      height: `${to.top - from.top + 2 * pad}px` }
+  }
+
   const pointsIn = (node: string): readonly InsertionPoint[] =>
     reading.value?.points.filter((point) => point.container === node) ?? []
 
@@ -69,5 +85,7 @@ export function useStructurePicture(
     return { place, point }
   }
 
-  return { reading, toPicture, toClient, toStage, whereAt }
+  return { reading, toPicture, toClient, toStage, placed, framed, whereAt,
+    /** The picture was drawn at a new size: place what is over it anew. */
+    remeasure: () => { measured.value += 1 } }
 }

@@ -44,6 +44,7 @@ const footDrag = (session: CanvasSession, shape: Geometry, bar: Bar): CanvasGest
     && closingOf(withFields(cleared, one.node.id, { deactivate_source: true }), bar.opening)?.id === one.node.id
   const name = named(content, bar.lifeline)
   return {
+    cursor: 'ns-resize',
     over: (_where, at) => {
       const near = shape.messages.filter((one) => Math.abs(one.y - at.y) <= SNAP)
         .sort((a, b) => Math.abs(a.y - at.y) - Math.abs(b.y - at.y))[0]
@@ -68,6 +69,7 @@ const edgeDrag = (session: CanvasSession, shape: Geometry, fragment: StructureNo
   const order = messagesOf(session.content).map((one) => one.id)
   const box = shape.boxes(fragment.id)[0]
   return {
+    cursor: 'ns-resize',
     over: (_where, at) => {
       const message = edge === 'top' ? shape.messages.find((one) => one.y > at.y)
         : shape.messages.filter((one) => one.y < at.y).at(-1)

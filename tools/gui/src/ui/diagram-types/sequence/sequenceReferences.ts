@@ -20,7 +20,8 @@ const linkForm = (
   session: CanvasSession, checked: readonly string[], current: LinkedDiagram | null,
   make: DiagramLinkForm['make'],
 ): DiagramLinkForm => ({
-  title: `${session.labelOf(REFERENCE)} over`, partsLabel: 'Covers', diagramType: SEQUENCE, current, make,
+  title: `${session.labelOf(REFERENCE)} over`, partsLabel: 'Covers', diagramType: SEQUENCE,
+  diagramNoun: 'sequence diagram', current, make,
   parts: lifelinesOf(session.content).map((one) => ({ id: one.id, label: nameOf(one),
     checked: checked.includes(one.id) })),
 })

@@ -67,7 +67,7 @@ const onSearchInput = () => {
   debounceTimer = setTimeout(() => {
     void Effect.runPromise(svc.search(q, SEARCH_DROPDOWN_ROWS))
       .then((result) => {
-        const raw = result.hits
+        const raw = result.items
         const seen = new Set<string>()
         const resolved: SearchDropdownHit[] = []
         for (const hit of raw) {

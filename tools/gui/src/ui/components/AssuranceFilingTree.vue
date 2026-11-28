@@ -14,7 +14,7 @@
  * A locked store is not an error here. The nav sits beside content that says so already, and a
  * second red message in the sidebar adds nothing.
  */
-import { fetchEveryPage, fetchEveryPageOf, type PageEnvelope } from '../lib/everyPage'
+import { walkEveryPage, walkEveryPageOf, type PageEnvelope } from '../../adapters/http/pageWalk'
 import { computed, onMounted, ref } from 'vue'
 import NavTree from './NavTree.vue'
 import { decodeAnalysisList, decodeGroupList } from '../../domain/schemas/assurance-analyses'
@@ -41,14 +41,14 @@ const tree = computed(() => buildFilingTree(groups.value, analyses.value, nodes.
 /** The nodes list has no decoder yet, so this one still asserts its shape. Named so, rather than
  *  looking like the decoded reads beside it. A page: every one is walked, so the tree files them all. */
 async function readUncheckedPages<T>(url: string): Promise<T[]> {
-  const read = await fetchEveryPage<T>(url)
+  const read = await walkEveryPage<T>(url)
   if (!read.ok && read.status === 423) locked.value = true
   return read.ok ? read.items : []
 }
 
 /** Every page of a decoded collection; empty when the store is locked or a page failed. */
 async function readDecoded<T>(url: string, decode: (body: unknown) => T[]): Promise<T[]> {
-  const read = await fetchEveryPageOf<T, PageEnvelope<unknown>>(url, decode)
+  const read = await walkEveryPageOf<T, PageEnvelope<unknown>>(url, decode)
   if (!read.ok && read.status === 423) locked.value = true
   return read.ok ? read.items : []
 }

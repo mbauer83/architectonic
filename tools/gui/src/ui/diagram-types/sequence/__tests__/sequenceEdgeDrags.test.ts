@@ -80,3 +80,20 @@ describe('dragging a fragment’s edge (SQ-23, SQ-24)', () => {
     expect(meant).toMatchObject({ refused: 'the opt and the loop would cross: fragments nest or stay apart' })
   })
 })
+
+describe('the cursor over an edge that drags (owner, 2026-11-27: information scent)', () => {
+  const loop = { id: 'g', kind: 'loop', operands: [{ guard: '', start_message_id: 'm2', end_message_id: 'm3' }] }
+  const frame: PicturePlace = { node: 'g', kind: 'grouping', box: { x: 280, y: 135, width: 260, height: 75 } }
+
+  it('is the up-and-down resize cursor at a bar’s foot and at a fragment’s top and bottom edge', () => {
+    const held = activated({ grouping: [loop] })
+
+    expect(press(reading(), 300, 160)?.cursor).toBe('ns-resize')
+    expect(press(reading([frame]), 400, 135, held)?.cursor).toBe('ns-resize')
+    expect(press(reading([frame]), 400, 210, held)?.cursor).toBe('ns-resize')
+  })
+
+  it('is left alone over what drags without resizing: a message', () => {
+    expect(press(reading(), 200, 112)?.cursor).toBeUndefined()
+  })
+})

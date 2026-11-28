@@ -17,7 +17,7 @@ from starlette.testclient import TestClient
 
 from src.domain.assurance.fmea_factors import OCCURRENCE_SCALE
 from tests.support.api_app import build_api_app
-from tests.support.fmea_grown_store import grow, sibling_basis
+from tools.quality.fmea_grown_store import grow, sibling_basis
 
 pytest.importorskip("sqlcipher3", reason="sqlcipher3 not installed")
 

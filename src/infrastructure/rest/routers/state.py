@@ -114,6 +114,16 @@ def configured_roots() -> list[Path]:
         return roots
 
 
+def repository_path(path: Path) -> str:
+    """`path` relative to the configured repository that holds it, in POSIX form.
+
+    What a document's relative link between two artifacts is computed from; a row never carries the
+    machine-local absolute path. A path no configured root holds keeps its file name only.
+    """
+    holder = next((root for root in configured_roots() if is_within(path.resolve(), root)), None)
+    return path.resolve().relative_to(holder).as_posix() if holder is not None else path.name
+
+
 def is_global(path: Path) -> bool:
     with _state_lock:
         ent = _enterprise_root

@@ -15,14 +15,15 @@ import { C4NavigationSchema } from './schemas/diagrams'
 // nothing reads — and it now carries `failure_type` and `mode`, which every store had always written.
 const SEARCH_RESPONSE = {
   query: 'document',
-  hits: [{
+  next_cursor: null,
+  total: 1,
+  items: [{
     score: 1.0030534374868902,
     record_type: 'document',
     baseline_standing: { kind: 'enterprise-baseline' as const },
     artifact_id: 'ADR@1780761609.GQWvwi.markdown-file-based-architecture-repository',
     name: 'Markdown File-Based Architecture Repository',
     status: 'accepted',
-    path: '/architecture-repository/docs/adr/markdown-file-based-architecture-repository.md',
     // Sent on every hit. The decoder declared it nowhere, so this capture had dropped it too — the
     // one direction of drift a decoder cannot report on its own.
     last_updated: '2026-07-07',
@@ -131,7 +132,7 @@ const C4_CONTEXT_RESPONSE = {
 
 describe('captured backend response contracts', () => {
   it('decodes a search response containing a document hit', () => {
-    expect(Schema.decodeUnknownSync(SearchResultSchema)(SEARCH_RESPONSE).hits[0].record_type)
+    expect(Schema.decodeUnknownSync(SearchResultSchema)(SEARCH_RESPONSE).items[0].record_type)
       .toBe('document')
   })
 

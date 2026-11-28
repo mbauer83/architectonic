@@ -19,7 +19,7 @@ from src.application.ontology_views import (
 )
 from src.application.response_shaping import page_body
 from src.application.runtime_catalogs import RuntimeCatalogs
-from src.domain.paging import page_in_order
+from src.domain.paging import page_in_order, page_of_ranking, ranking_depth
 from src.infrastructure.rendering.diagram_selection import connections_among
 from src.infrastructure.rest.contracts.authoring_catalogs import (
     ClassificationLevelsResponse,
@@ -95,11 +95,14 @@ def register_connection_read_routes(router: APIRouter) -> None:
         response_model=KeywordSearchResponse)
     def search(
         q: str,
-        limit: int = 20,
+        page: PageQuery,
         catalogs: RuntimeCatalogs = Depends(runtime_catalogs_dependency),
     ) -> dict[str, Any]:
-        # `limit`, not a multiple of it. The use case decides the window: it ranks within each kind
-        # and round-robins across them, and reserves a floor so a subordinate kind is not starved.
+        """One page of the ranking, cut by rank: a relevance order has no key of its own, so the cursor
+        names the last rank served and the next page asks the use case for the ranking that deep."""
+        # The depth `ranking_depth` names, not a multiple of it. The use case decides the window: it
+        # ranks within each kind and round-robins across them, and reserves a floor so a subordinate
+        # kind is not starved.
         # Asking for three times as many and re-cutting to `limit` here spent both guarantees on
         # rows nobody sees — a diagram ranked top of its kind fell outside the window, and so did
         # every scratchpad note.
@@ -114,17 +117,18 @@ def register_connection_read_routes(router: APIRouter) -> None:
         # "drops nothing to speak of".
         result = s.get_repo().search_artifacts(
             q,
-            limit=limit,
+            limit=ranking_depth(page.limit, page.cursor),
             include_connections=False,
             visible_diagram_entity_types=visible_diagram_entity_types(catalogs),
         )
-        hits = prioritize_global_hits(result.hits)
+        cut = page_of_ranking(prioritize_global_hits(result.hits), limit=page.limit, cursor=page.cursor)
         standing_of = s.baseline_standing_reader()
         return {
             "query": result.query,
-            "hits": [
+            **page_body(cut),
+            "items": [
                 search_hit_to_dict(hit, standing=standing_of(standing_subject(hit.record)))
-                for hit in hits
+                for hit in cut.items
             ],
         }
 

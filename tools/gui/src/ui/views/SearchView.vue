@@ -77,11 +77,11 @@ const friendlyName = (id: string) => {
 
     <template v-else-if="searchState.data.value">
       <p class="result-count">
-        {{ searchState.data.value.hits.length }} result{{ searchState.data.value.hits.length !== 1 ? 's' : '' }} for "{{ searchState.data.value.query }}"
+        {{ searchState.data.value.items.length }} result{{ searchState.data.value.items.length !== 1 ? 's' : '' }} for "{{ searchState.data.value.query }}"
       </p>
 
       <div
-        v-if="!searchState.data.value.hits.length"
+        v-if="!searchState.data.value.items.length"
         class="state-msg"
       >
         No results found.
@@ -89,7 +89,7 @@ const friendlyName = (id: string) => {
 
       <ul class="result-list">
         <li
-          v-for="h in searchState.data.value.hits"
+          v-for="h in searchState.data.value.items"
           :key="h.artifact_id"
           class="result-item card"
         >

@@ -8,7 +8,7 @@ and every one of them touches git, which is why none is cacheable and all are
 
 from __future__ import annotations
 
-from src.application.response_contract import CATALOG, ITEM
+from src.application.response_contract import CATALOG, ITEM, SIZED_BY_THE_WORKING_TREE
 from src.infrastructure.rest.route_policy._types import BODYLESS, TYPED, RouteRow
 
 _ARTIFACT = ("artifact_id",)
@@ -18,7 +18,8 @@ SYNC_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/sync/changes", "catalog", "sync_read_sync_changes", TYPED,
         timeout_class="derived-graph",
-        response=CATALOG,
+        # The files a save would commit: as many as are uncommitted, however large the model.
+        response=CATALOG.sized_by_what(SIZED_BY_THE_WORKING_TREE),
     ),
     RouteRow(
         "POST", "/api/sync/engagement/save", "operation", "sync_save_engagement",

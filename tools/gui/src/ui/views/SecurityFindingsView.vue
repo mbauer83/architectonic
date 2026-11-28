@@ -8,7 +8,7 @@
  * Each vulnerability links onward to the entities it affects, so a finding is a
  * starting point for navigation rather than a dead end.
  */
-import { fetchEveryPage, type PageEnvelope } from '../lib/everyPage'
+import { walkEveryPage, type PageEnvelope } from '../../adapters/http/pageWalk'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
@@ -38,7 +38,7 @@ async function load() {
   loading.value = true
   error.value = null
   try {
-    const read = await fetchEveryPage<SecurityFinding, FindingsPage>(
+    const read = await walkEveryPage<SecurityFinding, FindingsPage>(
       `/api/assurance/arch-artifacts/${encodeURIComponent(anchorId.value)}/security-findings`)
     if (!read.ok && read.status === 423) { error.value = 'The assurance store is locked.'; return }
     if (!read.ok) { error.value = `HTTP ${read.status}`; return }

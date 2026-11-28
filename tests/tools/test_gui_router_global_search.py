@@ -146,14 +146,14 @@ def search_client(tmp_path: Path):
 class TestGlobalSearchDocumentFields:
     def test_document_hit_uses_title_not_empty_name(self, search_client) -> None:
         client, _ = search_client
-        hits = client.get("/api/search?q=conventions").json()["hits"]
+        hits = client.get("/api/search?q=conventions").json()["items"]
         doc = next(h for h in hits if h["artifact_id"] == DOC_ID)
         assert doc["record_type"] == "document"
         assert doc["name"] == "Coding Conventions"
 
     def test_document_hit_type_is_doc_type_not_connection(self, search_client) -> None:
         client, _ = search_client
-        hits = client.get("/api/search?q=conventions").json()["hits"]
+        hits = client.get("/api/search?q=conventions").json()["items"]
         doc = next(h for h in hits if h["artifact_id"] == DOC_ID)
         assert doc["artifact_type"] == "standard"
 
@@ -161,7 +161,7 @@ class TestGlobalSearchDocumentFields:
 class TestGlobalSearchExcludesConnections:
     def test_no_connection_record_types_returned(self, search_client) -> None:
         client, _ = search_client
-        hits = client.get(f"/api/search?q={_CONN_TOKEN}").json()["hits"]
+        hits = client.get(f"/api/search?q={_CONN_TOKEN}").json()["items"]
         assert hits, "query should match the document/connection content"
         assert all(h["record_type"] != "connection" for h in hits)
 
@@ -175,6 +175,31 @@ class TestGlobalSearchExcludesConnections:
 class TestGlobalSearchEntityPriority:
     def test_diagram_owned_match_does_not_displace_model_entity(self, search_client) -> None:
         client, _ = search_client
-        hits = client.get("/api/search?q=Alpha%20Requirement").json()["hits"]
+        hits = client.get("/api/search?q=Alpha%20Requirement").json()["items"]
         assert hits[0]["artifact_id"] == SRC_ID
         assert not any("#action/" in hit["artifact_id"] for hit in hits)
+
+
+class TestGlobalSearchPagesByRank:
+    def test_walking_one_hit_at_a_time_visits_what_one_page_holds(self, search_client) -> None:
+        client, _ = search_client
+        whole = [hit["artifact_id"] for hit in client.get("/api/search?q=Requirement&limit=50").json()["items"]]
+
+        walked: list[str] = []
+        cursor: str | None = None
+        for _ in range(len(whole) + 1):
+            asked = {"q": "Requirement", "limit": 1, **({"cursor": cursor} if cursor else {})}
+            page = client.get("/api/search", params=asked).json()
+            walked.extend(hit["artifact_id"] for hit in page["items"])
+            cursor = page["next_cursor"]
+            if cursor is None:
+                break
+
+        assert len(whole) > 1
+        assert walked == whole
+
+    def test_a_hit_names_no_file(self, search_client) -> None:
+        client, _ = search_client
+        hits = client.get("/api/search?q=Requirement").json()["items"]
+
+        assert hits and all("path" not in hit for hit in hits)

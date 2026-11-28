@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { fetchEveryPage, type PageEnvelope } from '../lib/everyPage'
+import { walkEveryPage, type PageEnvelope } from '../../adapters/http/pageWalk'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AssuranceNodeDetail from '../components/AssuranceNodeDetail.vue'
@@ -99,7 +99,7 @@ async function loadNodes() {
   loading.value = true
   error.value = null
   try {
-    const read = await fetchEveryPage<AssuranceNode, NodesPage>(
+    const read = await walkEveryPage<AssuranceNode, NodesPage>(
       nodesUrlForAnalysis(analysisId.value, sortKey.value ?? undefined, sortDir.value),
     )
     if (!read.ok && read.status === 423) {

@@ -1,10 +1,11 @@
 /**
  * Every item of a paged collection, read by following its cursor.
  *
- * A read that grows with the model answers one page — `{items, next_cursor, total}` — and a view
- * that needs the whole collection (a wizard's node list, a graph's edges) walks the pages at the
- * largest size the server serves. The walk is the one place a view follows a cursor, so none of them
- * re-implements it, and a page is never mistaken for the whole.
+ * A read that grows with the model answers one page — `{items, next_cursor, total}` — and a caller
+ * that needs the whole collection (a wizard's node list, a graph's edges, a port method's facet
+ * count) walks the pages at the largest size the server serves. This is the one walk: a view calls it
+ * directly, and the transport's `fetchEveryPage` runs it and decodes what it gathered, so a page is
+ * never mistaken for the whole and no caller re-implements the cursor.
  */
 
 /** The largest page the server serves (`src.domain.paging.MAX_LIMIT`). */
@@ -17,9 +18,12 @@ export interface PageEnvelope<T> {
   readonly total: number
 }
 
-/** The outcome of a walk: the first page's envelope fields, and every item; or the status that stopped it. */
+/** The outcome of a walk: the first page's envelope fields, every item, and the last page as served (whose
+ *  cursor says, in the route's own form — null or absent — that nothing follows); or the status that
+ *  stopped it. */
 export type EveryPage<T, Envelope> =
-  | { readonly ok: true, readonly status: number, readonly items: T[], readonly envelope: Envelope }
+  | { readonly ok: true, readonly status: number, readonly items: T[], readonly envelope: Envelope,
+      readonly last: Envelope }
   | { readonly ok: false, readonly status: number }
 
 /** Fetches one page; `fetch` unless a test supplies its own. */
@@ -44,7 +48,7 @@ function pageUrl(url: string, cursor: string | null): string {
  * that does not answer `ok` stops the walk and its status is the outcome, so a locked store (423)
  * reads as locked, never as an empty collection.
  */
-export async function fetchEveryPageOf<T, Envelope extends PageEnvelope<unknown>>(
+export async function walkEveryPageOf<T, Envelope extends PageEnvelope<unknown>>(
   url: string,
   itemsOf: ItemsOf<T, Envelope>,
   fetchPage: PageFetcher = fetchFromServer,
@@ -53,21 +57,22 @@ export async function fetchEveryPageOf<T, Envelope extends PageEnvelope<unknown>
   if (!first.ok) return { ok: false, status: first.status }
   const envelope = await first.json() as Envelope
   const items: T[] = [...itemsOf(envelope)]
+  let last = envelope
   let cursor = envelope.next_cursor ?? null
   while (cursor !== null) {
     const resp = await fetchPage(pageUrl(url, cursor))
     if (!resp.ok) return { ok: false, status: resp.status }
-    const page = await resp.json() as Envelope
-    items.push(...itemsOf(page))
-    cursor = page.next_cursor ?? null
+    last = await resp.json() as Envelope
+    items.push(...itemsOf(last))
+    cursor = last.next_cursor ?? null
   }
-  return { ok: true, status: first.status, items, envelope }
+  return { ok: true, status: first.status, items, envelope, last }
 }
 
 /** Walk `url`'s pages, taking each page's items as served. */
-export function fetchEveryPage<T, Envelope extends PageEnvelope<T> = PageEnvelope<T>>(
+export function walkEveryPage<T, Envelope extends PageEnvelope<T> = PageEnvelope<T>>(
   url: string,
   fetchPage: PageFetcher = fetchFromServer,
 ): Promise<EveryPage<T, Envelope>> {
-  return fetchEveryPageOf<T, Envelope>(url, (page) => page.items, fetchPage)
+  return walkEveryPageOf<T, Envelope>(url, (page) => page.items, fetchPage)
 }

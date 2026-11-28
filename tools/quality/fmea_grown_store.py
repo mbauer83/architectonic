@@ -7,11 +7,13 @@ common-cause line in every element's draft, so one draft is O(siblings) and a gr
 cell is O(rows × siblings). Fifty rows is the scale the evaluation measured the conformance walk dying
 at, with a 1,048,576-byte event limit.
 
-The store is the caller's own, so its counts are the caller's to assert.
+The store is the caller's own, so its counts are the caller's to assert. The response-budget gate grows
+its fixture through `grow` too (`tools.quality.fixture_growth`), binding the rows to elements it authored.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -35,10 +37,14 @@ class GrownAnalysis:
     failure_modes: tuple[str, ...]
 
 
-def grow(store: Any, *, rows: int = ROWS) -> GrownAnalysis:
-    """Author the analysis into `store`, straight through the store: what is under test is the read."""
+def grow(store: Any, *, rows: int = ROWS, elements: Sequence[str] = ()) -> GrownAnalysis:
+    """Author the analysis into `store`, straight through the store: what is under test is the read.
+
+    Each row binds to one of `elements` — real architecture elements, where the caller has grown an
+    architecture the matrix can read — or, without them, to a synthetic id `sibling_basis` describes.
+    """
     analysis = str(store.create_analysis("Grown failure modes", "FMEA", tlp="TLP:WHITE"))
-    elements = tuple(element(index) for index in range(rows))
+    elements = tuple(elements) or tuple(element(index) for index in range(rows))
     failure_modes: list[str] = []
     for index, bound in enumerate(elements):
         controller = str(store.create_node(

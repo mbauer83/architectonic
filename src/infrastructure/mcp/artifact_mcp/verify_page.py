@@ -5,8 +5,9 @@ the model: the evaluation measured a page of them far over the tool budget. They
 each file sits — the repository it is in, then its path inside it — and a row names the file by that
 pair rather than by an absolute path, which is machine-local and was most of a row's bytes.
 
-A verifier's message is a template per code, so a page's findings state each repeated message once,
-in `messages`, keyed by code; a finding without a `message` of its own reads it there.
+A verifier's message is a template per code, so a page's findings state each message once, in
+`messages`, and a finding names its message by `message_key` — the same shape the assurance
+verification answers, keyed over the whole collection so a sentence keys the same on every page.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from src.application.repository_confinement import canonical
-from src.application.response_shaping import page_body, state_once
+from src.application.response_shaping import page_body, state_once, text_keys
 from src.application.verification.artifact_verifier_types import VerificationResult
 from src.domain.paging import PageRequest, SortKey, page_in_order
 from src.infrastructure.mcp.artifact_mcp.formatting import as_issue_dict, as_verification_result_dict
@@ -71,9 +72,13 @@ def results_page(
         return entry[1]
 
     cut = page_in_order(located, key=position, request=request)
+    # Keyed over every file in the order the pages walk, so a sentence keys the same on each page.
+    keys = text_keys(
+        (issue.code, issue.message) for result, _where in sorted(located, key=position) for issue in result.issues
+    )
     rows = [_row(result, where, return_mode) for result, where in cut.items]
     issues = [issue for row in rows for issue in row.get("issues", [])]
-    messages, slimmed = state_once(issues, key="code", field="message")
+    messages, slimmed = state_once(issues, family="code", field="message", keys=keys)
     remaining = iter(slimmed)
     items = [{**row, "issues": [next(remaining) for _ in row.get("issues", [])]} for row in rows]
     body = {**page_body(cut), "items": items}

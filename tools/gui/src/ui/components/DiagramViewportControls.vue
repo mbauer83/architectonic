@@ -40,7 +40,8 @@ const props = defineProps<{
   /** False where the document's permissions policy forbids fullscreen; the control is then absent
    *  rather than dead. */
   canFullscreen: boolean
-  hint: string
+  /** The gesture hint along the window's foot; none where the window says it elsewhere (the edit canvas's line). */
+  hint?: string
 }>()
 
 defineEmits<{ reset: []; 'toggle-fullscreen': [] }>()
@@ -50,7 +51,7 @@ const prefs = useEditingPreferences()
 const controls = ref<HTMLElement | null>(null)
 const host = computed(() => controls.value?.parentElement ?? null)
 useCanvasHostKeys(host, () => props.zoom, () => props.edit ?? null)
-const hintText = computed(() => (props.isFullscreen ? `${props.hint} · Esc to exit` : props.hint))
+const hintText = computed(() => (props.isFullscreen ? `${props.hint ?? ''} · Esc to exit` : props.hint ?? ''))
 // The hint wraps rather than cut a word, so it can take more than one line; what sits above it in the bottom
 // corners (the zoom cluster here, the overview beside) rises with it, through the window's own property.
 const hintEl = ref<HTMLElement | null>(null)
@@ -126,6 +127,7 @@ const percent = computed(() => (props.zoom ? `${Math.round(props.zoom.scale.valu
   </div>
   <!-- Wraps where the window is narrower than the hint: every word of it stays in view. -->
   <div
+    v-if="hint"
     ref="hintEl"
     class="zoom-hint"
     data-testid="viewport-hint"

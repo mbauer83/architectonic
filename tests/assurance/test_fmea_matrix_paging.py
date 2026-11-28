@@ -23,7 +23,7 @@ import pytest
 from src.infrastructure.mcp.call_tool_normalizer import _dump_yaml_text
 from src.infrastructure.mcp.mcp_assurance_server import mcp_assurance_read
 from src.infrastructure.mcp.read_tool_responses import FMEA_MATRIX_PAGE_SIZE
-from tests.support.fmea_grown_store import ROWS, grow, sibling_basis
+from tools.quality.fmea_grown_store import ROWS, grow, sibling_basis
 
 TOOL = "assurance_fmea_matrix"
 #: The SSE event limit the walk died at.

@@ -17,6 +17,9 @@ import { REFERENCE, aroundLifeline, referenceEntry } from './sequenceReferences'
 import { messageTargets } from './sequenceSorts'
 import { nameOf } from './sequencePicture'
 
+/** The kinds drawn around lifelines whose menu is the annotation's: what it refers to, if anything, and Delete. */
+const ANNOTATIONS: readonly string[] = ['note', 'interaction_use', 'participant_box']
+
 const offered = (session: CanvasSession, kind: string): boolean =>
   session.structure.kinds.includes(kind) && paletteOffer(session.content, session.structure, kind).offered
 
@@ -114,7 +117,7 @@ const menuAt = (where: CanvasWhere, session: CanvasSession): CanvasMenu => {
   }
   if (node?.kind === LIFELINE) return headMenu(session, node)
   if (node?.kind === 'grouping') return fragmentMenu(session, node)
-  if (node && (node.kind === 'note' || node.kind === 'interaction_use')) return annotationMenu(session, node)
+  if (node && ANNOTATIONS.includes(node.kind)) return annotationMenu(session, node)
   const count = lifelinesOf(session.content).length
   return { heading: 'Here', entries: lifelineEntries(session, count, (noun) => `${noun} here`) }
 }

@@ -123,6 +123,8 @@ export interface CanvasNotice {
 /** A drag begun on the picture: what it means wherever the pointer goes. */
 export interface CanvasGesture {
   readonly over: (where: CanvasWhere, at: PicturePoint) => GestureAt | null
+  /** The cursor where the drag would start, for a drag that resizes (a bar's foot, a fragment's edge); else none. */
+  readonly cursor?: 'ns-resize'
 }
 
 const canvases = new Map<string, StructureCanvas>()

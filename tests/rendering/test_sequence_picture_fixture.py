@@ -1,11 +1,11 @@
 """The sequence picture the canvas reads is the one the renderer draws: the pair is held to one fixture.
 
 `tests/fixtures/sequence_picture.json` holds a sequence diagram with every message sort the ontology declares —
-and one message missing an end, which draws no arrow — nested fragments, a reference and two notes, and the SVG
-PlantUML draws for it through `SequencePumlRenderer`. This test holds the fixture to the renderer and the bundled
-PlantUML; the canvas's reader (`tools/gui/src/ui/diagram-types/sequence/__tests__/sequencePicture.test.ts`) and
-the viewer's element mapping read the same SVG, so a renderer that draws something the reader does not expect (or
-the reverse) fails there.
+and one message missing an end, which draws no arrow — nested fragments, a reference, two notes and a box around
+two lifelines, and the SVG PlantUML draws for it through `SequencePumlRenderer`. This test holds the fixture to the
+renderer and the bundled PlantUML; the canvas's reader
+(`tools/gui/src/ui/diagram-types/sequence/__tests__/sequencePicture.test.ts`) and the viewer's element mapping read
+the same SVG, so a renderer that draws something the reader does not expect (or the reverse) fails there.
 
     SEQUENCE_PICTURE_WRITE=1 uv run pytest tests/rendering/test_sequence_picture_fixture.py
 """
@@ -56,6 +56,7 @@ _ENTITIES: dict[str, Any] = {
         {"id": "g1", "kind": "alt", "operands": [{"guard": "fresh", "start_message_id": "m1", "end_message_id": "m2"},
                                                  {"guard": "else", "start_message_id": "m3", "end_message_id": "m3"}]},
     ],
+    "participant_box": [{"id": "x1", "label": "Front", "first_lifeline_id": "a", "last_lifeline_id": "b"}],
     "interaction_use": [{"id": "r1", "label": "Stage a change", "lifeline_ids": ["b", "c"], "after_message_id": "m5"}],
 }
 _CONNECTIONS = [*_ends("m1", "a", "b"), *_ends("m2", "b", "b"), *_ends("m3", "b", "c"), *_ends("m5", "a", None),

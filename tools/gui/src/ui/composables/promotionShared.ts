@@ -39,7 +39,7 @@ export const searchPromotionArtifacts = (
     :
     svc.artifactSearch(query.trim(), { limit: 20, include_documents: true, include_diagrams: true }).pipe(
       Effect.map((result) =>
-        result.hits
+        result.items
           .filter(isPromotionArtifact)
           .filter((hit) => !excludedIds.has(hit.artifact_id))
           .map((hit) => ({

@@ -52,21 +52,21 @@ def _ids(hits: list[dict]) -> list[str]:
 
 class TestGlobalSearchEndpoint:
     def test_gar_absent_real_entity_present(self, client) -> None:
-        hits = client.get(f"/api/search?q={QUERY}").json()["hits"]
+        hits = client.get(f"/api/search?q={QUERY}").json()["items"]
         assert REQ_ID in _ids(hits)
         assert GAR_ID not in _ids(hits)
 
 
 class TestArtifactSearchEndpoint:
     def test_gar_absent_real_entity_present(self, client) -> None:
-        hits = client.get(f"/api/artifact-search?q={QUERY}").json()["hits"]
+        hits = client.get(f"/api/artifact-search?q={QUERY}").json()["items"]
         assert REQ_ID in _ids(hits)
         assert GAR_ID not in _ids(hits)
 
 
 class TestReferenceSearchStaysSafe:
     def test_gar_absent_real_entity_present(self, client) -> None:
-        hits = client.get(f"/api/reference-search?q={QUERY}&kind=entity").json()["hits"]
+        hits = client.get(f"/api/reference-search?q={QUERY}&kind=entity").json()["items"]
         assert REQ_ID in _ids(hits)
         assert GAR_ID not in _ids(hits)
 

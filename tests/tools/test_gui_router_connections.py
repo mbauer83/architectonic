@@ -301,13 +301,13 @@ class TestSearch:
         r = sync_client.get("/api/search?q=Source")
         assert r.status_code == 200
         data = r.json()
-        assert "hits" in data
+        assert "items" in data
         assert "query" in data
 
     def test_entity_hit_has_domain(self, sync_client) -> None:
         r = sync_client.get("/api/search?q=Source")
         assert r.status_code == 200
-        hits = r.json()["hits"]
+        hits = r.json()["items"]
         entity_hits = [h for h in hits if h["record_type"] == "entity"]
         for h in entity_hits:
             assert "domain" in h
@@ -315,7 +315,7 @@ class TestSearch:
     def test_empty_query(self, sync_client) -> None:
         r = sync_client.get("/api/search?q=xyzzy_no_match_abc")
         assert r.status_code == 200
-        assert "hits" in r.json()
+        assert "items" in r.json()
 
 
 class TestGetOntology:

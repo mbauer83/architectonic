@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { fetchEveryPage } from '../lib/everyPage'
+import { walkEveryPage } from '../../adapters/http/pageWalk'
 import { ref, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 
@@ -23,7 +23,7 @@ async function loadBaselines() {
   loading.value = true
   error.value = null
   try {
-    const read = await fetchEveryPage<Baseline>('/api/assurance/baselines')
+    const read = await walkEveryPage<Baseline>('/api/assurance/baselines')
     if (!read.ok && read.status === 423) {
       error.value = 'Store is locked. Unlock the assurance store to view baselines.'
       return
