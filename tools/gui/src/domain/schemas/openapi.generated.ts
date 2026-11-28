@@ -9815,6 +9815,22 @@ export interface components {
             written_by_hand?: string;
         };
         /**
+         * DiagramDrawnLine
+         * @description One line of the session's picture as drawn, by the key its layout states a route under (DT-28).
+         */
+        DiagramDrawnLine: {
+            /** Course */
+            course: components["schemas"]["DiagramPicturePoint"][];
+            /** Decorated */
+            decorated: boolean[];
+            /** Ends */
+            ends: (components["schemas"]["DiagramPictureExtent"] | null)[];
+            /** Key */
+            key: string;
+            label: components["schemas"]["DiagramPictureExtent"] | null;
+            route: components["schemas"]["DiagramLineRoute"] | null;
+        };
+        /**
          * DiagramEntityDiscoveryResponse
          * @description Three ways to find the next thing to put on a diagram, answered together.
          *
@@ -9861,6 +9877,8 @@ export interface components {
          * @description One place the session's picture breaks a layout rule (CC-L3, *Check layout*).
          */
         DiagramLayoutBreach: {
+            /** Areas */
+            areas: components["schemas"]["DiagramPictureExtent"][];
             /** Defect */
             defect: string;
             /** Nodes */
@@ -9973,6 +9991,48 @@ export interface components {
             warnings: string[];
             /** Wrote */
             wrote: boolean;
+        };
+        /** DiagramLineEndText */
+        DiagramLineEndText: {
+            /** Dx */
+            dx: number;
+            /** Dy */
+            dy: number;
+        };
+        /** DiagramLineLabel */
+        DiagramLineLabel: {
+            /** At */
+            at: number;
+            /** Dx */
+            dx: number;
+            /** Dy */
+            dy: number;
+        };
+        /** DiagramLinePort */
+        DiagramLinePort: {
+            /** At */
+            at: number;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "top" | "right" | "bottom" | "left";
+        };
+        /**
+         * DiagramLineRoute
+         * @description The route the layout states for a line, as the layout block writes one; each part null where it states none.
+         */
+        DiagramLineRoute: {
+            from?: components["schemas"]["DiagramLinePort"] | null;
+            from_text?: components["schemas"]["DiagramLineEndText"] | null;
+            label?: components["schemas"]["DiagramLineLabel"] | null;
+            to?: components["schemas"]["DiagramLinePort"] | null;
+            to_text?: components["schemas"]["DiagramLineEndText"] | null;
+            /** Via */
+            via?: [
+                number,
+                number
+            ][] | null;
         };
         /**
          * DiagramListResponse
@@ -10172,6 +10232,8 @@ export interface components {
             diagram_entities: {
                 [key: string]: unknown;
             } | null;
+            /** Drawn Lines */
+            drawn_lines: components["schemas"]["DiagramDrawnLine"][];
             /** Findings */
             findings: components["schemas"]["DiagramPartFinding"][];
             /** Judged */
@@ -10187,6 +10249,27 @@ export interface components {
             svg: string | null;
             /** Warnings */
             warnings: string[];
+        };
+        /**
+         * DiagramPictureExtent
+         * @description A rectangle of the session's picture, in its own units.
+         */
+        DiagramPictureExtent: {
+            /** Bottom */
+            bottom: number;
+            /** Left */
+            left: number;
+            /** Right */
+            right: number;
+            /** Top */
+            top: number;
+        };
+        /** DiagramPicturePoint */
+        DiagramPicturePoint: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
         };
         /**
          * DiagramPreviewBody
@@ -13826,6 +13909,22 @@ export interface components {
             severity: "refuse" | "warn";
         };
         /**
+         * LayoutEndTextContract
+         * @description How far the text at a relation's end is set from where its end puts it; at most 40 either way.
+         */
+        LayoutEndTextContract: {
+            /**
+             * Dx
+             * @default 0
+             */
+            dx: number;
+            /**
+             * Dy
+             * @default 0
+             */
+            dy: number;
+        };
+        /**
          * LayoutEntryPatch
          * @description One entry of the layout: what it becomes, and what the caller read it as.
          */
@@ -13956,8 +14055,10 @@ export interface components {
          */
         LayoutRouteContract: {
             from?: components["schemas"]["LayoutPortContract"];
+            from_text?: components["schemas"]["LayoutEndTextContract"];
             label?: components["schemas"]["LayoutLabelContract"];
             to?: components["schemas"]["LayoutPortContract"];
+            to_text?: components["schemas"]["LayoutEndTextContract"];
             /** Via */
             via?: [
                 number,

@@ -28,7 +28,7 @@ describe('a judged canvas menu', () => {
     expect(shown.map((one) => one.warns ?? null)).toEqual(['W049 · Steps w, a form a loop', null])
     expect(addEntryItems(shown)[0]).toMatchObject({ hint: 'W049 · Steps w, a form a loop', dimmed: true })
     menus.choose(shown[0])
-    expect(apply).toHaveBeenCalledWith(entries[0].commands, null, null)
+    expect(apply).toHaveBeenCalledWith(entries[0].commands, null, null, null, undefined)
   })
 
   it('judges no menu that does not ask, and lets an answer for a closed menu go', async () => {

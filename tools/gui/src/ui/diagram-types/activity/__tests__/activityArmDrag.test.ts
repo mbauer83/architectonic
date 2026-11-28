@@ -2,7 +2,8 @@
  * Re-pointing a decision's arm by dragging its end on the picture (AC-17): a press where the arm arrives at its step
  * picks the arm up; over another step it says where the arm would go and releases the same commands the menu's
  * "Point an arm elsewhere" makes; a target the server warns would make a loop the drawing cannot express (W049) is
- * dimmed with the warning and cannot be taken. A press anywhere else on the step still drags the step.
+ * taken with the warning said and marked, as the menu takes it (a warning never blocks, CC-B8). A press anywhere else
+ * on the step still drags the step.
  */
 import { describe, expect, it } from 'vitest'
 import type { PictureReading } from '../../../../domain/canvasPicture'
@@ -49,15 +50,17 @@ describe('dragging the end of an arm (AC-17)', () => {
     expect(meant?.marks).toEqual([{ box: box(50, 100), tone: 'target' }])
   })
 
-  it('dims a target the server warns of, saying why, and takes nothing there', async () => {
+  it('takes a target the server warns of, saying the warning with where the arm goes (CC-B8)', async () => {
     const drag = activityPressAt({ place: placeOf('a3'), point: null }, thenEnd, reading,
       judged({ a1: 'W049 · this loop cannot be drawn: it crosses lanes' }))
     await new Promise((resolve) => setTimeout(resolve, 0))
 
     const meant = drag?.over({ place: placeOf('a1'), point: null }, { x: 60, y: 110 }) ?? null
 
-    expect(meant).toEqual({ refused: 'W049 · this loop cannot be drawn: it crosses lanes',
-      marks: [{ box: box(50, 100), tone: 'dim' }] })
+    expect(said(meant)).toMatch(/→ .* · W049 · this loop cannot be drawn: it crosses lanes$/)
+    expect(meant?.marks).toEqual([{ box: box(50, 100), tone: 'breach' }])
+    expect(meant && 'release' in meant && 'commands' in meant.release && meant.release.commands.length)
+      .toBeGreaterThan(0)
   })
 
   it('leaves a press elsewhere on the step to drag the step', () => {

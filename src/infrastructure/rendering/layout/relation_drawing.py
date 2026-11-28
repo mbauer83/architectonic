@@ -89,12 +89,17 @@ def drawn_relation(
     frames = ((first_as_drawn, frame_at_end(backwards, 0.0)), (second_as_drawn, frame_at_end(course, 0.0)))
     for boxed, (_drawn_at, wanted) in zip(markup.end_boxes, frames, strict=True):
         group.extend(_carried_together(boxed, lambda extent, at=wanted: end_box_shift(extent, at)))
-    for texts, (drawn_at, wanted) in zip(markup.end_texts, frames, strict=True):
-        group.extend(_carried_together(texts, lambda extent, was=drawn_at, at=wanted: end_text_shift(extent, was, at)))
+    for texts, (drawn_at, wanted), offset in zip(markup.end_texts, frames, arranged.end_text_offsets, strict=True):
+        group.extend(_carried_together(texts, lambda extent, was=drawn_at, at=wanted, by=offset: _offset(
+            end_text_shift(extent, was, at), by)))
     if markup.remarks:
         before, after = middle_of(drawn.course), middle_of(course)
         group.extend(moved(part, Motion.shift(after.x - before.x, after.y - before.y)) for part in markup.remarks)
     return group
+
+
+def _offset(shift: Shift, by: Point) -> Shift:
+    return Shift(shift.dx + by.x, shift.dy + by.y)
 
 
 def _carried_together(parts: Sequence[Element], shift_of: Callable[[Extent], Shift]) -> list[Element]:

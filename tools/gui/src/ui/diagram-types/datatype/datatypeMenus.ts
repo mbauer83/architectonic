@@ -19,6 +19,8 @@ import { deletionBlocked } from './classifierUses'
 import { rowMenu } from './datatypeRows'
 import { ENDED, endEntries } from './datatypeEnds'
 import { relationWord } from './datatypeRelations'
+import { arrangingEntries } from './datatypeArranging'
+import type { PictureReading } from '../../../domain/canvasPicture'
 
 const has = (session: CanvasSession, kind: string): boolean => session.structure.kinds.includes(kind)
 
@@ -142,12 +144,15 @@ const blockedOf = (cards: readonly StructureNode[]): { readonly follow?: MenuFol
 }
 
 /** The menu for several selected cards or relations. */
-export const datatypeSelectionMenu = (nodes: readonly string[], session: CanvasSession): CanvasMenu | null => {
+export const datatypeSelectionMenu = (
+  nodes: readonly string[], session: CanvasSession, reading: PictureReading | null = null,
+): CanvasMenu | null => {
   const cards = session.content.nodes.filter((node) => node.kind === CLASSIFIER && nodes.includes(node.id))
   const links = session.content.links.filter((link) => nodes.includes(link.id))
   const entries = [
     ...(cards.length === nodes.length ? [...joinEntry(session, cards), ...newPackageEntry(session, cards)] : []),
     ...(links.length === nodes.length ? generalizationSet(session, links) : []),
+    ...arrangingEntries(nodes, session, reading),
     { kind: CLASSIFIER, label: `Delete ${nodes.length} parts`, danger: true, key: 'Del', ...blockedOf(cards),
       commands: [
       ...links.map((link) => ({ op: 'diagram.part.disconnect' as const, link: link.id })),

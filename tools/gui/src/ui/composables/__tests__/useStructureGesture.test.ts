@@ -38,10 +38,13 @@ describe('dragging on a structure canvas', () => {
     const { drag, apply, pointer } = setup((x) => (x > 50
       ? { says: 'h → position 3 (was 1)', marks: [], release: { commands: [moveTo] } } : null))
     pointer('pointerdown', 10)
+    expect(drag.active.value).toBe(false)
     pointer('pointermove', 80)
 
     expect(drag.preview.value).toMatchObject({ admitted: true, reason: 'h → position 3 (was 1)' })
+    expect(drag.active.value).toBe(true)
     pointer('pointerup', 80)
+    expect(drag.active.value).toBe(false)
     expect(apply).toHaveBeenCalledWith([moveTo], 'h → position 3 (was 1)', undefined)
     expect(drag.preview.value).toBeNull()
     expect(drag.ownsClick()).toBe(true)
@@ -106,6 +109,6 @@ describe('dragging on a structure canvas', () => {
     drag.press(event)
 
     expect(pressedAt).toHaveBeenCalledWith({ place: null, point: null, looseEnd: 'a3' }, { x: 5, y: 5 },
-      { places: [], points: [] }, {})
+      { places: [], points: [] }, {}, [])
   })
 })
