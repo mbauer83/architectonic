@@ -27,7 +27,8 @@ from src.domain.identity.principal import Principal, PrincipalId, SessionCredent
 from src.domain.operation_resource import RepositoryResource
 from src.infrastructure.access.cedar_authorizer import CedarAuthorizer
 from src.infrastructure.access.sqlite_policy_activations import SqlitePolicyActivations
-from src.infrastructure.identity.runtime import AccessRuntime, _resume_the_policy_set
+from src.infrastructure.identity.deployment import _resume_the_policy_set
+from src.infrastructure.identity.runtime import AccessRuntime
 from tests.support.access_fixtures import ENGAGEMENT, ServedAccounts, serving_accounts
 from tests.support.identity_fixtures import account
 

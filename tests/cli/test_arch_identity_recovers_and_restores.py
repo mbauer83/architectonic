@@ -23,14 +23,14 @@ from src.config.auth_settings import auth_settings
 from src.domain.clock import epoch_seconds
 from src.domain.identity.token_scope import TokenScope
 from src.infrastructure.cli import arch_identity
-from src.infrastructure.identity.runtime import (
+from src.infrastructure.identity.deployment import (
     PEPPER_GUIDE,
     PEPPER_VARIABLE,
-    AccessUnavailable,
     identity_paths,
     open_access,
     open_identity,
 )
+from src.infrastructure.identity.runtime import AccessUnavailable
 
 _PASSWORD = "seven grey herons at dawn"
 _SCOPE = TokenScope(engagements=frozenset({"ENG-A"}))

@@ -31,14 +31,9 @@ from src.config.auth_settings import AuthSettingsInvalid, auth_settings
 from src.config.secret_files import SecretFileUnreadable
 from src.domain.clock import epoch_seconds
 from src.infrastructure.identity.backup import BackupRefused, back_up_databases
+from src.infrastructure.identity.deployment import RESTORE_COMMAND, identity_paths, open_decision_log, open_identity
 from src.infrastructure.identity.jsonl_journal import JournalUnreadable
-from src.infrastructure.identity.runtime import (
-    RESTORE_COMMAND,
-    AccessUnavailable,
-    identity_paths,
-    open_decision_log,
-    open_identity,
-)
+from src.infrastructure.identity.runtime import AccessUnavailable
 
 _DAY = 86400
 

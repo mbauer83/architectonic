@@ -15,7 +15,8 @@ from src.application.access.acting import serve_accounts_only
 from src.config.auth_settings import AuthSettingsInvalid, auth_settings
 from src.config.secret_files import SecretFileUnreadable
 from src.infrastructure.backend.server_roots import served_engagement_name
-from src.infrastructure.identity.runtime import AccessRuntime, AccessUnavailable, open_access
+from src.infrastructure.identity.deployment import open_access
+from src.infrastructure.identity.runtime import AccessRuntime, AccessUnavailable
 
 logger = logging.getLogger(__name__)
 
