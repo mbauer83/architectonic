@@ -119,11 +119,10 @@ def _close_artifact_index() -> None:
     failed before `init_state` owes nothing here, and a teardown step that raised on that would mask
     whatever actually went wrong.
     """
-    from src.infrastructure.rest.routers import state  # noqa: PLC0415
+    from src.infrastructure.rest.routers import _served  # noqa: PLC0415
 
-    repo = getattr(state, "_repo", None)
-    if repo is not None:
-        repo.close()
+    for engagement in _served.served():
+        engagement.repo.close()
 
 
 def _release_assurance_store() -> None:

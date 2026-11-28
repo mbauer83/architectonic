@@ -36,6 +36,7 @@ import pytest
 
 import src.infrastructure.backend.arch_backend_app as backend_app
 from src.infrastructure.mcp.artifact_mcp.context import resolve_repo_roots
+from src.infrastructure.rest.routers import _served
 from src.infrastructure.rest.routers import state as served_state
 
 
@@ -52,8 +53,10 @@ def serving(monkeypatch):
     """Put the backend's served-root state in a known place, and restore it."""
 
     def _serve(engagement: Path | None, enterprise: Path | None = None) -> None:
-        monkeypatch.setattr(served_state, "_repo_root", engagement, raising=False)
-        monkeypatch.setattr(served_state, "_enterprise_root", enterprise, raising=False)
+        if engagement is None:
+            _served.serve_none()
+        else:
+            _served.serve(_served.ServedEngagement("ENG-T", None, engagement, enterprise))  # type: ignore[arg-type]
 
     return _serve
 
