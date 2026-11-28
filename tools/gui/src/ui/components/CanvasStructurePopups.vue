@@ -12,7 +12,8 @@ import CanvasPartsForm from './CanvasPartsForm.vue'
 import type { AddEntry } from '../../domain/partCommands'
 import type { OpenAtPointer } from '../composables/useCanvasMenus'
 import type { DragPreview } from '../composables/useShapesDrag'
-import CanvasAddMenu from './CanvasAddMenu.vue'
+import CanvasMenu from './CanvasMenu.vue'
+import { addEntryItems, entryChosen } from './canvasMenu'
 import CanvasCountedDeletion from './CanvasCountedDeletion.vue'
 import CanvasKindGlyph from './CanvasKindGlyph.vue'
 import CanvasTypeChooser from './CanvasTypeChooser.vue'
@@ -23,6 +24,12 @@ const emit = defineEmits<{
   link: [parts: readonly string[], diagram: LinkedDiagram]; linkNew: [parts: readonly string[], name: string]
   cover: [parts: readonly string[]]
 }>()
+
+/** An entry of the open menu, chosen by its place in it. */
+const chosen = (entries: readonly AddEntry[], id: string) => {
+  const entry = entryChosen(entries, id)
+  if (entry) emit('choose', entry)
+}
 
 const popup = ref<HTMLElement | null>(null)
 const shift = ref({ x: 0, y: 0 })
@@ -46,14 +53,25 @@ watch(() => props.open, async () => {
       class="menu-at"
       :style="{ left: `${Math.max(8, open.x + shift.x)}px`, top: `${Math.max(8, open.y + shift.y)}px` }"
     >
-      <CanvasAddMenu
+      <div
         v-if="'menu' in open"
         :key="open.menu.heading"
-        :heading="open.menu.heading"
-        :entries="open.menu.entries"
-        @choose="emit('choose', $event)"
-        @close="emit('close')"
-      />
+        class="canvas-pop"
+        data-testid="canvas-add-menu"
+      >
+        <CanvasMenu
+          :heading="open.menu.heading"
+          :items="addEntryItems(open.menu.entries)"
+          @choose="chosen('menu' in open ? open.menu.entries : [], $event)"
+          @close="emit('close')"
+        />
+        <p
+          v-if="!open.menu.entries.length"
+          class="canvas-pop__none"
+        >
+          Nothing can be added here.
+        </p>
+      </div>
       <CanvasTypeChooser
         v-else-if="'chooser' in open"
         :chooser="open.chooser"
@@ -118,6 +136,7 @@ watch(() => props.open, async () => {
 
 <style scoped>
 .menu-at { position: fixed; z-index: 50; }
+.canvas-pop__none { margin: 4px 8px 6px; color: var(--text-muted); font-size: 12.5px; }
 /* A form opened here sits in the popup, which keeps it on the screen: not fixed on its own. */
 .menu-at .canvas-pop { position: static; }
 .modal { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(0, 0, 0, .25); }

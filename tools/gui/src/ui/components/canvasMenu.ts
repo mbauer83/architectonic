@@ -5,6 +5,7 @@
  */
 import type { Permission } from '../../domain/permissions'
 import type { CanvasCommandName } from '../../domain/canvasCommands'
+import type { AddEntry } from '../../domain/partCommands'
 
 export interface CanvasMenuItem {
   /** What `choose` answers with. */
@@ -20,6 +21,8 @@ export interface CanvasMenuItem {
   readonly caption?: string
   readonly danger?: boolean
   readonly disabled?: boolean
+  /** The kind the entry makes or acts on, drawn as its glyph before the label (a structure canvas's entries). */
+  readonly type?: string
   /** The canvas command the entry is (`canvasCommands`): refused by the permission answer, it is disabled. */
   readonly command?: CanvasCommandName
   /** A `data-testid` for the entry, where a suite names it. */
@@ -53,3 +56,17 @@ export const permitted = (
   const answer = item.command === undefined ? null : permit(item.command)
   return answer === null || answer.allowed ? item : { ...item, disabled: true, hint: answer.reason }
 })
+
+/**
+ * A structure canvas's menu entries (`AddEntry`, canvas stage 4) as the canvas menu draws them: each by its place in
+ * the list, its kind's glyph, its key at the right and a deletion in the danger colour. `choose` answers with the
+ * place, which `entryChosen` reads back.
+ */
+export const addEntryItems = (entries: readonly AddEntry[]): readonly CanvasMenuItem[] =>
+  entries.map((entry, at) => ({
+    id: String(at), label: entry.label, type: entry.kind || undefined,
+    ...(entry.key ? { shortcut: entry.key } : {}), ...(entry.danger ? { danger: true } : {}),
+  }))
+
+/** The entry a choice of `addEntryItems(entries)` names. */
+export const entryChosen = (entries: readonly AddEntry[], id: string): AddEntry | null => entries[Number(id)] ?? null

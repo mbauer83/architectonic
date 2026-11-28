@@ -106,6 +106,11 @@ const choose = (item: CanvasMenuItem) => {
         v-bind="item.attrs"
         @click="choose(item)"
       >
+        <CanvasKindGlyph
+          v-if="item.type"
+          :type="item.type"
+          :size="14"
+        />
         <span class="canvas-menu__grow">
           <span :id="idOf(item, 'l')">{{ item.label }}</span>
           <span
