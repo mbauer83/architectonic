@@ -27,10 +27,11 @@ export function useStructurePicture(
   watch(drawn, async () => {
     await nextTick()
     const svg = svgOf()
+    const type = canvas()
+    // Read before the links are disarmed: a type may find its parts by the sentinel a link carries (activity).
+    reading.value = svg && type ? type.read(svg, drawn().content) : null
     // A link drawn in the picture (a reference's name) never navigates here: opening is explicit (OD-ref).
     svg?.querySelectorAll<SVGAElement>('a').forEach(neutralizeSentinelLink)
-    const type = canvas()
-    reading.value = svg && type ? type.read(svg, drawn().content) : null
   }, { immediate: true })
 
   /** How many screen pixels one picture unit is, and where the picture's origin is on the screen. */

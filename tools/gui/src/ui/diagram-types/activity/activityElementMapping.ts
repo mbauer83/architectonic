@@ -7,14 +7,16 @@ export type StepNote = { side: string; text: string }
  * The activity module's diagram-only types whose label the renderer wraps in a sentinel link, so a
  * diagram-local one can be resolved by its `display_alias`.
  *
- * The module declares five: swimlane, action, decision, fork, partition. `fork` is absent because
- * PlantUML accepts no link on one — `fork [[url]]` is a syntax error, which `_step_links.py` records
+ * Every kind whose label or title the renderer wraps: lanes, actions, decisions, switches, object nodes and the two
+ * groupings. `fork` and `end` are absent because
+ * PlantUML accepts no link on them — `fork [[url]]` is a syntax error, which `_step_links.py` records
  * — so a fork bears no sentinel to resolve. `swimlane` was absent for no reason: the renderer emits
  * `|[[arch://author Author]]|` and PlantUML renders a real anchor, but an unbound lane's sentinel is
  * its own local id, and without the lane's type here that id resolved to nothing and the anchor was
  * skipped. The header was a link that selected nothing.
  */
-const _SENTINEL_BEARING_TYPES = new Set(['swimlane', 'action', 'decision', 'partition'])
+const _SENTINEL_BEARING_TYPES = new Set(['swimlane', 'action', 'decision', 'switch', 'object_node', 'partition',
+  'interruptible_region'])
 
 /**
  * Maps a sentinel value (either a bound entity's own artifact id, or a diagram-local step's
