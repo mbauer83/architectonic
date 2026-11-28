@@ -1,10 +1,11 @@
 /**
  * The one popover in-canvas editing opens at a point (sketch 03): which level of it is open, where, and
- * how it closes. It stays inside the viewport, moved left and up by what it would overhang; focus stays
+ * how it closes. It stays inside the viewport (`useViewportFit`); focus stays
  * in it from one level to the next, so Escape closes it rather than leaving edit mode; a press outside
  * closes it, and Escape gives focus back to the canvas.
  */
 import { computed, nextTick, onBeforeUnmount, ref, watch, type Ref } from 'vue'
+import { useViewportFit } from './useViewportFit'
 
 export type CanvasPopoverLevel =
   'create' | 'element' | 'selection' | 'line' | 'rename' | 'delete' | 'target' | 'relation' | 'nest' | 'box' | 'label'
@@ -25,22 +26,7 @@ export function useCanvasPopover(host: Ref<HTMLElement | null>, pop: Ref<HTMLEle
     at.value = { x, y }
     error.value = ''
   }
-  const fit = () => {
-    const box = pop.value?.getBoundingClientRect()
-    if (!box) return
-    const x = Math.max(8, Math.min(at.value.x, window.innerWidth - box.width - 8))
-    const y = Math.max(8, Math.min(at.value.y, window.innerHeight - box.height - 8))
-    if (x !== at.value.x || y !== at.value.y) at.value = { x, y }
-  }
-  watch([mode, at], () => void nextTick(fit), { flush: 'post' })
-  // A level grows within itself — the picker opening into the create form — and is fitted again as it
-  // does, or what it grew by lands below the window, out of reach.
-  const grown = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => fit())
-  watch(pop, (now, before) => {
-    if (before) grown?.unobserve(before)
-    if (now) grown?.observe(now)
-  })
-  onBeforeUnmount(() => grown?.disconnect())
+  useViewportFit(pop, at, () => mode.value)
   // On what the level marks to start on, or on the popover itself when its content took no focus.
   watch(mode, () => void nextTick(() => nextTick(() => {
     if (!pop.value || pop.value.contains(document.activeElement)) return
