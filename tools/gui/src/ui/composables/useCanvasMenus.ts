@@ -13,6 +13,7 @@ import type {
 } from '../../domain/canvasMenu'
 import type { AddEntry } from '../../domain/partCommands'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
+import type { LayoutStep } from '../../domain/layout/sessionLayout'
 
 /** A menu: the heading naming the place, and its entries — judged before one is chosen where it says so. */
 export interface OpenMenu {
@@ -41,7 +42,8 @@ export type OpenAtPointer = { readonly x: number; readonly y: number } & (
  * Apply one step; `names` is the node the step creates that is then named in place (SQ-2), else null; `tells` what
  * is said of it once taken, with Undo (CC-B9).
  */
-export type ApplyStep = (commands: readonly PartCommand[], names: string | null, tells?: string | null) => void
+export type ApplyStep = (commands: readonly PartCommand[], names: string | null, tells?: string | null,
+  says?: string | null, layout?: LayoutStep) => void
 
 /** A new diagram of a type, named as typed, created at Save: the placeholder its parts name it by until then. */
 export type NewDiagram = (name: string, diagramType: string) => LinkedDiagram
@@ -80,7 +82,7 @@ export function useCanvasMenus(apply: ApplyStep, newDiagram: NewDiagram, judge: 
       return
     }
     close()
-    apply(entry.commands, entry.names ?? null, entry.tells ?? null)
+    apply(entry.commands, entry.names ?? null, entry.tells ?? null, entry.says ?? null, entry.layout)
   }
   const chooseOption = (option: ChooserOption) => {
     if (option.refused !== null) return

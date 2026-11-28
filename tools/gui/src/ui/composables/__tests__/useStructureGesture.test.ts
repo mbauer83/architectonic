@@ -106,6 +106,6 @@ describe('dragging on a structure canvas', () => {
     drag.press(event)
 
     expect(pressedAt).toHaveBeenCalledWith({ place: null, point: null, looseEnd: 'a3' }, { x: 5, y: 5 },
-      { places: [], points: [] }, {})
+      { places: [], points: [] }, {}, [])
   })
 })

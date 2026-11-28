@@ -63,7 +63,7 @@ export function useStructureKeys(actions: StructureKeyActions) {
     const type = actions.canvas()
     const now = actions.session()
     if (!type || !now || ids.length === 0) return null
-    return ids.length === 1 ? actions.menuAtNode(ids[0]) : type.selectionMenu(ids, now)
+    return ids.length === 1 ? actions.menuAtNode(ids[0]) : type.selectionMenu(ids, now, actions.reading?.() ?? null)
   }
 
   const tab = (back: boolean): boolean => {

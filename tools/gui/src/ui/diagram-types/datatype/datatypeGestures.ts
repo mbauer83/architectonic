@@ -9,13 +9,14 @@
  * shows where it goes, tagged "path → 2nd (was 5th)".
  */
 import { type PictureBox, type PictureReading, partAt } from '../../../domain/canvasPicture'
-import { type LayoutStep, type PlacedAt, placedFrom } from '../../../domain/layout/sessionLayout'
+import type { LayoutStep, PlacedAt } from '../../../domain/layout/sessionLayout'
 import type { StructureContent, StructureNode } from '../../../domain/structureOffers'
 import type { PartCommand } from '../../../ports/diagramWriteBodies'
 import type {
   CanvasArrow, CanvasGesture, CanvasSession, CanvasStep, CanvasWhere, GestureAt, PicturePoint,
 } from '../../lib/structureCanvases'
 import { CLASSIFIER, MEMBER, NARY, PACKAGE, nameOf, packageOf } from './datatypeContent'
+import { MOVABLE, carried, movedTogether, placedBy } from './datatypeArranging'
 import { relationChooser } from './datatypeRelations'
 import { rowMovedTo, rowOf } from './datatypeRows'
 
@@ -27,9 +28,6 @@ const GRIP = 16
 
 /** How far one arrow moves a card, as ArchiMate's arrows do: one grid step. */
 export const GRID = 10
-
-/** The kinds a drag moves. */
-const MOVABLE = new Set([CLASSIFIER, PACKAGE, NARY])
 
 const nearEdge = (box: PictureBox, at: PicturePoint): boolean =>
   Math.min(at.x - box.x, box.x + box.width - at.x, at.y - box.y, box.y + box.height - at.y) <= EDGE
@@ -45,18 +43,11 @@ const nodeAt = (session: CanvasSession, where: CanvasWhere): StructureNode | nul
 const nodeNamed = (content: StructureContent, id: string): StructureNode | undefined =>
   content.nodes.find((node) => node.id === id)
 
-/** `node` and everything a package holds, however deep: what moves when it moves. */
-const carried = (content: StructureContent, node: string): readonly string[] => [node,
-  ...content.links.filter((link) => link.connection === MEMBER && link.target === node)
-    .flatMap((link) => (link.source === node ? [] : carried(content, link.source)))]
-
-/** Every carried node placed `dx`, `dy` from where the picture draws it. */
+/** `nodes`, each with what it carries, placed `dx`, `dy` from where the picture draws them. */
 const placements = (
-  reading: PictureReading, nodes: readonly string[], dx: number, dy: number,
-): Readonly<Record<string, PlacedAt>> => Object.fromEntries(nodes.flatMap((node) => {
-  const box = reading.places.find((place) => place.node === node)?.box
-  return box ? [[node, placedFrom(box, dx, dy)] as const] : []
-}))
+  session: CanvasSession, reading: PictureReading, nodes: readonly string[], dx: number, dy: number,
+): Readonly<Record<string, PlacedAt>> => placedBy(session.content, reading,
+  new Map(nodes.map((node) => [node, { x: dx, y: dy }])))
 
 /** The innermost package whose box holds `at`, other than those the drag carries. */
 const packageUnder = (
@@ -98,7 +89,7 @@ const moveDrag = (
   return {
     over: (_where, at): GestureAt => {
       const [dx, dy] = [at.x - start.x, at.y - start.y]
-      const layout: LayoutStep = { kind: 'place', elements: placements(reading, moving, dx, dy) }
+      const layout: LayoutStep = { kind: 'place', elements: placements(session, reading, [node.id], dx, dy) }
       const ghost = { box: { ...box, x: box.x + dx, y: box.y + dy }, tone: 'zone' as const }
       const pkg = joins ? packageUnder(session, reading, at, moving) : null
       const pkgBox = pkg ? reading.places.find((place) => place.node === pkg.id)?.box : undefined
@@ -116,6 +107,22 @@ const moveDrag = (
     },
   }
 }
+
+/** Moving the selected `nodes` together by the pointer's travel from `start` (B107's multi-move): only moved, never
+ * joining or leaving a package. */
+const groupDrag = (
+  session: CanvasSession, nodes: readonly string[], start: PicturePoint, reading: PictureReading,
+): CanvasGesture => ({
+  over: (_where, at): GestureAt => {
+    const [dx, dy] = [at.x - start.x, at.y - start.y]
+    const marks = nodes.flatMap((node) => {
+      const box = reading.places.find((place) => place.node === node)?.box
+      return box ? [{ box: { ...box, x: box.x + dx, y: box.y + dy }, tone: 'zone' as const }] : []
+    })
+    return { says: `Move ${nodes.length} shapes`, marks,
+      release: { commands: [], layout: { kind: 'place', elements: placements(session, reading, nodes, dx, dy) } } }
+  },
+})
 
 /** Dragging the row `row` of a card along it (DT-11): the position is where the pointer is among the other rows. */
 const rowDrag = (session: CanvasSession, row: string, reading: PictureReading): CanvasGesture | null => {
@@ -140,13 +147,16 @@ const rowDrag = (session: CanvasSession, row: string, reading: PictureReading): 
 
 export const datatypePressAt = (
   where: CanvasWhere, at: PicturePoint, reading: PictureReading, session: CanvasSession,
+  selected: readonly string[] = [],
 ): CanvasGesture | null => {
   const node = nodeAt(session, where)
   if (!node || !where.place || !MOVABLE.has(node.kind)) return null
+  const together = selected.includes(node.id) ? movedTogether(session.content, selected) : []
   const fromLeft = at.x - where.place.box.x
   const row = node.kind === CLASSIFIER && fromLeft > EDGE && fromLeft <= GRIP ? partAt(reading, at.x, at.y) : null
   if (row) return rowDrag(session, row.node, reading)
-  return node.kind === CLASSIFIER && nearEdge(where.place.box, at) ? relationDrag(session, node, where.place.box)
+  if (node.kind === CLASSIFIER && nearEdge(where.place.box, at)) return relationDrag(session, node, where.place.box)
+  return together.length > 1 ? groupDrag(session, together, at, reading)
     : moveDrag(session, node, where.place.box, at, reading)
 }
 
@@ -161,7 +171,7 @@ export const datatypeNudge = (
   const moved = nodeNamed(session.content, node)
   if (!moved || !MOVABLE.has(moved.kind)) return null
   const [dx, dy] = STEPS[arrow]
-  const elements = placements(reading, carried(session.content, node), dx, dy)
+  const elements = placements(session, reading, [node], dx, dy)
   return Object.keys(elements).length === 0 ? null
     : { commands: [], says: `Move ${moved.kind === NARY ? 'the diamond' : nameOf(moved)}`,
       layout: { kind: 'place', elements } }

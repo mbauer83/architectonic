@@ -140,7 +140,7 @@ const openReached = (): boolean => {
   return true
 }
 const gesture = useStructureGesture({ picture, canvas: () => canvas.value, session: () => context.value,
-  apply: session.apply, follow: menus.follow })
+  apply: session.apply, follow: menus.follow, selected: () => selection.selected.value })
 
 /** An entry taken outside a menu (a key, a tag's button, AC-13): applied, or what follows opened by the selection. */
 const take = (entry: AddEntry) => {

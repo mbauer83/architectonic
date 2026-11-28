@@ -85,8 +85,10 @@ export interface StructureCanvas {
   readonly neighbour: (node: string, arrow: CanvasArrow, session: CanvasSession) => string | null
   /** Moving `node` one step along the arrow (`Alt`+arrow, CC-K5), or null where that axis is not its own. */
   readonly step: (node: string, arrow: CanvasArrow, session: CanvasSession) => CanvasStep | null
-  /** The menu for several selected nodes, or null where nothing may be done to them together. */
-  readonly selectionMenu: (nodes: readonly string[], session: CanvasSession) => CanvasMenu | null
+  /** The menu for several selected nodes, or null where nothing may be done to them together; a type laid out
+   * freely arranges them from where `reading` draws them (align, distribute). */
+  readonly selectionMenu: (nodes: readonly string[], session: CanvasSession, reading?: PictureReading | null)
+    => CanvasMenu | null
   /** The menu `N` opens at a node: what may be added after or beside it (CC-K1, SQ-10). */
   readonly newAt: (node: string, session: CanvasSession) => CanvasMenu
   /** Why a key that acts on the selection does nothing there ("X has nothing open to close"); null to say nothing. */
@@ -95,9 +97,10 @@ export interface StructureCanvas {
   readonly properties: (node: string, session: CanvasSession) => PropertiesSheet | null
   /** Naming a node in place (SQ-2, `F2`), or null where it has no name to type. */
   readonly naming: (node: string, session: CanvasSession) => InPlaceNaming | null
-  /** A drag pressed at a place of the picture (moving a part, drawing a connection), or null where none starts. */
-  readonly pressAt: (where: CanvasWhere, at: PicturePoint, reading: PictureReading, session: CanvasSession)
-    => CanvasGesture | null
+  /** A drag pressed at a place of the picture (moving a part, drawing a connection), or null where none starts;
+   * `selected` is what is selected, so a press on one of several selected shapes may move them all (DT-28). */
+  readonly pressAt: (where: CanvasWhere, at: PicturePoint, reading: PictureReading, session: CanvasSession,
+    selected?: readonly string[]) => CanvasGesture | null
   /** The tags the type pins to its picture as it now stands. */
   readonly notices: (reading: PictureReading, session: CanvasSession) => readonly CanvasNotice[]
   /** The stored diagram a node opens (a reference, owner OD-ref): opened explicitly in edit mode. */

@@ -23,9 +23,11 @@ interface Sources {
   readonly session: () => CanvasSession | null
   readonly apply: (commands: readonly PartCommand[], says: string, layout?: LayoutStep) => void
   readonly follow: (x: number, y: number, next: MenuFollow) => void
+  /** What is selected: a press on one of several selected shapes may move them all. */
+  readonly selected?: () => readonly string[]
 }
 
-export function useStructureGesture({ picture, canvas, session, apply, follow }: Sources) {
+export function useStructureGesture({ picture, canvas, session, apply, follow, selected }: Sources) {
   /** What the drag means where the pointer is now; null while nothing is dragged or nothing is meant there. */
   const meaning = shallowRef<GestureAt | null>(null)
   const preview = shallowRef<DragPreview | null>(null)
@@ -83,7 +85,8 @@ export function useStructureGesture({ picture, canvas, session, apply, follow }:
     const reading = picture.reading.value
     const looseEnd = looseEndAt(event)
     return type && now && reading ? type.pressAt({ ...picture.whereAt(event.clientX, event.clientY),
-      ...(looseEnd ? { looseEnd } : {}) }, picture.toPicture(event.clientX, event.clientY), reading, now) : null
+      ...(looseEnd ? { looseEnd } : {}) }, picture.toPicture(event.clientX, event.clientY), reading, now,
+    selected?.() ?? []) : null
   }
 
   /** The pointer resting on the picture: the cursor of the drag a press would start there. */
