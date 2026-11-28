@@ -4,6 +4,7 @@ Policies are written against these names, the schema is generated from them, and
 grid cell is expressed in them. The hierarchy is
 
     Deployment ⊇ Repository ⊇ Space ⊇ Collection        Deployment ⊇ AssuranceStore ⊇ Analysis
+    Space (the deployment's) ⊇ Space (its part of one repository)
                  Repository ⊇ Configuration
                  Repository ⊇ AttributeProfile
 
@@ -86,11 +87,12 @@ def principal_entities(principal_id: PrincipalId, groups: Sequence[str], *, syst
 
 def scope_uid(scope: GrantScope) -> EntityUid:
     """The resource a grant on `scope` is a grant on."""
+    if scope.space is not None:
+        # The space wherever its content is filed, or its part of one engagement.
+        return uid(SPACE, f"{scope.engagement}/{scope.space}" if scope.engagement else scope.space)
     if scope.engagement is None:
         return uid(DEPLOYMENT, THE_DEPLOYMENT)
-    if scope.space is None:
-        return uid(REPOSITORY, scope.engagement)
-    return uid(SPACE, f"{scope.engagement}/{scope.space}")
+    return uid(REPOSITORY, scope.engagement)
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,8 +115,10 @@ def collection(repository: str, space: str | None, kind: str, artifact_type: str
     parents: list[Entity] = [repository_entity, entity(uid(DEPLOYMENT, THE_DEPLOYMENT))]
     parent = repository_uid
     if space is not None:
-        parent = uid(SPACE, f"{repository}/{space}")
-        parents.append(entity(parent, repository_uid))
+        # A space's part of this repository is in the repository and in the space itself, which is the
+        # deployment's: a role on either reaches the collection.
+        parent, everywhere = uid(SPACE, f"{repository}/{space}"), uid(SPACE, space)
+        parents += [entity(parent, repository_uid, everywhere), entity(everywhere)]
     of = uid(COLLECTION, "/".join((repository, space or "-", kind, artifact_type or "*")))
     this = entity(of, parent, kind=dict(__entity=uid(ARTIFACT_KIND, kind)), type=artifact_type)
     return ResourceEntities(of, (this, *parents))
@@ -132,9 +136,10 @@ def resource_entities(reference: ResourceReference, engagement: str | None) -> R
                 return collection(name, space, kind)
             repository_uid, repository_entity = _repository(name)
             if space is not None:
-                # No kind: the space itself, as a grant on it names it.
-                of = uid(SPACE, f"{name}/{space}")
-                return ResourceEntities(of, (entity(of, repository_uid), repository_entity, deployment))
+                # No kind: the space's part of this repository, as a grant on it names it.
+                of, everywhere = uid(SPACE, f"{name}/{space}"), uid(SPACE, space)
+                parts = (entity(of, repository_uid, everywhere), entity(everywhere), repository_entity, deployment)
+                return ResourceEntities(of, parts)
             return ResourceEntities(repository_uid, (repository_entity, deployment))
         case ConfigurationResource(scope=scope, family=family):
             name = ENTERPRISE if scope == "enterprise" else (engagement or "")

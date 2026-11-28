@@ -232,7 +232,7 @@ The proxy must set `X-Forwarded-For`. Moving an intranet deployment from HTTP to
 ## Roles, groups and spaces
 
 An account reads and changes an engagement through a **role**: reader, writer or admin. A role is
-given on the whole engagement or on one **space** of it, to an account or to a group of accounts.
+given on the whole engagement or on a **space**, to an account or to a group of accounts.
 A system owner can give a role on the whole deployment, which covers every engagement.
 
 A group is a set of accounts that roles are given to; its members hold every role the group holds.
@@ -251,12 +251,15 @@ when { resource is Collection && resource.kind == ArtifactKind::"document" };
 Once the text is activated the role is given like the shipped ones. Removing a role from the text
 leaves its holders with nothing from it; the preview of the change lists them.
 
-A **space** is a slice of an engagement: the model projects, diagram collections and document
-collections that belong together. Each group of a repository names the one space it is in
-(`space:` in `.arch-repo/groups.yaml`, with the spaces declared in its `spaces:` section).
-`arch-repair upgrade` puts every existing group into a space named like the group; regroup them
-afterwards as the engagement needs. Content in no space — the `uncategorized` groups and files
-directly under the repository — is reached only through a role on the whole engagement.
+A **space** is a named part of the deployment's content: content groups of one or more engagements
+— model projects, diagram collections, document collections — or whole engagements. Spaces are kept
+in the deployment's access data, not in any repository. A system owner creates a space and says what
+it holds, and a content group is in one space at most.
+
+A role is given on a space in two ways. On the space itself it covers what the space holds in every
+engagement. On a space's part of one engagement it covers that part only. Content in no space — a
+group nobody has placed, and files in no group — is reached only through a role on the whole
+engagement. A space that roles are given on cannot be renamed or removed until those roles are.
 
 **Spaces restrict what the application shows and accepts. They are not a restriction on the
 repository.** An engagement is one git repository, and anyone who can read that repository on the

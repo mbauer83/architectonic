@@ -61,6 +61,37 @@ class Group:
 
 
 @dataclass(frozen=True, slots=True)
+class Space:
+    """A named part of the deployment's content that roles are given on.
+
+    Deployment data, made by system administrators: no repository says anything about spaces. `name` is
+    what a role assignment and a policy name; it is unique in the deployment.
+    """
+
+    id: str
+    name: str
+    description: str = ""
+
+
+@dataclass(frozen=True, slots=True, order=True)
+class SpaceMember:
+    """What a space holds: one content group of an engagement, or — `kind` and `group` empty — the whole
+    of an engagement.
+
+    `kind` is the kind of artifact the group files: `entity` (whose relations are filed with it),
+    `diagram` or `document`. Groups of different kinds may share a name and are different groups.
+    """
+
+    engagement: str
+    kind: str = ""
+    group: str = ""
+
+    @property
+    def is_the_whole_engagement(self) -> bool:
+        return not self.kind and not self.group
+
+
+@dataclass(frozen=True, slots=True)
 class Membership:
     group_id: str
     principal_id: PrincipalId

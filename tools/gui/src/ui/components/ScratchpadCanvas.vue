@@ -19,7 +19,7 @@
  */
 import { computed, ref, watch } from 'vue'
 import { useScratchpadGestures } from '../composables/useScratchpadGestures'
-import { linkMidpoint, linkPath } from '../composables/scratchpadLinkGeometry'
+import { useScratchpadLinkPaths } from '../composables/useScratchpadLinkPaths'
 import { getDomainColor } from '../lib/domains'
 import ScratchpadLinkMarkers from './ScratchpadLinkMarkers.vue'
 import ScratchpadNote from './ScratchpadNote.vue'
@@ -80,8 +80,6 @@ const rectOf = (id: string): { x: number; y: number; w: number; h: number } => {
 }
 
 const NOTE_BOX = { width: NOTE_WIDTH, height: NOTE_HEIGHT }
-const pathOf = (link: Link): string => linkPath(positionOf(link.source), positionOf(link.target), NOTE_BOX)
-const midpointOf = (link: Link) => linkMidpoint(positionOf(link.source), positionOf(link.target), NOTE_BOX)
 
 const refusedLinks = computed(() => links.value.filter((link) => link.verdict?.kind === 'refused'))
 
@@ -157,6 +155,10 @@ const markerUrl = (link: Link, end: 'source' | 'target'): string | undefined => 
   const marker = notationOf(link)?.[end]
   return marker && marker !== 'none' ? `url(#${edgeMarkerId(marker, end)})` : undefined
 }
+const { pathOf, midpointOf } = useScratchpadLinkPaths({
+  links, areas, noteIds: computed(() => notes.value.map((note) => note.id)), positionOf, rectOf, box: NOTE_BOX,
+  decoratedOf: (link) => [markerUrl(link, 'source') !== undefined, markerUrl(link, 'target') !== undefined],
+})
 
 /** Focus is a viewport move, not a filter: the frame is fitted and the rest fades back. Nothing
  * leaves the document, because the cross-area links are the content worth having — which is why

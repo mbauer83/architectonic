@@ -4,7 +4,7 @@ entity User in [Group];
 entity Group in [Group];
 entity Deployment;
 entity Repository in [Deployment] { tier: String };
-entity Space in [Repository];
+entity Space in [Repository, Space];
 entity Collection in [Space, Repository] { kind: ArtifactKind, type: String };
 entity Configuration in [Repository] { family: String };
 entity AttributeProfile in [Repository] { name: String };

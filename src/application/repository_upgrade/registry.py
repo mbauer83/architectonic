@@ -31,7 +31,6 @@ from src.application.repository_upgrade.steps.schema_file_scan import SchemaFile
 from src.application.repository_upgrade.steps.sequence_deactivate_source_rename import (
     SequenceDeactivateSourceRenameStep,
 )
-from src.application.repository_upgrade.steps.spaces_seeded_from_groups import SpacesSeededFromGroupsStep
 from src.application.repository_upgrade.steps.specialization_declaration_scan import (
     SpecializationDeclarationScanStep,
 )
@@ -63,9 +62,7 @@ from src.domain.repository.repository_upgrade import StepIdentity
 # body draws, and spells a connection file's `source-entity` long — each a form the verifier refuses.
 # "8" renames a sequence message's `deactivate_target` to `deactivate_source`, the only name 0.13.0
 # reads: a message still using the old one would no longer close the activation it closed.
-# "9" puts every group in a space (`space:` on a group, a `spaces:` section): access is given on spaces,
-# and a group in none is reached only through a role on the whole repository.
-FORMAT_CONTRACT_VERSION = "9"
+FORMAT_CONTRACT_VERSION = "8"
 
 
 def stamped_by_a_newer_product(recorded: str) -> bool:
@@ -100,7 +97,6 @@ def build_registry(selection_resolutions: Mapping[str, SelectionMode] | None = N
     registry.register(MultiplicityRenameStep())
     registry.register(SequenceDeactivateSourceRenameStep())
     registry.register(GroupMetaOntologyRenameStep())
-    registry.register(SpacesSeededFromGroupsStep())
     registry.register(DiagramIdentityKeysStep())
     registry.register(EntityListNamesElementsStep())
     registry.register(DrawnRelationsBoundStep())

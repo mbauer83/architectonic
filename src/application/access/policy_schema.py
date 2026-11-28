@@ -37,7 +37,7 @@ def cedar_schema(kinds: Sequence[str], operations: Iterable[Operation]) -> str:
         f"entity {m.GROUP} in [{m.GROUP}];",
         f"entity {m.DEPLOYMENT};",
         f"entity {m.REPOSITORY} in [{m.DEPLOYMENT}] {{ tier: String }};",
-        f"entity {m.SPACE} in [{m.REPOSITORY}];",
+        f"entity {m.SPACE} in [{m.REPOSITORY}, {m.SPACE}];",
         f"entity {m.COLLECTION} in [{m.SPACE}, {m.REPOSITORY}] {{ kind: {m.ARTIFACT_KIND}, type: String }};",
         f"entity {m.CONFIGURATION} in [{m.REPOSITORY}] {{ family: String }};",
         f"entity {m.ATTRIBUTE_PROFILE} in [{m.REPOSITORY}] {{ name: String }};",

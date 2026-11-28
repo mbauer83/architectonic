@@ -26,6 +26,12 @@ RefusalCode = Literal[
     "unknown_role",
     "group_scope",
     "group_authority",
+    "space_name",
+    "space_member",
+    "space_member_placed",
+    "space_exists",
+    "space_in_use",
+    "unknown_space",
 ]
 
 
