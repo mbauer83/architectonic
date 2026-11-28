@@ -19,11 +19,6 @@
      },
      "connections": [],
      "entities": {},
-     "here": {
-      "": [
-       "swimlane"
-      ]
-     },
      "name": "empty",
      "palette": {
       "action": {
@@ -152,27 +147,6 @@
        {
         "id": "sys"
        }
-      ]
-     },
-     "here": {
-      "": [
-       "swimlane"
-      ],
-      "sys": [
-       "action",
-       "decision",
-       "end",
-       "fork",
-       "object_node",
-       "switch"
-      ],
-      "you": [
-       "action",
-       "decision",
-       "end",
-       "fork",
-       "object_node",
-       "switch"
       ]
      },
      "name": "two lanes",
@@ -373,32 +347,6 @@
        {
         "id": "sys"
        }
-      ]
-     },
-     "here": {
-      "": [
-       "interruptible_region",
-       "partition",
-       "swimlane"
-      ],
-      "a": [
-       "note"
-      ],
-      "sys": [
-       "action",
-       "decision",
-       "end",
-       "fork",
-       "object_node",
-       "switch"
-      ],
-      "you": [
-       "action",
-       "decision",
-       "end",
-       "fork",
-       "object_node",
-       "switch"
       ]
      },
      "name": "a lane with an action",
@@ -1382,13 +1330,6 @@
      },
      "connections": [],
      "entities": {},
-     "here": {
-      "": [
-       "classifier",
-       "generalization_set",
-       "package"
-      ]
-     },
      "name": "empty",
      "palette": {
       "association_node": {
@@ -1469,19 +1410,6 @@
         "id": "p",
         "label": "Model"
        }
-      ]
-     },
-     "here": {
-      "": [
-       "association_node",
-       "classifier",
-       "generalization_set",
-       "package"
-      ],
-      "c": [],
-      "p": [
-       "classifier",
-       "package"
       ]
      },
      "name": "a package and a class",
@@ -1865,25 +1793,6 @@
         "label": "Model"
        }
       ]
-     },
-     "here": {
-      "": [
-       "association_node",
-       "classifier",
-       "generalization_set",
-       "package"
-      ],
-      "aid": [],
-      "art": [],
-      "dia": [],
-      "fm": [],
-      "nm": [],
-      "p": [
-       "classifier",
-       "package"
-      ],
-      "st": [],
-      "un": []
      },
      "name": "classifiers of every kind, a generalization and a composition",
      "palette": {
@@ -2385,13 +2294,6 @@
      },
      "connections": [],
      "entities": {},
-     "here": {
-      "": [
-       "delay",
-       "divider",
-       "lifeline"
-      ]
-     },
      "name": "empty",
      "palette": {
       "delay": {
@@ -2444,18 +2346,6 @@
         "id": "l1",
         "label": "A"
        }
-      ]
-     },
-     "here": {
-      "": [
-       "delay",
-       "divider",
-       "interaction_use",
-       "lifeline",
-       "note"
-      ],
-      "l1": [
-       "message"
       ]
      },
      "name": "one lifeline",
