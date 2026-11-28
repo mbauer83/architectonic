@@ -33,6 +33,8 @@ export function useStructureGesture({ picture, canvas, session, apply, follow, s
   const preview = shallowRef<DragPreview | null>(null)
   /** The cursor of the drag a press would start where the pointer rests; null where it would start none. */
   const cursor = shallowRef<string | null>(null)
+  /** Whether a drag is under way (the press has travelled): the hover "+" hides until it ends. */
+  const active = shallowRef(false)
   let pressed: { gesture: CanvasGesture; x: number; y: number; travelled: boolean } | null = null
   /** The click that ends a drag is the drag's, not a selection. */
   let swallowClick = false
@@ -47,6 +49,7 @@ export function useStructureGesture({ picture, canvas, session, apply, follow, s
     if (!pressed) return
     if (!pressed.travelled && !hasTravelled(pressed, event.clientX, event.clientY)) return
     pressed.travelled = true
+    active.value = true
     const now = at(event)
     meaning.value = now
     preview.value = now === null ? null : { kind: '', label: '', x: event.clientX, y: event.clientY,
@@ -58,6 +61,7 @@ export function useStructureGesture({ picture, canvas, session, apply, follow, s
     window.removeEventListener('pointermove', move)
     window.removeEventListener('pointerup', end)
     pressed = null
+    active.value = false
     meaning.value = null
     preview.value = null
     document.body.style.cursor = ''
@@ -113,5 +117,5 @@ export function useStructureGesture({ picture, canvas, session, apply, follow, s
   }
 
   onBeforeUnmount(stop)
-  return { meaning, preview, cursor, hover, press, ownsClick, cancel: stop }
+  return { meaning, preview, cursor, active, hover, press, ownsClick, cancel: stop }
 }

@@ -269,7 +269,7 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
             @act="take"
           />
           <CanvasInsertionPluses
-            :points="plus.shown.value"
+            :points="gesture.active.value ? [] : plus.shown.value"
             :target="shapes.target.value?.id ?? null"
             :reached="plus.reached.value?.id ?? null"
             :placed="placed"
