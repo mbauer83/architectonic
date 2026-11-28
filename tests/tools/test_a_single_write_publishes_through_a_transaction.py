@@ -255,3 +255,41 @@ class TestARenameIsAnnouncedOnceItIsPublished:
 
         assert renamed["wrote"], renamed
         assert [published for _, published in heard] == [True], "told once, with the renamed file in place"
+
+
+class TestNothingOfATransactionOutlivesIt:
+    """An operation in a stage may ask for an index of its staged root. The cache of shared indexes is
+    for the life of the process, so each one left there is kept for good."""
+
+    @staticmethod
+    def _indexes_of_stages() -> list[str]:
+        from src.infrastructure.artifact_index import bootstrap  # noqa: PLC0415
+
+        return [key for key in (*bootstrap._services, *bootstrap._combined_views) if "transactions" in key]
+
+    def test_a_single_write_leaves_no_index_of_its_staging_tree(self, repo: Path, pair: tuple[str, str]) -> None:
+        mine, theirs = pair
+        for number in range(3):
+            _entity(repo, f"Another {number}", "open")
+        assert _relate(repo, mine, theirs)["wrote"]
+
+        assert self._indexes_of_stages() == []
+
+    def test_a_refused_write_leaves_none_either(self, repo: Path) -> None:
+        with writing_with(lambda: OF_OPEN), pytest.raises(OutsideYourScope):
+            mcp.artifact_create_entity(
+                artifact_type="value", name="Planted", group="closed", dry_run=False, repo_root=str(repo),
+            )
+
+        assert self._indexes_of_stages() == []
+
+    def test_a_batch_leaves_none(self, repo: Path) -> None:
+        from src.infrastructure.mcp.artifact_mcp.bulk_tools import artifact_bulk_write  # noqa: PLC0415
+
+        made = artifact_bulk_write(
+            items=[{"op": "create_entity", "artifact_type": "value", "name": "Batched", "group": "open"}],
+            dry_run=False, repo_root=str(repo),
+        )
+
+        assert list((repo / "projects" / "open").rglob("*.batched.md")), made
+        assert self._indexes_of_stages() == []

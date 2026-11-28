@@ -4,6 +4,7 @@ import threading
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from src.application.repository_confinement import is_within
 from src.config.workspace_paths import resolve_mount
 from src.domain.ontology_representation.artifact_types import RepoMount
 
@@ -58,6 +59,27 @@ def forget_shared_index(index: object) -> None:
         for key, view in list(_combined_views.items()):
             if view is index:
                 del _combined_views[key]
+
+
+def close_shared_indexes_under(directory: Path) -> int:
+    """Close and forget every shared index of a root inside `directory`; answers how many there were.
+
+    For a directory that is about to be removed — a transaction's staging tree. An operation running
+    in a stage may ask for the index of its root, and the cache files that under a root nobody will
+    name again: without this each transaction left one index, with its store, for the life of the
+    process, and every later change notification visited all of them.
+    """
+    def filed_inside(key: str) -> bool:
+        return any(is_within(Path(root), directory) for root in key.split("|"))
+
+    with _services_mu:
+        doomed = [service for key, service in _services.items() if filed_inside(key)]
+    with _combined_views_mu:
+        for key in [key for key in _combined_views if filed_inside(key)]:
+            del _combined_views[key]
+    for service in doomed:
+        service.close()
+    return len(doomed)
 
 
 def get_shared_index(factory: type["ArtifactIndex"], repo_root: Path | list[Path] | list[RepoMount]) -> "ArtifactIndex":
