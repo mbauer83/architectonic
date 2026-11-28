@@ -20,6 +20,7 @@ from src.infrastructure.exchange.archimate_model_exchange.concept_mapping import
 from src.infrastructure.exchange.archimate_model_exchange.identity_store import RepoExchangeIdentityStore
 from src.infrastructure.verification.verifier_factory import build_artifact_verifier
 from src.infrastructure.write import artifact_write_ops
+from src.infrastructure.write.artifact_write.single_write import written_in_place
 from src.infrastructure.write.artifact_write.types import WriteResult
 
 _NOT_PERMITTED_MARKER = "is not permitted from"
@@ -48,10 +49,13 @@ class ArtifactWriteExchangeAdapter:
         self._clear_caches = clear_caches or (lambda _: self._registry.refresh())
 
     def import_document(self, document: ExchangeModel, *, commit: bool) -> ImportReport:
-        return import_model(
-            document, store=self._registry, identity=RepoExchangeIdentityStore(self._repo_root),
-            mapper=DeclarativeConceptMapper(), writer=self, commit=commit,
-        )
+        # An import is a write of the whole engagement, element by element: a transaction for each
+        # would make a model of a few thousand elements minutes slower and no more atomic than it is.
+        with written_in_place():
+            return import_model(
+                document, store=self._registry, identity=RepoExchangeIdentityStore(self._repo_root),
+                mapper=DeclarativeConceptMapper(), writer=self, commit=commit,
+            )
 
     def create_entity(
         self,

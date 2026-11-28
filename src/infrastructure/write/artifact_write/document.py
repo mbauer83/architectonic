@@ -17,7 +17,7 @@ from src.config.repo_paths import DOCS
 from src.domain.repository.groups import UNCATEGORIZED
 from src.infrastructure.atomic_file import write_atomic
 
-from ._artifact_deduplication import extract_friendly_slug, get_repository, validate_document_unique
+from ._artifact_deduplication import extract_friendly_slug, repository_apart_from_this_write, validate_document_unique
 from ._document_group_move import _doc_dir, _resolve_document_group_path, commit_document_move
 from ._document_part_edit import (
     DocumentPartWriteResult,
@@ -98,7 +98,7 @@ def create_document(
     path = path_inside(repo_root, doc_dir, f"{doc_id}.md")
 
     friendly_slug = extract_friendly_slug(doc_id)
-    repo = get_repository(repo_root)
+    repo = repository_apart_from_this_write(repo_root)
     try:
         validate_document_unique(repo, doc_type, friendly_slug)
     except ValueError as e:

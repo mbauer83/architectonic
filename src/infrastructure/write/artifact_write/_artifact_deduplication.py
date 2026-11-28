@@ -38,6 +38,16 @@ def get_repository(repo_root: Path) -> ArtifactRepository:
     return ArtifactRepository(shared_artifact_index([repo_root]), scope=UNRESTRICTED)
 
 
+def repository_apart_from_this_write(repo_root: Path) -> ArtifactRepository:
+    """What exists apart from the write being made, for the questions asked before it writes: is this id
+    taken, is this name. A single write answers them from the live repository its stage overlays, which
+    is indexed already; indexing the stage to learn the same thing cost a scan of the repository on every
+    write. A batch asks its own stage, which holds what its earlier items made."""
+    from .single_write import live_root_of_a_single_write  # noqa: PLC0415 — single_write imports this package
+
+    return get_repository(live_root_of_a_single_write(repo_root) or repo_root)
+
+
 def check_entity_duplicate(
     repo: ArtifactRepository,
     artifact_type: str,

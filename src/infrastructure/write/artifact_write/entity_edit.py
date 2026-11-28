@@ -20,7 +20,7 @@ from src.infrastructure.write.artifact_write.single_write import (
 if TYPE_CHECKING:
     from src.application.artifacts.query import ArtifactRepository
 
-from ._artifact_deduplication import get_repository, validate_entity_unique
+from ._artifact_deduplication import repository_apart_from_this_write, validate_entity_unique
 from ._entity_edit_support import (
     _UNSET,
     count_rename_referrers,
@@ -70,7 +70,7 @@ def _resolve_target_identity(
         if target_entity_file.exists() and target_entity_file != entity_file:
             raise ValueError(f"Target entity file already exists: {target_entity_file.name}")
         validate_entity_unique(
-            get_repository(repo_root), artifact_type, next_slug, exclude_artifact_id=artifact_id
+            repository_apart_from_this_write(repo_root), artifact_type, next_slug, exclude_artifact_id=artifact_id
         )
 
     if group is not None:

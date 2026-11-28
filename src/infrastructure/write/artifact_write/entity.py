@@ -21,7 +21,7 @@ from src.infrastructure.write.artifact_write.single_write import published_throu
 from ._artifact_deduplication import (
     ensure_unique_entity_random_part,
     extract_friendly_slug,
-    get_repository,
+    repository_apart_from_this_write,
     validate_entity_unique,
 )
 from .boundary import assert_engagement_write_root, modification_stamp, normalize_specializations
@@ -112,7 +112,7 @@ def create_entity(
     last = last_updated or modification_stamp()
 
     eid = artifact_id or get_default_allocator().allocate(prefix=info.prefix, name_hint=name)
-    repo = get_repository(repo_root)
+    repo = repository_apart_from_this_write(repo_root)
 
     try:
         eid = ensure_unique_entity_random_part(eid, artifact_type, repo, info.prefix, name)

@@ -293,3 +293,33 @@ class TestNothingOfATransactionOutlivesIt:
 
         assert list((repo / "projects" / "open").rglob("*.batched.md")), made
         assert self._indexes_of_stages() == []
+
+
+class TestAWholeEngagementOperation:
+    def test_writes_its_artifacts_in_place_and_opens_no_transaction(
+        self, repo: Path, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        from src.infrastructure.write.artifact_write import single_write  # noqa: PLC0415
+
+        def no_stage(*_: object, **__: object) -> None:
+            raise AssertionError("a transaction was opened for one artifact of a whole-engagement write")
+
+        monkeypatch.setattr(single_write, "create_staging_repo", no_stage)
+
+        with single_write.written_in_place():
+            first, second = _entity(repo, "Imported one", "open"), _entity(repo, "Imported two", "open")
+            assert _relate(repo, first, second)["wrote"]
+
+        assert len(list((repo / "projects" / "open").rglob("*.imported-*.md"))) == 3
+
+    def test_the_statement_ends_with_the_operation(self, repo: Path, pair: tuple[str, str]) -> None:
+        from src.infrastructure.write.artifact_write import single_write  # noqa: PLC0415
+
+        with single_write.written_in_place():
+            pass
+        before = _state(repo)
+
+        with writing_with(lambda: OF_OPEN), pytest.raises(OutsideYourScope):
+            _relate(repo, pair[1], pair[0])
+
+        assert _state(repo) == before

@@ -16,6 +16,12 @@ An edit that lands on enterprise content writes nothing of this repository's own
 change, by a mechanism with its own store and its own reading of what is pending. Such a call is not a
 write of repository content and is not staged (`published_through_a_transaction_unless`).
 
+A write of the whole engagement that calls these operations once per artifact — a model import — is not
+a write of one artifact and is not made a transaction per artifact: it states so (`written_in_place`) and
+writes as it always did. Such an operation is not held to a space by the guard here, so it is one that a
+role confined to a space is refused by the decision on the operation itself; the modules that may state
+it are a short list held by a test.
+
 Three other calls are passed through unchanged: a dry run, which writes nothing; a call that is already inside
 a stage (a batch, a canvas save, an operation another one calls), which is that stage's; and a call whose
 registry is not one this can read the live repository through — a stand-in — because an operation that
@@ -35,7 +41,8 @@ resolve a root and call these functions, and the REST handlers call them directl
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import replace
 from functools import wraps
@@ -73,6 +80,35 @@ def after_publishing(tell: Callable[[], Sequence[str]]) -> Sequence[str]:
         return tell()
     waiting.append(tell)
     return []
+
+
+#: Set while a whole-engagement operation writes its artifacts one by one, in place.
+_IN_PLACE: ContextVar[bool] = ContextVar("written_in_place", default=False)
+
+
+@contextmanager
+def written_in_place() -> Iterator[None]:
+    """For an operation on the whole engagement that calls the single-write operations once per artifact:
+    its writes go to the repository in place, not through a transaction each."""
+    stated = _IN_PLACE.set(True)
+    try:
+        yield
+    finally:
+        _IN_PLACE.reset(stated)
+
+
+#: The staging roots of the single writes in progress, each with the live root it overlays.
+_SINGLE_WRITES: dict[Path, Path] = {}
+
+
+def live_root_of_a_single_write(repo_root: Path) -> Path | None:
+    """The live repository a single write's stage overlays, where `repo_root` is such a stage.
+
+    For a question about what exists *apart from the write being made* — is this id taken, is this name
+    — which a single write may answer from the live repository: until it writes, its stage holds nothing
+    the live one does not. A batch's stage is not one of these; it holds what its earlier items made.
+    """
+    return _SINGLE_WRITES.get(repo_root.resolve())
 
 
 _P = ParamSpec("_P")
@@ -114,7 +150,10 @@ def _staged(
     @wraps(operation)
     def staged_operation(*args: Any, **given: Any) -> _R:
         live = Path(str(given["repo_root"])).resolve()
-        if args or given.get("dry_run") or live_root_for(live) is not None or writes_nothing_here(given):
+        if (
+            args or given.get("dry_run") or _IN_PLACE.get() or live_root_for(live) is not None
+            or writes_nothing_here(given)
+        ):
             return operation(*args, **given)
         verifier = given.get("verifier")
         # An operation that takes no registry still verifies against the one its verifier holds.
@@ -129,6 +168,7 @@ def _staged(
 
         staging, staged = create_staging_repo(live)
         touched: set[Path] = set()
+        _SINGLE_WRITES[staged.resolve()] = live
         try:
             overrides: dict[str, Any] = {"repo_root": staged, "clear_repo_caches": touched.add}
             if registry is not None:
@@ -162,6 +202,7 @@ def _staged(
             restated = _in_live(result, staged.resolve(), live)
             return replace(restated, warnings=[*restated.warnings, *told]) if told else restated
         finally:
+            _SINGLE_WRITES.pop(staged.resolve(), None)
             staging.cleanup()
 
     return cast(Callable[_P, _R], staged_operation)
