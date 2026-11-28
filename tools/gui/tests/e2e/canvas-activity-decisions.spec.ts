@@ -79,7 +79,7 @@ test('an object node placed off the flow is tagged until a flow joins it (AC-16)
   const editor = await openEditor(page)
   const picture = editor.getByTestId('structure-canvas-picture')
 
-  // In a lane holding steps a right-click is at the nearest "+"; a new lane has none yet.
+  // A new lane, empty: the tag is the only thing drawn beside the object node.
   await rightClick(page, picture, 0.5, 0.01)
   await menu(page).getByRole('menuitem', { name: /Lane at the right end/ }).click()
   await page.getByTestId('canvas-in-place-name').getByRole('textbox').press('Enter')
@@ -91,6 +91,23 @@ test('an object node placed off the flow is tagged until a flow joins it (AC-16)
   await naming.press('Enter')
   await expect(editor.getByText('not in the flow — connect it')).toBeVisible({ timeout: 20_000 })
   await page.screenshot({ path: 'test-results/ac-16-object.png' })
+})
+
+test('a right-click in a lane holding steps, away from its flows, opens the lane\'s own menu', async ({ page }) => {
+  const editor = await openEditor(page)
+  // The rule between the first two lanes: just right of it is the second lane, away from its steps' "+"s.
+  const rules = await editor.locator('.svg-wrap svg line[style*="stroke-width:1.5"]').evaluateAll((lines) =>
+    lines.map((line) => line.getBoundingClientRect()).filter((box) => box.height > 200)
+      .map((box) => ({ x: box.x, y: box.y, height: box.height })).sort((a, b) => a.x - b.x))
+  const rule = rules[1]
+  if (!rule) throw new Error('no lanes drawn')
+
+  const y = Math.min(rule.y + rule.height * 0.55, (page.viewportSize()?.height ?? 720) - 40)
+  await page.mouse.click(rule.x + 6, y, { button: 'right' })
+
+  await expect(menu(page)).toContainText(/^In /)
+  await expect(menu(page).getByRole('menuitem', { name: /here, not yet on a flow/ })).toBeVisible()
+  await page.screenshot({ path: 'test-results/ac-16-lane-reach.png' })
 })
 
 test('a module rule\'s finding is an amber tag on its step and never blocks Save (CC-B7, CC-B8)', async ({ page }) => {

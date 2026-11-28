@@ -54,7 +54,7 @@ const panel = useShapesPanel(() => ready.value)
 /** The picture as the server drew it, sanitised before it is inserted (as every diagram picture is). */
 const pictureSvg = computed(() => (session.svg.value ? sanitizeDiagramSvg(session.svg.value) : null))
 const picture = useStructurePicture(stage, () => canvas.value,
-  () => ({ svg: pictureSvg.value, content: session.content.value }))
+  () => ({ svg: pictureSvg.value, content: session.content.value }), () => session.policy.value.pointsFillTheirPlace)
 const zoom = useCanvasZoom(stage, () => pictureSvg.value, picture.remeasure)
 const { placed, framed } = picture
 
