@@ -4742,6 +4742,10 @@ export interface components {
             authenticated: boolean;
             /** Client Address */
             client_address: string | null;
+            /** Engagement */
+            engagement: string | null;
+            /** Engagements */
+            engagements: string[];
             mask: components["schemas"]["ScopeMaskResponse"] | null;
             /**
              * Mode

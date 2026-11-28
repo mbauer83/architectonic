@@ -48,6 +48,8 @@ export const AccessStateSchema = Schema.Struct({
     label: Schema.String,
     password_login_for_everyone: Schema.Boolean,
   })),
+  engagements: Schema.Array(Schema.String),
+  engagement: Schema.NullOr(Schema.String),
 })
 export type AccessState = typeof AccessStateSchema.Type
 export type AccessNotice = typeof AccessNoticeSchema.Type
