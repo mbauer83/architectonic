@@ -55,3 +55,36 @@ describe('naming the steps of a structure canvas session', () => {
     expect(session.undoStep.value).toBeNull()
   })
 })
+
+describe('a step that says what it did', () => {
+  const move = (link: string, source: string, target: string): readonly PartCommand[] => [
+    { op: 'diagram.part.disconnect', link: `${link}-old` },
+    { op: 'diagram.part.connect', link, connection: 'step-flow', source, target },
+  ]
+
+  it('is one row of the change list in its own words, however many commands it takes (AC-29, CC-B13)', async () => {
+    const session = useStructureEditing(service, shallowRef(detail), () => {})
+    await session.open()
+
+    session.apply([...move('f1', 'a', 'b'), ...move('f2', 'b', 'c'), ...move('f3', 'c', 'd')],
+      '‘Check’ after ‘Report’ — the flow is joined where it left')
+
+    expect(session.changes.value.map((row) => row.text)).toEqual(
+      ['‘Check’ after ‘Report’ — the flow is joined where it left'])
+    expect(session.undoStep.value).toBe('‘Check’ after ‘Report’ — the flow is joined where it left')
+  })
+
+  it('keeps its words through Undo and Redo, and a step without them is named by its commands', async () => {
+    const session = useStructureEditing(service, shallowRef(detail), () => {})
+    await session.open()
+    session.apply(move('f1', 'a', 'b'), 'into You — same place in the flow')
+    session.apply([create('a', 'lifeline', 'Alice')])
+
+    session.undo()
+    session.undo()
+    session.redo()
+
+    expect(session.changes.value.map((row) => row.text)).toEqual(['Into You — same place in the flow'])
+    expect(session.redoStep.value).toBe('Add lifeline “Alice”')
+  })
+})

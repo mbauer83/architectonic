@@ -104,6 +104,9 @@ export interface AddEntry {
    * nothing else changes is made at once and said this way rather than asked first (CC-B9).
    */
   readonly tells?: string
+  /** What the change list calls the step, where its commands would read as several rows (a step moved along its
+   * flow, AC-29). */
+  readonly says?: string
 }
 
 /**

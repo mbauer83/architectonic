@@ -20,7 +20,7 @@ interface Sources {
   readonly picture: ReturnType<typeof useStructurePicture>
   readonly canvas: () => StructureCanvas | null
   readonly session: () => CanvasSession | null
-  readonly apply: (commands: readonly PartCommand[]) => void
+  readonly apply: (commands: readonly PartCommand[], says: string) => void
   readonly follow: (x: number, y: number, next: MenuFollow) => void
 }
 
@@ -66,7 +66,7 @@ export function useStructureGesture({ picture, canvas, session, apply, follow }:
     stop()
     swallowClick = travelled
     if (now === null || !('says' in now)) return
-    if ('commands' in now.release) apply(now.release.commands)
+    if ('commands' in now.release) apply(now.release.commands, now.says)
     else follow(event.clientX, event.clientY, now.release.follow)
   }
 

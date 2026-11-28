@@ -69,8 +69,9 @@ const selection = useStructureSelection({
 const notice = useStepNotice(session)
 /** One step; a part it creates to be named in place gets its naming once it is drawn (SQ-2); one it says is said with
  * Undo (CC-B9). */
-const step = (commands: readonly PartCommand[], names: string | null, tells: string | null = null) => {
-  session.apply(commands)
+const step = (commands: readonly PartCommand[], names: string | null, tells: string | null = null,
+  says: string | null = null) => {
+  session.apply(commands, says)
   if (names) selection.name(names, commands.length > 0)
   if (tells) notice(tells, commands)
 }
@@ -146,7 +147,7 @@ const keys = useStructureKeys({
     && !exits.discarding.value,
   focused: () => document.activeElement === stage.value,
   apply: (entry) => {
-    if (!entry.follow) return step(entry.commands, entry.names ?? null, entry.tells ?? null)
+    if (!entry.follow) return step(entry.commands, entry.names ?? null, entry.tells ?? null, entry.says ?? null)
     const { x, y } = selectionPoint()
     menus.follow(x, y, entry.follow)
   },

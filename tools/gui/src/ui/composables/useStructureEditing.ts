@@ -19,7 +19,7 @@ import { membershipOf } from '../../domain/layout/diagramMembership'
 import { contentChanges } from '../../domain/layout/sessionChanges'
 import { stepName } from '../../domain/layout/sessionSteps'
 import { joinedStep, namedBy } from '../../domain/partCommands'
-import { kindWords } from '../../domain/words'
+import { capitalised, kindWords } from '../../domain/words'
 import type { DiagramStructure } from '../../domain/schemas/diagramStructure'
 import type { DiagramOwnEntityTypeUiConfig } from '../../domain/schemas/diagram-types'
 import type { DeclaredKind } from '../../domain/canvasProperties'
@@ -46,6 +46,15 @@ const contentOf = (entities: Readonly<Record<string, unknown>> | null | undefine
   return structureContent(nodes, links)
 }
 
+/**
+ * One step of the session: the commands one choice proposed, and — where they would read as several rows (a step moved
+ * along its flow lets three flows go and makes three) — the words that say it as one (AC-29, CC-B13).
+ */
+interface SessionStep {
+  readonly commands: readonly PartCommand[]
+  readonly says: string | null
+}
+
 type Service = Pick<ModelService, 'getDiagramTypeStructure' | 'getDiagramTypeUiConfig' | 'editDiagram'
   | 'previewDiagramParts' | 'createDiagram' | 'deleteDiagram'>
 
@@ -54,8 +63,8 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
   const kinds = shallowRef<ReadonlyMap<string, DiagramOwnEntityTypeUiConfig>>(new Map())
   const primitives = shallowRef<readonly string[]>([])
   /** Each step the session took: the commands one choice proposed. Undo takes the last step back whole. */
-  const steps = shallowRef<readonly (readonly PartCommand[])[]>([])
-  const undone = shallowRef<readonly (readonly PartCommand[])[]>([])
+  const steps = shallowRef<readonly SessionStep[]>([])
+  const undone = shallowRef<readonly SessionStep[]>([])
   const preview = shallowRef<DiagramPartsPreview | null>(null)
   const saving = ref(false)
   const drawing = ref(false)
@@ -66,7 +75,7 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
   const created = shallowRef<readonly LinkedDiagram[]>([])
   let asked = 0
 
-  const commands = computed(() => steps.value.flat())
+  const commands = computed(() => steps.value.flatMap((one) => one.commands))
   const content = computed(() => contentOf(preview.value?.diagram_entities ?? detail.value?.diagram_entities))
   const policy = computed(() => arrangementPolicy(structure.value?.arrangement ?? null))
   const labelOf = (kind: string): string => kinds.value.get(kind)?.label ?? kindWords(kind)
@@ -90,13 +99,16 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
     const name = typeof record === 'object' && record !== null && 'name' in record ? record.name : null
     return typeof name === 'string' ? name : part
   }
-  /** The rows of what Save would write: each step by what it is named by, so an insert is one row (CC-B13). */
-  const changesOf = (taken: readonly (readonly PartCommand[])[]) => contentChanges(
-    { commands: taken.flatMap(namedBy) },
-    new Set(), { alias: named, instance: named, box: named, kind: labelOf, part: partNamed })
+  /** The rows of what Save would write: a step in its own words where it has them, else by what it is named by, so
+   * an insert is one row (CC-B13). */
+  const changesOf = (taken: readonly SessionStep[]) => taken.flatMap((one, index) => (one.says
+    ? [{ key: `step:${index}`, content: true, text: capitalised(one.says) }]
+    : contentChanges({ commands: namedBy(one.commands) }, new Set(),
+      { alias: named, instance: named, box: named, kind: labelOf, part: partNamed })
+      .map((row) => ({ ...row, key: `step:${index}:${row.key}` }))))
   const changes = computed(() => changesOf(steps.value))
   /** What the step from *before* to *after* did, named as the ArchiMate session names its steps (`stepName`). */
-  const stepBetween = (before: readonly (readonly PartCommand[])[], after: readonly (readonly PartCommand[])[]) =>
+  const stepBetween = (before: readonly SessionStep[], after: readonly SessionStep[]) =>
     stepName({ returnedToAutomatic: false, before: changesOf(before), after: changesOf(after), arranged: [] })
 
   /** Ask for the picture the steps make; a refused step is taken back, and the refusal said. */
@@ -147,11 +159,11 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
     return structure.value.arrangement !== null && await draw()
   }
 
-  /** Take one step: the commands one menu entry, drop or choice proposes. */
-  const apply = (step: readonly PartCommand[]) => {
+  /** Take one step: the commands one menu entry, drop or choice proposes, and the words saying it where it has them. */
+  const apply = (step: readonly PartCommand[], says: string | null = null) => {
     if (!step.length) return
     error.value = null
-    steps.value = [...steps.value, step]
+    steps.value = [...steps.value, { commands: step, says }]
     undone.value = []
     void draw()
   }
@@ -161,7 +173,7 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
     if (!more.length) return
     if (!last) return apply(more)
     error.value = null
-    steps.value = [...steps.value.slice(0, -1), joinedStep(last, more)]
+    steps.value = [...steps.value.slice(0, -1), { ...last, commands: joinedStep(last.commands, more) }]
     undone.value = []
     void draw()
   }
@@ -181,7 +193,7 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
   }
   /** Take back `step` and every step after it; nothing where it is no longer in the history (a notice's Undo). */
   const takeBack = (step: readonly PartCommand[]) => {
-    const at = steps.value.indexOf(step)
+    const at = steps.value.findIndex((one) => one.commands === step)
     if (at < 0) return
     undone.value = [...steps.value.slice(at), ...undone.value]
     steps.value = steps.value.slice(0, at)

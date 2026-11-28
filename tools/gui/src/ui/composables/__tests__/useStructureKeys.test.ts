@@ -74,6 +74,8 @@ describe('the structure canvas keyboard', () => {
     expect(selection.focus.value).toBe('h2')
     press('ArrowLeft', { altKey: true })
     expect(calls.applied.map((one) => one.commands[0]?.op)).toEqual(['diagram.part.move'])
+    // The step is named in the change list by what it said (AC-29).
+    expect(calls.applied[0]?.says).toBe('h2 → position 1 (was 2)')
     expect(calls.said).toEqual(['h2 → position 1 (was 2)'])
     selection.select('h1')
     press('ArrowRight', { altKey: true })

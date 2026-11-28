@@ -94,7 +94,7 @@ export function useStructureKeys(actions: StructureKeyActions) {
     const step = type.step(node, key, now)
     if (!step) return
     if ('refused' in step) return actions.say(step.refused)
-    actions.apply({ kind: '', label: step.says, commands: step.commands })
+    actions.apply({ kind: '', label: step.says, commands: step.commands, says: step.says })
     actions.say(step.says)
   }
 

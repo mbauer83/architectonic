@@ -34,7 +34,7 @@ const setup = (meaning: (x: number) => GestureAt | null, cursor?: CanvasGesture[
 }
 
 describe('dragging on a structure canvas', () => {
-  it('says where the drag goes, and applies it on release', () => {
+  it('says where the drag goes, and applies it on release, named by what it said (AC-29)', () => {
     const { drag, apply, pointer } = setup((x) => (x > 50
       ? { says: 'h → position 3 (was 1)', marks: [], release: { commands: [moveTo] } } : null))
     pointer('pointerdown', 10)
@@ -42,7 +42,7 @@ describe('dragging on a structure canvas', () => {
 
     expect(drag.preview.value).toMatchObject({ admitted: true, reason: 'h → position 3 (was 1)' })
     pointer('pointerup', 80)
-    expect(apply).toHaveBeenCalledWith([moveTo])
+    expect(apply).toHaveBeenCalledWith([moveTo], 'h → position 3 (was 1)')
     expect(drag.preview.value).toBeNull()
     expect(drag.ownsClick()).toBe(true)
   })
