@@ -278,3 +278,16 @@ class TestTheScopesTravelWithTheJob:
             ).result(timeout=30)
 
         assert after[0].is_unrestricted and after[1].is_unrestricted
+
+    def test_a_job_is_about_the_engagement_its_submitter_addressed(
+        self, repository: Path, executor: AuthorizedMutationExecutor,
+    ) -> None:
+        from src.application.addressed_engagement import addressed_engagement, addressing
+
+        def submit_for(name: str | None) -> Future[str | None]:
+            with acting_as(_ADA), addressing(name):
+                return executor.submit(_request(repository), addressed_engagement, operation_name="write")
+
+        jobs = [submit_for(name) for name in ("ENG-A", "ENG-B", None, "ENG-A")]
+
+        assert [job.result(timeout=30) for job in jobs] == ["ENG-A", "ENG-B", None, "ENG-A"]

@@ -9,18 +9,19 @@ With exactly one engagement served, work that binds none means that one: a singl
 command-line tool and every address without an engagement in it. With several, work that binds none
 has no engagement, and is told so rather than handed one.
 
-This is all the engagement-shaped state the REST layer has. `state.py` reads it and keeps none.
+This is all the engagement-shaped state the REST layer has. `state.py` reads it and keeps none. The
+binding itself is `application.addressed_engagement`, so that work below this layer — a queued write —
+can carry it.
 """
 
 from __future__ import annotations
 
 import threading
-from collections.abc import Iterator
-from contextlib import contextmanager
-from contextvars import ContextVar
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from pathlib import Path
 
+from src.application.addressed_engagement import addressed_engagement, addressing
 from src.application.artifacts.query import ArtifactRepository
 
 
@@ -42,7 +43,6 @@ class ServedEngagement:
 
 _lock = threading.Lock()
 _engagements: dict[str, ServedEngagement] = {}
-_bound: ContextVar[str | None] = ContextVar("served_engagement", default=None)
 
 
 def serve(engagement: ServedEngagement, *, beside_the_others: bool = False) -> None:
@@ -69,25 +69,20 @@ def find(name: str) -> ServedEngagement | None:
         return _engagements.get(name)
 
 
-@contextmanager
-def serving(name: str) -> Iterator[None]:
+def serving(name: str) -> AbstractContextManager[None]:
     """The unit of work inside is about the engagement called `name`."""
-    token = _bound.set(name)
-    try:
-        yield
-    finally:
-        _bound.reset(token)
+    return addressing(name)
 
 
 def bound_name() -> str | None:
     """The name the current unit of work was bound to, whether or not it is served."""
-    return _bound.get()
+    return addressed_engagement()
 
 
 def current() -> ServedEngagement | None:
     """The engagement the current unit of work is about, or None where there is none: nothing is
     served, the one bound is not served, or several are served and none was bound."""
-    name = _bound.get()
+    name = addressed_engagement()
     with _lock:
         if name is not None:
             return _engagements.get(name)

@@ -8,7 +8,8 @@ Two things are held here, from the source rather than from a hand-kept list:
 
 * `state.py` declares no module-level state at all — a global added there is engagement state outside
   the registry, which a second engagement would share;
-* `_served.py` declares exactly the registry, its lock and the binding, so the reset in
+* `_served.py` declares exactly the registry and its lock (which engagement a unit of work is about is
+  bound in `application.addressed_engagement`, per unit of work, and is not process state), so the reset in
   `tests/support/rest_state.py` — serve nothing — leaves nothing behind for the next test on the same
   xdist worker.
 """
@@ -22,7 +23,7 @@ from src.infrastructure.rest.routers import _served
 from tests.support.rest_state import reset_state_for_test
 from tests.support.source_paths import REST_ROUTERS
 
-_SERVED_STATE = {"_lock", "_engagements", "_bound"}
+_SERVED_STATE = {"_lock", "_engagements"}
 
 
 def _module_private_globals(module: Path) -> set[str]:
