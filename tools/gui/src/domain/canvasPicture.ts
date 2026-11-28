@@ -20,6 +20,8 @@ export interface PicturePlace {
   readonly node: string
   readonly kind: string
   readonly box: PictureBox
+  /** The smallest it may be sized to, where the type sizes it at all: the room its text needs. */
+  readonly least?: { readonly width: number; readonly height: number }
 }
 
 /** Where a new part goes along its kind's order: after a node, or at an index. */

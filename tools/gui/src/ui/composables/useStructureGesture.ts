@@ -51,7 +51,7 @@ export function useStructureGesture({ picture, canvas, session, apply, follow, s
     meaning.value = now
     preview.value = now === null ? null : { kind: '', label: '', x: event.clientX, y: event.clientY,
       admitted: 'says' in now, reason: 'says' in now ? now.says : now.refused }
-    document.body.style.cursor = now === null || 'says' in now ? 'grabbing' : 'not-allowed'
+    document.body.style.cursor = now === null || 'says' in now ? pressed.gesture.cursor ?? 'grabbing' : 'not-allowed'
   }
 
   const stop = () => {

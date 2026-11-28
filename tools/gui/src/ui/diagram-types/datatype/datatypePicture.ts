@@ -59,6 +59,22 @@ const compartmentOf = (group: Element): { readonly top: number; readonly bottom:
   return ys.length >= 2 ? { top: ys[0], bottom: ys[1] } : null
 }
 
+/** How much room a card keeps round its text, beside what PlantUML set: the margin its rows have at the right. */
+const MARGIN = 6
+
+/**
+ * The smallest a card may be sized to (DT-28): as wide as its widest text with the margin, and as tall as its last
+ * dividing line with the empty compartment PlantUML draws below it — the room its rows need. The server draws a card
+ * no smaller than PlantUML drew it, whatever is asked.
+ */
+const leastOf = (group: Element, box: PictureBox): { readonly width: number; readonly height: number } => {
+  const rights = [...group.querySelectorAll('text')].map((text) => number(text, 'x') + number(text, 'textLength'))
+    .filter(Number.isFinite)
+  const lines = [...group.querySelectorAll('line')].map((line) => number(line, 'y1')).filter(Number.isFinite)
+  return { width: Math.ceil(Math.max(box.x, ...rights) + MARGIN - box.x),
+    height: Math.ceil(Math.max(box.y, ...lines) + 2 * MARGIN - box.y) }
+}
+
 /** The "+" points on a card's row boundaries: before each row, and after the last at the bottom edge. */
 const rowPoints = (content: StructureContent, node: StructureNode, group: Element): InsertionPoint[] => {
   const box = rectOf(group)
@@ -133,7 +149,8 @@ export const readDatatypePicture = (svg: Element, content: StructureContent): Pi
     const box = group ? (node.kind === CLASSIFIER ? rectOf(group) : boxAround(pairsOf(group.querySelector('path')
       ?? group))) : null
     if (!group || !box) return null
-    places.push({ node: node.id, kind: node.kind, box })
+    places.push({ node: node.id, kind: node.kind, box, ...(node.kind === CLASSIFIER ? { least: leastOf(group, box) }
+      : {}) })
     const rows = node.kind === CLASSIFIER ? rowPoints(content, node, group) : []
     points.push(...rows)
     parts.push(...rowParts(content, node, rows, box))

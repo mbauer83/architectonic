@@ -59,7 +59,7 @@ const lineBox = (line: { x1: number; y1: number; x2: number; y2: number }): Pict
     :key="`mark-${index}`"
     class="mark"
     :class="mark.tone"
-    :style="'line' in mark ? frame(lineBox(mark.line), 0) : frame(mark.box, 2)"
+    :style="'line' in mark ? frame(lineBox(mark.line), 0) : frame(mark.box, mark.tone === 'handle' ? 0 : 2)"
     data-testid="canvas-gesture-mark"
     :data-tone="mark.tone"
   />
@@ -115,6 +115,8 @@ const lineBox = (line: { x1: number; y1: number; x2: number; y2: number }): Pict
 .mark.target { border: 2px solid var(--ok, #16a34a); border-radius: 4px; }
 .mark.zone { background: color-mix(in srgb, var(--accent, #2563eb) 7%, transparent); }
 .mark.dim { background: color-mix(in srgb, var(--surface, #fff) 60%, transparent); }
+.mark.breach { border: 2px dashed #d97706; border-radius: 4px; }
+.mark.handle { background: var(--surface, #fff); border: 1.5px solid var(--accent, #2563eb); border-radius: 1px; }
 .open-link { position: absolute; z-index: 16; padding: 1px 8px; border: 1px solid var(--accent, #2563eb);
   border-radius: 5px; background: var(--surface, #fff); color: var(--accent, #2563eb); font-size: 12px; cursor: pointer;
   white-space: nowrap; transform: translate(-100%, -110%); }

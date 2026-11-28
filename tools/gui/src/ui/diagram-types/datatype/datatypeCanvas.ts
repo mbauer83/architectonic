@@ -13,6 +13,7 @@ import { datatypeMenuAt, datatypeSelectionMenu } from './datatypeMenus'
 import { addRowEntry } from './datatypeCardMenus'
 import { datatypeNaming, datatypeProperties } from './datatypeSheet'
 import { datatypeNudge, datatypePressAt } from './datatypeGestures'
+import { datatypeHandles } from './datatypeResize'
 import { datatypeNotices } from './datatypeNotices'
 import {
   datatypeInside, datatypeOutside, rowNeighbour, rowOf, rowStep, rowsMenu,
@@ -83,6 +84,7 @@ export const datatypeCanvas: StructureCanvas = {
   naming: datatypeNaming,
   pressAt: datatypePressAt,
   nudge: datatypeNudge,
+  handles: datatypeHandles,
   notices: datatypeNotices,
   inside: datatypeInside,
   outside: datatypeOutside,

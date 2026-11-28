@@ -17,6 +17,7 @@ import type {
 } from '../../lib/structureCanvases'
 import { CLASSIFIER, MEMBER, NARY, PACKAGE, nameOf, packageOf } from './datatypeContent'
 import { MOVABLE, carried, movedTogether, placedBy } from './datatypeArranging'
+import { resizeAt } from './datatypeResize'
 import { relationChooser } from './datatypeRelations'
 import { rowMovedTo, rowOf } from './datatypeRows'
 
@@ -151,6 +152,8 @@ export const datatypePressAt = (
 ): CanvasGesture | null => {
   const node = nodeAt(session, where)
   if (!node || !where.place || !MOVABLE.has(node.kind)) return null
+  const resize = resizeAt(node.id, at, reading, session, selected)
+  if (resize) return resize
   const together = selected.includes(node.id) ? movedTogether(session.content, selected) : []
   const fromLeft = at.x - where.place.box.x
   const row = node.kind === CLASSIFIER && fromLeft > EDGE && fromLeft <= GRIP ? partAt(reading, at.x, at.y) : null

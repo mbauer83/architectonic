@@ -9,8 +9,8 @@
  */
 import type { LayoutPatch } from '../../ports/DiagramLayoutRepository'
 
-/** A shape's top-left corner on the picture, in whole picture units. */
-export interface PlacedAt { readonly x: number; readonly y: number }
+/** A shape's top-left corner on the picture, and its size where it is sized, in whole picture units. */
+export interface PlacedAt { readonly x: number; readonly y: number; readonly w?: number; readonly h?: number }
 
 export type LayoutStep =
   | { readonly kind: 'place'; readonly elements: Readonly<Record<string, PlacedAt>> }

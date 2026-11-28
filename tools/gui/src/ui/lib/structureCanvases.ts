@@ -121,6 +121,9 @@ export interface StructureCanvas {
    */
   readonly nudge?: (node: string, arrow: CanvasArrow, session: CanvasSession, reading: PictureReading) =>
     CanvasStep | null
+  /** The handles the selection shows on a type laid out freely (a card's resize handles, DT-28); none where none. */
+  readonly handles?: (selected: readonly string[], reading: PictureReading, session: CanvasSession)
+    => readonly PictureBox[]
 }
 
 /** A part inside a node, as `Enter` goes into it: its id, and what is said on arriving at it. */
@@ -139,7 +142,7 @@ export interface PicturePoint { readonly x: number; readonly y: number }
 export type GestureMark =
   | { readonly line: { readonly x1: number; readonly y1: number; readonly x2: number; readonly y2: number }
     readonly tone: 'ghost' | 'slot' }
-  | { readonly box: PictureBox; readonly tone: 'target' | 'zone' | 'dim' }
+  | { readonly box: PictureBox; readonly tone: 'target' | 'zone' | 'dim' | 'breach' | 'handle' }
 
 /**
  * What a drag means where the pointer is: the words of its tag, what it draws, and what releasing there does — or,
@@ -163,8 +166,9 @@ export type CanvasNotice =
 /** A drag begun on the picture: what it means wherever the pointer goes. */
 export interface CanvasGesture {
   readonly over: (where: CanvasWhere, at: PicturePoint) => GestureAt | null
-  /** The cursor where the drag would start, for a drag that resizes (a bar's foot, a fragment's edge); else none. */
-  readonly cursor?: 'ns-resize'
+  /** The cursor where the drag would start, for a drag that resizes (a bar's foot, a fragment's edge, a card's
+   * handle); else none. */
+  readonly cursor?: 'ns-resize' | 'ew-resize' | 'nwse-resize'
 }
 
 const canvases = new Map<string, StructureCanvas>()
