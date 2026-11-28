@@ -23,6 +23,7 @@ from src.application.identity.records import (
     Group,
     Membership,
     OAuthGrant,
+    PasswordLink,
     RoleAssignment,
     SessionRecord,
     Space,
@@ -191,6 +192,19 @@ class _SqliteIdentityChange(SqliteIdentityView):
 
     def delete_session(self, ref: str) -> None:
         self._run("DELETE FROM sessions WHERE ref = ?", ref)
+
+    def insert_password_link(self, link: PasswordLink, secret_hash: str) -> None:
+        self._run(
+            "INSERT INTO password_links (id, secret_hash, principal_id, kind, created_at, expires_at, created_by) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            link.id, secret_hash, link.principal_id, link.kind, link.created_at, link.expires_at, link.created_by,
+        )
+
+    def use_password_link(self, link_id: str, at: int) -> None:
+        self._run("UPDATE password_links SET used_at = ? WHERE id = ? AND used_at IS NULL", at, link_id)
+
+    def drop_unused_password_links_of(self, principal_id: PrincipalId) -> int:
+        return self._run("DELETE FROM password_links WHERE principal_id = ? AND used_at IS NULL", principal_id)
 
     def delete_sessions_of(self, principal_id: PrincipalId) -> int:
         return self._authority("DELETE FROM sessions WHERE principal_id = ?", principal_id)

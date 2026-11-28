@@ -1,0 +1,124 @@
+"""Single-use links by which an account's holder sets their own password.
+
+Nobody sets a password for somebody else. A new account is *invited* and an existing one is *reset* by
+the same mechanism: a random secret, given once inside a link, that lets whoever holds it choose the
+account's password — once, and for a limited time. An administrator can cause a link to exist and never
+learns the password; where the deployment sends mail the administrator does not see the link either.
+
+The store keeps a keyed hash of the secret, as it does of a session id and of a token. Redeeming a link
+sets the password, uses the link up, and ends every session, token and client grant of the account:
+whoever was in before is out. Issuing a link drops the account's earlier unused ones, so there is at most
+one way in per account.
+
+A link that is unknown, used or expired is refused in the same words.
+
+Links exist only where every account may log in with a password. A deployment that keeps passwords for
+its break-glass administrators alone sends everyone else through its identity provider, and resets those
+few with `arch-identity` on the host — no mailbox can take over a break-glass account.
+"""
+
+from __future__ import annotations
+
+import secrets
+from dataclasses import dataclass, replace
+
+from src.application.identity.accounts import acceptable_password, end_everything_of, existing_account, record
+from src.application.identity.context import Identity, IdentityRefused
+from src.application.identity.records import LinkKind, PasswordLink
+from src.domain.identity.principal import PrincipalId
+
+#: What a link's secret begins with, so one found in a log or a paste is recognisable for what it is.
+SECRET_PREFIX = "arch_pwl_"
+#: Who a link was made for when its holder asked for it themself.
+BY_THE_HOLDER = "self"
+
+_UNUSABLE = "This link cannot be used. Ask for a new one."
+
+
+@dataclass(frozen=True, slots=True)
+class IssuedLink:
+    """A link just made. `secret` exists here and in the link that carries it, and nowhere else."""
+
+    link: PasswordLink
+    secret: str
+
+
+@dataclass(frozen=True, slots=True)
+class LinkGreeting:
+    """What the page that sets a password may show before it is set: whose account, and which kind."""
+
+    kind: LinkKind
+    login: str
+    display_name: str | None
+
+
+def _refuse_where_links_are_off(identity: Identity) -> None:
+    if identity.password_logins is not None:
+        raise IdentityRefused(
+            "password_links_off",
+            "This deployment signs people in through its identity provider. Passwords are kept for its "
+            "break-glass administrators only, and are reset on the host.",
+        )
+
+
+def issue_link(
+    identity: Identity, principal_id: PrincipalId, *, kind: LinkKind, by: str, now: int, sign_out: bool = False,
+) -> IssuedLink:
+    """Make the one usable link of the account, replacing any earlier unused one.
+
+    With `sign_out` the account's sessions, tokens and client grants end now and its present password
+    stops working: for a password that may be known to somebody else. Without it, the account goes on
+    as it is until the link is redeemed — a forgotten password locks nobody out twice.
+    """
+    _refuse_where_links_are_off(identity)
+    seconds = identity.periods.invite_seconds if kind == "invite" else identity.periods.reset_seconds
+    secret = SECRET_PREFIX + secrets.token_urlsafe(32)
+    with identity.store.writing() as change:
+        account = existing_account(change, principal_id)
+        if not account.usable_at(now):
+            raise IdentityRefused("unknown_account", "There is no such account.")
+        link = PasswordLink(
+            id=f"pwl_{secrets.token_hex(8)}", principal_id=principal_id, kind=kind, created_at=now,
+            expires_at=now + seconds, created_by=by,
+        )
+        change.drop_unused_password_links_of(principal_id)
+        change.insert_password_link(link, identity.keyed_digest(change.meta().epoch, secret))
+        if sign_out:
+            change.replace_account(replace(account, password_hash=None))
+            end_everything_of(change, principal_id, now)
+        record(identity, change, now, "password-link-issued", {
+            "account": principal_id, "kind": kind, "by": by, "signed_out": str(sign_out).lower(),
+        })
+    return IssuedLink(link, secret)
+
+
+def greeting_of(identity: Identity, secret: str, *, now: int) -> LinkGreeting | None:
+    """Whose password the link sets, where it is usable; None for one that is not, whatever the reason."""
+    if identity.password_logins is not None or not secret.startswith(SECRET_PREFIX):
+        return None
+    with identity.store.reading() as view:
+        link = view.password_link_by_hash(identity.keyed_digest(view.meta().epoch, secret))
+        account = view.account(link.principal_id) if link is not None else None
+    if link is None or account is None or not link.usable_at(now) or not account.usable_at(now):
+        return None
+    return LinkGreeting(link.kind, account.login or "", account.display_name)
+
+
+def redeem_link(identity: Identity, secret: str, *, password: str, now: int) -> PrincipalId:
+    """Set the account's password through its link, and use the link up. Refused, in the same words, for a
+    link that is unknown, used or expired; a password that is not acceptable leaves the link usable."""
+    _refuse_where_links_are_off(identity)
+    if not secret.startswith(SECRET_PREFIX):
+        raise IdentityRefused("link_unusable", _UNUSABLE)
+    with identity.store.writing() as change:
+        link = change.password_link_by_hash(identity.keyed_digest(change.meta().epoch, secret))
+        account = change.account(link.principal_id) if link is not None else None
+        if link is None or account is None or not link.usable_at(now) or not account.usable_at(now):
+            raise IdentityRefused("link_unusable", _UNUSABLE)
+        acceptable_password(password, account.login or "")
+        change.replace_account(replace(account, password_hash=identity.hasher.hash(password)))
+        change.use_password_link(link.id, now)
+        change.clear_login_failures(account.id)
+        end_everything_of(change, account.id, now)
+        record(identity, change, now, "password-link-redeemed", {"account": account.id, "kind": link.kind})
+    return account.id

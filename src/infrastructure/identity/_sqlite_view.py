@@ -12,6 +12,7 @@ from src.application.identity.records import (
     Membership,
     Notice,
     OAuthGrant,
+    PasswordLink,
     RoleAssignment,
     SessionRecord,
     Space,
@@ -61,6 +62,16 @@ def _membership(row: sqlite3.Row) -> Membership:
 
 def _group(row: sqlite3.Row) -> Group:
     return Group(row["id"], row["name"], row["scope"], row["engagement"])
+
+
+_LINK = "id, principal_id, kind, created_at, expires_at, created_by, used_at"
+
+
+def _link(row: sqlite3.Row) -> PasswordLink:
+    return PasswordLink(
+        row["id"], PrincipalId(row["principal_id"]), row["kind"], row["created_at"], row["expires_at"],
+        row["created_by"], row["used_at"],
+    )
 
 
 class SqliteIdentityView:
@@ -131,6 +142,16 @@ class SqliteIdentityView:
         return tuple(
             (row["name"], SpaceMember(row["engagement"], row["kind"], row["content_group"])) for row in rows
         )
+
+    def password_link_by_hash(self, secret_hash: str) -> PasswordLink | None:
+        row = self._one(f"SELECT {_LINK} FROM password_links WHERE secret_hash = ?", secret_hash)
+        return _link(row) if row else None
+
+    def password_links_of(self, principal_id: PrincipalId) -> tuple[PasswordLink, ...]:
+        rows = self._all(
+            f"SELECT {_LINK} FROM password_links WHERE principal_id = ? ORDER BY created_at, id", principal_id,
+        )
+        return tuple(_link(row) for row in rows)
 
     def account_of_external(self, issuer: str, subject: str) -> PrincipalId | None:
         row = self._one(

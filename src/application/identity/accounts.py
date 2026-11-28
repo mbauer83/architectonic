@@ -30,14 +30,14 @@ def record(identity: Identity, change: IdentityChange, at: int, kind: str, subje
     )
 
 
-def _existing(change: IdentityChange, principal_id: PrincipalId) -> Account:
+def existing_account(change: IdentityChange, principal_id: PrincipalId) -> Account:
     account = change.account(principal_id)
     if account is None or account.state == "purged":
         raise IdentityRefused("unknown_account", "There is no such account.")
     return account
 
 
-def _acceptable(password: str, login: str) -> None:
+def acceptable_password(password: str, login: str) -> None:
     if refusal := password_refusal(password, account_name=login):
         raise IdentityRefused("password_unacceptable", refusal)
 
@@ -57,7 +57,7 @@ def create_account(
     """A new account with a never-used id. `password=None` makes one that cannot log in with a password."""
     name = login.strip()
     if password is not None:
-        _acceptable(password, name)
+        acceptable_password(password, name)
     account = Account(
         id=new_principal_id(), login=name, display_name=display_name, email=email,
         password_hash=identity.hasher.hash(password) if password is not None else None,
@@ -76,8 +76,8 @@ def create_account(
 def set_password(identity: Identity, principal_id: PrincipalId, password: str) -> None:
     """Replace the account's password and end its sessions: whoever knew the old one is logged out."""
     with identity.store.writing() as change:
-        account = _existing(change, principal_id)
-        _acceptable(password, account.login or "")
+        account = existing_account(change, principal_id)
+        acceptable_password(password, account.login or "")
         change.replace_account(replace(account, password_hash=identity.hasher.hash(password)))
         change.delete_sessions_of(principal_id)
         change.clear_login_failures(principal_id)
@@ -96,7 +96,7 @@ def change_own_password(identity: Identity, principal_id: PrincipalId, *, curren
 def set_account_expiry(identity: Identity, principal_id: PrincipalId, expires_at: int | None, *, now: int) -> None:
     """Give the account an end, or take it away. An end in the past stops the account at once."""
     with identity.store.writing() as change:
-        account = _existing(change, principal_id)
+        account = existing_account(change, principal_id)
         keeping_an_owner(change, now, lambda: change.replace_account(replace(account, expires_at=expires_at)))
 
 
@@ -110,7 +110,7 @@ def end_everything_of(change: IdentityChange, principal_id: PrincipalId, now: in
 
 def disable_account(identity: Identity, principal_id: PrincipalId, *, now: int) -> None:
     with identity.store.writing() as change:
-        account = _existing(change, principal_id)
+        account = existing_account(change, principal_id)
 
         def apply() -> None:
             change.replace_account(replace(account, state="disabled", disabled_at=now))
@@ -122,7 +122,7 @@ def disable_account(identity: Identity, principal_id: PrincipalId, *, now: int) 
 
 def enable_account(identity: Identity, principal_id: PrincipalId, *, now: int) -> None:
     with identity.store.writing() as change:
-        account = _existing(change, principal_id)
+        account = existing_account(change, principal_id)
         change.replace_account(replace(account, state="active", disabled_at=None))
         record(identity, change, now, "account-enabled", {"account": principal_id})
 
@@ -137,7 +137,7 @@ def _owner_subject(principal_id: PrincipalId) -> dict[str, str]:
 
 def make_system_administrator(identity: Identity, principal_id: PrincipalId, *, actor: str, now: int) -> None:
     with identity.store.writing() as change:
-        _existing(change, principal_id)
+        existing_account(change, principal_id)
         change.put_assignment(owner_assignment(principal_id), actor=actor, at=now)
         record(identity, change, now, "assignment-added", _owner_subject(principal_id))
 
@@ -179,7 +179,7 @@ def add_member(
     rule: MembershipRule | None = None,
 ) -> None:
     with identity.store.writing() as change:
-        _existing(change, principal_id)
+        existing_account(change, principal_id)
         _group(change, group_id, rule)
         change.put_membership(Membership(group_id, principal_id, expires_at))
         record(identity, change, now, "membership-added", {"group": group_id, "account": principal_id})

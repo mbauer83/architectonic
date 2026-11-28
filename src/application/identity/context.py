@@ -32,6 +32,8 @@ RefusalCode = Literal[
     "space_exists",
     "space_in_use",
     "unknown_space",
+    "link_unusable",
+    "password_links_off",
 ]
 
 
@@ -52,6 +54,9 @@ class IdentityPeriods:
     token_default_days: int = 30
     token_max_days: int = 90
     deactivated_retention_days: int = 90
+    #: How long an invitation to set a first password stays usable, and a reset of an existing one.
+    invite_seconds: int = 72 * 3600
+    reset_seconds: int = 3600
 
 
 @dataclass(frozen=True, slots=True)

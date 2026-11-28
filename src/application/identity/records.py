@@ -52,6 +52,28 @@ class Account:
         return self.state == "active" and (self.expires_at is None or now < self.expires_at)
 
 
+LinkKind = Literal["invite", "reset"]
+
+
+@dataclass(frozen=True, slots=True)
+class PasswordLink:
+    """A single-use way for an account's holder to set their own password: an invitation to a new account
+    or a reset of an existing one. The secret is in the link and nowhere else; the store keeps its keyed
+    hash."""
+
+    id: str
+    principal_id: PrincipalId
+    kind: LinkKind
+    created_at: int
+    expires_at: int
+    #: Who asked for it: an administrator's id, or `self` where the holder asked from the login page.
+    created_by: str
+    used_at: int | None = None
+
+    def usable_at(self, now: int) -> bool:
+        return self.used_at is None and now < self.expires_at
+
+
 @dataclass(frozen=True, slots=True)
 class Group:
     id: str
