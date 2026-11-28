@@ -418,26 +418,52 @@ which interrupts every user at once.
 
 Each volume holds one kind of state, and each is backed up on its own:
 
-| Volume | Mounted at | Holds | Back up? |
+| Volume | Mounted at | Holds | Backed up |
 |---|---|---|---|
-| `arch-data` | `/data` | the cloned engagement and enterprise repositories, with uncommitted edits | yes; **cleartext** |
-| `arch-assurance` | `/app/.arch-assurance` | the encrypted SQLCipher assurance store | yes |
-| `arch-home` | `/home/arch` | the credential vault holding the store's key (encrypted with the master password), pinned SSH host keys, guidance cache | yes |
-| `arch-state` | `/app/.arch` | resolved workspace state and the backend's runtime state | yes |
-| `arch-identity` | `/app/.arch-identity` | reserved for the identity store: user accounts and sessions | yes |
+| `arch-data` | `/data` | the cloned engagement and enterprise repositories, with uncommitted edits | as files; **cleartext** |
+| `arch-identity` | `/app/.arch-identity` | with accounts: the identity store (accounts, sessions, tokens), the decision log, and the policy sets with the record of which one is active | by `arch-identity backup` |
+| `arch-identity-journal` | `/app/.arch-identity-journal` | with accounts: the revocation journal, which a restore of the identity store replays | as files |
+| `arch-assurance` | `/app/.arch-assurance` | the encrypted SQLCipher assurance store | by `arch-assurance backup` |
+| `arch-home` | `/home/arch` | the credential vault holding the store's key (encrypted with the master password), pinned SSH host keys, guidance cache | as files |
+| `arch-state` | `/app/.arch` | resolved workspace state and the backend's runtime state | as files |
 | `arch-models` | `/app/models` | the embedding model for semantic search | no; downloaded again when needed |
 
-`docker/backup-volumes.sh` writes one archive per volume, with the app (and Caddy)
-stopped for the duration so the store, the git checkouts and the index are each in a
-state the backend left them in. It starts them again afterwards if they were running.
-It also archives `caddy-data`, Caddy's internal CA and certificates under the `https`
-profile, so clients keep trusting the same root after a restore.
+The identity store and the revocation journal sit on separate volumes so that losing or restoring
+one leaves the other: a restored store is brought up to date from the journal. Where they are is set
+in the image's settings template (`auth.identity_store`, `auth.revocation_journal`). The artifact
+index is not on any volume. It is held in memory and rebuilt from the repositories on every start.
+
+### Taking a backup
+
+`docker/backup-volumes.sh` takes a backup while the deployment serves:
 
 ```bash
 docker/backup-volumes.sh backup  /srv/backups/arch/2026-11-27
 ```
 
-To restore, stop the app, restore, and start it:
+It writes one item per kind of state into the directory:
+
+| Item | Taken by | When |
+|---|---|---|
+| `identity/` | `arch-identity backup`: each database copied whole by SQLite's online backup | with accounts |
+| `assurance-store.db` | `arch-assurance backup`: the store copied by SQLite's online backup, still encrypted | with the SQLCipher store |
+| `arch-data.tar.gz`, `arch-identity-journal.tar.gz`, `arch-home.tar.gz`, `arch-state.tar.gz` | an archive of the volume, taken while the app is paused | always |
+| `caddy-data.tar.gz` | the same, with Caddy paused: its internal CA and certificates, so clients keep trusting the same root after a restore | always |
+| `MANIFEST` | the date and the image version | always |
+
+The databases keep their newest commits in a write-ahead log beside the database file, so a copy of
+their files taken while the backend writes can miss those commits or mix two moments. The script
+never archives them as files: each is copied through SQLite, and holds everything committed before
+the copy began. The other volumes are archived with the app paused for the seconds the archives
+take, so each archive is one moment of its files; the app resumes afterwards, also when an archive
+fails.
+
+[Backup and restore](access-configuration.md#backup-and-restore) describes the identity store's
+side for every kind of installation.
+
+### Restoring
+
+Stop the app, restore, and start it:
 
 ```bash
 docker compose stop app
@@ -445,18 +471,25 @@ docker/backup-volumes.sh restore /srv/backups/arch/2026-11-27
 docker compose up -d
 ```
 
-Restore empties each volume that has an archive and unpacks the archive into it; a
-volume without one is left as it is. Into a new Docker host or a new compose project,
-the same three commands work: the volumes are created by the restore. Restore with the
-same image version the backup was taken with (the `MANIFEST` in the backup directory
-records it), or a later one, whose entrypoint upgrades the formats on start.
+Restore empties each volume that has an item in the backup and puts the item back; a volume without
+one is left as it is. Then it runs `arch-identity restore`, which applies every revocation the
+journal recorded since the backup and ends every session and token: people log in again and make
+new tokens. The revocation journal is restored only into an empty volume. A journal that survived
+holds the revocations made after the backup, and an older copy would undo them.
 
-What a backup does not contain, on purpose:
+Into a new Docker host or a new compose project, the same three commands work: the volumes are
+created by the restore. Restore with the same image version the backup was taken with (the
+`MANIFEST` records it), or a later one, whose entrypoint upgrades the formats on start.
 
-- **The secrets.** Keep `./secrets` apart from the backups. The vault in `arch-home`
-  opens only with the master password, so an assurance backup without it cannot be
-  read. Lose the master password and the store is lost with it, unless the recovery key
-  exported with `arch-assurance export-key` is kept somewhere safe.
+### What a backup does not contain
+
+- **The secrets.** Keep `./secrets` apart from the backups, and back it up on its own. The vault in
+  `arch-home` opens only with the master password, so an assurance backup without it cannot be
+  read. Lose the master password and the store is lost with it, unless the recovery key exported
+  with `arch-assurance export-key` is kept somewhere safe. Lose the identity pepper and every
+  session and token stops working; accounts and passwords are unaffected.
+- **The artifact index**, which every start rebuilds.
+- **`arch-models`** and Caddy's `caddy-config`, which are written again when needed.
 
 `arch-data` holds the repositories in cleartext. Store the backups where only the people
 who may read those engagements can read them.
@@ -491,7 +524,7 @@ docker compose logs -f app            # follow backend logs
 docker compose exec app arch-assurance status   # store + unlock state
 docker compose up -d --build          # rebuild from the checkout as it stands
 uv run arch-update --commit           # update the checkout to a release, then the image and the volumes
-docker/backup-volumes.sh backup backups/$(date +%F)   # cold backup of every volume
+docker/backup-volumes.sh backup backups/$(date +%F)   # back up every volume while serving
 docker compose down                   # stop (named volumes persist)
 ```
 
