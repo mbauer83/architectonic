@@ -88,4 +88,24 @@ describe('dragging on a structure canvas', () => {
     plain.pointer('hover', 10)
     expect(plain.drag.cursor.value).toBeNull()
   })
+
+  it('tells the type a press began on a loose end\'s stub, so the drag from it reconnects that end (AC-26)', () => {
+    const pressedAt = vi.fn((): CanvasGesture | null => null)
+    const picture = {
+      reading: shallowRef({ places: [], points: [] }), whereAt: () => ({ place: null, point: null }),
+      toPicture: (x: number, y: number) => ({ x, y }),
+    } as unknown as ReturnType<typeof useStructurePicture>
+    const canvas = { pressAt: pressedAt } as unknown as StructureCanvas
+    const drag = useStructureGesture({ picture, canvas: () => canvas, session: () => ({} as CanvasSession),
+      apply: vi.fn(), follow: vi.fn() })
+    const stub = document.createElement('span')
+    stub.dataset.looseEnd = 'a3'
+    const event = new MouseEvent('pointerdown', { clientX: 5, clientY: 5, button: 0 }) as PointerEvent
+    Object.defineProperty(event, 'target', { value: stub })
+
+    drag.press(event)
+
+    expect(pressedAt).toHaveBeenCalledWith({ place: null, point: null, looseEnd: 'a3' }, { x: 5, y: 5 },
+      { places: [], points: [] }, {})
+  })
 })

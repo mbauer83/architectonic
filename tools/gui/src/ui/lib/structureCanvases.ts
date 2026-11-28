@@ -21,6 +21,8 @@ import type { StructureContent } from '../../domain/structureOffers'
 export interface CanvasWhere {
   readonly place: PicturePlace | null
   readonly point: InsertionPoint | null
+  /** Where a press began on the stub of a loose end a deletion left (AC-26): that node, whose drag reconnects it. */
+  readonly looseEnd?: string
 }
 
 /** What a type's canvas is told about the session when it answers. */
