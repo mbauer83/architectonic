@@ -406,7 +406,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/graph-explore.gif",
-    "sha256": "b02e19c9424e3da64c97c7aefa0ecba84c561f8d72c4c8f2ce46513ead87eaf6"
+    "sha256": "b66284a505ac8d23dccd2dc06d85d073f24c7c4761428d04b0cd4fad103acb32"
   },
   {
     "test_name": "re-shoot group management",
@@ -453,7 +453,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/hero-overview.png",
-    "sha256": "819a1594e8dc3874baf7438a5cc98b7a9ed5c9282250dd086bdfe82a44fb4f67"
+    "sha256": "b327459b3afc560c05aa292c3ecdd9983de9877f00fea7d73dce23b0b5f51cf2"
   },
   {
     "test_name": "motivation coverage live fallback",
