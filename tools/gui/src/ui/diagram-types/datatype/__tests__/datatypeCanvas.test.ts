@@ -93,7 +93,8 @@ describe('the one-line field entry (DT-8 … DT-10)', () => {
     const made = entry().make('owner : Artifact [0..1]')
 
     expect(made).toEqual({ commands: [{ op: 'diagram.subpart.create', node: 'dia', collection: 'attributes', at: 0,
-      item: { id: expect.stringMatching(/^attribute-/) as unknown, name: 'owner', type: { kind: 'classifier', id: 'art' }, multiplicity: '0..1' } }] })
+      item: { id: expect.stringMatching(/^attribute-/) as unknown, name: 'owner',
+        type: { kind: 'classifier', id: 'art' }, multiplicity: '0..1' } }] })
   })
 
   it('refuses a name the card already has, and a multiplicity that is none', () => {

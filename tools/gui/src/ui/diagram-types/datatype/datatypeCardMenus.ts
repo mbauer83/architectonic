@@ -35,8 +35,9 @@ export const addRowEntry = (session: CanvasSession, card: StructureNode, index: 
 /** What may be done to one field: make it the identity, a unique key of its own, or delete it. */
 const rowEntries = (card: StructureNode, row: CardRow): readonly AddEntry[] => [
   ...(rowCollection(card) === 'attributes' ? [
-    ...(ids(card.fields['identity']).join() === row.id ? [] : [{ kind: 'attribute', label: `Make ${row.name} the identity`,
-      key: 'K', commands: [editPart(card.id, { identity: [row.id] })] }]),
+    ...(ids(card.fields['identity']).join() === row.id ? [] : [{
+      kind: 'attribute', label: `Make ${row.name} the identity`, key: 'K',
+      commands: [editPart(card.id, { identity: [row.id] })] }]),
     { kind: 'attribute', label: `Add a unique key on ${row.name}`, commands: [editPart(card.id, { unique_keys: [
       ...keysOf(card), { attribute_ids: [row.id] }] })] },
   ] : []),

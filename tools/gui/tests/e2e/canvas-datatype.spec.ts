@@ -37,7 +37,9 @@ const inCard = async (rect: Locator, dy: number) => {
   return { x: box.x + Math.min(30, box.width / 3), y: box.y + box.height * dy }
 }
 
-test('Edit opens the canvas in place, with Done in the header and the type\'s hint under it (DT-0)', async ({ page }) => {
+test('Edit opens the canvas in place, with Done in the header and the type\'s hint under it (DT-0)', async ({
+  page,
+}) => {
   const editor = await openEditor(page)
 
   await expect(page.getByRole('button', { name: /Done/ })).toBeVisible()

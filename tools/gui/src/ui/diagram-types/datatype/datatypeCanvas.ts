@@ -29,7 +29,8 @@ const refusalOf = (kind: string, card: ReturnType<typeof kindOf> | null): string
 const order = (session: CanvasSession): readonly string[] => [
   ...[CLASSIFIER, PACKAGE, NARY].flatMap((kind) => session.content.nodes.filter((node) => node.kind === kind)
     .map((node) => node.id)),
-  ...session.content.links.filter((link) => link.connection.startsWith('dt-') && link.connection !== 'dt-package-member')
+  ...session.content.links
+    .filter((link) => link.connection.startsWith('dt-') && link.connection !== 'dt-package-member')
     .map((link) => link.id),
 ]
 

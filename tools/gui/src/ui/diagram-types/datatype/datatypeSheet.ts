@@ -37,7 +37,8 @@ const kindField = (card: StructureNode): PropertyField => ({
     const now = rowCollection(card)
     const next = rowCollection({ ...card, fields: { ...card.fields, classifier_kind: kind } })
     const orphaned = now !== null && now !== next ? { [now]: null } : {}
-    return { value: kind, label: KIND_NAMES[kind], commands: [editPart(card.id, { classifier_kind: kind, ...orphaned })] }
+    return { value: kind, label: KIND_NAMES[kind],
+      commands: [editPart(card.id, { classifier_kind: kind, ...orphaned })] }
   }),
 })
 

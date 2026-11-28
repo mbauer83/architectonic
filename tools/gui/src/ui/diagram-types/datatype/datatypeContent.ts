@@ -119,7 +119,8 @@ export const createRow = (
     id: session.mint('attribute'), name: item.name, ...(item.type ? { type: item.type } : {}),
     ...(item.multiplicity ? { multiplicity: item.multiplicity } : {}),
   }
-  return { op: 'diagram.subpart.create', node: node.id, collection, item: value, ...(index === null ? {} : { at: index }) }
+  return { op: 'diagram.subpart.create', node: node.id, collection, item: value,
+    ...(index === null ? {} : { at: index }) }
 }
 
 export const editPart = (node: string, fields: Readonly<Record<string, unknown>>): PartCommand =>

@@ -4,9 +4,11 @@
  * of its field compartment to its bottom edge.
  *
  * PlantUML marks a classifier with `g.entity` and a package with `g.cluster`, each named by `data-qualified-name`,
- * whose last segment is the alias the renderer gives the node (`_` + its id, `src/diagram_types/datatype/_relations.py`).
+ * whose last segment is the alias the renderer gives the node (`_` + its id,
+ * `src/diagram_types/datatype/_relations.py`).
  * A relation is a `g.link` whose path is named by its two aliases — `<a>-<b>` for a plain line, `<a>-to-<b>` with
- * a head, `-backto-` where PlantUML draws it reversed (an alias holds no `-`). An n-ary diamond is a filled polygon outside every group, drawn in declaration order. A card's field
+ * a head, `-backto-` where PlantUML draws it reversed (an alias holds no `-`).
+ * An n-ary diamond is a filled polygon outside every group, drawn in declaration order. A card's field
  * compartment lies between its first two separator lines; its rows divide that height evenly.
  */
 import type { InsertionPoint, PictureBox, PicturePlace, PictureReading } from '../../../domain/canvasPicture'

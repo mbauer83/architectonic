@@ -53,7 +53,8 @@ const typedBy = (session: CanvasSession, card: StructureNode): readonly string[]
 
 const relationLines = (session: CanvasSession, card: StructureNode): readonly string[] =>
   linksOf(session.content, card.id).map((link) =>
-    `${named(session.content, link.source)} — ${relationWord(link.connection)} → ${named(session.content, link.target)}`)
+    `${named(session.content, link.source)} — ${relationWord(link.connection)} → ${
+      named(session.content, link.target)}`)
 
 /** Deleting a card: at once, after counting its relations, or after choosing what its typed fields become. */
 export const deleteCardEntry = (session: CanvasSession, card: StructureNode): AddEntry => {
