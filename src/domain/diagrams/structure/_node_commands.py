@@ -8,6 +8,7 @@ by `part_commands` of the result.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 from types import MappingProxyType
 
 from src.domain.diagrams.structure.commands import (
@@ -44,7 +45,12 @@ def create(content: DiagramContent, command: CreatePart, kinds: frozenset[str]) 
 
 
 def edit(content: DiagramContent, command: EditPart) -> DiagramContent | Unstated:
+    """Set fields on a node — or on a connection, whose ends' multiplicities, roles and label are its own fields."""
     node = content.node(command.node_id)
+    link = content.link(command.node_id) if node is None else None
+    if link is not None:
+        changed = replace(link, fields=MappingProxyType(merged_fields(link.fields, command.fields)))
+        return content.with_links(tuple(changed if other.id == link.id else other for other in content.links))
     if node is None:
         return ("reference", f"'{command.node_id}' is not on the diagram", (command.node_id,))
     changed = node.with_fields(merged_fields(node.fields, command.fields))

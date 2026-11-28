@@ -120,7 +120,7 @@ class CreatePartCommand(_Wire):
 
 
 class EditPartCommand(_Wire):
-    """Set `fields` on a node; a field given as null is removed."""
+    """Set `fields` on a node or a connection; a field given as null is removed."""
 
     op: Literal["diagram.part.edit"]
     node: str

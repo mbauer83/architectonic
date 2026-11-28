@@ -235,3 +235,16 @@ class TestDatatype:
         refusal = _refusal(datatype, content, ConnectParts("c", "dt-composition", "w", "p", {field: value}))
 
         assert refusal.code == code
+
+    def test_a_relation_s_ends_are_edited_on_the_connection_itself(self) -> None:
+        """The canvas edits a multiplicity or a role where it is stated: on the connection (DT-14, DT-15)."""
+        content = _built(datatype, [_classifier("w"), _classifier("p"), ConnectParts("c", "dt-association", "w", "p"),
+                                    EditPart("c", {"tgt_multiplicity": "0..*", "tgt_role": "parts"})])
+
+        link = content.link("c")
+        assert link is not None and dict(link.fields) == {"tgt_multiplicity": "0..*", "tgt_role": "parts"}
+
+    def test_an_edited_end_is_held_to_the_rules_a_new_one_is(self) -> None:
+        content = _built(datatype, [_classifier("w"), _classifier("p"), ConnectParts("c", "dt-composition", "w", "p")])
+
+        assert _refusal(datatype, content, EditPart("c", {"src_multiplicity": "*"})).code == "E443"
