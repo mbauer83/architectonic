@@ -26,6 +26,12 @@ const stubs = computed(() => (props.looseEnds ?? []).flatMap((node, index) => {
     : []
 }))
 
+/** A mark's tooltip: the finding's sentence, and — where the stored diagram already had it — that it never blocks Save
+ * (CC-B8, AC-19). */
+const titleOf = (finding: DiagramPartFinding): string => (finding.stored
+  ? `${finding.code} · already in the stored diagram — reported, never blocks Save · ${finding.message}`
+  : `${finding.code} · ${finding.message}`)
+
 /** Each advice or warning at the first place drawn for each node it is about. */
 const marks = computed(() => props.findings.filter((one) => one.severity !== 'error').flatMap((finding) =>
   finding.subjects.flatMap((subject) => {
@@ -41,8 +47,9 @@ const marks = computed(() => props.findings.filter((one) => one.severity !== 'er
     class="mark"
     :class="mark.finding.severity"
     :style="placed(mark.place.box.x + mark.place.box.width, mark.place.box.y)"
-    :title="`${mark.finding.code} · ${mark.finding.message}`"
+    :title="titleOf(mark.finding)"
     :data-testid="`finding-mark-${mark.finding.code}`"
+    :data-stored="mark.finding.stored"
   >{{ mark.finding.severity === 'advice' ? 'ⓘ' : mark.finding.code }}</span>
   <span
     v-for="stub in stubs"
