@@ -8,7 +8,6 @@ always receive a fully populated registry.
 from __future__ import annotations
 
 import json
-import secrets
 from dataclasses import replace
 from pathlib import Path
 
@@ -211,11 +210,6 @@ def _parse_spaces(raw: object) -> list[SpaceEntry]:
         )
         for item in raw if isinstance(item, dict)
     ]
-
-
-def new_space_id() -> str:
-    """A fresh ``SPC@epoch.random`` id."""
-    return f"SPC@{epoch_seconds()}.{secrets.token_urlsafe(6)}"
 
 
 def _slug_from_label(label: str) -> str:

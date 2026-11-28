@@ -16,9 +16,7 @@ from src.domain.operation_resource import ConfigurationResource
 #: Configuration a writer may change, and why it is not a definition.
 _A_WRITERS_TO_CHANGE: dict[str, str] = {
     "viewpoints_replace_viewpoint_pins": "which viewpoints one pins is a reader's own arrangement, not a definition",
-    # [I-17] A group created where spaces are in use joins the space of its slug, declaring it if it is
-    # new. That gives the writer nothing — a new space is one nobody but engagement-level roles reaches —
-    # but it is a writer adding to the structure access is given on; the owner decides whether it stays.
+    # A content group is a folder content is filed in. Creating one creates no space and joins none.
     "groups_create_group": "a group is where content is filed, not what content is made of",
 }
 
