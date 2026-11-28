@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * The structure canvas's edit bar (CC-L2): Undo and Redo — their tooltips naming the step (CC-B15) — ▤ Shapes, then at the
- * right the count of changes (opening what Save will write, CC-B13), Discard and Save. *Done* is the page header's.
+ * The structure canvas's edit bar (CC-L2): Undo and Redo — their tooltips naming the step (CC-B15) — ▤ Shapes, then
+ * at the right the count of changes (opening what Save will write, CC-B13), Discard and Save. *Done* is the page
+ * header's.
  * Nothing about layout where order is the layout (OD-nochip). Names no type.
  */
 import { computed, ref } from 'vue'
