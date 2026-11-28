@@ -96,10 +96,10 @@ class TestWhatAMaskSays:
         assert not mask.permits("read", _ENTITIES)
 
     def test_the_local_owner_of_a_backend_without_accounts_reaches_every_cell(self) -> None:
-        from src.domain.identity.principal import LOCAL_OWNER
+        from src.domain.identity.principal import LOCAL_USER
         from src.infrastructure.identity.runtime import single_user_access
 
-        mask = single_user_access().mask_of(LOCAL_OWNER)
+        mask = single_user_access().mask_of(LOCAL_USER)
 
         assert mask.readable == mask.writable != frozenset()
 
@@ -313,7 +313,7 @@ class TestSpacesOfTheRegistry:
 
 class TestARoleIsGivenOnADeclaredSpace:
     def _owner(self, served, **spaces):  # type: ignore[no-untyped-def]
-        account(served.identity, "owner", owner=True, role=None)
+        account(served.identity, "owner", administrator=True, role=None)
         browser = served.client()
         assert served.log_in(browser, "owner").status_code == 200
         return browser

@@ -1,5 +1,5 @@
 /**
- * The deployment this run's specs address: its origin and its first owner, as `startBackend.ts` left
+ * The deployment this run's specs address: its origin and its first system administrator, as `startBackend.ts` left
  * them in the environment.
  */
 import { test as base, expect, type Page } from '@playwright/test'
@@ -10,7 +10,7 @@ const stated = (name: string): string => {
   return value
 }
 
-export const owner = () => ({ login: stated('E2E_ACCOUNTS_LOGIN'), password: stated('E2E_ACCOUNTS_PASSWORD') })
+export const administrator = () => ({ login: stated('E2E_ACCOUNTS_LOGIN'), password: stated('E2E_ACCOUNTS_PASSWORD') })
 
 export const test = base.extend({
   // eslint-disable-next-line no-empty-pattern -- Playwright's fixture signature
@@ -19,7 +19,7 @@ export const test = base.extend({
 
 export { expect }
 
-export const logIn = async (page: Page, login = owner().login, password = owner().password): Promise<void> => {
+export const logIn = async (page: Page, login = administrator().login, password = administrator().password): Promise<void> => {
   await page.goto('/login')
   await page.getByLabel('Name').fill(login)
   await page.getByLabel('Password').fill(password)

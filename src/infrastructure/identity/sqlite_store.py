@@ -1,6 +1,6 @@
 """The identity store: one SQLite file, one connection, one writer at a time.
 
-A write is one `BEGIN IMMEDIATE` transaction, so a rule checked inside it (the last system owner) is checked
+A write is one `BEGIN IMMEDIATE` transaction, so a rule checked inside it (the last system administrator) is checked
 against the state the change is made to. A change to who may do what raises the generation in the same
 transaction; bookkeeping (a session seen, a token used, a failed login) does not.
 
@@ -23,6 +23,7 @@ from src.application.identity.records import (
     Group,
     Membership,
     OAuthGrant,
+    PasswordLink,
     RoleAssignment,
     SessionRecord,
     Space,
@@ -191,6 +192,25 @@ class _SqliteIdentityChange(SqliteIdentityView):
 
     def delete_session(self, ref: str) -> None:
         self._run("DELETE FROM sessions WHERE ref = ?", ref)
+
+    def mark_password_change_due(self, principal_id: PrincipalId, at: int) -> None:
+        self._run("INSERT OR REPLACE INTO password_changes_due (principal_id, since) VALUES (?, ?)", principal_id, at)
+
+    def clear_password_change_due(self, principal_id: PrincipalId) -> None:
+        self._run("DELETE FROM password_changes_due WHERE principal_id = ?", principal_id)
+
+    def insert_password_link(self, link: PasswordLink, secret_hash: str) -> None:
+        self._run(
+            "INSERT INTO password_links (id, secret_hash, principal_id, kind, created_at, expires_at, created_by) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            link.id, secret_hash, link.principal_id, link.kind, link.created_at, link.expires_at, link.created_by,
+        )
+
+    def use_password_link(self, link_id: str, at: int) -> None:
+        self._run("UPDATE password_links SET used_at = ? WHERE id = ? AND used_at IS NULL", at, link_id)
+
+    def drop_unused_password_links_of(self, principal_id: PrincipalId) -> int:
+        return self._run("DELETE FROM password_links WHERE principal_id = ? AND used_at IS NULL", principal_id)
 
     def delete_sessions_of(self, principal_id: PrincipalId) -> int:
         return self._authority("DELETE FROM sessions WHERE principal_id = ?", principal_id)

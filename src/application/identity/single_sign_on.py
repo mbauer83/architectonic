@@ -6,13 +6,13 @@ the provider.
 
 **Linking is by subject, never by name or address.** A provider account whose e-mail address or user name
 matches an existing local account is not that account: adopting it would let whoever controls a name at
-the provider take over a local account, a system owner's included. A name already taken locally is left
+the provider take over a local account, a system administrator's included. A name already taken locally is left
 alone and the new account is named after the provider as well.
 
 **Groups.** A configured claim lists the user's groups at the provider, and a mapping names the local
 group each one puts the account in. At every login the account's provider-sourced memberships are made to
 equal what the claim says now, so leaving a group at the provider ends the membership at the next login.
-Memberships an administrator made here are never touched. A group that makes its members system owners
+Memberships an administrator made here are never touched. A group that makes its members system administrators
 is entered through the provider only where the deployment said so.
 """
 
@@ -26,10 +26,10 @@ from urllib.parse import urlsplit
 
 from src.application.identity.accounts import record
 from src.application.identity.context import Identity, IdentityRefused
-from src.application.identity.owners import owner_assignment, system_owners
 from src.application.identity.ports import IdentityChange
-from src.application.identity.records import DEPLOYMENT, SYSTEM_OWNER, Account, Group, Membership
+from src.application.identity.records import DEPLOYMENT, SYSTEM_ADMINISTRATOR, Account, Group, Membership
 from src.application.identity.sessions import LoggedIn, open_session
+from src.application.identity.system_administrators import owner_assignment, system_administrators
 from src.domain.identity.principal import PrincipalId, new_principal_id
 
 logger = logging.getLogger(__name__)
@@ -55,7 +55,7 @@ class GroupMapping:
     local_group_of: Mapping[str, str]
     #: The engagement whose groups a name may also mean, beside the deployment's.
     engagement: str | None = None
-    may_grant_ownership: bool = False
+    may_grant_system_administration: bool = False
 
 
 def _free_login(change: IdentityChange, who: ProviderIdentity) -> str:
@@ -92,7 +92,7 @@ def _account(change: IdentityChange, who: ProviderIdentity, now: int) -> Account
 def _makes_owners(change: IdentityChange, group: Group) -> bool:
     return any(
         assignment.subject_kind == "group" and assignment.subject_id == group.id
-        and assignment.role == SYSTEM_OWNER and assignment.resource == DEPLOYMENT
+        and assignment.role == SYSTEM_ADMINISTRATOR and assignment.resource == DEPLOYMENT
         for assignment in change.assignments()
     )
 
@@ -103,9 +103,10 @@ def _wanted_groups(change: IdentityChange, who: ProviderIdentity, mapping: Group
     for group in change.groups():
         if group.name not in names or group.engagement not in (None, mapping.engagement):
             continue
-        if _makes_owners(change, group) and not mapping.may_grant_ownership:
+        if _makes_owners(change, group) and not mapping.may_grant_system_administration:
             logger.warning(
-                "Single sign-on: group %r makes its members system owners and auth.oidc_may_grant_ownership is "
+                "Single sign-on: group %r makes its members system administrators and "
+                "auth.oidc_may_grant_system_administration is "
                 "off, so the provider's claim does not put anyone in it.", group.name,
             )
             continue
@@ -114,12 +115,12 @@ def _wanted_groups(change: IdentityChange, who: ProviderIdentity, mapping: Group
 
 
 def _is_the_last_owner_through(change: IdentityChange, account_id: PrincipalId, group_id: str, now: int) -> bool:
-    """Whether the account is the deployment's only system owner and is one through this group alone.
+    """Whether the account is the deployment's only system administrator and is one through this group alone.
 
     Asked before the membership is removed, not found out after: this runs inside one change with the
     login, and a removal undone by refusing the whole change would refuse the login with it."""
     group = change.group(group_id)
-    if group is None or not _makes_owners(change, group) or system_owners(change, now) != {account_id}:
+    if group is None or not _makes_owners(change, group) or system_administrators(change, now) != {account_id}:
         return False
     direct = owner_assignment(account_id)
     return not any(
@@ -138,9 +139,9 @@ def _follow_the_claim(
         if membership.source != "provider" or group_id in wanted:
             continue
         if _is_the_last_owner_through(change, account_id, group_id, now):
-            # The provider no longer lists the group, and it is what makes this account the last owner.
-            # A deployment keeps an owner; another owner takes this one out.
-            logger.warning("Single sign-on: kept the last system owner in group %s.", group_id)
+            # The provider no longer lists the group, and it is what makes this account the last system administrator.
+            # A deployment keeps one; another system administrator takes this one out.
+            logger.warning("Single sign-on: kept the last system administrator in group %s.", group_id)
             continue
         change.remove_membership(group_id, account_id)
         record(identity, change, now, "membership-removed", {"group": group_id, "account": account_id})

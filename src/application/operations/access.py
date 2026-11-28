@@ -9,10 +9,10 @@ from src.application.operations import resolvers as r
 from src.application.operations.entry import Operation
 
 OPERATIONS = (
-    Operation("access_read_state", "read", r.deployment),
+    Operation("access_read_state", "read", r.deployment, before_password_change=True),
     # Self-service as well as public: someone already logged in may log in again, as another account.
-    Operation("access_open_session", "write", r.deployment, self_service=True),
-    Operation("access_close_session", "write", r.deployment, self_service=True),
+    Operation("access_open_session", "write", r.deployment, self_service=True, before_password_change=True),
+    Operation("access_close_session", "write", r.deployment, self_service=True, before_password_change=True),
     Operation("access_list_tokens", "read", r.deployment),
     Operation("access_read_token_client_configuration", "read", r.deployment),
     Operation("access_create_token", "write", r.deployment, session_only=True, self_service=True),
@@ -22,13 +22,21 @@ OPERATIONS = (
     ),
     Operation("access_list_all_tokens", "administer", r.deployment),
     Operation("access_revoke_any_token", "administer", r.deployment),
-    Operation("access_replace_password", "write", r.deployment, session_only=True, self_service=True),
+    Operation(
+        "access_replace_password", "write", r.deployment, session_only=True, self_service=True,
+        before_password_change=True,
+    ),
     Operation("access_list_accounts", "administer", r.deployment),
     Operation("access_create_account", "administer", r.deployment),
     Operation("access_update_account", "administer", r.deployment),
-    Operation("access_replace_account_password", "administer", r.deployment),
+    # Session only: a link is a credential for somebody else's account, and a token must not make one.
+    Operation("access_create_password_link", "administer", r.deployment, session_only=True),
+    # Public, and open to someone logged in as well, as logging in is.
+    Operation("access_create_password_reset", "write", r.deployment, self_service=True),
+    Operation("access_read_password_link", "read", r.deployment, self_service=True),
+    Operation("access_replace_password_by_link", "write", r.deployment, self_service=True),
     # Roles on the engagement this address serves are an engagement admin's to give; roles on the whole
-    # deployment are a system owner's.
+    # deployment are a system administrator's.
     Operation("access_assign_engagement_role", "administer", r.repository()),
     Operation("access_remove_engagement_role", "administer", r.repository()),
     Operation("access_assign_deployment_role", "administer", r.deployment),

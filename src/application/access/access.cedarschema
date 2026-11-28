@@ -20,6 +20,8 @@ action "access_close_session" in ["write"] appliesTo { principal: [User], resour
 action "access_complete_single_sign_on" in ["read"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_create_account" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_create_group" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
+action "access_create_password_link" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
+action "access_create_password_reset" in ["write"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_create_space" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_create_token" in ["write"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_delete_space" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
@@ -35,6 +37,7 @@ action "access_open_session" in ["write"] appliesTo { principal: [User], resourc
 action "access_open_single_sign_on" in ["read"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_preview_policy_set" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_read_oauth_authorization" in ["read"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
+action "access_read_password_link" in ["read"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_read_policy_set" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_read_single_sign_on" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_read_state" in ["read"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
@@ -42,9 +45,9 @@ action "access_read_token_client_configuration" in ["read"] appliesTo { principa
 action "access_remove_deployment_role" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_remove_engagement_role" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_remove_group_member" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
-action "access_replace_account_password" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_replace_oauth_authorization" in ["write"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_replace_password" in ["write"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
+action "access_replace_password_by_link" in ["write"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_replace_policy_set" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_revoke_any_token" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_revoke_token" in ["write"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };

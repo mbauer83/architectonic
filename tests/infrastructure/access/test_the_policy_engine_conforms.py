@@ -41,13 +41,13 @@ def _answer(
     *,
     grants: Sequence[Grant] = (),
     groups: frozenset[str] = frozenset(),
-    owner: bool = False,
+    administrator: bool = False,
     engagement: str = "ENG-A",
     policies: str = "",
 ) -> PolicyAnswer:
     authorizer = CedarAuthorizer(deployment_policies=policies)
     operation = CATALOG.by_id[operation_id]
-    facts = PrincipalFacts(owner, groups, tuple(grants))
+    facts = PrincipalFacts(administrator, groups, tuple(grants))
     return authorizer.answer(
         AccessRequest(_ADA, facts, operation.action, operation_id, lambda: resource, engagement)
     )
@@ -68,7 +68,7 @@ class Case:
     resource: ResourceReference
     grants: tuple[Grant, ...]
     permitted: bool
-    owner: bool = False
+    administrator: bool = False
     groups: frozenset[str] = frozenset()
     engagement: str = "ENG-A"
 
@@ -110,12 +110,12 @@ _CASES = [
     Case("a role held by a group reaches its member", "entities_read_entity", _AN_ENTITY,
          (_grant(READER, group="grp_1"),), True, groups=frozenset({"grp_1"})),
     Case("and not a non-member", "entities_read_entity", _AN_ENTITY, (_grant(READER, group="grp_1"),), False),
-    # Owners, and with them a single-user installation, whose one user is the owner.
-    Case("an owner reads", "entities_read_entity", _AN_ENTITY, (), True, owner=True),
-    Case("an owner writes", "entities_update_entity", _AN_ENTITY, (), True, owner=True),
-    Case("an owner administers", "access_list_accounts", Deployment(), (), True, owner=True),
-    Case("an owner reaches the assurance store", "assurance_read_node", AssuranceResource(node_id="HAZ@1"), (),
-         True, owner=True),
+    # System administrators, and with them a single-user installation, whose one user is one.
+    Case("a system administrator reads", "entities_read_entity", _AN_ENTITY, (), True, administrator=True),
+    Case("a system administrator writes", "entities_update_entity", _AN_ENTITY, (), True, administrator=True),
+    Case("a system administrator administers", "access_list_accounts", Deployment(), (), True, administrator=True),
+    Case("a system administrator reaches the assurance store", "assurance_read_node",
+         AssuranceResource(node_id="HAZ@1"), (), True, administrator=True),
     # Assurance is not inside any engagement.
     Case("a writer of an engagement does not reach the assurance store", "assurance_read_node",
          AssuranceResource(node_id="HAZ@1"), (_grant(WRITER),), False),
@@ -125,7 +125,7 @@ _CASES = [
 @pytest.mark.parametrize("case", _CASES, ids=lambda case: case.name)
 def test_the_shipped_policies_decide_as_expected(case: Case) -> None:
     answer = _answer(
-        case.operation, case.resource, grants=case.grants, groups=case.groups, owner=case.owner,
+        case.operation, case.resource, grants=case.grants, groups=case.groups, administrator=case.administrator,
         engagement=case.engagement,
     )
 
@@ -140,13 +140,13 @@ class TestAnAnswerNamesWhatDecidedIt:
         assert answer.determining == ("grant:account:usr_ada:reader:engagement:ENG-A",)
 
     def test_a_shipped_policy_is_named_by_its_id(self) -> None:
-        answer = _answer("entities_read_entity", _AN_ENTITY, owner=True)
+        answer = _answer("entities_read_entity", _AN_ENTITY, administrator=True)
 
-        assert answer.determining == ("owners-reach-everything",)
+        assert answer.determining == ("system-administrators-reach-everything",)
 
 
 class TestAnOwnersForbidAlwaysWins:
-    """Acceptance 3.4: a system owner's `forbid` overrides a permit an assignment gives."""
+    """Acceptance 3.4: a system administrator's `forbid` overrides a permit an assignment gives."""
 
     _FORBID = '''
     @id("nobody-writes-diagrams")
@@ -163,9 +163,9 @@ class TestAnOwnersForbidAlwaysWins:
         assert not refused.permitted and refused.determining == ("nobody-writes-diagrams",)
         assert allowed.permitted
 
-    def test_it_binds_a_system_owner_too(self) -> None:
+    def test_it_binds_a_system_administrator_too(self) -> None:
         refused = _answer(
-            "diagrams_replace_diagram", RepositoryResource("engagement", "diagram", "ARC@1.x"), owner=True,
+            "diagrams_replace_diagram", RepositoryResource("engagement", "diagram", "ARC@1.x"), administrator=True,
             policies=self._FORBID,
         )
 
@@ -251,7 +251,7 @@ class TestAnEvaluationErrorIsReportedNotSwallowed:
 
         class _Directory:
             def facts_of(self, _principal: Principal) -> PrincipalFacts:
-                return PrincipalFacts(system_owner=False, grants=(_grant(READER),))
+                return PrincipalFacts(system_administrator=False, grants=(_grant(READER),))
 
         decision = decide(
             Principal(_ADA, SessionCredential("ses_1")), CATALOG.by_id["entities_read_entity"], lambda: _AN_ENTITY,

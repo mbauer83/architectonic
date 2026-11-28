@@ -2,8 +2,8 @@
 
 The browser suite for the login page and the token page needs what the default suite's backend is not: a
 deployment under `auth.mode: required`, over HTTP, addressed by a host name of its own. This starts one on
-a free port over a throwaway workspace, creates its first system owner the way an operator does
-(`arch-identity init-owner`), prints one line of JSON saying where it is and how to log in, and serves
+a free port over a throwaway workspace, creates its first system administrator the way an operator does
+(`arch-identity init-administrator`), prints one line of JSON saying where it is and how to log in, and serves
 until its standard input closes or it is told to stop.
 
     uv run python tools/quality/accounts_backend.py --public-host arch-accounts.test
@@ -26,21 +26,21 @@ if str(REPO_ROOT) not in sys.path:
 from tools.quality.fixture_backend import FixtureBackend, fixture_backend  # noqa: E402
 from tools.quality.fixture_workspace import ENGAGEMENT  # noqa: E402
 
-OWNER_LOGIN = "owner"
+ADMINISTRATOR_LOGIN = "admin"
 #: Not a secret: the deployment it opens is this run's own and is deleted with it.
-OWNER_PASSWORD = "seven grey herons at dawn"
+ADMINISTRATOR_PASSWORD = "seven grey herons at dawn"
 
 
-def _create_owner(backend: FixtureBackend) -> None:
-    password = backend.workspace.root / "secrets" / "owner-password"
-    password.write_text(OWNER_PASSWORD, encoding="utf-8")
+def _create_administrator(backend: FixtureBackend) -> None:
+    password = backend.workspace.root / "secrets" / "administrator-password"
+    password.write_text(ADMINISTRATOR_PASSWORD, encoding="utf-8")
     created = subprocess.run(  # noqa: S603 - fixed argv, no shell
-        [sys.executable, "-m", "src.infrastructure.cli.arch_identity", "init-owner", "--login", OWNER_LOGIN,
-         "--password-file", str(password)],
+        [sys.executable, "-m", "src.infrastructure.cli.arch_identity", "init-administrator",
+         "--login", ADMINISTRATOR_LOGIN, "--password-file", str(password)],
         env=backend.env, capture_output=True, text=True, timeout=120, check=False, cwd=str(REPO_ROOT),
     )
     if created.returncode != 0:
-        raise RuntimeError(f"arch-identity init-owner failed:\n{created.stderr}")
+        raise RuntimeError(f"arch-identity init-administrator failed:\n{created.stderr}")
 
 
 def _stop(_signal: int, _frame: object) -> None:
@@ -58,11 +58,11 @@ def main(argv: list[str] | None = None) -> int:
     with fixture_backend(
         serving_accounts=True, public_host=args.public_host, second_engagement=args.second_engagement,
     ) as backend:
-        _create_owner(backend)
+        _create_administrator(backend)
         public_origin = f"http://{args.public_host}:{backend.port}" if args.public_host else backend.base_url
         print(json.dumps({
             "base_url": backend.base_url, "public_origin": public_origin, "port": backend.port,
-            "login": OWNER_LOGIN, "password": OWNER_PASSWORD,
+            "login": ADMINISTRATOR_LOGIN, "password": ADMINISTRATOR_PASSWORD,
             "engagements": [ENGAGEMENT, *([args.second_engagement] if args.second_engagement else [])],
         }), flush=True)
         # Until whoever started this closes the pipe: a run that dies takes the backend with it.

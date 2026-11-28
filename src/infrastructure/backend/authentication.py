@@ -35,7 +35,7 @@ from src.application.identity.oauth_grants import ACCESS_PREFIX as OAUTH_ACCESS_
 from src.application.identity.sessions import principal_of_session, still_admitted
 from src.application.identity.tokens import principal_of_token
 from src.domain.clock import epoch_seconds
-from src.domain.identity.principal import LOCAL_OWNER, Principal
+from src.domain.identity.principal import LOCAL_USER, Principal
 from src.infrastructure.backend._access_startup import access_at
 from src.infrastructure.backend.engagement_address import engagement_of
 from src.infrastructure.backend.session_cookie import session_id_in
@@ -185,7 +185,7 @@ class Authentication:
         """The principal, None for a request that needs none, or why the request is refused."""
         access = self._access
         if access.identity is None:
-            return LOCAL_OWNER
+            return LOCAL_USER
         method, path = scope["method"], scope["path"]
         peer = scope.get("client")
         client = access.networks.client_address(

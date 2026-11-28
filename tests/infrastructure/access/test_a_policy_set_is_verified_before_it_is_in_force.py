@@ -53,8 +53,8 @@ when { resource is Collection && resource.kind == ArtifactKind::"diagram"
 '''
 
 
-def _session(served: ServedAccounts, login: str, *, role: str | None, owner: bool = False) -> Any:
-    account(served.identity, login, role=role, owner=owner)
+def _session(served: ServedAccounts, login: str, *, role: str | None, administrator: bool = False) -> Any:
+    account(served.identity, login, role=role, administrator=administrator)
     browser = served.client()
     assert served.log_in(browser, login).status_code == 200
     return browser
@@ -65,9 +65,9 @@ def _put(browser: Any, served: ServedAccounts, policies: str) -> Any:
 
 
 class TestWhoWritesPolicies:
-    def test_a_system_owner_activates_a_set_and_it_decides_the_next_request(self, tmp_path: Path) -> None:
+    def test_a_system_administrator_activates_a_set_and_it_decides_the_next_request(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
-        owner = _session(served, "owner", role=None, owner=True)
+        owner = _session(served, "owner", role=None, administrator=True)
         writer = _session(served, "ada", role=WRITER)
         assert writer.post("/api/diagrams", json={}, headers=served.page_headers).status_code != 403
 
@@ -80,7 +80,7 @@ class TestWhoWritesPolicies:
 
     def test_an_owners_forbid_overrides_the_permit_of_a_role_assignment(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
-        owner = _session(served, "owner", role=None, owner=True)
+        owner = _session(served, "owner", role=None, administrator=True)
         ada = account(served.identity, "ada", role=ADMIN)
         _put(owner, served, _NO_DIAGRAM_WRITES)
 
@@ -102,7 +102,7 @@ class TestWhoWritesPolicies:
 
     def test_the_set_in_force_is_read_with_who_activated_it(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
-        owner = _session(served, "owner", role=None, owner=True)
+        owner = _session(served, "owner", role=None, administrator=True)
         owner_id = owner.get("/api/access/me").json()["principal"]["id"]
         _put(owner, served, _NO_DIAGRAM_WRITES)
 
@@ -118,20 +118,20 @@ class TestWhatActivationRefuses:
     ) -> None:
         """[3.4a]"""
         served = serving_accounts(tmp_path)
-        owner = _session(served, "owner", role=None, owner=True)
+        owner = _session(served, "owner", role=None, administrator=True)
 
         refused = _put(owner, served, _LOCKS_OWNERS_OUT)
 
         assert refused.status_code == 422
         reasons = [error["message"] for error in refused.json()["detail"]["details"]["field_errors"]]
-        assert any("nobody-administers" in reason and "system owner" in reason for reason in reasons)
+        assert any("nobody-administers" in reason and "system administrator" in reason for reason in reasons)
         assert served.access.authorizer.policies == ""
         assert owner.get(_POLICY_SET).status_code == 200
 
     def test_a_set_with_a_policy_that_fails_to_evaluate_is_refused_naming_the_policy(self, tmp_path: Path) -> None:
         """[3.7b]"""
         served = serving_accounts(tmp_path)
-        owner = _session(served, "owner", role=None, owner=True)
+        owner = _session(served, "owner", role=None, administrator=True)
 
         refused = _put(owner, served, _ERRORS)
 
@@ -143,16 +143,16 @@ class TestWhatActivationRefuses:
 
     def test_a_set_that_does_not_validate_against_the_schema_is_refused(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
-        owner = _session(served, "owner", role=None, owner=True)
+        owner = _session(served, "owner", role=None, administrator=True)
 
         refused = _put(owner, served, 'permit(principal, action == Action::"no_such_operation", resource);')
 
         assert refused.status_code == 422
 
     def test_with_no_usable_set_owners_still_administer_and_nobody_else_does_anything(self, tmp_path: Path) -> None:
-        """[3.4a] The owner floor is outside the policy language: it needs no set at all."""
+        """[3.4a] The administrator floor is outside the policy language: it needs no set at all."""
         served = serving_accounts(tmp_path)
-        owner = _session(served, "owner", role=None, owner=True)
+        owner = _session(served, "owner", role=None, administrator=True)
         writer = _session(served, "ada", role=WRITER)
         from src.application.access.activation import NoPolicySet
 
@@ -181,7 +181,7 @@ class _AnotherEngineVersion:
     ) -> Mapping[tuple[Cell, MaskAction], PolicyAnswer]:
         answers = dict(self._engine.answer_cells(principal_id, facts, cells))
         for pair in answers:
-            if pair in self._permits and not facts.system_owner and facts.grants:
+            if pair in self._permits and not facts.system_administrator and facts.grants:
                 answers[pair] = PolicyAnswer(True, ("engine-change",))
             if pair in self._denies:
                 answers[pair] = PolicyAnswer(False, ("engine-change",))
@@ -314,7 +314,7 @@ class TestWhatAnOwnerIsShownBeforeActivating:
 
     def test_the_preview_names_who_would_lose_what_and_changes_nothing(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
-        owner = _session(served, "owner", role=None, owner=True)
+        owner = _session(served, "owner", role=None, administrator=True)
         ada = account(served.identity, "ada", role=WRITER)
 
         shown = self._preview(owner, served, _NO_DIAGRAM_WRITES).json()
@@ -328,7 +328,7 @@ class TestWhatAnOwnerIsShownBeforeActivating:
 
     def test_a_set_that_could_not_be_activated_says_why_in_the_preview(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
-        owner = _session(served, "owner", role=None, owner=True)
+        owner = _session(served, "owner", role=None, administrator=True)
 
         shown = self._preview(owner, served, _LOCKS_OWNERS_OUT).json()
 
@@ -338,7 +338,7 @@ class TestWhatAnOwnerIsShownBeforeActivating:
         self, tmp_path: Path,
     ) -> None:
         served = serving_accounts(tmp_path)
-        owner = _session(served, "owner", role=None, owner=True)
+        owner = _session(served, "owner", role=None, administrator=True)
         account(served.identity, "ada", role=WRITER)
         digest = self._preview(owner, served, _NO_DIAGRAM_WRITES).json()["digest"]
 
@@ -358,7 +358,7 @@ class TestWhatAnOwnerIsShownBeforeActivating:
     def test_activation_is_refused_when_it_would_no_longer_change_what_was_shown(self, tmp_path: Path) -> None:
         """Between the preview and the click someone was given a role: the owner decides again."""
         served = serving_accounts(tmp_path)
-        owner = _session(served, "owner", role=None, owner=True)
+        owner = _session(served, "owner", role=None, administrator=True)
         digest = self._preview(owner, served, _NO_DIAGRAM_WRITES).json()["digest"]
         account(served.identity, "grace", role=WRITER)
 
@@ -418,7 +418,7 @@ class TestADeploymentsOwnRoles:
     '''
 
     def _owner(self, served: ServedAccounts) -> Any:
-        return _session(served, "owner", role=None, owner=True)
+        return _session(served, "owner", role=None, administrator=True)
 
     def test_a_role_the_policy_text_defines_can_be_given_and_gives_what_it_says(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)

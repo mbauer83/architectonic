@@ -36,7 +36,7 @@ def require_local_operator(
             alias=OPERATOR_REQUEST_HEADER,
             description=(
                 "`1` from the GUI or command line on this machine; any other request is refused. Not read by a "
-                "backend that serves accounts, where the operation needs a system owner's session instead"
+                "backend that serves accounts, where the operation needs a system administrator's session instead"
             ),
         ),
     ] = None,

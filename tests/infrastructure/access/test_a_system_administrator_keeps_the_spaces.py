@@ -39,7 +39,7 @@ def _create(browser: Any, served: ServedAccounts, **body: Any) -> Any:
 
 class TestMakingAndListing:
     def test_a_space_is_made_with_what_it_holds_and_listed(self, served: ServedAccounts) -> None:
-        owner = _as(served, "olga", owner=True, role=None)
+        owner = _as(served, "olga", administrator=True, role=None)
 
         made = _create(owner, served, name="money", description="Money in and out",
                        members=[_PAYMENTS, _WHOLE_OTHER])
@@ -52,7 +52,7 @@ class TestMakingAndListing:
         assert [item["name"] for item in listed["items"]] == ["money"] and listed["total"] == 1
 
     def test_a_group_held_by_another_space_is_refused_and_nothing_is_made(self, served: ServedAccounts) -> None:
-        owner = _as(served, "olga", owner=True, role=None)
+        owner = _as(served, "olga", administrator=True, role=None)
         _create(owner, served, name="money", members=[_PAYMENTS])
 
         refused = _create(owner, served, name="other", members=[_PAYMENTS])
@@ -65,7 +65,7 @@ class TestMakingAndListing:
     def test_a_name_a_role_could_not_name_is_a_validation_error_on_the_name(
         self, served: ServedAccounts, name: str,
     ) -> None:
-        refused = _create(_as(served, "olga", owner=True, role=None), served, name=name)
+        refused = _create(_as(served, "olga", administrator=True, role=None), served, name=name)
 
         assert refused.status_code == 422
         assert refused.json()["detail"]["details"]["field_errors"][0]["field"] == "name"
@@ -73,7 +73,7 @@ class TestMakingAndListing:
 
 class TestChangingAndRemoving:
     def _with_a_space(self, served: ServedAccounts) -> tuple[Any, str]:
-        owner = _as(served, "olga", owner=True, role=None)
+        owner = _as(served, "olga", administrator=True, role=None)
         return owner, _create(owner, served, name="money", members=[_PAYMENTS]).json()["id"]
 
     def test_what_it_holds_is_replaced_and_its_description_changed(self, served: ServedAccounts) -> None:
@@ -119,7 +119,7 @@ class TestWhoMay:
         from src.application.identity.tokens import mint_token
         from src.domain.identity.token_scope import TokenScope
 
-        olga = account(served.identity, "olga", owner=True, role=None)
+        olga = account(served.identity, "olga", administrator=True, role=None)
         scope = TokenScope(engagements=frozenset({ENGAGEMENT}), write=True)
         token = mint_token(served.identity, olga.id, name="agent", scope=scope, now=NOW).text
 

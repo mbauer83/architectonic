@@ -1,7 +1,7 @@
 """The `auth:` section of the settings document: who may reach this backend, and how a browser holds a session.
 
 Two modes. `none` is the single-user mode a local installation runs in: no accounts, every request is
-the one local owner, and the backend listens on the loopback only. `required` means accounts, sessions
+the one local user, and the backend listens on the loopback only. `required` means accounts, sessions
 and personal access tokens.
 
 The transport is stated, never guessed from a request: `https` gives the browser a `__Host-` prefixed
@@ -31,6 +31,10 @@ LOGIN_FAILURE_CEILING = 100
 OIDC_LEEWAY_CEILING_SECONDS = 120
 #: The longest a personal access token may live, in days, whatever the setting says.
 TOKEN_LIFETIME_CEILING_DAYS = 90
+#: The longest a link that sets a password may stay usable, whatever the settings say: an invitation a
+#: week, a reset a day. A link is a credential in a mailbox for as long as it lasts.
+INVITE_CEILING_HOURS = 7 * 24
+RESET_CEILING_MINUTES = 24 * 60
 
 _DEFAULTS: dict[str, object] = {
     "mode": "none",
@@ -51,6 +55,9 @@ _DEFAULTS: dict[str, object] = {
     "decision_log_retention_days": 180,
     "revocation_journal_retention_days": None,
     "declared_backup_retention_days": None,
+    "initial_password": "refused",
+    "invite_hours": 72,
+    "reset_minutes": 60,
     "password_login": "everyone",
     "break_glass_logins": [],
     "oidc_issuer": None,
@@ -59,7 +66,7 @@ _DEFAULTS: dict[str, object] = {
     "oidc_scopes": ["openid", "profile", "email"],
     "oidc_groups_claim": "groups",
     "oidc_group_mapping": {},
-    "oidc_may_grant_ownership": False,
+    "oidc_may_grant_system_administration": False,
     "oidc_leeway_seconds": 120,
     "mcp_oauth": True,
     "mcp_oauth_access_minutes": 60,
@@ -112,13 +119,19 @@ class AuthSettings:
     oidc_groups_claim: str = "groups"
     #: A value of that claim → the name of the local group it puts the account in.
     oidc_group_mapping: tuple[tuple[str, str], ...] = ()
-    #: Whether a mapped group that holds the system-owner role may be entered through the provider.
-    oidc_may_grant_ownership: bool = False
+    #: Whether a mapped group that holds the system-administrator role may be entered through the provider.
+    oidc_may_grant_system_administration: bool = False
     oidc_leeway_seconds: int = OIDC_LEEWAY_CEILING_SECONDS
     #: Whether MCP clients may obtain tokens by OAuth. It takes effect under `transport: https` only.
     mcp_oauth: bool = True
     mcp_oauth_access_seconds: int = 3600
     mcp_oauth_refresh_seconds: int = 30 * 86400
+    #: How long a link that sets a new account's first password stays usable, and one that resets a password.
+    invite_seconds: int = 72 * 3600
+    #: Whether an account may be created with a password its creator chose. Its holder must then replace
+    #: it before doing anything else.
+    initial_password_allowed: bool = False
+    reset_seconds: int = 3600
 
     @property
     def required(self) -> bool:
@@ -280,9 +293,12 @@ def auth_settings_from(stated: Mapping[str, object]) -> AuthSettings:
         oidc_scopes=_texts(section, "oidc_scopes"),
         oidc_groups_claim=_optional_text(section, "oidc_groups_claim") or "groups",
         oidc_group_mapping=_text_pairs(section, "oidc_group_mapping"),
-        oidc_may_grant_ownership=_flag(section, "oidc_may_grant_ownership"),
+        oidc_may_grant_system_administration=_flag(section, "oidc_may_grant_system_administration"),
         oidc_leeway_seconds=_positive(section, "oidc_leeway_seconds", ceiling=OIDC_LEEWAY_CEILING_SECONDS),
         mcp_oauth=_flag(section, "mcp_oauth"),
         mcp_oauth_access_seconds=_positive(section, "mcp_oauth_access_minutes", ceiling=24 * 60) * 60,
         mcp_oauth_refresh_seconds=_positive(section, "mcp_oauth_refresh_days", ceiling=90) * 86400,
+        initial_password_allowed=_choice(section, "initial_password", ("refused", "allowed")) == "allowed",
+        invite_seconds=_positive(section, "invite_hours", ceiling=INVITE_CEILING_HOURS) * 3600,
+        reset_seconds=_positive(section, "reset_minutes", ceiling=RESET_CEILING_MINUTES) * 60,
     )

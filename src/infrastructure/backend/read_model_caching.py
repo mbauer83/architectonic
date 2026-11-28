@@ -49,7 +49,7 @@ from starlette.responses import Response
 
 from src.application.read_model_purity import dependence_of_rest_template
 from src.application.read_models import ReadDependence
-from src.domain.identity.principal import LOCAL_OWNER
+from src.domain.identity.principal import LOCAL_USER
 from src.infrastructure.rest.dependencies import access_dependency, principal_of
 from src.infrastructure.rest.route_policy import SERVED_CONDITIONAL_READ_TEMPLATES, template_matcher
 
@@ -131,8 +131,8 @@ def answer_not_modified(request: Request) -> None:
     if dependence is None:
         return
     access = access_dependency(request)
-    # A backend without accounts admits nobody by name: its one reader is the local owner.
-    principal = principal_of(request) or (None if access.settings.required else LOCAL_OWNER)
+    # A backend without accounts admits nobody by name: its one reader is the local user.
+    principal = principal_of(request) or (None if access.settings.required else LOCAL_USER)
     model_etag = _current_validator(dependence)
     if principal is None or model_etag is None:
         return

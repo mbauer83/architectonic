@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from src.application.access.authorization import PrincipalFacts
 from src.application.access.grants import current_grants
-from src.application.identity.owners import is_system_owner
 from src.application.identity.ports import IdentityView
-from src.application.identity.records import SYSTEM_OWNER
+from src.application.identity.records import SYSTEM_ADMINISTRATOR
+from src.application.identity.system_administrators import is_system_administrator
 from src.domain.identity.principal import PrincipalId
 
 
@@ -30,7 +30,7 @@ def facts_at(view: IdentityView, principal_id: PrincipalId, now: int) -> Princip
     )
     owning = [
         assignment for assignment in view.assignments()
-        if assignment.role == SYSTEM_OWNER and assignment.holds_at(now)
+        if assignment.role == SYSTEM_ADMINISTRATOR and assignment.holds_at(now)
         and (assignment.subject_kind, assignment.subject_id) in held_by
     ]
     ends = [
@@ -43,7 +43,7 @@ def facts_at(view: IdentityView, principal_id: PrincipalId, now: int) -> Princip
         if end is not None
     ]
     return PrincipalFacts(
-        system_owner=is_system_owner(view, principal_id, now),
+        system_administrator=is_system_administrator(view, principal_id, now),
         groups=groups,
         grants=grants,
         epoch=meta.epoch,

@@ -37,7 +37,7 @@ def _create_owner(backend: FixtureBackend) -> None:
     password = backend.workspace.root / "secrets" / "owner-password"
     password.write_text(_PASSWORD)
     created = subprocess.run(
-        [sys.executable, "-m", "src.infrastructure.cli.arch_identity", "init-owner", "--login", "owner",
+        [sys.executable, "-m", "src.infrastructure.cli.arch_identity", "init-administrator", "--login", "owner",
          "--password-file", str(password)],
         env=backend.env, capture_output=True, text=True, timeout=120, check=False,
     )

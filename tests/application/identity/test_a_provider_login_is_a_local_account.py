@@ -8,10 +8,10 @@ import pytest
 
 from src.application.identity.accounts import add_member, create_group, disable_account, purge_deactivated
 from src.application.identity.context import IdentityRefused
-from src.application.identity.owners import groups_of, is_system_owner, owner_assignment
-from src.application.identity.records import DEPLOYMENT, SYSTEM_OWNER, RoleAssignment
+from src.application.identity.records import DEPLOYMENT, SYSTEM_ADMINISTRATOR, RoleAssignment
 from src.application.identity.sessions import log_in, principal_of_session
 from src.application.identity.single_sign_on import GroupMapping, ProviderIdentity, sign_in
+from src.application.identity.system_administrators import groups_of, is_system_administrator, owner_assignment
 from src.domain.identity.principal import PrincipalId
 from tests.support.identity_fixtures import NOW, PASSWORD, account, identity_in
 
@@ -54,7 +54,7 @@ class TestTheAccount:
     def test_a_provider_name_that_matches_a_local_account_does_not_become_it(self, tmp_path: Path) -> None:
         """Otherwise whoever controls a name at the provider takes over the local account of that name."""
         identity = identity_in(tmp_path)
-        local_owner = account(identity, "ada", owner=True)
+        local_owner = account(identity, "ada", administrator=True)
 
         logged_in = sign_in(identity, _ada(), _NOBODY, now=NOW)
 
@@ -62,7 +62,7 @@ class TestTheAccount:
         with identity.store.reading() as view:
             made = view.account(logged_in.principal.id)
             assert made is not None and made.login == "ada@login.example.org"
-            assert not is_system_owner(view, logged_in.principal.id, NOW)
+            assert not is_system_administrator(view, logged_in.principal.id, NOW)
 
     def test_the_same_subject_at_another_issuer_is_another_account(self, tmp_path: Path) -> None:
         identity = identity_in(tmp_path)
@@ -136,7 +136,8 @@ class TestGroups:
     def _owning_group(self, identity) -> str:  # type: ignore[no-untyped-def]
         owners = create_group(identity, name="platform-owners", scope="deployment")
         with identity.store.writing() as change:
-            change.put_assignment(RoleAssignment("group", owners.id, SYSTEM_OWNER, DEPLOYMENT), actor="t", at=NOW)
+            held = RoleAssignment("group", owners.id, SYSTEM_ADMINISTRATOR, DEPLOYMENT)
+            change.put_assignment(held, actor="t", at=NOW)
         return owners.id
 
     def test_a_group_that_makes_owners_is_not_entered_through_the_provider_unless_the_deployment_said_so(
@@ -149,38 +150,38 @@ class TestGroups:
         logged_in = sign_in(identity, claim, GroupMapping({"admins": "platform-owners"}), now=NOW)
 
         with identity.store.reading() as view:
-            assert not is_system_owner(view, logged_in.principal.id, NOW)
+            assert not is_system_administrator(view, logged_in.principal.id, NOW)
 
     def test_and_is_where_it_did(self, tmp_path: Path) -> None:
         identity = identity_in(tmp_path)
         self._owning_group(identity)
-        mapping = GroupMapping({"admins": "platform-owners"}, may_grant_ownership=True)
+        mapping = GroupMapping({"admins": "platform-owners"}, may_grant_system_administration=True)
 
         logged_in = sign_in(identity, _ada(groups=frozenset({"admins"})), mapping, now=NOW)
 
         with identity.store.reading() as view:
-            assert is_system_owner(view, logged_in.principal.id, NOW)
+            assert is_system_administrator(view, logged_in.principal.id, NOW)
 
     def test_the_last_owner_is_not_removed_by_a_claim_that_no_longer_lists_the_group(self, tmp_path: Path) -> None:
         identity = identity_in(tmp_path)
         self._owning_group(identity)
-        mapping = GroupMapping({"admins": "platform-owners"}, may_grant_ownership=True)
+        mapping = GroupMapping({"admins": "platform-owners"}, may_grant_system_administration=True)
         first = sign_in(identity, _ada(groups=frozenset({"admins"})), mapping, now=NOW)
 
         sign_in(identity, _ada(groups=frozenset()), mapping, now=NOW + 60)
 
         with identity.store.reading() as view:
-            assert is_system_owner(view, first.principal.id, NOW + 60)
+            assert is_system_administrator(view, first.principal.id, NOW + 60)
 
 
 class TestBreakGlass:
-    """[8.1] With passwords kept for break-glass owners only, they log in whatever the provider does."""
+    """[8.1] With passwords kept for break-glass administrators only, they log in whatever the provider does."""
 
     def test_only_the_named_logins_get_in_with_a_password(self, tmp_path: Path) -> None:
         from dataclasses import replace
 
         identity = replace(identity_in(tmp_path), password_logins=frozenset({"owner"}))
-        account(identity, "owner", owner=True)
+        account(identity, "owner", administrator=True)
         account(identity, "ada")
 
         assert log_in(identity, login="Owner", password=PASSWORD, now=NOW) is not None

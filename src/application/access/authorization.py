@@ -6,9 +6,9 @@ The decision is a composition, in a fixed order, of things that answer different
    so, works only in the engagements it names, reaches the assurance store only when opted in, and deletes
    what no history can restore only with a second opt-in. None of this is policy: no policy can lift it.
 2. **Self-service.** Logging out, changing one's own password and managing one's own tokens need no role.
-3. **The owner floor.** A system owner always reaches the administration operations. This is outside the
+3. **The administrator floor.** A system administrator always reaches the administration operations. This is outside the
    policy language on purpose, so that no policy — and no absent or broken policy set — can lock every
-   owner out.
+   system administrator out.
 4. **The policy** (`Authorizer`), asked whether this principal, with these groups, may take this action on
    this resource. An answer that carries an evaluation error is a denial.
 
@@ -24,7 +24,7 @@ from typing import Literal, Protocol
 
 from src.application.access.grants import Grant
 from src.application.operations.entry import ActionGroup, Operation
-from src.domain.identity.principal import Principal, PrincipalId, TokenCredential
+from src.domain.identity.principal import Principal, PrincipalId, SessionCredential, TokenCredential
 from src.domain.operation_resource import AssuranceResource, AssuranceStoreItem, ResourceReference
 
 DenialReason = Literal[
@@ -36,6 +36,8 @@ DenialReason = Literal[
     "token_destructive",
     "not_permitted",
     "policy_error",
+    "assurance_elsewhere",
+    "password_change_required",
 ]
 
 
@@ -47,7 +49,7 @@ class PrincipalFacts:
     that held at the generation it names — never a later reading of the same store.
     """
 
-    system_owner: bool
+    system_administrator: bool
     groups: frozenset[str] = frozenset()
     #: The role assignments the principal holds itself or through `groups`.
     grants: tuple[Grant, ...] = ()
@@ -87,7 +89,8 @@ class Authorizer(Protocol):
 
 
 class PrincipalDirectory(Protocol):
-    """Reads a principal's current facts. A principal it does not know has none: not an owner, no groups."""
+    """Reads a principal's current facts. A principal it does not know has none: not a system administrator,
+    no groups."""
 
     def facts_of(self, principal: Principal) -> PrincipalFacts: ...
 
@@ -106,11 +109,12 @@ class Denied:
 
 Decision = Permitted | Denied
 
-OWNER_FLOOR = "owner-floor"
+ADMINISTRATOR_FLOOR = "administrator-floor"
 SELF_SERVICE = "self-service"
 
 
-def _reaches_assurance(operation: Operation, resource: Callable[[], ResourceReference]) -> bool:
+def reaches_assurance(operation: Operation, resource: Callable[[], ResourceReference]) -> bool:
+    """Whether the operation is one of the assurance store's, by its name or by what it resolves to."""
     if operation.operation_id.startswith("assurance_"):
         return True
     try:
@@ -131,7 +135,7 @@ def _token_ceiling(
         return Denied("token_scope", f"This token may not {operation.action}.")
     if engagement is None or not scope.admits_engagement(engagement):
         return Denied("token_engagement", "This token is not for the engagement this address serves.")
-    if _reaches_assurance(operation, resource) and not scope.assurance:
+    if reaches_assurance(operation, resource) and not scope.assurance:
         return Denied("token_assurance", "This token does not reach the assurance store.")
     if operation.irreversible and not scope.destructive:
         return Denied(
@@ -150,13 +154,22 @@ def decide(
     engagement: str | None,
 ) -> Decision:
     """Whether `principal` may perform `operation` on what `resource` resolves to."""
+    credential = principal.credential
+    if (
+        isinstance(credential, SessionCredential) and credential.password_change_due
+        and not operation.before_password_change
+    ):
+        return Denied(
+            "password_change_required",
+            "This account's password was set by someone else. Replace it with one of your own first.",
+        )
     if principal.token is not None and (ceiling := _token_ceiling(principal.token, operation, resource, engagement)):
         return ceiling
     if operation.self_service:
         return Permitted((SELF_SERVICE,))
     facts = directory.facts_of(principal)
-    if operation.action == "administer" and facts.system_owner:
-        return Permitted((OWNER_FLOOR,))
+    if operation.action == "administer" and facts.system_administrator:
+        return Permitted((ADMINISTRATOR_FLOOR,))
     answer = authorizer.answer(
         AccessRequest(principal.id, facts, operation.action, operation.operation_id, resource, engagement)
     )

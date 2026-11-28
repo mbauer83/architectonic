@@ -10,7 +10,7 @@ export const AccessPrincipalSchema = Schema.Struct({
   id: Schema.String,
   login: Schema.NullOr(Schema.String),
   display_name: Schema.NullOr(Schema.String),
-  system_owner: Schema.Boolean,
+  system_administrator: Schema.Boolean,
   credential: Schema.Literal('session', 'token', 'implicit'),
 })
 

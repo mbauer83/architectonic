@@ -1,9 +1,10 @@
-"""Who the system owners are, and the rule that there is always one.
+"""Who the system administrators are, and the rule that there is always one.
 
-A system owner is a usable account holding the `system-owner` role on the deployment, itself or through a
-group it is a current member of. Under `auth.mode: required` a deployment that has an owner keeps one: a
+A system administrator is a usable account holding the `system-administrator` role on the deployment, itself
+or through a
+group it is a current member of. Under `auth.mode: required` a deployment that has one keeps one: a
 change that would leave none is not made. The rule is checked on the state the change produced, inside the
-transaction that made it, so two changes that each leave the other's owner in place cannot both commit.
+transaction that made it, so two changes that each leave the other's administrator in place cannot both commit.
 """
 
 from __future__ import annotations
@@ -13,14 +14,14 @@ from typing import TypeVar
 
 from src.application.identity.context import IdentityRefused
 from src.application.identity.ports import IdentityChange, IdentityView
-from src.application.identity.records import DEPLOYMENT, SYSTEM_OWNER, RoleAssignment
+from src.application.identity.records import DEPLOYMENT, SYSTEM_ADMINISTRATOR, RoleAssignment
 from src.domain.identity.principal import PrincipalId
 
 _T = TypeVar("_T")
 
 
 def owner_assignment(principal_id: PrincipalId, *, expires_at: int | None = None) -> RoleAssignment:
-    return RoleAssignment("account", principal_id, SYSTEM_OWNER, DEPLOYMENT, expires_at)
+    return RoleAssignment("account", principal_id, SYSTEM_ADMINISTRATOR, DEPLOYMENT, expires_at)
 
 
 def groups_of(view: IdentityView, principal_id: PrincipalId, now: int) -> frozenset[str]:
@@ -32,10 +33,10 @@ def groups_of(view: IdentityView, principal_id: PrincipalId, now: int) -> frozen
     )
 
 
-def system_owners(view: IdentityView, now: int) -> frozenset[PrincipalId]:
+def system_administrators(view: IdentityView, now: int) -> frozenset[PrincipalId]:
     owning = [
         assignment for assignment in view.assignments()
-        if assignment.role == SYSTEM_OWNER and assignment.resource == DEPLOYMENT and assignment.holds_at(now)
+        if assignment.role == SYSTEM_ADMINISTRATOR and assignment.resource == DEPLOYMENT and assignment.holds_at(now)
     ]
     direct = {PrincipalId(assignment.subject_id) for assignment in owning if assignment.subject_kind == "account"}
     through_groups = {
@@ -50,17 +51,17 @@ def system_owners(view: IdentityView, now: int) -> frozenset[PrincipalId]:
     )
 
 
-def is_system_owner(view: IdentityView, principal_id: PrincipalId, now: int) -> bool:
-    return principal_id in system_owners(view, now)
+def is_system_administrator(view: IdentityView, principal_id: PrincipalId, now: int) -> bool:
+    return principal_id in system_administrators(view, now)
 
 
 def keeping_an_owner(change: IdentityChange, now: int, apply: Callable[[], _T]) -> _T:
-    """Run `apply` and refuse its result if it leaves a deployment that had an owner without one."""
-    had_one = bool(system_owners(change, now))
+    """Run `apply` and refuse its result if it leaves a deployment that had a system administrator without one."""
+    had_one = bool(system_administrators(change, now))
     result = apply()
-    if had_one and not system_owners(change, now):
+    if had_one and not system_administrators(change, now):
         raise IdentityRefused(
-            "last_system_owner",
-            "This would leave the deployment without a system owner. Make another account an owner first.",
+            "last_system_administrator",
+            "This would leave the deployment without a system administrator. Make another account one first.",
         )
     return result

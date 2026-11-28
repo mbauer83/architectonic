@@ -1,4 +1,7 @@
-"""Accounts: a user's own password, and — for a system owner — every account."""
+"""Accounts: a user's own password, and — for a system administrator — every account.
+
+No route here sets another account's password: its holder does, through a link (`access_password_links`).
+"""
 
 from __future__ import annotations
 
@@ -10,24 +13,23 @@ from pydantic import BaseModel, Field
 from src.application.identity.accounts import (
     change_own_password,
     create_account,
-    demote_system_owner,
+    demote_system_administrator,
     disable_account,
     enable_account,
-    make_system_owner,
+    make_system_administrator,
     set_account_expiry,
-    set_password,
 )
 from src.application.identity.context import IdentityRefused
-from src.application.identity.owners import system_owners
 from src.application.identity.ports import IdentityView
 from src.application.identity.records import Account
+from src.application.identity.system_administrators import system_administrators
 from src.application.response_shaping import page_body
 from src.domain.clock import epoch_seconds
 from src.domain.identity.principal import PrincipalId
 from src.domain.paging import page_in_order
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import AccountListResponse, AccountResponse
-from src.infrastructure.rest.contracts.errors import ApiError
+from src.infrastructure.rest.contracts.errors import ApiError, FieldError, ValidationErrorDetails
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS, error_response
@@ -38,17 +40,19 @@ router = APIRouter(tags=[TAG_ACCESS])
 _PASSWORD = Field(min_length=1, max_length=1024)
 _LAST_OWNER: dict[int | str, dict[str, Any]] = {
     404: error_response("No such account"),
-    409: error_response("The change would leave the deployment without a system owner"),
+    409: error_response("The change would leave the deployment without a system administrator"),
 }
 
 
 class NewAccount(BaseModel):
     login: str = Field(min_length=1, max_length=256)
-    #: Omitted: an account that cannot log in with a password (it logs in through single sign-on).
+    #: Omitted: an account without a password, whose holder sets one through a link or logs in through
+    #: single sign-on. Stated: accepted only where `auth.initial_password` is `allowed`, and the holder
+    #: must replace it at first login.
     password: str | None = Field(default=None, min_length=1, max_length=1024)
     display_name: str | None = Field(default=None, max_length=256)
     email: str | None = Field(default=None, max_length=320)
-    system_owner: bool = False
+    system_administrator: bool = False
     expires_at: int | None = None
 
 
@@ -57,13 +61,9 @@ class AccountChange(BaseModel):
 
     #: `disabled` ends every session and revokes every token of the account, at once.
     state: Literal["active", "disabled"] | None = None
-    system_owner: bool | None = None
+    system_administrator: bool | None = None
     #: When the account stops working; null removes the end.
     expires_at: int | None = None
-
-
-class NewPassword(BaseModel):
-    password: str = _PASSWORD
 
 
 class OwnPasswordChange(BaseModel):
@@ -71,10 +71,10 @@ class OwnPasswordChange(BaseModel):
     new: str = _PASSWORD
 
 
-def _account(account: Account, owners: frozenset[PrincipalId]) -> dict[str, Any]:
+def _account(account: Account, administrators: frozenset[PrincipalId]) -> dict[str, Any]:
     return {
         "id": account.id, "login": account.login, "display_name": account.display_name, "email": account.email,
-        "state": account.state, "system_owner": account.id in owners, "created_at": account.created_at,
+        "state": account.state, "system_administrator": account.id in administrators, "created_at": account.created_at,
         "disabled_at": account.disabled_at, "expires_at": account.expires_at,
     }
 
@@ -83,7 +83,7 @@ def _read(view: IdentityView, account_id: str, now: int) -> dict[str, Any]:
     account = view.account(PrincipalId(account_id))
     if account is None:
         raise ApiError(404, "not_found", "There is no such account.")
-    return _account(account, system_owners(view, now))
+    return _account(account, system_administrators(view, now))
 
 
 @router.put("/api/access/password", status_code=204, summary="Change the caller's own password",
@@ -106,12 +106,12 @@ def list_accounts(
     request: Request, page: PageQuery, access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
     """The deployment's accounts, purged ones included (they keep their id), one page at a time by id.
-    For system owners."""
+    For system administrators."""
     account_caller(request, access)
     now = epoch_seconds()
     with access.accounts.store.reading() as view:
-        owners = system_owners(view, now)
-        rows = [_account(account, owners) for account in view.accounts()]
+        administrators = system_administrators(view, now)
+        rows = [_account(account, administrators) for account in view.accounts()]
     return page_body(page_in_order(rows, key=row_by_id, request=page))
 
 
@@ -120,13 +120,24 @@ def list_accounts(
 def create_an_account(
     body: NewAccount, request: Request, access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
-    """A new account with an id never used before. For system owners."""
+    """A new account with an id never used before, and no password: ask for a password link next.
+    For system administrators."""
     caller = account_caller(request, access)
     now = epoch_seconds()
+    if body.password is not None and not access.settings.initial_password_allowed:
+        message = (
+            "An account is created without a password; its holder sets one through a link. "
+            "(auth.initial_password: allowed permits a first password that must be replaced at first login.)"
+        )
+        raise ApiError(
+            422, "validation_error", message,
+            ValidationErrorDetails(field_errors=[FieldError(field="password", message=message)]),
+        )
     try:
         account = create_account(
             access.accounts, login=body.login, password=body.password, display_name=body.display_name,
-            email=body.email, system_owner=body.system_owner, expires_at=body.expires_at, actor=caller.id, now=now,
+            email=body.email, system_administrator=body.system_administrator, expires_at=body.expires_at,
+            password_is_initial=True, actor=caller.id, now=now,
         )
     except IdentityRefused as refused:
         raise identity_refusal(refused) from refused
@@ -135,23 +146,23 @@ def create_an_account(
 
 
 @router.patch("/admin/api/access/accounts/{account_id}", response_model=AccountResponse, responses=_LAST_OWNER,
-              summary="Disable or enable an account, make or unmake an owner, set its end")
+              summary="Disable or enable an account, make or unmake a system administrator, set its end")
 def update_an_account(
     account_id: str, body: AccountChange, request: Request, access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
     """Change the account. Disabling it ends its sessions and revokes its tokens in the same step.
 
-    Refused with 409 where it would leave the deployment without a system owner. For system owners.
+    Refused with 409 where it would leave the deployment without a system administrator. For system administrators.
     """
     caller = account_caller(request, access)
     identity, target, now = access.accounts, PrincipalId(account_id), epoch_seconds()
     try:
         if "expires_at" in body.model_fields_set:
             set_account_expiry(identity, target, body.expires_at, now=now)
-        if body.system_owner is True:
-            make_system_owner(identity, target, actor=caller.id, now=now)
-        if body.system_owner is False:
-            demote_system_owner(identity, target, actor=caller.id, now=now)
+        if body.system_administrator is True:
+            make_system_administrator(identity, target, actor=caller.id, now=now)
+        if body.system_administrator is False:
+            demote_system_administrator(identity, target, actor=caller.id, now=now)
         if body.state == "disabled":
             disable_account(identity, target, now=now)
         if body.state == "active":
@@ -160,16 +171,3 @@ def update_an_account(
         raise identity_refusal(refused) from refused
     with identity.store.reading() as view:
         return _read(view, account_id, now)
-
-
-@router.put("/admin/api/access/accounts/{account_id}/password", status_code=204,
-            responses={404: error_response("No such account")}, summary="Set an account's password")
-def replace_account_password(
-    account_id: str, body: NewPassword, request: Request, access: AccessRuntime = Depends(access_dependency),
-) -> None:
-    """Give the account a new password. Its sessions end. For system owners."""
-    account_caller(request, access)
-    try:
-        set_password(access.accounts, PrincipalId(account_id), body.password)
-    except IdentityRefused as refused:
-        raise identity_refusal(refused) from refused

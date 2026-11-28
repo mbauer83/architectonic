@@ -49,11 +49,11 @@ ANALYSIS: Final = "Analysis"
 ARTIFACT_KIND: Final = "ArtifactKind"
 ACTION: Final = "Action"
 
-#: The one deployment, the one assurance store, the enterprise repository, and the owners' group.
+#: The one deployment, the one assurance store, the enterprise repository, and the system administrators' group.
 THE_DEPLOYMENT: Final = "deployment"
 THE_STORE: Final = "store"
 ENTERPRISE: Final = "enterprise"
-SYSTEM_OWNERS: Final = "system-owners"
+SYSTEM_ADMINISTRATORS: Final = "system-administrators"
 
 ActionGroupName = Literal["read", "write", "administer"]
 
@@ -77,11 +77,11 @@ def entity(of: EntityUid, *parents: EntityUid, **attrs: object) -> Entity:
     return {"uid": of, "attrs": dict(attrs), "parents": list(parents)}
 
 
-def principal_entities(principal_id: PrincipalId, groups: Sequence[str], *, system_owner: bool) -> list[Entity]:
-    """The principal and the groups it is a current member of; an owner is in the owners' group."""
+def principal_entities(principal_id: PrincipalId, groups: Sequence[str], *, system_administrator: bool) -> list[Entity]:
+    """The principal and the groups it is a current member of; a system administrator is in their group."""
     memberships = [uid(GROUP, group) for group in groups]
-    if system_owner:
-        memberships.append(uid(GROUP, SYSTEM_OWNERS))
+    if system_administrator:
+        memberships.append(uid(GROUP, SYSTEM_ADMINISTRATORS))
     return [entity(uid(USER, principal_id), *memberships), *(entity(group) for group in memberships)]
 
 

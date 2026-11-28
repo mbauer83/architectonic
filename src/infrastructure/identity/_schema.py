@@ -111,6 +111,18 @@ CREATE TABLE IF NOT EXISTS sessions (
 ) STRICT;
 CREATE INDEX IF NOT EXISTS sessions_by_principal ON sessions (principal_id);
 
+CREATE TABLE IF NOT EXISTS password_links (
+    id TEXT PRIMARY KEY,
+    secret_hash TEXT NOT NULL UNIQUE,
+    principal_id TEXT NOT NULL REFERENCES accounts (id),
+    kind TEXT NOT NULL CHECK (kind IN ('invite', 'reset')),
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    created_by TEXT NOT NULL,
+    used_at INTEGER
+) STRICT;
+CREATE INDEX IF NOT EXISTS password_links_by_principal ON password_links (principal_id);
+
 CREATE TABLE IF NOT EXISTS tokens (
     id TEXT PRIMARY KEY,
     secret_hash TEXT NOT NULL UNIQUE,
@@ -158,6 +170,11 @@ CREATE TABLE IF NOT EXISTS login_failures (
     principal_id TEXT PRIMARY KEY REFERENCES accounts (id),
     consecutive INTEGER NOT NULL,
     last_failure_at INTEGER NOT NULL
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS password_changes_due (
+    principal_id TEXT PRIMARY KEY REFERENCES accounts (id),
+    since INTEGER NOT NULL
 ) STRICT;
 
 CREATE TABLE IF NOT EXISTS notices (

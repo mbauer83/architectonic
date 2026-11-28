@@ -24,7 +24,7 @@ _SCOPE = TokenScope(engagements=frozenset({ENGAGEMENT}))
 
 
 def _owner(served: ServedAccounts) -> Any:
-    account(served.identity, "owner", owner=True)
+    account(served.identity, "owner", administrator=True)
     browser = served.client()
     assert served.log_in(browser, "owner").status_code == 200
     return browser
@@ -32,7 +32,7 @@ def _owner(served: ServedAccounts) -> Any:
 
 class TestAdministeringAccounts:
     def test_an_owner_creates_an_account_that_can_then_log_in(self, tmp_path: Path) -> None:
-        served = serving_accounts(tmp_path)
+        served = serving_accounts(tmp_path, initial_password="allowed")
         owner = _owner(served)
 
         created = owner.post(
@@ -41,13 +41,14 @@ class TestAdministeringAccounts:
         )
 
         assert created.status_code == 201
-        assert created.json()["state"] == "active" and created.json()["system_owner"] is False
+        assert created.json()["state"] == "active" and created.json()["system_administrator"] is False
         assert served.log_in(served.client(), "ada").status_code == 200
         listed = owner.get("/admin/api/access/accounts").json()["items"]
-        assert {(entry["login"], entry["system_owner"]) for entry in listed} == {("owner", True), ("ada", False)}
+        listed_as = {(entry["login"], entry["system_administrator"]) for entry in listed}
+        assert listed_as == {("owner", True), ("ada", False)}
 
     def test_a_weak_password_and_a_taken_name_are_refused_naming_the_field(self, tmp_path: Path) -> None:
-        served = serving_accounts(tmp_path)
+        served = serving_accounts(tmp_path, initial_password="allowed")
         owner = _owner(served)
 
         weak = owner.post(
@@ -81,7 +82,7 @@ class TestAdministeringAccounts:
             f"/admin/api/access/accounts/{owner_id}", headers=served.page_headers, json={"state": "disabled"},
         )
         demoted = owner.patch(
-            f"/admin/api/access/accounts/{owner_id}", headers=served.page_headers, json={"system_owner": False},
+            f"/admin/api/access/accounts/{owner_id}", headers=served.page_headers, json={"system_administrator": False},
         )
         expired = owner.patch(
             f"/admin/api/access/accounts/{owner_id}", headers=served.page_headers, json={"expires_at": 1},
@@ -168,7 +169,7 @@ async def _until(condition: Any, *, seconds: float = 5.0) -> None:
 class TestAnOpenStreamEndsWithItsCredential:
     def test_the_event_stream_stops_delivering_and_closes_when_its_account_is_disabled(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
-        account(served.identity, "owner", owner=True)
+        account(served.identity, "owner", administrator=True)
         ada = account(served.identity, "ada")
         browser = served.client()
         served.log_in(browser, "ada")
@@ -206,7 +207,7 @@ class TestAnOpenStreamEndsWithItsCredential:
     @pytest.mark.parametrize("ending", ["revoked", "disabled"])
     def test_an_mcp_response_stream_stops_delivering_and_closes(self, tmp_path: Path, ending: str) -> None:
         served = serving_accounts(tmp_path)
-        account(served.identity, "owner", owner=True)
+        account(served.identity, "owner", administrator=True)
         ada = account(served.identity, "ada")
         token = mint_token(served.identity, ada.id, name="agent", scope=_SCOPE, now=NOW)
         step = asyncio.Event

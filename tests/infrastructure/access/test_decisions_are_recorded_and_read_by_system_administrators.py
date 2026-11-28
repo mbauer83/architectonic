@@ -24,8 +24,8 @@ when { resource is Collection && resource.kind == ArtifactKind::"diagram" };
 '''
 
 
-def _session(served: ServedAccounts, login: str, *, role: str | None, owner: bool = False) -> tuple[Any, str]:
-    made = account(served.identity, login, role=role, owner=owner)
+def _session(served: ServedAccounts, login: str, *, role: str | None, administrator: bool = False) -> tuple[Any, str]:
+    made = account(served.identity, login, role=role, administrator=administrator)
     browser = served.client()
     assert served.log_in(browser, login).status_code == 200
     return browser, made.id
@@ -156,9 +156,9 @@ class TestWhatIsRecorded:
 
 
 class TestWhoReadsIt:
-    def test_a_system_owner_reads_decisions_and_counts(self, tmp_path: Path) -> None:
+    def test_a_system_administrator_reads_decisions_and_counts(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
-        owner, _ = _session(served, "owner", role=None, owner=True)
+        owner, _ = _session(served, "owner", role=None, administrator=True)
         reader, reader_id = _session(served, "ada", role=READER)
         reader.get("/api/entities")
         reader.post("/api/entities", json={}, headers=served.page_headers)
@@ -175,7 +175,7 @@ class TestWhoReadsIt:
 
     def test_the_log_is_read_a_page_at_a_time_newest_first_and_no_decision_twice(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
-        owner, _ = _session(served, "owner", role=None, owner=True)
+        owner, _ = _session(served, "owner", role=None, administrator=True)
         reader, reader_id = _session(served, "ada", role=READER)
         for _ in range(5):
             reader.post("/api/entities", json={}, headers=served.page_headers)
@@ -219,7 +219,7 @@ class TestWhoReadsIt:
 
     def test_a_cursor_the_log_did_not_issue_starts_from_the_newest(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
-        owner, _ = _session(served, "owner", role=None, owner=True)
+        owner, _ = _session(served, "owner", role=None, administrator=True)
         reader, _ = _session(served, "ada", role=READER)
         reader.post("/api/entities", json={}, headers=served.page_headers)
 
@@ -239,12 +239,12 @@ class TestWhoReadsIt:
 
     def test_reading_the_log_is_itself_recorded(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
-        owner, owner_id = _session(served, "owner", role=None, owner=True)
+        owner, owner_id = _session(served, "owner", role=None, administrator=True)
 
         owner.get("/admin/api/access/decisions")
 
         (entry,) = _recorded(served, "access_list_decisions")
-        assert (entry.principal_id, entry.outcome, entry.determining) == (owner_id, "allow", ("owner-floor",))
+        assert (entry.principal_id, entry.outcome, entry.determining) == (owner_id, "allow", ("administrator-floor",))
 
 
 class TestRetention:

@@ -21,13 +21,14 @@ export interface paths {
         /**
          * Every account
          * @description The deployment's accounts, purged ones included (they keep their id), one page at a time by id.
-         *     For system owners.
+         *     For system administrators.
          */
         get: operations["access_list_accounts"];
         put?: never;
         /**
          * Create an account
-         * @description A new account with an id never used before. For system owners.
+         * @description A new account with an id never used before, and no password: ask for a password link next.
+         *     For system administrators.
          */
         post: operations["access_create_account"];
         delete?: never;
@@ -50,10 +51,10 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Disable or enable an account, make or unmake an owner, set its end
+         * Disable or enable an account, make or unmake a system administrator, set its end
          * @description Change the account. Disabling it ends its sessions and revokes its tokens in the same step.
          *
-         *     Refused with 409 where it would leave the deployment without a system owner. For system owners.
+         *     Refused with 409 where it would leave the deployment without a system administrator. For system administrators.
          */
         patch: operations["access_update_account"];
         trace?: never;
@@ -68,7 +69,7 @@ export interface paths {
         /**
          * Everything an account reaches anything through
          * @description The account's roles, the roles of the groups it is in, and its working tokens with their scope and
-         *     expiry — one answer to "what can this account do, and through what". For system owners.
+         *     expiry — one answer to "what can this account do, and through what". For system administrators.
          */
         get: operations["access_list_account_grants"];
         put?: never;
@@ -79,7 +80,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/api/access/accounts/{account_id}/password": {
+    "/admin/api/access/accounts/{account_id}/password-links": {
         parameters: {
             query?: never;
             header?: never;
@@ -87,12 +88,16 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        put?: never;
         /**
-         * Set an account's password
-         * @description Give the account a new password. Its sessions end. For system owners.
+         * Send an account's holder a link to set their password
+         * @description Make the one usable link of the account: an invitation where it has no password yet, a reset where
+         *     it has. Any earlier unused link stops working.
+         *
+         *     Where the deployment sends mail the link goes to the account's address and is not in the answer.
+         *     Where it sends none, the answer carries the link once. For system administrators, from a browser session.
          */
-        put: operations["access_replace_account_password"];
-        post?: never;
+        post: operations["access_create_password_link"];
         delete?: never;
         options?: never;
         head?: never;
@@ -108,7 +113,7 @@ export interface paths {
         };
         /**
          * The decision log: every write, administration and refusal, newest first
-         * @description Who was allowed or refused what. Personal data: for system owners only.
+         * @description Who was allowed or refused what. Personal data: for system administrators only.
          */
         get: operations["access_list_decisions"];
         put?: never;
@@ -129,13 +134,13 @@ export interface paths {
         get?: never;
         /**
          * Give a role on the whole deployment
-         * @description Give an account or a group a role on every engagement of the deployment. For system owners.
+         * @description Give an account or a group a role on every engagement of the deployment. For system administrators.
          */
         put: operations["access_assign_deployment_role"];
         post?: never;
         /**
          * Take a role on the whole deployment away
-         * @description Take the role away. For system owners.
+         * @description Take the role away. For system administrators.
          */
         delete: operations["access_remove_deployment_role"];
         options?: never;
@@ -155,7 +160,7 @@ export interface paths {
          * Give a role on this engagement, or on one of its spaces
          * @description Give an account or a group reader, writer or admin on the engagement this address serves.
          *
-         *     For an admin of the engagement and for system owners. Repeating it changes when the role ends.
+         *     For an admin of the engagement and for system administrators. Repeating it changes when the role ends.
          */
         put: operations["access_assign_engagement_role"];
         post?: never;
@@ -181,7 +186,7 @@ export interface paths {
         put?: never;
         /**
          * Create a group of this engagement, or of the deployment
-         * @description An admin of the engagement creates its groups; a deployment group is created by a system owner.
+         * @description An admin of the engagement creates its groups; a deployment group is created by a system administrator.
          */
         post: operations["access_create_group"];
         delete?: never;
@@ -227,7 +232,7 @@ export interface paths {
         /**
          * Verify a policy set and put it in force
          * @description The set is checked before it replaces the one in force, and refused as a whole: where it does not
-         *     parse or validate, where it would deny a system owner an administration operation, and where a policy
+         *     parse or validate, where it would deny a system administrator an administration operation, and where a policy
          *     fails to evaluate. A refused set changes nothing. Activating also releases what was held back.
          */
         put: operations["access_replace_policy_set"];
@@ -268,7 +273,7 @@ export interface paths {
         };
         /**
          * How much each principal read of what, per day
-         * @description Allowed reads are counted, not listed. Personal data: for system owners only.
+         * @description Allowed reads are counted, not listed. Personal data: for system administrators only.
          */
         get: operations["access_list_read_counts"];
         put?: never;
@@ -288,7 +293,7 @@ export interface paths {
         };
         /**
          * The identity provider in use, and how far this server's clock is from its own
-         * @description For system owners. An ID token is valid for minutes, so a clock that is off refuses every login;
+         * @description For system administrators. An ID token is valid for minutes, so a clock that is off refuses every login;
          *     the offset shown is this server's clock minus the provider's.
          */
         get: operations["access_read_single_sign_on"];
@@ -309,7 +314,7 @@ export interface paths {
         };
         /**
          * Every account's tokens
-         * @description Every account's tokens, one page at a time by id, with their owners. For system owners.
+         * @description Every account's tokens, one page at a time by id, with their owners. For system administrators.
          */
         get: operations["access_list_all_tokens"];
         put?: never;
@@ -332,7 +337,7 @@ export interface paths {
         post?: never;
         /**
          * Revoke any account's token
-         * @description Revoke the token, whoever it belongs to. For system owners.
+         * @description Revoke the token, whoever it belongs to. For system administrators.
          */
         delete: operations["access_revoke_any_token"];
         options?: never;
@@ -576,6 +581,56 @@ export interface paths {
          */
         put: operations["access_replace_password"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/access/password-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whose password a link sets
+         * @description Whether the link is usable, and for which login name, so the page can say whose password it sets.
+         *     Needs no login.
+         */
+        get: operations["access_read_password_link"];
+        /**
+         * Set a password through a link
+         * @description Set the password of the link's account and use the link up. Every session, token and client grant
+         *     of the account ends. Needs no login, and starts no session: the holder logs in with the new password.
+         */
+        put: operations["access_replace_password_by_link"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/access/password-resets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for a link to reset a password
+         * @description Ask that the account with this login name be sent a link to reset its password. Needs no login.
+         *
+         *     The answer is the same whether or not there is such an account, and nothing is sent to one that was
+         *     sent a link in the last few minutes. What it does say is about the deployment: whether it sends such
+         *     links by mail at all, so the page can tell the reader to ask an administrator where it does not.
+         */
+        post: operations["access_create_password_reset"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4748,7 +4803,7 @@ export interface components {
         };
         /**
          * AccessNoticeResponse
-         * @description Something every system owner is told at their next login, such as a local recovery of an owner.
+         * @description Something every system administrator is told at their next login, such as a local recovery of one.
          */
         AccessNoticeResponse: {
             /** At */
@@ -4760,7 +4815,7 @@ export interface components {
         };
         /**
          * AccessPrincipalResponse
-         * @description The caller. `login` and `display_name` are null for the single local owner, who has no account.
+         * @description The caller. `login` and `display_name` are null for the single local user, who has no account.
          */
         AccessPrincipalResponse: {
             /**
@@ -4774,8 +4829,8 @@ export interface components {
             id: string;
             /** Login */
             login: string | null;
-            /** System Owner */
-            system_owner: boolean;
+            /** System Administrator */
+            system_administrator: boolean;
         };
         /**
          * AccessStateResponse
@@ -4818,8 +4873,8 @@ export interface components {
             expires_at?: number | null;
             /** State */
             state?: ("active" | "disabled") | null;
-            /** System Owner */
-            system_owner?: boolean | null;
+            /** System Administrator */
+            system_administrator?: boolean | null;
         };
         /**
          * AccountGrantsResponse
@@ -4830,8 +4885,8 @@ export interface components {
             direct: components["schemas"]["GrantResponse"][];
             /** Groups */
             groups: string[];
-            /** System Owner */
-            system_owner: boolean;
+            /** System Administrator */
+            system_administrator: boolean;
             /** Through Groups */
             through_groups: components["schemas"]["GrantResponse"][];
             /** Tokens */
@@ -4848,7 +4903,7 @@ export interface components {
         };
         /**
          * AccountResponse
-         * @description An account as a system owner sees it. `login`, `display_name` and `email` are null once purged.
+         * @description An account as a system administrator sees it. `login`, `display_name` and `email` are null once purged.
          */
         AccountResponse: {
             /** Created At */
@@ -4870,8 +4925,8 @@ export interface components {
              * @enum {string}
              */
             state: "active" | "disabled" | "purged";
-            /** System Owner */
-            system_owner: boolean;
+            /** System Administrator */
+            system_administrator: boolean;
         };
         /** AcyclicStructure */
         AcyclicStructure: {
@@ -14103,6 +14158,14 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /** LinkRequest */
+        LinkRequest: {
+            /**
+             * Sign Out
+             * @default false
+             */
+            sign_out: boolean;
+        };
         /** LinkRequestWire */
         LinkRequestWire: {
             /** Connection-Type */
@@ -14692,10 +14755,10 @@ export interface components {
             /** Password */
             password?: string | null;
             /**
-             * System Owner
+             * System Administrator
              * @default false
              */
-            system_owner: boolean;
+            system_administrator: boolean;
         };
         /** NewGroup */
         NewGroup: {
@@ -14707,11 +14770,6 @@ export interface components {
              * @enum {string}
              */
             scope: "deployment" | "engagement";
-        };
-        /** NewPassword */
-        NewPassword: {
-            /** Password */
-            password: string;
         };
         /** NewPolicySet */
         NewPolicySet: {
@@ -15092,7 +15150,7 @@ export interface components {
         };
         /**
          * OwnedTokenResponse
-         * @description A token as a system owner sees it: with the account it belongs to.
+         * @description A token as a system administrator sees it: with the account it belongs to.
          */
         OwnedTokenResponse: {
             /** Addresses */
@@ -15286,6 +15344,58 @@ export interface components {
             severity: "refuse" | "warn";
             /** Unique By */
             unique_by: string | null;
+        };
+        /**
+         * PasswordLinkIssuedResponse
+         * @description A link by which an account's holder sets their password, and how it reached them.
+         *
+         *     `delivery` is `sent` where the deployment's mail server took the message, `not_sent` where it did not
+         *     (`reason` says why; asking again sends a new link), and `shown` where the deployment sends no mail:
+         *     `link` then carries the link, this once, for the administrator to pass on. It is null otherwise.
+         */
+        PasswordLinkIssuedResponse: {
+            /**
+             * Delivery
+             * @enum {string}
+             */
+            delivery: "sent" | "not_sent" | "shown";
+            /** Expires At */
+            expires_at: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "invite" | "reset";
+            /** Link */
+            link: string | null;
+            /** Reason */
+            reason: string | null;
+        };
+        /**
+         * PasswordLinkResponse
+         * @description Whose password a usable link sets.
+         */
+        PasswordLinkResponse: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "invite" | "reset";
+            /** Login */
+            login: string;
+        };
+        /**
+         * PasswordResetRequestedResponse
+         * @description The answer to asking for a reset. It is about the deployment and never about the name asked for:
+         *     `mail` where the deployment sends reset links by e-mail, `none` where it sends none and a password is
+         *     reset by asking an administrator.
+         */
+        PasswordResetRequestedResponse: {
+            /**
+             * Delivery
+             * @enum {string}
+             */
+            delivery: "mail" | "none";
         };
         /**
          * PatchDiagramEntityMetadataBody
@@ -16204,6 +16314,13 @@ export interface components {
             /** Vex Status */
             vex_status: string;
         };
+        /** RedeemedLink */
+        RedeemedLink: {
+            /** Link */
+            link: string;
+            /** Password */
+            password: string;
+        };
         /**
          * ReferenceSearchHit
          * @description One artifact a document may cite.
@@ -16554,6 +16671,11 @@ export interface components {
              * @enum {string}
              */
             severity: "refuse" | "warn";
+        };
+        /** ResetRequest */
+        ResetRequest: {
+            /** Login */
+            login: string;
         };
         /** ReturnToAutomatic */
         ReturnToAutomatic: {
@@ -17312,7 +17434,7 @@ export interface components {
         };
         /**
          * SingleSignOnStateResponse
-         * @description The identity provider in use and the clocks. For system owners.
+         * @description The identity provider in use and the clocks. For system administrators.
          */
         SingleSignOnStateResponse: {
             /** Clock Offset Seconds */
@@ -19265,7 +19387,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description The change would leave the deployment without a system owner */
+            /** @description The change would leave the deployment without a system administrator */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -19334,7 +19456,7 @@ export interface operations {
             };
         };
     };
-    access_replace_account_password: {
+    access_create_password_link: {
         parameters: {
             query?: never;
             header?: never;
@@ -19345,19 +19467,30 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NewPassword"];
+                "application/json": components["schemas"]["LinkRequest"];
             };
         };
         responses: {
             /** @description Successful Response */
-            204: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["PasswordLinkIssuedResponse"];
+                };
             };
             /** @description No such account */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The account has no address to send to, or this deployment keeps passwords for break-glass administrators only */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -21262,6 +21395,156 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_read_password_link: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The link's secret */
+                "X-Password-Link": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordLinkResponse"];
+                };
+            };
+            /** @description The link is unknown, used or expired; the answer does not say which */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_replace_password_by_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedeemedLink"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The link is unknown, used or expired; the answer does not say which */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This backend has no password to set that way */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The password is not acceptable; the link stays usable */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_create_password_reset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordResetRequestedResponse"];
                 };
             };
             /** @description Request validation failed */
@@ -23971,7 +24254,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description `1` from the GUI or command line on this machine; any other request is refused. Not read by a backend that serves accounts, where the operation needs a system owner's session instead */
+                /** @description `1` from the GUI or command line on this machine; any other request is refused. Not read by a backend that serves accounts, where the operation needs a system administrator's session instead */
                 "X-Arch-Operator-Request"?: string | null;
             };
             path?: never;
@@ -33889,7 +34172,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description `1` from the GUI or command line on this machine; any other request is refused. Not read by a backend that serves accounts, where the operation needs a system owner's session instead */
+                /** @description `1` from the GUI or command line on this machine; any other request is refused. Not read by a backend that serves accounts, where the operation needs a system administrator's session instead */
                 "X-Arch-Operator-Request"?: string | null;
             };
             path?: never;

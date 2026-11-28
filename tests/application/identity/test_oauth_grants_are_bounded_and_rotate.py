@@ -58,7 +58,7 @@ class TestScopes:
 
     def test_no_scope_reaches_administration(self, tmp_path: Path) -> None:
         identity = identity_in(tmp_path)
-        owner = account(identity, "owner", owner=True)
+        owner = account(identity, "owner", administrator=True)
         issued = _tokens(identity, owner, (SCOPE_READ, SCOPE_WRITE, SCOPE_ASSURANCE))
 
         access = access_of(identity, issued.access_token, engagement=ENGAGEMENT, now=NOW)

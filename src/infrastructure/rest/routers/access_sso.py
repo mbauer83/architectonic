@@ -104,7 +104,7 @@ async def complete_single_sign_on(
             access.accounts, who,
             GroupMapping(
                 dict(access.settings.oidc_group_mapping), engagement=access.engagement,
-                may_grant_ownership=access.settings.oidc_may_grant_ownership,
+                may_grant_system_administration=access.settings.oidc_may_grant_system_administration,
             ),
             now=now,
         )
@@ -125,7 +125,7 @@ async def complete_single_sign_on(
 async def read_single_sign_on(
     request: Request, access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
-    """For system owners. An ID token is valid for minutes, so a clock that is off refuses every login;
+    """For system administrators. An ID token is valid for minutes, so a clock that is off refuses every login;
     the offset shown is this server's clock minus the provider's."""
     account_caller(request, access)
     provider = access.sso

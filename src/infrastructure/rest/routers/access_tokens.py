@@ -1,4 +1,4 @@
-"""Personal access tokens: a user's own, and — for a system owner — everybody's."""
+"""Personal access tokens: a user's own, and — for a system administrator — everybody's."""
 
 from __future__ import annotations
 
@@ -165,7 +165,7 @@ def acknowledge_token_addresses(
 def list_all_tokens(
     request: Request, page: PageQuery, access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
-    """Every account's tokens, one page at a time by id, with their owners. For system owners."""
+    """Every account's tokens, one page at a time by id, with their owners. For system administrators."""
     account_caller(request, access)
     listings = all_tokens(access.accounts)
     with access.accounts.store.reading() as view:
@@ -184,7 +184,7 @@ def list_all_tokens(
 @router.delete("/admin/api/access/tokens/{token_id}", status_code=204,
                responses={404: error_response("No such token")}, summary="Revoke any account's token")
 def revoke_any_token(token_id: str, request: Request, access: AccessRuntime = Depends(access_dependency)) -> None:
-    """Revoke the token, whoever it belongs to. For system owners."""
+    """Revoke the token, whoever it belongs to. For system administrators."""
     account_caller(request, access)
     try:
         revoke_token(access.accounts, token_id, on_behalf_of=None, now=epoch_seconds())

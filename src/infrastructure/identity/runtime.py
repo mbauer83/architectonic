@@ -23,9 +23,16 @@ from src.application.access.activation import (
     account_subjects,
     reference_subjects,
 )
-from src.application.access.authorization import Decision, Denied, Permitted, PrincipalFacts, decide
+from src.application.access.authorization import (
+    Decision,
+    Denied,
+    Permitted,
+    PrincipalFacts,
+    decide,
+    reaches_assurance,
+)
 from src.application.access.decision_log import DecisionLog, log_decision
-from src.application.access.grants import current_grants
+from src.application.access.grants import Grant, current_grants
 from src.application.access.principal_facts import facts_at
 from src.application.access.reader_visibility import NO_SPACES, SHARED_KIND, SpaceContent, visibility_of
 from src.application.access.scope_mask import (
@@ -42,11 +49,12 @@ from src.application.artifacts.visibility import NOTHING, VisibilityScope
 from src.application.identity.context import Identity
 from src.application.identity.ports import IdentityView
 from src.application.identity.spaces import content_of
+from src.application.mail import Mailer, NoMailer
 from src.application.operations.entry import Operation
 from src.config.auth_settings import AuthSettings, auth_settings_from
 from src.domain.clock import epoch_seconds
 from src.domain.identity.client_networks import ClientNetworks
-from src.domain.identity.principal import ImplicitCredential, Principal
+from src.domain.identity.principal import ImplicitCredential, Principal, PrincipalId
 from src.domain.operation_resource import RepositoryResource, ResourceReference
 from src.domain.repository.artifact_location import ARTIFACT_KIND_NAMES
 from src.domain.repository.groups import SPACE_KINDS
@@ -71,7 +79,7 @@ class _FactsIn:
 
     def facts_of(self, principal: Principal) -> PrincipalFacts:
         if isinstance(principal.credential, ImplicitCredential):
-            return PrincipalFacts(system_owner=True)
+            return PrincipalFacts(system_administrator=True)
         return facts_at(self.view, principal.id, epoch_seconds())
 
 
@@ -109,6 +117,12 @@ class AccessRuntime:
     #: Every engagement this process serves, with the reader of its spaces; None where it serves the one
     #: this runtime is for. A policy set is one for the deployment, so it is verified over all of them.
     served: Callable[[], Sequence[tuple[str, Callable[[], SpaceContent] | None]]] | None = None
+    #: The engagement the assurance store belongs to. There is one store per deployment and it is one
+    #: engagement's: its operations are refused under every other engagement's address. None where the
+    #: process serves one engagement and the question does not arise.
+    assurance_engagement: str | None = None
+    #: What outbound e-mail is handed to; the mailer that sends nothing where no mail server is configured.
+    mailer: Mailer = field(default_factory=NoMailer)
 
     @property
     def accounts(self) -> Identity:
@@ -117,12 +131,12 @@ class AccessRuntime:
         return self.identity
 
     def facts_of(self, principal: Principal) -> PrincipalFacts:
-        """What the store says about the principal now. One that carries no credential — the local owner,
+        """What the store says about the principal now. One that carries no credential — the local user,
         the server's own work — owns the deployment; one the store does not know owns nothing."""
         if isinstance(principal.credential, ImplicitCredential):
-            return PrincipalFacts(system_owner=True)
+            return PrincipalFacts(system_administrator=True)
         if self.identity is None:
-            return PrincipalFacts(system_owner=False)
+            return PrincipalFacts(system_administrator=False)
         with self.identity.store.reading() as view:
             return facts_at(view, principal.id, epoch_seconds())
 
@@ -173,6 +187,25 @@ class AccessRuntime:
     def reads_something_here(self, principal: Principal) -> bool:
         """Whether `principal` reads anything of this runtime's engagement — what makes it exist for them."""
         return any(cell.repository == self.engagement for cell in self.mask_of(principal).readable)
+
+    def writes_through(self, grant: Grant) -> bool:
+        """Whether holding `grant` alone would let its holder write anything in the space it is on.
+
+        Asked of the policy set in force, for a subject that holds nothing else, so it is true of a role
+        the deployment defined exactly as of a shipped one. False for a grant that is on no space.
+        """
+        space = grant.scope.space
+        repository = grant.scope.engagement or self.engagement
+        if space is None or repository is None:
+            return False
+        cells = [Cell(repository, space, kind) for kind in SPACE_KINDS]
+        # A subject that holds this and nothing else: the account itself, or a member of the group.
+        of_a_group = grant.subject_kind == "group"
+        holder = PrincipalId("reference:member" if of_a_group else grant.subject_id)
+        groups = frozenset({grant.subject_id}) if of_a_group else frozenset()
+        facts = PrincipalFacts(system_administrator=False, groups=groups, grants=(grant,))
+        answers = self.authorizer.answer_cells(holder, facts, cells)
+        return any(answers[cell, "write"].permitted for cell in cells)
 
     def visibility_of(self, principal: Principal | None) -> VisibilityScope:
         """The repository content `principal` reads: everything where the mask admits everything, nothing
@@ -271,10 +304,20 @@ class AccessRuntime:
         self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],
     ) -> Decision:
         """Whether `principal` could perform `operation` here — asked to decide what to offer, and not logged."""
+        if self._is_another_engagements_assurance(operation, resource):
+            return Denied("assurance_elsewhere", "The assurance store belongs to another engagement.")
         decision = self._decided(principal, operation, resource)
         if isinstance(decision, Denied) and decision.reason == "not_permitted" and operation.action == "read":
             return self._read_within_a_space(principal, operation, resource, decision)
         return decision
+
+    def _is_another_engagements_assurance(
+        self, operation: Operation, resource: Callable[[], ResourceReference],
+    ) -> bool:
+        """Whether this is an operation of the assurance store asked under an engagement the store is not
+        the store of. Said before anything else is decided, and without naming the engagement it is."""
+        home = self.assurance_engagement
+        return home is not None and self.engagement != home and reaches_assurance(operation, resource)
 
     def _decided(
         self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],
@@ -362,7 +405,7 @@ def single_user_access() -> AccessRuntime:
     """A backend without accounts, whatever the settings document says about the rest.
 
     The same engine and the same shipped policies decide here as where accounts are served: the one user is
-    a system owner, and owners reach everything. Built once per process; it holds no state.
+    a system administrator, and system administrators reach everything. Built once per process; it holds no state.
     """
     return AccessRuntime(
         settings=auth_settings_from({}), networks=ClientNetworks.of(accepted=(), proxies=()), identity=None,

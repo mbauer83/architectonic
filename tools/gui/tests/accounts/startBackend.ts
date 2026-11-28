@@ -2,7 +2,7 @@
  * Start a backend that serves accounts for this run, and stop it when the run ends.
  *
  * `tools/quality/accounts_backend.py` builds a throwaway workspace, serves it under
- * `auth.mode: required` on a free port, creates the first system owner the way an operator does, and
+ * `auth.mode: required` on a free port, creates the first system administrator the way an operator does, and
  * prints one line of JSON saying where it is. It serves until its standard input closes, so a run
  * that dies takes the backend with it. What the specs need is handed on in the environment, which the
  * workers inherit.

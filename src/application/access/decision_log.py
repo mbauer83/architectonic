@@ -6,7 +6,7 @@ are counted, not listed — per principal, per resource cell, per day — so the
 what without becoming a record of everything each person looked at, and stays bounded by principals ×
 cells × days whatever the request volume.
 
-It names principals by their opaque ids. It is personal data all the same, readable by system owners only.
+It names principals by their opaque ids. It is personal data all the same, readable by system administrators only.
 """
 
 from __future__ import annotations

@@ -19,7 +19,7 @@ RefusalCode = Literal[
     "unknown_account",
     "unknown_group",
     "unknown_token",
-    "last_system_owner",
+    "last_system_administrator",
     "token_lifetime",
     "token_name",
     "not_the_owner_of_the_token",
@@ -32,6 +32,8 @@ RefusalCode = Literal[
     "space_exists",
     "space_in_use",
     "unknown_space",
+    "link_unusable",
+    "password_links_off",
 ]
 
 
@@ -52,6 +54,11 @@ class IdentityPeriods:
     token_default_days: int = 30
     token_max_days: int = 90
     deactivated_retention_days: int = 90
+    #: How long an invitation to set a first password stays usable, and a reset of an existing one.
+    invite_seconds: int = 72 * 3600
+    reset_seconds: int = 3600
+    #: The least time between two resets sent to one account because somebody typed its login name.
+    reset_request_spacing_seconds: int = 300
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,7 +69,7 @@ class Identity:
     pepper: bytes
     periods: IdentityPeriods = IdentityPeriods()
     #: The login names that may log in with a password; None admits every account. Set where a deployment
-    #: keeps passwords for its break-glass owners only and sends everyone else through its identity provider.
+    #: keeps passwords for its break-glass administrators only and sends everyone else through its identity provider.
     password_logins: frozenset[str] | None = None
 
     def admits_a_password_for(self, login: str) -> bool:
