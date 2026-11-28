@@ -40,6 +40,9 @@ export interface CanvasSession {
   readonly isNewDiagram: (id: string) => boolean
   /** The primitive types the type's served UI config names (a field's `String`, `Integer`, …); empty where none. */
   readonly primitives: readonly string[]
+  /** What the rules of `codes` would warn of for each entry's step, taken on top of the session (AC-17), in the
+   * entries' order: one server call judging them all; null where nothing. */
+  readonly judge?: (entries: readonly AddEntry[], codes: readonly string[]) => Promise<readonly (string | null)[]>
 }
 
 /** An arrow key, as the canvas passes it on: focus moves along it, `Alt` with it reorders (CC-K5, SQ-29). */

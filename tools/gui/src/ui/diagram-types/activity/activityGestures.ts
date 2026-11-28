@@ -2,7 +2,7 @@
  * The activity canvas's drags (AC-5, AC-20, AC-21, AC-26): a lane's header dragged along the lanes reorders it — its
  * steps move with it, the flow is unchanged; a step dragged onto another "+" moves there in the flow, where it left
  * joined; dragged sideways into another lane it moves there, at the same place in the flow; a loose end's stub dragged
- * onto a step reconnects it. Anywhere else the drag means nothing (no text: OD-refused-drop's short text is for places
+ * onto a step reconnects it; an arm's end dragged onto another step points the arm there (AC-17, `activityArmDrag`). Anywhere else the drag means nothing (no text: OD-refused-drop's short text is for places
  * that refuse).
  */
 import type { PictureBox, PictureReading } from '../../../domain/canvasPicture'
@@ -13,6 +13,7 @@ import { LANE, isStep, laneOf, lanesOf, moveToLane, nameOf, nodeOf } from './act
 import { laneHeaderHeight } from './activityLaneMenus'
 import { flowPoint } from './activityPoints'
 import { moveInFlow, reconnect } from './activityFlowMoves'
+import { armDragAt } from './activityArmDrag'
 
 /** Half the side of the outline drawn round the "+" a step would be dropped on. */
 const PLUS = 9
@@ -67,9 +68,11 @@ const stubDrag = (session: CanvasSession, loose: string): CanvasGesture => ({
 })
 
 export const activityPressAt = (
-  where: CanvasWhere, _at: PicturePoint, reading: PictureReading, session: CanvasSession,
+  where: CanvasWhere, at: PicturePoint, reading: PictureReading, session: CanvasSession,
 ): CanvasGesture | null => {
   if (where.looseEnd) return stubDrag(session, where.looseEnd)
+  const arm = armDragAt(session, reading, at)
+  if (arm) return arm
   const node = nodeOf(session.content, where.place?.node ?? null)
   if (!node || !where.place) return null
   if (node.kind === LANE) return where.place.box.height <= laneHeaderHeight ? laneDrag(session, node.id, reading) : null
