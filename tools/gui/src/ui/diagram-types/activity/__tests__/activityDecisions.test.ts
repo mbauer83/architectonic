@@ -140,8 +140,8 @@ describe('connecting a step (AC-18, AC-24, AC-26)', () => {
     expect(targets?.heading).toBe('Point the ‘no’ arm to')
     expect(targets?.entries.map((one) => one.label)).toEqual(['‘Ask’', '‘Check’', '‘Fix’'])
     expect(targets?.entries[0].commands).toEqual([{ op: 'diagram.part.disconnect', link: 'step-else-d1-a4' },
-      { op: 'diagram.part.connect', link: expect.stringMatching(/^d1-step-else-/), connection: 'step-else', source: 'd1',
-        target: 'a1' }])
+      { op: 'diagram.part.connect', link: expect.stringMatching(/^d1-step-else-/) as string, connection: 'step-else',
+        source: 'd1', target: 'a1' }])
   })
 })
 

@@ -17,8 +17,8 @@ const flushed = () => new Promise((done) => setTimeout(done, 0))
 describe('a judged canvas menu', () => {
   it('marks the entries the rules warn of once the answer arrives; they are dimmed and still chosen', async () => {
     const apply = vi.fn()
-    const menus = useCanvasMenus(apply, vi.fn(), async (_entries, codes) =>
-      (codes.includes('W049') ? ['W049 · Steps w, a form a loop', null] : []))
+    const menus = useCanvasMenus(apply, vi.fn(), (_entries, codes) =>
+      Promise.resolve(codes.includes('W049') ? ['W049 · Steps w, a form a loop', null] : []))
 
     menus.follow(1, 2, { menu: { heading: 'Connect W to', entries, judgedBy: ['W049'] } })
     await flushed()
@@ -32,7 +32,7 @@ describe('a judged canvas menu', () => {
   })
 
   it('judges no menu that does not ask, and lets an answer for a closed menu go', async () => {
-    const judge = vi.fn(async () => ['W049 · late'])
+    const judge = vi.fn(() => Promise.resolve(['W049 · late']))
     const menus = useCanvasMenus(vi.fn(), vi.fn(), judge)
 
     menus.show(0, 0, { heading: 'Here', entries })
