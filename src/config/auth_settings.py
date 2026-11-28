@@ -31,6 +31,10 @@ LOGIN_FAILURE_CEILING = 100
 OIDC_LEEWAY_CEILING_SECONDS = 120
 #: The longest a personal access token may live, in days, whatever the setting says.
 TOKEN_LIFETIME_CEILING_DAYS = 90
+#: The longest a link that sets a password may stay usable, whatever the settings say: an invitation a
+#: week, a reset a day. A link is a credential in a mailbox for as long as it lasts.
+INVITE_CEILING_HOURS = 7 * 24
+RESET_CEILING_MINUTES = 24 * 60
 
 _DEFAULTS: dict[str, object] = {
     "mode": "none",
@@ -51,6 +55,8 @@ _DEFAULTS: dict[str, object] = {
     "decision_log_retention_days": 180,
     "revocation_journal_retention_days": None,
     "declared_backup_retention_days": None,
+    "invite_hours": 72,
+    "reset_minutes": 60,
     "password_login": "everyone",
     "break_glass_logins": [],
     "oidc_issuer": None,
@@ -119,6 +125,9 @@ class AuthSettings:
     mcp_oauth: bool = True
     mcp_oauth_access_seconds: int = 3600
     mcp_oauth_refresh_seconds: int = 30 * 86400
+    #: How long a link that sets a new account's first password stays usable, and one that resets a password.
+    invite_seconds: int = 72 * 3600
+    reset_seconds: int = 3600
 
     @property
     def required(self) -> bool:
@@ -285,4 +294,6 @@ def auth_settings_from(stated: Mapping[str, object]) -> AuthSettings:
         mcp_oauth=_flag(section, "mcp_oauth"),
         mcp_oauth_access_seconds=_positive(section, "mcp_oauth_access_minutes", ceiling=24 * 60) * 60,
         mcp_oauth_refresh_seconds=_positive(section, "mcp_oauth_refresh_days", ceiling=90) * 86400,
+        invite_seconds=_positive(section, "invite_hours", ceiling=INVITE_CEILING_HOURS) * 3600,
+        reset_seconds=_positive(section, "reset_minutes", ceiling=RESET_CEILING_MINUTES) * 60,
     )

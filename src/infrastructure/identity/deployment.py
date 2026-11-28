@@ -105,6 +105,8 @@ def open_identity(settings: AuthSettings, workspace: Path) -> Identity:
             token_default_days=settings.token_default_days,
             token_max_days=settings.token_max_days,
             deactivated_retention_days=settings.deactivated_retention_days,
+            invite_seconds=settings.invite_seconds,
+            reset_seconds=settings.reset_seconds,
         ),
     )
 

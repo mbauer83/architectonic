@@ -183,9 +183,12 @@ def load_settings() -> dict:
     update = {**_DEFAULTS["update"], **update_section}
 
     auth_raw = data.get("auth")
+    mail_raw = data.get("mail")
     return {
         # Read and defaulted by `auth_settings`, which refuses what it cannot act on.
         "auth": auth_raw if isinstance(auth_raw, dict) else {},
+        # Read by `mail_settings`, likewise; handed over as stated, so a section that is not one is refused.
+        "mail": {} if mail_raw is None else mail_raw,
         "update": update,
         "backend": backend,
         "diagrams": diagrams,

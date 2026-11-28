@@ -163,6 +163,8 @@ Passwords have at least 15 characters. No character classes are required.
 | `auth.oidc_group_mapping` | `{}` | Provider group → name of a local group. Groups not named here are ignored. |
 | `auth.oidc_may_grant_system_administration` | `False` | Whether a mapped group that makes its members system administrators may be entered through the provider. |
 | `auth.oidc_leeway_seconds` | `120` | The clock difference tolerated when an ID token's validity is checked. At most 120. |
+| `auth.invite_hours` | `72` | How long the link that lets a new account's holder set their first password stays usable. At most 168. |
+| `auth.reset_minutes` | `60` | How long a link that resets a password stays usable. At most 1440. |
 | `auth.password_login` | `everyone` | `everyone` or `break_glass`. With `break_glass`, only the accounts in `auth.break_glass_logins` log in with a password. |
 | `auth.break_glass_logins` | `[]` | Login names of the system administrators who keep a password login when `auth.password_login` is `break_glass`. |
 | `auth.mcp_oauth` | `True` | Whether MCP clients may obtain a token by OAuth. It takes effect only with `auth.transport: https`. See [MCP clients](#mcp-clients). |
@@ -171,6 +173,33 @@ Passwords have at least 15 characters. No character classes are required.
 
 A value the backend cannot act on stops it at start with a message naming the setting. It is not
 replaced by a default.
+
+&nbsp;
+
+## Outbound e-mail
+
+The backend sends e-mail for one purpose: the link by which an account's holder sets their own
+password. A deployment that states no `mail.host` sends none. The link is then shown once to the
+administrator who asked for it, to pass on, and the login page offers no password reset.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `mail.host` | — | The mail server messages are handed to. Unset, the deployment sends no mail. |
+| `mail.port` | by `mail.security` | The server's port. Unset, it is 587 for `starttls`, 465 for `tls` and 25 for `none`. |
+| `mail.security` | `starttls` | `starttls`, `tls` (encrypted from the first byte) or `none`. The server's certificate is always verified. `none` is accepted only for a server on the loopback. |
+| `mail.from` | — | Required with `mail.host`: the address messages are sent from. |
+| `mail.username` | — | The user name the server asks for. Unset, the backend does not log in to it. |
+| `mail.timeout_seconds` | `10` | How long one attempt to hand over a message may take. At most 30. |
+
+The server's password is not a setting. Put it in a file readable only by the backend's user and
+name that file in the environment:
+
+```bash
+export ARCH_MAIL_PASSWORD_FILE=/run/secrets/mail-password
+```
+
+Each message is attempted once. When the server does not take it, the administrator who asked is
+told why and the link stays usable, so it can be sent again.
 
 &nbsp;
 
