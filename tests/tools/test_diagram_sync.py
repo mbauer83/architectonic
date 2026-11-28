@@ -20,6 +20,7 @@ import pytest
 import yaml
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.write.artifact_write.diagram_sync import sync_diagram_to_model
@@ -94,7 +95,7 @@ def _delete_entity(repo: Path, artifact_id: str) -> None:
 
 
 def _fresh_store(repo: Path) -> ArtifactRepository:
-    return ArtifactRepository(shared_artifact_index(repo))
+    return ArtifactRepository(shared_artifact_index(repo), scope=UNRESTRICTED)
 
 
 def _read_entity_ids_used(repo: Path, diagram_id: str) -> list[str]:

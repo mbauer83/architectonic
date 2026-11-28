@@ -23,6 +23,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.repository.frontmatter import parse_frontmatter
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as s
@@ -112,7 +113,7 @@ def test_a_connection_to_the_new_classifier_follows_it_to_its_id(repo: Path) -> 
 
 @pytest.fixture
 def client(repo: Path) -> Iterator[TestClient]:
-    s.init_state(ArtifactRepository(shared_artifact_index([repo])), repo, None)
+    s.init_state(ArtifactRepository(shared_artifact_index([repo]), scope=UNRESTRICTED), repo, None)
     try:
         with TestClient(build_api_app(diagrams_router)) as served:
             yield served

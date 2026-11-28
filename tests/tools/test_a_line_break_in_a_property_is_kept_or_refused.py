@@ -22,6 +22,7 @@ from mcp.types import CallToolRequestParams, TextContent
 
 from src.application.artifacts.parsing import parse_entity_content_sections
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.ontology_representation.property_value import decode
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.mcp import mcp_artifact_server as mcp
@@ -53,7 +54,7 @@ def repo(tmp_path: Path) -> Path:
     root = tmp_path / "engagements" / "ENG-LINEBREAK" / "architecture-repository"
     (root / "model").mkdir(parents=True)
     (root / "diagram-catalog" / "diagrams").mkdir(parents=True)
-    gui_state.init_state(ArtifactRepository(shared_artifact_index([root])), root, None)
+    gui_state.init_state(ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED), root, None)
     return root
 
 

@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.application.verification.artifact_verifier_registry import ArtifactRegistry
 from src.infrastructure.artifact_index import shared_artifact_index
@@ -178,7 +179,7 @@ class TestTwoRepoLoading:
             _entity_md("REQ@2000000000.GloAAA.global-req", "requirement", "Global Req"),
         )
 
-        repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]))
+        repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]), scope=UNRESTRICTED)
         ids = {e.artifact_id for e in repo.list_entities()}
         assert "REQ@1000000000.EngAAA.eng-req" in ids
         assert "REQ@2000000000.GloAAA.global-req" in ids
@@ -189,7 +190,7 @@ class TestTwoRepoLoading:
         _write(eng_file, _entity_md("REQ@1000000000.EngAAA.eng-req", "requirement", "E"))
         _write(ent_file, _entity_md("REQ@2000000000.GloAAA.global-req", "requirement", "G"))
 
-        repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]))
+        repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]), scope=UNRESTRICTED)
         eng_rec = repo.get_entity("REQ@1000000000.EngAAA.eng-req")
         ent_rec = repo.get_entity("REQ@2000000000.GloAAA.global-req")
         assert eng_rec is not None and ent_rec is not None
@@ -219,7 +220,7 @@ class TestGrfCreation:
     def test_ensure_creates_new_grf(self, engagement_root: Path, enterprise_root: Path) -> None:
         from src.infrastructure.write.artifact_write.global_artifact_reference import ensure_global_artifact_reference
 
-        repo = ArtifactRepository(shared_artifact_index(engagement_root))
+        repo = ArtifactRepository(shared_artifact_index(engagement_root), scope=UNRESTRICTED)
         result = ensure_global_artifact_reference(
             engagement_repo=repo,
             engagement_root=engagement_root,
@@ -244,7 +245,7 @@ class TestGrfCreation:
             notify_paths_changed(path if isinstance(path, list) else [path])
 
         global_id = "REQ@2000000000.GloAAA.global-req"
-        repo = ArtifactRepository(shared_artifact_index(engagement_root))
+        repo = ArtifactRepository(shared_artifact_index(engagement_root), scope=UNRESTRICTED)
 
         r1 = ensure_global_artifact_reference(
             engagement_repo=repo,
@@ -258,7 +259,7 @@ class TestGrfCreation:
         )
         assert r1.wrote is True
 
-        repo2 = ArtifactRepository(shared_artifact_index(engagement_root))
+        repo2 = ArtifactRepository(shared_artifact_index(engagement_root), scope=UNRESTRICTED)
         r2 = ensure_global_artifact_reference(
             engagement_repo=repo2,
             engagement_root=engagement_root,
@@ -284,7 +285,7 @@ class TestGrfCreation:
                 "REQ@2000000000.GloAAA.global-req",
             ),
         )
-        repo = ArtifactRepository(shared_artifact_index(engagement_root))
+        repo = ArtifactRepository(shared_artifact_index(engagement_root), scope=UNRESTRICTED)
         gar_map = build_gar_map(repo)
         assert gar_map["GAR@1000000001.AbcDef.global-req"] == "REQ@2000000000.GloAAA.global-req"
 
@@ -585,7 +586,7 @@ class TestPromotionPlan:
         )
 
         registry = ArtifactRegistry(shared_artifact_index([engagement_root, enterprise_root]))
-        repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]))
+        repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]), scope=UNRESTRICTED)
         plan = plan_promotion(eng_id, registry, repo)
 
         assert eng_id in plan.entities_to_add
@@ -608,7 +609,7 @@ class TestPromotionPlan:
         )
 
         registry = ArtifactRegistry(shared_artifact_index([engagement_root, enterprise_root]))
-        repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]))
+        repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]), scope=UNRESTRICTED)
         plan = plan_promotion(
             eng_id1,
             registry,
@@ -741,7 +742,7 @@ class TestPromotionExecuteFullRoundTrip:
 
         eng_id, _, _ = self._setup(engagement_root, enterprise_root)
         registry = ArtifactRegistry(shared_artifact_index([engagement_root, enterprise_root]))
-        repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]))
+        repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]), scope=UNRESTRICTED)
 
         plan = plan_promotion(eng_id, registry, repo)
         result = execute_promotion(plan, engagement_root, enterprise_root, registry)
@@ -756,7 +757,7 @@ class TestPromotionExecuteFullRoundTrip:
 
         eng_id, gar_id, glo_id = self._setup(engagement_root, enterprise_root)
         registry = ArtifactRegistry(shared_artifact_index([engagement_root, enterprise_root]))
-        repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]))
+        repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]), scope=UNRESTRICTED)
 
         plan = plan_promotion(eng_id, registry, repo)
         result = execute_promotion(plan, engagement_root, enterprise_root, registry)
@@ -775,7 +776,7 @@ class TestPromotionExecuteFullRoundTrip:
         eng_id, _, _ = self._setup(engagement_root, enterprise_root)
         orig_eng_file = engagement_root / "model" / "strategy" / "capabilities" / f"{eng_id}.md"
         registry = ArtifactRegistry(shared_artifact_index([engagement_root, enterprise_root]))
-        repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]))
+        repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]), scope=UNRESTRICTED)
 
         plan = plan_promotion(eng_id, registry, repo)
         result = execute_promotion(plan, engagement_root, enterprise_root, registry)
@@ -807,7 +808,7 @@ class TestPromotionExecuteFullRoundTrip:
         )
 
         registry = ArtifactRegistry(shared_artifact_index([engagement_root, enterprise_root]))
-        repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]))
+        repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]), scope=UNRESTRICTED)
 
         plan = plan_promotion(eng_id, registry, repo)
         result = execute_promotion(plan, engagement_root, enterprise_root, registry)

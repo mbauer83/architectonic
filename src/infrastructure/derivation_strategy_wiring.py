@@ -15,6 +15,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.derivation.derived_relationships import evaluate_candidates as derive_relationship_candidates
 from src.application.derivation.types import CandidateSet, ModelQuery
 from src.application.derivation.viewpoint_execution import evaluate_candidates
@@ -43,7 +44,7 @@ def viewpoint_execution_derive(
     query: ModelQuery,
 ) -> CandidateSet:
     roots = _repo_roots(params)
-    read_access = ArtifactRepository(shared_artifact_index(roots))
+    read_access = ArtifactRepository(shared_artifact_index(roots), scope=UNRESTRICTED)
     runtime_catalogs = process_runtime_catalogs()
     return evaluate_candidates(
         params,

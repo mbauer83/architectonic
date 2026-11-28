@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.mcp.artifact_mcp.write.sync_ops import artifact_save_changes
 from src.infrastructure.rest.routers import state as gui_state
@@ -43,7 +44,8 @@ def workflow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("ARCH_GIT_AUTHOR_NAME", _SERVICE[0])
     monkeypatch.setenv("ARCH_GIT_AUTHOR_EMAIL", _SERVICE[1])
     engagement, enterprise = build_workflow_pair(tmp_path)
-    gui_state.init_state(ArtifactRepository(shared_artifact_index([engagement])), engagement, enterprise)
+    everything = ArtifactRepository(shared_artifact_index([engagement]), scope=UNRESTRICTED)
+    gui_state.init_state(everything, engagement, enterprise)
     install_mutation_executor(
         build_workspace_mutation_executor(
             WorkspaceAuthorizationSnapshots(

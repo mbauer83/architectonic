@@ -14,6 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.modeling.artifact_write import generate_entity_id
 from src.domain.artifact_id import stable_id
 from src.infrastructure.artifact_index import shared_artifact_index
@@ -37,7 +38,7 @@ def root(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def client(root: Path) -> Iterator[TestClient]:
-    state.init_state(ArtifactRepository(shared_artifact_index([root])), root, None)
+    state.init_state(ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED), root, None)
     try:
         with TestClient(build_api_app(candidates.router)) as served:
             yield served

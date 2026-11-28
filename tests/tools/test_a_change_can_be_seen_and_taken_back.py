@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.modeling.change_overview import recorded_changes
 from src.application.modeling.enterprise_reference import GLOBAL_ARTIFACT_ID, GLOBAL_ARTIFACT_KIND
 from src.application.modeling.proposal_standing import pending_proposals
@@ -68,7 +69,7 @@ def workspace(tmp_path: Path):  # noqa: ANN201
     )
     index = combined_artifact_index(root, enterprise)
     index.refresh()
-    return root, ArtifactRepository(index)
+    return root, ArtifactRepository(index, scope=UNRESTRICTED)
 
 
 def _record_a_change(workspace) -> str:  # noqa: ANN001

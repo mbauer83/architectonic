@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 
 
@@ -120,7 +121,7 @@ def repo(tmp_path: Path) -> ArtifactRepository:
     _write(root / "docs" / f"{doc_id}.md", _document_md(doc_id, "Alpha Standard"))
     _write(root / "diagram-catalog" / "diagrams" / f"{diag_id}.md", _diagram_md(diag_id, "Alpha Process"))
 
-    return ArtifactRepository(shared_artifact_index(root))
+    return ArtifactRepository(shared_artifact_index(root), scope=UNRESTRICTED)
 
 
 def test_default_returns_entities_only(repo: ArtifactRepository) -> None:

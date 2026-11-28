@@ -12,6 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.repository.repo_default_stress_analysis import STRESS_ANALYSIS_SCHEMA
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import candidates, document_titles, state
@@ -26,7 +27,7 @@ TITLE = "Stress analysis — One Enterprise Repository"
 def client(tmp_path: Path) -> Iterator[TestClient]:
     root = repository_in(tmp_path)
     (root / ".arch-repo/documents/stress-analysis.json").write_text(json.dumps(STRESS_ANALYSIS_SCHEMA))
-    state.init_state(ArtifactRepository(shared_artifact_index([root])), root, None)
+    state.init_state(ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED), root, None)
     try:
         with TestClient(build_api_app(candidates.router, document_titles.router)) as served:
             yield served

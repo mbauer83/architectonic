@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.search_records import KeywordRow, TitleAdmission
 from src.infrastructure.artifact_index import combined_artifact_index, shared_artifact_index
 from tests.support.search_visibility_fixtures import (
@@ -29,7 +30,7 @@ from tests.support.search_visibility_fixtures import (
 
 
 def _repo(root: Path) -> ArtifactRepository:
-    return ArtifactRepository(shared_artifact_index(root), excluded_entity_types=EXCLUDED_TYPES)
+    return ArtifactRepository(shared_artifact_index(root), excluded_entity_types=EXCLUDED_TYPES, scope=UNRESTRICTED)
 
 
 def _hit_ids(result) -> list[str]:
@@ -46,7 +47,7 @@ class TestFtsBranch:
     def test_unfiltered_repo_still_sees_gar(self, tmp_path: Path) -> None:
         """Sanity: the GAR is indexed and matchable — hiding it is the policy's doing."""
         root = build_engagement_repo(tmp_path)
-        plain = ArtifactRepository(shared_artifact_index(root))
+        plain = ArtifactRepository(shared_artifact_index(root), scope=UNRESTRICTED)
         assert GAR_ID in _hit_ids(plain.search_artifacts(QUERY, limit=10))
 
     def test_entity_type_filter_still_applies(self, tmp_path: Path) -> None:
@@ -93,7 +94,7 @@ class TestFallbackBranch:
         index = shared_artifact_index(root)
         index.refresh()
         monkeypatch.setattr(index, "search_fts", lambda *args, **kwargs: [])
-        repo = ArtifactRepository(index, excluded_entity_types=EXCLUDED_TYPES)
+        repo = ArtifactRepository(index, excluded_entity_types=EXCLUDED_TYPES, scope=UNRESTRICTED)
         ids = _hit_ids(repo.search_artifacts(QUERY, limit=10))
         assert REQ_ID in ids
         assert GAR_ID not in ids
@@ -108,7 +109,7 @@ class TestFallbackBranch:
         index.refresh()
         hidden = KeywordRow(GAR_ID, "entity", 5.0, TitleAdmission.NONE)
         monkeypatch.setattr(index, "search_fts", lambda *args, **kwargs: [hidden])
-        repo = ArtifactRepository(index, excluded_entity_types=EXCLUDED_TYPES)
+        repo = ArtifactRepository(index, excluded_entity_types=EXCLUDED_TYPES, scope=UNRESTRICTED)
         ids = _hit_ids(repo.search_artifacts(QUERY, limit=10))
         assert GAR_ID not in ids
         assert REQ_ID in ids
@@ -120,7 +121,7 @@ class TestCombinedRoots:
         enterprise = build_enterprise_repo(tmp_path)
         index = combined_artifact_index(engagement, enterprise)
         index.refresh()
-        repo = ArtifactRepository(index, excluded_entity_types=EXCLUDED_TYPES)
+        repo = ArtifactRepository(index, excluded_entity_types=EXCLUDED_TYPES, scope=UNRESTRICTED)
         ids = _hit_ids(repo.search_artifacts(QUERY, limit=20))
         assert REQ_ID in ids
         assert ENTERPRISE_REQ_ID in ids

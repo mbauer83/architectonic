@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
 from tests.support.api_app import build_api_app
@@ -38,7 +39,7 @@ def client(tmp_path: Path):
     from src.infrastructure.rest.routers.entities.search import router as entity_search_router
 
     root = build_engagement_repo(tmp_path)
-    repo = ArtifactRepository(shared_artifact_index([root]), excluded_entity_types=EXCLUDED_TYPES)
+    repo = ArtifactRepository(shared_artifact_index([root]), excluded_entity_types=EXCLUDED_TYPES, scope=UNRESTRICTED)
     gui_state.init_state(repo, root, None)
     app = build_api_app(connections_router, entity_search_router, diagrams_router)
     catalogs = build_runtime_catalogs(get_module_registry())

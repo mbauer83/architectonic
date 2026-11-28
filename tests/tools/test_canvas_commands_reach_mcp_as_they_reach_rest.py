@@ -22,6 +22,7 @@ from fastapi.testclient import TestClient
 from pydantic import TypeAdapter
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.operation_catalog import OPERATION_CATALOG
 from src.domain.artifact_id import stable_id
 from src.domain.repository.frontmatter import parse_frontmatter
@@ -167,7 +168,7 @@ def sides(
     """Two copies of the model: one the REST client writes, the other MCP."""
     over_rest = copy_rendered_model(rendered_model_original, tmp_path / "rest")
     over_mcp = copy_rendered_model(rendered_model_original, tmp_path / "mcp")
-    s.init_state(ArtifactRepository(shared_artifact_index([over_rest.repo])), over_rest.repo, None)
+    s.init_state(ArtifactRepository(shared_artifact_index([over_rest.repo]), scope=UNRESTRICTED), over_rest.repo, None)
     try:
         with TestClient(build_api_app(diagrams_router, candidates.router)) as client:
             yield over_rest, over_mcp, client
@@ -269,7 +270,7 @@ def test_a_part_command_writes_the_same_over_mcp_as_over_rest(
     over_mcp = copy_rendered_model(rendered_model_original, tmp_path / "mcp")
     rest_scene, mcp_scene = _scene(over_rest, command["scene"]), _scene(over_mcp, command["scene"])
     request, operation = command["diagram"]["request"], command["diagram"]["operation"]
-    s.init_state(ArtifactRepository(shared_artifact_index([over_rest.repo])), over_rest.repo, None)
+    s.init_state(ArtifactRepository(shared_artifact_index([over_rest.repo]), scope=UNRESTRICTED), over_rest.repo, None)
     try:
         with TestClient(build_api_app(diagrams_router)) as client:
             if "given" in request:

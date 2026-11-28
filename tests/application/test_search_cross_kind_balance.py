@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 
 
@@ -113,7 +114,7 @@ def _balanced_repo(root: Path) -> Path:
 
 @pytest.mark.verifies("REQ@1712870400.Cc2Dd2")
 def test_minority_kinds_not_crowded_out_by_entity_flood(tmp_path: Path) -> None:
-    repo = ArtifactRepository(shared_artifact_index(_balanced_repo(tmp_path / "repo")))
+    repo = ArtifactRepository(shared_artifact_index(_balanced_repo(tmp_path / "repo")), scope=UNRESTRICTED)
 
     result = repo.search_artifacts("service", limit=12, include_connections=False)
 
@@ -135,7 +136,7 @@ def test_diagram_found_by_contained_entity_name(tmp_path: Path) -> None:
         root / "diagram-catalog" / "diagrams" / f"{diag_id}.md",
         _matrix_md(diag_id, "Coupling Overview", [member_id], [target_id]),
     )
-    repo = ArtifactRepository(shared_artifact_index([root]))
+    repo = ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED)
 
     # "quagmire" appears only in the member entity's name, not in the diagram's own title.
     result = repo.search_artifacts("quagmire", limit=20, include_connections=False)

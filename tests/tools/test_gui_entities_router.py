@@ -9,6 +9,7 @@ import pytest
 from fastapi import FastAPI, Request
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.artifact_id import stable_id
 from src.domain.paging import PageRequest
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
@@ -161,7 +162,7 @@ def test_entity_catalog_excludes_diagram_owned_entities(
         _activity_diagram_md(diagram_id),
     )
 
-    repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]))
+    repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, engagement_root, enterprise_root)
 
     # Sanity: the diagram-owned entities are indexed (queryable in-diagram) ...
@@ -214,12 +215,12 @@ def test_global_scope_listing_survives_root_entities_without_specialization_pare
     )
 
     gui_state.init_state(
-        ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root])),
+        ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]), scope=UNRESTRICTED),
         engagement_root,
         enterprise_root,
     )
 
-    repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]))
+    repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, engagement_root, enterprise_root)
 
     global_entities = [entity for entity in repo.list_entities() if gui_state.is_global(entity.path)]
@@ -253,7 +254,7 @@ def test_connection_to_dict_resolves_live_endpoint_names(engagement_root: Path, 
         _outgoing_md(src_id, [("archimate-association", tgt_id)]),
     )
 
-    repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]))
+    repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, engagement_root, enterprise_root)
 
     conn = repo.find_connections_for(src_id)[0]
@@ -282,7 +283,7 @@ def test_entity_context_read_model_groups_connections_and_counts(
         _outgoing_md(peer_id, [("archimate-association", src_id)]),
     )
 
-    repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]))
+    repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, engagement_root, enterprise_root)
 
     payload = repo.read_entity_context(src_id)
@@ -320,7 +321,7 @@ def test_clear_caches_applies_incremental_outgoing_changes(
     outgoing_path = engagement_root / "model" / "motivation" / "requirement" / f"{src_id}.outgoing.md"
     _write(outgoing_path, _outgoing_md(src_id, [("archimate-flow", tgt_a)]))
 
-    repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]))
+    repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, engagement_root, enterprise_root)
 
     before = repo.read_entity_context(src_id)
@@ -360,7 +361,7 @@ def test_document_router_marks_global_documents(tmp_path: Path) -> None:
         _document_md("ADR@2000000000.DocAAA.global-doc", "Global Doc"),
     )
 
-    repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]))
+    repo = ArtifactRepository(shared_artifact_index([engagement_root, enterprise_root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, engagement_root, enterprise_root)
 
     payload = read_document("ADR@2000000000.DocAAA.global-doc")

@@ -24,6 +24,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.modeling.enterprise_reference import (
     GLOBAL_ARTIFACT_ENTITY_TYPE,
     GLOBAL_ARTIFACT_ID,
@@ -132,7 +133,7 @@ def both_tiers(tmp_path: Path):  # noqa: ANN201
     root = _engagement_root(tmp_path)
     index = combined_artifact_index(root, enterprise)
     index.refresh()
-    return root, ArtifactRepository(index)
+    return root, ArtifactRepository(index, scope=UNRESTRICTED)
 
 
 @pytest.fixture()
@@ -142,7 +143,7 @@ def engagement_only(tmp_path: Path):  # noqa: ANN201
     root = _engagement_root(tmp_path)
     index = shared_artifact_index([root])
     index.refresh()
-    return root, ArtifactRepository(index)
+    return root, ArtifactRepository(index, scope=UNRESTRICTED)
 
 
 def _edit_document(workspace, artifact_id: str, **fields):  # noqa: ANN001, ANN003, ANN202
@@ -344,7 +345,7 @@ def test_a_promoted_artifact_with_no_reference_gets_one(tmp_path: Path) -> None:
     (root / "model" / "common" / "proposed-change").mkdir(parents=True)
     index = combined_artifact_index(root, enterprise)
     index.refresh()
-    workspace = (root, ArtifactRepository(index))
+    workspace = (root, ArtifactRepository(index, scope=UNRESTRICTED))
 
     result = _edit_entity(workspace, ENTITY, summary="A proposed wording.")
 

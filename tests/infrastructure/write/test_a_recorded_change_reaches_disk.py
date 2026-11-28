@@ -18,6 +18,7 @@ from types import SimpleNamespace
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.modeling.change_recording import RecordNew, ReviseDraft, SupersedeSubmitted
 from src.application.modeling.proposal_edit import ProposalEdit
 from src.application.modeling.proposal_standing import pending_proposals
@@ -122,7 +123,7 @@ def repo_at(tmp_path: Path):  # noqa: ANN201 — a builder, shaped by what each 
             )
         index = shared_artifact_index(root)
         index.refresh()
-        return root, ArtifactRepository(index)
+        return root, ArtifactRepository(index, scope=UNRESTRICTED)
 
     return build
 

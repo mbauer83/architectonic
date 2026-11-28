@@ -19,6 +19,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import combined_artifact_index, shared_artifact_index
 from src.infrastructure.git import enterprise_sync_state
 from src.infrastructure.git.git_sync import GitSyncManager
@@ -65,7 +66,7 @@ def cycle(tmp_path: Path):
 
     index = combined_artifact_index(engagement, enterprise)
     index.refresh()
-    repo = ArtifactRepository(index, excluded_entity_types=frozenset({GAR_TYPE}))
+    repo = ArtifactRepository(index, excluded_entity_types=frozenset({GAR_TYPE}), scope=UNRESTRICTED)
     gui_state.init_state(repo, engagement, enterprise)
     install_mutation_executor(
         build_workspace_mutation_executor(
@@ -175,7 +176,8 @@ def test_cli_single_root_search_hides_the_gar_after_promotion(cycle, tmp_path: P
 
     from src.infrastructure.cli.artifact_query_cli import main
 
-    gars = ArtifactRepository(shared_artifact_index(engagement)).list_entities(artifact_type=GAR_TYPE)
+    everything = ArtifactRepository(shared_artifact_index(engagement), scope=UNRESTRICTED)
+    gars = everything.list_entities(artifact_type=GAR_TYPE)
     assert len(gars) == 1
     exit_code = main(["search", QUERY, "--repo", str(engagement)])
     out = capsys.readouterr().out

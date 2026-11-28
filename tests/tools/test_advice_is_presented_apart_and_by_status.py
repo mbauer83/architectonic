@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.verification.artifact_verifier_registry import ArtifactRegistry
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.mcp import mcp_artifact_server as mcp
@@ -99,7 +100,7 @@ def test_an_acknowledged_advice_is_neither_counted_nor_listed(repo: Path) -> Non
 def _promotion_plan(repo: Path, entity_id: str):
     index = shared_artifact_index([repo])
     index.refresh()
-    return plan_promotion(entity_id, ArtifactRegistry(index), ArtifactRepository(index))
+    return plan_promotion(entity_id, ArtifactRegistry(index), ArtifactRepository(index, scope=UNRESTRICTED))
 
 
 def test_the_promotion_dry_run_shows_advice_and_is_not_blocked_by_it(repo: Path) -> None:
@@ -137,7 +138,7 @@ def client(repo: Path):
     from src.infrastructure.rest.routers.entities.router import router as entities_router
     from tests.support.api_app import build_api_app
 
-    gui_state.init_state(ArtifactRepository(shared_artifact_index([repo])), repo, None)
+    gui_state.init_state(ArtifactRepository(shared_artifact_index([repo]), scope=UNRESTRICTED), repo, None)
     return TestClient(build_api_app(entities_router))
 
 

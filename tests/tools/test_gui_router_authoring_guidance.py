@@ -13,6 +13,7 @@ import pytest
 from starlette.testclient import TestClient
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.infrastructure.app_bootstrap import build_runtime_catalogs, get_module_registry, install_module_registry
 from src.infrastructure.artifact_index import shared_artifact_index
@@ -35,7 +36,7 @@ def engagement_root(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def client(engagement_root: Path) -> TestClient:
-    repo = ArtifactRepository(shared_artifact_index([engagement_root]))
+    repo = ArtifactRepository(shared_artifact_index([engagement_root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, engagement_root, None)
     # `build_api_app`, not a bare `FastAPI()`: without the error contracts a raised `ApiError` is a 500
     # and the test asserts a shape no client receives.

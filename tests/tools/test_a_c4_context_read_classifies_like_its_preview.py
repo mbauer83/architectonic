@@ -15,6 +15,7 @@ from typing import Any
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.rest.routers import state as gui_state
@@ -53,7 +54,7 @@ def scoped(tmp_path: Path) -> tuple[Any, str]:
     )
     assert created["wrote"], created
 
-    repo = ArtifactRepository(shared_artifact_index([root]))
+    repo = ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, root, None)
     return TestClient(build_api_app(diagrams_router)), str(created["artifact_id"])
 

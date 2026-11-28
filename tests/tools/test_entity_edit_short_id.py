@@ -19,6 +19,7 @@ import pytest
 import yaml
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.rest.routers import state as gui_state
@@ -51,7 +52,7 @@ def repo(tmp_path: Path) -> Path:
 def rest_client(repo: Path):
     from starlette.testclient import TestClient
 
-    gui_state.init_state(ArtifactRepository(shared_artifact_index([repo])), repo, None)
+    gui_state.init_state(ArtifactRepository(shared_artifact_index([repo]), scope=UNRESTRICTED), repo, None)
     app = build_api_app(entities_router)
     return TestClient(app), repo
 

@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
 from src.infrastructure.workspace.mutation_gate import get_workspace_gate
@@ -60,7 +61,7 @@ def workspace(tmp_path: Path):
         engagement / "model" / "motivation" / "requirement" / f"{ENTITY_ID}.md",
         entity_md(ENTITY_ID, "requirement", "Authorization Probe Requirement"),
     )
-    repo = ArtifactRepository(shared_artifact_index([engagement]))
+    repo = ArtifactRepository(shared_artifact_index([engagement]), scope=UNRESTRICTED)
     gui_state.init_state(repo, engagement, enterprise)
     _install(engagement, enterprise)
     app = build_api_app(entities_router, groups_router, promote_router, viewpoint_authoring_router)
@@ -162,7 +163,7 @@ def git_workspace(tmp_path: Path):
     )
     git(engagement, "add", "-A")
     git(engagement, "commit", "-m", "add probe entity")
-    repo = ArtifactRepository(shared_artifact_index([engagement]))
+    repo = ArtifactRepository(shared_artifact_index([engagement]), scope=UNRESTRICTED)
     gui_state.init_state(repo, engagement, enterprise)
     _install(engagement, enterprise)
     app = build_api_app(promote_router)

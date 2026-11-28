@@ -20,6 +20,7 @@ import pytest
 from fastapi import FastAPI
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
 from src.infrastructure.rest.routers.connections.router import router as connections_router
@@ -108,7 +109,7 @@ def _build_test_app(repo_root: Path) -> tuple[FastAPI, list[str]]:
             _outgoing_md(entity_ids[idx], entity_ids[idx + 1]),
         )
 
-    repo = ArtifactRepository(shared_artifact_index([repo_root]))
+    repo = ArtifactRepository(shared_artifact_index([repo_root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, repo_root, None)
 
     app = build_api_app(entity_router, connections_router)

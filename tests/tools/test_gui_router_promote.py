@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.app_bootstrap import install_module_registry
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
@@ -90,7 +91,7 @@ def ent_root(tmp_path: Path) -> Path:
 def no_enterprise_client(eng_root: Path):
     from starlette.testclient import TestClient
 
-    repo = ArtifactRepository(shared_artifact_index([eng_root]))
+    repo = ArtifactRepository(shared_artifact_index([eng_root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, eng_root, None)
     app = build_api_app(promote_router)
     install_module_registry(app)
@@ -101,7 +102,7 @@ def no_enterprise_client(eng_root: Path):
 def both_roots_client(eng_root: Path, ent_root: Path):
     from starlette.testclient import TestClient
 
-    repo = ArtifactRepository(shared_artifact_index([eng_root]))
+    repo = ArtifactRepository(shared_artifact_index([eng_root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, eng_root, ent_root)
     app = build_api_app(promote_router)
     install_module_registry(app)

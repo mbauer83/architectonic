@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import combined_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
 from src.infrastructure.workspace.mutation_gate import get_workspace_gate
@@ -54,7 +55,7 @@ def promotion_client(tmp_path: Path):
 
     index = combined_artifact_index(engagement, enterprise)
     index.refresh()
-    repo = ArtifactRepository(index, excluded_entity_types=frozenset({GAR_TYPE}))
+    repo = ArtifactRepository(index, excluded_entity_types=frozenset({GAR_TYPE}), scope=UNRESTRICTED)
     gui_state.init_state(repo, engagement, enterprise)
     install_mutation_executor(
         build_workspace_mutation_executor(
@@ -129,7 +130,7 @@ def test_a_cascade_delete_verifies_while_holding_write_and_completes(
 
     index = combined_artifact_index(engagement, enterprise)
     index.refresh()
-    repo = ArtifactRepository(index, excluded_entity_types=frozenset({GAR_TYPE}))
+    repo = ArtifactRepository(index, excluded_entity_types=frozenset({GAR_TYPE}), scope=UNRESTRICTED)
     gui_state.init_state(repo, engagement, enterprise)
     install_mutation_executor(
         build_workspace_mutation_executor(

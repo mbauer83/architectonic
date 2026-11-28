@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import combined_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
 from tests.support.api_app import build_api_app
@@ -72,7 +73,7 @@ def client(tmp_path: Path):
     )
     index = combined_artifact_index(engagement, enterprise)
     index.refresh()
-    repo = ArtifactRepository(index)
+    repo = ArtifactRepository(index, scope=UNRESTRICTED)
     gui_state.init_state(repo, engagement, enterprise)
     app = build_api_app(entities_router, entity_search_router)
     install_module_registry(app)

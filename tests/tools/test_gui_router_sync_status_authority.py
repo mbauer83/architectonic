@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.operation_catalog import OPERATION_CATALOG
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.git import enterprise_branch_lifecycle, enterprise_sync_state, git_work_commits
@@ -53,7 +54,7 @@ def workspace(tmp_path: Path):
 
     sync_status_cache.reset_sync_status_cache()
     engagement, enterprise = build_workflow_pair(tmp_path)
-    repo = ArtifactRepository(shared_artifact_index([engagement]))
+    repo = ArtifactRepository(shared_artifact_index([engagement]), scope=UNRESTRICTED)
     gui_state.init_state(repo, engagement, enterprise)
     _install(engagement, enterprise)
     app = build_api_app(sync_router)

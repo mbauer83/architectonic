@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.verification.artifact_verifier_registry import ArtifactRegistry
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.write.artifact_write.promote_to_enterprise import plan_promotion
@@ -97,7 +98,7 @@ def _deps(tmp_path: Path) -> tuple[Path, ArtifactRepository, ArtifactRegistry]:
     root = tmp_path / "engagements" / "ENG-CLOS" / "architecture-repository"
     _plant(root)
     index = shared_artifact_index([root])
-    return root, ArtifactRepository(index), ArtifactRegistry(index)
+    return root, ArtifactRepository(index, scope=UNRESTRICTED), ArtifactRegistry(index)
 
 
 class TestJunctionClosure:

@@ -14,6 +14,7 @@ from src.application._diagram_entity_extraction import (
     extract_diagram_entities as _extract_diagram_entities,
 )
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.ontology_representation.artifact_types import DiagramRecord
 from src.infrastructure.app_bootstrap import get_module_registry
 from src.infrastructure.artifact_index import shared_artifact_index
@@ -214,7 +215,7 @@ def test_content_text_excludes_id_field() -> None:
 @pytest.fixture()
 def repo(tmp_path: Path) -> ArtifactRepository:
     root = _build_repo(tmp_path / "repo")
-    return ArtifactRepository(shared_artifact_index(root))
+    return ArtifactRepository(shared_artifact_index(root), scope=UNRESTRICTED)
 
 
 def test_diagram_entities_appear_in_list_artifacts(repo: ArtifactRepository) -> None:

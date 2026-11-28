@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.concept_scope import ConceptScope
 from src.domain.viewpoints.viewpoints import ViewpointCatalog, ViewpointDefinition
 from src.infrastructure.artifact_index import shared_artifact_index
@@ -90,7 +91,7 @@ def client(populated_root: Path):
     from src.infrastructure.app_bootstrap import build_runtime_catalogs, get_module_registry
     from src.infrastructure.rest.routers.viewpoints.router import fresh_viewpoints_runtime_catalogs_dependency
 
-    repo = ArtifactRepository(shared_artifact_index([populated_root]))
+    repo = ArtifactRepository(shared_artifact_index([populated_root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, populated_root, None)
     catalogs = build_runtime_catalogs(get_module_registry())
     definition = ViewpointDefinition(

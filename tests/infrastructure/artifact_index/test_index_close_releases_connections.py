@@ -30,6 +30,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import combined_artifact_index
 from src.infrastructure.artifact_index.service import ArtifactIndex
 
@@ -132,7 +133,7 @@ def test_the_repository_facade_closes_the_store_it_wraps(repo: Path) -> None:
     codebase rejects on principle.
     """
     index = ArtifactIndex(repo)
-    repository = ArtifactRepository(index)
+    repository = ArtifactRepository(index, scope=UNRESTRICTED)
     repository.close()
     with pytest.raises(sqlite3.ProgrammingError):
         index._db._conn.execute("SELECT 1")  # noqa: SLF001

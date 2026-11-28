@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from pydantic import TypeAdapter
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.candidate_wire import CandidateHeader, RecordedEdit
 from src.infrastructure.mcp import mcp_artifact_server as model
@@ -29,7 +30,7 @@ EDITS = TypeAdapter(list[RecordedEdit])
 @pytest.fixture
 def client(tmp_path: Path) -> Iterator[TestClient]:
     root = repository_in(tmp_path)
-    state.init_state(ArtifactRepository(shared_artifact_index([root])), root, None)
+    state.init_state(ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED), root, None)
     try:
         with TestClient(build_api_app(candidates.router)) as served:
             served.root = root  # type: ignore[attr-defined]

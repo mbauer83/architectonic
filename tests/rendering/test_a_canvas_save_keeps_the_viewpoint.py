@@ -14,6 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.repository.frontmatter import parse_frontmatter
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as s
@@ -29,7 +30,8 @@ _VIEWPOINT = {"slug": "layered", "version": 1}
 
 @pytest.fixture
 def client(rendered_model: RenderedModel) -> Iterator[TestClient]:
-    s.init_state(ArtifactRepository(shared_artifact_index([rendered_model.repo])), rendered_model.repo, None)
+    everything = ArtifactRepository(shared_artifact_index([rendered_model.repo]), scope=UNRESTRICTED)
+    s.init_state(everything, rendered_model.repo, None)
     try:
         with TestClient(build_api_app(diagrams_router)) as served:
             yield served

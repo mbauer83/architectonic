@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.mutation_authorization import SyncHealth
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
@@ -60,7 +61,7 @@ def workflow(tmp_path: Path):
     from starlette.testclient import TestClient
 
     engagement, enterprise = build_workflow_pair(tmp_path)
-    repo = ArtifactRepository(shared_artifact_index([engagement]))
+    repo = ArtifactRepository(shared_artifact_index([engagement]), scope=UNRESTRICTED)
     gui_state.init_state(repo, engagement, enterprise)
     _install(engagement, enterprise)
     app = build_api_app(sync_router)

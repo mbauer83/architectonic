@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.write.artifact_write.global_artifact_reference import build_gar_map, find_existing_gar
 from tests.support.search_visibility_fixtures import (
@@ -20,7 +21,7 @@ from tests.support.search_visibility_fixtures import (
 
 
 def _policy_repo(root: Path) -> ArtifactRepository:
-    return ArtifactRepository(shared_artifact_index(root), excluded_entity_types=EXCLUDED_TYPES)
+    return ArtifactRepository(shared_artifact_index(root), excluded_entity_types=EXCLUDED_TYPES, scope=UNRESTRICTED)
 
 
 class TestPromotionInternalsSeeGars:

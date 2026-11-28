@@ -22,6 +22,7 @@ from fastapi.testclient import TestClient
 
 from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.schema import SCHEMATA_DIR, clear_schema_cache
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.modeling.diagram_identities import alias_by_instance
 from src.domain.diagrams.layout.picture_checks import PictureDefect, check_picture
 from src.domain.diagrams.layout.rendered_picture import RenderedPicture
@@ -94,7 +95,7 @@ class LaidOutScene:
 def _served(model: RenderedModel) -> Iterator[TestClient]:
     # The schema files are cached per root, and the model's own writes read this one as absent.
     clear_schema_cache()
-    s.init_state(ArtifactRepository(shared_artifact_index([model.repo])), model.repo, None)
+    s.init_state(ArtifactRepository(shared_artifact_index([model.repo]), scope=UNRESTRICTED), model.repo, None)
     try:
         with TestClient(build_api_app(diagrams_router)) as client:
             yield client

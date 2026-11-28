@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.ontology_representation.artifact_types import ScratchpadNoteRecord
 from src.domain.scratchpad import Note
 from src.infrastructure.artifact_index import shared_artifact_index
@@ -82,7 +83,7 @@ def repo_root(tmp_path: Path) -> Path:
 def _repository(root: Path) -> ArtifactRepository:
     index = shared_artifact_index(root)
     index.refresh()
-    return ArtifactRepository(index)
+    return ArtifactRepository(index, scope=UNRESTRICTED)
 
 
 def test_a_note_is_indexed_at_an_address_composed_from_its_scratchpad(repo_root: Path) -> None:
@@ -186,7 +187,7 @@ def test_editing_a_scratchpad_reindexes_only_that_scratchpad(repo_root: Path) ->
     )
     index.apply_file_changes([path])
 
-    repo = ArtifactRepository(index)
+    repo = ArtifactRepository(index, scope=UNRESTRICTED)
     assert repo.search_artifacts(_QUERY, limit=10).hits == []
     renamed = repo.get_scratchpad_note(f"{_PAD_ID}#note/n1")
     assert isinstance(renamed, ScratchpadNoteRecord)
@@ -215,7 +216,7 @@ def test_saving_through_the_repository_makes_a_note_findable_without_a_refresh(r
         expected_version=stored.version,
     )
 
-    found = ArtifactRepository(index).search_artifacts("Iguanodon", limit=10).hits
+    found = ArtifactRepository(index, scope=UNRESTRICTED).search_artifacts("Iguanodon", limit=10).hits
     assert [hit.record.artifact_id for hit in found] == [f"{_PAD_ID}#note/n3"]
 
 
@@ -242,7 +243,7 @@ def test_deleting_a_scratchpad_takes_its_notes_with_it(repo_root: Path) -> None:
     path.unlink()
     index.apply_file_changes([path])
 
-    repo = ArtifactRepository(index)
+    repo = ArtifactRepository(index, scope=UNRESTRICTED)
     assert repo.list_scratchpad_notes() == []
     # And nothing is left behind in the full-text half either, which has no foreign key to cascade.
     assert repo.search_artifacts(_QUERY, limit=10).hits == []
@@ -274,7 +275,7 @@ def test_a_note_is_not_findable_by_its_scratchpads_name(tmp_path: Path) -> None:
     combined = combined_artifact_index(engagement, enterprise)
     combined.refresh()
 
-    found = ArtifactRepository(combined).search_artifacts("marsupial", limit=10).hits
+    found = ArtifactRepository(combined, scope=UNRESTRICTED).search_artifacts("marsupial", limit=10).hits
 
     # The *note* still does not answer — that is what this test was written for, and it has not
     # changed: a note is matched on its own words, so a query only its container's name matches
@@ -301,7 +302,7 @@ def test_a_note_is_still_findable_by_its_own_words_in_a_combined_store(tmp_path:
     combined = combined_artifact_index(engagement, tmp_path / "enterprise")
     combined.refresh()
 
-    found = ArtifactRepository(combined).search_artifacts(_QUERY, limit=10).hits
+    found = ArtifactRepository(combined, scope=UNRESTRICTED).search_artifacts(_QUERY, limit=10).hits
 
     assert [hit.record.artifact_id for hit in found] == [f"{_PAD_ID}#note/n1"]
 

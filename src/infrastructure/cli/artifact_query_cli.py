@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.modeling.proposal_standing import (
     StandingBearer,
     standing_reader,
@@ -137,6 +138,7 @@ def main(argv: list[str] | None = None) -> int:
         index,
         excluded_entity_types=catalogs.ontology.entity_types_with_class("internal"),
         semantic_provider=semantic_provider_for(index),
+        scope=UNRESTRICTED,
     )
     dispatch = {
         "stats": _cmd_stats,

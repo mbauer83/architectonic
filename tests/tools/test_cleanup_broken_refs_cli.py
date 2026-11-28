@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.write.artifact_write.cleanup_broken_refs import (
     cleanup_broken_refs,
@@ -153,7 +154,7 @@ class TestMainWithBrokenGRF:
 class TestFindBrokenGRFs:
     def test_no_grfs_returns_empty(self, tmp_path: Path) -> None:
         eng = _engagement_root(tmp_path, "FBG1")
-        repo = ArtifactRepository(shared_artifact_index([eng]))
+        repo = ArtifactRepository(shared_artifact_index([eng]), scope=UNRESTRICTED)
         result = find_broken_grfs(repo, eng, enterprise_entity_ids=set())
         assert result == []
 
@@ -164,7 +165,7 @@ class TestFindBrokenGRFs:
             eng / "model" / "motivation" / "global-artifact-reference" / f"{grf_id}.md",
             _grf_md(grf_id, "REQ@9.ZZZ.missing"),
         )
-        repo = ArtifactRepository(shared_artifact_index([eng]))
+        repo = ArtifactRepository(shared_artifact_index([eng]), scope=UNRESTRICTED)
         result = find_broken_grfs(repo, eng, enterprise_entity_ids=set())
         ids = [r[0] for r in result]
         assert grf_id in ids

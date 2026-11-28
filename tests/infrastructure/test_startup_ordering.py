@@ -115,6 +115,7 @@ def _patch_initialise(monkeypatch: pytest.MonkeyPatch, order: list[str], index: 
             self,
             idx: _FakeIndex,
             *,
+            scope: object,
             excluded_entity_types: frozenset[str] = frozenset(),
             semantic_provider: object | None = None,
         ) -> None:

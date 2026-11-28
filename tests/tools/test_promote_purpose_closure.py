@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.verification.artifact_verifier_registry import ArtifactRegistry
 from src.domain.purpose_lines import Prose, Reference
 from src.domain.viewpoints.viewpoints import ViewpointCatalog, ViewpointDefinition
@@ -69,7 +70,8 @@ def _plan(eng: Path, ent: Path, **kwargs):
     index = combined_artifact_index(eng, ent)
     registry = ArtifactRegistry(index)
     return plan_promotion(
-        None, registry, ArtifactRepository(index), engagement_root=eng, enterprise_root=ent, **kwargs
+        None, registry, ArtifactRepository(index, scope=UNRESTRICTED),
+        engagement_root=eng, enterprise_root=ent, **kwargs
     ), registry
 
 

@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.ontology_representation.artifact_types import DiagramRecord
 
 
@@ -42,7 +43,7 @@ class _Store:
 def test_the_facade_passes_the_question_straight_through() -> None:
     store = _Store()
 
-    found = ArtifactRepository(store).diagrams_referencing_artifact("APP@1")  # type: ignore[arg-type]
+    found = ArtifactRepository(store, scope=UNRESTRICTED).diagrams_referencing_artifact("APP@1")  # type: ignore[arg-type]
 
     assert store.asked == ["APP@1"]
     assert [record.artifact_id for record in found] == ["ARC@1.x.map"]
@@ -53,6 +54,6 @@ def test_the_facade_does_not_reach_for_the_diagram_list_instead() -> None:
     every diagram's references to rebuild it is the shape of workaround this delegation replaced."""
     store = _Store()
 
-    ArtifactRepository(store).diagrams_referencing_artifact("APP@1")  # type: ignore[arg-type]
+    ArtifactRepository(store, scope=UNRESTRICTED).diagrams_referencing_artifact("APP@1")  # type: ignore[arg-type]
 
     assert not hasattr(store, "listed")

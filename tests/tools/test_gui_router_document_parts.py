@@ -15,6 +15,7 @@ from typing import Any
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
 from src.infrastructure.rest.routers.documents import router as documents_router
@@ -59,7 +60,8 @@ class _Served:
             ),
             encoding="utf-8",
         )
-        gui_state.init_state(ArtifactRepository(shared_artifact_index([self.root])), self.root, None)
+        everything = ArtifactRepository(shared_artifact_index([self.root]), scope=UNRESTRICTED)
+        gui_state.init_state(everything, self.root, None)
         self.client = TestClient(build_api_app(documents_router))
         self.url = f"/api/documents/{self.doc.stem}"
 

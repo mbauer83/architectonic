@@ -17,6 +17,7 @@ import pytest
 import yaml
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.modeling.enterprise_reference import GLOBAL_ARTIFACT_ID, GLOBAL_ARTIFACT_KIND
 from src.application.modeling.proposal_standing import pending_proposals, standing_reader
 from src.application.modeling.proposed_change import (
@@ -88,7 +89,7 @@ def workspace(tmp_path: Path):  # noqa: ANN201
     )
     index = combined_artifact_index(root, enterprise)
     index.refresh()
-    return root, enterprise, ArtifactRepository(index)
+    return root, enterprise, ArtifactRepository(index, scope=UNRESTRICTED)
 
 
 def _record_a_change(workspace, **fields) -> str:  # noqa: ANN001, ANN003

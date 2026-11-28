@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.verification.artifact_verifier_registry import ArtifactRegistry
 from src.infrastructure.artifact_index import combined_artifact_index
 from src.infrastructure.write.artifact_write.promote_execute import execute_promotion
@@ -177,7 +178,7 @@ def roots(tmp_path: Path) -> tuple[Path, Path]:
 def _plan(eng: Path, ent: Path, **kwargs):
     index = combined_artifact_index(eng, ent)
     registry = ArtifactRegistry(index)
-    repo = ArtifactRepository(index)
+    repo = ArtifactRepository(index, scope=UNRESTRICTED)
     return (
         plan_promotion(None, registry, repo, engagement_root=eng, enterprise_root=ent, **kwargs),
         registry,

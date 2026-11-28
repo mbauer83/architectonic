@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
 from src.infrastructure.rest.routers.entities.router import router as entities_router
@@ -27,7 +28,7 @@ def sync_client(tmp_path: Path):
 
     root = _eng_root(tmp_path)
     root.mkdir(parents=True)
-    repo = ArtifactRepository(shared_artifact_index([root]))
+    repo = ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, root, None)
     app = build_api_app(entities_router)
     return TestClient(app), root

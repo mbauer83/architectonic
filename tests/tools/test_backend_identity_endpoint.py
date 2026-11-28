@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
 from src.infrastructure.rest.routers.entities.router import router as entities_router
@@ -19,7 +20,7 @@ httpx = pytest.importorskip("httpx")
 def _client(eng_root: Path, ent_root: Path | None):
     from starlette.testclient import TestClient
 
-    repo = ArtifactRepository(shared_artifact_index([eng_root]))
+    repo = ArtifactRepository(shared_artifact_index([eng_root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, eng_root, ent_root)
     app = build_api_app(entities_router)
     return TestClient(app)

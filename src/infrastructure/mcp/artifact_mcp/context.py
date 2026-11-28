@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Literal
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.read_models import ReadModelVersion
 from src.application.verification.artifact_verifier import ArtifactRegistry, ArtifactVerifier
 from src.config.repo_paths import MODEL
@@ -220,6 +221,7 @@ def repo_cached(roots_key_str: str) -> ArtifactRepository:
         index,
         excluded_entity_types=process_runtime_catalogs().ontology.entity_types_with_class("internal"),
         semantic_provider=semantic_provider_for(index),
+        scope=UNRESTRICTED,
     )
 
 

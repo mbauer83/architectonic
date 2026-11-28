@@ -17,6 +17,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.diagram_occurrences import occurrence_entities
 from src.domain.artifact_id import stable_id
 from src.domain.ontology_representation.artifact_types import EntityRecord
@@ -36,7 +37,7 @@ SPELLINGS = pytest.mark.parametrize("spelled", [stable_id, lambda full: full], i
 def client(tmp_path: Path) -> Iterator[TestClient]:
     root = repository_in(tmp_path)
     (root / ".arch-repo/documents/stress-analysis.json").write_text(json.dumps(STRESS_ANALYSIS_SCHEMA))
-    state.init_state(ArtifactRepository(shared_artifact_index([root])), root, None)
+    state.init_state(ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED), root, None)
     try:
         with TestClient(build_api_app(candidates.router, documents.router, stress_evaluation.router)) as served:
             served.root = root  # type: ignore[attr-defined]

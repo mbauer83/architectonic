@@ -27,6 +27,8 @@ from typing import Any
 import pytest
 import yaml
 
+from src.application.artifacts.visibility import UNRESTRICTED
+
 
 @pytest.fixture()
 def client(tmp_path: Path) -> Any:
@@ -54,7 +56,7 @@ def client(tmp_path: Path) -> Any:
         ensure_arch_repo_defaults(path)
 
     with shared_artifact_index([engagement, root]) as index:
-        gui_state.init_state(ArtifactRepository(index), engagement, root, admin_mode=True)
+        gui_state.init_state(ArtifactRepository(index, scope=UNRESTRICTED), engagement, root, admin_mode=True)
         yield TestClient(build_api_app(admin_router.router)), root
 
 

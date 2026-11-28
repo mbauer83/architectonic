@@ -4,6 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.startup_validation import validate_repo_compatibility
 from src.application.verification.artifact_verifier import ArtifactRegistry, ArtifactVerifier
 from src.infrastructure.app_bootstrap import build_module_registry
@@ -178,12 +179,13 @@ def test_c4_diagram_verification_and_validation_pass(tmp_path: Path) -> None:
     result = ArtifactVerifier(registry, check_puml_syntax=False, catalogs=_catalogs()).verify_diagram_file(diagram_path)
 
     assert result.valid, [issue.message for issue in result.issues]
-    validate_repo_compatibility(ArtifactRepository(shared_artifact_index(repo_root)), build_module_registry())
+    everything = ArtifactRepository(shared_artifact_index(repo_root), scope=UNRESTRICTED)
+    validate_repo_compatibility(everything, build_module_registry())
 
 
 def test_c4_diagram_only_entities_are_indexed_and_queryable(tmp_path: Path) -> None:
     repo_root = _build_repo(tmp_path / "repo")
-    repo = ArtifactRepository(shared_artifact_index(repo_root))
+    repo = ArtifactRepository(shared_artifact_index(repo_root), scope=UNRESTRICTED)
 
     summaries = repo.list_artifacts(domain="c4-system-context")
     artifact_ids = {summary.artifact_id for summary in summaries}

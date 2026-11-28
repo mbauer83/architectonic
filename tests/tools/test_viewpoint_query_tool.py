@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 import src.infrastructure.mcp.artifact_mcp.query_viewpoint_tools as qvt
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.viewpoints.pins import save_pinned_slugs
 from src.domain.viewpoints.viewpoints import ExecutableViewpointQuery, ViewpointCatalog, ViewpointDefinition
 from src.infrastructure.mcp import mcp_artifact_server as mcp
@@ -186,7 +187,7 @@ class TestMcpRestParity:
             repo_root=str(repo), repo_scope="engagement",
         )
 
-        gui_repo = ArtifactRepository(shared_artifact_index([repo]))
+        gui_repo = ArtifactRepository(shared_artifact_index([repo]), scope=UNRESTRICTED)
         gui_state.init_state(gui_repo, repo, None)
         app = build_api_app(viewpoints_router)
         app.dependency_overrides[fresh_viewpoints_runtime_catalogs_dependency] = lambda: catalogs
@@ -222,7 +223,7 @@ class TestMcpRestParity:
             action="execute", slug="parity-test", limit=500, repo_root=str(repo), repo_scope="engagement"
         )
 
-        gui_repo = ArtifactRepository(shared_artifact_index([repo]))
+        gui_repo = ArtifactRepository(shared_artifact_index([repo]), scope=UNRESTRICTED)
         gui_state.init_state(gui_repo, repo, None)
         app = build_api_app(viewpoints_router)
         app.dependency_overrides[fresh_viewpoints_runtime_catalogs_dependency] = lambda: patched_catalogs

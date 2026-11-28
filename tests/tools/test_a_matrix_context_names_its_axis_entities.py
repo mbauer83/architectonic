@@ -13,6 +13,7 @@ from typing import Any
 
 import pytest
 
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 
 
@@ -32,7 +33,7 @@ def repo_and_client(tmp_path: Path) -> Any:
     (root / "diagram-catalog" / "diagrams").mkdir(parents=True)
     ensure_arch_repo_defaults(root)
     with shared_artifact_index([root]) as index:
-        gui_state.init_state(ArtifactRepository(index), root, None, admin_mode=False)
+        gui_state.init_state(ArtifactRepository(index, scope=UNRESTRICTED), root, None, admin_mode=False)
         yield root, TestClient(build_api_app(diagrams_router.router))
 
 

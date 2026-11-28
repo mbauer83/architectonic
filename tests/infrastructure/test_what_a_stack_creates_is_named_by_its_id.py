@@ -16,6 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.artifact_id import stable_id
 from src.domain.repository.repo_default_stress_analysis import STRESS_ANALYSIS_SCHEMA
 from src.infrastructure.artifact_index import shared_artifact_index
@@ -35,7 +36,7 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
     root = repository_in(tmp_path)
     (root / ".arch-repo/documents/stress-analysis.json").write_text(json.dumps(STRESS_ANALYSIS_SCHEMA))
     (root / "diagram-catalog/diagrams").mkdir(parents=True)  # where the scope is drawn when the diff is read
-    state.init_state(ArtifactRepository(shared_artifact_index([root])), root, None)
+    state.init_state(ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED), root, None)
     try:
         with TestClient(build_api_app(candidates.router, documents.router)) as served:
             served.root = root  # type: ignore[attr-defined]

@@ -23,6 +23,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.search_records import KeywordRow, SearchCandidate, SemanticSearchProvider, TitleAdmission
 from src.infrastructure.artifact_index import combined_artifact_index, shared_artifact_index
 from src.infrastructure.artifact_index._combined_support import merge_search_rows
@@ -154,13 +155,13 @@ def test_the_merge_orders_each_kind_as_the_index_admitted_it() -> None:
 
 class TestTheSearchUseCase:
     def test_every_prefix_of_the_title_puts_it_first(self, engagement: Path) -> None:
-        repo = ArtifactRepository(shared_artifact_index(engagement))
+        repo = ArtifactRepository(shared_artifact_index(engagement), scope=UNRESTRICTED)
 
         for typed in range(2, len(_TITLE) + 1):
             assert _window(repo, _TITLE[:typed])[0] == _TARGET, f"typed {_TITLE[:typed]!r}"
 
     def test_a_word_from_the_middle_of_the_title_reaches_the_window(self, engagement: Path) -> None:
-        repo = ArtifactRepository(shared_artifact_index(engagement))
+        repo = ArtifactRepository(shared_artifact_index(engagement), scope=UNRESTRICTED)
 
         assert _window(repo, "Ind")[0] == _TARGET
         assert _window(repo, "dex")[0] == _TARGET
@@ -174,7 +175,9 @@ class TestTheSearchUseCase:
                 entity_md(aid, "requirement", f"Filler {index}"),
             )
         noise = [f"STD@10000007{index:02d}.Noise{index}.noise-{index}" for index in range(12)]
-        repo = ArtifactRepository(shared_artifact_index(engagement), semantic_provider=_Neighbours(noise))
+        repo = ArtifactRepository(
+            shared_artifact_index(engagement), semantic_provider=_Neighbours(noise), scope=UNRESTRICTED,
+        )
 
         assert _window(repo, "Artifact In")[0] == _TARGET
 

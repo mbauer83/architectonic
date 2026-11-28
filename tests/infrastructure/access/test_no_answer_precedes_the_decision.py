@@ -14,6 +14,7 @@ import pytest
 from src.application.access.default_policies import READER
 from src.application.access.grants import Grant
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.identity.roles import remove_role
 from src.domain.identity.grant_scope import GrantScope
 from src.infrastructure.access.sqlite_decision_log import SqliteDecisionLog
@@ -29,7 +30,7 @@ _LIST = "/api/entities"
 def served(tmp_path: Path) -> ServedAccounts:
     root = tmp_path / "engagements" / ENGAGEMENT / "architecture-repository"
     (root / "model").mkdir(parents=True)
-    gui_state.init_state(ArtifactRepository(shared_artifact_index([root])), root, None)
+    gui_state.init_state(ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED), root, None)
     return serving_accounts(tmp_path)
 
 

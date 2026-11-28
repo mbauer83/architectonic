@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.modeling.proposal_standing import pending_proposals
 from src.application.modeling.proposed_change import PROPOSED_CHANGE_TYPE
 from src.application.modeling.submission_set import UnsubmittableSet
@@ -64,7 +65,7 @@ def workspace(tmp_path: Path):  # noqa: ANN201
     git(enterprise, "push", "origin", "main")
     index = combined_artifact_index(engagement, enterprise)
     index.refresh()
-    repo = ArtifactRepository(index)
+    repo = ArtifactRepository(index, scope=UNRESTRICTED)
     try:
         yield engagement, enterprise, repo
     finally:

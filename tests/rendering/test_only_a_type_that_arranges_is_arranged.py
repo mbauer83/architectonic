@@ -15,6 +15,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.diagram_layout_wire import LayoutPatch
@@ -57,7 +58,7 @@ def retyped(rendered_model: RenderedModel) -> tuple[RenderedModel, Path]:
 @pytest.fixture
 def client(retyped: tuple[RenderedModel, Path]) -> Iterator[TestClient]:
     model, _ = retyped
-    s.init_state(ArtifactRepository(shared_artifact_index([model.repo])), model.repo, None)
+    s.init_state(ArtifactRepository(shared_artifact_index([model.repo]), scope=UNRESTRICTED), model.repo, None)
     try:
         with TestClient(build_api_app(diagrams_router)) as served:
             yield served

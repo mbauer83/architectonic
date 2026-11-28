@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.rest.routers import state as gui_state
@@ -50,7 +51,7 @@ def test_derived_neighbors_match_mcp(repo: Path) -> None:
         entity_id=component, traversal="derived", max_hops=2, repo_root=str(repo), repo_scope="engagement"
     )
 
-    gui_state.init_state(ArtifactRepository(shared_artifact_index([repo])), repo, None)
+    gui_state.init_state(ArtifactRepository(shared_artifact_index([repo]), scope=UNRESTRICTED), repo, None)
     app = build_api_app(router)
     app.dependency_overrides[runtime_catalogs_dependency] = lambda: build_runtime_catalogs(get_module_registry())
     rest_result = TestClient(app).get(
@@ -77,7 +78,7 @@ def _chain(repo: Path) -> tuple[str, str, str]:
     service = _entity(repo, "service", "Service")
     _connection(repo, component, function, "archimate-assignment")
     _connection(repo, function, service, "archimate-realization")
-    gui_state.init_state(ArtifactRepository(shared_artifact_index([repo])), repo, None)
+    gui_state.init_state(ArtifactRepository(shared_artifact_index([repo]), scope=UNRESTRICTED), repo, None)
     return component, function, service
 
 

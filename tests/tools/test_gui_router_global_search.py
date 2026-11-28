@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.app_bootstrap import install_module_registry
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
@@ -136,7 +137,7 @@ def search_client(tmp_path: Path):
     _write(root / "docs" / "standard" / f"{DOC_ID}.md", _doc_md())
     _write(root / "diagram-catalog" / "diagrams" / f"{DIAGRAM_ID}.puml", _activity_diagram())
 
-    repo = ArtifactRepository(shared_artifact_index([root]))
+    repo = ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, root, None)
     app = build_api_app(connections_router)
     install_module_registry(app)

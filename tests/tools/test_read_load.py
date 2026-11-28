@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.paging import PageRequest
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.artifact_index import shared_artifact_index
@@ -97,7 +98,7 @@ def test_parallel_read_endpoints_hold_up_under_moderate_concurrency(tmp_path: Pa
             _outgoing_md(entity_ids[idx], entity_ids[idx + 1]),
         )
 
-    repo = ArtifactRepository(shared_artifact_index([repo_root]))
+    repo = ArtifactRepository(shared_artifact_index([repo_root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, repo_root, None)
 
     # Warm the shared index before starting the timed parallel section.

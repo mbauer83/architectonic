@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
 from src.infrastructure.rest.routers.admin import router as admin_router
@@ -123,7 +124,7 @@ def sync_client(populated_root: Path):
     from src.infrastructure.app_bootstrap import build_runtime_catalogs, get_module_registry
     from src.infrastructure.rest.dependencies import runtime_catalogs_dependency
 
-    repo = ArtifactRepository(shared_artifact_index([populated_root]))
+    repo = ArtifactRepository(shared_artifact_index([populated_root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, populated_root, None)
     app = build_api_app(entity_search_router)
     catalogs = build_runtime_catalogs(get_module_registry())
@@ -135,7 +136,7 @@ def sync_client(populated_root: Path):
 def admin_client(populated_root: Path):
     from starlette.testclient import TestClient
 
-    repo = ArtifactRepository(shared_artifact_index([populated_root]))
+    repo = ArtifactRepository(shared_artifact_index([populated_root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, populated_root, None)
     app = build_api_app(admin_router)
     return TestClient(app)

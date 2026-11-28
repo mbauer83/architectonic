@@ -17,6 +17,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.repository.frontmatter import parse_frontmatter
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.diagram_composition import DiagramReplacement
@@ -43,7 +44,7 @@ def model(rendered_model: RenderedModel) -> RenderedModel:
 
 @pytest.fixture
 def client(model: RenderedModel) -> Iterator[TestClient]:
-    s.init_state(ArtifactRepository(shared_artifact_index([model.repo])), model.repo, None)
+    s.init_state(ArtifactRepository(shared_artifact_index([model.repo]), scope=UNRESTRICTED), model.repo, None)
     try:
         with TestClient(build_api_app(diagrams_router)) as served:
             yield served

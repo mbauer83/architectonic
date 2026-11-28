@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from src.application.artifacts.parsing import extract_yaml_block
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.artifact_id import stable_id
 from src.domain.repository.repo_default_stress_analysis import STRESS_ANALYSIS_SCHEMA
 from src.infrastructure.artifact_index import shared_artifact_index
@@ -41,7 +42,7 @@ def _repository(tmp_path: Path) -> Path:
 @pytest.fixture
 def client(tmp_path: Path) -> Iterator[TestClient]:
     root = _repository(tmp_path)
-    state.init_state(ArtifactRepository(shared_artifact_index([root])), root, None)
+    state.init_state(ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED), root, None)
     try:
         with TestClient(build_api_app(candidates.router, candidate_picture.router, documents.router)) as served:
             served.root = root  # type: ignore[attr-defined]

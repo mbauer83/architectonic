@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 
 # ── helpers ──────────────────────────────────────────────────────────────────
@@ -109,7 +110,7 @@ def test_document_reaches_top_hits_for_title_tokens(tmp_path: Path) -> None:
     fired when FTS returned zero hits overall, but entities always had hits).
     """
     root = _build_repo(tmp_path / "repo", n_entities=30)
-    repo = ArtifactRepository(shared_artifact_index(root))
+    repo = ArtifactRepository(shared_artifact_index(root), scope=UNRESTRICTED)
 
     result = repo.search_artifacts("coding guidelines", limit=10)
 
@@ -122,7 +123,7 @@ def test_document_reaches_top_hits_for_title_tokens(tmp_path: Path) -> None:
 def test_documents_only_include_set_returns_no_entities(tmp_path: Path) -> None:
     """``include_record_types=['documents']`` must return only document hits."""
     root = _build_repo(tmp_path / "repo", n_entities=10)
-    repo = ArtifactRepository(shared_artifact_index(root))
+    repo = ArtifactRepository(shared_artifact_index(root), scope=UNRESTRICTED)
 
     result = repo.search_artifacts(
         "coding guidelines service component",
@@ -141,7 +142,7 @@ def test_documents_only_include_set_returns_no_entities(tmp_path: Path) -> None:
 def test_entities_only_include_set_returns_no_documents(tmp_path: Path) -> None:
     """``include_entities=True, include_documents=False`` returns no document hits."""
     root = _build_repo(tmp_path / "repo", n_entities=5)
-    repo = ArtifactRepository(shared_artifact_index(root))
+    repo = ArtifactRepository(shared_artifact_index(root), scope=UNRESTRICTED)
 
     result = repo.search_artifacts(
         "coding guidelines",
@@ -164,7 +165,7 @@ def test_minority_kind_not_starved_by_limit(tmp_path: Path) -> None:
     available result slots.
     """
     root = _build_repo(tmp_path / "repo", n_entities=50)
-    repo = ArtifactRepository(shared_artifact_index(root))
+    repo = ArtifactRepository(shared_artifact_index(root), scope=UNRESTRICTED)
 
     # With only limit=5, entity hits could fill all slots under the old design.
     result = repo.search_artifacts("coding guidelines", limit=5)
@@ -179,7 +180,7 @@ def test_minority_kind_not_starved_by_limit(tmp_path: Path) -> None:
 def test_document_searchable_by_title_tokens(tmp_path: Path, query: str) -> None:
     """Each title token and the full title phrase should return the document."""
     root = _build_repo(tmp_path / "repo", n_entities=5)
-    repo = ArtifactRepository(shared_artifact_index(root))
+    repo = ArtifactRepository(shared_artifact_index(root), scope=UNRESTRICTED)
 
     result = repo.search_artifacts(query, limit=20, include_entities=False, include_documents=True)
 

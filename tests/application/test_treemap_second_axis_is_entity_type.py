@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import pytest
 
+from src.application.artifacts.visibility import UNRESTRICTED
+
 
 def _entity_types() -> dict[str, object]:
     from src.infrastructure.app_bootstrap import build_module_registry, build_runtime_catalogs
@@ -97,7 +99,7 @@ def test_an_authored_entity_reports_its_own_type_as_its_subdomain(tmp_path) -> N
     assert created.get("wrote"), created
 
     with shared_artifact_index([root]) as index:
-        repository = ArtifactRepository(index)
+        repository = ArtifactRepository(index, scope=UNRESTRICTED)
         entities = [e for e in repository.list_entities() if e.artifact_id == created["artifact_id"]]
 
     assert len(entities) == 1, created["artifact_id"]

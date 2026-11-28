@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.modeling.diagram_file_format import format_diagram_puml
 from src.application.verification._verifier_rules_edge_labels import check_edge_label_overrides
 from src.application.verification.artifact_verifier_types import Severity, VerificationResult
@@ -592,7 +593,7 @@ def test_rest_edge_label_endpoint_calls_service(repo: Path) -> None:
     scope_id = _make_app(repo, "RestApp")
     diag_id = _make_c4_diagram(repo, scope_id)
 
-    repo_obj = ArtifactRepository(shared_artifact_index(repo))
+    repo_obj = ArtifactRepository(shared_artifact_index(repo), scope=UNRESTRICTED)
     gui_state.init_state(repo_obj, repo, None)
 
     # Diagram and edge are path identity; the body carries only the label.
@@ -630,7 +631,7 @@ def test_archimate_renderer_applies_edge_label_via_generate(repo: Path) -> None:
     from src.infrastructure.rendering.diagram_builder import generate_puml_body
 
     e_id = _make_app(repo, "Label Entity")
-    repo_obj = ArtifactRepository(shared_artifact_index(repo))
+    repo_obj = ArtifactRepository(shared_artifact_index(repo), scope=UNRESTRICTED)
     entity_recs = [repo_obj.get_entity(e_id)]
     assert entity_recs[0] is not None
 

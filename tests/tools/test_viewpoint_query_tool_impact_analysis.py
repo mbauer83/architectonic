@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.viewpoints.evaluate_viewpoint import ViewpointExecutionRequest, evaluate_viewpoint
 from src.application.viewpoints.registry_snapshot import build_registry_snapshot
 from src.domain.viewpoints.viewpoint_criteria import (
@@ -75,7 +76,7 @@ class TestRestMcpParity:
             repo_root=str(repo), repo_scope="engagement",
         )
 
-        gui_repo = ArtifactRepository(shared_artifact_index([repo]))
+        gui_repo = ArtifactRepository(shared_artifact_index([repo]), scope=UNRESTRICTED)
         gui_state.init_state(gui_repo, repo, None)
         app = build_api_app(viewpoints_router)
         app.dependency_overrides[fresh_viewpoints_runtime_catalogs_dependency] = lambda: _CATALOGS

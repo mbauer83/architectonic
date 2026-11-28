@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.repository.frontmatter import parse_frontmatter
 from src.domain.verification_advice import AcceptedAdvice, accepted_advice_from_frontmatter
 from src.infrastructure.artifact_index import shared_artifact_index
@@ -38,7 +39,7 @@ def repo(tmp_path: Path) -> Path:
 def client(repo: Path):
     from starlette.testclient import TestClient
 
-    gui_state.init_state(ArtifactRepository(shared_artifact_index([repo])), repo, None)
+    gui_state.init_state(ArtifactRepository(shared_artifact_index([repo]), scope=UNRESTRICTED), repo, None)
     return TestClient(build_api_app(entities_router))
 
 

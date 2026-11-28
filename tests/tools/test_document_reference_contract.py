@@ -19,6 +19,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.document_links import DocumentEntityReference, references_to_entity
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.contracts.entities import DocumentReference
@@ -98,7 +99,7 @@ def cited_entity_client(tmp_path: Path):
         encoding="utf-8",
     )
 
-    repo = ArtifactRepository(shared_artifact_index([root]))
+    repo = ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, root, None)
     app = build_api_app(entities_router)
     return TestClient(app), repo

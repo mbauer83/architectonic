@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
 from src.infrastructure.rest.routers.entities.router import router as entities_router
@@ -53,7 +54,7 @@ def client(tmp_path: Path):  # type: ignore[no-untyped-def]
     directory.mkdir(parents=True)
     (directory / f"{TARGET_ID}.md").write_text(_requirement(TARGET_ID, "Target"), encoding="utf-8")
     (directory / f"{OTHER_ID}.md").write_text(_requirement(OTHER_ID, "Other"), encoding="utf-8")
-    repo = ArtifactRepository(shared_artifact_index([root]))
+    repo = ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED)
     gui_state.init_state(repo, root, None)
     # `build_api_app`, so the refusal is asserted in the shape a client actually receives rather
     # than in FastAPI's default.

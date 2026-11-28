@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.application.artifacts.repository import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rendering.generate_static_includes import generate_static_includes
 from src.infrastructure.rest.routers import icons as icon_router
@@ -34,7 +35,7 @@ def repo_root(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def client(repo_root: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    s.init_state(ArtifactRepository(shared_artifact_index([repo_root])), repo_root, None)
+    s.init_state(ArtifactRepository(shared_artifact_index([repo_root]), scope=UNRESTRICTED), repo_root, None)
     # The mutation executor is the write queue and gate; this suite is about the HTTP contract.
     monkeypatch.setattr(s, "authorized_write", lambda _operation_id, fn, *args, **kwargs: fn(*args, **kwargs))
     try:

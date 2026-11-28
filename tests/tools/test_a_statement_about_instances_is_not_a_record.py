@@ -17,6 +17,7 @@ from src.application._diagram_entity_extraction import (
     held_record_scopes,
 )
 from src.application.artifacts.query import ArtifactRepository
+from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.ontology_representation.artifact_types import DiagramRecord
 from src.infrastructure.app_bootstrap import get_module_registry
 from src.infrastructure.artifact_index import shared_artifact_index
@@ -52,7 +53,7 @@ def test_an_archimate_occurrence_is_not_indexed_but_held_records_still_are(tmp_p
     root = repository_with_held_records(tmp_path, "ENG-OCC")
     (root / "diagram-catalog" / "diagrams" / f"{ARCHIMATE_ID}.puml").write_text(ARCHIMATE, encoding="utf-8")
 
-    entities = ArtifactRepository(shared_artifact_index([root])).list_entities()
+    entities = ArtifactRepository(shared_artifact_index([root]), scope=UNRESTRICTED).list_entities()
 
     assert not [e for e in entities if e.artifact_type == "occurrence"]
     assert NOTE_ID in {e.artifact_id for e in entities}, "an activity diagram's records are still indexed"
