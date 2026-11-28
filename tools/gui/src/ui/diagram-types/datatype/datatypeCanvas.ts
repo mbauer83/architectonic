@@ -73,7 +73,8 @@ export const datatypeCanvas: StructureCanvas = {
     return at < 0 ? null : all[next] ?? null
   },
   step: rowStep,
-  selectionMenu: (nodes, session, reading) => rowsMenu(session, nodes) ?? datatypeSelectionMenu(nodes, session, reading),
+  selectionMenu: (nodes, session, reading) => rowsMenu(session, nodes)
+    ?? datatypeSelectionMenu(nodes, session, reading),
   newAt,
   keyRefusal: (key, nodes, session) => {
     const card = rowOf(session, nodes[0] ?? '')?.card ?? session.content.nodes.find((node) => node.id === nodes[0])

@@ -12,7 +12,9 @@
 import { type PictureBox, type PictureReading, boxContains } from '../../../domain/canvasPicture'
 import type { Point } from '../../../domain/layout/geometry'
 import type { Route } from '../../../domain/layout/orthogonal'
-import { labelAnchoredAt, labelCentre, portNear, segmentMoved, tidiedRoute } from '../../../domain/layout/canvasRouteEdits'
+import {
+  labelAnchoredAt, labelCentre, portNear, segmentMoved, tidiedRoute,
+} from '../../../domain/layout/canvasRouteEdits'
 import type { DiagramDrawnLine } from '../../../domain/schemas/diagramParts'
 import type {
   CanvasGesture, CanvasSession, GestureAt, GestureMark, PicturePoint,
@@ -45,7 +47,8 @@ const statedOf = ({ route }: DiagramDrawnLine): Route | undefined => (route === 
 const restated = (line: DiagramDrawnLine, change: Route): Route => ({ ...statedOf(line), ...change })
 
 const routeStep = (line: DiagramDrawnLine, says: string, route: Route, marks: readonly GestureMark[]): GestureAt =>
-  ({ says, marks, release: { commands: [], layout: { kind: 'place', elements: {}, relations: { [line.key]: route } } } })
+  ({ says, marks,
+    release: { commands: [], layout: { kind: 'place', elements: {}, relations: { [line.key]: route } } } })
 
 /** Dragging `line`'s label from `start`: anchored along the line, never further than `REACH` from it. */
 const labelDrag = (line: DiagramDrawnLine, label: Extent, start: PicturePoint): CanvasGesture => {
