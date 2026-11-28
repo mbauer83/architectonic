@@ -32,7 +32,7 @@ export function useStructureCanvasEntry(
   // Back from a diagram a link opened (SQ-ref4): edit mode again only where it was left in edit mode with nothing
   // unsaved; the editor restores the selection and the scroll.
   watch(() => detail.value?.artifact_id, (id) => {
-    const point = id ? returnPointFor(id, window.history.state?.forward) : null
+    const point = id ? returnPointFor(id) : null
     if (point?.editing && !point.unsaved) enter()
   }, { immediate: true })
   const leave = () => { opened.value = false }

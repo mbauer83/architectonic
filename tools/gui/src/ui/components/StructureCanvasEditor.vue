@@ -11,7 +11,7 @@
  *
  * Names no type: the reading of the picture, the menus, the sheets and the words are the registered type canvas's.
  */
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { DiagramDetail } from '../../domain/schemas/diagrams'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
 import { modelServiceKey } from '../keys'
@@ -27,7 +27,7 @@ import { useEditSessionExits } from '../composables/useEditSessionExits'
 import { useStructureLinks } from '../composables/useStructureLinks'
 import { useSaidLine } from '../composables/useSaidLine'
 import { useCanvasZoom } from '../composables/useCanvasZoom'
-import { clearReturnPoint, returnPointFor } from '../lib/diagramReturn'
+import { useStepNotice } from '../composables/useStepNotice'
 import {
   type CanvasMenu, type CanvasSession, type CanvasWhere, type GestureMark, structureCanvasFor,
 } from '../lib/structureCanvases'
@@ -65,10 +65,13 @@ const context = computed((): CanvasSession | null => session.structure.value ? {
 const selection = useStructureSelection({
   canvas: () => canvas.value, session: () => context.value, reading: () => picture.reading.value,
 })
-/** One step; a part it creates to be named in place gets its naming once it is drawn (SQ-2). */
-const step = (commands: readonly PartCommand[], names: string | null) => {
+const notice = useStepNotice(session)
+/** One step; a part it creates to be named in place gets its naming once it is drawn (SQ-2); one it says is said with
+ * Undo (CC-B9). */
+const step = (commands: readonly PartCommand[], names: string | null, tells: string | null = null) => {
   session.apply(commands)
   if (names) selection.name(names, true)
+  if (tells) notice(tells, commands)
 }
 const menus = useCanvasMenus(step, session.newDiagram)
 const menuAt = (where: CanvasWhere) =>
@@ -85,19 +88,23 @@ const openMenuAt = (clientX: number, clientY: number, where: CanvasWhere) => {
 const onContextMenu = (event: MouseEvent) => {
   event.preventDefault()
   const where = picture.whereAt(event.clientX, event.clientY)
-  if (where.place && selection.selected.value.length > 1 && selection.selected.value.includes(where.place.node)) {
+  const under = picture.partUnder(event.clientX, event.clientY)?.node ?? where.place?.node ?? ''
+  if (selection.selected.value.length > 1 && selection.selected.value.includes(under)) {
     const together = keys.selectionMenu()
     if (together) return menus.show(event.clientX, event.clientY, together)
   }
   openMenuAt(event.clientX, event.clientY, where)
 }
-/** A click selects what is under it (`Shift`/`Ctrl` adds); on the paper it clears; on an empty picture it opens the
- * menu (SQ-1: "click to add one"). */
+/** A click selects what is under it (`Shift`/`Ctrl` adds, a part inside a node such as a card's row, DT-16); on the
+ * paper it clears; on an empty picture it opens the menu (SQ-1: "click to add one"). */
 const onClick = (event: MouseEvent) => {
   if (gesture.ownsClick()) return
   if (empty.value) return openMenuAt(event.clientX, event.clientY, { place: null, point: null })
   const { place } = picture.whereAt(event.clientX, event.clientY)
-  selection.select(place?.node ?? null, event.shiftKey || event.ctrlKey || event.metaKey)
+  const extend = event.shiftKey || event.ctrlKey || event.metaKey
+  const part = extend ? picture.partUnder(event.clientX, event.clientY) : null
+  if (part) selection.togglePart(part.node)
+  else selection.select(place?.node ?? null, extend)
   stage.value?.focus()
 }
 const empty = computed(() => session.content.value.nodes.length === 0)
@@ -134,7 +141,7 @@ const keys = useStructureKeys({
     && !exits.discarding.value,
   focused: () => document.activeElement === stage.value,
   apply: (entry) => {
-    if (!entry.follow) return step(entry.commands, entry.names ?? null)
+    if (!entry.follow) return step(entry.commands, entry.names ?? null, entry.tells ?? null)
     const { x, y } = selectionPoint()
     menus.follow(x, y, entry.follow)
   },
@@ -152,10 +159,8 @@ const keys = useStructureKeys({
 })
 
 /** Leaving never discards silently: with changes the edit bar asks first (owner, D15), as ArchiMate's does. */
-const exits = useEditSessionExits({
-  unsaved: () => session.changes.value.length > 0, save: () => session.save(), discard: session.discard,
-  close: () => emit('done'),
-})
+const exits = useEditSessionExits({ unsaved: () => session.changes.value.length > 0, save: () => session.save(),
+  discard: session.discard, close: () => emit('done') })
 const leave = () => exits.done()
 /** Opening the diagram a selected part links to (OD-ref), and the new one Save created (SQ-26). */
 const links = useStructureLinks({ diagramId: () => props.detail.artifact_id, canvas: () => canvas.value,
@@ -169,20 +174,12 @@ const onKey = (event: KeyboardEvent) => {
   else keys.onKey(event)
 }
 
-/** Back from a diagram a link opened: the selection and the scroll as they were left (SQ-ref4). */
-const restore = async () => {
-  const point = returnPointFor(props.detail.artifact_id, window.history.state?.forward)
-  clearReturnPoint()
-  if (!point) return
-  await nextTick()
-  selection.selected.value = point.selection
-  stage.value?.scrollTo(point.scroll.left, point.scroll.top)
-}
 onMounted(async () => {
   window.addEventListener('keydown', onKey)
   ready.value = await session.open()
+  void canvas.value?.opens?.(svc, props.detail.artifact_id)
   if (!ready.value) emit('done')
-  else await restore()
+  else await links.restore()
 })
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
@@ -292,6 +289,7 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
         :node="selection.focus.value"
         :findings="session.findings.value"
         @apply="session.apply"
+        @ask="menus.follow(0, 0, { confirm: $event })"
       />
     </div>
     <p
@@ -317,6 +315,7 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
       @link-new="menus.linkNew"
       @cover="menus.cover"
       @enter="menus.enter"
+      @decide="menus.enter"
       @close="menus.close"
     />
   </div>

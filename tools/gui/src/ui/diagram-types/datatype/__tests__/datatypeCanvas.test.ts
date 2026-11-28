@@ -3,7 +3,9 @@
  * DT-23, DT-25), over the structure the catalogue serves.
  */
 import { describe, expect, it } from 'vitest'
-import type { Chooser, Confirmation, LineEntry, MenuFollow } from '../../../../domain/canvasMenu'
+import {
+  type ChoicePrompt, type Confirmation, type LineEntry, type MenuFollow, choiceCommands,
+} from '../../../../domain/canvasMenu'
 import type { AddEntry } from '../../../../domain/partCommands'
 import type { InsertionPoint } from '../../../../domain/canvasPicture'
 import { datatypeMenuAt, datatypeSelectionMenu } from '../datatypeMenus'
@@ -22,10 +24,6 @@ const point = (container: string, index: number, heading = 'Inside'): InsertionP
 const entryOf = (follow: MenuFollow | undefined): LineEntry => {
   if (!follow || !('entry' in follow)) throw new Error('no entry')
   return follow.entry
-}
-const chooserOf = (follow: MenuFollow | undefined): Chooser => {
-  if (!follow || !('chooser' in follow)) throw new Error('no chooser')
-  return follow.chooser
 }
 
 describe('the paper menu (DT-1)', () => {
@@ -49,6 +47,7 @@ describe('a card\'s menu (DT-2, DT-3)', () => {
     expect(menu.heading).toBe('Inside Artifact, after ‘artifact_id’')
     expect(labels(menu.entries).slice(0, 3)).toEqual(['Field here', 'Add a unique key on artifact_id',
       'Delete field artifact_id (and take it out of its key)'])
+    expect(menu.entries[2].tells).toBe('Field artifact_id deleted and taken out of Artifact’s key.')
     expect(labels(menu.entries)).toContain('Connect Artifact to…')
     expect(menu.entries.at(-1)?.danger).toBe(true)
   })
@@ -136,17 +135,66 @@ describe('the relation chooser (DT-12)', () => {
   })
 })
 
-describe('deleting (DT-18, DT-23, DT-25)', () => {
-  it('a classifier that types fields asks what they become', () => {
-    const content = diagram()
-    const entry = datatypeMenuAt({ place: { node: 'st', kind: 'classifier', box: { x: 0, y: 0, width: 1, height: 1 } },
-      point: null }, session(content)).entries.at(-1)
-    const chooser = chooserOf(entry?.follow)
+describe('changing a card\'s kind (DT-7)', () => {
+  const kindChoice = (id: string, kind: string) => {
+    const field = datatypeProperties(id, session(diagram()))?.fields.find((one) => one.key === 'classifier_kind')
+    const choice = field?.control === 'choice' ? field.choices.find((one) => one.value === kind) : undefined
+    if (!choice) throw new Error(`no ${kind}`)
+    return choice
+  }
 
-    expect(chooser.title).toBe('Status types 1 field: Artifact.status : Status')
-    expect(chooser.options[0].commands).toEqual([{ op: 'diagram.part.remove', node: 'st',
+  it('asks once where it would orphan rows, listing them, with the key and the relations that go too', () => {
+    const choice = kindChoice('art', 'enumeration')
+
+    expect(choice.asks?.title).toBe('Make Artifact an enumeration?')
+    expect(choice.asks?.lead).toBe('An enumeration holds literals, not fields. Artifact has 2 fields:')
+    expect(choice.asks?.items).toEqual(['artifact_id : Id {id}', 'status : Status'])
+    expect(choice.asks?.remains).toBe('Its identity key and its generalization from Diagram would also go.')
+    expect(choice.asks?.action).toBe('Change kind and remove them')
+    expect(choice.asks?.commands).toEqual([
+      { op: 'diagram.part.disconnect', link: 'g1' },
+      { op: 'diagram.part.edit', node: 'art', fields: { classifier_kind: 'enumeration', attributes: null,
+        identity: null, unique_keys: null } },
+    ])
+    expect(choice.commands).toEqual(choice.asks?.commands)
+  })
+
+  it('asks where only a relation would go', () => {
+    const choice = kindChoice('dia', 'datatype')
+
+    expect(choice.asks?.lead).toBe('A data type cannot keep 1 relation of Diagram:')
+    expect(choice.asks?.items).toEqual(['its generalization to Artifact'])
+    expect(choice.asks?.remains).toBeNull()
+  })
+
+  it('happens at once where nothing would be orphaned', () => {
+    const choice = kindChoice('id', 'datatype')
+
+    expect(choice.asks).toBeUndefined()
+    expect(choice.commands).toEqual([{ op: 'diagram.part.edit', node: 'id', fields: { classifier_kind: 'datatype' } }])
+  })
+})
+
+describe('deleting (DT-18, DT-23, DT-25)', () => {
+  it('a classifier typing fields asks what they become, in a choice (CC-B11), naming each field and its key', () => {
+    const content = diagram()
+    const entry = datatypeMenuAt({ place: { node: 'id', kind: 'classifier', box: { x: 0, y: 0, width: 1, height: 1 } },
+      point: null }, session(content)).entries.at(-1)
+    const follow = entry?.follow
+    const prompt: ChoicePrompt | null = follow && 'choice' in follow ? follow.choice : null
+
+    expect(prompt?.title).toBe('Delete Id?')
+    expect(prompt?.lead).toBe('1 field on this diagram is typed by it:')
+    expect(prompt?.items).toEqual([{ name: 'Artifact.artifact_id', rest: ' : Id {id} — in Artifact’s identity key' }])
+    expect(prompt?.action).toBe('Delete Id')
+    const [untyped, retype] = prompt?.options ?? []
+    expect(untyped.label).toBe('Leave them untyped')
+    expect(choiceCommands(untyped, 0)).toEqual([{ op: 'diagram.part.remove', node: 'id',
       resolution: { choice: 'clear-references' } }])
-    expect(chooser.options.map((one) => one.label)).toContain('Delete it and retype them to Diagram')
+    expect(retype.label).toBe('Retype them to…')
+    expect('values' in retype ? retype.values.map((one) => one.label) : []).toEqual(['Artifact', 'Diagram', 'Status'])
+    expect(choiceCommands(retype, 1)).toEqual([{ op: 'diagram.part.remove', node: 'id',
+      resolution: { choice: 'retarget-references', to: 'dia' } }])
   })
 
   it('a classifier with relations only counts them first', () => {
@@ -157,6 +205,33 @@ describe('deleting (DT-18, DT-23, DT-25)', () => {
 
     expect(confirm?.items).toEqual(['Diagram — generalization → Artifact'])
     expect(confirm?.remains).toBe('No field is typed by it.')
+  })
+})
+
+describe('a relation\'s ends (DT-14, DT-22)', () => {
+  const composition = { id: 'c1', conn_type: 'dt-composition', source: 'art', target: 'dia', src_multiplicity: '1',
+    tgt_multiplicity: '0..*' }
+  const menuOf = () => datatypeMenuAt({ place: { node: 'c1', kind: 'link', box: { x: 0, y: 0, width: 1,
+    height: 1 } }, point: null }, session(diagram({}, [composition])))
+
+  it('the relation\'s menu edits each end, then attaches an association class, then deletes', () => {
+    expect(labels(menuOf().entries)).toEqual(['Multiplicity at Artifact…', 'Multiplicity at Diagram…',
+      'Attach an association class', 'Delete relation'])
+  })
+
+  it('suggests the usual multiplicities and refuses, while typing, a bad one and "*" on the whole', () => {
+    const whole = entryOf(menuOf().entries[0].follow)
+
+    expect(whole.initial).toBe('1')
+    expect(whole.suggest('').map((one) => one.label)).toEqual(['1', '0..1', '*', '1..*', 'n..m'])
+    expect(whole.refuses?.('1..0')).toBe('‘1..0’ is not a multiplicity. Use n, n..m (m not below n), n..*, or *.')
+    expect(whole.refuses?.('*')).toBe('‘*’ is more than this end may be: at most 1.')
+    expect(whole.make('*')).toEqual({ refused: '‘*’ is more than this end may be: at most 1.' })
+    expect(whole.refuses?.('0..1')).toBeNull()
+    const part = entryOf(menuOf().entries[1].follow)
+    expect(part.refuses?.('*')).toBeNull()
+    expect(part.make('1..*')).toEqual({ commands: [{ op: 'diagram.part.edit', node: 'c1',
+      fields: { tgt_multiplicity: '1..*' } }] })
   })
 })
 

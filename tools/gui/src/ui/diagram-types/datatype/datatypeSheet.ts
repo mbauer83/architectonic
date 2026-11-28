@@ -3,8 +3,8 @@
  * Kind, Abstract, Role and Package; a relation's kind, label and its two ends side by side — multiplicity, role,
  * navigable, qualifier; a package's name. A new card or package is named where it is drawn.
  *
- * A kind change that leaves the card's rows with no place (fields on a primitive, literals off an enumeration) takes
- * them away in the same step, so the step never stands refused.
+ * A kind change that leaves the card's rows with no place (fields on a primitive, literals off an enumeration) asks
+ * first and takes them away in the same step (`kindChange`), so the step never stands refused.
  */
 import {
   type InPlaceNaming, type PropertiesSheet, type PropertyField, fieldNaming,
@@ -15,6 +15,10 @@ import {
   CLASSIFIER, CLASSIFIER_KINDS, KIND_NAMES, MEMBER, NARY, PACKAGE, editPart, isRecord, kindOf, linkOf, named, nameOf,
   packageOf, rowCollection,
 } from './datatypeContent'
+import { ENDED } from './datatypeEnds'
+import { rowOf } from './datatypeRows'
+import { kindChange } from './datatypeKindChange'
+import { nameClash } from './workspaceClassifiers'
 import { relationWord } from './datatypeRelations'
 
 const textOf = (fields: Readonly<Record<string, unknown>>, key: string): string =>
@@ -30,15 +34,13 @@ const check = (id: string, fields: Readonly<Record<string, unknown>>, key: strin
   edit: (value) => [editPart(id, { [key]: value ? true : null })],
 })
 
-/** The kind choice: a change that orphans the card's rows removes them with it (DT-7). */
-const kindField = (card: StructureNode): PropertyField => ({
+/** The kind choice: a change that orphans what the card holds asks first, and removes it with the change (DT-7). */
+const kindField = (session: CanvasSession, card: StructureNode): PropertyField => ({
   control: 'choice', key: 'classifier_kind', label: 'Kind', value: kindOf(card),
   choices: CLASSIFIER_KINDS.map((kind) => {
-    const now = rowCollection(card)
-    const next = rowCollection({ ...card, fields: { ...card.fields, classifier_kind: kind } })
-    const orphaned = now !== null && now !== next ? { [now]: null } : {}
-    return { value: kind, label: KIND_NAMES[kind],
-      commands: [editPart(card.id, { classifier_kind: kind, ...orphaned })] }
+    const change = kindChange(session, card, kind)
+    return { value: kind, label: KIND_NAMES[kind], commands: change.commands, ...(change.asks ? { asks: change.asks }
+      : {}) }
   }),
 })
 
@@ -76,8 +78,6 @@ const endFields = (link: StructureLink, side: 'src' | 'tgt', end: string): reado
   ]
 }
 
-const ENDED = ['dt-association', 'dt-aggregation', 'dt-composition']
-
 const relationSheet = (session: CanvasSession, link: StructureLink): PropertiesSheet => ({
   heading: `${named(session.content, link.source)} → ${named(session.content, link.target)}`,
   kind: relationWord(link.connection),
@@ -91,17 +91,36 @@ const relationSheet = (session: CanvasSession, link: StructureLink): PropertiesS
   ],
 })
 
-/** The Properties panel for one selected card, package, diamond or relation. */
+/** One row chosen on its own (DT-27): its name and multiplicity, a field's type said as it reads. */
+const rowSheet = (session: CanvasSession, id: string): PropertiesSheet | null => {
+  const found = rowOf(session, id)
+  if (!found) return null
+  const { card, row } = found
+  const collection = rowCollection(card)
+  const subEdit = (key: string) => (value: string) => [{ op: 'diagram.subpart.edit' as const, node: card.id,
+    collection: collection ?? 'attributes', part: row.id,
+    fields: { [key]: value.trim() === '' ? null : value.trim() } }]
+  return collection === 'literals' ? { heading: row.name, kind: 'literal', fields: [] } : {
+    heading: row.name, kind: 'field', fields: [
+      { control: 'text', key: 'name', label: 'Name', value: row.name, edit: subEdit('name') },
+      { control: 'line', key: 'type', label: 'Type', value: row.type || 'untyped' },
+      { control: 'text', key: 'multiplicity', label: 'Multiplicity', value: row.multiplicity,
+        edit: subEdit('multiplicity') },
+    ] }
+}
+
+/** The Properties panel for one selected card, package, diamond, relation or row. */
 export const datatypeProperties = (node: string, session: CanvasSession): PropertiesSheet | null => {
   const found = session.content.nodes.find((one) => one.id === node)
   if (!found) {
     const link = linkOf(session.content, node)
-    return link ? relationSheet(session, link) : null
+    return link ? relationSheet(session, link) : rowSheet(session, node)
   }
   switch (found.kind) {
     case CLASSIFIER: return { heading: nameOf(found), kind: KIND_NAMES[kindOf(found)].toLowerCase(), fields: [
-      text(found.id, found.fields, 'label', 'Name'), kindField(found), check(found.id, found.fields, 'is_abstract',
-        'Abstract'), text(found.id, found.fields, 'role', 'Role'), packageField(session, found)] }
+      text(found.id, found.fields, 'label', 'Name'), kindField(session, found),
+      check(found.id, found.fields, 'is_abstract', 'Abstract'), text(found.id, found.fields, 'role', 'Role'),
+      packageField(session, found)] }
     case PACKAGE: return { heading: nameOf(found), kind: 'package', fields: [text(found.id, found.fields, 'label',
       'Name')] }
     case NARY: return { heading: 'N-ary association', kind: 'association', fields: [] }
@@ -109,8 +128,11 @@ export const datatypeProperties = (node: string, session: CanvasSession): Proper
   }
 }
 
-/** Naming a card or a package in place (DT-5, `F2`). */
+/** Naming a card or a package in place (DT-5, `F2`); a card's name the workspace has is warned of (DT-6, W333). */
 export const datatypeNaming = (node: string, session: CanvasSession): InPlaceNaming | null => {
   const found = session.content.nodes.find((one) => one.id === node)
-  return found && (found.kind === CLASSIFIER || found.kind === PACKAGE) ? fieldNaming(found, 'label', null) : null
+  if (!found || (found.kind !== CLASSIFIER && found.kind !== PACKAGE)) return null
+  const naming = fieldNaming(found, 'label', null)
+  return found.kind === CLASSIFIER
+    ? { ...naming, warn: (typed) => nameClash(session.content, session.primitives, found.id, typed) } : naming
 }

@@ -37,8 +37,12 @@ describe('opening a linked diagram from the canvas', () => {
     links.open(target)
 
     expect(push).toHaveBeenCalledWith('/diagrams/SEQ%402.there')
-    expect(returnPointFor('SEQ@1.here', '/diagrams/SEQ%402.there')).toMatchObject({ selection: ['r'], editing: true })
-    expect(returnPointFor('SEQ@1.here', '/diagrams/elsewhere')).toBeNull()
+    window.history.replaceState({ forward: '/diagrams/SEQ%402.there' }, '')
+    expect(returnPointFor('SEQ@1.here')).toMatchObject({ selection: ['r'], editing: true })
+    window.history.replaceState({ forward: '/diagrams/elsewhere' }, '')
+    expect(returnPointFor('SEQ@1.here')).toBeNull()
+    window.history.replaceState(null, '')
+    expect(returnPointFor('SEQ@1.here')).toBeNull()
   })
 
   it('waits on the question with unsaved changes, and opens once it is answered by saving or discarding', () => {

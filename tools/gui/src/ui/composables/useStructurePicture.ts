@@ -8,7 +8,7 @@
  */
 import { nextTick, ref, shallowRef, watch, type Ref } from 'vue'
 import {
-  type InsertionPoint, type PictureBox, type PictureReading, boxContains, nearestPoint, pointAt,
+  type InsertionPoint, type PictureBox, type PictureReading, boxContains, nearestPoint, partAt, pointAt,
 } from '../../domain/canvasPicture'
 import type { StructureContent } from '../../domain/structureOffers'
 import type { CanvasWhere, StructureCanvas } from '../lib/structureCanvases'
@@ -85,7 +85,13 @@ export function useStructurePicture(
     return { place, point }
   }
 
-  return { reading, toPicture, toClient, toStage, placed, framed, whereAt,
+  /** The part (a card's row) under a screen position, or null. */
+  const partUnder = (clientX: number, clientY: number) => {
+    const { x, y } = toPicture(clientX, clientY)
+    return reading.value ? partAt(reading.value, x, y) : null
+  }
+
+  return { reading, toPicture, toClient, toStage, placed, framed, whereAt, partUnder,
     /** The picture was drawn at a new size: place what is over it anew. */
     remeasure: () => { measured.value += 1 } }
 }

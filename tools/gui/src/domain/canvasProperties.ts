@@ -6,15 +6,20 @@
  * (`declaredFields`) and adds what only it can say (a sort chooser's choices, an activation's words).
  */
 import type { PartCommand } from '../ports/diagramWriteBodies'
+import type { Confirmation } from './canvasMenu'
 import type { DiagramOwnEntityTypePropertySpec } from './schemas/diagram-types'
 import type { StructureNode } from './structureOffers'
 import { capitalised, kindWords } from './words'
 
-/** One choice of a choice field: its value, what it reads, and the commands choosing it makes. */
+/**
+ * One choice of a choice field: its value, what it reads, and the commands choosing it makes — asked first, where
+ * choosing it takes other things away (a kind change that orphans a card's rows, DT-7).
+ */
 export interface FieldChoice {
   readonly value: string
   readonly label: string
   readonly commands: readonly PartCommand[]
+  readonly asks?: Confirmation
 }
 
 export type PropertyField =
@@ -48,6 +53,8 @@ export interface InPlaceNaming {
   readonly value: string
   readonly choice: { readonly values: readonly string[]; readonly current: string } | null
   readonly edit: (typed: string, chosen: string | null) => readonly PartCommand[]
+  /** What to say under the field of what is typed, without refusing it (a name the workspace has, W333). */
+  readonly warn?: (typed: string) => string | null
 }
 
 /** What the declaration serves about a kind: its properties and the model types it may represent. */

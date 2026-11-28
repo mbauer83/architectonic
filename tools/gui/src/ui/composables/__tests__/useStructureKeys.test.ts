@@ -137,4 +137,34 @@ describe('the structure canvas keyboard', () => {
 
     expect(calls.history).toEqual(['undo', 'redo', 'redo', 'undo'])
   })
+
+  it('goes into a node\'s parts with Enter, saying where it is, and back out with Esc (DT-27)', () => {
+    const parted = { ...canvas,
+      inside: (node: string) => (node === 'c' ? [{ id: 'c::1', says: 'In C, field 1 of 2' },
+        { id: 'c::2', says: 'In C, field 2 of 2' }] : []),
+      outside: (id: string) => (id.startsWith('c::') ? 'c' : null),
+      neighbour: (node: string, arrow: string) => (node === 'c::1' && arrow === 'ArrowDown' ? 'c::2' : null),
+    } as unknown as StructureCanvas
+    const selection = useStructureSelection({ canvas: () => parted, session: () => session, reading: () => null })
+    const said: string[] = []
+    const keys = useStructureKeys({ canvas: () => parted, session: () => session, selection, listening: () => true,
+      focused: () => true, apply: () => {}, openMenu: () => {}, menuAtNode: () => null, paperMenu: () => {},
+      say: (text) => said.push(text), undo: () => {}, redo: () => {}, leave: () => {}, ordered: () => false })
+    const press = (key: string) => {
+      const event = new KeyboardEvent('keydown', { key, cancelable: true })
+      keys.onKey(event)
+      return event.defaultPrevented
+    }
+
+    selection.select('c')
+    expect(press('Enter')).toBe(true)
+    expect(selection.focus.value).toBe('c::1')
+    press('ArrowDown')
+    expect(selection.focus.value).toBe('c::2')
+    expect(said).toEqual(['In C, field 1 of 2', 'In C, field 2 of 2'])
+    press('Escape')
+    expect(selection.selected.value).toEqual(['c'])
+    selection.select('h1')
+    expect(press('Enter')).toBe(false)
+  })
 })

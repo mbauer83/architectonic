@@ -3,12 +3,14 @@
  * The Properties panel of a structure canvas (CC-L8, SQ-8, SQ-12, SQ-20): it follows the selection — the selected
  * thing's name as the heading, its kind as a tag at the top right, its fields below; "Nothing selected." otherwise.
  * Each field is the product's typed property input (`TypedPropertyInput`), a binding the shared entity picker
- * (`EntityBindingPicker`); every edit is one step of the session, a typed text when it is left or `Enter`ed. What
+ * (`EntityBindingPicker`); every edit is one step of the session, a typed text when it is left or `Enter`ed, a
+ * choice that takes other things away once it is confirmed (`ask`, DT-7). What
  * the type's rules say about the selected thing (an advice such as A450) is one line here, never a dialog.
  *
  * Names no type: the sheet is the registered canvas's (`domain/canvasProperties.ts`).
  */
 import { computed, ref, watch } from 'vue'
+import type { Confirmation } from '../../domain/canvasMenu'
 import type { PropertiesSheet, PropertyField } from '../../domain/canvasProperties'
 import type { EntityAttributeDescriptor } from '../../domain/schemas/entities'
 import type { DiagramPartFinding } from '../../domain/schemas/diagramParts'
@@ -23,7 +25,7 @@ const props = defineProps<{
   node: string | null
   findings: readonly DiagramPartFinding[]
 }>()
-const emit = defineEmits<{ apply: [commands: readonly PartCommand[]] }>()
+const emit = defineEmits<{ apply: [commands: readonly PartCommand[]]; ask: [question: Confirmation] }>()
 /** Collapsible beside the picture, remembered in this browser like the Shapes panel (coordinator, part 2 Q2). */
 const panel = useRememberedOpen('arch.canvas.properties-panel', true)
 
@@ -46,6 +48,8 @@ const labelsOf = (field: Typed): Readonly<Record<string, string>> | undefined =>
   ? Object.fromEntries(field.choices.map((one) => [one.value, one.label])) : undefined)
 const valueOf = (field: Typed): string => (field.control === 'check' ? String(field.value) : field.value)
 
+/** How many choices asked first: each draws the fields again, so a choice not yet taken is not shown as made. */
+const asked = ref(0)
 /** Text typed and not yet kept, by field: kept when the field is left or `Enter` is pressed. */
 const drafts = ref<Readonly<Record<string, string>>>({})
 watch(() => props.sheet, () => { drafts.value = {} })
@@ -55,7 +59,11 @@ const changed = (field: Typed, value: string) => {
   else if (field.control === 'check') emit('apply', field.edit(value === 'true'))
   else {
     const choice = field.choices.find((one) => one.value === value)
-    if (choice && value !== field.value) emit('apply', choice.commands)
+    if (!choice || value === field.value) return
+    if (!choice.asks) return emit('apply', choice.commands)
+    // Asked first: the field shows the value it holds until the answer changes it.
+    asked.value += 1
+    emit('ask', choice.asks)
   }
 }
 const keep = (field: Typed) => {
@@ -122,7 +130,7 @@ const keep = (field: Typed) => {
     <template v-if="sheet">
       <div
         v-for="field in sheet.fields"
-        :key="field.key"
+        :key="`${field.key}:${asked}`"
         class="field"
         :data-field="field.key"
         @focusout="isTyped(field) && keep(field)"

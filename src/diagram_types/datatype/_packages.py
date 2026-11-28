@@ -3,7 +3,9 @@
 A classifier or a package joins at most one package by `dt-package-member` (member → package). PlantUML draws a
 package as a frame around what is declared inside its block, so each package's block holds its members — nested
 packages in turn — and what no package holds is declared at the top. A package reached a second time (a cycle the
-rules refuse, but a stored file may state) is drawn once.
+rules refuse, but a stored file may state) is drawn once. A package holding nothing is drawn as a folder: PlantUML
+leaves an empty package block out of the picture, and one just added on the canvas must be there to be named and
+dropped into.
 """
 
 from __future__ import annotations
@@ -40,7 +42,10 @@ def packaged(
     def block(package_id: str) -> list[str]:
         drawn.add(package_id)
         label = safe_text(str(by_id[package_id].get("label") or package_id)).replace('"', "'")
-        return [f'package "{label}" as {safe_alias(package_id)} {{', *held(package_id), "}", ""]
+        inside = held(package_id)
+        # PlantUML leaves an empty package block out of the picture; a styled one it draws, as a folder.
+        style = "" if inside else " <<Folder>>"
+        return [f'package "{label}" as {safe_alias(package_id)}{style} {{', *inside, "}", ""]
 
     def held(package_id: str | None) -> list[str]:
         lines: list[str] = []

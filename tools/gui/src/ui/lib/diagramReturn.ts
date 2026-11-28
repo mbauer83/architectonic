@@ -35,11 +35,18 @@ export const leaveReturnPoint = (point: ReturnPoint): void => {
   }
 }
 
+/** The page this arrival came back from, as the router records it on the entry Back returned to. */
+const cameBackFrom = (): unknown => {
+  const state: unknown = window.history.state
+  return typeof state === 'object' && state !== null && 'forward' in state ? state.forward : null
+}
+
 /** The point left on `diagramId`, where this arrival is the way back from the page its link opened. */
-export const returnPointFor = (diagramId: string, cameBackFrom: unknown): ReturnPoint | null => {
+export const returnPointFor = (diagramId: string): ReturnPoint | null => {
+  const from = cameBackFrom()
   try {
     const stored: unknown = JSON.parse(window.sessionStorage.getItem(KEY) ?? 'null')
-    return isPoint(stored) && stored.diagramId === diagramId && stored.to === cameBackFrom ? stored : null
+    return isPoint(stored) && stored.diagramId === diagramId && stored.to === from ? stored : null
   } catch {
     return null
   }

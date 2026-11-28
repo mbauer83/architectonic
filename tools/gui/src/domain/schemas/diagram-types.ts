@@ -146,6 +146,7 @@ export const DatatypeClassifierInfoSchema = Schema.Struct({
   scope: Schema.String,
   host_diagram_id: Schema.String,
 })
+export type DatatypeClassifierInfo = typeof DatatypeClassifierInfoSchema.Type
 
 export const DatatypeTypeCatalogSchema = Schema.Struct({
   generation: Schema.Number,

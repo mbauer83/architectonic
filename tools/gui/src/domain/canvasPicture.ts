@@ -38,11 +38,20 @@ export interface InsertionPoint {
   readonly heading: string
 }
 
-/** A picture as read: its places and its insertion points. */
+/**
+ * A picture as read: its places and its insertion points; and the parts drawn inside a node (a card's rows, DT-16,
+ * DT-27), which a pointer does not hit as places — a click on a row still means its card — but which may be chosen
+ * one by one (`Shift`+click, the keyboard) and are outlined when they are.
+ */
 export interface PictureReading {
   readonly places: readonly PicturePlace[]
   readonly points: readonly InsertionPoint[]
+  readonly parts?: readonly PicturePlace[]
 }
+
+/** The part drawn under a point, or null. */
+export const partAt = (reading: PictureReading, x: number, y: number): PicturePlace | null =>
+  reading.parts?.find((part) => boxContains(part.box, x, y)) ?? null
 
 export const EMPTY_READING: PictureReading = { places: [], points: [] }
 
@@ -64,3 +73,23 @@ export const nearestPoint = (
     .filter((one) => one.distance <= reach)
     .reduce<{ point: InsertionPoint; distance: number } | null>((best, one) =>
       best === null || one.distance < best.distance ? one : best, null)?.point ?? null
+
+/** How many numbers each absolute path command takes per segment, and which two of them are the point it reaches. */
+const SEGMENTS: Readonly<Record<string, { readonly size: number; readonly point: readonly number[] }>> = {
+  M: { size: 2, point: [0, 1] }, L: { size: 2, point: [0, 1] }, T: { size: 2, point: [0, 1] },
+  Q: { size: 4, point: [2, 3] }, S: { size: 4, point: [2, 3] }, C: { size: 6, point: [4, 5] },
+  A: { size: 7, point: [5, 6] },
+}
+
+/**
+ * The points an SVG path passes through (each segment's end), read from its `d` as PlantUML writes it: absolute
+ * commands. An arc's radii, rotation and flags are not points, nor are a curve's control points; `H`, `V`, `Z` and
+ * relative commands add none.
+ */
+export const pathPoints = (d: string): readonly (readonly [number, number])[] =>
+  [...d.matchAll(/([A-Za-z])([^A-Za-z]*)/g)].flatMap(([, command, rest]) => {
+    const segment = SEGMENTS[command]
+    const numbers = (rest.match(/-?\d+(?:\.\d+)?(?:e-?\d+)?/gi) ?? []).map(Number)
+    return segment ? Array.from({ length: Math.floor(numbers.length / segment.size) }, (_, at) =>
+      [numbers[at * segment.size + segment.point[0]], numbers[at * segment.size + segment.point[1]]] as const) : []
+  })

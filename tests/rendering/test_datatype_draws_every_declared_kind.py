@@ -59,7 +59,8 @@ def test_a_package_cycle_is_drawn_once_with_its_members() -> None:
              {"id": "m2", "conn_type": "dt-package-member", "source": "q", "target": "p"},
              {"id": "m3", "conn_type": "dt-package-member", "source": "a", "target": "p"}]
     puml = _render(entities, links)
-    assert puml.count('as _p {') == 1 and puml.count('as _q {') == 1
+    # Q holds nothing it has not already drawn, so it is drawn as a folder: still once.
+    assert puml.count('as _p {') == 1 and puml.count('as _q <<Folder>> {') == 1
     assert puml.count('class "A" as _a') == 1
 
 

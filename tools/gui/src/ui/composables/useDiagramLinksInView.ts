@@ -62,7 +62,7 @@ export function useDiagramLinksInView({ diagramId, diagramType, svgContainer, ma
     const links = svg ? lookupViewerExtension(diagramType())?.linkedDiagrams?.(svg) ?? [] : []
     links.filter((link) => link.anchor.dataset['diagramLink'] === undefined)
       .forEach((link) => arm(link.anchor, link.diagramId, link.name))
-    const back = svg ? returnPointFor(diagramId.value, window.history.state?.forward) : null
+    const back = svg ? returnPointFor(diagramId.value) : null
     if (!back || back.editing) return
     clearReturnPoint()
     selectedIds.value = back.selection

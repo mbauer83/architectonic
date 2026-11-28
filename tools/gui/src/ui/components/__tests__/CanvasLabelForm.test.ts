@@ -47,4 +47,17 @@ describe('a label typed in place', () => {
     expect(host.querySelector('[aria-selected="true"]')?.textContent?.trim()).toBe('database')
     expect(kept).toEqual([['Lifeline 1', 'database']])
   })
+
+  it('says a warning about what is typed under the field, and still keeps it on Enter (DT-6)', async () => {
+    const input = await mount({ warn: (typed: string) => (typed === 'Entity' ? 'A classifier named Entity' : null) })
+    expect(host.querySelector('[data-testid="label-form-warning"]')).toBeNull()
+    input.value = 'Entity'
+    input.dispatchEvent(new Event('input'))
+    await nextTick()
+
+    expect(host.querySelector('[data-testid="label-form-warning"]')?.textContent?.trim())
+      .toBe('A classifier named Entity')
+    host.querySelector('form')?.dispatchEvent(new Event('submit'))
+    expect(kept).toEqual([['Entity', null]])
+  })
 })

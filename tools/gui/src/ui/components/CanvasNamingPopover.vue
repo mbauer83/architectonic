@@ -62,6 +62,7 @@ const cancelled = () => {
         :choices="naming.choice?.values"
         :chosen="naming.choice?.current"
         choice-field="Kind"
+        :warn="naming.warn"
         @keep="kept"
         @cancel="cancelled"
       />

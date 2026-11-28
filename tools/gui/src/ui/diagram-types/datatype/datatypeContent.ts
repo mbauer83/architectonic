@@ -80,6 +80,12 @@ export const rowsOf = (content: StructureContent, node: StructureNode): readonly
   })
 }
 
+/** What joins a card's id and a row's in the id the row is selected by. */
+export const ROW_JOIN = '::'
+
+/** The id a row is selected by on the canvas: its card's and its own (DT-16, DT-27). */
+export const rowRef = (card: string, row: string): string => `${card}${ROW_JOIN}${row}`
+
 /** The relations (binary, n-ary ends, memberships) touching a node. */
 export const linksOf = (content: StructureContent, node: string): readonly StructureLink[] =>
   content.links.filter((link) => link.source === node || link.target === node)

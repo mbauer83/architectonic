@@ -13,6 +13,12 @@ import { datatypeMenuAt, datatypeSelectionMenu } from './datatypeMenus'
 import { addRowEntry } from './datatypeCardMenus'
 import { datatypeNaming, datatypeProperties } from './datatypeSheet'
 import { datatypePressAt } from './datatypeGestures'
+import { datatypeNotices } from './datatypeNotices'
+import {
+  datatypeInside, datatypeOutside, rowNeighbour, rowOf, rowStep, rowsMenu,
+} from './datatypeRows'
+import { readClassifierUses } from './classifierUses'
+import { readWorkspaceClassifiers } from './workspaceClassifiers'
 
 const LABELS: Readonly<Record<string, string>> = { ...KIND_NAMES, attribute: 'Field', literal: 'Literal' }
 
@@ -34,9 +40,11 @@ const order = (session: CanvasSession): readonly string[] => [
     .map((link) => link.id),
 ]
 
+/** `N`: a new row at the card's end, or right after the row in focus. */
 const newAt = (node: string, session: CanvasSession): CanvasMenu => {
-  const card = session.content.nodes.find((one) => one.id === node && one.kind === CLASSIFIER)
-  const entry = card ? addRowEntry(session, card, null) : null
+  const row = rowOf(session, node)
+  const card = row?.card ?? session.content.nodes.find((one) => one.id === node && one.kind === CLASSIFIER)
+  const entry = card ? addRowEntry(session, card, row ? row.index + 1 : null) : null
   return { heading: card ? `New in ${nameOf(card)}` : 'Here', entries: entry ? [entry] : [] }
 }
 
@@ -57,22 +65,27 @@ export const datatypeCanvas: StructureCanvas = {
     + 'Field here inside a card · right-click for what fits there',
   order,
   neighbour: (node, arrow, session) => {
+    if (rowOf(session, node)) return rowNeighbour(node, arrow, session)
     const all = order(session)
     const at = all.indexOf(node)
     const next = arrow === 'ArrowDown' || arrow === 'ArrowRight' ? at + 1 : at - 1
     return at < 0 ? null : all[next] ?? null
   },
-  step: () => null,
-  selectionMenu: datatypeSelectionMenu,
+  step: rowStep,
+  selectionMenu: (nodes, session) => rowsMenu(session, nodes) ?? datatypeSelectionMenu(nodes, session),
   newAt,
   keyRefusal: (key, nodes, session) => {
-    const card = session.content.nodes.find((node) => node.id === nodes[0])
+    const card = rowOf(session, nodes[0] ?? '')?.card ?? session.content.nodes.find((node) => node.id === nodes[0])
     return key.toLowerCase() === 'n' && card?.kind === CLASSIFIER && rowCollection(card) === null
       ? `${nameOf(card)} is a primitive: it holds no fields` : null
   },
   properties: datatypeProperties,
   naming: datatypeNaming,
   pressAt: datatypePressAt,
-  notices: () => [],
+  notices: datatypeNotices,
+  inside: datatypeInside,
+  outside: datatypeOutside,
   linkOf: () => null,
+  opens: async (service, diagram) => readClassifierUses(service, diagram,
+    await readWorkspaceClassifiers(service, diagram)),
 }

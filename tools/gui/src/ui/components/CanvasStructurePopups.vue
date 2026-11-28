@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
- * What a structure canvas shows above the page (canvas stage 4): the menu, chooser or counted deletion open at the
- * pointer — kept on the screen (`useViewportFit`) — and, during a drag, the
- * preview that follows the pointer (`CanvasDragPreview`). Names no type.
+ * What a structure canvas shows above the page (canvas stage 4): the menu, chooser or form open at the pointer, kept
+ * on the screen (`useViewportFit`); the counted deletion (CC-B10), the choice (CC-B11) that asks before a step, or
+ * the refusal (CC-B12) that names what blocks it; and, during a drag, the preview that follows the pointer
+ * (`CanvasDragPreview`). Names no type.
  */
 import { ref, watch } from 'vue'
 import type { ChooserOption, LinkedDiagram } from '../../domain/canvasMenu'
@@ -17,6 +18,8 @@ import type { DragPreview } from '../composables/useShapesDrag'
 import CanvasMenu from './CanvasMenu.vue'
 import { addEntryItems, entryChosen } from './canvasMenu'
 import CanvasCountedDeletion from './CanvasCountedDeletion.vue'
+import CanvasChoicePrompt from './CanvasChoicePrompt.vue'
+import CanvasBlockedStep from './CanvasBlockedStep.vue'
 import CanvasDragPreview from './CanvasDragPreview.vue'
 import CanvasTypeChooser from './CanvasTypeChooser.vue'
 
@@ -25,6 +28,7 @@ const emit = defineEmits<{
   choose: [entry: AddEntry]; option: [option: ChooserOption]; confirm: []; close: []
   link: [parts: readonly string[], diagram: LinkedDiagram]; linkNew: [parts: readonly string[], name: string]
   cover: [parts: readonly string[]]; enter: [commands: readonly PartCommand[]]
+  decide: [commands: readonly PartCommand[]]
 }>()
 
 /** An entry of the open menu, chosen by its place in it. */
@@ -45,7 +49,7 @@ useViewportFit(popup, at, () => props.open)
 <template>
   <Teleport to="body">
     <div
-      v-if="open && !('confirm' in open)"
+      v-if="open && !('confirm' in open) && !('choice' in open) && !('blocked' in open)"
       ref="popup"
       class="menu-at"
       :style="{ left: `${at.x}px`, top: `${at.y}px` }"
@@ -115,6 +119,25 @@ useViewportFit(popup, at, () => props.open)
         :confirmation="open.confirm"
         @confirm="emit('confirm')"
         @cancel="emit('close')"
+      />
+    </div>
+    <div
+      v-if="open && 'choice' in open"
+      class="modal"
+    >
+      <CanvasChoicePrompt
+        :prompt="open.choice"
+        @decide="emit('decide', $event)"
+        @cancel="emit('close')"
+      />
+    </div>
+    <div
+      v-if="open && 'blocked' in open"
+      class="modal"
+    >
+      <CanvasBlockedStep
+        :blocked="open.blocked"
+        @close="emit('close')"
       />
     </div>
   </Teleport>

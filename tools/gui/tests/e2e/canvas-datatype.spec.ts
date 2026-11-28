@@ -1,12 +1,13 @@
 /**
  * @verifies REQ@1795678685.0iGUiHR  edit a diagram on its canvas
  *
- * Canvas stage 4a, data-type (ACCEPTANCE-0.13.0-canvas DT-0 … DT-3, DT-5, DT-8 … DT-10, DT-12, DT-13, DT-23, CC-L5,
- * CC-L11): *Edit* opens the canvas in place with *Done* in the header; the paper's menu offers the classifier kinds
- * and no relation; a card's menu at a row boundary offers a field there; a primitive offers no field; the one-line
- * field entry suggests types and refuses a name the card has; `C` connects through the relation chooser, whose
- * refused choices are collapsed at the bottom; a new class is drawn and named in place; deleting a classifier that
- * types fields asks what they become. The picture redraws from the server after every step.
+ * Canvas stage 4a, data-type (ACCEPTANCE-0.13.0-canvas DT-0 … DT-3, DT-5, DT-7 … DT-10, DT-12, DT-13, DT-23,
+ * CC-B11, CC-L5, CC-L11): *Edit* opens the canvas in place with *Done* in the header; the paper's menu offers the
+ * classifier kinds and no relation; a card's menu at a row boundary offers a field there; a primitive offers no
+ * field; the one-line field entry suggests types and refuses a name the card has; `C` connects through the relation
+ * chooser, whose refused choices are collapsed at the bottom; a new class is drawn and named in place; a kind change
+ * that orphans fields asks first; deleting a classifier that types fields asks what they become, in a choice taken
+ * as one step. The picture redraws from the server after every step.
  *
  * Nothing here saves: every session is left with nothing written.
  */
@@ -144,13 +145,236 @@ test('a new class is drawn and named in place (DT-5)', async ({ page }) => {
   await page.screenshot({ path: 'test-results/dt-5-named.png' })
 })
 
-test('deleting a classifier that types fields asks what they become (DT-23)', async ({ page }) => {
+test('deleting a classifier that types fields asks what they become, in a choice taken as one step (DT-23, CC-B11)',
+  async ({ page }) => {
+    const editor = await openEditor(page)
+    const at = await inCard(card(editor, ARTIFACT_ID), 0.5)
+    await page.mouse.click(at.x, at.y, { button: 'right' })
+    await page.getByTestId('canvas-add-menu').getByRole('menuitem', { name: /^Delete ArtifactId…/ }).click()
+
+    const prompt = page.getByTestId('canvas-choice-prompt')
+    await expect(prompt.getByRole('heading', { name: 'Delete ArtifactId?' })).toBeVisible()
+    await expect(prompt).toContainText(/\d+ fields? on this diagram (is|are) typed by it/)
+    await expect(prompt).toContainText('identity key')
+    await expect(prompt.getByRole('button', { name: 'Cancel' })).toBeFocused()
+    await expect(prompt.getByText('Leave them untyped')).toBeVisible()
+    await prompt.getByTestId('choice-value').selectOption({ label: 'Artifact' })
+    await page.screenshot({ path: 'test-results/dt-23-choice.png' })
+
+    await prompt.getByTestId('choice-action').click()
+    await expect(prompt).toHaveCount(0)
+    await expect(card(editor, ARTIFACT_ID)).toHaveCount(0, { timeout: 30_000 })
+    await expect(page.getByText('1 change')).toBeVisible()
+    await page.keyboard.press('Control+z')
+    await expect(card(editor, ARTIFACT_ID)).toHaveCount(1, { timeout: 30_000 })
+  })
+
+test('fields left untyped read with no type, tagged amber, and Save stays open (DT-26)', async ({ page }) => {
   const editor = await openEditor(page)
   const at = await inCard(card(editor, ARTIFACT_ID), 0.5)
   await page.mouse.click(at.x, at.y, { button: 'right' })
   await page.getByTestId('canvas-add-menu').getByRole('menuitem', { name: /^Delete ArtifactId…/ }).click()
+  const prompt = page.getByTestId('canvas-choice-prompt')
+  await prompt.getByText('Leave them untyped').click()
+  await prompt.getByTestId('choice-action').click()
 
-  await expect(page.getByText(/ArtifactId types \d+ fields?/)).toBeVisible()
-  await expect(page.getByText('Delete it and leave them untyped')).toBeVisible()
-  await page.screenshot({ path: 'test-results/dt-23-delete.png' })
+  await expect(card(editor, ARTIFACT_ID)).toHaveCount(0, { timeout: 30_000 })
+  await expect(editor.getByTestId('canvas-notice').filter({ hasText: 'artifact_id untyped' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
+  await page.screenshot({ path: 'test-results/dt-26-untyped.png' })
+})
+
+test('a kind change that would orphan fields asks once, listing them; Cancel keeps the kind (DT-7)', async ({
+  page,
+}) => {
+  const editor = await openEditor(page)
+  const at = await inCard(card(editor, FRONTMATTER), 0.2)
+  await page.mouse.click(at.x, at.y)
+  const kind = page.getByTestId('canvas-properties').locator('[data-field="classifier_kind"] select')
+  await kind.selectOption('enumeration')
+
+  const asked = page.getByTestId('canvas-counted-deletion')
+  await expect(asked.getByRole('heading', { name: 'Make Frontmatter an enumeration?' })).toBeVisible()
+  await expect(asked).toContainText(/An enumeration holds literals, not fields\. Frontmatter has \d+ fields:/)
+  await expect(asked.getByRole('button', { name: 'Change kind and remove them' })).toBeVisible()
+  await page.screenshot({ path: 'test-results/dt-7-asks.png' })
+  await asked.getByRole('button', { name: 'Cancel' }).click()
+  await expect(asked).toHaveCount(0)
+  await expect(kind).toHaveValue('datatype')
+  await expect(page.getByText('No changes')).toBeVisible()
+
+  await kind.selectOption('enumeration')
+  await asked.getByRole('button', { name: 'Change kind and remove them' }).click()
+  await expect(editor.locator('.svg-wrap svg')).not.toContainText('keywords', { timeout: 30_000 })
+  await expect(page.getByText('1 change')).toBeVisible()
+  await expect(editor.getByRole('alert')).toHaveCount(0)
+})
+
+test('naming a card as a classifier the workspace has warns under the name, and Enter still names it (DT-6)',
+  async ({ page }) => {
+    const editor = await openEditor(page)
+    const box = await editor.getByTestId('structure-canvas-picture').boundingBox()
+    if (!box) throw new Error('no picture')
+    await page.mouse.click(box.x + 12, box.y + 4, { button: 'right' })
+    await page.getByTestId('canvas-add-menu').getByRole('menuitem', { name: 'Class here', exact: true }).click()
+
+    const naming = page.getByTestId('canvas-in-place-name')
+    await expect(naming).toBeVisible({ timeout: 30_000 })
+    await page.keyboard.type('Entity')
+    await expect(naming.getByTestId('label-form-warning')).toHaveText(/A classifier named Entity .*\(W333\)/)
+    await page.screenshot({ path: 'test-results/dt-6-warning.png' })
+    await page.keyboard.press('Enter')
+    await expect(naming).toHaveCount(0)
+    await expect(page.getByText('1 change')).toBeVisible()
+  })
+
+test('a composition\'s end multiplicity is typed in one field, "*" on the whole refused while typing (DT-14, DT-22)',
+  async ({ page }) => {
+    const editor = await openEditor(page)
+    const line = editor.locator('g.link[data-link-type="composition"] path').first()
+    const box = await line.boundingBox()
+    if (!box) throw new Error('no composition drawn')
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button: 'right' })
+    const menu = page.getByTestId('canvas-add-menu')
+    await expect(menu.getByRole('menuitem', { name: /^Attach an association class/ })).toBeVisible()
+    const ends = menu.getByRole('menuitem', { name: /^Multiplicity at / })
+    await expect(ends).toHaveCount(2)
+    await ends.first().click()
+
+    const entry = page.getByTestId('canvas-line-entry')
+    await entry.getByRole('textbox').fill('')
+    await expect(entry.getByTestId('line-entry-suggestions')).toContainText('n..m')
+    await entry.getByRole('textbox').fill('1..0')
+    await expect(entry.getByTestId('line-entry-refused')).toContainText('‘1..0’ is not a multiplicity')
+    await entry.getByRole('textbox').fill('*')
+    await expect(entry.getByTestId('line-entry-refused')).toContainText('at most 1')
+    await page.screenshot({ path: 'test-results/dt-14-refused.png' })
+    await page.keyboard.press('Enter')
+    await expect(entry).toBeVisible()
+    await entry.getByRole('textbox').fill('0..1')
+    await expect(entry.getByTestId('line-entry-refused')).toHaveCount(0)
+    await page.keyboard.press('Enter')
+    await expect(entry).toHaveCount(0)
+    await expect(page.getByText('1 change')).toBeVisible()
+    await expect(editor.locator('g.link[data-link-type="composition"]').first()).toContainText('0..1', {
+      timeout: 30_000 })
+  })
+
+test('Enter goes into a card\'s rows, the arrows walk them, Alt+↓ moves one, Esc goes back out (DT-27, DT-11)',
+  async ({ page }) => {
+    const editor = await openEditor(page)
+    const head = await inCard(card(editor, ARTIFACT), 0.08)
+    await page.mouse.click(head.x, head.y)
+    await page.keyboard.press('Enter')
+
+    const said = editor.getByTestId('canvas-said')
+    await expect(said).toHaveText(/^In Artifact, field 1 of \d+: artifact_id/)
+    await page.keyboard.press('ArrowDown')
+    await expect(said).toHaveText(/^In Artifact, field 2 of \d+: name/)
+    await page.keyboard.press('Alt+ArrowDown')
+    await expect(said).toHaveText('name → 3rd (was 2nd)')
+    await expect(page.getByText('1 change')).toBeVisible()
+    await page.screenshot({ path: 'test-results/dt-27-rows.png' })
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('canvas-properties-heading')).toHaveText('Artifact')
+  })
+
+test('Shift-click picks rows of one card, whose menu does to them together what may be done (DT-16)', async ({
+  page,
+}) => {
+  const editor = await openEditor(page)
+  const rect = card(editor, ARTIFACT)
+  const first = await inCard(rect, 0.45)
+  const second = await inCard(rect, 0.6)
+  await page.keyboard.down('Shift')
+  await page.mouse.click(first.x, first.y)
+  await page.mouse.click(second.x, second.y)
+  await page.keyboard.up('Shift')
+  await expect(page.getByTestId('canvas-properties-heading')).toHaveText('2 selected')
+  await page.mouse.click(second.x, second.y, { button: 'right' })
+
+  const menu = page.getByTestId('canvas-add-menu')
+  await expect(menu.locator('.canvas-menu__heading')).toHaveText(/2 fields of Artifact/i)
+  await expect(menu.getByRole('menuitem', { name: /^Make identity/ })).toBeVisible()
+  await expect(menu.getByRole('menuitem', { name: /^Delete 2 fields/ })).toBeVisible()
+  await page.screenshot({ path: 'test-results/dt-16-rows.png' })
+})
+
+/** Press on `from`, move over `to` in steps, and leave the pointer there pressed. */
+const dragOver = async (page: Page, from: { x: number; y: number }, to: { x: number; y: number }) => {
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 12, from.y + 6, { steps: 3 })
+  await page.mouse.move(to.x, to.y, { steps: 10 })
+}
+
+test('a Field dragged over a primitive is refused with a short text, and dropped on a card it opens there (DT-4)',
+  async ({ page }) => {
+    const editor = await openEditor(page)
+    await page.getByTestId('shapes-toggle').click()
+    const field = page.getByTestId('shapes-panel').locator('[data-kind="attribute"]')
+    const from = await field.boundingBox()
+    if (!from) throw new Error('no Field in the Shapes panel')
+
+    await dragOver(page, { x: from.x + 20, y: from.y + from.height / 2 }, await inCard(card(editor, ARTIFACT_ID), 0.6))
+    await expect(page.getByTestId('shapes-drag-preview')).toHaveClass(/refused/)
+    await expect(page.getByTestId('shapes-drag-reason')).toHaveText(/a primitive holds no fields/)
+    await page.screenshot({ path: 'test-results/dt-4-refused.png' })
+    const onto = await inCard(card(editor, FRONTMATTER), 0.7)
+    await page.mouse.move(onto.x, onto.y, { steps: 6 })
+    await expect(page.getByTestId('shapes-drag-reason')).toHaveCount(0)
+    await page.mouse.up()
+    await expect(page.getByTestId('canvas-line-entry')).toBeVisible()
+    await expect(page.getByText('No changes')).toBeVisible()
+  })
+
+test('a card dragged into a package becomes its member, and dragged out onto the paper leaves it (DT-20)', async ({
+  page,
+}) => {
+  const editor = await openEditor(page)
+  const paper = await editor.getByTestId('structure-canvas-picture').boundingBox()
+  if (!paper) throw new Error('no picture')
+  await page.mouse.click(paper.x + 12, paper.y + 4, { button: 'right' })
+  await page.getByTestId('canvas-add-menu').getByRole('menuitem', { name: 'Package here', exact: true }).click()
+  await expect(page.getByTestId('canvas-in-place-name')).toBeVisible({ timeout: 30_000 })
+  await page.keyboard.type('Storage')
+  await page.keyboard.press('Enter')
+  const pkg = editor.locator('g.entity, g.cluster').filter({ hasText: 'Storage' }).first()
+  await expect(pkg).toBeVisible({ timeout: 30_000 })
+
+  const into = await pkg.boundingBox()
+  if (!into) throw new Error('package not drawn')
+  await dragOver(page, await inCard(card(editor, FRONTMATTER), 0.5), { x: into.x + into.width / 2,
+    y: into.y + into.height / 2 })
+  await expect(page.getByText('Into Storage')).toBeVisible()
+  await page.mouse.up()
+  const member = editor.locator(`g.entity[data-qualified-name$="${FRONTMATTER}"]`)
+  await expect(member).toHaveAttribute('data-qualified-name', /_package/, { timeout: 30_000 })
+  await expect(page.getByText('2 changes')).toBeVisible()
+  await page.screenshot({ path: 'test-results/dt-20-member.png' })
+
+  await dragOver(page, await inCard(card(editor, FRONTMATTER), 0.5), { x: paper.x + paper.width - 30,
+    y: paper.y + paper.height - 30 })
+  await expect(page.getByText('Out of Storage')).toBeVisible()
+  await page.mouse.up()
+  await expect(member).not.toHaveAttribute('data-qualified-name', /_package/, { timeout: 30_000 })
+})
+
+test('a field goes at once, said in a notice whose Undo brings it back (DT-18, CC-B9)', async ({ page }) => {
+  const editor = await openEditor(page)
+  const at = await inCard(card(editor, ARTIFACT), 0.4)
+  await page.mouse.click(at.x, at.y, { button: 'right' })
+  const remove = page.getByTestId('canvas-add-menu').getByRole('menuitem', { name: /^Delete field / })
+  const field = /^Delete field (\S+)/.exec(await remove.innerText())?.[1] ?? ''
+  expect(field).not.toBe('')
+  await remove.click()
+
+  const notice = page.locator('.toast').filter({ hasText: `Field ${field} deleted` })
+  await expect(notice).toBeVisible()
+  await expect(notice).toContainText('Undo available.')
+  await expect(editor.locator('.svg-wrap svg')).not.toContainText(field, { timeout: 30_000 })
+  await page.screenshot({ path: 'test-results/dt-18-notice.png' })
+  await notice.getByRole('button', { name: 'Undo' }).click()
+  await expect(editor.locator('.svg-wrap svg')).toContainText(field, { timeout: 30_000 })
+  await expect(page.getByText('No changes')).toBeVisible()
 })
