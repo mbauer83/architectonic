@@ -104,7 +104,7 @@ Four layers, each with a clear job:
 | Layer | File | Holds |
 |---|---|---|
 | **Toggles** | `.env` (from `.env.example`) | profile selection, host names, ports, backend selection, file names of the secrets |
-| **Secrets** | `./secrets/` (mounted read-only at `/run/secrets`) | git token, assurance master password, SSH deploy key |
+| **Secrets** | `./secrets/` (mounted read-only at `/run/secrets`) | git token, SSH deploy key, assurance master password, identity pepper, single sign-on client secret, commit-signing key |
 | **Repositories** | `arch-workspace.server.yaml` (mounted read-only) | which git repos to clone & sync |
 | **Backend settings** | `config/settings.server.yaml` (baked into the image) | port, diagrams, TLP ceiling, storage defaults |
 
@@ -160,6 +160,9 @@ otherwise appear are skipped by design.
 | SSH deploy key (SSH remotes) | `secrets/id_ed25519` | `ARCH_GIT_SSH_KEY=/run/secrets/id_ed25519` |
 | SSH key passphrase, if it has one | `secrets/ssh-key-passphrase` | `ARCH_GIT_SSH_PASSWORD_FILE=/run/secrets/ssh-key-passphrase` |
 | Assurance master password | `secrets/assurance-master-password` | `ARCH_ASSURANCE_MASTER_PASSWORD_FILE=/run/secrets/assurance-master-password` |
+| Identity pepper, with accounts (`auth.mode: required`) | `secrets/identity-pepper` | `ARCH_IDENTITY_PEPPER_FILE=/run/secrets/identity-pepper` |
+| Client secret for single sign-on | `secrets/oidc-client-secret` | `ARCH_OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc-client-secret` |
+| SSH key that signs the backend's commits | `secrets/commit-signing` | `ARCH_GIT_SIGNING_KEY_FILE=/run/secrets/commit-signing` |
 
 The container runs as uid 10001, so the files must be readable by it:
 
@@ -167,8 +170,18 @@ The container runs as uid 10001, so the files must be readable by it:
 install -d -m 0700 secrets
 printf '%s\n' '<personal-access-token>' > secrets/git-token
 openssl rand -base64 32 > secrets/assurance-master-password    # only with assurance on
+head -c 48 /dev/urandom | base64 > secrets/identity-pepper     # only with accounts
 sudo chown -R 10001:10001 secrets && sudo chmod 0400 secrets/*
 ```
+
+**The identity pepper** keys the stored hashes of sessions and personal access tokens. A backend
+with `auth.mode: required` does not start without it, so create it before the first start with
+accounts, and keep it for the life of the deployment: replacing it ends every session and token.
+It lives in `./secrets`, apart from the `arch-identity` volume, so a copy of the identity store
+alone yields no usable credential. [The identity pepper](access-configuration.md#the-identity-pepper)
+says what it is and what losing it means; the client secret and the signing key are described under
+[Single sign-on](access-configuration.md#single-sign-on) and
+[Commits and who made them](access-configuration.md#commits-and-who-made-them).
 
 A variable that names a file the container cannot read, or an empty one, stops the start
 with a message naming the variable, rather than letting the backend run as though no
@@ -179,7 +192,8 @@ secret, for example `ARCH_GIT_HTTPS_TOKEN_FILE=` for SSH remotes or a public rep
 The variables without `_FILE` (`ARCH_GIT_HTTPS_TOKEN`, `ARCH_GIT_HTTPS_PASSWORD`,
 `ARCH_GIT_SSH_PASSWORD`, `ARCH_ASSURANCE_MASTER_PASSWORD`) still work and win over the file
 forms, but put the secret in the environment; the entrypoint logs a warning for each one
-set.
+set. The pepper and the client secret have no such form: the backend refuses `ARCH_IDENTITY_PEPPER`
+and `ARCH_OIDC_CLIENT_SECRET` in its environment.
 
 **SSH remotes.** With the key at `secrets/id_ed25519` and `ARCH_GIT_SSH_KEY` naming it,
 the entrypoint builds the ssh command around that key with

@@ -119,7 +119,7 @@ for inline in ARCH_ASSURANCE_MASTER_PASSWORD ARCH_GIT_HTTPS_TOKEN ARCH_GIT_HTTPS
     fi
 done
 for named in ARCH_ASSURANCE_MASTER_PASSWORD_FILE ARCH_GIT_HTTPS_TOKEN_FILE ARCH_GIT_HTTPS_PASSWORD_FILE \
-    ARCH_GIT_SSH_PASSWORD_FILE; do
+    ARCH_GIT_SSH_PASSWORD_FILE ARCH_IDENTITY_PEPPER_FILE ARCH_OIDC_CLIENT_SECRET_FILE ARCH_GIT_SIGNING_KEY_FILE; do
     path="$(printenv "$named" 2>/dev/null || true)"
     if [ -n "$path" ] && { [ ! -f "$path" ] || [ ! -r "$path" ]; }; then
         log "ERROR: $named=$path is not a readable file in the container."
