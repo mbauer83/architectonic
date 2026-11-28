@@ -73,34 +73,47 @@ export const contrastTextColor = (fillColor: string): string => {
 
 export interface ViewBoxRect { x: number; y: number; w: number; h: number }
 
+/** How far a drawn node reaches from its centre, each way: its shape and its label together. */
+export interface NodeReach { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number }
+
+export interface FitOptions<N> {
+  /** Clear air around what is drawn, in the graph's units. */
+  readonly padding?: number
+  /** How far each node reaches; absent, a node is its centre and the padding has to cover its label. */
+  readonly reachOf?: (node: N) => NodeReach
+  /** Screen pixels along the container's foot that something lies over, which nothing is framed under. */
+  readonly footInset?: number
+}
+
 /** ViewBox that fits every node with padding, aspect-corrected to the container — the
  * one-click answer to results rendered off-viewport. Falls back to the container rect
  * when there is nothing to fit. */
-export const fitViewBox = (
-  nodes: readonly { x: number; y: number }[],
+export const fitViewBox = <N extends { x: number; y: number }>(
+  nodes: readonly N[],
   containerWidth: number,
   containerHeight: number,
-  padding = 80,
+  { padding = 80, reachOf = () => ({ left: 0, right: 0, top: 0, bottom: 0 }), footInset = 0 }: FitOptions<N> = {},
 ): ViewBoxRect => {
-  if (nodes.length === 0 || containerWidth <= 0 || containerHeight <= 0) {
+  const room = containerHeight - footInset
+  if (nodes.length === 0 || containerWidth <= 0 || room <= 0) {
     return { x: 0, y: 0, w: Math.max(containerWidth, 1), h: Math.max(containerHeight, 1) }
   }
-  const xs = nodes.map((n) => n.x)
-  const ys = nodes.map((n) => n.y)
-  const minX = Math.min(...xs) - padding
-  const maxX = Math.max(...xs) + padding
-  const minY = Math.min(...ys) - padding
-  const maxY = Math.max(...ys) + padding
+  const reaches = nodes.map((node) => ({ node, reach: reachOf(node) }))
+  const minX = Math.min(...reaches.map(({ node, reach }) => node.x + reach.left)) - padding
+  const maxX = Math.max(...reaches.map(({ node, reach }) => node.x + reach.right)) + padding
+  const minY = Math.min(...reaches.map(({ node, reach }) => node.y + reach.top)) - padding
+  const maxY = Math.max(...reaches.map(({ node, reach }) => node.y + reach.bottom)) + padding
   const width = maxX - minX
   const height = maxY - minY
-  const containerRatio = containerWidth / containerHeight
-  const contentRatio = width / height
-  if (contentRatio > containerRatio) {
-    const correctedHeight = width / containerRatio
-    return { x: minX, y: minY - (correctedHeight - height) / 2, w: width, h: correctedHeight }
+  // Units per screen pixel: the content fits the width and the room above the foot inset.
+  const unit = Math.max(width / containerWidth, height / room)
+  const w = containerWidth * unit
+  return {
+    x: minX - (w - width) / 2,
+    y: minY - (room * unit - height) / 2,
+    w,
+    h: containerHeight * unit,
   }
-  const correctedWidth = height * containerRatio
-  return { x: minX - (correctedWidth - width) / 2, y: minY, w: correctedWidth, h: height }
 }
 
 /**

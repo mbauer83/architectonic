@@ -1,6 +1,21 @@
 import { computed, ref, type Ref } from 'vue'
 import type { GraphNode } from './useForceGraph'
-import { fitViewBox, type ViewBoxRect } from '../components/GraphCanvas.helpers'
+import { fitViewBox, type FitOptions, type ViewBoxRect } from '../components/GraphCanvas.helpers'
+import { nodeExtent } from '../components/graphNodeGeometry'
+
+/**
+ * How a graph is framed: by where its nodes and their labels reach — the anchor's larger ring taken for
+ * every node, so no label is framed short — and clear of the gesture hint along the canvas's foot,
+ * which lay over the lowest label of the README's first picture.
+ */
+const FRAMING: FitOptions<GraphNode> = {
+  padding: 24,
+  reachOf: (node) => {
+    const extent = nodeExtent(node.label, node.type, true)
+    return { left: -extent.width / 2, right: extent.width / 2, top: extent.top, bottom: extent.bottom }
+  },
+  footInset: 36,
+}
 
 /**
  * SVG pan/zoom/drag interaction for the graph explorer: wheel zoom around the cursor,
@@ -159,7 +174,7 @@ export function useGraphPanZoom(
   let lastFitted: ViewBoxRect | null = null
 
   const fitToView = () => {
-    viewBox.value = fitViewBox(nodes.value, svgWidth.value, svgHeight.value)
+    viewBox.value = fitViewBox(nodes.value, svgWidth.value, svgHeight.value, FRAMING)
     lastFitted = { ...viewBox.value }
     // An empty population has no framing, so fitting it must not claim one. It used to: the
     // container's own resize fires before any node arrives, that fit was recorded, and the
@@ -195,7 +210,7 @@ export function useGraphPanZoom(
    */
   const isTransformed = computed(() => {
     if (!hasFitted.value) return false
-    const fit = fitViewBox(nodes.value, svgWidth.value, svgHeight.value)
+    const fit = fitViewBox(nodes.value, svgWidth.value, svgHeight.value, FRAMING)
     const box = viewBox.value
     return Math.abs(box.x - fit.x) > 0.5 || Math.abs(box.y - fit.y) > 0.5
       || Math.abs(box.w - fit.w) > 0.5 || Math.abs(box.h - fit.h) > 0.5
