@@ -16,6 +16,7 @@ import type { DiagramDetail } from '../../domain/schemas/diagrams'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
 import type { AddEntry } from '../../domain/partCommands'
 import type { LayoutStep } from '../../domain/layout/sessionLayout'
+import { breachBoxes } from '../../domain/layout/sessionBreaches'
 import { modelServiceKey } from '../keys'
 import { useStructureEditing } from '../composables/useStructureEditing'
 import { useShapesPanel } from '../composables/useShapesPanel'
@@ -124,13 +125,10 @@ const { drag, plus } = shapes
 /** The place a Shapes drag would drop into, outlined (CC-B6): a card that takes a field, a package. */
 const dropMarks = computed((): readonly GestureMark[] => (drag.target.value?.where.place?.box
   ? [{ box: drag.target.value.where.place.box, tone: 'target' }] : []))
-/** What *Check layout* marks: each node a breach of the layout rules concerns, while it is on (CC-L3). */
-const breachMarks = computed((): readonly GestureMark[] => {
-  const read = picture.reading.value
-  if (!session.checking.value || !read) return []
-  const nodes = new Set(session.breaches.value.flatMap((one) => one.nodes))
-  return read.places.filter((place) => nodes.has(place.node)).map((place) => ({ box: place.box, tone: 'dim' }))
-})
+/** Where the picture breaks a layout rule: every breach while *Check layout* is on, else what the last step brought
+ * (CC-L3, DT-28) — each card it concerns, and a note no card is, where it is. */
+const breachMarks = computed((): readonly GestureMark[] => (picture.reading.value
+  ? breachBoxes(session.shownBreaches.value, picture.reading.value).map((box) => ({ box, tone: 'dim' })) : []))
 const clickPlus = (event: MouseEvent, point: CanvasWhere['point']) =>
   openMenuAt(event.clientX, event.clientY, { place: null, point })
 /** `Enter` on the "+" `Tab` reached opens its menu there, as a click does (AC-10); false where the focus is no "+". */

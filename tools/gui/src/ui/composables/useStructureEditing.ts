@@ -13,7 +13,7 @@ import type { Ref } from 'vue'
 import { Effect } from 'effect'
 import type { ModelService } from '../../application/ModelService'
 import type { DiagramDetail } from '../../domain/schemas/diagrams'
-import type { DiagramPartFinding, DiagramPartsPreview } from '../../domain/schemas/diagramParts'
+import type { DiagramLayoutBreach, DiagramPartFinding, DiagramPartsPreview } from '../../domain/schemas/diagramParts'
 import { arrangementPolicy } from '../../domain/arrangementPolicy'
 import { membershipOf } from '../../domain/layout/diagramMembership'
 import { contentChanges } from '../../domain/layout/sessionChanges'
@@ -29,6 +29,7 @@ import type { LinkedDiagram } from '../../domain/canvasMenu'
 import { useDiagramCreations } from './useDiagramCreations'
 import { saveHold } from '../../domain/sessionBlocking'
 import { type LayoutStep, changesLayout, layoutPatchOf, sessionLayout } from '../../domain/layout/sessionLayout'
+import { introducedBreaches } from '../../domain/layout/sessionBreaches'
 
 /** The diagram-local connections a detail carries, beside its node arrays. */
 const CONNECTIONS = '_connections'
@@ -82,6 +83,8 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
   const saving = ref(false)
   /** Whether *Check layout* is on: the picture's breaches marked and counted (CC-L3). */
   const checking = ref(false)
+  /** The breaches of the picture before the last one drawn: what a step brought is marked without asking. */
+  const breachesBefore = shallowRef<readonly DiagramLayoutBreach[]>([])
   const drawing = ref(false)
   const error = ref<string | null>(null)
   const mint = minter()
@@ -161,6 +164,7 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
         steps.value = steps.value.slice(0, -1)
         return draw()
       }
+      breachesBefore.value = (preview.value ?? answer).layout_breaches
       preview.value = answer
       return true
     } catch (failure) {
@@ -303,6 +307,9 @@ export function useStructureEditing(svc: Service, detail: Readonly<Ref<DiagramDe
     arrangedByHand: computed(() => preview.value?.laid_out ?? false),
     /** Where the picture breaks a layout rule, each by the nodes it concerns; marked while *Check layout* is on. */
     breaches: computed(() => preview.value?.layout_breaches ?? []),
+    /** The breaches the canvas marks: every one while *Check layout* is on, else those the last step brought. */
+    shownBreaches: computed(() => (checking.value ? preview.value?.layout_breaches ?? []
+      : introducedBreaches(breachesBefore.value, preview.value?.layout_breaches ?? []))),
     checking, toggleCheck: () => { checking.value = !checking.value },
     /** Return the diagram to automatic layout, as one step Undo takes back (CC-L3). */
     automatic: () => apply([], 'Automatic layout', { kind: 'automatic' }),
