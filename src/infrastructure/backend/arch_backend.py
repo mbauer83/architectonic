@@ -19,7 +19,7 @@ import uvicorn
 
 from src.config.auth_settings import AuthSettingsInvalid, auth_settings
 from src.config.settings import backend_allows_remote_without_auth, backend_min_log_level, load_settings
-from src.config.unknown_settings import SettingsInvalid
+from src.config.unknown_settings import SettingsInvalid, tolerating_what_nothing_reads
 from src.infrastructure.backend import _lifecycle_cli, backend_control, server_roots
 from src.infrastructure.backend._access_startup import open_configured_access
 from src.infrastructure.backend._lifecycle_cli import (
@@ -68,8 +68,18 @@ def main(argv: list[str] | None = None) -> None:
         # by name, and not acted on with a default in its place.
         load_settings()
     except SettingsInvalid as exc:
-        parser.error(str(exc))
+        if not (args.status or args.stop):
+            parser.error(str(exc))
+        # A backend that is running is looked at and stopped whatever was written into the document
+        # since it started: these read the log level and the port, and take the defaults for them.
+        print(f"arch-backend: {exc} Going on with the defaults for what this command reads.", file=sys.stderr)
+        with tolerating_what_nothing_reads():
+            _started(args, parser, argv)
+        return
+    _started(args, parser, argv)
 
+
+def _started(args: argparse.Namespace, parser: argparse.ArgumentParser, argv: list[str] | None) -> None:
     if not (args.status or args.stop) and _is_background_tty_job():
         log_path = _redirect_stdio_to_backend_log(start=Path.cwd())
         print(f"arch-backend detected a background TTY job; redirecting output to {log_path}")

@@ -20,7 +20,11 @@ import yaml
 from src.config import settings
 from src.config.auth_settings import AuthSettingsInvalid, auth_settings, auth_settings_from
 from src.config.mail_settings import MailSettingsInvalid, mail_settings_from
-from src.config.unknown_settings import SettingsInvalid, refuse_what_nothing_reads
+from src.config.unknown_settings import (
+    SettingsInvalid,
+    refuse_what_nothing_reads,
+    tolerating_what_nothing_reads,
+)
 
 _SERVED = {"mode": "required", "transport": "http", "public_origin": "http://arch.example"}
 
@@ -189,3 +193,45 @@ def test_the_backend_says_so_at_start_and_does_not_start(
     said = capsys.readouterr().err
     assert "backend.allow_remote_without_auht" in said and "backend.allow_remote_without_auth" in said
     assert "Traceback" not in said
+
+
+@pytest.mark.parametrize("command", ["--status", "--stop"])
+def test_a_running_backend_is_looked_at_and_stopped_whatever_the_document_says(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], command: str,
+) -> None:
+    """Someone misspells a setting while the backend runs. They must still be able to see it and stop
+    it: both commands say what is wrong with the document and go on with the defaults for what they
+    read. The bad key is passed over for them, as every key that is not one used to be."""
+    from src.infrastructure.backend import arch_backend, backend_control  # noqa: PLC0415
+
+    _document(tmp_path, monkeypatch, {"backend": {"prot": 9000, "min_log_level": "WARNING"}, "auht": _SERVED})
+    asked: list[str] = []
+    monkeypatch.setattr(
+        backend_control, "backend_status",
+        lambda port=None: asked.append("status") or {"running": True, "reason": "ok", "pid": 321, "port": 8000},
+    )
+    monkeypatch.setattr(
+        backend_control, "stop_backend",
+        lambda port=None: asked.append("stop") or {"stopped": False, "reason": "not_running", "port": 8000},
+    )
+
+    arch_backend.main([command])
+
+    said = capsys.readouterr()
+    assert asked == [command.removeprefix("--")], "the command was carried out"
+    assert "'backend.prot'" in said.err and "'auht'" in said.err, "and said what is wrong, on the error stream"
+    assert "Traceback" not in said.err
+    with pytest.raises(SettingsInvalid):
+        settings.load_settings()  # passed over for that command only
+
+
+def test_what_is_passed_over_for_those_commands_is_refused_again_after(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _document(tmp_path, monkeypatch, {"backend": {"prot": 9000, "port": 9100}})
+
+    with tolerating_what_nothing_reads():
+        assert settings.load_settings()["backend"]["port"] == 9100, "what is a setting is still read"
+        assert auth_settings_from({**_SERVED, "session_idle_seconds": 1}).session_idle_seconds == 1800
+    with pytest.raises(SettingsInvalid):
+        settings.load_settings()
