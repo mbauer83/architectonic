@@ -73,7 +73,10 @@ const coordinateOf = (extent: Extent, side: Side, at: number): number => {
   return low + at * (high - low)
 }
 
-/** Whether an end moved from *was* to *coordinate* passes no other end on its side and keeps the ideal separation from each. */
+/**
+ * Whether an end moved from *was* to *coordinate* passes no other end on its side and keeps the ideal
+ * separation from each.
+ */
 const keepsItsPlace = (coordinate: number, was: number, others: readonly number[]): boolean =>
   others.every((other) => Math.abs(coordinate - other) >= IDEAL_SEPARATION && coordinate < other === was < other)
 
@@ -101,7 +104,10 @@ const straightAt = (
   const margin = Math.min(IDEAL_SEPARATION, (high - low) / 2)
   const candidates = free.length === 1
     ? [now[1 - free[0]]]
-    : [halfUp((low + high) / 2), ...now.map((coordinate) => halfUp(Math.min(Math.max(coordinate, low + margin), high - margin)))]
+    : [
+      halfUp((low + high) / 2),
+      ...now.map((coordinate) => halfUp(Math.min(Math.max(coordinate, low + margin), high - margin))),
+    ]
   const found = candidates.find((candidate) =>
     low <= candidate && candidate <= high && free.every((which) => {
       const others = [...(onSides.get(sideKey(ends[which], sides[which]))?.entries() ?? [])]
@@ -138,10 +144,14 @@ const linedUp = (scene: RoutingScene, connectors: readonly Connector[], ports: P
     const ends = [connector.source, connector.target] as const
     const stated = [connector.sourcePort, connector.targetPort] as const
     const moved = ([0, 1] as const).map((which): Choice =>
-      stated[which] ? chosen[which] : [chosen[which][0], fractionAt(extentOf(scene, ends[which]), chosen[which][0], straight)],
+      stated[which]
+        ? chosen[which]
+        : [chosen[which][0], fractionAt(extentOf(scene, ends[which]), chosen[which][0], straight)],
     )
     lined.set(connector.key, [moved[0], moved[1]])
-    for (const which of [0, 1] as const) place(ends[which], chosen[which][0], `${connector.key}\u0000${which}`, straight)
+    for (const which of [0, 1] as const) {
+      place(ends[which], chosen[which][0], `${connector.key}\u0000${which}`, straight)
+    }
   }
   return lined
 }
