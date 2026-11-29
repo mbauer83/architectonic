@@ -11,6 +11,7 @@
 import type { PictureBox, PicturePlace } from '../../domain/canvasPicture'
 import type { AddEntry } from '../../domain/partCommands'
 import type { CanvasNotice, GestureMark } from '../lib/structureCanvases'
+import { HANDLE_PIXELS } from './canvas/canvasDrawing'
 
 const props = defineProps<{
   outlines: readonly PicturePlace[]
@@ -38,6 +39,13 @@ const topRight = (box: PictureBox): Readonly<Record<string, string>> => {
   return { left: `calc(${framed['left'] ?? '0px'} + ${framed['width'] ?? '0px'})`, top: framed['top'] ?? '0px' }
 }
 
+/** A resize handle centred on its point, `HANDLE_PIXELS` across on screen whatever the zoom, as ArchiMate's are. */
+const handleAt = (at: { x: number; y: number }): Readonly<Record<string, string>> => {
+  const framed = props.frame({ x: at.x, y: at.y, width: 0, height: 0 }, HANDLE_PIXELS / 2)
+  return { left: framed['left'] ?? '0px', top: framed['top'] ?? '0px', width: `${HANDLE_PIXELS}px`,
+    height: `${HANDLE_PIXELS}px` }
+}
+
 /** An axis-aligned line as the box it spans, at least one unit across. */
 const lineBox = (line: { x1: number; y1: number; x2: number; y2: number }): PictureBox => ({
   x: Math.min(line.x1, line.x2), y: Math.min(line.y1, line.y2),
@@ -54,15 +62,28 @@ const lineBox = (line: { x1: number; y1: number; x2: number; y2: number }): Pict
     data-testid="canvas-selected"
     :data-node="outline.node"
   />
-  <span
+  <template
     v-for="(mark, index) in marks"
     :key="`mark-${index}`"
-    class="mark"
-    :class="mark.tone"
-    :style="'line' in mark ? frame(lineBox(mark.line), 0) : frame(mark.box, mark.tone === 'handle' ? 0 : 2)"
-    data-testid="canvas-gesture-mark"
-    :data-tone="mark.tone"
-  />
+  >
+    <span
+      v-if="'handle' in mark"
+      class="mark handle"
+      :style="handleAt(mark.handle.at)"
+      data-testid="canvas-gesture-mark"
+      data-tone="handle"
+      :data-handle="mark.handle.handle"
+      :data-handle-node="mark.handle.node"
+    />
+    <span
+      v-else
+      class="mark"
+      :class="mark.tone"
+      :style="'line' in mark ? frame(lineBox(mark.line), 0) : frame(mark.box, 2)"
+      data-testid="canvas-gesture-mark"
+      :data-tone="mark.tone"
+    />
+  </template>
   <button
     v-if="opens"
     type="button"
@@ -116,7 +137,8 @@ const lineBox = (line: { x1: number; y1: number; x2: number; y2: number }): Pict
 .mark.zone { background: color-mix(in srgb, var(--accent, #2563eb) 7%, transparent); }
 .mark.dim { background: color-mix(in srgb, var(--surface, #fff) 60%, transparent); }
 .mark.breach { border: 2px dashed #d97706; border-radius: 4px; }
-.mark.handle { background: var(--surface, #fff); border: 1.5px solid var(--accent, #2563eb); border-radius: 1px; }
+.mark.handle { z-index: 17; pointer-events: auto; background: var(--surface, #fff);
+  border: 1.5px solid var(--accent, #2563eb); border-radius: 1px; }
 .open-link { position: absolute; z-index: 16; padding: 1px 8px; border: 1px solid var(--accent, #2563eb);
   border-radius: 5px; background: var(--surface, #fff); color: var(--accent, #2563eb); font-size: 12px; cursor: pointer;
   white-space: nowrap; transform: translate(-100%, -110%); }

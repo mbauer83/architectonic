@@ -151,12 +151,11 @@ export const datatypePressAt = (
   where: CanvasWhere, at: PicturePoint, reading: PictureReading, session: CanvasSession,
   selected: readonly string[] = [],
 ): CanvasGesture | null => {
+  if (where.handle) return resizeAt(where.handle, at, reading, session)
   const line = linePressAt(at, reading, session, selected)
   if (line) return line
   const node = nodeAt(session, where)
   if (!node || !where.place || !MOVABLE.has(node.kind)) return null
-  const resize = resizeAt(node.id, at, reading, session, selected)
-  if (resize) return resize
   const together = selected.includes(node.id) ? movedTogether(session.content, selected) : []
   const fromLeft = at.x - where.place.box.x
   const row = node.kind === CLASSIFIER && fromLeft > EDGE && fromLeft <= GRIP ? partAt(reading, at.x, at.y) : null

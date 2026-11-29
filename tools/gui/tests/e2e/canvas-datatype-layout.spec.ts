@@ -2,7 +2,7 @@
  * @verifies REQ@1795678685.0iGUiHR  edit a diagram on its canvas
  *
  * Free layout on a data-type canvas, the part B107 gives ArchiMate (ACCEPTANCE-0.13.0-canvas DT-28, CC-L3): the one
- * selected card resized by its handles; several selected cards moved by one drag and aligned from their menu; the
+ * selected card resized by its handles, which keep their size on screen at any zoom; several selected cards moved by one drag and aligned from their menu; the
  * text at a line's end and a line's segment shaped by hand; a card moved over a note marked as the breach it is.
  * Every step is drawn by the server from the layout Save would store.
  *
@@ -64,6 +64,31 @@ test('the selected card is resized by its corner handle, its rows kept at its le
   await arranged(page)
   await expect.poll(async () => (await boxOf(card(editor, FRONTMATTER))).width).toBeGreaterThan(before.width + 60)
   await page.screenshot({ path: 'test-results/dt-28-resized.png' })
+})
+
+test('a card\'s handles keep their size on screen when the picture is zoomed out, and are taken there', async ({
+  page,
+}) => {
+  const editor = await openEditor(page)
+  const zoom = page.getByTestId('zoom-percent')
+  for (let tries = 0; tries < 12 && Number.parseInt(await zoom.innerText(), 10) > 61; tries += 1) {
+    await page.getByTestId('zoom-out').click()
+  }
+  expect(Number.parseInt(await zoom.innerText(), 10)).toBeLessThanOrEqual(61)
+  const at = await inside(card(editor, FRONTMATTER))
+  await page.mouse.click(at.x, at.y)
+  const corner = editor.locator('[data-tone="handle"][data-handle="se"]')
+  const handle = await boxOf(corner)
+  expect(Math.round(handle.width)).toBe(9)
+  const before = await boxOf(card(editor, FRONTMATTER))
+
+  await dragOver(page, { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 },
+    { x: handle.x + 80, y: handle.y + 30 })
+  await expect(page.getByText(/^Resize Frontmatter/)).toBeVisible()
+  await page.mouse.up()
+
+  await arranged(page)
+  await expect.poll(async () => (await boxOf(card(editor, FRONTMATTER))).width).toBeGreaterThan(before.width + 40)
 })
 
 test('two selected cards move together and line up from their menu (DT-28)', async ({ page }) => {
