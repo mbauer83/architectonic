@@ -7,7 +7,7 @@
  * password it sets, and the password chosen there is the one the account logs in with.
  */
 import type { Page } from '@playwright/test'
-import { expect, logIn, test } from './deployment'
+import { accountControl, expect, logIn, signOut, test } from './deployment'
 
 const PASSWORD = 'nine amber lanterns over the weir'
 
@@ -25,7 +25,7 @@ const askAsThePage = (page: Page, path: string, body: unknown): Promise<{ status
 
 const invited = async (page: Page, login: string): Promise<string> => {
   await logIn(page)
-  await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible()
+  await expect(accountControl(page)).toBeVisible()
   const made = await askAsThePage(page, '/admin/api/access/accounts', { login })
   expect(made.status, made.body).toBe(201)
   const account = JSON.parse(made.body) as { id: string }
@@ -33,7 +33,7 @@ const invited = async (page: Page, login: string): Promise<string> => {
   expect(asked.status, asked.body).toBe(201)
   const answer = JSON.parse(asked.body) as { kind: string, delivery: string, link: string }
   expect([answer.kind, answer.delivery]).toEqual(['invite', 'shown'])
-  await page.getByRole('button', { name: 'Log out' }).click()
+  await signOut(page)
   await expect(page).toHaveURL(/\/login/)
   return answer.link
 }
@@ -52,14 +52,14 @@ test('an invited person sets their password through the link and logs in with it
   await page.getByRole('button', { name: 'Set password' }).click()
   await expect(page.getByTestId('password-set')).toBeVisible()
 
-  await page.getByRole('link', { name: 'Log in' }).click()
-  await page.getByLabel('Name').fill('pat')
+  await page.getByRole('link', { name: 'Sign in' }).click()
+  await page.getByLabel('E-mail').fill('pat')
   await page.getByLabel('Password').fill(PASSWORD)
-  await page.getByRole('button', { name: 'Log in' }).click()
-  await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible()
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(accountControl(page)).toBeVisible()
 
   // Used once: the same link sets nothing a second time, for anyone.
-  await page.getByRole('button', { name: 'Log out' }).click()
+  await signOut(page)
   await expect(page).toHaveURL(/\/login/)
   await page.goto(link)
   await expect(page.getByTestId('link-unusable')).toBeVisible()
@@ -74,7 +74,7 @@ test('a link nobody issued reads as a used one, and the page asks for no passwor
 
 test('a deployment without mail tells a reader who forgot their password whom to ask', async ({ page }) => {
   await page.goto('/login')
-  await page.getByLabel('Name').fill('nobody-of-that-name')
+  await page.getByLabel('E-mail').fill('nobody-of-that-name')
 
   await page.getByTestId('forgot-password').click()
 

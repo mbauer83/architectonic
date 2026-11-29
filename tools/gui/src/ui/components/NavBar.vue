@@ -11,6 +11,8 @@ import SyncStatusCluster from './SyncStatusCluster.vue'
 import EngagementSwitcher from './EngagementSwitcher.vue'
 import PreferencesMenu from './PreferencesMenu.vue'
 import PlanMenu from './PlanMenu.vue'
+import AccountMenu from './AccountMenu.vue'
+import { ADMINISTRATION_ADDRESSES } from '../router/accountAddresses'
 import type { EnterpriseSyncStatus, SearchHit, SyncAuthority } from '../../domain'
 import { readErrorMessage } from '../lib/errors'
 
@@ -35,6 +37,10 @@ const router = useRouter()
 const viewpointDriven = computed(() => Boolean(route.query.viewpoint))
 
 const browseTo = computed(() => browseTarget(route.path, route.query))
+// Administration is never mixed into modelling navigation, nor modelling into Administration: its
+// pages keep only the brand, the engagement and the account control.
+const administering = computed(() => route.path.startsWith(ADMINISTRATION_ADDRESSES.overview))
+
 // The icon library is a tab of the diagram library, so Diagrams is the current section there too.
 const iconsOpen = computed(() => route.path.startsWith('/icons'))
 
@@ -133,6 +139,7 @@ onMounted(async () => {
     </RouterLink>
     <EngagementSwitcher />
     <nav
+      v-if="!administering"
       class="nav__links"
       aria-label="Primary"
     >
@@ -172,6 +179,7 @@ onMounted(async () => {
       aria-label="Workflow and status"
     >
       <SyncStatusCluster
+        v-if="!administering"
         :authority-known="authorityKnown"
         :authority="authority"
         :enterprise="entStatus"
@@ -179,6 +187,7 @@ onMounted(async () => {
         @open-save-dialog="emit('openSaveDialog', $event)"
       />
       <form
+        v-if="!administering"
         class="nav__search"
         @submit.prevent="submitSearch"
       >
@@ -214,6 +223,7 @@ onMounted(async () => {
         </div>
       </form>
       <PreferencesMenu />
+      <AccountMenu />
     </div>
   </header>
 </template>

@@ -1,0 +1,88 @@
+import type { AccessState, Grant } from './schemas/access'
+
+/**
+ * What the caller's roles mean in the engagement a page is about: which roles hold here, how each is
+ * named, and whether — and over what — the caller administers.
+ *
+ * The server decides every request; this only reads the answer `GET /api/access/me` already gave, so
+ * the account control and the administration area offer what the server would allow.
+ */
+
+/** The role whose holder also administers what lies inside the place it was given on. */
+export const ADMIN_ROLE = 'admin'
+
+/** What the caller administers: the whole deployment, one engagement, or nothing. */
+export type AdministrationScope =
+  | { readonly kind: 'deployment' }
+  | { readonly kind: 'engagement', readonly engagement: string }
+
+/** The engagement a page is about: the one its address names, or the only one there is. */
+export const engagementOf = (state: AccessState): string | null =>
+  state.engagement ?? (state.engagements.length === 1 ? (state.engagements[0] ?? null) : null)
+
+/** Every role the caller holds that reaches the page's engagement: given on it, on one of its spaces,
+ *  or on the whole deployment. */
+export const grantsHere = (state: AccessState): readonly Grant[] => {
+  const here = engagementOf(state)
+  const held = [...(state.grants?.direct ?? []), ...(state.grants?.through_groups ?? [])]
+  return held.filter((grant) => grant.engagement === null || grant.engagement === here)
+}
+
+const capitalised = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1)
+
+/** A role as people read it: `writer` is *Writer*. */
+export const roleName = (role: string): string => capitalised(role.replaceAll('_', ' '))
+
+/** Where a role holds, in words, or null where it is the page's whole engagement. */
+export const grantPlace = (grant: Grant): string | null => {
+  if (grant.engagement === null) return 'whole deployment'
+  return grant.space
+}
+
+/** One role the account control lists: its name and, where it is narrower or wider, its place. */
+export interface RoleHere {
+  readonly key: string
+  readonly role: string
+  readonly place: string | null
+}
+
+const keyOf = (grant: Grant): string =>
+  `${grant.role}|${grant.engagement ?? ''}|${grant.space ?? ''}`
+
+/** The caller's roles here, each once, a system administrator's standing first. */
+export const rolesHere = (state: AccessState): readonly RoleHere[] => {
+  const seen = new Map<string, RoleHere>()
+  for (const grant of grantsHere(state)) {
+    const key = keyOf(grant)
+    if (!seen.has(key)) seen.set(key, { key, role: roleName(grant.role), place: grantPlace(grant) })
+  }
+  const standing: readonly RoleHere[] = state.principal?.system_administrator === true
+    ? [{ key: 'system-administrator', role: 'System administrator', place: null }]
+    : []
+  return [...standing, ...seen.values()]
+}
+
+/**
+ * What the caller administers. A system administrator administers the deployment; an `admin` role on
+ * the page's engagement as a whole, or on the deployment, administers that engagement. An `admin` role
+ * on one space alone administers only that space, which no page of the administration area addresses
+ * by itself, so it opens none of them.
+ */
+export const administrationScope = (state: AccessState | null): AdministrationScope | null => {
+  if (state === null || !state.authenticated) return null
+  if (state.principal?.system_administrator === true) return { kind: 'deployment' }
+  const engagement = engagementOf(state)
+  if (engagement === null) return null
+  const administers = grantsHere(state).some((grant) => grant.role === ADMIN_ROLE && grant.space === null)
+  return administers ? { kind: 'engagement', engagement } : null
+}
+
+/** How a scope is named beside the *Administration* entry. */
+export const scopeLabel = (scope: AdministrationScope): string =>
+  scope.kind === 'deployment' ? 'deployment' : scope.engagement
+
+/** Initials for an avatar: the first letters of the first two words of a name, or of a login. */
+export const initialsOf = (name: string): string => {
+  const words = name.split(/[\s.@_-]+/).filter((word) => word.length > 0)
+  return words.slice(0, 2).map((word) => word.charAt(0).toUpperCase()).join('') || '?'
+}

@@ -14,6 +14,12 @@ export const addressIn = (name: string, path: string): string =>
   engagementBase(name) + (path.startsWith('/') ? path : `/${path}`)
 
 /**
+ * The section of the application `path` is in — its first segment — so switching engagement keeps the
+ * reader's place: a diagram of one engagement is not a diagram of another, but its diagram list is.
+ */
+export const sectionOf = (path: string): string => `/${path.split('/').find((segment) => segment !== '') ?? ''}`
+
+/**
  * Where the browser must go instead of showing `path`, or null to stay.
  *
  * A page's engagement is in its address. Where the address names none and the backend serves several —

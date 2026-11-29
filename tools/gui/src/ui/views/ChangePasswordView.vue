@@ -6,7 +6,10 @@
  * page and told why: until they have a password of their own, the server refuses them everything else.
  *
  * Replacing the password ends every session of the account, this one included, so the page leaves for
- * the login page as a new document — nothing the application held in memory stays behind.
+ * the sign-in page as a new document — nothing the application held in memory stays behind.
+ *
+ * A refusal is shown under the field it is about: the server names the field, and says what makes a
+ * password acceptable in its own words.
  */
 import { computed, ref } from 'vue'
 import { AccessRefused, replaceOwnPassword } from '../../adapters/http/accessClient'
@@ -21,17 +24,21 @@ const current = ref('')
 const password = ref('')
 const repeated = ref('')
 const failure = ref<string | null>(null)
+/** The field the server's refusal is about: the current password, or the new one. */
+const refusedField = ref<'current' | 'new' | null>(null)
 const busy = ref(false)
 
 const submit = async () => {
   failure.value = repeatedPasswordProblem(password.value, repeated.value)
+  refusedField.value = failure.value === null ? null : 'new'
   if (failure.value !== null) return
   busy.value = true
   try {
     await replaceOwnPassword(current.value, password.value)
-    window.location.assign(`${engagementBase()}${LOGIN_PATH}`)
+    window.location.assign(`${engagementBase()}${LOGIN_PATH}?reason=signed-out`)
   } catch (error) {
     failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    refusedField.value = error instanceof AccessRefused ? (error.field === 'current' ? 'current' : 'new') : null
   } finally {
     busy.value = false
   }
@@ -56,8 +63,8 @@ const submit = async () => {
       v-if="unencrypted"
       class="change-password-warning"
     >
-      <strong>This connection is not encrypted.</strong>
-      What you type here crosses the network as it is. Use a password you use nowhere else.
+      <strong>Not encrypted.</strong>
+      Use a password you use nowhere else.
     </output>
 
     <form
@@ -82,7 +89,13 @@ const submit = async () => {
           autocomplete="current-password"
           required
           autofocus
+          :aria-invalid="refusedField === 'current'"
         >
+        <span
+          v-if="failure && refusedField === 'current'"
+          class="change-password-failure"
+          role="alert"
+        >{{ failure }}</span>
       </label>
       <label class="change-password-field">
         <span>New password</span>
@@ -92,7 +105,13 @@ const submit = async () => {
           type="password"
           autocomplete="new-password"
           required
+          :aria-invalid="refusedField === 'new'"
         >
+        <span
+          v-if="failure && refusedField === 'new'"
+          class="change-password-failure"
+          role="alert"
+        >{{ failure }}</span>
       </label>
       <label class="change-password-field">
         <span>The same again</span>
@@ -105,14 +124,14 @@ const submit = async () => {
         >
       </label>
       <p
-        v-if="failure"
+        v-if="failure && refusedField === null"
         class="change-password-failure"
         role="alert"
       >
         {{ failure }}
       </p>
       <p class="change-password-note">
-        You will be logged out everywhere and log in again with the new password.
+        This signs you out everywhere; sign in again with the new password.
       </p>
       <button
         type="submit"
@@ -127,14 +146,14 @@ const submit = async () => {
         class="change-password-logout"
         @click="signOut"
       >
-        Log out instead
+        Sign out instead
       </button>
     </form>
   </div>
 </template>
 
 <style scoped>
-.change-password { max-width: 360px; margin: 64px auto; font-size: 14px; line-height: 1.5; }
+.change-password { max-width: 360px; margin: 24px 0; font-size: 14px; line-height: 1.5; }
 .change-password-title { font-size: 20px; font-weight: 700; margin: 0 0 16px; }
 .change-password-required, .change-password-warning {
   display: block; margin: 0 0 16px; padding: 10px 12px; font-size: 13px;

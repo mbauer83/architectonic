@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { RouterView } from 'vue-router'
-import { inject, provide, ref } from 'vue'
+import { RouterView, useRouter } from 'vue-router'
+import { inject, provide, ref, watch } from 'vue'
 import { adminModeKey, gitCredentialPromptKey, modelServiceKey, permissionsKey, toastKey } from './keys'
 import type { ShowToast, ToastAction } from './keys'
 import NavBar from './components/NavBar.vue'
@@ -10,6 +10,8 @@ import SaveChangesDialog from './components/SaveChangesDialog.vue'
 import GitCredentialDialog from './components/GitCredentialDialog.vue'
 import { useGitCredentialPrompt } from './composables/useGitCredentialPrompt'
 import { useSyncCoordination } from './composables/useSyncCoordination'
+import { useAccess } from './composables/useAccess'
+import { ACCOUNT_ADDRESSES } from './router/accountAddresses'
 
 type SaveMode = 'engagement-save' | 'enterprise-save' | 'enterprise-submit' | 'enterprise-withdraw'
 
@@ -34,6 +36,16 @@ const {
 provide(permissionsKey, can)
 provide(adminModeKey, adminMode)
 provide(toastKey, addToast)
+
+// A refused action: the access state has been read again and the page redraws from it; the toast says
+// so in one line and leads to the roles that explain it.
+const router = useRouter()
+const { refusals } = useAccess()
+watch(refusals, () => {
+  addToast('Not allowed: your roles here have changed.', 'warn', 8000, {
+    label: 'Your roles', run: () => { void router.push(ACCOUNT_ADDRESSES.can) },
+  })
+})
 
 const credentialPrompt = useGitCredentialPrompt()
 provide(gitCredentialPromptKey, credentialPrompt.ask)

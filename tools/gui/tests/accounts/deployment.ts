@@ -21,10 +21,21 @@ export { expect }
 
 export const logIn = async (page: Page, login = administrator().login, password = administrator().password): Promise<void> => {
   await page.goto('/login')
-  await page.getByLabel('Name').fill(login)
+  await page.getByLabel('E-mail').fill(login)
   await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: 'Log in' }).click()
+  await page.getByRole('button', { name: 'Sign in' }).click()
 }
+
+/** The account control at the right of the navigation bar: there while someone is signed in. */
+export const accountControl = (page: Page) => page.getByTestId('account-control')
+
+/** Open the account menu and choose `entry` in it. */
+export const chooseInAccountMenu = async (page: Page, entry: string | RegExp): Promise<void> => {
+  await accountControl(page).getByRole('button').first().click()
+  await page.getByRole('menuitem', { name: entry }).click()
+}
+
+export const signOut = (page: Page): Promise<void> => chooseInAccountMenu(page, 'Sign out')
 
 export interface Answer {
   readonly status: number

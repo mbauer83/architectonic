@@ -9,12 +9,13 @@ import type { AccessState } from '../../domain/schemas/access'
 import {
   CHANGE_PASSWORD_PATH, LOGIN_PATH, SET_PASSWORD_PATH, mustLogIn, mustReplacePassword,
 } from '../composables/useAccess'
+import { ACCOUNT_ADDRESSES } from './accountAddresses'
 
 export const accessRoutes: RouteRecordRaw[] = [
   { path: LOGIN_PATH, component: () => import('../views/LoginView.vue') },
   { path: SET_PASSWORD_PATH, component: () => import('../views/SetPasswordView.vue') },
   { path: CHANGE_PASSWORD_PATH, component: () => import('../views/ChangePasswordView.vue') },
-  { path: '/access/tokens', component: () => import('../views/AccessTokensView.vue') },
+  { path: ACCOUNT_ADDRESSES.tokens, component: () => import('../views/AccessTokensView.vue') },
   { path: '/oauth/consent', component: () => import('../views/OAuthConsentView.vue') },
 ]
 

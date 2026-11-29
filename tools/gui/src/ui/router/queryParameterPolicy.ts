@@ -81,6 +81,8 @@ export const QUERY_PARAMETER_ROLES: Readonly<Record<string, QueryParameterRole>>
   'ui/views/LoginView.vue#next': 'operation-input',
   // What the single sign-on answered: the provider's login was not accepted. Told once, on arrival.
   'ui/views/LoginView.vue#sso': 'operation-input',
+  // Why the sign-in page is shown — signed out, or the session ended. Told once, on arrival.
+  'ui/views/LoginView.vue#reason': 'presentation',
   // The client's request the reader is asked to answer: an operand of answering it, named by the server.
   'ui/views/OAuthConsentView.vue#request': 'operation-input',
   'ui/views/PromoteView.vue#*': 'operation-input',

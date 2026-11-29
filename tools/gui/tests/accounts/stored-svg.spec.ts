@@ -9,7 +9,7 @@
  */
 import type { Page } from '@playwright/test'
 
-import { expect, getFromThePage, logIn, test } from './deployment'
+import { accountControl, expect, getFromThePage, logIn, test } from './deployment'
 
 const RAN = '/__the-script-ran'
 const HOSTILE = `<?xml version="1.0"?>
@@ -40,7 +40,7 @@ const scriptRequestsAfterOpening = async (page: Page, address: string): Promise<
 
 test('the backend sends a picture sandboxed', async ({ page }) => {
   await logIn(page)
-  await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible()
+  await expect(accountControl(page)).toBeVisible()
 
   const picture = await getFromThePage(page, await pictureAddress(page))
 
@@ -52,7 +52,7 @@ test('the backend sends a picture sandboxed', async ({ page }) => {
 
 test('a hostile picture under those headers runs nothing, and without them it would', async ({ page }) => {
   await logIn(page)
-  await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible()
+  await expect(accountControl(page)).toBeVisible()
   const address = await pictureAddress(page)
 
   // The headers the backend really sends for this picture, read by the page; the body is replaced.

@@ -88,3 +88,25 @@ describe('a 401 from the API', () => {
     expect(reported).toEqual([])
   })
 })
+
+describe('a 403 on an action', () => {
+  it('is reported for a state-changing request to the API', async () => {
+    const refused: string[] = []
+
+    await withSameOriginRules(answering(403), () => undefined, (at) => refused.push(at))('/api/entities', {
+      method: 'PATCH',
+    })
+
+    expect(refused).toEqual(['/api/entities'])
+  })
+
+  it('is not reported for a read, nor for another status', async () => {
+    const refused: string[] = []
+    const rules = (status: number) => withSameOriginRules(answering(status), () => undefined, (at) => refused.push(at))
+
+    await rules(403)('/api/entities')
+    await rules(409)('/api/entities', { method: 'POST' })
+
+    expect(refused).toEqual([])
+  })
+})

@@ -10,6 +10,10 @@
  *
  * A 401 from the API means the session ended (idle, expired, the account disabled). The page says so
  * once, through `onUnauthenticated`, and the shell takes the reader to the login page.
+ *
+ * A 403 on a state-changing request means the server refused an action the page offered — the caller's
+ * roles changed while it was open. It is reported through `onRefused`, so the page can re-read what the
+ * caller may do and say so.
  */
 
 export const REQUEST_HEADER = 'X-Arch-Request'
@@ -25,8 +29,13 @@ const urlOf = (input: RequestInfo | URL): URL =>
 const methodOf = (input: RequestInfo | URL, init?: RequestInit): string =>
   (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase()
 
-/** `fetch`, attaching the request header to this origin's state-changing requests and reporting a 401. */
-export const withSameOriginRules = (inner: Fetch, onUnauthenticated: (path: string) => void): Fetch =>
+type Report = (path: string) => void
+
+/** `fetch`, attaching the request header to this origin's state-changing requests and reporting a 401,
+ *  and a 403 on such a request. */
+export const withSameOriginRules = (
+  inner: Fetch, onUnauthenticated: Report, onRefused: Report = () => undefined,
+): Fetch =>
   async (input, init) => {
     const url = urlOf(input)
     const sameOrigin = url.origin === window.location.origin
@@ -39,10 +48,11 @@ export const withSameOriginRules = (inner: Fetch, onUnauthenticated: (path: stri
     headers.set(REQUEST_HEADER, '1')
     const response = await inner(input, { ...init, headers })
     if (response.status === 401 && API_PATH.test(url.pathname)) onUnauthenticated(url.pathname)
+    if (response.status === 403 && API_PATH.test(url.pathname)) onRefused(url.pathname)
     return response
   }
 
 /** Wrap `window.fetch` once, before anything requests. */
-export const installSameOriginRules = (onUnauthenticated: (path: string) => void): void => {
-  window.fetch = withSameOriginRules(window.fetch.bind(window), onUnauthenticated)
+export const installSameOriginRules = (onUnauthenticated: Report, onRefused: Report): void => {
+  window.fetch = withSameOriginRules(window.fetch.bind(window), onUnauthenticated, onRefused)
 }

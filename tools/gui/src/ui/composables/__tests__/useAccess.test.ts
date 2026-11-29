@@ -104,7 +104,7 @@ describe('logging in and out', () => {
     await useAccess().signOut()
 
     expect(fetched.mock.calls[0]?.[1]).toMatchObject({ method: 'DELETE' })
-    expect(assign).toHaveBeenCalledWith('/login')
+    expect(assign).toHaveBeenCalledWith('/login?reason=signed-out')
   })
 
   it('reloads even when the server could not be told', async () => {
@@ -114,7 +114,7 @@ describe('logging in and out', () => {
 
     await useAccess().signOut()
 
-    expect(assign).toHaveBeenCalledWith('/login')
+    expect(assign).toHaveBeenCalledWith('/login?reason=signed-out')
   })
 })
 

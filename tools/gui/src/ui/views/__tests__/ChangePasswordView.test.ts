@@ -83,7 +83,7 @@ describe('changing a password', () => {
     expect(fetched.mock.calls[1]?.[1]).toMatchObject({
       method: 'PUT', body: JSON.stringify({ current: 'four tin whistles', new: 'nine amber lanterns' }),
     })
-    expect(assign).toHaveBeenCalledWith('/login')
+    expect(assign).toHaveBeenCalledWith('/login?reason=signed-out')
   })
 
   it('asks the server nothing while the two entries differ', async () => {

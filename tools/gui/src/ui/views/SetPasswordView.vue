@@ -99,7 +99,7 @@ const submit = async () => {
     >
       <p>Your password is set. Every earlier session and token of the account has ended.</p>
       <RouterLink :to="LOGIN_PATH">
-        Log in
+        Sign in
       </RouterLink>
     </div>
     <form

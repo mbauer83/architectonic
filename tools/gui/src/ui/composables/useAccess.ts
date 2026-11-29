@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 import type { AccessNotice, AccessState, MaskCell } from '../../domain/schemas/access'
 import { logIn, logOut, readAccessState } from '../../adapters/http/accessClient'
 import { engagementBase } from '../../adapters/http/apiAddress'
+import { ACCOUNT_ADDRESSES } from '../router/accountAddresses'
 
 /**
  * Who is using this page and how the deployment is reached — one state for the whole application.
@@ -34,11 +35,35 @@ export const loadAccess = (): Promise<AccessState> => {
   return reading
 }
 
+/**
+ * Read the access state again, as after a refusal: the roles it reports may have changed while the page
+ * was open. A failure leaves the last answer standing.
+ */
+export const rereadAccess = async (): Promise<void> => {
+  const read = await readAccessState().catch(() => null)
+  if (read === null) return
+  state.value = read
+  reading = Promise.resolve(read)
+}
+
+/** How many actions the server has refused since the page loaded: the shell says so once per refusal. */
+const refusals = ref(0)
+
+/**
+ * The server refused a state-changing request to `path` (403). The page re-reads what the caller may do
+ * and redraws from it. A refusal of an administrative request is the administration page's own to
+ * explain on the spot; any other is counted, and the shell shows it as one line.
+ */
+export const noteRefusal = (path: string): void => {
+  void rereadAccess()
+  if (!/\/admin\/api\//.test(path)) refusals.value += 1
+}
+
 export const LOGIN_PATH = '/login'
 /** Where a link that sets a password leads; its secret is the address's fragment. */
 export const SET_PASSWORD_PATH = '/access/set-password'
 /** Where a reader replaces their own password. */
-export const CHANGE_PASSWORD_PATH = '/access/password'
+export const CHANGE_PASSWORD_PATH = ACCOUNT_ADDRESSES.password
 
 /** Whether a reader in this state must log in before seeing anything but the login page. */
 export const mustLogIn = (access: AccessState): boolean => access.mode === 'required' && !access.authenticated
@@ -83,7 +108,7 @@ export const useAccess = () => {
 
   const signOut = async (): Promise<void> => {
     await logOut().catch(() => undefined)
-    window.location.assign(engagementBase() + LOGIN_PATH)
+    window.location.assign(`${engagementBase()}${LOGIN_PATH}?reason=signed-out`)
   }
 
   return {
@@ -95,6 +120,7 @@ export const useAccess = () => {
     /** The connection is not encrypted, and the reader is told so wherever they are. */
     unencrypted: computed(() => state.value?.mode === 'required' && state.value.transport === 'http'),
     principal: computed(() => state.value?.principal ?? null),
+    refusals,
     signIn,
     signOut,
     dismissNotices: () => { notices.value = [] },
@@ -106,5 +132,6 @@ export const resetAccessForTest = (): void => {
   state.value = null
   unreadable.value = false
   notices.value = []
+  refusals.value = 0
   reading = null
 }
