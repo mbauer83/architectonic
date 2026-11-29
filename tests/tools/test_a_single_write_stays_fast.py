@@ -10,10 +10,11 @@ Two budgets, both on a copy of the self-model, because the costs that mattered g
 and a fixture of two entities hid them.
 
 * What the transaction *adds*. Each kind of write is timed the ordinary way and in place
-  (`written_in_place`), in the same process on the same content, and the difference of the medians is
-  held to a few milliseconds — or to half the in-place time again, where the machine is so busy that
-  everything is slow. Measured that way the test says the same on a slow disk and under a full test
-  run, where an absolute time would not.
+  (`written_in_place`), alternating, in the same process on the same content, and the difference of the
+  **fastest** of each is held to a few milliseconds. The fastest run is the one the machine interfered
+  with least: a median moved by a millisecond or two under a six-worker test run and failed the budget
+  on load alone, which is a gate that reports the weather. What this is for costs tens of milliseconds
+  on every run — a log restored, a tree scanned — and no run of twenty-one is fast with that in it.
 * What one write *takes*, generously: the same measurement found that adding a relation took over half
   a second written in place — every "is this end an enterprise entity" recomputed the scope of every
   entity by reading the workspace configuration from disk, and the runtime catalogs were rebuilt for
@@ -24,7 +25,6 @@ and a fixture of two entities hid them.
 from __future__ import annotations
 
 import shutil
-import statistics
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -36,7 +36,7 @@ from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.write.artifact_write.single_write import written_in_place
 
 SELF_MODEL = Path(__file__).resolve().parents[2] / "engagements" / "ENG-ARCH-REPO" / "architecture-repository"
-#: What publishing through a transaction may add to the median single write…
+#: What publishing through a transaction may add to the fastest single write…
 ADDED_BUDGET_SECONDS = 0.025
 #: …or this share of the in-place time, whichever is more: on a machine busy enough to slow both.
 ADDED_SHARE = 0.5
@@ -44,7 +44,7 @@ ADDED_SHARE = 0.5
 CEILING_SECONDS = 0.150
 #: A run of single writes, as an agent that does not batch makes them.
 RUN_LENGTH, RUN_BUDGET_SECONDS = 100, 5.0
-_ROUNDS = 15
+_ROUNDS = 21
 INFLUENCE = "archimate-influence"
 _ADR = "## Context\n\nContext.\n\n## Decision\n\nDecision.\n\n## Consequences\n\nConsequences.\n"
 
@@ -70,8 +70,8 @@ def _timed(act: Callable[[], dict[str, object]]) -> float:
     return elapsed
 
 
-def _medians(repo: Path, kind: str) -> tuple[float, float]:
-    """The median time of one write of `kind`, through a transaction and in place."""
+def _fastest(repo: Path, kind: str) -> tuple[float, float]:
+    """The fastest of `_ROUNDS` writes of `kind`, through a transaction and in place, taken alternately."""
     staged, in_place = [], []
     for number in range(_ROUNDS):
         for times, mode in ((staged, "tx"), (in_place, "ip")):
@@ -81,7 +81,7 @@ def _medians(repo: Path, kind: str) -> tuple[float, float]:
                     times.append(_one(repo, kind, label))
             else:
                 times.append(_one(repo, kind, label))
-    return statistics.median(staged), statistics.median(in_place)
+    return min(staged), min(in_place)
 
 
 def _one(repo: Path, kind: str, label: str) -> float:
@@ -133,7 +133,7 @@ def _one(repo: Path, kind: str, label: str) -> float:
     "create document", "edit document",
 ])
 def test_a_transaction_adds_little_to_one_write(repo: Path, kind: str) -> None:
-    staged, in_place = _medians(repo, kind)
+    staged, in_place = _fastest(repo, kind)
 
     added, allowed = staged - in_place, max(ADDED_BUDGET_SECONDS, ADDED_SHARE * in_place)
     measured = f"{kind}: {staged * 1000:.1f} ms through a transaction, {in_place * 1000:.1f} ms in place"

@@ -22,18 +22,19 @@ from pathlib import Path
 
 from src.application.artifacts.visibility import VisibilityScope
 from src.application.repo_path_helpers import group_fn
-from src.domain.repository.connection_declaration import ConnectionDeclaration, parse_connection_declarations
+from src.infrastructure.write.artifact_write.parse_existing import parse_outgoing_file
 
 OUTGOING_SUFFIX = ".outgoing.md"
 
 
-def _relations(path: Path) -> dict[tuple[str, str], ConnectionDeclaration]:
+def _relations(path: Path) -> dict[tuple[str, str], dict[str, object]]:
     """The relations a file states, by type and other end; none for a file that is not there."""
     if not path.is_file():
         return {}
-    text = path.read_text(encoding="utf-8")
-    body = text.split("\n---\n", 1)[1] if text.startswith("---\n") and "\n---\n" in text else text
-    return {(stated.conn_type, stated.target_id): stated for stated in parse_connection_declarations(body)}
+    return {
+        (str(stated["connection_type"]), str(stated["target_entity"])): stated
+        for stated in parse_outgoing_file(path).connections
+    }
 
 
 def changed_relations(before: Path, after: Path) -> set[tuple[str, str]]:
