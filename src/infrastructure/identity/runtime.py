@@ -32,7 +32,7 @@ from src.application.access.authorization import (
     reaches_assurance,
 )
 from src.application.access.decision_log import DecisionLog, log_decision
-from src.application.access.grants import Grant, current_grants
+from src.application.access.grants import current_grants
 from src.application.access.principal_facts import facts_at
 from src.application.access.reader_visibility import NO_SPACES, SHARED_KIND, SpaceContent, visibility_of
 from src.application.access.scope_mask import (
@@ -56,7 +56,7 @@ from src.application.operations.entry import Operation
 from src.config.auth_settings import AuthSettings, auth_settings_from
 from src.domain.clock import epoch_seconds
 from src.domain.identity.client_networks import ClientNetworks
-from src.domain.identity.principal import ImplicitCredential, Principal, PrincipalId
+from src.domain.identity.principal import ImplicitCredential, Principal
 from src.domain.operation_resource import RepositoryResource, ResourceReference
 from src.domain.repository.artifact_location import ARTIFACT_KIND_NAMES
 from src.domain.repository.groups import SPACE_KINDS
@@ -191,25 +191,6 @@ class AccessRuntime:
     def reads_something_here(self, principal: Principal) -> bool:
         """Whether `principal` reads anything of this runtime's engagement — what makes it exist for them."""
         return any(cell.repository == self.engagement for cell in self.mask_of(principal).readable)
-
-    def writes_through(self, grant: Grant) -> bool:
-        """Whether holding `grant` alone would let its holder write anything in the space it is on.
-
-        Asked of the policy set in force, for a subject that holds nothing else, so it is true of a role
-        the deployment defined exactly as of a shipped one. False for a grant that is on no space.
-        """
-        space = grant.scope.space
-        repository = grant.scope.engagement or self.engagement
-        if space is None or repository is None:
-            return False
-        cells = [Cell(repository, space, kind) for kind in SPACE_KINDS]
-        # A subject that holds this and nothing else: the account itself, or a member of the group.
-        of_a_group = grant.subject_kind == "group"
-        holder = PrincipalId("reference:member" if of_a_group else grant.subject_id)
-        groups = frozenset({grant.subject_id}) if of_a_group else frozenset()
-        facts = PrincipalFacts(system_administrator=False, groups=groups, grants=(grant,))
-        answers = self.authorizer.answer_cells(holder, facts, cells)
-        return any(answers[cell, "write"].permitted for cell in cells)
 
     def visibility_of(self, principal: Principal | None) -> VisibilityScope:
         """The repository content `principal` reads: everything where the mask admits everything, nothing

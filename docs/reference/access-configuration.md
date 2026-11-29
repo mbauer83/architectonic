@@ -355,6 +355,13 @@ engagement. On a space's part of one engagement it covers that part only. Conten
 group nobody has placed, and files in no group — is reached only through a role on the whole
 engagement. A space that roles are given on cannot be renamed or removed until those roles are.
 
+A role that writes on a space lets its holder create, edit and delete the entities, relations,
+diagrams and documents that the space holds. Content outside the space is answered as content that
+does not exist, in reads and in writes. Operations on the whole engagement need a role on the
+engagement: saving and synchronising changes, importing a model, managing groups, and working with
+candidate architectures. When an entity is renamed or deleted, the relations and diagrams that refer
+to it are updated with it, including those in other spaces.
+
 **Spaces restrict what the application shows and accepts. They are not a restriction on the
 repository.** An engagement is one git repository, and anyone who can read that repository on the
 git platform, or on the server's disk, reads all of it whatever role they hold here. Where two
