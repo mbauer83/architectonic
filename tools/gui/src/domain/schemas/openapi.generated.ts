@@ -490,7 +490,8 @@ export interface paths {
         };
         /**
          * How much each principal read of what, per day
-         * @description Allowed reads are counted, not listed. Personal data: for system administrators only.
+         * @description Allowed reads are counted, not listed. Personal data: for system administrators only. `total`
+         *     counts the counts asked for.
          */
         get: operations["access_list_read_counts"];
         put?: never;
@@ -21822,6 +21823,8 @@ export interface operations {
                 days?: number;
                 /** @description How many counts on this page */
                 limit?: number | null;
+                /** @description Only the reads of this account, by id */
+                principal?: string | null;
             };
             header?: never;
             path?: never;

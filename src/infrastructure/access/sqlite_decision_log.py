@@ -138,22 +138,28 @@ class SqliteDecisionLog:
 
     def read_counts(
         self, *, since_day: int, limit: int | None = None, cursor: str | None = None,
+        principal_id: str | None = None,
     ) -> Page[ReadCount]:
-        """One page of the counts from `since_day` on: newest day first, then by principal and resource."""
+        """One page of the counts from `since_day` on, of `principal_id` alone where one is named: newest
+        day first, then by principal and resource. `total` counts what was asked."""
         size = effective_limit(limit)
         key = decode_cursor(cursor)
         after = (int(key[0]), key[1], key[2]) if key is not None and len(key) == 3 and key[0].isdigit() else None
         with self._lock:
             rows = self._db.execute(
                 "SELECT day, principal_id, resource, count FROM read_counts WHERE day >= ? AND "
+                "(? IS NULL OR principal_id = ?) AND "
                 "(? IS NULL OR day < ? OR (day = ? AND (principal_id, resource) > (?, ?))) "
                 "ORDER BY day DESC, principal_id, resource LIMIT ?",
                 (
-                    since_day, None if after is None else 1, *((after[0], *after) if after else (0, 0, "", "")),
-                    size + 1,
+                    since_day, principal_id, principal_id, None if after is None else 1,
+                    *((after[0], *after) if after else (0, 0, "", "")), size + 1,
                 ),
             ).fetchall()
-            total = self._db.execute("SELECT COUNT(*) FROM read_counts WHERE day >= ?", (since_day,)).fetchone()[0]
+            total = self._db.execute(
+                "SELECT COUNT(*) FROM read_counts WHERE day >= ? AND (? IS NULL OR principal_id = ?)",
+                (since_day, principal_id, principal_id),
+            ).fetchone()[0]
         page = rows[:size]
         last = page[-1] if page else None
         return Page(
