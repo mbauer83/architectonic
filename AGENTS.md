@@ -87,7 +87,7 @@ that gets skipped without saying so. Run one at a time, never concurrently.
 | --- | --- | --- |
 | **1** | every commit | `uv run ruff check src/ tests/`, and the focused test file(s) for what changed. For a commit touching the GUI, `npm run typecheck` and the focused `vitest` file. Seconds. |
 | **2** | a commit that can invalidate a generated artefact | that generator's `--check`, and only that one. What invalidates what is below. |
-| **3** | the end of a stage of related work | `uv run zuban check` and the full `uv run pytest`, always. The frontend gates — `npm run test:coverage` and `npm run lint:fast` — only when the stage touched the GUI, its API payloads, or model content the GUI renders. |
+| **3** | the end of a stage of related work | `uv run zuban check` and the full `uv run pytest`, always. The frontend gates — `npm run test:coverage` and the typed `npm run lint` — only when the stage touched the GUI, its API payloads, or model content the GUI renders. `lint:fast` skips the type-aware rules, so a stage that ran only it once left 18 errors for CI's lint job. |
 | **4** | release closure | the whole list, including the full `npm run lint`, `npm run test:e2e`, every `--check` generator, both licence ecosystems with the notices, and the media re-shoot. |
 
 **Tier 2 — what invalidates what.** Run the one generator the change can break, by its number below:
