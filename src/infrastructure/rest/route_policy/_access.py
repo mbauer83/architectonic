@@ -22,6 +22,7 @@ _POLICY_BODY_BYTES = 256 * 1024
 
 ACCESS_ROWS: tuple[RouteRow, ...] = (
     RouteRow("GET", "/api/access/me", "singleton", "access_read_state", TYPED, gate="public", response=ITEM),
+    RouteRow("GET", "/api/access/explanation", "singleton", "access_read_explanation", TYPED, response=ITEM),
     # The two addresses of a single sign-on are GETs because a browser is redirected to them, and neither
     # answers a document for a client to decode: one redirects to the provider, the other is the page that
     # takes the browser on. The second starts a session; what admits it is the attempt cookie and the

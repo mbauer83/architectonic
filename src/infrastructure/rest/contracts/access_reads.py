@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from src.infrastructure.rest.contracts.access import GrantResponse
+from src.infrastructure.rest.contracts.access import GrantResponse, MaskCellResponse
 from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
@@ -173,3 +173,39 @@ class IdentityChangeRecordResponse(Closed):
 
 class IdentityChangeRecordPageResponse(PageEnvelope):
     items: list[IdentityChangeRecordResponse]
+
+
+class CellDecisionResponse(Closed):
+    """One action on the cell asked about, and what decided it."""
+
+    action: Literal["read", "write"]
+    permitted: bool
+    #: Why it is refused: `not_permitted`, `policy_error`, or `token_scope` where the credential does not
+    #: reach it. Null where it is permitted.
+    reason: str | None
+    #: The policies that decided, by id — those that failed to evaluate, where one did.
+    policies: list[str]
+    #: The subject's roles that decided.
+    grants: list[GrantResponse]
+
+
+class AdministratorResponse(AccountNameResponse):
+    """Someone who may give roles in the place asked about."""
+
+    system_administrator: bool
+
+
+class AccessExplanationResponse(Closed):
+    """What one account may do in one place, and why. `decisions` answers for the kind asked about, one
+    per action; `cells` is the grid of the place when no kind is asked about. The other is empty."""
+
+    subject: AccountNameResponse
+    engagement: str
+    space: str | None
+    kind: str | None
+    decisions: list[CellDecisionResponse]
+    cells: list[MaskCellResponse]
+    #: The subject's roles that reach into the place: on it, on what holds it, or on a part of it.
+    grants: list[GrantResponse]
+    #: Who may give roles in the place: whom to ask.
+    administered_by: list[AdministratorResponse]

@@ -10,6 +10,9 @@ from src.application.operations.entry import Operation
 
 OPERATIONS = (
     Operation("access_read_state", "read", r.deployment, before_password_change=True),
+    # Why one may or may not do something in a place: open to anyone logged in about themselves. About
+    # another account, the operation itself holds the caller to administering the place.
+    Operation("access_read_explanation", "read", r.deployment, self_service=True),
     # Self-service as well as public: someone already logged in may log in again, as another account.
     Operation("access_open_session", "write", r.deployment, self_service=True, before_password_change=True),
     Operation("access_close_session", "write", r.deployment, self_service=True, before_password_change=True),

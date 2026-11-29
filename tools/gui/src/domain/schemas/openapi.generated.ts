@@ -761,6 +761,28 @@ export interface paths {
         patch: operations["access_update_space"];
         trace?: never;
     };
+    "/api/access/explanation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What an account may do in a place, and why
+         * @description With `kind`: whether the account may read and write that kind there, the policies and roles that
+         *     decided, its roles that reach into the place, and who may give roles there. Without `kind`: the same,
+         *     with the account's grid for the place instead of one cell's decisions.
+         */
+        get: operations["access_read_explanation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/access/me": {
         parameters: {
             query?: never;
@@ -5135,6 +5157,28 @@ export interface components {
             title: string;
         };
         /**
+         * AccessExplanationResponse
+         * @description What one account may do in one place, and why. `decisions` answers for the kind asked about, one
+         *     per action; `cells` is the grid of the place when no kind is asked about. The other is empty.
+         */
+        AccessExplanationResponse: {
+            /** Administered By */
+            administered_by: components["schemas"]["AdministratorResponse"][];
+            /** Cells */
+            cells: components["schemas"]["MaskCellResponse"][];
+            /** Decisions */
+            decisions: components["schemas"]["CellDecisionResponse"][];
+            /** Engagement */
+            engagement: string;
+            /** Grants */
+            grants: components["schemas"]["GrantResponse"][];
+            /** Kind */
+            kind: string | null;
+            /** Space */
+            space: string | null;
+            subject: components["schemas"]["AccountNameResponse"];
+        };
+        /**
          * AccessNoticeResponse
          * @description Something every system administrator is told at their next login, such as a local recovery of one.
          */
@@ -5552,6 +5596,20 @@ export interface components {
             summary?: string | null;
             /** Version */
             version?: string | null;
+        };
+        /**
+         * AdministratorResponse
+         * @description Someone who may give roles in the place asked about.
+         */
+        AdministratorResponse: {
+            /** Display Name */
+            display_name: string | null;
+            /** Id */
+            id: string;
+            /** Login */
+            login: string;
+            /** System Administrator */
+            system_administrator: boolean;
         };
         /**
          * AffectedComponent
@@ -8542,6 +8600,25 @@ export interface components {
              * @enum {string}
              */
             deletion: "cascade";
+        };
+        /**
+         * CellDecisionResponse
+         * @description One action on the cell asked about, and what decided it.
+         */
+        CellDecisionResponse: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "read" | "write";
+            /** Grants */
+            grants: components["schemas"]["GrantResponse"][];
+            /** Permitted */
+            permitted: boolean;
+            /** Policies */
+            policies: string[];
+            /** Reason */
+            reason: string | null;
         };
         /** ChangedField */
         ChangedField: {
@@ -22850,6 +22927,73 @@ export interface operations {
             };
             /** @description A space of that name exists, a group is in another space, or roles are assigned on it */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_read_explanation: {
+        parameters: {
+            query?: {
+                /** @description Only this action; both if omitted */
+                action?: ("read" | "write") | null;
+                /** @description The engagement this address serves, if stated */
+                engagement?: string | null;
+                /** @description A kind of artifact; the place's grid if omitted */
+                kind?: ("entity" | "connection" | "diagram" | "document" | "icon" | "candidate-architecture" | "scratchpad") | null;
+                /** @description A space of it; the whole if omitted */
+                space?: string | null;
+                /** @description Another account, by id; the caller if omitted */
+                subject?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessExplanationResponse"];
+                };
+            };
+            /** @description Only who administers the place may ask about another account */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No such account */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
