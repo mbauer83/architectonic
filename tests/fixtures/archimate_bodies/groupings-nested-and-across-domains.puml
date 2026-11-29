@@ -18,12 +18,10 @@ rectangle "Systems" <<Grouping>> as GRPA_3 {
   rectangle "<$archimate_technology_node{scale=1.2}> Broker" <<technology_node>> as TNX_nod001
 }
 ACX_app001 -[hidden]right- TNX_nod001
-GRPA_1 -[hidden]down- GRPA_3
 
 rectangle "Taken out of the process" <<CommonGrouping>> as GRPA_4 {
   rectangle "<$archimate_function{scale=1.2}> Bill Customer" <<function>> as FXX_fnc003
 }
-GRPA_3 -[hidden]down- GRPA_4
 
 rectangle "Common" <<CommonGrouping>> as DOM_common {
   rectangle "<$archimate_process{scale=1.2}> Handle Order" <<process>> as PXX_prc001 {
