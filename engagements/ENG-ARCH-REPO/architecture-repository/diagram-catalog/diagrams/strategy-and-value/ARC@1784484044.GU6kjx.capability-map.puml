@@ -25,10 +25,81 @@ connection-ids-used:
 - RES@1784482462.dz41en---CAP@1784482422.FMvdNM@@archimate-assignment
 - RES@1784482471.0mpHI----CAP@1784482433.Eb_x83@@archimate-assignment
 - RES@1784482482.H7YRYJ---CAP@1784482433.Eb_x83@@archimate-assignment
-last-updated: '2026-08-13T19:36:52Z'
+layout:
+  elements:
+    CAP@1784482442.0kQIHh:
+      x: 20
+      y: 76
+    CAP@1784482403.pLMHKe:
+      x: 240
+      y: 76
+    CAP@1784482422.FMvdNM:
+      x: 465
+      y: 83
+    CAP@1784482412.db4AQh:
+      x: 730
+      y: 76
+    CAP@1784482433.Eb_x83:
+      x: 965
+      y: 76
+    RES@1784482454.JnWnY1:
+      x: 150
+      y: 240
+    RES@1784482462.dz41en:
+      x: 350
+      y: 240
+    RES@1784482482.H7YRYJ:
+      x: 800
+      y: 240
+    RES@1784482471.0mpHI-:
+      x: 1060
+      y: 247
+  relations:
+    RES@1784482454.JnWnY1---CAP@1784482403.pLMHKe@@archimate-assignment:
+      from:
+        side: top
+        at: 0.7186
+      to:
+        side: bottom
+        at: 0.1622
+    RES@1784482462.dz41en---CAP@1784482403.pLMHKe@@archimate-assignment:
+      from:
+        side: top
+        at: 0.1992
+      to:
+        side: bottom
+        at: 0.8649
+    RES@1784482462.dz41en---CAP@1784482422.FMvdNM@@archimate-assignment:
+      from:
+        side: top
+        at: 0.6773
+      to:
+        side: bottom
+        at: 0.2434
+    RES@1784482482.H7YRYJ---CAP@1784482412.db4AQh@@archimate-assignment:
+      from:
+        side: top
+        at: 0.2703
+      to:
+        side: bottom
+        at: 0.6566
+    RES@1784482482.H7YRYJ---CAP@1784482433.Eb_x83@@archimate-assignment:
+      from:
+        side: top
+        at: 0.8559
+      to:
+        side: bottom
+        at: 0.1152
+    RES@1784482471.0mpHI----CAP@1784482433.Eb_x83@@archimate-assignment:
+      from:
+        side: top
+        at: 0.2899
+      to:
+        side: bottom
+        at: 0.7143
+last-updated: '2026-11-28T22:03:10Z'
 ---
 @startuml capability-map
-skinparam defaultTextAlignment center
 hide stereotype
 
 skinparam defaultFontName SansSerif
@@ -36,6 +107,7 @@ skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 4
 skinparam backgroundColor #FAFAFA
+skinparam defaultTextAlignment center
 
 skinparam linetype ortho
 skinparam nodesep 60
@@ -118,14 +190,16 @@ skinparam maxMessageSize 240
 title Capability Map
 
 rectangle "Capabilities" <<StrategyGrouping>> as GRPT_1 {
+  rectangle "<$archimate_capability{scale=1.2}> Architecture Analysis & Visualization" <<capability>> as CAP_0kQIHh
   rectangle "<$archimate_capability{scale=1.2}> Integrated Safety, Security & Compliance Assurance" <<capability>> as CAP_Eb_x83
   rectangle "<$archimate_capability{scale=1.2}> Agent-Native Architecture Collaboration" <<capability>> as CAP_db4AQh
   rectangle "<$archimate_capability{scale=1.2}> Tiered Knowledge Governance" <<capability>> as CAP_FMvdNM
   rectangle "<$archimate_capability{scale=1.2}> Architecture Knowledge Management" <<capability>> as CAP_pLMHKe
 }
+CAP_0kQIHh -[hidden]right- CAP_Eb_x83
 CAP_Eb_x83 -[hidden]right- CAP_db4AQh
 CAP_db4AQh -[hidden]right- CAP_FMvdNM
-CAP_FMvdNM -[hidden]right- CAP_pLMHKe
+CAP_0kQIHh -[hidden]down- CAP_pLMHKe
 
 rectangle "Resources" <<StrategyGrouping>> as GRPT_2 {
   rectangle "<$archimate_resource{scale=1.2}> Assurance Knowledge Base" <<resource>> as RES_0mpHI_
@@ -136,9 +210,6 @@ rectangle "Resources" <<StrategyGrouping>> as GRPT_2 {
 RES_0mpHI_ -[hidden]right- RES_H7YRYJ
 RES_H7YRYJ -[hidden]right- RES_JnWnY1
 RES_JnWnY1 -[hidden]right- RES_dz41en
-
-rectangle "<$archimate_capability{scale=1.2}> Architecture Analysis & Visualization" <<capability>> as CAP_0kQIHh
-GRPT_2 -[hidden]down- CAP_0kQIHh
 
 ' Connections
 RES_JnWnY1 -up-> CAP_pLMHKe

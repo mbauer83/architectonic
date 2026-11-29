@@ -40,6 +40,10 @@ _CASES: tuple[tuple[str, Mapping[str, Extent], Mapping[str, Extent]], ...] = (
     ("a member moved out grows its box by the padding it had", {"B": Extent(300, 60, 400, 100)}, {}),
     ("members moved in shrink the box, never below its title", {"A": Extent(100, 40, 120, 80),
                                                                "B": Extent(122, 40, 142, 80)}, {}),
+    # Regression: the room PlantUML left beside a short title centred in a box drawn wide for its members
+    # was taken as the title's margin, so such a box could never be drawn narrower than PlantUML drew it.
+    ("a box drawn wide for its members narrows to them, whatever room was beside its title",
+     {"A": Extent(20, 40, 60, 80), "B": Extent(62, 40, 102, 80)}, {}),
     ("a member moved deep grows its box and the box that holds it", {"D": Extent(500, 420, 600, 480)}, {}),
     ("a stated box larger than its contents widens it", {}, {"G": Extent(0, 0, 400, 200)}),
     ("a stated box smaller than its contents never narrows it", {}, {"G": Extent(50, 20, 100, 60)}),

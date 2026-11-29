@@ -31,6 +31,10 @@ export interface Arrangement {
 /** The least room kept either side of a box's title. */
 const TITLE_MARGIN = 8
 
+/** The most room beside a box's title that is kept as the title's own: enough for the glyph an element holding its
+ * parts draws before its name. Room beyond it was left for what the box held, not for the title. */
+const TITLE_ROOM = 24
+
 /** The smallest an element may be resized to, either way. */
 export const SMALLEST_ELEMENT = 24
 
@@ -71,12 +75,14 @@ const acrossWords = (words: readonly MeasuredWord[]): readonly [number, number] 
     ? null
     : [Math.min(...words.map((word) => word.x)), Math.max(...words.map((word) => word.x + word.width))]
 
+/** *needed* widened about its middle until the box's title fits with the margin PlantUML gave it, up to
+ * `TITLE_ROOM`: a box whose title set its width keeps it, a box drawn wide for what it held narrows to it. */
 const wideEnoughForItsTitle = (needed: Extent, box: GeometryBox): Extent => {
   const across = acrossWords(box.words)
   if (!across) return needed
   const drawn = box.extent
-  const margin = Math.max(TITLE_MARGIN, Math.min(across[0] - drawn.left, drawn.right - across[1]))
-  const least = across[1] - across[0] + 2 * margin
+  const beside = Math.min(across[0] - drawn.left, drawn.right - across[1], TITLE_ROOM)
+  const least = across[1] - across[0] + 2 * Math.max(TITLE_MARGIN, beside)
   if (widthOf(needed) >= least) return needed
   const grow = (least - widthOf(needed)) / 2
   return { ...needed, left: needed.left - grow, right: needed.right + grow }

@@ -11,7 +11,6 @@ keywords:
 - forces
 - double-bind
 diagram-type: archimate-motivation
-manual-layout: true
 entity-ids-used:
 - ASS@1776628142.9YWsDh.implicit-system-interdependencies-are-unmaintainable-without-explicit-models
 - ASS@1780220699.CK90bp.autonomy-at-agentic-velocity-threatens-unity-of-effort
@@ -34,31 +33,28 @@ connection-ids-used:
 authored-groupings:
 - id: g-obcs1i
   label: Forces
-  stereotype: MotivationGrouping
   entity-ids:
   - DRV@1712870400.Ui5Op3.rising-software-complexity-interdependence
   - DRV@1776628131.GR9prv.ai-assisted-and-agentic-development-as-a-dominant-production-mode
   - DRV@1784845186.4NvckD.demand-for-faster-product-and-service-learning-cycles
   - DRV@1712870400.Rt6Yu2.increasing-demand-for-more-autonomy-of-teams-systems
+  stereotype: MotivationGrouping
 - id: g-BlVHBK
   label: Immediate Implications
-  stereotype: MotivationGrouping
   entity-ids:
   - ASS@1776628142.9YWsDh.implicit-system-interdependencies-are-unmaintainable-without-explicit-models
   - ASS@1776628134.EI3FpR.ai-generated-change-volume-outpaces-architectural-planning-and-review-capacity
   - ASS@1776628140.s68vVo.llm-based-agents-cannot-effectively-use-unstructured-architectural-knowledge
+  stereotype: MotivationGrouping
 - id: g-r8mzLJ
   label: The Double Bind
-  stereotype: MotivationGrouping
   entity-ids:
   - ASS@1780220699.CK90bp.autonomy-at-agentic-velocity-threatens-unity-of-effort
   - ASS@1776628138.a6vxyj.centralized-governance-cannot-scale-at-agentic-velocity
-last-updated: '2026-08-13T19:36:01Z'
+  stereotype: MotivationGrouping
+last-updated: '2026-11-29T11:25:19Z'
 ---
-@startuml
-skinparam defaultTextAlignment center
-skinparam wrapWidth 240
-skinparam maxMessageSize 240
+@startuml the-forces-shaping-this-system
 hide stereotype
 
 skinparam defaultFontName SansSerif
@@ -66,19 +62,66 @@ skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 4
 skinparam backgroundColor #FAFAFA
+skinparam defaultTextAlignment center
 
 skinparam linetype ortho
 skinparam nodesep 60
 skinparam ranksep 80
-!define Rel_Triggering(from, to, label) from --> to
-!define Rel_Realization(from, to, label) from ..|> to
-!define Rel_Realization_Up(from, to, label) from .up.|> to
-!define Rel_Serving(from, to, label) from --> to
+!define Rel_Access(from, to, label) from -[dotted]-> to
+!define Rel_Access_Up(from, to, label) from -[dotted]up-> to
+!define Rel_Access_Down(from, to, label) from -[dotted]down-> to
+!define Rel_Access_Left(from, to, label) from -[dotted]left-> to
+!define Rel_Access_Right(from, to, label) from -[dotted]right-> to
+!define Rel_Aggregation(from, to, label) from o-- to
+!define Rel_Aggregation_Up(from, to, label) from o-up- to
+!define Rel_Aggregation_Down(from, to, label) from o-down- to
+!define Rel_Aggregation_Left(from, to, label) from o-left- to
+!define Rel_Aggregation_Right(from, to, label) from o-right- to
+!define Rel_Assignment(from, to, label) from --> to
+!define Rel_Assignment_Up(from, to, label) from -up-> to
+!define Rel_Assignment_Down(from, to, label) from -down-> to
+!define Rel_Assignment_Left(from, to, label) from -left-> to
+!define Rel_Assignment_Right(from, to, label) from -right-> to
 !define Rel_Association(from, to, label) from -- to
+!define Rel_Association_Up(from, to, label) from -up- to
+!define Rel_Association_Down(from, to, label) from -down- to
 !define Rel_Association_Left(from, to, label) from -left- to
 !define Rel_Association_Right(from, to, label) from -right- to
-!define Rel_Access(from, to, label) from -[dotted]-> to
+!define Rel_Composition(from, to, label) from *-- to
+!define Rel_Composition_Up(from, to, label) from *-up- to
+!define Rel_Composition_Down(from, to, label) from *-down- to
+!define Rel_Composition_Left(from, to, label) from *-left- to
+!define Rel_Composition_Right(from, to, label) from *-right- to
+!define Rel_Flow(from, to, label) from ..> to
+!define Rel_Flow_Up(from, to, label) from .up.> to
+!define Rel_Flow_Down(from, to, label) from .down.> to
+!define Rel_Flow_Left(from, to, label) from .left.> to
+!define Rel_Flow_Right(from, to, label) from .right.> to
 !define Rel_Influence(from, to, label) from ..> to
+!define Rel_Influence_Up(from, to, label) from .up.> to
+!define Rel_Influence_Down(from, to, label) from .down.> to
+!define Rel_Influence_Left(from, to, label) from .left.> to
+!define Rel_Influence_Right(from, to, label) from .right.> to
+!define Rel_Realization(from, to, label) from ..|> to
+!define Rel_Realization_Up(from, to, label) from .up.|> to
+!define Rel_Realization_Down(from, to, label) from .down.|> to
+!define Rel_Realization_Left(from, to, label) from .left.|> to
+!define Rel_Realization_Right(from, to, label) from .right.|> to
+!define Rel_Serving(from, to, label) from --> to
+!define Rel_Serving_Up(from, to, label) from -up-> to
+!define Rel_Serving_Down(from, to, label) from -down-> to
+!define Rel_Serving_Left(from, to, label) from -left-> to
+!define Rel_Serving_Right(from, to, label) from -right-> to
+!define Rel_Specialization(from, to, label) from --|> to
+!define Rel_Specialization_Up(from, to, label) from -up-|> to
+!define Rel_Specialization_Down(from, to, label) from -down-|> to
+!define Rel_Specialization_Left(from, to, label) from -left-|> to
+!define Rel_Specialization_Right(from, to, label) from -right-|> to
+!define Rel_Triggering(from, to, label) from --> to
+!define Rel_Triggering_Up(from, to, label) from -up-> to
+!define Rel_Triggering_Down(from, to, label) from -down-> to
+!define Rel_Triggering_Left(from, to, label) from -left-> to
+!define Rel_Triggering_Right(from, to, label) from -right-> to
 skinparam rectangle<<MotivationGrouping>> {
   BackgroundColor #EAE0EF
   BorderColor #3F3842
@@ -95,46 +138,46 @@ skinparam rectangle<<driver>> {
 }
 sprite $archimate_assessment <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.5 3h11a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H6l-2 3 1-3H2.5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"  fill="#252327" stroke="none"/></svg>
 sprite $archimate_driver <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.6"  fill="none" stroke="#252327" stroke-width="1.3"/><circle cx="8" cy="8" r="1.7"  fill="none" stroke="#252327" stroke-width="1.3"/><path d="M7.35 2.30v3.00h1.30V2.30z" fill="#252327"/><path d="M7.35 10.70v3.00h1.30V10.70z" fill="#252327"/><path d="M2.30 7.35h3.00v1.30H2.30z" fill="#252327"/><path d="M10.70 7.35h3.00v1.30H10.70z" fill="#252327"/><path d="M3.54 4.46L4.46 3.54L6.56 5.64L5.64 6.56z" fill="#252327"/><path d="M9.44 10.36L10.36 9.44L12.46 11.54L11.54 12.46z" fill="#252327"/><path d="M11.54 3.54L12.46 4.46L10.36 6.56L9.44 5.64z" fill="#252327"/><path d="M5.64 9.44L6.56 10.36L4.46 12.46L3.54 11.54z" fill="#252327"/></svg>
+skinparam wrapWidth 240
 top to bottom direction
-skinparam nodesep 40
-skinparam ranksep 60
+
+skinparam maxMessageSize 240
 
 title The Forces Shaping This System
 
-rectangle "Forces" <<MotivationGrouping>> {
-  rectangle "<$archimate_driver{scale=1.25}> Rising Software Complexity & Interdependence" <<driver>> as DRV_Ui5Op3
-  rectangle "<$archimate_driver{scale=1.25}> AI-Assisted and Agentic Development as a Dominant Production Mode" <<driver>> as DRV_GR9prv
-  rectangle "<$archimate_driver{scale=1.25}> Demand for Faster Product and Service Learning Cycles" <<driver>> as DRV_4NvckD
-  rectangle "<$archimate_driver{scale=1.25}> Increasing Demand for More Autonomy of Teams & Systems" <<driver>> as DRV_Rt6Yu2
-  DRV_Ui5Op3 -[hidden]right- DRV_GR9prv
-  DRV_GR9prv -[hidden]right- DRV_4NvckD
-  DRV_4NvckD -[hidden]right- DRV_Rt6Yu2
+rectangle "Forces" <<MotivationGrouping>> as GRPA_1 {
+  rectangle "<$archimate_driver{scale=1.2}> Rising Software Complexity & Interdependence" <<driver>> as DRV_Ui5Op3
+  rectangle "<$archimate_driver{scale=1.2}> AI-Assisted and Agentic Development as a Dominant Production Mode" <<driver>> as DRV_GR9prv
+  rectangle "<$archimate_driver{scale=1.2}> Demand for Faster Product and Service Learning Cycles" <<driver>> as DRV_4NvckD
+  rectangle "<$archimate_driver{scale=1.2}> Increasing Demand for More Autonomy of Teams & Systems" <<driver>> as DRV_Rt6Yu2
 }
+DRV_Ui5Op3 -[hidden]right- DRV_GR9prv
+DRV_GR9prv -[hidden]right- DRV_4NvckD
+DRV_4NvckD -[hidden]right- DRV_Rt6Yu2
 
-rectangle "Immediate Implications" <<MotivationGrouping>> {
-  rectangle "<$archimate_assessment{scale=1.25}> Implicit System Interdependencies Are Unmaintainable Without Explicit Models" <<assessment>> as ASS_9YWsDh
-  rectangle "<$archimate_assessment{scale=1.25}> AI-Generated Change Volume Outpaces Architectural Planning and Review Capacity" <<assessment>> as ASS_EI3FpR
-  rectangle "<$archimate_assessment{scale=1.25}> LLM-Based Agents Cannot Effectively Use Unstructured Architectural Knowledge" <<assessment>> as ASS_s68vVo
-  ASS_9YWsDh -[hidden]down- ASS_EI3FpR
-  ASS_EI3FpR -[hidden]down- ASS_s68vVo
+rectangle "Immediate Implications" <<MotivationGrouping>> as GRPA_2 {
+  rectangle "<$archimate_assessment{scale=1.2}> Implicit System Interdependencies Are Unmaintainable Without Explicit Models" <<assessment>> as ASS_9YWsDh
+  rectangle "<$archimate_assessment{scale=1.2}> AI-Generated Change Volume Outpaces Architectural Planning and Review Capacity" <<assessment>> as ASS_EI3FpR
+  rectangle "<$archimate_assessment{scale=1.2}> LLM-Based Agents Cannot Effectively Use Unstructured Architectural Knowledge" <<assessment>> as ASS_s68vVo
 }
+ASS_9YWsDh -[hidden]right- ASS_EI3FpR
+ASS_EI3FpR -[hidden]right- ASS_s68vVo
 
-rectangle "The Double Bind" <<MotivationGrouping>> {
-  rectangle "<$archimate_assessment{scale=1.25}> Autonomy at Agentic Velocity Threatens Unity of Effort" <<assessment>> as ASS_CK90bp
-  rectangle "<$archimate_assessment{scale=1.25}> Centralized Governance Cannot Scale at Agentic Velocity" <<assessment>> as ASS_a6vxyj
-  ASS_CK90bp -[hidden]down- ASS_a6vxyj
+rectangle "The Double Bind" <<MotivationGrouping>> as GRPA_3 {
+  rectangle "<$archimate_assessment{scale=1.2}> Autonomy at Agentic Velocity Threatens Unity of Effort" <<assessment>> as ASS_CK90bp
+  rectangle "<$archimate_assessment{scale=1.2}> Centralized Governance Cannot Scale at Agentic Velocity" <<assessment>> as ASS_a6vxyj
 }
+ASS_CK90bp -[hidden]right- ASS_a6vxyj
+GRPA_2 -[hidden]down- GRPA_3
 
-DRV_GR9prv -[hidden]down- ASS_9YWsDh
-DRV_4NvckD -[hidden]down- ASS_CK90bp
-
-DRV_Ui5Op3 ..> ASS_9YWsDh
-DRV_GR9prv ..> ASS_EI3FpR
-DRV_GR9prv ..> ASS_s68vVo
-DRV_GR9prv ..> ASS_CK90bp
-DRV_GR9prv ..> ASS_a6vxyj
-DRV_4NvckD ..> ASS_CK90bp
-DRV_Rt6Yu2 ..> ASS_CK90bp
-DRV_Rt6Yu2 ..> ASS_a6vxyj
+' Connections
+DRV_Ui5Op3 .down.> ASS_9YWsDh
+DRV_GR9prv .down.> ASS_EI3FpR
+DRV_GR9prv .down.> ASS_s68vVo
+DRV_GR9prv .down.> ASS_CK90bp
+DRV_GR9prv .down.> ASS_a6vxyj
+DRV_4NvckD .down.> ASS_CK90bp : <color:#15803d><b>+</b></color>
+DRV_Rt6Yu2 .down.> ASS_CK90bp
+DRV_Rt6Yu2 .down.> ASS_a6vxyj
 
 @enduml

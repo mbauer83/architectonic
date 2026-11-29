@@ -46,7 +46,186 @@ connection-ids-used:
 - RES@1784482454.JnWnY1---COA@1784483697.FI0Xbj@@archimate-assignment
 - COA@1784483697.FI0Xbj---OUT@1712870400.LrpdG0@@archimate-influence
 - COA@1784483697.FI0Xbj---OUT@1780655839.Vhhne7@@archimate-realization
-last-updated: '2026-08-13T19:36:40Z'
+layout:
+  elements:
+    OUT@1712870400.LrpdG0:
+      x: 40
+      y: 116
+    OUT@1780655839.Vhhne7:
+      x: 320
+      y: 116
+    COA@1784483697.FI0Xbj:
+      x: 170
+      y: 320
+    COA@1784483706.F9mwVZ:
+      x: 600
+      y: 320
+    COA@1784483694.jckOJG:
+      x: 880
+      y: 320
+    CAP@1784482403.pLMHKe:
+      x: 468
+      y: 450
+    VS@1784483003.klQ_6-:
+      x: 822
+      y: 457
+    CAP@1784482433.Eb_x83:
+      x: 452
+      y: 550
+    RES@1784482471.0mpHI-:
+      x: 62
+      y: 557
+    VS@1784482992.fK25Bo:
+      x: 803
+      y: 557
+    CAP@1784482412.db4AQh:
+      x: 461
+      y: 650
+    RES@1784482482.H7YRYJ:
+      x: 54
+      y: 650
+    VS@1784482984.VZ-P2h:
+      x: 785
+      y: 650
+    CAP@1784482442.0kQIHh:
+      x: 469
+      y: 750
+    CAP@1784482422.FMvdNM:
+      x: 447
+      y: 857
+    RES@1784482462.dz41en:
+      x: 40
+      y: 850
+    VS@1784482994.vEQEgh:
+      x: 801
+      y: 850
+    RES@1784482454.JnWnY1:
+      x: 100
+      y: 450
+  relations:
+    RES@1784482462.dz41en---CAP@1784482403.pLMHKe@@archimate-assignment:
+      from:
+        side: right
+        at: 0.25
+      to:
+        side: left
+        at: 0.75
+      via:
+      - - 395
+        - 863
+      - - 395
+        - 489
+    RES@1784482482.H7YRYJ---CAP@1784482433.Eb_x83@@archimate-assignment:
+      from:
+        side: right
+        at: 0.25
+      to:
+        side: left
+        at: 0.75
+      via:
+      - - 340
+        - 663
+      - - 340
+        - 589
+    CAP@1784482433.Eb_x83---COA@1784483697.FI0Xbj@@archimate-realization:
+      from:
+        side: left
+        at: 0.25
+      to:
+        side: bottom
+        at: 0.85
+      via:
+      - - 340
+        - 563
+      - - 340
+        - 372
+    CAP@1784482403.pLMHKe---COA@1784483697.FI0Xbj@@archimate-realization:
+      from:
+        side: top
+        at: 0.065
+      to:
+        side: right
+        at: 0.5
+      via:
+      - - 480
+        - 346
+    RES@1784482454.JnWnY1---CAP@1784482403.pLMHKe@@archimate-assignment:
+      from:
+        side: right
+        at: 0.5
+      to:
+        side: left
+        at: 0.5
+    RES@1784482482.H7YRYJ---CAP@1784482412.db4AQh@@archimate-assignment:
+      from:
+        side: right
+        at: 0.5
+      to:
+        side: left
+        at: 0.5
+    RES@1784482462.dz41en---CAP@1784482422.FMvdNM@@archimate-assignment:
+      from:
+        side: right
+        at: 0.5
+      to:
+        side: left
+        at: 0.5
+    RES@1784482471.0mpHI----CAP@1784482433.Eb_x83@@archimate-assignment:
+      from:
+        side: right
+        at: 0.5
+      to:
+        side: left
+        at: 0.5
+    COA@1784483706.F9mwVZ---CAP@1784482412.db4AQh@@archimate-serving:
+      from:
+        side: bottom
+        at: 0.524
+      to:
+        side: right
+        at: 0.25
+      via:
+      - - 730
+        - 663
+    CAP@1784482412.db4AQh---VS@1784482984.VZ-P2h@@archimate-serving:
+      from:
+        side: right
+        at: 0.75
+      to:
+        side: left
+        at: 0.75
+    CAP@1784482442.0kQIHh---VS@1784482984.VZ-P2h@@archimate-serving:
+      from:
+        side: right
+        at: 0.5
+      to:
+        side: bottom
+        at: 0.196
+      via:
+      - - 830
+        - 776
+    RES@1784482454.JnWnY1---COA@1784483697.FI0Xbj@@archimate-assignment:
+      from:
+        side: top
+        at: 0.85
+      to:
+        side: bottom
+        at: 0.36
+    COA@1784483697.FI0Xbj---OUT@1712870400.LrpdG0@@archimate-influence:
+      from:
+        side: top
+        at: 0.4
+      to:
+        side: bottom
+        at: 0.84
+    COA@1784483697.FI0Xbj---OUT@1780655839.Vhhne7@@archimate-realization:
+      from:
+        side: top
+        at: 0.875
+      to:
+        side: bottom
+        at: 0.117
+last-updated: '2026-11-28T21:41:20Z'
 ---
 @startuml strategy-overview
 skinparam defaultTextAlignment center

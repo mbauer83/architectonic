@@ -27,7 +27,95 @@ connection-ids-used:
 - APP@1795678684.UYR1Fca---DOB@1795205132.Yy_f6ES@@archimate-access
 - APP@1795678684.aXwWH6O---DOB@1795205132.Yy_f6ES@@archimate-access
 - DOB@1795678685.NUVUwrt---DOB@1795548363.1MP0Ygs@@archimate-association
-last-updated: '2026-11-26T07:38:30Z'
+layout:
+  elements:
+    APP@1795678684.aXwWH6O:
+      x: 108
+      y: 141
+    APP@1776149382.lmO0mp:
+      x: 39
+      y: 83
+      w: 234
+      h: 120
+    APP@1795678684.UYR1Fca:
+      x: 424
+      y: 141
+    APP@1795196233.qk3Is42:
+      x: 309
+      y: 230
+    APP@1777293136.yaxrWl:
+      x: 580
+      y: 230
+    APP@1795678684.16bibUI:
+      x: 64
+      y: 320
+    APP@1777399925.HOOYAQ:
+      x: 52
+      y: 420
+    DOB@1795205132.Yy_f6ES:
+      x: 1035
+      y: 391
+    DOB@1795548363.1MP0Ygs:
+      x: 794
+      y: 391
+    DOB@1795678685.NUVUwrt:
+      x: 818
+      y: 516
+  relations:
+    APP@1795678684.UYR1Fca---APP@1795678684.aXwWH6O@@archimate-serving:
+      from:
+        side: left
+        at: 0.5
+      to:
+        side: right
+        at: 0.5
+    APP@1795196233.qk3Is42---APP@1795678684.UYR1Fca@@archimate-serving:
+      from:
+        side: top
+        at: 0.77
+      to:
+        side: bottom
+        at: 0.23
+    APP@1795678684.aXwWH6O---DOB@1795205132.Yy_f6ES@@archimate-access:
+      from:
+        side: bottom
+        at: 0.66
+      to:
+        side: top
+        at: 0.334
+      via:
+      - - 201
+        - 210
+      - - 1081
+        - 210
+    APP@1795678684.16bibUI---DOB@1795548363.1MP0Ygs@@archimate-access:
+      from:
+        side: right
+        at: 0.5
+      to:
+        side: top
+        at: 0.5
+      via:
+      - - 884
+        - 339
+    APP@1777293136.yaxrWl---APP@1795678684.UYR1Fca@@archimate-serving:
+      from:
+        side: top
+        at: 0.1465
+      to:
+        side: bottom
+        at: 0.8844
+    APP@1795678684.UYR1Fca---DOB@1795205132.Yy_f6ES@@archimate-access:
+      from:
+        side: right
+        at: 0.5
+      to:
+        side: top
+        at: 0.8
+      via:
+      - - 1145
+        - 160
+last-updated: '2026-11-28T22:10:45Z'
 ---
 @startuml editing-and-evaluating-architectures-on-the-canvas
 hide stereotype

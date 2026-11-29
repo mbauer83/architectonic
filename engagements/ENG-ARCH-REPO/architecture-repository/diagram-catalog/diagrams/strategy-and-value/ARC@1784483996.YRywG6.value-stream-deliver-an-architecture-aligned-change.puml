@@ -53,7 +53,223 @@ connection-ids-used:
 - VS@1784482984.VZ-P2h---VS@1784483026.nf-e3Y@@archimate-composition
 - VS@1784482984.VZ-P2h---VS@1784483014.xrSjjJ@@archimate-composition
 - VS@1784482984.VZ-P2h---VS@1784483024.z1Yg0V@@archimate-composition
-last-updated: '2026-08-13T19:36:43Z'
+layout:
+  elements:
+    VS@1784483005._fm4gq:
+      x: 532
+      y: 374
+    VS@1784483014.xrSjjJ:
+      x: 516
+      y: 484
+    VS@1784483016.C4pV9I:
+      x: 532
+      y: 594
+    VS@1784483024.z1Yg0V:
+      x: 524
+      y: 711
+    VS@1784483026.nf-e3Y:
+      x: 524
+      y: 814
+    CAP@1784482403.pLMHKe:
+      x: 68
+      y: 429
+    CAP@1784482412.db4AQh:
+      x: 61
+      y: 539
+    CAP@1784482442.0kQIHh:
+      x: 69
+      y: 652
+    CAP@1784482422.FMvdNM:
+      x: 47
+      y: 762
+    VAL@1784482961.LK3Cht:
+      x: 1150
+      y: 374
+    STK@1712870400.K9xTq2:
+      x: 960
+      y: 461
+    STK@1712870400.aB3dE1:
+      x: 960
+      y: 541
+    VAL@1784845185.2xkN4J:
+      x: 940
+      y: 650
+    VAL@1784845186.56mLXu:
+      x: 1190
+      y: 657
+    VAL@1784845185.-RyIvn:
+      x: 960
+      y: 740
+    VAL@1784845184.pIkrDX:
+      x: 1190
+      y: 740
+  relations:
+    CAP@1784482403.pLMHKe---VS@1784483005._fm4gq@@archimate-serving:
+      from:
+        side: right
+        at: 0.2
+      to:
+        side: left
+        at: 0.5
+      via:
+      - - 340
+        - 439
+      - - 340
+        - 400
+    CAP@1784482403.pLMHKe---VS@1784482984.VZ-P2h@@archimate-serving:
+      from:
+        side: right
+        at: 0.4
+      to:
+        side: left
+        at: 0.214
+    CAP@1784482403.pLMHKe---VS@1784483014.xrSjjJ@@archimate-serving:
+      from:
+        side: right
+        at: 0.6
+      to:
+        side: left
+        at: 0.5
+      via:
+      - - 340
+        - 460
+      - - 340
+        - 510
+    CAP@1784482403.pLMHKe---VS@1784483026.nf-e3Y@@archimate-serving:
+      from:
+        side: right
+        at: 0.8
+      to:
+        side: left
+        at: 0.75
+      via:
+      - - 310
+        - 471
+      - - 310
+        - 853
+    CAP@1784482412.db4AQh---VS@1784483005._fm4gq@@archimate-serving:
+      from:
+        side: right
+        at: 0.2
+      to:
+        side: left
+        at: 0.75
+      via:
+      - - 380
+        - 549
+      - - 380
+        - 413
+    CAP@1784482412.db4AQh---VS@1784483014.xrSjjJ@@archimate-serving:
+      from:
+        side: right
+        at: 0.35
+      to:
+        side: left
+        at: 0.75
+      via:
+      - - 400
+        - 557
+      - - 400
+        - 523
+    CAP@1784482412.db4AQh---VS@1784482984.VZ-P2h@@archimate-serving:
+      from:
+        side: right
+        at: 0.5
+      to:
+        side: left
+        at: 0.4196
+    CAP@1784482412.db4AQh---VS@1784483016.C4pV9I@@archimate-serving:
+      from:
+        side: right
+        at: 0.8
+      to:
+        side: left
+        at: 0.25
+      via:
+      - - 380
+        - 581
+      - - 380
+        - 607
+    CAP@1784482442.0kQIHh---VS@1784482984.VZ-P2h@@archimate-serving:
+      from:
+        side: right
+        at: 0.5
+      to:
+        side: left
+        at: 0.6214
+    CAP@1784482442.0kQIHh---VS@1784483024.z1Yg0V@@archimate-serving:
+      from:
+        side: right
+        at: 0.75
+      to:
+        side: left
+        at: 0.5
+      via:
+      - - 400
+        - 691
+      - - 400
+        - 730
+    CAP@1784482422.FMvdNM---VS@1784482984.VZ-P2h@@archimate-serving:
+      from:
+        side: right
+        at: 0.5
+      to:
+        side: left
+        at: 0.8054
+    CAP@1784482422.FMvdNM---VS@1784483026.nf-e3Y@@archimate-serving:
+      from:
+        side: right
+        at: 0.8
+      to:
+        side: left
+        at: 0.25
+      via:
+      - - 400
+        - 792
+      - - 400
+        - 827
+    VS@1784482984.VZ-P2h---VAL@1784482961.LK3Cht@@archimate-association:
+      from:
+        side: right
+        at: 0.125
+      to:
+        side: left
+        at: 0.5
+    STK@1712870400.K9xTq2---VS@1784482984.VZ-P2h@@archimate-association:
+      from:
+        side: left
+        at: 0.5
+      to:
+        side: right
+        at: 0.2679
+    STK@1712870400.aB3dE1---VS@1784482984.VZ-P2h@@archimate-association:
+      from:
+        side: left
+        at: 0.5
+      to:
+        side: right
+        at: 0.4107
+    VAL@1784482961.LK3Cht---STK@1712870400.K9xTq2@@archimate-association:
+      from:
+        side: bottom
+        at: 0.0881
+      to:
+        side: right
+        at: 0.5
+      via:
+      - - 1170
+        - 480
+    VAL@1784482961.LK3Cht---STK@1712870400.aB3dE1@@archimate-association:
+      from:
+        side: bottom
+        at: 0.2643
+      to:
+        side: right
+        at: 0.5
+      via:
+      - - 1210
+        - 560
+last-updated: '2026-11-28T21:45:13Z'
 ---
 @startuml value-stream--deliver-an-architecture-aligned-change
 skinparam defaultTextAlignment center

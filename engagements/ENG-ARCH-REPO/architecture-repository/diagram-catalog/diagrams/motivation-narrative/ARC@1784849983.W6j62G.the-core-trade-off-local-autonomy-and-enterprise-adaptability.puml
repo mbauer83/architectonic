@@ -55,7 +55,142 @@ authored-groupings:
   - VAL@1784845185.-RyIvn.team-solution-fitness
   - VAL@1784845185.fduAv-.local-autonomy
   - VAL@1784845186.56mLXu.local-efficiency
-last-updated: '2026-08-13T19:36:06Z'
+layout:
+  elements:
+    VAL@1784845186.hFq7vl:
+      x: 333
+      y: 76
+    VAL@1784845185.tL9l4U:
+      x: 150
+      y: 201
+    VAL@1784845185.2xkN4J:
+      x: 440
+      y: 194
+    VAL@1784845184.pIkrDX:
+      x: 490
+      y: 330
+    VAL@1784845185.-RyIvn:
+      x: 23
+      y: 504
+    VAL@1784845185.fduAv-:
+      x: 257
+      y: 504
+    VAL@1784845186.56mLXu:
+      x: 456
+      y: 504
+  boxes:
+    g-ftLyvB:
+      x: 7
+      y: 434
+      w: 600
+      h: 124
+  relations:
+    VAL@1784845185.fduAv----VAL@1784845185.-RyIvn@@archimate-influence:
+      from:
+        side: left
+        at: 0.5
+      to:
+        side: right
+        at: 0.5
+    VAL@1784845185.fduAv----VAL@1784845186.56mLXu@@archimate-influence:
+      from:
+        side: right
+        at: 0.5
+      to:
+        side: left
+        at: 0.5
+    VAL@1784845184.pIkrDX---VAL@1784845185.fduAv-@@archimate-influence:
+      from:
+        side: bottom
+        at: 0.12
+      to:
+        side: top
+        at: 0.384
+      via:
+      - - 505
+        - 462
+      - - 310
+        - 462
+      label:
+        at: 0.127
+        dx: -106
+        dy: 0
+    VAL@1784845185.fduAv----VAL@1784845184.pIkrDX@@archimate-influence:
+      from:
+        side: top
+        at: 0.601
+      to:
+        side: bottom
+        at: 0.264
+      via:
+      - - 340
+        - 476
+      - - 523
+        - 476
+      label:
+        at: 0.32
+        dx: 0
+        dy: 13
+    VAL@1784845184.pIkrDX---VAL@1784845186.56mLXu@@archimate-influence:
+      from:
+        side: bottom
+        at: 0.6
+      to:
+        side: top
+        at: 0.813
+      label:
+        at: 0.3
+        dx: 106
+        dy: 0
+    VAL@1784845184.pIkrDX---VAL@1784845185.2xkN4J@@archimate-influence:
+      from:
+        side: right
+        at: 0.5
+      to:
+        side: bottom
+        at: 0.909
+      via:
+      - - 650
+        - 349
+    VAL@1784845184.pIkrDX---VAL@1784845185.tL9l4U@@archimate-influence:
+      from:
+        side: left
+        at: 0.5
+      to:
+        side: bottom
+        at: 0.726
+      via:
+      - - 280
+        - 349
+    VAL@1784845185.2xkN4J---VAL@1784845186.hFq7vl@@archimate-influence:
+      from:
+        side: top
+        at: 0.541
+      to:
+        side: right
+        at: 0.5
+      via:
+      - - 565
+        - 95
+      label:
+        at: 0.284
+        dx: 11
+        dy: 0
+    VAL@1784845185.tL9l4U---VAL@1784845186.hFq7vl@@archimate-influence:
+      from:
+        side: top
+        at: 0.503
+      to:
+        side: left
+        at: 0.5
+      via:
+      - - 240
+        - 95
+      label:
+        at: 0.266
+        dx: -11
+        dy: 0
+last-updated: '2026-11-29T11:36:11Z'
 ---
 @startuml the-core-trade-off---differentiation-and-integration
 skinparam defaultTextAlignment center
