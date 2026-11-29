@@ -46,6 +46,7 @@ CEILING_SECONDS = 0.150
 RUN_LENGTH, RUN_BUDGET_SECONDS = 100, 5.0
 _ROUNDS = 15
 INFLUENCE = "archimate-influence"
+_ADR = "## Context\n\nContext.\n\n## Decision\n\nDecision.\n\n## Consequences\n\nConsequences.\n"
 
 
 @pytest.fixture(scope="module")
@@ -87,6 +88,17 @@ def _one(repo: Path, kind: str, label: str) -> float:
     """Time one write of `kind`; whatever it needs first is made in place and not timed."""
     if kind == "create entity":
         return _timed(lambda: _create(repo, label))
+    if "document" in kind:
+        def document() -> dict[str, object]:
+            return mcp.artifact_create_document(
+                doc_type="adr", title=label, body=_ADR, dry_run=False, repo_root=str(repo))
+
+        if kind == "create document":
+            return _timed(document)
+        with written_in_place():
+            made = str(document()["artifact_id"])
+        return _timed(lambda: mcp.artifact_edit_document(
+            artifact_id=made, title=f"{label} retitled", dry_run=False, repo_root=str(repo)))
     with written_in_place():
         subject = str(_create(repo, label)["artifact_id"])
         other = str(_create(repo, f"{label} other")["artifact_id"]) if "relation" in kind else ""
@@ -116,9 +128,10 @@ def _one(repo: Path, kind: str, label: str) -> float:
     raise AssertionError(kind)
 
 
-@pytest.mark.parametrize(
-    "kind", ["create entity", "edit entity", "delete entity", "add relation", "edit relation", "remove relation"],
-)
+@pytest.mark.parametrize("kind", [
+    "create entity", "edit entity", "delete entity", "add relation", "edit relation", "remove relation",
+    "create document", "edit document",
+])
 def test_a_transaction_adds_little_to_one_write(repo: Path, kind: str) -> None:
     staged, in_place = _medians(repo, kind)
 
@@ -137,7 +150,10 @@ def test_a_run_of_single_writes_stays_within_its_budget(repo: Path) -> None:
     assert elapsed <= RUN_BUDGET_SECONDS, f"{RUN_LENGTH} single writes took {elapsed:.2f} s"
 
 
-_KINDS = ["create entity", "edit entity", "delete entity", "add relation", "edit relation", "remove relation"]
+_KINDS = [
+    "create entity", "edit entity", "delete entity", "add relation", "edit relation", "remove relation",
+    "create document", "edit document",
+]
 
 
 @pytest.mark.parametrize("kind", _KINDS)

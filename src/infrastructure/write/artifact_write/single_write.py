@@ -178,7 +178,7 @@ def _staged(
                     domain_names=catalogs.ontology.known_domain_names(),
                 )
                 over_the_stage = ArtifactRegistry(store)
-                if "registry" in given:
+                if given.get("registry") is not None:
                     overrides["registry"] = over_the_stage
                 if verifier is not None:
                     overrides["verifier"] = verifier.over(over_the_stage)

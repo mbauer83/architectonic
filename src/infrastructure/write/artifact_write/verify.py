@@ -105,6 +105,11 @@ def _document_temp_path(tmp_root: Path, desired_name: str, support_repo_root: Pa
     if support_repo_root is None:
         tmp_path.parent.mkdir(parents=True, exist_ok=True)
         return tmp_path
+    # What surrounds the document is the repository apart from this write. A single write's stage holds
+    # only what the write has touched, so its surroundings are read from the live repository it overlays.
+    from .single_write import live_root_of_a_single_write  # noqa: PLC0415 — imports this package
+
+    support_repo_root = live_root_of_a_single_write(support_repo_root) or support_repo_root
 
     for top in (ARCH_REPO, MODEL, PROJECTS, DIAGRAM_CATALOG, *_ID_COLUMN_ROOTS):
         src = support_repo_root / top

@@ -61,8 +61,16 @@ def artifact_paths(repo_root: Path, registry: ArtifactRegistry | None) -> Artifa
         if registry is not None:
             return registry.find_file_by_id(artifact_id)
         from ._artifact_deduplication import get_repository  # noqa: PLC0415 — builds an index on first use
+        from .single_write import live_root_of_a_single_write  # noqa: PLC0415 — imports this package
+        from .staged_workspace import stage_live_path  # noqa: PLC0415
 
-        return get_repository(repo_root).find_file_by_id(artifact_id)
+        # A single write asks the live repository's index, which is built, and names the file where its
+        # stage has it: the same place under the staged root, linked in so that it can be read there.
+        live = live_root_of_a_single_write(repo_root)
+        found = get_repository(live or repo_root).find_file_by_id(artifact_id)
+        if live is None or found is None:
+            return found
+        return stage_live_path(repo_root / found.relative_to(live), found)
 
     return _path_of
 

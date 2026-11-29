@@ -41,7 +41,8 @@ from ._document_text import (
 )
 from .boundary import assert_engagement_write_root, modification_stamp
 from .coerce import as_optional_str_list
-from .enterprise_edit_arguments import Interception, document_change
+from .enterprise_edit_arguments import Interception, document_change, recorded_as_a_change
+from .single_write import published_through_a_transaction, published_through_a_transaction_unless
 from .types import WriteResult
 from .verify import document_write_allowed, verify_document_write
 
@@ -50,6 +51,7 @@ def _generate_document_id(abbreviation: str, title: str) -> str:
     return get_default_allocator().allocate(prefix=abbreviation, name_hint=title)
 
 
+@published_through_a_transaction
 def create_document(
     *,
     repo_root: Path,
@@ -189,6 +191,7 @@ def _assert_a_part_can_be_edited(
         )
 
 
+@published_through_a_transaction_unless(recorded_as_a_change)
 def edit_document(
     *,
     assert_write_root: Callable[[Path], None],
@@ -313,6 +316,7 @@ def edit_document(
     )
 
 
+@published_through_a_transaction
 def delete_document(
     *,
     repo_root: Path,
