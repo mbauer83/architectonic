@@ -11,6 +11,7 @@ from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
 from src.domain.icons.resolved_icon import IconSource
 from src.domain.ontology_representation.renderer_capabilities import IconPresentingRenderer
 from src.infrastructure.rendering import plantuml_runner
+from src.infrastructure.rendering.drawn_crash import is_error_picture, is_error_render
 from src.infrastructure.rendering.laid_out_rendering import (
     NoCanvasSizeError,
     drawn_from_layout,
@@ -133,34 +134,6 @@ def _fail(warnings: list[str], failures: list[str] | None, message: str) -> None
         failures.append(message)
 
 
-#: Text PlantUML draws *into* the picture when it cannot lay a diagram out. Matched against the
-#: rendered SVG, which is the only place some crashes appear at all.
-_ERROR_IMAGE_MARKERS: tuple[str, ...] = ("An error has occurred", "has crashed")
-
-
-def _is_error_render(stderr: str) -> bool:
-    """True when PlantUML produced an error image instead of a diagram.
-
-    PlantUML exits 0 even when graphviz layout crashes, so the return code says nothing. A stack
-    trace on stderr is one signal — not, as this said, the only reliable one, and the difference
-    was a repository's own diagram written and reported valid with a Java stack trace where the
-    picture should be. An `EmptySvgException` out of dot's orthogonal router exits 0, prints
-    *nothing* to stderr, and draws the trace into the image; `-failfast2` does not change that.
-    See `_is_error_picture` for the reading that catches it.
-    """
-    return "Exception" in stderr
-
-
-def _is_error_picture(svg: str) -> bool:
-    """True when a rendered SVG is PlantUML's error picture rather than the diagram.
-
-    The picture is the only place the failure is stated, so the picture is what is read. SVG is
-    text and carries the message verbatim, which is why the check lives on this format — a PNG of
-    the same body would need pixels read back to say the same thing.
-    """
-    return any(marker in svg for marker in _ERROR_IMAGE_MARKERS)
-
-
 def _render_diagram_png(
     puml_path: Path, warnings: list[str], failures: list[str] | None = None
 ) -> Path | None:
@@ -209,7 +182,7 @@ def _render_diagram_png(
         case Drawn(refusals=(first, *_)) as drawn:
             _fail(warnings, failures, f"PlantUML render failed: {first.message} {drawn.diagnostics[:200]}".rstrip())
             return None
-        case Drawn(diagnostics=said) if _is_error_render(said):
+        case Drawn(diagnostics=said) if is_error_render(said):
             _fail(
                 warnings,
                 failures,
@@ -280,7 +253,7 @@ def _render_diagram_svg(
     # The picture of this very body drawn before — when the editor read it, or by the render before this
     # one — is the picture PlantUML would draw now (`plantuml_pictures`).
     key = plantuml_picture_key(puml_body_for_render, "svg")
-    if (kept := DRAWN.recall(key)) is not None and not _is_error_picture(kept.decode("utf-8")):
+    if (kept := DRAWN.recall(key)) is not None and not is_error_picture(kept.decode("utf-8")):
         return _write_composed(kept, puml_path, rendered_dir, warnings)
 
     match _drawn(puml_body_for_render, "svg"):
@@ -293,7 +266,7 @@ def _render_diagram_svg(
         case Drawn(refusals=(first, *_)) as drawn:
             _fail(warnings, failures, f"SVG render failed: {first.message} {drawn.diagnostics[:200]}".rstrip())
             return None
-        case Drawn(picture=bytes() as picture, diagnostics=said) if _is_error_render(said) or _is_error_picture(
+        case Drawn(picture=bytes() as picture, diagnostics=said) if is_error_render(said) or is_error_picture(
             picture.decode("utf-8", errors="replace")
         ):
             _fail(

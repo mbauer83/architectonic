@@ -229,7 +229,6 @@ class GenericPumlRenderer:
                     domain_of=lambda entity: grouping_key(entity, _registry()),
                     stereotype_of=lambda domain: grouping_stereotype(self._config, domain),
                     direction_hints=layout_direction_hints,
-                    connected_pairs=connection_alias_pairs,
                     ruled_canvas=stated_boxes.in_box,
                 )
             )

@@ -83,7 +83,129 @@ bindings:
   correspondence_kind: represents
   target:
     entity_id: ROL@1776633082.udXPfB.ai-agent
-last-updated: '2026-08-26T10:12:06Z'
+layout:
+  elements:
+    REQ@1712870400.kOU3al:
+      x: 108
+      y: 76
+    REQ@1712870400.Gg4Hh4:
+      x: 344
+      y: 76
+    OUT@1776629112.edEkJa:
+      x: 319
+      y: 194
+    OUT@1783330223.620dTh:
+      x: 24
+      y: 194
+    GOL@1776628205.kCcPph:
+      x: 321
+      y: 326
+    GOL@1712870400.Lm2Bn2:
+      x: 24
+      y: 326
+    PRC@1712870400.0Rz5Ex:
+      x: 679
+      y: 76
+    SRV@1712870400.Uv9Wx9:
+      x: 606
+      y: 201
+    BOB@1712870400.so7gfN:
+      x: 858
+      y: 333
+    ACT@1712870400.Nn7Oo7:
+      x: 632
+      y: 458
+    ACT@1712870400.Pp8Qq8:
+      x: 788
+      y: 458
+    ROL@1776633082.udXPfB:
+      x: 952
+      y: 458
+    occ-engagement-repository-team-b:
+      x: 1373
+      y: 333
+    occ-architect-team-b:
+      x: 1373
+      y: 458
+    occ-developer-team-b:
+      x: 1530
+      y: 458
+    occ-ai-agent-team-b:
+      x: 1692
+      y: 458
+    BOB@1712870400.6Uok0b:
+      x: 1140
+      y: 140
+    DOB@1777293141.4dO6js:
+      x: 1090
+      y: 458
+  relations:
+    BOB@1712870400.6Uok0b---BOB@1712870400.so7gfN@@archimate-association:
+      from:
+        side: left
+        at: 0.5
+      to:
+        side: top
+        at: 0.8441
+      via:
+      - - 1015
+        - 159
+      label:
+        at: 0.6
+        dx: 124
+        dy: 0
+    PRC@1712870400.0Rz5Ex---BOB@1712870400.6Uok0b@@archimate-access:
+      from:
+        side: right
+        at: 0.5
+      to:
+        side: top
+        at: 0.924
+      via:
+      - - 1298
+        - 95
+    PRC@1712870400.0Rz5Ex---BOB@1712870400.so7gfN@@archimate-access:
+      from:
+        side: right
+        at: 0.8421
+      to:
+        side: top
+        at: 0.414
+      via:
+      - - 935
+        - 108
+    DOB@1777293141.4dO6js---BOB@1712870400.6Uok0b@@archimate-association:
+      from:
+        side: top
+        at: 0.9375
+      to:
+        side: bottom
+        at: 0.848
+    DOB@1777293141.4dO6js---BOB@1712870400.so7gfN@@archimate-association:
+      from:
+        side: top
+        at: 0.0962
+      to:
+        side: right
+        at: 0.5
+      via:
+      - - 1110
+        - 352
+    PRC@1712870400.0Rz5Ex---DOB@1777293141.4dO6js@@archimate-access:
+      from:
+        side: right
+        at: 0.1579
+      to:
+        side: bottom
+        at: 0.2885
+      via:
+      - - 1343
+        - 82
+      - - 1343
+        - 540
+      - - 1150
+        - 540
+last-updated: '2026-11-29T12:35:02Z'
 ---
 @startuml
 skinparam defaultTextAlignment center

@@ -75,7 +75,6 @@ def render_authored_groupings(
     domain_of: Callable[[EntityRecord], str],
     stereotype_of: Callable[[str], str],
     direction_hints: dict[tuple[str, str], str] | None = None,
-    connected_pairs: frozenset[frozenset[str]] = frozenset(),
     ruled_canvas: RuledCanvas | None = None,
 ) -> list[str]:
     """Lines for every authored grouping; claimed members leave the domain pools.
@@ -86,8 +85,10 @@ def render_authored_groupings(
     ``direction_hints`` (when given) receives left/right hints for connections whose
     BOTH endpoints sit in the same group, following the declared member order — so
     intra-group arrows run along the group instead of stacking members vertically.
-    Groups chain via their own aliases: a hidden edge from a member of one box to a
-    member of another crashes GraphViz."""
+    Groups are never chained to each other: a hidden edge from one box to another, by
+    their own aliases or by their members', crashes GraphViz shape-dependently, and the
+    crash is drawn as the picture. Groups an arrow joins rank by its direction hint;
+    groups none joins are left where GraphViz puts them."""
     del nested_aliases
     resolved_groups = resolve_authored_members(
         authored_groupings,
@@ -100,7 +101,6 @@ def render_authored_groupings(
         domain_of=domain_of,
         stereotype_of=stereotype_of,
         direction_hints=direction_hints,
-        connected_pairs=connected_pairs,
         ruled_canvas=ruled_canvas,
     )
     emitter.order_members = _member_count(resolved_groups) <= _HIDDEN_CHAIN_MEMBER_BUDGET
@@ -145,7 +145,6 @@ class _GroupEmitter:
     domain_of: Callable[[EntityRecord], str]
     stereotype_of: Callable[[str], str]
     direction_hints: dict[tuple[str, str], str] | None
-    connected_pairs: frozenset[frozenset[str]]
     ruled_canvas: RuledCanvas | None = None
     #: Set once from the whole tree, so a nested `emit` cannot re-decide it per level.
     order_members: bool = True
@@ -154,8 +153,6 @@ class _GroupEmitter:
 
     def emit(self, groups: list[ResolvedGroup], *, indent: str) -> list[str]:
         lines: list[str] = []
-        previous_alias: str | None = None
-        previous_members: list[str] = []
         for group in groups:
             if group.is_empty():
                 continue
@@ -181,17 +178,6 @@ class _GroupEmitter:
                 self._hint_within(member_aliases)
             for alias in member_aliases:
                 self._rank_by_alias[alias] = rank
-
-            # A hidden edge between two boxes crashes GraphViz shape-dependently; when
-            # arrows already join the groups, their direction hints do the ranking.
-            connected = any(
-                frozenset((prev, curr)) in self.connected_pairs
-                for prev in previous_members
-                for curr in member_aliases
-            )
-            if previous_alias and not connected and self.order_members:
-                lines.append(f"{indent}{previous_alias} -[hidden]down- {group_alias}")
-            previous_alias, previous_members = group_alias, member_aliases
             lines.append("")
         self._hint_across()
         return lines
