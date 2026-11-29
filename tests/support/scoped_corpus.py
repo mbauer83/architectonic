@@ -32,7 +32,7 @@ def entity_in(root: Path, group: str, artifact_id: str, name: str, *, to: tuple[
     if to:
         write_file(
             folder / f"{artifact_id}.outgoing.md",
-            f"---\nsource-entity: {artifact_id}\nversion: 0.1.0\nstatus: draft\n---\n\n"
+            f"---\nsource-entity: {artifact_id}\nversion: 0.1.0\nstatus: draft\n---\n\n<!-- §connections -->\n\n"
             + "".join(f"### archimate-association → {target}\n\n" for target in to),
         )
 
