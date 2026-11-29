@@ -129,6 +129,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/api/access/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make several changes of identity as one
+         * @description Give and take roles, put accounts into groups and take them out, disable and enable accounts — all
+         *     of the list, in its order, or none of it.
+         *
+         *     Each change is decided as it would be at its own address: a list carries nothing its sender could
+         *     not have done one by one. The first that is refused refuses them all and is named by its place in
+         *     the list. With `preview=true` nothing is made, and the answer says what all of them together would
+         *     take from and give to whom.
+         */
+        post: operations["access_make_identity_changes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/api/access/decisions": {
         parameters: {
             query?: never;
@@ -5244,6 +5270,20 @@ export interface components {
             /** Target Id */
             target_id: string;
         };
+        /** AddMember */
+        AddMember: {
+            /** Account Id */
+            account_id: string;
+            /** Expires At */
+            expires_at?: number | null;
+            /** Group Id */
+            group_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "add_member";
+        };
         /** AddRowBody */
         AddRowBody: {
             /** Cells */
@@ -6038,6 +6078,33 @@ export interface components {
         AssignProvenanceBody: {
             /** Analysis Id */
             analysis_id: string;
+        };
+        /** AssignRole */
+        AssignRole: {
+            /** Expires At */
+            expires_at?: number | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "assign_role";
+            /**
+             * On
+             * @default engagement
+             * @enum {string}
+             */
+            on: "engagement" | "deployment";
+            /** Role */
+            role: string;
+            /** Space */
+            space?: string | null;
+            /** Subject Id */
+            subject_id: string;
+            /**
+             * Subject Kind
+             * @enum {string}
+             */
+            subject_kind: "account" | "group";
         };
         /**
          * AssuranceAnalysisCompletenessResponse
@@ -8375,6 +8442,15 @@ export interface components {
             op: "change";
             /** Row Id */
             row_id: string;
+        };
+        /**
+         * ChangesMadeResponse
+         * @description Several changes of identity made as one — or, asked with `preview=true`, what they would do.
+         */
+        ChangesMadeResponse: {
+            /** Made */
+            made: number;
+            would_change: components["schemas"]["IdentityChangePreviewResponse"] | null;
         };
         /**
          * ChangeSubmitRequest
@@ -13948,6 +14024,14 @@ export interface components {
             lost_total: number;
         };
         /**
+         * IdentityChanges
+         * @description The changes to make, in the order to make them.
+         */
+        IdentityChanges: {
+            /** Changes */
+            changes: (components["schemas"]["AssignRole"] | components["schemas"]["RemoveRole"] | components["schemas"]["AddMember"] | components["schemas"]["RemoveMember"] | components["schemas"]["SetAccountState"])[];
+        };
+        /**
          * IllegalConnectionTypeDetails
          * @description ``illegal_connection_type``: the pair the caller tried, and what the ontology permits for it.
          *
@@ -17004,6 +17088,18 @@ export interface components {
              */
             op: "remove_entity";
         };
+        /** RemoveMember */
+        RemoveMember: {
+            /** Account Id */
+            account_id: string;
+            /** Group Id */
+            group_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "remove_member";
+        };
         /** RemovePartCommand */
         RemovePartCommand: {
             /** Node */
@@ -17028,6 +17124,31 @@ export interface components {
             links?: string[];
             /** Notes */
             notes?: string[];
+        };
+        /** RemoveRole */
+        RemoveRole: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "remove_role";
+            /**
+             * On
+             * @default engagement
+             * @enum {string}
+             */
+            on: "engagement" | "deployment";
+            /** Role */
+            role: string;
+            /** Space */
+            space?: string | null;
+            /** Subject Id */
+            subject_id: string;
+            /**
+             * Subject Kind
+             * @enum {string}
+             */
+            subject_kind: "account" | "group";
         };
         /** RemoveRowBody */
         RemoveRowBody: {
@@ -17774,6 +17895,16 @@ export interface components {
             id: string;
             /** Last Seen At */
             last_seen_at: number;
+        };
+        /** SetAccountState */
+        SetAccountState: {
+            /** Account Id */
+            account_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "disable_account" | "enable_account";
         };
         /**
          * SetEdgeLabelBody
@@ -20118,6 +20249,78 @@ export interface operations {
                 };
             };
             /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_make_identity_changes: {
+        parameters: {
+            query?: {
+                /** @description Answer what the change would take from and give to whom, and change nothing */
+                preview?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdentityChanges"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangesMadeResponse"];
+                };
+            };
+            /** @description One of the changes is not the caller's to make */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description One of the changes names what is not there */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description One of the changes is refused */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description One of the changes is not one that can be made */
             422: {
                 headers: {
                     [name: string]: unknown;

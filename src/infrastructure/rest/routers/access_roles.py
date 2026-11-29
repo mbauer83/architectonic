@@ -41,7 +41,7 @@ _SPACE = Query(default=None, description="A space of this engagement; omitted, t
 _ENDS = Query(default=None, description="When the role stops holding, in POSIX seconds; omitted, it has no end")
 
 
-def _engagement_scope(access: AccessRuntime, space: str | None, *, giving: bool = False) -> GrantScope:
+def engagement_scope(access: AccessRuntime, space: str | None, *, giving: bool = False) -> GrantScope:
     """The scope a role route addresses. A role is given only on a space the engagement declares: one on
     a name nobody declared would read as access and reach nothing. Taking a role away needs no such
     check — a space that was removed must not keep its assignments."""
@@ -59,7 +59,9 @@ def _engagement_scope(access: AccessRuntime, space: str | None, *, giving: bool 
     return scope
 
 
-def _giving(access: AccessRuntime, grant: Grant, caller: Principal, operation_id: str) -> Callable[[Identity], None]:
+def giving_a_role(
+    access: AccessRuntime, grant: Grant, caller: Principal, operation_id: str,
+) -> Callable[[Identity], None]:
     def give(identity: Identity) -> None:
         try:
             assign_role(
@@ -72,7 +74,7 @@ def _giving(access: AccessRuntime, grant: Grant, caller: Principal, operation_id
     return give
 
 
-def _taking(grant: Grant, actor: str) -> Callable[[Identity], None]:
+def taking_a_role(grant: Grant, actor: str) -> Callable[[Identity], None]:
     def take(identity: Identity) -> None:
         if not remove_role(identity, grant, actor=actor, now=epoch_seconds()):
             raise ApiError(404, "not_found", "The subject does not hold that role there.")
@@ -97,9 +99,9 @@ def assign_engagement_role(  # noqa: PLR0913 - the subject, the role and where, 
     For an admin of the engagement and for system administrators. Repeating it changes when the role ends.
     """
     caller = account_caller(request, access)
-    grant = Grant(subject_kind, subject_id, role, _engagement_scope(access, space, giving=True), expires_at)
-    giving = _giving(access, grant, caller, "access_assign_engagement_role")
-    return made_or_previewed(access, giving, preview=preview, named=_named("give", grant))
+    grant = Grant(subject_kind, subject_id, role, engagement_scope(access, space, giving=True), expires_at)
+    give = giving_a_role(access, grant, caller, "access_assign_engagement_role")
+    return made_or_previewed(access, give, preview=preview, named=_named("give", grant))
 
 
 @router.delete("/admin/api/access/engagement-roles/{subject_kind}/{subject_id}/{role}", status_code=204,
@@ -111,8 +113,8 @@ def remove_engagement_role(  # noqa: PLR0913 - the subject, the role and where, 
 ) -> Response:
     """Take the role away. It stops holding at the next request."""
     actor = account_caller(request, access).id
-    grant = Grant(subject_kind, subject_id, role, _engagement_scope(access, space))
-    return made_or_previewed(access, _taking(grant, actor), preview=preview, named=_named("take", grant))
+    grant = Grant(subject_kind, subject_id, role, engagement_scope(access, space))
+    return made_or_previewed(access, taking_a_role(grant, actor), preview=preview, named=_named("take", grant))
 
 
 @router.put("/admin/api/access/deployment-roles/{subject_kind}/{subject_id}/{role}", status_code=204,
@@ -124,8 +126,8 @@ def assign_deployment_role(  # noqa: PLR0913 - the subject and the role, each in
     """Give an account or a group a role on every engagement of the deployment. For system administrators."""
     caller = account_caller(request, access)
     grant = Grant(subject_kind, subject_id, role, DEPLOYMENT_SCOPE, expires_at)
-    giving = _giving(access, grant, caller, "access_assign_deployment_role")
-    return made_or_previewed(access, giving, preview=preview, named=_named("give", grant))
+    give = giving_a_role(access, grant, caller, "access_assign_deployment_role")
+    return made_or_previewed(access, give, preview=preview, named=_named("give", grant))
 
 
 @router.delete("/admin/api/access/deployment-roles/{subject_kind}/{subject_id}/{role}", status_code=204,
@@ -138,7 +140,7 @@ def remove_deployment_role(
     """Take the role away. For system administrators."""
     actor = account_caller(request, access).id
     grant = Grant(subject_kind, subject_id, role, DEPLOYMENT_SCOPE)
-    return made_or_previewed(access, _taking(grant, actor), preview=preview, named=_named("take", grant))
+    return made_or_previewed(access, taking_a_role(grant, actor), preview=preview, named=_named("take", grant))
 
 
 @router.get("/admin/api/access/accounts/{account_id}/grants", response_model=AccountGrantsResponse,

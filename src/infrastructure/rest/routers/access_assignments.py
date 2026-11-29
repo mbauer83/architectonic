@@ -12,7 +12,7 @@ from src.application.response_shaping import page_body
 from src.domain.clock import epoch_seconds
 from src.domain.paging import page_in_order
 from src.infrastructure.identity.runtime import AccessRuntime
-from src.infrastructure.rest.contracts.access import AssignmentPageResponse, RolePageResponse
+from src.infrastructure.rest.contracts.access_reads import AssignmentPageResponse, RolePageResponse
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._access_authority import administers
 from src.infrastructure.rest.routers._grant_rows import grant_as_shown

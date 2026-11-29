@@ -40,6 +40,7 @@ action "access_list_roles" in ["administer"] appliesTo { principal: [User], reso
 action "access_list_sessions" in ["read"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_list_spaces" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_list_tokens" in ["read"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
+action "access_make_identity_changes" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_open_session" in ["write"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_open_single_sign_on" in ["read"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_preview_policy_set" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };

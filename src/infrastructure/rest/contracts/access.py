@@ -130,20 +130,6 @@ class TokenListResponse(PageEnvelope):
     items: list[TokenResponse]
 
 
-class SessionResponse(Closed):
-    """One browser the caller is logged in from. `id` names the session and is not its credential."""
-
-    id: str
-    created_at: int
-    last_seen_at: int
-    #: The session this request came in on.
-    current: bool
-
-
-class SessionListResponse(PageEnvelope):
-    items: list[SessionResponse]
-
-
 class MintedTokenResponse(Closed):
     """A new token. `token` is the credential itself and is returned here and never again."""
 
@@ -237,28 +223,6 @@ class GrantResponse(Closed):
     engagement: str | None
     space: str | None
     expires_at: int | None
-
-
-class AssignmentResponse(GrantResponse):
-    """A role assignment in a list of them. `id` names the row and nothing else."""
-
-    id: str
-
-
-class AssignmentPageResponse(PageEnvelope):
-    items: list[AssignmentResponse]
-
-
-class RoleResponse(Closed):
-    """A role an assignment may name. `shipped` is false for one the deployment's policy text defines."""
-
-    id: str
-    name: str
-    shipped: bool
-
-
-class RolePageResponse(PageEnvelope):
-    items: list[RoleResponse]
 
 
 class OwnGrantsResponse(Closed):
@@ -358,31 +322,6 @@ class PolicySetResponse(Closed):
     roles: list[str]
 
 
-class PolicyActivationResponse(Closed):
-    """One time a policy set was put in force. `id` counts activations from the first."""
-
-    id: str
-    at: int
-    #: The account that activated it; `system` for the shipped set taken up at first start.
-    by: str
-    policy_digest: str
-    engine_version: str
-    #: How many cells were held back under it when it was last compared.
-    held_back: int
-    #: The one in force now.
-    in_force: bool
-
-
-class PolicyActivationPageResponse(PageEnvelope):
-    items: list[PolicyActivationResponse]
-
-
-class PolicyActivationTextResponse(PolicyActivationResponse):
-    """An activation with the policy text it put in force."""
-
-    policies: str
-
-
 class GroupMemberResponse(Closed):
     account_id: str
     #: When the membership ends by itself; null where it has no end.
@@ -454,40 +393,6 @@ class SingleSignOnStateResponse(Closed):
     password_login: Literal["everyone", "break_glass"]
 
 
-class DeploymentSingleSignOnResponse(Closed):
-    issuer: str
-    label: str
-    leeway_seconds: int
-
-
-class DeploymentAccessResponse(Closed):
-    """How this deployment is configured to be reached, as its settings state it. No secret is part of
-    it: not a client secret, not a mail password, not a key."""
-
-    mode: Literal["none", "required"]
-    transport: Literal["http", "https"]
-    #: The address a browser reaches the deployment by; null where none is stated.
-    public_origin: str | None
-    #: Address ranges logins and tokens are accepted from; empty accepts any address.
-    client_networks: list[str]
-    #: Peers whose forwarded client address is believed, and the header they state it in.
-    trusted_proxies: list[str]
-    client_address_header: str
-    session_idle_seconds: int
-    session_absolute_seconds: int
-    login_failure_limit: int
-    login_lock_seconds: int
-    token_default_days: int
-    token_max_days: int
-    password_login: Literal["everyone", "break_glass"]
-    #: Whether invitations and password resets are sent by e-mail; false where links are handed over.
-    mail_configured: bool
-    #: Whether MCP clients obtain tokens by OAuth here: allowed by the settings, and served over HTTPS.
-    mcp_oauth: bool
-    #: Null where nobody logs in through an identity provider.
-    sso: DeploymentSingleSignOnResponse | None
-
-
 class OAuthAuthorizationResponse(Closed):
     """What an MCP client asks to be allowed, as the user is shown it before answering."""
 
@@ -541,6 +446,15 @@ class AccountChangedResponse(AccountResponse):
     would have done."""
 
     #: Null for a change that was made.
+    would_change: IdentityChangePreviewResponse | None
+
+
+class ChangesMadeResponse(Closed):
+    """Several changes of identity made as one — or, asked with `preview=true`, what they would do."""
+
+    #: How many changes were made; none in a preview.
+    made: int
+    #: Null for changes that were made.
     would_change: IdentityChangePreviewResponse | None
 
 

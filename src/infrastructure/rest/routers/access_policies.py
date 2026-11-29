@@ -16,11 +16,10 @@ from src.domain.clock import epoch_seconds
 from src.domain.paging import SortKey, page_in_order
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import (
-    PolicyActivationPageResponse,
-    PolicyActivationTextResponse,
     PolicyPreviewResponse,
     PolicySetResponse,
 )
+from src.infrastructure.rest.contracts.access_reads import PolicyActivationPageResponse, PolicyActivationTextResponse
 from src.infrastructure.rest.contracts.errors import (
     ApiError,
     FieldError,

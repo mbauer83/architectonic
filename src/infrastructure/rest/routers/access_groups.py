@@ -19,7 +19,7 @@ from src.application.identity.groups import (
     membership_rule,
 )
 from src.domain.clock import epoch_seconds
-from src.domain.identity.principal import PrincipalId
+from src.domain.identity.principal import Principal, PrincipalId
 from src.domain.paging import page_after
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import GroupPageResponse, GroupResponse
@@ -89,6 +89,38 @@ def create_a_group(
     return _group(GroupListing(group, (), ()))
 
 
+def adding_a_member(
+    access: AccessRuntime, caller: Principal, group_id: str, account_id: str, expires_at: int | None,
+) -> Callable[[Identity], None]:
+    def add(identity: Identity) -> None:
+        try:
+            add_member(
+                identity, group_id, PrincipalId(account_id), expires_at=expires_at, now=epoch_seconds(),
+                rule=membership_rule(administers(access, caller, "access_add_group_member")),
+            )
+        except IdentityRefused as refused:
+            raise identity_refusal(refused) from refused
+
+    return add
+
+
+def removing_a_member(
+    access: AccessRuntime, caller: Principal, group_id: str, account_id: str,
+) -> Callable[[Identity], None]:
+    def remove(identity: Identity) -> None:
+        try:
+            removed = remove_member(
+                identity, group_id, PrincipalId(account_id), now=epoch_seconds(),
+                rule=membership_rule(administers(access, caller, "access_remove_group_member")),
+            )
+        except IdentityRefused as refused:
+            raise identity_refusal(refused) from refused
+        if not removed:
+            raise ApiError(404, "not_found", "The account is not in that group.")
+
+    return remove
+
+
 @router.put("/admin/api/access/groups/{group_id}/members/{account_id}", status_code=204,
             responses={**_REFUSALS, **PREVIEWED}, summary="Put an account into a group")
 def add_group_member(  # noqa: PLR0913 - the group and the account in the address, and how it is asked
@@ -99,17 +131,7 @@ def add_group_member(  # noqa: PLR0913 - the group and the account in the addres
     """The account then holds every role the group holds. The caller must administer everything the group
     holds a role on. Repeating it changes when the membership ends."""
     caller = account_caller(request, access)
-    target = PrincipalId(account_id)
-
-    def add(identity: Identity) -> None:
-        try:
-            add_member(
-                identity, group_id, target, expires_at=expires_at, now=epoch_seconds(),
-                rule=membership_rule(administers(access, caller, "access_add_group_member")),
-            )
-        except IdentityRefused as refused:
-            raise identity_refusal(refused) from refused
-
+    add = adding_a_member(access, caller, group_id, account_id, expires_at)
     named = f"add {account_id} to {group_id} until {expires_at}"
     return made_or_previewed(access, add, preview=preview, named=named)
 
@@ -122,19 +144,7 @@ def remove_group_member(
 ) -> Response:
     """What the account held through the group stops holding at its next request."""
     caller = account_caller(request, access)
-    target = PrincipalId(account_id)
-
-    def remove(identity: Identity) -> None:
-        try:
-            removed = remove_member(
-                identity, group_id, target, now=epoch_seconds(),
-                rule=membership_rule(administers(access, caller, "access_remove_group_member")),
-            )
-        except IdentityRefused as refused:
-            raise identity_refusal(refused) from refused
-        if not removed:
-            raise ApiError(404, "not_found", "The account is not in that group.")
-
+    remove = removing_a_member(access, caller, group_id, account_id)
     return made_or_previewed(access, remove, preview=preview, named=f"remove {account_id} from {group_id}")
 
 

@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Request
 
 from src.infrastructure.identity.runtime import AccessRuntime
-from src.infrastructure.rest.contracts.access import DeploymentAccessResponse
+from src.infrastructure.rest.contracts.access_reads import DeploymentAccessResponse
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS_POLICY
 

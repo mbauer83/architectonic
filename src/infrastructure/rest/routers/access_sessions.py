@@ -12,7 +12,7 @@ from src.domain.clock import epoch_seconds
 from src.domain.identity.principal import Principal, SessionCredential
 from src.domain.paging import page_in_order
 from src.infrastructure.identity.runtime import AccessRuntime
-from src.infrastructure.rest.contracts.access import SessionListResponse
+from src.infrastructure.rest.contracts.access_reads import SessionListResponse
 from src.infrastructure.rest.contracts.errors import ApiError
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS_SIGN_IN, error_response

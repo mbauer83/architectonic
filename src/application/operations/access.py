@@ -48,6 +48,9 @@ OPERATIONS = (
     Operation("access_list_account_grants", "administer", r.deployment),
     # Read by whoever administers the engagement this address serves; which rows they are shown is the
     # operation's own to hold to the places they administer.
+    # A list of the changes the single operations make. This says only that the caller administers the
+    # engagement addressed; each change in the list is decided as the operation it is.
+    Operation("access_make_identity_changes", "administer", r.repository()),
     Operation("access_list_assignments", "administer", r.repository()),
     Operation("access_list_roles", "administer", r.repository()),
     Operation("access_list_decisions", "administer", r.deployment),

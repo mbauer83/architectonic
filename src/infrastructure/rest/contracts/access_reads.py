@@ -1,0 +1,106 @@
+"""What the administration reads of the access area answer: assignments, roles, sessions, the history of
+policy activations and the deployment's configuration. Apart from `contracts.access`, which holds the
+shapes the rest of the area shares."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from src.infrastructure.rest.contracts.access import GrantResponse
+from src.infrastructure.rest.contracts.paging import PageEnvelope
+from src.infrastructure.rest.contracts.wire_shape import Closed
+
+
+class AssignmentResponse(GrantResponse):
+    """A role assignment in a list of them. `id` names the row and nothing else."""
+
+    id: str
+
+
+class AssignmentPageResponse(PageEnvelope):
+    items: list[AssignmentResponse]
+
+
+class RoleResponse(Closed):
+    """A role an assignment may name. `shipped` is false for one the deployment's policy text defines."""
+
+    id: str
+    name: str
+    shipped: bool
+
+
+class RolePageResponse(PageEnvelope):
+    items: list[RoleResponse]
+
+
+class PolicyActivationResponse(Closed):
+    """One time a policy set was put in force. `id` counts activations from the first."""
+
+    id: str
+    at: int
+    #: The account that activated it; `system` for the shipped set taken up at first start.
+    by: str
+    policy_digest: str
+    engine_version: str
+    #: How many cells were held back under it when it was last compared.
+    held_back: int
+    #: The one in force now.
+    in_force: bool
+
+
+class PolicyActivationPageResponse(PageEnvelope):
+    items: list[PolicyActivationResponse]
+
+
+class PolicyActivationTextResponse(PolicyActivationResponse):
+    """An activation with the policy text it put in force."""
+
+    policies: str
+
+
+class DeploymentSingleSignOnResponse(Closed):
+    issuer: str
+    label: str
+    leeway_seconds: int
+
+
+class DeploymentAccessResponse(Closed):
+    """How this deployment is configured to be reached, as its settings state it. No secret is part of
+    it: not a client secret, not a mail password, not a key."""
+
+    mode: Literal["none", "required"]
+    transport: Literal["http", "https"]
+    #: The address a browser reaches the deployment by; null where none is stated.
+    public_origin: str | None
+    #: Address ranges logins and tokens are accepted from; empty accepts any address.
+    client_networks: list[str]
+    #: Peers whose forwarded client address is believed, and the header they state it in.
+    trusted_proxies: list[str]
+    client_address_header: str
+    session_idle_seconds: int
+    session_absolute_seconds: int
+    login_failure_limit: int
+    login_lock_seconds: int
+    token_default_days: int
+    token_max_days: int
+    password_login: Literal["everyone", "break_glass"]
+    #: Whether invitations and password resets are sent by e-mail; false where links are handed over.
+    mail_configured: bool
+    #: Whether MCP clients obtain tokens by OAuth here: allowed by the settings, and served over HTTPS.
+    mcp_oauth: bool
+    #: Null where nobody logs in through an identity provider.
+    sso: DeploymentSingleSignOnResponse | None
+
+
+class SessionResponse(Closed):
+    """One browser the caller is logged in from. `id` names the session and is not its credential."""
+
+    id: str
+    created_at: int
+    last_seen_at: int
+    #: The session this request came in on.
+    current: bool
+
+
+class SessionListResponse(PageEnvelope):
+    items: list[SessionResponse]

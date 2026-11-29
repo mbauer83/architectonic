@@ -78,6 +78,38 @@ class _OpenTransaction:
         yield self.change
 
 
+class _HeldJournal:
+    """The journal of changes made as one: what is appended is held until all of them have been made."""
+
+    def __init__(self) -> None:
+        self.held: list[dict[str, object]] = []
+
+    def append(self, *, at: int, kind: str, subject: Mapping[str, str], generation: int, epoch: str) -> JournalEntry:
+        self.held.append({"at": at, "kind": kind, "subject": subject, "generation": generation, "epoch": epoch})
+        return JournalEntry(sequence=0, at=at, kind=kind, subject=subject, generation=generation, epoch=epoch)
+
+    def entries(self) -> tuple[JournalEntry, ...]:
+        return ()
+
+    def drop_before(self, at: int) -> int:
+        return 0
+
+
+def made_as_one(identity: Identity, make: Callable[[Identity], object]) -> None:
+    """Make several identity changes as one: all of them, or — where `make` raises — none.
+
+    `make` is handed an identity whose transactions are a single one, as a preview is. What the use
+    cases write to the revocation journal is held back until every one of them has gone through, and
+    written just before the transaction commits: a batch that fails at its fifth change leaves neither
+    four changes in the store nor four entries in the journal.
+    """
+    with identity.store.writing() as change:
+        journal = _HeldJournal()
+        make(replace(identity, store=_OpenTransaction(change), journal=journal))  # type: ignore[arg-type]
+        for entry in journal.held:
+            identity.journal.append(**entry)  # type: ignore[arg-type]
+
+
 def digest_of(named: str, gained: Sequence[MaskChange], lost: Sequence[MaskChange]) -> str:
     """A name for one outcome of one change: `named` says which change, the rest what it would do."""
     def listed(changes: Sequence[MaskChange]) -> list[list[str]]:
