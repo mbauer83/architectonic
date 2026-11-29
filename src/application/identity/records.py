@@ -75,6 +75,17 @@ class PasswordLink:
 
 
 @dataclass(frozen=True, slots=True)
+class LinkValidityChanged:
+    """How long links of one kind stay usable, as a system administrator stated it in place of the
+    deployment's setting."""
+
+    kind: LinkKind
+    seconds: int
+    changed_at: int
+    changed_by: PrincipalId
+
+
+@dataclass(frozen=True, slots=True)
 class Group:
     id: str
     name: str

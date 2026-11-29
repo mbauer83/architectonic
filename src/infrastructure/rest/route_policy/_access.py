@@ -38,6 +38,14 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
     RouteRow("GET", "/admin/api/access/sso", "singleton", "access_read_single_sign_on", TYPED, response=ITEM),
     RouteRow("GET", "/admin/api/access/deployment", "singleton", "access_read_deployment", TYPED, response=ITEM),
     RouteRow(
+        "GET", "/admin/api/access/password-link-validity", "singleton", "access_read_password_link_validity",
+        TYPED, response=ITEM,
+    ),
+    RouteRow(
+        "PUT", "/admin/api/access/password-link-validity", "singleton", "access_replace_password_link_validity",
+        TYPED, mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
+    ),
+    RouteRow(
         "GET", "/api/access/oauth/authorizations/{request_id}", "detail", "access_read_oauth_authorization", TYPED,
         identity_parameters=("request_id",), response=ITEM,
     ),

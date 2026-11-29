@@ -34,6 +34,7 @@ from src.application.identity.accounts import (
     record,
 )
 from src.application.identity.context import Identity, IdentityRefused
+from src.application.identity.link_validity import validity_seconds
 from src.application.identity.records import LinkKind, PasswordLink
 from src.domain.identity.principal import PrincipalId
 
@@ -96,7 +97,7 @@ def issue_link(
                 f"This account logs in through the identity provider ({provider}) and has no password here.",
             )
         kind = kind or ("invite" if account.password_hash is None else "reset")
-        seconds = identity.periods.invite_seconds if kind == "invite" else identity.periods.reset_seconds
+        seconds = validity_seconds(change, identity.periods, kind)
         link = PasswordLink(
             id=f"pwl_{secrets.token_hex(8)}", principal_id=principal_id, kind=kind, created_at=now,
             expires_at=now + seconds, created_by=by,

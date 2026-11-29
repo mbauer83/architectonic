@@ -123,6 +123,13 @@ CREATE TABLE IF NOT EXISTS password_links (
 ) STRICT;
 CREATE INDEX IF NOT EXISTS password_links_by_principal ON password_links (principal_id);
 
+CREATE TABLE IF NOT EXISTS password_link_validity (
+    kind TEXT PRIMARY KEY CHECK (kind IN ('invite', 'reset')),
+    seconds INTEGER NOT NULL CHECK (seconds > 0),
+    changed_at INTEGER NOT NULL,
+    changed_by TEXT NOT NULL
+) STRICT;
+
 CREATE TABLE IF NOT EXISTS tokens (
     id TEXT PRIMARY KEY,
     secret_hash TEXT NOT NULL UNIQUE,

@@ -21,6 +21,8 @@ from pathlib import Path
 from src.application.identity.records import (
     Account,
     Group,
+    LinkKind,
+    LinkValidityChanged,
     Membership,
     OAuthGrant,
     PasswordLink,
@@ -205,6 +207,15 @@ class _SqliteIdentityChange(SqliteIdentityView):
 
     def clear_password_change_due(self, principal_id: PrincipalId) -> None:
         self._run("DELETE FROM password_changes_due WHERE principal_id = ?", principal_id)
+
+    def state_password_link_validity(self, validity: LinkValidityChanged) -> None:
+        self._run(
+            "INSERT OR REPLACE INTO password_link_validity (kind, seconds, changed_at, changed_by) VALUES (?, ?, ?, ?)",
+            validity.kind, validity.seconds, validity.changed_at, validity.changed_by,
+        )
+
+    def drop_password_link_validity(self, kind: LinkKind) -> None:
+        self._run("DELETE FROM password_link_validity WHERE kind = ?", kind)
 
     def insert_password_link(self, link: PasswordLink, secret_hash: str) -> None:
         self._run(

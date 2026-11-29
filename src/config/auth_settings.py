@@ -21,6 +21,7 @@ from urllib.parse import urlsplit
 
 from src.config import settings
 from src.config.unknown_settings import refusal_of_unknown
+from src.domain.identity.link_validity import INVITATION_LINK, RESET_LINK, ValidityRange
 
 AuthMode = Literal["none", "required"]
 PasswordLogin = Literal["everyone", "break_glass"]
@@ -32,10 +33,6 @@ LOGIN_FAILURE_CEILING = 100
 OIDC_LEEWAY_CEILING_SECONDS = 120
 #: The longest a personal access token may live, in days, whatever the setting says.
 TOKEN_LIFETIME_CEILING_DAYS = 90
-#: The longest a link that sets a password may stay usable, whatever the settings say: an invitation a
-#: week, a reset a day. A link is a credential in a mailbox for as long as it lasts.
-INVITE_CEILING_HOURS = 7 * 24
-RESET_CEILING_MINUTES = 24 * 60
 
 _DEFAULTS: dict[str, object] = {
     "mode": "none",
@@ -57,8 +54,8 @@ _DEFAULTS: dict[str, object] = {
     "revocation_journal_retention_days": None,
     "declared_backup_retention_days": None,
     "initial_password": "refused",
-    "invite_hours": 72,
-    "reset_minutes": 60,
+    "invite_hours": INVITATION_LINK.default,
+    "reset_minutes": RESET_LINK.default,
     "password_login": "everyone",
     "break_glass_logins": [],
     "oidc_issuer": None,
@@ -128,11 +125,11 @@ class AuthSettings:
     mcp_oauth_access_seconds: int = 3600
     mcp_oauth_refresh_seconds: int = 30 * 86400
     #: How long a link that sets a new account's first password stays usable, and one that resets a password.
-    invite_seconds: int = 72 * 3600
+    invite_seconds: int = INVITATION_LINK.seconds(INVITATION_LINK.default)
     #: Whether an account may be created with a password its creator chose. Its holder must then replace
     #: it before doing anything else.
     initial_password_allowed: bool = False
-    reset_seconds: int = 3600
+    reset_seconds: int = RESET_LINK.seconds(RESET_LINK.default)
 
     @property
     def required(self) -> bool:
@@ -172,6 +169,14 @@ def _positive(section: dict[str, object], key: str, *, ceiling: int | None = Non
     if isinstance(value, bool) or not isinstance(value, int) or value < 1:
         raise AuthSettingsInvalid(f"auth.{key} must be a whole number of at least 1; it is {value!r}.")
     return value if ceiling is None else min(value, ceiling)
+
+
+def _link_validity(section: dict[str, object], key: str, held_to: ValidityRange) -> int:
+    """The setting's link validity in seconds; refused, naming the range, outside it."""
+    value = _positive(section, key)
+    if refusal := held_to.refusal(value):
+        raise AuthSettingsInvalid(f"auth.{key}: {refusal}")
+    return held_to.seconds(value)
 
 
 def _optional_positive(section: dict[str, object], key: str) -> int | None:
@@ -303,6 +308,6 @@ def auth_settings_from(stated: Mapping[str, object]) -> AuthSettings:
         mcp_oauth_access_seconds=_positive(section, "mcp_oauth_access_minutes", ceiling=24 * 60) * 60,
         mcp_oauth_refresh_seconds=_positive(section, "mcp_oauth_refresh_days", ceiling=90) * 86400,
         initial_password_allowed=_choice(section, "initial_password", ("refused", "allowed")) == "allowed",
-        invite_seconds=_positive(section, "invite_hours", ceiling=INVITE_CEILING_HOURS) * 3600,
-        reset_seconds=_positive(section, "reset_minutes", ceiling=RESET_CEILING_MINUTES) * 60,
+        invite_seconds=_link_validity(section, "invite_hours", INVITATION_LINK),
+        reset_seconds=_link_validity(section, "reset_minutes", RESET_LINK),
     )

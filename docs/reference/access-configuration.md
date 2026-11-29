@@ -169,8 +169,8 @@ Passwords have at least 15 characters. No character classes are required.
 | `auth.oidc_may_grant_system_administration` | `False` | Whether a mapped group that makes its members system administrators may be entered through the provider. |
 | `auth.oidc_leeway_seconds` | `120` | The clock difference tolerated when an ID token's validity is checked. At most 120. |
 | `auth.initial_password` | `refused` | `refused` or `allowed`. With `allowed`, an account can be created with a password chosen by its creator, for scripted set-ups and installations without mail. Its holder must replace that password at first login before doing anything else. |
-| `auth.invite_hours` | `72` | How long the link that lets a new account's holder set their first password stays usable. At most 168. |
-| `auth.reset_minutes` | `60` | How long a link that resets a password stays usable. At most 1440. |
+| `auth.invite_hours` | `72` | How long the link that lets a new account's holder set their first password stays usable: from 1 to 168 hours. A system administrator may state another value in the same range. |
+| `auth.reset_minutes` | `60` | How long a link that resets a password stays usable: from 5 to 720 minutes (12 hours). A system administrator may state another value in the same range. |
 | `auth.password_login` | `everyone` | `everyone` or `break_glass`. With `break_glass`, only the accounts in `auth.break_glass_logins` log in with a password. |
 | `auth.break_glass_logins` | `[]` | Login names of the system administrators who keep a password login when `auth.password_login` is `break_glass`. |
 | `auth.mcp_oauth` | `True` | Whether MCP clients may obtain a token by OAuth. It takes effect only with `auth.transport: https`. See [MCP clients](#mcp-clients). |
@@ -256,7 +256,10 @@ the file and the placeholder.
 **How a password is set.** No administrator sets another account's password. A system administrator
 asks for a link for the account: an invitation for an account that has no password yet, a reset for
 one that has. The link works once, for `auth.invite_hours` or `auth.reset_minutes`, and asking for a
-new one ends the one before. Using it sets the password and ends every session and token of the
+new one ends the one before. A system administrator may state other validities in place of those
+settings, in the same ranges, without a restart (`PUT /admin/api/access/password-link-validity`); a
+value outside a range is refused, and a link already issued keeps its end. A setting outside its range
+stops the backend at start. Using a link sets the password and ends every session and token of the
 account. A reset can also end the account's sessions and its present password at the moment it is
 asked for, for a password somebody else may know. Where the deployment sends mail, a person can ask
 for a reset from the login page by login name or e-mail address; an account is sent at most one such

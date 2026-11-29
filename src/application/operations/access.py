@@ -48,6 +48,9 @@ OPERATIONS = (
     Operation("access_update_account", "administer", r.deployment),
     # Session only: a link is a credential for somebody else's account, and a token must not make one.
     Operation("access_create_password_link", "administer", r.deployment, session_only=True),
+    # How long those links stay usable: the deployment's, so a system administrator's.
+    Operation("access_read_password_link_validity", "administer", r.deployment),
+    Operation("access_replace_password_link_validity", "administer", r.deployment),
     # Public, and open to someone logged in as well, as logging in is.
     Operation("access_create_password_reset", "write", r.deployment, self_service=True),
     Operation("access_read_password_link", "read", r.deployment, self_service=True),

@@ -399,6 +399,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/api/access/password-link-validity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How long the links that set a password stay usable
+         * @description The validity in force of a reset link and of an invitation link, the deployment's setting for
+         *     each, the range each is held to, and who stated the value in force where it is not the setting.
+         */
+        get: operations["access_read_password_link_validity"];
+        /**
+         * State how long the links that set a password stay usable
+         * @description State both validities; null goes back to the setting. A link issued before keeps its end. A value
+         *     outside its range — a reset link from 5 minutes to 12 hours, an invitation from 1 hour to 7 days —
+         *     is refused on its field with the range named, and neither is changed.
+         */
+        put: operations["access_replace_password_link_validity"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/api/access/policy-set": {
         parameters: {
             query?: never;
@@ -15070,6 +15097,29 @@ export interface components {
             connection: string;
         };
         /**
+         * LinkValidityResponse
+         * @description How long one kind of password link stays usable from when it is issued, in `unit`.
+         */
+        LinkValidityResponse: {
+            /** Changed At */
+            changed_at: number | null;
+            /** Changed By */
+            changed_by: string | null;
+            /** Maximum */
+            maximum: number;
+            /** Minimum */
+            minimum: number;
+            /** Setting */
+            setting: number;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "minutes" | "hours";
+            /** Value */
+            value: number;
+        };
+        /**
          * LinkVerdictWire
          * @description What the meta-ontology and the scratchpad's own areas say about a link or a note.
          *
@@ -16280,6 +16330,22 @@ export interface components {
             kind: "invite" | "reset";
             /** Login */
             login: string;
+        };
+        /** PasswordLinkValidityChange */
+        PasswordLinkValidityChange: {
+            /** Invitation Hours */
+            invitation_hours: number | null;
+            /** Reset Minutes */
+            reset_minutes: number | null;
+        };
+        /**
+         * PasswordLinkValidityResponse
+         * @description How long the links that set a password stay usable: one that resets a password, and one that
+         *     invites a new account's holder to choose their first.
+         */
+        PasswordLinkValidityResponse: {
+            invitation: components["schemas"]["LinkValidityResponse"];
+            reset: components["schemas"]["LinkValidityResponse"];
         };
         /**
          * PasswordResetRequestedResponse
@@ -21634,6 +21700,86 @@ export interface operations {
                 };
             };
             /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_read_password_link_validity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordLinkValidityResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_replace_password_link_validity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordLinkValidityChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordLinkValidityResponse"];
+                };
+            };
+            /** @description A value is outside its range; the refusal names the range */
             422: {
                 headers: {
                     [name: string]: unknown;
