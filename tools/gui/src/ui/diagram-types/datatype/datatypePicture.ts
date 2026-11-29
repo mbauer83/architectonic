@@ -17,6 +17,7 @@ import {
 } from '../../../domain/canvasPicture'
 import type { StructureContent, StructureLink, StructureNode } from '../../../domain/structureOffers'
 import { CLASSIFIER, NARY, PACKAGE, nameOf, rowCollection, rowRef, rowsOf } from './datatypeContent'
+import { shapeBoxOf } from '../../lib/svgShapeBox'
 
 /** How far around a relation's line a pointer still means the relation. */
 const LINE_REACH = 4
@@ -43,8 +44,7 @@ const boxAround = (pairs: readonly (readonly [number, number])[], pad = 0): Pict
 
 const rectOf = (group: Element): PictureBox | null => {
   const rect = group.querySelector('rect')
-  return rect ? { x: number(rect, 'x'), y: number(rect, 'y'), width: number(rect, 'width'),
-    height: number(rect, 'height') } : null
+  return rect ? shapeBoxOf(rect) : null
 }
 
 /** Groups by the alias their qualified name ends in. */

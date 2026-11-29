@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { nextTick, shallowRef } from 'vue'
 import type { StructureContent } from '../../../domain/structureOffers'
 import type { CanvasSession, StructureCanvas } from '../../lib/structureCanvases'
-import { useStructureSelection } from '../useStructureSelection'
+import { opensSelectionMenu, useStructureSelection } from '../useStructureSelection'
 
 const canvas = {
   inside: (node: string) => (node === 'a' ? [{ id: 'a::1', says: '' }, { id: 'a::2', says: '' }]
@@ -52,5 +52,17 @@ describe('the selection across steps', () => {
     expect(selection.selected.value).toEqual(['a::2'])
     selection.togglePart('b::1')
     expect(selection.selected.value).toEqual(['b::1'])
+  })
+})
+
+describe('the menu a right-click opens on a selection of several shapes', () => {
+  it('is the selection\'s, on one of the selected shapes or on a row inside one of them', () => {
+    expect(opensSelectionMenu(['a', 'b'], [undefined, 'a'])).toBe(true)
+    expect(opensSelectionMenu(['a', 'b'], ['a::row1', 'a'])).toBe(true)
+  })
+
+  it('is not the selection\'s off it, nor where only one shape is selected', () => {
+    expect(opensSelectionMenu(['a', 'b'], ['c::row1', 'c'])).toBe(false)
+    expect(opensSelectionMenu(['a'], [undefined, 'a'])).toBe(false)
   })
 })

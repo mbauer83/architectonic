@@ -27,6 +27,14 @@ const union = (boxes: readonly PictureBox[]): PictureBox | null => boxes.length 
     height: Math.max(a.y + a.height, b.y + b.height) - y }
 })
 
+/**
+ * Whether a right-click opens the menu of a selection of several shapes: the pointer is on one of them — on the shape
+ * itself, or on a part inside it (a row of one of several selected cards). `pressed` is what is under the pointer: the
+ * part, then the place it is in.
+ */
+export const opensSelectionMenu = (selected: readonly string[], pressed: readonly (string | undefined)[]): boolean =>
+  selected.length > 1 && pressed.some((node) => node !== undefined && selected.includes(node))
+
 export function useStructureSelection({ canvas, session, reading }: Sources) {
   const selected = shallowRef<readonly string[]>([])
   const naming = shallowRef<Naming | null>(null)

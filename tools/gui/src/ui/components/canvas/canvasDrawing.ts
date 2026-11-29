@@ -19,6 +19,10 @@ import { distinctBreaches } from '../../../domain/layout/canvasBreaches'
 export const dragRegionOf = (now: Extent, bandDepth?: number): Extent =>
   bandDepth === undefined ? now : { ...now, bottom: Math.min(now.bottom, now.top + bandDepth) }
 
+/** A handle's side on screen, in pixels: the same however far the picture is zoomed (ArchiMate's canvas and the
+ * structure canvases alike). */
+export const HANDLE_PIXELS = 9
+
 /** Each resize handle of *extent*, at its corner or the middle of its side. */
 export const handlesOf = (extent: Extent): { handle: Handle; at: Point }[] => {
   const middle = centreOf(extent)

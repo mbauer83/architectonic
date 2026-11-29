@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 import type { Point } from '../geometry'
 import type { DrawingNode, LineDrawing } from '../../schemas/diagramLayoutGeometry'
 import { decorationMotion, drawnLine, headingAtEnd, roundedPath, stoppingShort, transformOf } from '../canvasLineDrawing'
+import { END_TEXT_REACH } from '../orthogonal'
 
 type XY = readonly [number, number]
 
@@ -22,7 +23,8 @@ interface Case {
 }
 
 const FIXTURE = new URL('../../../../../../tests/fixtures/layout_geometry/line_drawing.json', import.meta.url)
-const { cases } = JSON.parse(readFileSync(fileURLToPath(FIXTURE), 'utf-8')) as { cases: readonly Case[] }
+const { cases, end_text_reach: endTextReach } = JSON.parse(readFileSync(fileURLToPath(FIXTURE), 'utf-8')) as {
+  cases: readonly Case[]; end_text_reach: number }
 
 const points = (course: readonly XY[]): Point[] => course.map(([x, y]) => ({ x, y }))
 
@@ -88,5 +90,11 @@ describe('a line drawn with PlantUML\'s drawing', () => {
 
   it('carries the label to the middle of the course', () => {
     expect(drawnLine(drawing, course).label?.transform).toBe('translate(45 -5)')
+  })
+})
+
+describe('the text at a line\'s end', () => {
+  it('is kept within the reach the layout block allows it', () => {
+    expect(END_TEXT_REACH).toBe(endTextReach)
   })
 })

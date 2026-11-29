@@ -7,7 +7,10 @@
  */
 import { computed, ref } from 'vue'
 import type { AlignEdge, DistributeAxis } from '../../domain/layout/layoutIntents'
-import { LEAST_TO_ALIGN, LEAST_TO_DISTRIBUTE } from '../../domain/layout/layoutIntents'
+import {
+  ALIGN_EDGE_NAMES, DISTRIBUTE_AXIS_NAMES, LEAST_TO_ALIGN, LEAST_TO_DISTRIBUTE,
+} from '../../domain/layout/layoutIntents'
+import { capitalised } from '../../domain/words'
 import { alignedSelection, distributedSelection, elementsOf } from '../../domain/layout/canvasSelection'
 import type { DiagramEditing } from '../composables/useDiagramEditing'
 import type { CanvasWords } from './canvasWords'
@@ -20,11 +23,8 @@ import { STACKING_ITEMS, restackOf } from './canvasElementMenu'
 const props = defineProps<{ editing: DiagramEditing; selection: readonly string[]; words: CanvasWords }>()
 const emit = defineEmits<{ done: []; close: [] }>()
 
-const EDGES: readonly (readonly [AlignEdge, string])[] = [
-  ['left', 'Left edges'], ['centre_x', 'Centres'], ['right', 'Right edges'],
-  ['top', 'Top edges'], ['centre_y', 'Middles'], ['bottom', 'Bottom edges'],
-]
-const AXES: readonly (readonly [DistributeAxis, string])[] = [['x', 'Horizontally'], ['y', 'Vertically']]
+const EDGES = ALIGN_EDGE_NAMES.map(([edge, name]) => [edge, capitalised(name)] as const)
+const AXES = DISTRIBUTE_AXIS_NAMES.map(([axis, name]) => [axis, capitalised(name)] as const)
 
 const page = ref<'top' | 'align' | 'distribute' | 'box'>('top')
 const boxes = useCanvasBoxes(props.editing)

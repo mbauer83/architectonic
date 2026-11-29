@@ -11,7 +11,7 @@ import { heightOf, widthOf } from '../../../domain/layout/geometry'
 import { useEditingPreferences } from '../../composables/useEditingPreferences'
 import type { ArrangementSession } from '../../composables/useArrangementSession'
 import type { BreachMark } from './canvasDrawing'
-import { breachMarksOf, pointsAttribute } from './canvasDrawing'
+import { HANDLE_PIXELS, breachMarksOf, pointsAttribute } from './canvasDrawing'
 import { paintOrder } from './canvasPaintOrder'
 import type { DrawnRelation, DrawnShape, Piece } from './canvasPieces'
 import { drawnRelations, drawnShapes, pieceOf } from './canvasPieces'
@@ -67,7 +67,6 @@ const { viewBox, pixel, aspect, backdropTransform } = useCanvasView(
   props.session, svg, gesture.dragging, () => (props.surround ?? []).map((part) => part.extent))
 
 /** A handle is the same size on screen however far the picture is zoomed out to fit. */
-const HANDLE_PIXELS = 9
 const handleSide = computed((): number => HANDLE_PIXELS * pixel.value)
 
 /** A line selected is the selection: picking one lets go of the shapes, and picking a shape the line. */

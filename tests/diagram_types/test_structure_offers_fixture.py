@@ -1,9 +1,8 @@
 """The canvas offers what the server would accept: both evaluators are held to one fixture (plan §3.3).
 
 `tests/fixtures/structure_offers.json` states, for every diagram type that declares an arrangement, the structure
-the catalogue serves for it and a few scenes of its content with the answers to three questions: may each kind be
-created yet (`palette_offer`), which kinds may be created at each place — on the paper, or inside each node
-(`placement_offers`) — and which connections drawn between two of its nodes the facets about ends refuse
+the catalogue serves for it and a few scenes of its content with the answers to two questions: may each kind be
+created yet (`palette_offer`), and which connections drawn between two of its nodes the facets about ends refuse
 (`introduced_refusals`). This test holds the fixture to the domain;
 `tools/gui/src/domain/__tests__/structureOffers.test.ts` and `connectOffers.test.ts` hold the canvas's TypeScript
 evaluators to the same fixture. A declaration that changes makes this fail
@@ -25,7 +24,7 @@ from src.domain.diagrams.structure.content import DiagramContent, Link, diagram_
 from src.domain.diagrams.structure.declaration import StructureDeclaration
 from src.domain.diagrams.structure.evaluation import introduced_refusals
 from src.domain.diagrams.structure.facets import Acyclic, ExclusiveTarget, KindCompatibility, PermittedEnd
-from src.domain.diagrams.structure.offers import Disabled, palette_offer, placement_offers
+from src.domain.diagrams.structure.offers import Disabled, palette_offer
 from src.infrastructure.app_bootstrap import build_module_registry
 from src.infrastructure.rest.contracts.diagram_structure import structure_payload
 
@@ -99,11 +98,6 @@ def _palette(content: DiagramContent, declaration: StructureDeclaration) -> dict
     return {kind: answer(kind) for kind in sorted(declaration.kinds)}
 
 
-def _here(content: DiagramContent, declaration: StructureDeclaration) -> dict[str, list[str]]:
-    places: list[str | None] = [None, *(node.id for node in content.nodes)]
-    return {place or "": list(placement_offers(content, declaration, place)) for place in places}
-
-
 def _connect(content: DiagramContent, declaration: StructureDeclaration) -> dict[str, list[str]]:
     """For each connection a facet about ends names, the `source>target` pairs drawing it would be refused."""
     connections = sorted({
@@ -132,7 +126,6 @@ def _answers() -> dict[str, Any]:
                     **scene,
                     "palette": _palette(content := diagram_content(scene["entities"], scene["connections"]),
                                         declaration),
-                    "here": _here(content, declaration),
                     "connect": _connect(content, declaration),
                 }
                 for scene in scenes
@@ -162,12 +155,3 @@ def test_no_arranged_type_goes_unasked() -> None:
     }
 
     assert arranged == set(_SCENES)
-
-
-def test_a_step_is_offered_inside_a_lane_and_not_on_the_paper() -> None:
-    """The owner's rule A1 as the menu reads it: nothing step-like outside a lane."""
-    scene = json.loads(_FIXTURE.read_text(encoding="utf-8"))["types"]["activity"]["scenes"][1]
-
-    assert "action" in scene["here"]["you"]
-    assert "action" not in scene["here"][""]
-    assert "swimlane" in scene["here"][""]

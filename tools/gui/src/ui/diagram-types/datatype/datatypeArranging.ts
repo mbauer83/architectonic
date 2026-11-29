@@ -4,10 +4,10 @@
  * goes is decided by the canvas's own align and distribute (`layoutIntents`, held equal to the server's); a package
  * carries what it holds by the same distance, as a single move does.
  */
-import type { PictureReading } from '../../../domain/canvasPicture'
+import { type PictureReading, extentOfBox } from '../../../domain/canvasPicture'
 import type { Extent, Point } from '../../../domain/layout/geometry'
 import {
-  type AlignEdge, type DistributeAxis, LEAST_TO_ALIGN, LEAST_TO_DISTRIBUTE, aligned, distributed,
+  ALIGN_EDGE_NAMES, DISTRIBUTE_AXIS_NAMES, LEAST_TO_ALIGN, LEAST_TO_DISTRIBUTE, aligned, distributed,
 } from '../../../domain/layout/layoutIntents'
 import { type LayoutStep, type PlacedAt, placedFrom } from '../../../domain/layout/sessionLayout'
 import type { AddEntry } from '../../../domain/partCommands'
@@ -42,8 +42,7 @@ export const movedTogether = (content: StructureContent, nodes: readonly string[
 const extentsOf = (reading: PictureReading, nodes: readonly string[]): ReadonlyMap<string, Extent> =>
   new Map(nodes.flatMap((node) => {
     const box = reading.places.find((place) => place.node === node)?.box
-    return box ? [[node, { left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height }] as const]
-      : []
+    return box ? [[node, extentOfBox(box)] as const] : []
   }))
 
 /** The step moving each of `nodes` to its corner in `corners`, carrying what packages hold. */
@@ -55,13 +54,6 @@ const toCorners = (
   return [node, { x: at.x - (extent?.left ?? at.x), y: at.y - (extent?.top ?? at.y) }]
 }))) })
 
-const ALIGNS: readonly (readonly [AlignEdge, string])[] = [
-  ['left', 'Align left edges'], ['centre_x', 'Align centres'], ['right', 'Align right edges'],
-  ['top', 'Align top edges'], ['centre_y', 'Align middles'], ['bottom', 'Align bottom edges'],
-]
-const SPREADS: readonly (readonly [DistributeAxis, string])[] = [
-  ['x', 'Distribute horizontally'], ['y', 'Distribute vertically'],
-]
 
 /** The selection menu's arranging entries: align from two shapes, distribute from three; none for fewer. */
 export const arrangingEntries = (
@@ -74,8 +66,8 @@ export const arrangingEntries = (
     kind: CLASSIFIER, label, commands: [], says: label, layout: toCorners(session.content, reading, extents, corners),
   })
   return [
-    ...ALIGNS.map(([edge, label]) => entry(label, aligned(extents, edge))),
-    ...(extents.size < LEAST_TO_DISTRIBUTE ? [] : SPREADS.map(([axis, label]) => entry(label,
-      distributed(extents, axis)))),
+    ...ALIGN_EDGE_NAMES.map(([edge, name]) => entry(`Align ${name}`, aligned(extents, edge))),
+    ...(extents.size < LEAST_TO_DISTRIBUTE ? [] : DISTRIBUTE_AXIS_NAMES.map(([axis, name]) =>
+      entry(`Distribute ${name}`, distributed(extents, axis)))),
   ]
 }

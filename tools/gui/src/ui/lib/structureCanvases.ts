@@ -13,6 +13,7 @@ import type { LinkedDiagram, MenuFollow } from '../../domain/canvasMenu'
 import type { AddEntry, MintId } from '../../domain/partCommands'
 import type { DeclaredKind, InPlaceNaming, PropertiesSheet } from '../../domain/canvasProperties'
 import type { LayoutStep } from '../../domain/layout/sessionLayout'
+import type { Handle } from '../../domain/layout/canvasArrangement'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
 import type { DiagramDrawnLine, DiagramPartFinding } from '../../domain/schemas/diagramParts'
 import type { DiagramStructure } from '../../domain/schemas/diagramStructure'
@@ -24,6 +25,19 @@ export interface CanvasWhere {
   readonly point: InsertionPoint | null
   /** Where a press began on the stub of a loose end a deletion left (AC-26): that node, whose drag reconnects it. */
   readonly looseEnd?: string
+  /** Where a press began on a resize handle the selection shows (DT-28): the node it sizes, and which handle. */
+  readonly handle?: Omit<CanvasHandle, 'at'>
+}
+
+/**
+ * A resize handle the selection shows on a type laid out freely (DT-28): the node it sizes, which of its handles, and
+ * where on the picture it sits. The canvas draws it a fixed size on screen, as ArchiMate's are, so it can be taken at
+ * any zoom.
+ */
+export interface CanvasHandle {
+  readonly node: string
+  readonly handle: Handle
+  readonly at: PicturePoint
 }
 
 /** What a type's canvas is told about the session when it answers. */
@@ -126,7 +140,7 @@ export interface StructureCanvas {
     CanvasStep | null
   /** The handles the selection shows on a type laid out freely (a card's resize handles, DT-28); none where none. */
   readonly handles?: (selected: readonly string[], reading: PictureReading, session: CanvasSession)
-    => readonly PictureBox[]
+    => readonly CanvasHandle[]
 }
 
 /** A part inside a node, as `Enter` goes into it: its id, and what is said on arriving at it. */
@@ -145,7 +159,8 @@ export interface PicturePoint { readonly x: number; readonly y: number }
 export type GestureMark =
   | { readonly line: { readonly x1: number; readonly y1: number; readonly x2: number; readonly y2: number }
     readonly tone: 'ghost' | 'slot' }
-  | { readonly box: PictureBox; readonly tone: 'target' | 'zone' | 'dim' | 'breach' | 'handle' }
+  | { readonly box: PictureBox; readonly tone: 'target' | 'zone' | 'dim' | 'breach' }
+  | { readonly handle: CanvasHandle; readonly tone: 'handle' }
 
 /**
  * What a drag means where the pointer is: the words of its tag, what it draws, and what releasing there does — or,

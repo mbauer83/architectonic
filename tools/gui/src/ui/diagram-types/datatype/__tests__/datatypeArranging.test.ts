@@ -8,6 +8,7 @@ import type { PictureReading } from '../../../../domain/canvasPicture'
 import type { CanvasWhere, GestureAt } from '../../../lib/structureCanvases'
 import { datatypePressAt } from '../datatypeGestures'
 import { datatypeSelectionMenu } from '../datatypeMenus'
+import { ALIGN_EDGE_NAMES, DISTRIBUTE_AXIS_NAMES } from '../../../../domain/layout/layoutIntents'
 import { diagram, session } from './datatypeSession'
 
 const reading: PictureReading = {
@@ -56,6 +57,15 @@ describe('aligning and distributing from the selection’s menu', () => {
     expect(top?.layout).toEqual({ kind: 'place', elements: { art: { x: 100, y: 100 }, dia: { x: 300, y: 100 } } })
     expect(top?.commands).toEqual([])
     expect(entries.some((one) => one.label.startsWith('Distribute'))).toBe(false)
+  })
+
+  it('names the edges and the axes as ArchiMate’s selection menu does, in its order', () => {
+    const entries = datatypeSelectionMenu(['art', 'dia', 'id'], session(diagram()), reading)?.entries ?? []
+
+    expect(entries.filter((one) => /^(Align|Distribute) /.test(one.label)).map((one) => one.label)).toEqual([
+      ...ALIGN_EDGE_NAMES.map(([, name]) => `Align ${name}`),
+      ...DISTRIBUTE_AXIS_NAMES.map(([, name]) => `Distribute ${name}`)])
+    expect(ALIGN_EDGE_NAMES.map(([edge]) => edge)).toEqual(['left', 'centre_x', 'right', 'top', 'centre_y', 'bottom'])
   })
 
   it('distributes three with equal gaps, keeping the outer two', () => {

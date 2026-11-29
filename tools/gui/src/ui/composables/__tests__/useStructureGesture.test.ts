@@ -111,4 +111,24 @@ describe('dragging on a structure canvas', () => {
     expect(pressedAt).toHaveBeenCalledWith({ place: null, point: null, looseEnd: 'a3' }, { x: 5, y: 5 },
       { places: [], points: [] }, {}, [])
   })
+
+  it('tells the type which resize handle a press began on, read from the handle drawn for it (DT-28)', () => {
+    const pressedAt = vi.fn((): CanvasGesture | null => null)
+    const picture = {
+      reading: shallowRef({ places: [], points: [] }), whereAt: () => ({ place: null, point: null }),
+      toPicture: (x: number, y: number) => ({ x, y }),
+    } as unknown as ReturnType<typeof useStructurePicture>
+    const canvas = { pressAt: pressedAt } as unknown as StructureCanvas
+    const drag = useStructureGesture({ picture, canvas: () => canvas, session: () => ({} as CanvasSession),
+      apply: vi.fn(), follow: vi.fn() })
+    const handle = document.createElement('span')
+    Object.assign(handle.dataset, { handle: 'se', handleNode: 'art' })
+    const event = new MouseEvent('pointerdown', { clientX: 5, clientY: 5, button: 0 }) as PointerEvent
+    Object.defineProperty(event, 'target', { value: handle })
+
+    drag.press(event)
+
+    expect(pressedAt).toHaveBeenCalledWith({ place: null, point: null, handle: { node: 'art', handle: 'se' } },
+      { x: 5, y: 5 }, { places: [], points: [] }, {}, [])
+  })
 })
