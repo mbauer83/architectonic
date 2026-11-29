@@ -136,6 +136,18 @@ class RoleAssignment:
 
 
 @dataclass(frozen=True, slots=True)
+class AssignmentChange:
+    """One row of the assignment history: a role given or taken, by whom, written with the change."""
+
+    sequence: int
+    at: int
+    #: The account that made the change, or the name of what did: `system`, `journal-replay`.
+    actor: str
+    change: Literal["assigned", "removed"]
+    assignment: RoleAssignment
+
+
+@dataclass(frozen=True, slots=True)
 class SessionRecord:
     ref: str
     principal_id: PrincipalId

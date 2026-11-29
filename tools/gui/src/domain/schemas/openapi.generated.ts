@@ -158,7 +158,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * What was changed in who may do what, newest first
+         * @description Roles given and taken, with who did it; memberships; accounts disabled, enabled and purged; tokens
+         *     and client grants ended; password links; restores. Each change is shown to whoever administers the
+         *     place it happened in: a role's scope, a membership's group's engagement, and — for everything about an
+         *     account, a token, a grant or the store — the deployment. `total` counts the changes asked for.
+         */
+        get: operations["access_list_identity_changes"];
         put?: never;
         /**
          * Make several changes of identity as one
@@ -14225,6 +14232,42 @@ export interface components {
             /** Lost Total */
             lost_total: number;
         };
+        /** IdentityChangeRecordPageResponse */
+        IdentityChangeRecordPageResponse: {
+            /** Items */
+            items: components["schemas"]["IdentityChangeRecordResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /**
+         * IdentityChangeRecordResponse
+         * @description One change of who may do what. `kind` is the revocation journal's: `assignment-added`,
+         *     `assignment-removed`, `membership-added`, `membership-removed`, `account-disabled`, `account-enabled`,
+         *     `account-purged`, `token-revoked`, `client-grant-ended`, `password-link-issued`,
+         *     `password-link-redeemed`, `administrator-recovered`, `restored`.
+         */
+        IdentityChangeRecordResponse: {
+            /** At */
+            at: number;
+            /** By */
+            by: string | null;
+            /** Engagement */
+            engagement: string | null;
+            /** Expires At */
+            expires_at: number | null;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Space */
+            space: string | null;
+            /** Subject */
+            subject: {
+                [key: string]: string;
+            };
+        };
         /**
          * IdentityChanges
          * @description The changes to make, in the order to make them.
@@ -20498,6 +20541,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssignmentPageResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_list_identity_changes: {
+        parameters: {
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description From this POSIX second on */
+                from?: number | null;
+                /** @description Only changes of this kind */
+                kind?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+                /** @description Only changes about this account, group, token or grant, by id */
+                subject?: string | null;
+                /** @description Before this POSIX second */
+                to?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityChangeRecordPageResponse"];
                 };
             };
             /** @description Request validation failed */

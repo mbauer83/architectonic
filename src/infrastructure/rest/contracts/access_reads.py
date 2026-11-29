@@ -147,3 +147,29 @@ class AccountNameResponse(Closed):
 
 class AccountNamePageResponse(PageEnvelope):
     items: list[AccountNameResponse]
+
+
+class IdentityChangeRecordResponse(Closed):
+    """One change of who may do what. `kind` is the revocation journal's: `assignment-added`,
+    `assignment-removed`, `membership-added`, `membership-removed`, `account-disabled`, `account-enabled`,
+    `account-purged`, `token-revoked`, `client-grant-ended`, `password-link-issued`,
+    `password-link-redeemed`, `administrator-recovered`, `restored`."""
+
+    #: `assignment:<n>` for a row of the assignment history, `journal:<n>` for an entry of the journal.
+    id: str
+    at: int
+    kind: str
+    #: Who made it, where that is recorded: an account id, or what did it (`system`, an OS user).
+    by: str | None
+    #: What it is about, by opaque ids: `account`, `group`, `token`, `grant`; for a role `subject_kind`,
+    #: `subject_id` and `role`.
+    subject: dict[str, str]
+    #: The place of a role given or taken: both null for the deployment. Null for every other kind.
+    engagement: str | None
+    space: str | None
+    #: The end a role was given with.
+    expires_at: int | None
+
+
+class IdentityChangeRecordPageResponse(PageEnvelope):
+    items: list[IdentityChangeRecordResponse]

@@ -39,6 +39,7 @@ action "access_list_assignments" in ["administer"] appliesTo { principal: [User]
 action "access_list_client_grants" in ["read"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_list_decisions" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_list_groups" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
+action "access_list_identity_changes" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_list_policy_activations" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_list_read_counts" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_list_roles" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };

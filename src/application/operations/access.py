@@ -61,6 +61,8 @@ OPERATIONS = (
     # A list of the changes the single operations make. This says only that the caller administers the
     # engagement addressed; each change in the list is decided as the operation it is.
     Operation("access_make_identity_changes", "administer", r.repository()),
+    # The history of those changes; which of them a reader is shown is held to the places they administer.
+    Operation("access_list_identity_changes", "administer", r.repository()),
     Operation("access_list_assignments", "administer", r.repository()),
     Operation("access_list_roles", "administer", r.repository()),
     Operation("access_list_decisions", "administer", r.deployment),

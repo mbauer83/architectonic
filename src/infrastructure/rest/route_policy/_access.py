@@ -122,6 +122,9 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
         "POST", "/admin/api/access/changes", "collection", "access_make_identity_changes", TYPED,
         mutation_domain="identity", max_body_bytes=_SPACE_BODY_BYTES,
     ),
+    RouteRow(
+        "GET", "/admin/api/access/changes", "collection", "access_list_identity_changes", TYPED, response=PAGE,
+    ),
     RouteRow("GET", "/admin/api/access/roles", "collection", "access_list_roles", TYPED, response=PAGE),
     RouteRow("GET", "/admin/api/access/decisions", "collection", "access_list_decisions", TYPED, response=PAGE),
     RouteRow("GET", "/admin/api/access/read-counts", "collection", "access_list_read_counts", TYPED, response=PAGE),

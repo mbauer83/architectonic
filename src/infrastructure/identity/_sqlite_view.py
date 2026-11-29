@@ -8,6 +8,7 @@ from collections.abc import Mapping
 
 from src.application.identity.records import (
     Account,
+    AssignmentChange,
     Group,
     LoginFailures,
     Membership,
@@ -53,6 +54,10 @@ def _session(row: sqlite3.Row) -> SessionRecord:
         ref=row["ref"], principal_id=PrincipalId(row["principal_id"]),
         created_at=row["created_at"], last_seen_at=row["last_seen_at"],
     )
+
+
+def _assignment(row: sqlite3.Row) -> RoleAssignment:
+    return RoleAssignment(row["subject_kind"], row["subject_id"], row["role"], row["resource"], row["expires_at"])
 
 
 def _oauth_grant(row: sqlite3.Row) -> OAuthGrant:
@@ -228,9 +233,15 @@ class SqliteIdentityView:
             "SELECT subject_kind, subject_id, role, resource, expires_at FROM role_assignments "
             "ORDER BY subject_kind, subject_id, role, resource"
         )
+        return tuple(_assignment(row) for row in rows)
+
+    def assignment_history(self) -> tuple[AssignmentChange, ...]:
+        rows = self._all(
+            "SELECT sequence, at, actor, change, subject_kind, subject_id, role, resource, expires_at "
+            "FROM assignment_history ORDER BY sequence"
+        )
         return tuple(
-            RoleAssignment(row["subject_kind"], row["subject_id"], row["role"], row["resource"], row["expires_at"])
-            for row in rows
+            AssignmentChange(row["sequence"], row["at"], row["actor"], row["change"], _assignment(row)) for row in rows
         )
 
     def session_by_hash(self, id_hash: str) -> SessionRecord | None:
