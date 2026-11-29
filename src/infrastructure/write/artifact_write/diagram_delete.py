@@ -11,10 +11,10 @@ from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.application.verification.artifact_verifier_parsing import parse_frontmatter_from_path
 from src.config.repo_paths import DIAGRAM_CATALOG, DIAGRAMS, RENDERED
 from src.domain.artifact_id import stable_id
+from src.infrastructure.write.artifact_write.named_diagram import is_a_diagram_its_writer_cannot_read
 from src.infrastructure.write.artifact_write.repository_files import remove_file
 from src.infrastructure.write.artifact_write.single_write import (
     as_the_writer_reads,
-    is_unreadable_to_the_writer,
     published_through_a_transaction,
 )
 from src.infrastructure.write.artifact_write.staged_workspace import overlay_paths
@@ -50,7 +50,7 @@ def find_diagram_file(repo_root: Path, artifact_id: str) -> Path | None:
                 continue
             fm = parse_frontmatter_from_path(path) or {}
             found_id = str(fm.get("artifact-id", ""))
-            if found_id and is_unreadable_to_the_writer(repo_root, "diagram", found_id):
+            if is_a_diagram_its_writer_cannot_read(repo_root, path):
                 continue  # not found, as one that does not exist is not
             if found_id == artifact_id:
                 return path

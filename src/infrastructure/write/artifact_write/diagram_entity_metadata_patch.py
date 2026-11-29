@@ -20,9 +20,10 @@ from pathlib import Path
 from typing import Any
 
 from src.application.candidate_repository import CandidateRepository
-from src.application.repo_path_helpers import diagram_source_root, resolve_diagram_source_path
+from src.application.repo_path_helpers import diagram_source_root
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.domain.diagrams.diagram_type_field import stated_diagram_type
+from src.infrastructure.write.artifact_write.named_diagram import diagram_a_write_names
 
 from .boundary import assert_engagement_write_root
 from .diagram_edit import edit_diagram
@@ -116,7 +117,7 @@ def patch_diagram_entity_metadata(
     its attributes (``attribute_id`` set), then persist through ``edit_diagram``. Records are
     addressed by stable ``id`` (not position), so a reorder never mis-targets."""
     _find = verifier.registry.find_file_by_id if verifier.registry is not None else None
-    diagram_path = resolve_diagram_source_path(repo_root, artifact_id, _find)
+    diagram_path = diagram_a_write_names(repo_root, artifact_id, _find)
     if diagram_path is None:
         raise ValueError(f"Diagram '{artifact_id}' not found under {diagram_source_root(repo_root)}")
 

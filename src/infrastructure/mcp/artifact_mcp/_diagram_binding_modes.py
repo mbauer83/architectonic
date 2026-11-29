@@ -11,12 +11,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.application.repo_path_helpers import diagram_source_root, resolve_diagram_source_path
+from src.application.repo_path_helpers import diagram_source_root
 from src.domain.diagrams.diagram_type_field import stated_diagram_type
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.mcp.artifact_mcp.write._common import _out
 from src.infrastructure.write.artifact_write.boundary import assert_engagement_write_root
 from src.infrastructure.write.artifact_write.diagram_edit import edit_diagram
+from src.infrastructure.write.artifact_write.named_diagram import diagram_a_write_names
 from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file
 
 
@@ -26,7 +27,7 @@ def _diagram_path(root: Path, artifact_id: str, key: str) -> Path:
     from src.infrastructure.artifact_index import shared_artifact_index  # noqa: PLC0415
 
     index = shared_artifact_index([Path(p) for p in key.split("|") if p])
-    resolved = resolve_diagram_source_path(root, artifact_id, index.find_file_by_id)
+    resolved = diagram_a_write_names(root, artifact_id, index.find_file_by_id)
     return resolved if resolved is not None else diagram_source_root(root) / f"{artifact_id}.puml"
 
 

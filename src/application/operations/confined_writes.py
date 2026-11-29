@@ -39,4 +39,14 @@ _ONE_DIAGRAM_EDITED = frozenset({
 #: one transaction, or — without model changes — the diagram edit.
 _A_SAVE_FROM_THE_CANVAS = frozenset({"diagrams_replace_diagram"})
 
-JUDGED_WHERE_PUBLISHED: frozenset[str] = _ONE_ARTIFACT | _ONE_DIAGRAM_EDITED | _A_SAVE_FROM_THE_CANVAS
+#: Tools that are operations of their own and make the writes above by the same operation functions:
+#: a relation edited or removed, a diagram edited — its bindings applied or detached, its body
+#: re-synchronised, each ending in the diagram edit — and a diagram's layout patched or arranged. Without
+#: them an agent could not do with a role in a space what its holder does in the browser.
+_THE_SAME_WRITES_AS_TOOLS = frozenset({
+    "artifact_edit_connection", "artifact_edit_diagram", "artifact_arrange_diagram",
+})
+
+JUDGED_WHERE_PUBLISHED: frozenset[str] = (
+    _ONE_ARTIFACT | _ONE_DIAGRAM_EDITED | _A_SAVE_FROM_THE_CANVAS | _THE_SAME_WRITES_AS_TOOLS
+)

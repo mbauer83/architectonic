@@ -76,7 +76,12 @@ def endpoint_that_records_it(
     if not process_runtime_catalogs().connections.is_symmetric(connection_type):
         return source_entity, target_entity, named
 
-    other = _resolve_outgoing_path(registry, target_entity)
+    try:
+        other = _resolve_outgoing_path(registry, target_entity)
+    except ValueError:
+        # The other end is not there to have recorded it — or is not the caller's to read. Either way the
+        # connection is not found beside the end that was named, and that is what is said.
+        return source_entity, target_entity, named
     if _records_it(other, connection_type, source_entity):
         return target_entity, source_entity, other
     return source_entity, target_entity, named

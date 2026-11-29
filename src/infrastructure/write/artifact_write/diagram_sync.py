@@ -30,7 +30,7 @@ raises ValueError.
 from collections.abc import Callable
 from pathlib import Path
 
-from src.application.repo_path_helpers import diagram_source_root, resolve_diagram_source_path
+from src.application.repo_path_helpers import diagram_source_root
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.application.verification.drawn_relations import diagram_body_is_reconcile_owned
 from src.domain.artifact_id import stable_conn_id
@@ -38,6 +38,7 @@ from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.relation_key import labels_by_relation
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.infrastructure.rendering.diagram_selection import connections_among
+from src.infrastructure.write.artifact_write.named_diagram import diagram_a_write_names
 
 from ._diagram_layout_write import left_for_the_upgrade
 from ._sync_helpers import (
@@ -109,7 +110,7 @@ def refresh_diagram(
     The ``store`` parameter is only used on the ArchiMate-reconcile path.
     """
     _find = verifier.registry.find_file_by_id if verifier.registry is not None else None
-    diagram_path = resolve_diagram_source_path(repo_root, artifact_id, _find)
+    diagram_path = diagram_a_write_names(repo_root, artifact_id, _find)
     if diagram_path is None:
         raise ValueError(f"Diagram '{artifact_id}' not found under {diagram_source_root(repo_root)}")
 
@@ -305,7 +306,7 @@ def sync_diagram_to_model(
     assert_engagement_write_root(repo_root)
 
     _find = verifier.registry.find_file_by_id if verifier.registry is not None else None
-    diagram_path = resolve_diagram_source_path(repo_root, artifact_id, _find)
+    diagram_path = diagram_a_write_names(repo_root, artifact_id, _find)
     if diagram_path is None:
         raise ValueError(f"Diagram '{artifact_id}' not found under {diagram_source_root(repo_root)}")
 

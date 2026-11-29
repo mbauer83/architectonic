@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from src.application.candidate_repository import CandidateRepository
 from src.application.modeling.artifact_write import format_diagram_puml
 from src.application.modeling.artifact_write_layout import ensure_puml_layout, rebuild_puml_layout
-from src.application.repo_path_helpers import diagram_source_root, resolve_diagram_source_path
+from src.application.repo_path_helpers import diagram_source_root
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.domain.diagrams.diagram_format_version import (
     FIRST_FORMAT_VERSION,
@@ -17,6 +17,7 @@ from src.domain.diagrams.diagram_format_version import (
 from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.layout.layout_block import LAYOUT_KEY
 from src.domain.purpose_lines import read_purpose_lines
+from src.infrastructure.write.artifact_write.named_diagram import diagram_a_write_names
 from src.infrastructure.write.artifact_write.single_write import (
     as_the_writer_reads,
     published_through_a_transaction_unless,
@@ -137,7 +138,7 @@ def edit_diagram(
     _find = named_in.find_file_by_id if named_in is not None else None
     # By its conventional place or the registry, else by listing the catalogue as the repository would:
     # in a stage a diagram nothing has touched is not at its place until it is listed.
-    by_place_or_registry = resolve_diagram_source_path(repo_root, artifact_id, _find)
+    by_place_or_registry = diagram_a_write_names(repo_root, artifact_id, _find)
     diagram_path = by_place_or_registry or find_diagram_file(repo_root, artifact_id)
     if diagram_path is None:
         raise ValueError(f"Diagram '{artifact_id}' not found under {diagram_source_root(repo_root)}")

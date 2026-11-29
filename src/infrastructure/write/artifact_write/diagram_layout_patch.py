@@ -19,13 +19,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.application.modeling.diagram_layout_statement import DeclaresElementKinds
-from src.application.repo_path_helpers import resolve_diagram_source_path
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.layout.layout_block import LAYOUT_KEY, Layout, layout_as_written, read_layout
 from src.domain.diagrams.layout.layout_checks import DiagramIdentities, pruned_to
 from src.domain.diagrams.layout.layout_patch import patched, read_layout_patch
 from src.infrastructure.rendering.layout.diagram_picture import first_layout_of
+from src.infrastructure.write.artifact_write.named_diagram import diagram_a_write_names
 
 from .diagram_edit import edit_diagram
 from .parse_existing import ParsedDiagram, parse_diagram_file
@@ -90,7 +90,7 @@ def stored_diagram(repo_root: Path, verifier: ArtifactVerifier, artifact_id: str
     """The diagram *artifact_id* as its file holds it, to be arranged. Raises ValueError where there is none,
     and where its type is not arranged on the canvas (`arranges_on_canvas`), naming the types that are."""
     find = verifier.registry.find_file_by_id if verifier.registry is not None else None
-    diagram_path = resolve_diagram_source_path(repo_root, artifact_id, find)
+    diagram_path = diagram_a_write_names(repo_root, artifact_id, find)
     if diagram_path is None:
         raise ValueError(f"Diagram '{artifact_id}' not found")
     parsed = parse_diagram_file(diagram_path)

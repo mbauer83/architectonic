@@ -35,6 +35,7 @@ from src.application.access.grants import Grant
 from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.identity.roles import assign_role
+from src.application.operations import CATALOG
 from src.application.operations.confined_writes import JUDGED_WHERE_PUBLISHED
 from src.domain.artifact_id import connection_id, stable_conn_id
 from src.domain.identity.grant_scope import GrantScope
@@ -305,7 +306,11 @@ def test_a_name_borne_by_what_she_cannot_read_is_hers_to_use(
 
 def test_the_walk_asks_every_write_a_role_in_a_space_may_perform() -> None:
     walked = {row.operation_id for row in _WRITES}
-    assert walked == JUDGED_WHERE_PUBLISHED, "each of them is served"
+    only_tools = {
+        operation.operation_id for tool, operation in CATALOG.by_tool.items() if tool == operation.operation_id
+    }
+    assert walked == JUDGED_WHERE_PUBLISHED - only_tools, "each of them that has an address is served"
+    assert JUDGED_WHERE_PUBLISHED & only_tools, "and the rest are tools, walked as tools are"
     addressed = {row.operation_id for row in _WRITES if "{" in row.template}
     assert set(_ADDRESSED) == addressed, "every operation that addresses an artifact says what it is sent"
     assert walked - addressed <= set(_NAMING) | set(_FILING), "and every one that creates is asked as well"

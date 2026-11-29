@@ -131,13 +131,14 @@ def rendered_membership(
     connections to entities that just left. Raises ``ValueError`` with the alternative when the
     diagram's body is not the generator's to rewrite.
     """
-    from src.application.repo_path_helpers import diagram_source_root, resolve_diagram_source_path  # noqa: PLC0415
+    from src.application.repo_path_helpers import diagram_source_root  # noqa: PLC0415
     from src.infrastructure.rendering.diagram_builder import generate_puml_body  # noqa: PLC0415
 
+    from .named_diagram import diagram_a_write_names  # noqa: PLC0415
     from .parse_existing import parse_diagram_file  # noqa: PLC0415
 
     _find = verifier.registry.find_file_by_id if verifier.registry is not None else None
-    diagram_path = resolve_diagram_source_path(repo_root, artifact_id, _find)
+    diagram_path = diagram_a_write_names(repo_root, artifact_id, _find)
     if diagram_path is None:
         raise ValueError(f"Diagram '{artifact_id}' not found under {diagram_source_root(repo_root)}")
 

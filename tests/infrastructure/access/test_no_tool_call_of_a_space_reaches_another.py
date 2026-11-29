@@ -102,6 +102,30 @@ _ASKED: dict[str, tuple[tuple[dict[str, Any], tuple[str, ...], str], ...]] = {
         ({"name": "Widget matrix", "matrix_markdown": "| | a |\n|---|---|\n| b | |\n", "artifact_id": _X},
          (SHUT_VIEW, CROSSING_VIEW), _NO_VIEW),
     ),
+    "artifact_edit_connection": (
+        ({"source_entity": _X, "connection_type": _ASSOCIATION, "target_entity": SHUT_B, "description": "Defaced."},
+         (SHUT_A,), _NO_ENTITY),
+        ({"source_entity": OPEN_B, "connection_type": _ASSOCIATION, "target_entity": _X, "description": "Defaced."},
+         (SHUT_A,), _NO_ENTITY),
+        ({"source_entity": OPEN_B, "connection_type": _ASSOCIATION, "target_entity": _X, "operation": "remove"},
+         (SHUT_A,), _NO_ENTITY),
+    ),
+    "artifact_edit_diagram": (
+        ({"artifact_id": _X, "name": "Defaced"}, (SHUT_VIEW, CROSSING_VIEW), _NO_VIEW),
+        ({"artifact_id": _X, "puml": "auto-sync"}, (SHUT_VIEW, CROSSING_VIEW), _NO_VIEW),
+        ({"artifact_id": _X, "mode": "refresh-derivation", "derivation_id": "d"}, (SHUT_VIEW, CROSSING_VIEW),
+         _NO_VIEW),
+        ({"artifact_id": _X, "mode": "apply-diff", "derivation_id": "d", "diff": {}, "base_revision": "r"},
+         (SHUT_VIEW, CROSSING_VIEW), _NO_VIEW),
+        ({"artifact_id": _X, "mode": "propose-bindings"}, (SHUT_VIEW, CROSSING_VIEW), _NO_VIEW),
+        ({"artifact_id": _X, "mode": "detach-binding", "binding_id": "b"}, (SHUT_VIEW, CROSSING_VIEW), _NO_VIEW),
+        ({"artifact_id": _X, "entity_ids": [OPEN_A]}, (SHUT_VIEW, CROSSING_VIEW), _NO_VIEW),
+        ({"artifact_id": OPEN_VIEW, "entity_ids": [OPEN_A, _X]}, (SHUT_A,), _NO_ENTITY),
+    ),
+    "artifact_arrange_diagram": (
+        ({"artifact_id": _X, "patch": {}}, (SHUT_VIEW, CROSSING_VIEW), _NO_VIEW),
+        ({"artifact_id": _X, "intents": []}, (SHUT_VIEW, CROSSING_VIEW), _NO_VIEW),
+    ),
     "artifact_edit_document": (({"artifact_id": _X, "title": "Defaced"}, (SHUT_DOC,), _NO_DOC),),
     "artifact_edit_document_table": (({"artifact_id": _X, "table": "t", "rows": []}, (SHUT_DOC,), _NO_DOC),),
     "artifact_delete_document": (({"artifact_id": _X}, (SHUT_DOC,), _NO_DOC),),
@@ -259,6 +283,30 @@ def test_a_call_about_her_own_space_is_made(served: tuple[ServedAccounts, Path, 
     assert "By her agent." in stored.read_text()
 
 
+def test_the_tools_that_are_operations_of_their_own_reach_her_space(
+    served: tuple[ServedAccounts, Path, Any],
+) -> None:
+    """A relation edited, a diagram edited and a diagram arranged are tools with no address of their own
+    in the browser's API; she is let through to each, about what is hers."""
+    _accounts, root, _wanda = served
+    _serve(root)
+
+    related = _called(served, "artifact_edit_connection", {
+        "source_entity": OPEN_A, "connection_type": _ASSOCIATION, "target_entity": OPEN_B,
+        "description": "Described by her agent.", "dry_run": False,
+    })
+    drawn = _called(served, "artifact_edit_diagram", {"artifact_id": OPEN_VIEW, "keywords": ["hers"], "dry_run": False})
+    arranged = _called(served, "artifact_arrange_diagram", {"artifact_id": OPEN_VIEW, "intents": []})
+
+    assert not related[0], related[1][:600]
+    [relations] = list((root / "projects" / "open").rglob(f"{OPEN_A}.outgoing.md"))
+    assert "Described by her agent." in relations.read_text()
+    assert not drawn[0], drawn[1][:600]
+    # The corpus's diagrams are of a type that is not arranged on the canvas: the tool says so, which is
+    # an answer about her diagram and not the decision's refusal.
+    assert "not arranged on the canvas" in arranged[1], arranged[1][:600]
+
+
 def test_every_other_tool_that_writes_is_refused_to_her_before_it_runs(
     served: tuple[ServedAccounts, Path, Any],
 ) -> None:
@@ -283,5 +331,5 @@ def test_every_other_tool_that_writes_is_refused_to_her_before_it_runs(
 
 
 def test_the_walk_asks_every_tool_a_role_in_a_space_may_call() -> None:
-    assert len(_CONFINED) >= 13
+    assert len(_CONFINED) >= 16
     assert set(_ASKED) | set(_FILED) == set(_CONFINED)

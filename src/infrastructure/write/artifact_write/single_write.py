@@ -194,7 +194,7 @@ def is_unreadable_to_the_writer(repo_root: Path, kind: str, artifact_id: str) ->
     read. Where a file lies does not always say: a diagram in the writer's own collection that draws
     another space's entity is not theirs to read. Asked of the repository as the reader reads it."""
     scope = reader_scope()
-    if scope.is_unrestricted:
+    if scope.is_unrestricted or _MAINTAINING.get():  # maintenance works on what the product found
         return False
     held = get_repository(root_apart_from_this_write(repo_root))
     found = getattr(held, f"get_{kind}")
