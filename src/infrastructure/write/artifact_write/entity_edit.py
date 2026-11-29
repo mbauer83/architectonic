@@ -14,6 +14,7 @@ from src.domain.modules.module_types import EntityTypeName
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.write.artifact_write.single_write import (
     after_publishing,
+    maintaining,
     published_through_a_transaction_unless,
 )
 
@@ -289,16 +290,15 @@ def edit_entity(
         known = {entity_file, target_entity_file, old_sidecar, new_sidecar}
         referrer_paths = [path for path in renamed_paths if path not in known]
 
-    for path in referrer_paths:
-        clear_repo_caches(path)
-
     # Document-body relative links link by path, not by id, so neither the M4 transaction
     # nor the referrer rewrites touch them.
     doc_link_paths = rewrite_document_links_for_moved_artifact(
         repo_root=repo_root, old_path=entity_file, new_path=target_entity_file
     )
-    for path in doc_link_paths:
-        clear_repo_caches(path)
+    # What names the entity elsewhere was rewritten to keep naming it: maintenance, not the edit.
+    with maintaining():
+        for path in (*referrer_paths, *doc_link_paths):
+            clear_repo_caches(path)
 
     total_rewrites = len(renamed_paths) + len(referrer_paths) + len(doc_link_paths)
     warnings.append(f"Renamed artifact-id to {effective_artifact_id} and updated {total_rewrites} outgoing file(s).")

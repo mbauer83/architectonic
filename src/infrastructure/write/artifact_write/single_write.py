@@ -84,6 +84,27 @@ def after_publishing(tell: Callable[[], Sequence[str]]) -> Sequence[str]:
     return []
 
 
+#: Whether what is being reported now is maintenance.
+_MAINTAINING: ContextVar[bool] = ContextVar("maintaining", default=False)
+
+
+@contextmanager
+def maintaining() -> Iterator[None]:
+    """What is reported as changed inside this block is maintenance: files the product rewrites to keep
+    the model consistent with a write — the relations and diagrams that name a renamed entity, the
+    documents that link to a moved one — and not the change the writer asked for.
+
+    Maintenance is not held to the writer's scope (`write_effects`), so opening this block is a claim
+    that must be true of everything reported in it. The modules that may are a list held by a test.
+    Outside a single write's stage the block changes nothing.
+    """
+    stated = _MAINTAINING.set(True)
+    try:
+        yield
+    finally:
+        _MAINTAINING.reset(stated)
+
+
 #: Set while a whole-engagement operation writes its artifacts one by one, in place.
 _IN_PLACE: ContextVar[bool] = ContextVar("written_in_place", default=False)
 
@@ -193,9 +214,16 @@ def _staged(
 
         staging, staged = create_staging_repo(live)
         touched: set[Path] = set()
+        directly: set[Path] = set()
+
+        def reported(path: Path) -> None:
+            touched.add(path)
+            if not _MAINTAINING.get():
+                directly.add(path)
+
         _SINGLE_WRITES[staged.resolve()] = live
         try:
-            overrides: dict[str, Any] = {"repo_root": staged, "clear_repo_caches": touched.add}
+            overrides: dict[str, Any] = {"repo_root": staged, "clear_repo_caches": reported}
             if registry is not None:
                 catalogs = verifier.runtime_catalogs if verifier is not None else process_runtime_catalogs()
                 store = StagedStore(
@@ -214,6 +242,7 @@ def _staged(
                     result = operation(*args, **{**given, **overrides})
                 finally:
                     _AFTERWARDS.reset(waiting)
+                directly.update(_pictures_of(touched, staged) - touched)
                 touched.update(_pictures_of(touched, staged))
                 beside_the_stage = sorted(str(path) for path in touched if live_root_for(path) is None)
                 if beside_the_stage:
@@ -224,6 +253,9 @@ def _staged(
                     commit_staged_repo(
                         live_root=live, staged_root=staged, touched_paths=touched, rebuild_index=published,
                         log_one_file=False,
+                        # Maintenance is what was reported only as such: a file the write also changed
+                        # directly is the writer's change, whatever else touched it.
+                        maintenance_paths=touched - directly,
                     )
             told = [warning for tell in afterwards for warning in tell()] if result.wrote else []
             restated = _in_live(result, staged.resolve(), live)

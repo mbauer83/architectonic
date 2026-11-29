@@ -20,7 +20,7 @@ a writer for is the system's own and is not held to one; a writer of the whole e
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from pathlib import Path, PurePosixPath
 
 from src.application.artifacts.visibility import VisibilityScope, writer_scope
@@ -67,13 +67,22 @@ def outside(scope: VisibilityScope, tier: str, repo_root: Path, relative_paths: 
     return refused
 
 
-def refuse_effects_outside_the_writers_scope(repo_root: Path, tier: str, relative_paths: Iterable[str]) -> None:
+def refuse_effects_outside_the_writers_scope(
+    repo_root: Path, tier: str, relative_paths: Iterable[str], *, maintenance: Collection[str] = (),
+) -> None:
     """Raise `OutsideYourScope` where the transaction about to be published reaches further than its
     writer does. The message counts the files and names none: it may admit that something is there, and
-    not what."""
+    not what.
+
+    `maintenance` names the files among them that the writer did not change but the product did, to keep
+    the model consistent with the writer's change: the relations that name a renamed entity, the links
+    to a moved document. Those are not the writer's change and are not held to the writer's scope —
+    refusing them would make an entity unrenameable by its own editors as soon as anyone elsewhere
+    related to it. Everything not named there is the writer's own change, and is.
+    """
     scope = writer_scope()
     if scope.is_unrestricted:
         return
-    refused = outside(scope, tier, repo_root, relative_paths)
+    refused = outside(scope, tier, repo_root, [path for path in relative_paths if path not in maintenance])
     if refused:
         raise OutsideYourScope(len(refused))

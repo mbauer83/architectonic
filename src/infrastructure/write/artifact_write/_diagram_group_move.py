@@ -23,6 +23,7 @@ from src.application.verification.artifact_verifier_types import Issue, Severity
 
 from .diagram_confidentiality import is_confidential_diagram_source
 from .diagram_render import render_diagram_outputs
+from .single_write import maintaining
 from .types import WriteResult
 from .verify import verify_content_in_temp_path
 
@@ -124,8 +125,9 @@ def _heal_links_to_moved_diagram(
             repo_root=repo_root, old_path=old_path, new_path=new_path
         )
     }
-    for linking_path in healed:
-        clear_repo_caches(linking_path)
+    with maintaining():  # the documents that show or cite the diagram follow it; they are not the move
+        for linking_path in healed:
+            clear_repo_caches(linking_path)
     return [f"Updated document link in {linking_path.name}" for linking_path in sorted(healed)]
 
 

@@ -5,7 +5,7 @@ import json
 import os
 import secrets
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Literal
@@ -15,6 +15,7 @@ from src.config.workspace_paths import infer_repo_scope
 from src.domain.repository.repo_layout import ARCH_REPO, TRANSACTIONS
 from src.infrastructure.mutation_adapters import run_git
 from src.infrastructure.runtime_state_ignore import ensure_runtime_state_ignored
+from src.infrastructure.write.artifact_write.staged_workspace import live_root_for
 
 ChangeKind = Literal["create", "replace", "delete"]
 _SHA256_LENGTH = 64
@@ -72,13 +73,17 @@ def write_transaction_intent(
     staged_root: Path,
     manifest: TransactionManifest,
     on_boundary: Callable[[str], None] | None = None,
+    maintenance: Collection[str] = (),
 ) -> None:
     _validate_manifest(manifest)
     # Before anything durable exists: a transaction that reaches content its writer may not write
-    # leaves no intent to recover and nothing staged to publish.
-    refuse_effects_outside_the_writers_scope(
-        repo_root, infer_repo_scope(repo_root.resolve()), [entry.dest for entry in manifest.entries],
-    )
+    # leaves no intent to recover and nothing staged to publish. A transaction that publishes into
+    # another's stage is not judged: its changes are that transaction's, which is judged whole.
+    if live_root_for(repo_root) is None:
+        refuse_effects_outside_the_writers_scope(
+            repo_root, infer_repo_scope(repo_root.resolve()), [entry.dest for entry in manifest.entries],
+            maintenance=maintenance,
+        )
     payload_root = transaction_dir / "payloads"
     payload_root.mkdir(exist_ok=True)
     for entry in manifest.entries:

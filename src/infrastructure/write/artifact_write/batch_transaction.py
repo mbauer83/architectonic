@@ -3,7 +3,7 @@ from __future__ import annotations
 import filecmp
 import shutil
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -88,6 +88,7 @@ def commit_staged_repo(
     ref_transition: GitRefTransition | None = None,
     on_boundary: Callable[[str], None] | None = None,
     log_one_file: bool = True,
+    maintenance_paths: Collection[Path] = (),
 ) -> BatchCommitResult:
     transaction_dir = staged_root.parent
     entries, result = _derive_manifest_from_touched_paths(
@@ -96,10 +97,15 @@ def commit_staged_repo(
         touched_paths=touched_paths,
     )
     manifest = TransactionManifest(entries=entries, ref=ref_transition)
+    # As the manifest names them: relative to the root, whichever of the two trees they were reported in.
+    maintenance = {
+        relpath.as_posix() for path in maintenance_paths
+        if (relpath := _managed_relpath(path, live_root=live_root, staged_root=staged_root)) is not None
+    }
     if not log_one_file and needs_no_log(manifest):
         publish_one_file(
             repo_root=live_root, staged_root=staged_root, entry=entries[0],
-            rebuild_index=lambda: rebuild_index(result),
+            rebuild_index=lambda: rebuild_index(result), maintenance=maintenance,
         )
         return result
     write_transaction_intent(
@@ -108,6 +114,7 @@ def commit_staged_repo(
         staged_root=staged_root,
         manifest=manifest,
         on_boundary=on_boundary,
+        maintenance=maintenance,
     )
     publish_transaction(
         repo_root=live_root,

@@ -25,7 +25,7 @@ with its syncs.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from pathlib import Path
 
 from src.application.artifacts.write_effects import refuse_effects_outside_the_writers_scope
@@ -45,9 +45,12 @@ def needs_no_log(manifest: TransactionManifest) -> bool:
 
 def publish_one_file(
     *, repo_root: Path, staged_root: Path, entry: ManifestEntry, rebuild_index: Callable[[], object],
+    maintenance: Collection[str] = (),
 ) -> None:
     """Install or remove the one file `entry` names, from the staged tree, and tell the index."""
-    refuse_effects_outside_the_writers_scope(repo_root, infer_repo_scope(repo_root.resolve()), [entry.dest])
+    refuse_effects_outside_the_writers_scope(
+        repo_root, infer_repo_scope(repo_root.resolve()), [entry.dest], maintenance=maintenance,
+    )
     dest, source = repo_root / entry.dest, staged_root / entry.dest
     current = hash_file(dest) if dest.exists() else "absent"
     if current not in {entry.prior_hash_or_absent, entry.target_hash}:

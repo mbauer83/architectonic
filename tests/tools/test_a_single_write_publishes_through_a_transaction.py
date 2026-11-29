@@ -218,17 +218,62 @@ class TestEntitiesForAWriterOfOneSpace:
 
         assert _state(repo) == before, "arriving in a group is a write there"
 
-    def test_is_refused_a_rename_that_rewrites_a_relation_stored_outside_it(
+    def test_renames_their_own_and_what_names_it_elsewhere_follows(
         self, repo: Path, pair: tuple[str, str],
     ) -> None:
-        """Until maintenance is told apart from a direct change, what a rename rewrites elsewhere counts
-        as the writer's own change. The refusal is whole: neither the entity nor the relation moved."""
+        """A relation from another group's entity names this one. Renaming this one rewrites that relation,
+        in a file the writer may not write — to keep it naming the same entity, which is maintenance and
+        not the writer's change. Refusing it would make an entity unrenameable by its own editors as soon
+        as anyone elsewhere related to it."""
+        mine, theirs = pair
+        relation = Path(str(_relate(repo, theirs, mine)["path"]))
+        assert relation.is_relative_to(repo / "projects" / "closed")
+        theirs_file = _entity_file(repo, theirs)
+        theirs_before = theirs_file.read_bytes()
+
+        with writing_with(lambda: OF_OPEN):
+            renamed = mcp.artifact_edit_entity(
+                artifact_id=mine, name="Mine renamed", dry_run=False, repo_root=str(repo),
+            )
+
+        assert renamed["wrote"], renamed
+        new_id = str(renamed["artifact_id"])
+        named = relation.read_text().splitlines()
+        assert new_id != mine and f"### {INFLUENCE} → {new_id}" in named and f"### {INFLUENCE} → {mine}" not in named
+        assert theirs_file.read_bytes() == theirs_before, "only what named the renamed entity was rewritten"
+        assert _transactions_left(repo) == []
+
+    def test_renames_their_own_with_the_relations_it_states(self, repo: Path, pair: tuple[str, str]) -> None:
+        """An entity that states relations is renamed with its relations file, in a transaction of its
+        own inside the write's stage. That inner one is the write's, and the write is judged whole."""
+        mine, theirs = pair
+        own = Path(str(_relate(repo, mine, theirs)["path"]))
+        assert _relate(repo, theirs, mine)["wrote"]
+
+        with writing_with(lambda: OF_OPEN):
+            renamed = mcp.artifact_edit_entity(
+                artifact_id=mine, name="Mine renamed", dry_run=False, repo_root=str(repo),
+            )
+
+        assert renamed["wrote"], renamed
+        new_id = str(renamed["artifact_id"])
+        moved = own.with_name(f"{new_id}.outgoing.md")
+        assert moved.is_file() and not own.exists()
+        assert f"source-entity: {new_id}" in moved.read_text()
+        assert _transactions_left(repo) == []
+
+    def test_is_still_refused_a_rename_that_also_moves_the_entity_outside_it(
+        self, repo: Path, pair: tuple[str, str],
+    ) -> None:
+        """Maintenance is let through; the writer's own change is not. Arriving in another group is one."""
         mine, theirs = pair
         assert _relate(repo, theirs, mine)["wrote"]
         before = _state(repo)
 
         with writing_with(lambda: OF_OPEN), pytest.raises(OutsideYourScope):
-            mcp.artifact_edit_entity(artifact_id=mine, name="Mine renamed", dry_run=False, repo_root=str(repo))
+            mcp.artifact_edit_entity(
+                artifact_id=mine, name="Mine renamed", group="closed", dry_run=False, repo_root=str(repo),
+            )
 
         assert _state(repo) == before and _transactions_left(repo) == []
 
@@ -250,7 +295,9 @@ class TestARenameIsAnnouncedOnceItIsPublished:
         monkeypatch.setattr(rename_followers, "_FOLLOWERS", [*rename_followers.registered_rename_followers(), follower])
 
         with writing_with(lambda: OF_OPEN), pytest.raises(OutsideYourScope):
-            mcp.artifact_edit_entity(artifact_id=mine, name="Mine renamed", dry_run=False, repo_root=str(repo))
+            mcp.artifact_edit_entity(
+                artifact_id=mine, name="Mine renamed", group="closed", dry_run=False, repo_root=str(repo),
+            )
         assert heard == [], "a rename that was refused changed nothing, so nobody is told"
 
         renamed = mcp.artifact_edit_entity(artifact_id=mine, name="Mine renamed", dry_run=False, repo_root=str(repo))
@@ -375,8 +422,8 @@ class TestATransactionOfOneFile:
         file = _entity_file(repo, mine)
         judged = one_file_publication.refuse_effects_outside_the_writers_scope
 
-        def changed_meanwhile(*given: object) -> None:
-            judged(*given)  # type: ignore[arg-type]
+        def changed_meanwhile(*given: object, **named: object) -> None:
+            judged(*given, **named)  # type: ignore[arg-type]
             file.write_text(file.read_text() + "\nsomebody else was here\n")
 
         monkeypatch.setattr(one_file_publication, "refuse_effects_outside_the_writers_scope", changed_meanwhile)
