@@ -17,6 +17,7 @@ from src.domain.diagrams.diagram_format_version import (
 from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.layout.layout_block import LAYOUT_KEY
 from src.domain.purpose_lines import read_purpose_lines
+from src.infrastructure.write.artifact_write.single_write import published_through_a_transaction_unless
 
 from ._diagram_edge_labels import merged_edge_labels
 from ._diagram_group_move import commit_diagram_write
@@ -27,6 +28,7 @@ from .boundary import modification_stamp
 from .coerce import as_optional_str_list, mapping_entries
 from .diagram_body_drawing import DiagramElements, DrawnBody, body_drawn_from_elements, body_from_supplied_puml
 from .diagram_body_preparation import _restate_generated_declarations, _with_instances_restated
+from .diagram_delete import find_diagram_file
 from .diagram_elements import bound_elements, identified_elements
 from .diagram_references import (
     _merge_reference_ids,
@@ -36,7 +38,14 @@ from .diagram_references import (
     reconcile_recorded_connections,
 )
 from .diagram_viewpoint_application import applied_viewpoint
-from .enterprise_edit_arguments import EDGE_LABELS_UNSET, KEYWORDS_UNSET, VIEWPOINT_UNSET, Interception, diagram_change
+from .enterprise_edit_arguments import (
+    EDGE_LABELS_UNSET,
+    KEYWORDS_UNSET,
+    VIEWPOINT_UNSET,
+    Interception,
+    diagram_change,
+    recorded_as_a_change,
+)
 from .parse_existing import parse_diagram_file
 from .types import WriteResult
 
@@ -44,6 +53,7 @@ if TYPE_CHECKING:
     from src.application.artifacts.query import ArtifactRepository
 
 
+@published_through_a_transaction_unless(recorded_as_a_change)
 def edit_diagram(
     *,
     assert_write_root: Callable[[Path], None],
@@ -121,7 +131,10 @@ def edit_diagram(
     warnings: list[str] = []
 
     _find = verifier.registry.find_file_by_id if verifier.registry is not None else None
-    diagram_path = resolve_diagram_source_path(repo_root, artifact_id, _find)
+    # By its conventional place or the registry, else by listing the catalogue as the repository would:
+    # in a stage a diagram nothing has touched is not at its place until it is listed.
+    by_place_or_registry = resolve_diagram_source_path(repo_root, artifact_id, _find)
+    diagram_path = by_place_or_registry or find_diagram_file(repo_root, artifact_id)
     if diagram_path is None:
         raise ValueError(f"Diagram '{artifact_id}' not found under {diagram_source_root(repo_root)}")
 

@@ -11,6 +11,8 @@ from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.application.verification.artifact_verifier_parsing import parse_frontmatter_from_path
 from src.config.repo_paths import DIAGRAM_CATALOG, DIAGRAMS, RENDERED
 from src.domain.artifact_id import stable_id
+from src.infrastructure.write.artifact_write.single_write import published_through_a_transaction
+from src.infrastructure.write.artifact_write.staged_workspace import overlay_paths
 
 from .boundary import assert_engagement_write_root
 from .types import WriteResult
@@ -25,7 +27,7 @@ def _verification(path: Path) -> dict[str, object]:
     }
 
 
-def _find_diagram_file(repo_root: Path, artifact_id: str) -> Path | None:
+def find_diagram_file(repo_root: Path, artifact_id: str) -> Path | None:
     """Locate a diagram by its own id, scanning disk directly (no registry required).
 
     ``delete_diagram`` may run without a registry, unlike ``resolve_diagram_source_path``,
@@ -35,12 +37,10 @@ def _find_diagram_file(repo_root: Path, artifact_id: str) -> Path | None:
     ``_MemStore.canonical_id``).
     """
     diagrams_root = repo_root / DIAGRAM_CATALOG / DIAGRAMS
-    if not diagrams_root.exists():
-        return None
     short = stable_id(artifact_id)
     short_matches: list[Path] = []
     for suffix in ("*.puml", "*.md"):
-        for path in sorted(diagrams_root.rglob(suffix)):
+        for path in sorted(overlay_paths(diagrams_root, (suffix,))):
             if path.parent.name == RENDERED:
                 continue
             fm = parse_frontmatter_from_path(path) or {}
@@ -81,7 +81,7 @@ def _delete_diagram_core(
     if verifier is not None and verifier.registry is not None:
         diagram_path = verifier.registry.find_file_by_id(artifact_id)
     if diagram_path is None:
-        diagram_path = _find_diagram_file(repo_root, artifact_id)
+        diagram_path = find_diagram_file(repo_root, artifact_id)
     if diagram_path is None:
         raise ValueError(f"Diagram '{artifact_id}' not found in repo '{repo_root}'")
 
@@ -144,6 +144,7 @@ def _delete_diagram_core(
     )
 
 
+@published_through_a_transaction
 def delete_diagram(
     *,
     repo_root: Path,

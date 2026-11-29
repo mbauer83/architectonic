@@ -6,6 +6,7 @@ from src.application.modeling.artifact_write import format_matrix_markdown, pref
 from src.application.repository_confinement import path_inside
 from src.application.verification.artifact_verifier import ArtifactRegistry, ArtifactVerifier
 from src.config.repo_paths import DIAGRAM_CATALOG, DIAGRAMS
+from src.infrastructure.write.artifact_write.single_write import published_through_a_transaction
 
 from ._diagram_group_move import commit_diagram_write
 from ._matrix_content import compose_matrix_body
@@ -15,6 +16,7 @@ from .parse_existing import parse_matrix_file
 from .types import WriteResult
 
 
+@published_through_a_transaction
 def create_matrix(
     *,
     repo_root: Path,

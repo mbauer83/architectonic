@@ -59,7 +59,9 @@ def recorded_as_a_change(given: Mapping[str, Any]) -> bool:
     own — asked of the call's arguments, before the edit runs."""
     if given.get("part") is not None:
         return False  # a part of a document is edited where it is stored, never recorded
-    return is_recorded_instead_of_written(given.get("registry"), given["repo_root"], given["artifact_id"])
+    # A diagram edit takes no registry of its own and asks its verifier's, as its interception does.
+    registry = given.get("registry") or getattr(given.get("verifier"), "registry", None)
+    return is_recorded_instead_of_written(registry, given["repo_root"], given["artifact_id"])
 
 
 def entity_change(*, into: "Interception", **candidates: Any) -> WriteResult | None:

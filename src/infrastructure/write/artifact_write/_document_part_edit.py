@@ -55,11 +55,9 @@ class PartEdited:
 
 
 def _apart_from_this_write(repo_root: Path) -> Path:
-    """The live repository a single write's stage overlays, else the root given: a stage holds only what
-    its write has touched, and what the write reads *around* itself is not that."""
-    from .single_write import live_root_of_a_single_write  # noqa: PLC0415 — imports this package
+    from .single_write import root_apart_from_this_write  # noqa: PLC0415 — imports this package
 
-    return live_root_of_a_single_write(repo_root) or repo_root
+    return root_apart_from_this_write(repo_root)
 
 
 def artifact_paths(repo_root: Path, registry: ArtifactRegistry | None) -> ArtifactPathOf:

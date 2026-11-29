@@ -62,7 +62,12 @@ def _resolve_diagram_group_path(
         else diagram_source_root(repo_root)
     )
     filename = f"{artifact_id}{current_path.suffix}"
-    return path_inside(repo_root, diag_src_root, *group_segments(group), filename)
+    if Path(filename).name != filename:
+        raise ValueError(f"A diagram's file is named by its id, and {artifact_id!r} is not a file name.")
+    # The collection's directory is what a chosen name could lead out of the repository, so it is what
+    # is confined. The file is not asked: in a transaction's stage a file nothing has written yet is a
+    # link to the live one, and a link is located where it points.
+    return path_inside(repo_root, diag_src_root, *group_segments(group)) / filename
 
 
 def _relocate_rendered_outputs(old_diagram_path: Path, repo_root: Path) -> None:

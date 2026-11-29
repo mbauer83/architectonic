@@ -22,6 +22,7 @@ from src.application.artifacts.visibility import Readable, VisibilityScope, writ
 from src.application.artifacts.write_effects import OutsideYourScope
 from src.application.rename_followers import ArtifactRenamed
 from src.infrastructure.mcp import mcp_artifact_server as mcp
+from src.infrastructure.mcp.artifact_mcp.delete_tools import artifact_delete_diagram
 from src.infrastructure.mcp.artifact_mcp.write.document import artifact_delete_document
 from src.infrastructure.mcp.artifact_mcp.write.group import artifact_group
 from src.infrastructure.workspace.engagement_repo_template import ensure_arch_repo_defaults
@@ -445,3 +446,69 @@ class TestDocumentsForAWriterOfOneSpace:
                 attempt()
 
         assert _state(repo) == before and _transactions_left(repo) == []
+
+
+def _diagram(repo: Path, name: str, group: str, entity: str) -> dict[str, object]:
+    return mcp.artifact_create_diagram(
+        diagram_type="archimate-motivation", name=name, entity_ids=[entity], group=group, dry_run=False,
+        repo_root=str(repo),
+    )
+
+
+def _pictures(repo: Path) -> list[str]:
+    rendered = repo / "diagram-catalog" / "rendered"
+    return sorted(str(path.relative_to(rendered)) for path in rendered.rglob("*") if path.is_file())
+
+
+class TestDiagramsForAWriterOfOneSpace:
+    def test_creates_edits_and_deletes_their_own_with_its_pictures(self, repo: Path, pair: tuple[str, str]) -> None:
+        mine, _ = pair
+        with writing_with(lambda: OF_OPEN):
+            made = _diagram(repo, "Ours", "open", mine)
+            assert made["wrote"], made
+            source = Path(str(made["path"]))
+            assert source.is_file() and source.is_relative_to(repo / "diagram-catalog" / "diagrams" / "open")
+            drawn = _pictures(repo)
+            assert any(name.endswith(".svg") for name in drawn), "the picture is published with its source"
+
+            edited = mcp.artifact_edit_diagram(
+                artifact_id=str(made["artifact_id"]), name="Ours, renamed", dry_run=False, repo_root=str(repo),
+            )
+            assert edited["wrote"], edited
+            assert "Ours, renamed" in source.read_text()
+
+            deleted = artifact_delete_diagram(
+                artifact_id=str(made["artifact_id"]), dry_run=False, repo_root=str(repo),
+            )
+
+        assert deleted["wrote"], deleted
+        assert not source.exists()
+        assert _pictures(repo) == [], "a diagram that is gone takes its pictures with it"
+        assert _transactions_left(repo) == []
+
+    def test_is_refused_creating_one_outside_it(self, repo: Path, pair: tuple[str, str]) -> None:
+        mine, _ = pair
+        before, drawn = _state(repo), _pictures(repo)
+
+        with writing_with(lambda: OF_OPEN), pytest.raises(OutsideYourScope):
+            _diagram(repo, "Planted", "closed", mine)
+
+        assert _state(repo) == before and _pictures(repo) == drawn and _transactions_left(repo) == []
+        assert not list((repo / "diagram-catalog" / "diagrams").rglob("*planted*"))
+
+    def test_is_refused_editing_deleting_and_taking_one_outside_it(self, repo: Path, pair: tuple[str, str]) -> None:
+        _, theirs_entity = pair
+        theirs = str(_diagram(repo, "Theirs", "closed", theirs_entity)["artifact_id"])
+        before, drawn = _state(repo), _pictures(repo)
+        sources = sorted(str(path) for path in (repo / "diagram-catalog" / "diagrams").rglob("*.puml"))
+
+        for attempt in (
+            lambda: mcp.artifact_edit_diagram(artifact_id=theirs, name="Defaced", dry_run=False, repo_root=str(repo)),
+            lambda: mcp.artifact_edit_diagram(artifact_id=theirs, group="open", dry_run=False, repo_root=str(repo)),
+            lambda: artifact_delete_diagram(artifact_id=theirs, dry_run=False, repo_root=str(repo)),
+        ):
+            with writing_with(lambda: OF_OPEN), pytest.raises(OutsideYourScope):
+                attempt()
+
+        assert _state(repo) == before and _pictures(repo) == drawn
+        assert sorted(str(path) for path in (repo / "diagram-catalog" / "diagrams").rglob("*.puml")) == sources

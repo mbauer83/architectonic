@@ -15,8 +15,9 @@ from src.application.verification.artifact_verifier_types import ENTITY_ID_RE, I
 from src.domain.diagrams.diagram_format_version import version_to_stamp
 from src.domain.purpose_lines import PurposeLines
 from src.domain.repository.groups import UNCATEGORIZED
+from src.infrastructure.write.artifact_write.single_write import published_through_a_transaction
 
-from ._artifact_deduplication import extract_friendly_slug, get_repository, validate_diagram_unique
+from ._artifact_deduplication import extract_friendly_slug, repository_apart_from_this_write, validate_diagram_unique
 from ._diagram_layout_write import identified_groupings, layout_for_write
 from ._diagram_structure import refused_for_structure, with_starting_content
 from ._workspace_id_refusal import refused_for_workspace_ids
@@ -51,6 +52,7 @@ def _id_stated_by(puml: str) -> str | None:
     return m.group(1).strip() if m and ENTITY_ID_RE.match(m.group(1).strip()) else None
 
 
+@published_through_a_transaction
 def create_diagram(
     *,
     repo_root: Path,
@@ -182,7 +184,7 @@ def create_diagram(
     path = path_inside(repo_root, diag_src_root, *group_segments(group), f"{effective_id}.puml")
 
     friendly_slug = extract_friendly_slug(effective_id)
-    repo = get_repository(repo_root)
+    repo = repository_apart_from_this_write(repo_root)
     try:
         validate_diagram_unique(repo, diagram_type, friendly_slug)
     except ValueError as e:
