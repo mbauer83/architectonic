@@ -303,7 +303,8 @@ def edit_entity(
 
     # Counted as the writer reads: that something elsewhere followed the rename is not theirs to be told.
     total_rewrites = sum(
-        not is_hidden_from_the_writer(path) for path in (*renamed_paths, *referrer_paths, *doc_link_paths)
+        not is_hidden_from_the_writer(path, repo_root)
+        for path in (*renamed_paths, *referrer_paths, *doc_link_paths)
     )
     warnings.append(f"Renamed artifact-id to {effective_artifact_id} and updated {total_rewrites} outgoing file(s).")
     # Announced after the rename is committed, never before: a tier that holds this id can then

@@ -22,12 +22,13 @@ from src.infrastructure.write.artifact_write.connection_edit import (
 
 
 class _FakeRegistry:
-    def __init__(self, entity_id: str, entity_file: Path) -> None:
+    def __init__(self, entity_id: str, entity_file: Path, *, also: tuple[str, ...] = ()) -> None:
         self._map = {entity_id: entity_file}
+        self._also = {other: entity_file.with_name(f"{other}.md") for other in also}
         self.repo_roots = [entity_file.parent]
 
     def find_file_by_id(self, eid: str) -> Path | None:
-        return self._map.get(eid)
+        return self._map.get(eid) or self._also.get(eid)
 
     def entity_ids(self) -> set[str]:
         """What the write path spells a rewritten file's source from."""
@@ -293,7 +294,7 @@ class TestRemoveConnection:
 class TestEditConnectionAssociations:
     def test_dry_run_adds_association(self, repo) -> None:
         repo_root, entity_file, outgoing = repo
-        registry = _FakeRegistry("ENT@1.src.entity", entity_file)
+        registry = _FakeRegistry("ENT@1.src.entity", entity_file, also=("ENT@3.assoc.entity",))
         result = edit_connection_associations(
             repo_root=repo_root,
             registry=registry,
@@ -333,7 +334,7 @@ class TestEditConnectionAssociations:
 
     def test_write_adds_and_verifies(self, repo) -> None:
         repo_root, entity_file, outgoing = repo
-        registry = _FakeRegistry("ENT@1.src.entity", entity_file)
+        registry = _FakeRegistry("ENT@1.src.entity", entity_file, also=("ENT@5.new.entity",))
         cleared: list[Path] = []
         result = edit_connection_associations(
             repo_root=repo_root,
@@ -348,6 +349,26 @@ class TestEditConnectionAssociations:
         )
         assert result.wrote is True
         assert cleared
+
+    def test_an_entity_that_is_not_there_is_not_associated(self, repo) -> None:
+        """It was written down unchecked, and the relation then pointed at nothing."""
+        repo_root, entity_file, outgoing = repo
+        before = outgoing.read_text()
+
+        with pytest.raises(ValueError, match="no such entity"):
+            edit_connection_associations(
+                repo_root=repo_root,
+                registry=_FakeRegistry("ENT@1.src.entity", entity_file),
+                verifier=_FakeVerifier(),
+                clear_repo_caches=lambda p: None,
+                source_entity="ENT@1.src.entity",
+                connection_type="uses",
+                target_entity="ENT@2.tgt.entity",
+                add_entities=["ENT@9.nowhere.entity"],
+                dry_run=False,
+            )
+
+        assert outgoing.read_text() == before
 
     def test_raises_when_connection_not_found(self, repo) -> None:
         repo_root, entity_file, outgoing = repo

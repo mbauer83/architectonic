@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from src.application.artifacts.repository import ArtifactRepository
-from src.application.artifacts.visibility import UNRESTRICTED
+from src.application.artifacts.visibility import UNRESTRICTED, reader_scope
 from src.application.identifier_allocator import get_default_allocator
 from src.application.modeling.artifact_write import slugify
 from src.domain.artifact_id import stable_id
@@ -109,6 +109,17 @@ def first_free_document_title(repo: ArtifactRepository, doc_type: str, title: st
     return next(one for one in numbered if slugify(one) not in taken)
 
 
+def _as_its_writer_reads(repo: ArtifactRepository) -> ArtifactRepository:
+    """`repo` as the writer of the write in progress reads it, for the question "is this name taken".
+
+    A name is taken where its writer can see it taken. Refusing a name because something the writer
+    cannot read bears it says that it is there, and these refusals name what they found; and nothing
+    needs a type and name to be one artifact's alone — an artifact is its id. So a namesake in a space
+    the writer cannot read is not looked at. Whether an *id* is taken is asked of everything, elsewhere.
+    """
+    return repo.read_as(reader_scope())
+
+
 def validate_entity_unique(
     repo: ArtifactRepository,
     artifact_type: str,
@@ -116,7 +127,7 @@ def validate_entity_unique(
     exclude_artifact_id: str | None = None,
 ) -> None:
     """Raise ValueError if entity with same type + slug exists elsewhere."""
-    dup = check_entity_duplicate(repo, artifact_type, friendly_slug, exclude_artifact_id)
+    dup = check_entity_duplicate(_as_its_writer_reads(repo), artifact_type, friendly_slug, exclude_artifact_id)
     if dup:
         raise ValueError(
             f"Entity with type '{artifact_type}' and name '{friendly_slug}' already exists: {dup.artifact_id}. "
@@ -131,7 +142,7 @@ def validate_diagram_unique(
     exclude_artifact_id: str | None = None,
 ) -> None:
     """Raise ValueError if diagram with same type + slug exists elsewhere."""
-    dup = check_diagram_duplicate(repo, diagram_type, friendly_slug, exclude_artifact_id)
+    dup = check_diagram_duplicate(_as_its_writer_reads(repo), diagram_type, friendly_slug, exclude_artifact_id)
     if dup:
         raise ValueError(
             f"Diagram with type '{diagram_type}' and name '{friendly_slug}' already exists: {dup.artifact_id}. "
@@ -146,7 +157,7 @@ def validate_document_unique(
     exclude_artifact_id: str | None = None,
 ) -> None:
     """Raise ValueError if document with same type + slug exists elsewhere."""
-    dup = check_document_duplicate(repo, doc_type, friendly_slug, exclude_artifact_id)
+    dup = check_document_duplicate(_as_its_writer_reads(repo), doc_type, friendly_slug, exclude_artifact_id)
     if dup:
         raise ValueError(
             f"Document with type '{doc_type}' and name '{friendly_slug}' already exists: {dup.artifact_id}. "

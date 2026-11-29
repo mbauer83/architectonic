@@ -167,20 +167,23 @@ def whole_registry(seen: ArtifactRegistry) -> ArtifactRegistry:
     return _WHOLE.get() or seen
 
 
-def is_hidden_from_the_writer(path: Path) -> bool:
-    """Whether `path`, a file in the stage of the write in progress, is content its writer cannot read.
-    For an operation that finds what it was asked for by listing a directory and not through its
-    registry: what is hidden is passed over, so that it is not found."""
+def is_hidden_from_the_writer(path: Path, repo_root: Path) -> bool:
+    """Whether `path`, a file under the `repo_root` an operation was given, is content the writer of the
+    write in progress cannot read. For an operation that finds what it was asked for by listing a
+    directory and not through its registry: what is hidden is passed over, so that it is not found.
+
+    `repo_root` is a stage when the write is being made and the repository itself when it is previewed;
+    a preview that asked only of stages found everything, and said what it found.
+    """
     scope = reader_scope()
     if scope.is_unrestricted:
         return False
-    for staged, live in _SINGLE_WRITES.items():
-        try:  # by spelling: a staged file nothing wrote is a link, and a link is located where it points
-            relative = path.absolute().relative_to(staged)
-        except ValueError:
-            continue
-        return bool(outside(scope, infer_repo_scope(live), live, [relative.as_posix()]))
-    return False
+    try:  # by spelling: where the file is under the root it was listed from, wherever that resolves to
+        relative = path.absolute().relative_to(repo_root.absolute())
+    except ValueError:
+        return False
+    live = live_root_of_a_single_write(repo_root) or repo_root
+    return bool(outside(scope, infer_repo_scope(live), live, [relative.as_posix()]))
 
 
 def is_unreadable_to_the_writer(repo_root: Path, kind: str, artifact_id: str) -> bool:

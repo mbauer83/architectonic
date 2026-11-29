@@ -297,6 +297,12 @@ def edit_connection_associations(
 
     parsed = parse_outgoing_file(outgoing_path)
 
+    # An entity to associate is named by the caller, and is found as the caller reads: one that is not
+    # there, or not theirs to read, is refused in the same words — it was written down unchecked.
+    for named in add_entities or []:
+        if registry.find_file_by_id(named) is None:
+            raise ValueError(f"Cannot associate '{named}': no such entity")
+
     found = False
     for conn in parsed.connections:
         if is_the_connection(conn, connection_type, target_entity):
