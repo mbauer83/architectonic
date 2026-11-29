@@ -431,6 +431,21 @@ class TestAskingByAddress:
 
         assert [to for to, _ in outbox.sent] == ["bo.private@example.net"]
 
+    def test_a_login_name_that_is_another_accounts_address_is_sent_nothing(
+        self, served: ServedAccounts, outbox: _Outbox,
+    ) -> None:
+        create_account(
+            served.identity, login="cy@example.org", password=PASSWORD, email="cy.private@example.net",
+            actor="test", now=NOW,
+        )
+        create_account(
+            served.identity, login="dee", password=PASSWORD, email="cy@example.org", actor="test", now=NOW,
+        )
+
+        answered = served.client().post(_RESETS, json={"login": "cy@example.org"}, headers=served.page_headers)
+
+        assert answered.status_code == 200 and outbox.sent == [], "neither is guessed"
+
 
 class TestWherePasswordsAreForBreakGlassOnly:
     def test_no_link_is_made_and_none_is_redeemed(self, tmp_path: Path) -> None:

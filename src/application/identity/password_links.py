@@ -26,10 +26,15 @@ from __future__ import annotations
 import secrets
 from dataclasses import dataclass, replace
 
-from src.application.identity.accounts import acceptable_password, end_everything_of, existing_account, record
+from src.application.identity.accounts import (
+    acceptable_password,
+    end_everything_of,
+    existing_account,
+    local_account_named,
+    record,
+)
 from src.application.identity.context import Identity, IdentityRefused
-from src.application.identity.ports import IdentityView
-from src.application.identity.records import Account, LinkKind, PasswordLink
+from src.application.identity.records import LinkKind, PasswordLink
 from src.domain.identity.principal import PrincipalId
 
 #: What a link's secret begins with, so one found in a log or a paste is recognisable for what it is.
@@ -116,16 +121,6 @@ class RequestedReset:
     display_name: str | None
 
 
-def _asked_about(view: IdentityView, typed: str) -> Account | None:
-    """The account a typed login name or e-mail address means. An address that several accounts share
-    means none of them: a reset must not go to whichever happened to be first."""
-    named = view.account_by_login(typed)
-    if named is not None:
-        return named
-    sharing = view.accounts_by_email(typed) if "@" in typed else ()
-    return sharing[0] if len(sharing) == 1 else None
-
-
 def request_reset(identity: Identity, login: str, *, now: int) -> RequestedReset | None:
     """The reset somebody asked for by typing a login name or an e-mail address, where there is one to send.
 
@@ -137,7 +132,7 @@ def request_reset(identity: Identity, login: str, *, now: int) -> RequestedReset
     if identity.password_logins is not None:
         return None
     with identity.store.reading() as view:
-        account = _asked_about(view, login.strip())
+        account = local_account_named(view, login)
         if account is None or not account.usable_at(now) or account.password_hash is None or not account.email:
             return None
         recent = any(

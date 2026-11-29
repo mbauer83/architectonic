@@ -1,7 +1,9 @@
 """Logging in, the server-side session that follows, and logging out.
 
-A failed login says the same thing whatever went wrong — unknown name, wrong password, disabled account,
-too many attempts — and costs the same, so the answer tells nobody which accounts exist.
+A login names its account by login name or by e-mail address (`local_account_named`). A failed login says
+the same thing whatever went wrong — unknown name or address, an address several accounts share, wrong
+password, disabled account, too many attempts — and costs the same, so the answer tells nobody which
+accounts or addresses exist.
 
 After the configured number of consecutive failures an account's logins are refused without the password
 being checked, until the lock period has passed since the last failure. A success clears the count.
@@ -16,7 +18,7 @@ from __future__ import annotations
 import secrets
 from dataclasses import dataclass, replace
 
-from src.application.identity.accounts import existing_account
+from src.application.identity.accounts import existing_account, local_account_named
 from src.application.identity.context import Identity
 from src.application.identity.ports import IdentityChange
 from src.application.identity.records import Account, SessionRecord
@@ -43,11 +45,11 @@ def _locked(identity: Identity, change: IdentityChange, account: Account, now: i
 
 
 def _verified(identity: Identity, change: IdentityChange, login: str, password: str, now: int) -> Account | None:
-    account = change.account_by_login(login.strip()) if identity.admits_a_password_for(login) else None
+    # A login name or an e-mail address; an account of the identity provider is never what either names.
+    account = local_account_named(change, login)
     if (
         account is None or account.password_hash is None or not account.usable_at(now)
-        # An account that comes through the identity provider logs in there and nowhere else.
-        or change.provider_of(account.id) is not None
+        or not identity.admits_a_password_for(account.login or "")
     ):
         identity.hasher.spend_a_verification()
         return None

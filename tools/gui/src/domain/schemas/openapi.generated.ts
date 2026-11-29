@@ -958,7 +958,8 @@ export interface paths {
         put?: never;
         /**
          * Log in
-         * @description Start a browser session. Any session the browser already held is ended, whether this login succeeds or not.
+         * @description Start a browser session, signed in by e-mail address or login name. Any session the browser already
+         *     held is ended, whether this sign-in succeeds or not. A refusal says the same whatever went wrong.
          */
         post: operations["access_open_session"];
         /**

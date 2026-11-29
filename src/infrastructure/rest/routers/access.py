@@ -30,11 +30,13 @@ from src.infrastructure.rest.routers._openapi import TAG_ACCESS_SIGN_IN, error_r
 
 router = APIRouter(tags=[TAG_ACCESS_SIGN_IN])
 
-_LOGIN_REFUSED = "The name or password is not right, or the account cannot log in now."
+_LOGIN_REFUSED = "The e-mail address, name or password is not right, or the account cannot sign in now."
 
 
 class LoginBody(Stated):
     # Bounded here as well as by the body limit: a password is hashed, and hashing megabytes is the cost.
+    #: The account's e-mail address or its login name. An address several accounts share, or one that is
+    #: another account's login name, signs in none of them: the account's login name still does.
     login: str = Field(min_length=1, max_length=256)
     password: str = Field(min_length=1, max_length=1024)
 
@@ -179,7 +181,8 @@ def change_own_profile(
 def log_in_to_a_session(
     body: LoginBody, request: Request, response: Response, access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
-    """Start a browser session. Any session the browser already held is ended, whether this login succeeds or not."""
+    """Start a browser session, signed in by e-mail address or login name. Any session the browser already
+    held is ended, whether this sign-in succeeds or not. A refusal says the same whatever went wrong."""
     if access.identity is None:
         raise ApiError(409, "conflict", "This backend runs without accounts; there is nothing to log in to.")
     transport, now = access.settings.transport, epoch_seconds()

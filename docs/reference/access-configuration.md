@@ -129,6 +129,11 @@ arch-identity recover-administrator --login <name>
 It creates the account or resets its password, and every system administrator is shown at their next
 login that this was done, and by which operating-system user.
 
+An account signs in with its e-mail address or its login name. The first system administrator has
+no address until one is given to it, and signs in with the login name it was created with. An
+address that several accounts share, or that is another account's login name, signs none of them
+in; each still signs in with its login name.
+
 Passwords have at least 15 characters. No character classes are required.
 
 &nbsp;
@@ -255,7 +260,8 @@ new one ends the one before. Using it sets the password and ends every session a
 account. A reset can also end the account's sessions and its present password at the moment it is
 asked for, for a password somebody else may know. Where the deployment sends mail, a person can ask
 for a reset from the login page by login name or e-mail address; an account is sent at most one such
-link in five minutes, and an address shared by several accounts is sent none.
+link in five minutes, and an address shared by several accounts, or that is another account's login
+name, is sent none.
 
 An account that was created by a login through the identity provider has no password here. It gets
 no link and no reset and cannot log in with a password; the account list shows it as coming from the
