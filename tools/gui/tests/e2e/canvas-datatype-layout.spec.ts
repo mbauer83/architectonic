@@ -108,8 +108,9 @@ test('two selected cards move together and line up from their menu (DT-28)', asy
   await expect.poll(async () => (await boxOf(card(editor, ARTIFACT_ID))).y).toBeGreaterThan(id.y + 5)
   expect((await boxOf(card(editor, FRONTMATTER))).y).toBeGreaterThan(frontmatter.y + 5)
 
-  const now = await inside(card(editor, FRONTMATTER))
-  await page.mouse.click(now.x, now.y, { button: 'right' })
+  // A right-click on a row inside one of the selected cards opens the selection's menu, as one on the card does.
+  const row = await inside(card(editor, FRONTMATTER), 0.7)
+  await page.mouse.click(row.x, row.y, { button: 'right' })
   await page.getByTestId('canvas-add-menu').getByRole('menuitem', { name: 'Align bottom edges' }).click()
   await expect.poll(async () => {
     const [low, high] = [await boxOf(card(editor, FRONTMATTER)), await boxOf(card(editor, ARTIFACT_ID))]
