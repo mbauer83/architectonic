@@ -14,6 +14,10 @@ test('a token is shown once, copied without the clipboard API, and works', async
   await chooseInAccountMenu(page, /Access tokens/)
   expect(await page.evaluate(() => 'clipboard' in navigator && navigator.clipboard !== undefined)).toBe(false)
 
+  // With tokens already made the list comes first, and the form opens on New token.
+  const newToken = page.getByRole('button', { name: 'New token' })
+  await expect(page.getByTestId('token-form').or(newToken)).toBeVisible()
+  if (await newToken.isVisible()) await newToken.click()
   await page.getByPlaceholder('what it is for, e.g. laptop agent').fill('browser run')
   await page.getByRole('button', { name: 'Make token' }).click()
 

@@ -1,62 +1,70 @@
 <script setup lang="ts">
 /**
- * A user's own personal access tokens: make one, see where each was used, revoke one.
+ * A user's own personal access tokens: the list first, and the form to make one when asked — or at once
+ * when there is none yet, so the account menu reaches the form in two steps.
  *
- * A new token is shown once, here, with ready-made client configuration that reads it from an
- * environment variable or a file — the configuration itself never contains it. Everything beyond
- * reading is a choice the user makes for that token.
+ * A new token is shown once, with client configuration that reads it from a file or a variable; leaving
+ * before saying it is stored asks first. Revoking asks first. A token that stopped working stays listed
+ * for fourteen days with *Create a replacement*, which opens the form filled from it.
  */
-import { onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeRouteLeave } from 'vue-router'
 import {
-  AccessRefused, createToken, listTokens, markTokenAddressesSeen, readClientConfiguration, revokeToken,
+  AccessRefused, listTokens, markTokenAddressesSeen, readClientConfiguration, revokeToken, type TokenRequest,
 } from '../../adapters/http/accessClient'
 import type { ClientSnippet, MintedToken, Token } from '../../domain/schemas/access'
-import { copyText } from '../lib/clipboard'
+import { stillListed } from '../../domain/accessTokens'
+import { nowInSeconds } from '../../domain/posixTime'
+import { useAccess } from '../composables/useAccess'
+import TokenTable from '../components/tokens/TokenTable.vue'
+import TokenForm from '../components/tokens/TokenForm.vue'
+import MintedTokenPanel from '../components/tokens/MintedTokenPanel.vue'
+import ConfirmDialog from '../components/ConfirmDialog.vue'
 
-const tokens = ref<readonly Token[]>([])
+const { state } = useAccess()
+const tokens = ref<readonly Token[] | null>(null)
 const failure = ref<string | null>(null)
 const minted = ref<MintedToken | null>(null)
 const snippets = ref<readonly ClientSnippet[]>([])
+const formOpen = ref(false)
+const startFrom = ref<TokenRequest | null>(null)
+const revoking = ref<Token | null>(null)
+const now = ref(nowInSeconds())
 
-const name = ref('')
-const write = ref(false)
-const assurance = ref(false)
-const destructive = ref(false)
-const lifetimeDays = ref(30)
+const engagements = computed(() => {
+  const all = state.value?.engagements ?? []
+  const here = state.value?.engagement
+  return here ? [here, ...all.filter((name) => name !== here)] : all
+})
+const listed = computed(() => (tokens.value ?? []).filter((token) => stillListed(token, now.value)))
 
-const when = (seconds: number | null): string =>
-  seconds === null ? 'never' : new Date(seconds * 1000).toISOString().slice(0, 16).replace('T', ' ')
-
-const reach = (token: Token): string =>
-  [
-    token.scope.write ? 'read and write' : 'read',
-    token.scope.assurance ? 'assurance' : null,
-    token.scope.destructive ? 'irreversible deletes' : null,
-  ].filter(Boolean).join(', ')
-
-const attempt = async (action: () => Promise<void>) => {
+const attempt = async (act: () => Promise<void>): Promise<void> => {
   failure.value = null
   try {
-    await action()
+    await act()
   } catch (error) {
     failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
   }
 }
 
-const load = () => attempt(async () => { tokens.value = await listTokens() })
+const load = () => attempt(async () => {
+  tokens.value = await listTokens()
+  now.value = nowInSeconds()
+  if (listed.value.length === 0) formOpen.value = true
+})
 
-const make = () => attempt(async () => {
-  const made = await createToken({
-    name: name.value, write: write.value, assurance: assurance.value,
-    destructive: assurance.value && destructive.value, lifetime_days: lifetimeDays.value,
-  })
-  minted.value = made
-  snippets.value = await readClientConfiguration(made.record.id)
-  name.value = ''
+const made = (token: MintedToken) => attempt(async () => {
+  minted.value = token
+  formOpen.value = false
+  startFrom.value = null
+  snippets.value = await readClientConfiguration(token.record.id)
   await load()
 })
 
-const revoke = (token: Token) => attempt(async () => {
+const revoke = () => attempt(async () => {
+  const token = revoking.value
+  revoking.value = null
+  if (token === null) return
   await revokeToken(token.id)
   if (minted.value?.record.id === token.id) minted.value = null
   await load()
@@ -67,203 +75,86 @@ const seen = (token: Token) => attempt(async () => {
   await load()
 })
 
-onMounted(load)
+const replace = (token: Token): void => {
+  startFrom.value = {
+    name: token.name, engagements: token.scope.engagements, write: token.scope.write,
+    assurance: token.scope.assurance, destructive: token.scope.destructive, lifetime_days: 30,
+  }
+  formOpen.value = true
+}
+
+const LEAVE_QUESTION = 'Leave without storing the token? It is not shown again.'
+onBeforeRouteLeave(() => minted.value === null || window.confirm(LEAVE_QUESTION))
+const onUnload = (event: BeforeUnloadEvent): void => {
+  if (minted.value !== null) event.preventDefault()
+}
+onMounted(() => {
+  window.addEventListener('beforeunload', onUnload)
+  void load()
+})
+onBeforeUnmount(() => window.removeEventListener('beforeunload', onUnload))
 </script>
 
 <template>
   <div class="tokens">
-    <h1 class="tokens-title">
-      Access tokens
-    </h1>
-    <p class="tokens-lead">
-      A token lets an MCP client, an agent or a script act as you, within what you choose here and never
-      beyond what you may do yourself. It cannot administer.
-    </p>
-
+    <div class="actions tokens__head">
+      <p class="page-lead">
+        A token lets an agent or a script act as you, within its scope and never beyond what you may do.
+      </p>
+      <button
+        v-if="!formOpen && listed.length > 0"
+        type="button"
+        class="btn btn--primary"
+        @click="startFrom = null; formOpen = true"
+      >
+        New token
+      </button>
+    </div>
     <p
       v-if="failure"
-      class="tokens-failure"
+      class="notice notice--danger"
       role="alert"
     >
       {{ failure }}
     </p>
-
-    <section
+    <MintedTokenPanel
       v-if="minted"
-      class="tokens-new"
-      data-testid="new-token"
+      :minted="minted"
+      :snippets="snippets"
+      @stored="minted = null"
+    />
+    <TokenForm
+      v-if="formOpen"
+      :key="startFrom?.name ?? 'new'"
+      :engagements="engagements"
+      :start-from="startFrom"
+      @made="made"
+      @cancel="formOpen = false"
+    />
+    <TokenTable
+      v-if="listed.length > 0"
+      :tokens="listed"
+      :now="now"
+      @revoke="revoking = $event"
+      @seen="seen"
+      @replace="replace"
+    />
+    <ConfirmDialog
+      v-if="revoking"
+      :title="`Revoke ${revoking.name}?`"
+      confirm-label="Revoke"
+      destructive
+      @cancel="revoking = null"
+      @confirm="revoke"
     >
-      <h2>Your new token</h2>
-      <p>
-        Copy it now. It is not shown again. Keep it in an environment variable or a file only you can
-        read, never in a project file.
-      </p>
-      <div class="tokens-secret">
-        <code data-testid="token-text">{{ minted.token }}</code>
-        <button
-          type="button"
-          @click="copyText(minted.token)"
-        >
-          Copy
-        </button>
-      </div>
-      <div
-        v-for="snippet in snippets"
-        :key="snippet.id"
-        class="tokens-snippet"
-      >
-        <h3>{{ snippet.title }}</h3>
-        <pre :data-snippet="snippet.id">{{ snippet.text }}</pre>
-        <button
-          type="button"
-          @click="copyText(snippet.text)"
-        >
-          Copy
-        </button>
-      </div>
-      <button
-        type="button"
-        @click="minted = null"
-      >
-        I have stored it
-      </button>
-    </section>
-
-    <form
-      class="tokens-form"
-      @submit.prevent="make"
-    >
-      <h2>Make a token</h2>
-      <label class="tokens-field">
-        <span>Name</span>
-        <input
-          v-model="name"
-          name="name"
-          required
-          maxlength="120"
-          placeholder="what it is for, e.g. laptop agent"
-        >
-      </label>
-      <label class="tokens-check">
-        <input
-          v-model="write"
-          type="checkbox"
-          name="write"
-        >
-        May write (without this it only reads)
-      </label>
-      <label class="tokens-check">
-        <input
-          v-model="assurance"
-          type="checkbox"
-          name="assurance"
-        >
-        Reaches the assurance store
-      </label>
-      <label
-        v-if="assurance"
-        class="tokens-check"
-      >
-        <input
-          v-model="destructive"
-          type="checkbox"
-          name="destructive"
-        >
-        May delete assurance content, which cannot be restored
-      </label>
-      <label class="tokens-field">
-        <span>Lives for (days, at most 90)</span>
-        <input
-          v-model.number="lifetimeDays"
-          name="lifetime_days"
-          type="number"
-          min="1"
-          max="90"
-          required
-        >
-      </label>
-      <button type="submit">
-        Make token
-      </button>
-    </form>
-
-    <h2>Your tokens</h2>
-    <p v-if="tokens.length === 0">
-      None yet.
-    </p>
-    <table
-      v-else
-      class="tokens-table"
-    >
-      <thead>
-        <tr>
-          <th>Name</th><th>May</th><th>Expires</th><th>Last used</th><th>From</th><th />
-        </tr>
-      </thead>
-      <tbody>
-        <tr
-          v-for="token in tokens"
-          :key="token.id"
-          :class="{ revoked: token.revoked_at !== null }"
-        >
-          <td>{{ token.name }}</td>
-          <td>{{ reach(token) }}</td>
-          <td>{{ token.revoked_at !== null ? 'revoked' : when(token.expires_at) }}</td>
-          <td>{{ when(token.last_used_at) }}</td>
-          <td>
-            {{ token.last_address ?? '—' }}
-            <span
-              v-if="token.used_from_a_new_address"
-              class="tokens-flag"
-              data-testid="new-address-flag"
-            >
-              used from a new address
-              <button
-                type="button"
-                @click="seen(token)"
-              >
-                That was me
-              </button>
-            </span>
-          </td>
-          <td>
-            <button
-              v-if="token.revoked_at === null"
-              type="button"
-              @click="revoke(token)"
-            >
-              Revoke
-            </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+      <p>Anything using it is refused from now on. This cannot be undone.</p>
+    </ConfirmDialog>
   </div>
 </template>
 
+<style scoped src="../styles/accessPages.css"></style>
 <style scoped>
-.tokens { max-width: 880px; }
-.tokens-title { font-size: 20px; font-weight: 700; margin: 0 0 8px; }
-.tokens h2 { font-size: 15px; font-weight: 700; margin: 24px 0 8px; }
-.tokens h3 { font-size: 13px; font-weight: 600; margin: 12px 0 4px; }
-.tokens-lead { font-size: 13px; color: var(--text-2); margin: 0 0 12px; }
-.tokens-failure { font-size: 13px; color: #dc2626; }
-.tokens-new { border: 1px solid var(--accent); border-radius: 6px; padding: 12px 16px; margin: 16px 0; }
-.tokens-secret { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
-.tokens-secret code { word-break: break-all; background: var(--soft); padding: 4px 6px; border-radius: 4px; }
-.tokens-snippet pre {
-  background: var(--soft); border: 1px solid var(--border); border-radius: 4px; padding: 8px;
-  overflow-x: auto; white-space: pre-wrap; word-break: break-all; margin: 0 0 4px;
-}
-.tokens-form { display: flex; flex-direction: column; gap: 8px; max-width: 420px; }
-.tokens-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-2); }
-.tokens-field input {
-  padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--text);
-}
-.tokens-check { display: flex; gap: 8px; align-items: center; font-size: 13px; }
-.tokens-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.tokens-table th, .tokens-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
-.tokens-table tr.revoked td { color: var(--text-2); text-decoration: line-through; }
-.tokens-flag { color: #b45309; font-weight: 600; margin-left: 6px; text-decoration: none; }
-.tokens button { padding: 4px 10px; font-size: 13px; cursor: pointer; }
+.tokens { display: flex; flex-direction: column; gap: 16px; }
+.tokens__head { justify-content: space-between; }
+.tokens__head .page-lead { margin: 0; }
 </style>

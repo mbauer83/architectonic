@@ -143,3 +143,76 @@ export const OAuthAuthorizationSchema = Schema.Struct({
 export type OAuthAuthorization = typeof OAuthAuthorizationSchema.Type
 
 export const OAuthAnswerSchema = Schema.Struct({ redirect_to: Schema.String })
+
+/** One of the caller's own sessions; `current` is the one this page is using. */
+export const SessionSchema = Schema.Struct({
+  id: Schema.String,
+  created_at: Schema.Number,
+  last_seen_at: Schema.Number,
+  current: Schema.Boolean,
+})
+export type Session = typeof SessionSchema.Type
+
+export const SessionListSchema = Schema.Struct({
+  items: Schema.Array(SessionSchema),
+  next_cursor: Schema.NullOr(Schema.String),
+  total: Schema.Number,
+})
+
+/** An MCP client the caller allowed on the consent page, until they disconnect it. */
+export const ClientGrantSchema = Schema.Struct({
+  id: Schema.String,
+  client_id: Schema.String,
+  client_name: Schema.String,
+  resource: Schema.String,
+  scopes: Schema.Array(Schema.String),
+  approved_at: Schema.Number,
+  usable_until: Schema.Number,
+})
+export type ClientGrant = typeof ClientGrantSchema.Type
+
+export const ClientGrantListSchema = Schema.Struct({
+  items: Schema.Array(ClientGrantSchema),
+  next_cursor: Schema.NullOr(Schema.String),
+  total: Schema.Number,
+})
+
+/** An account as anyone who administers may name it. */
+export const AccountNameSchema = Schema.Struct({
+  id: Schema.String,
+  login: Schema.String,
+  display_name: Schema.NullOr(Schema.String),
+})
+export type AccountName = typeof AccountNameSchema.Type
+
+/** Somebody who administers a place: whom to ask for what it does not allow. */
+export const AdministratorSchema = Schema.Struct({
+  id: Schema.String,
+  login: Schema.String,
+  display_name: Schema.NullOr(Schema.String),
+  system_administrator: Schema.Boolean,
+})
+export type Administrator = typeof AdministratorSchema.Type
+
+/** Why one action is or is not allowed at a place: the roles that apply and the policies that decided. */
+export const CellDecisionSchema = Schema.Struct({
+  action: Schema.Literal('read', 'write'),
+  permitted: Schema.Boolean,
+  grants: Schema.Array(GrantSchema),
+  policies: Schema.Array(Schema.String),
+  reason: Schema.NullOr(Schema.String),
+})
+export type CellDecision = typeof CellDecisionSchema.Type
+
+/** What an account may do at a place, and why. */
+export const AccessExplanationSchema = Schema.Struct({
+  subject: AccountNameSchema,
+  engagement: Schema.String,
+  space: Schema.NullOr(Schema.String),
+  kind: Schema.NullOr(Schema.String),
+  cells: Schema.Array(MaskCellSchema),
+  grants: Schema.Array(GrantSchema),
+  decisions: Schema.Array(CellDecisionSchema),
+  administered_by: Schema.Array(AdministratorSchema),
+})
+export type AccessExplanation = typeof AccessExplanationSchema.Type

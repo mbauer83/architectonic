@@ -46,6 +46,12 @@ export const rereadAccess = async (): Promise<void> => {
   reading = Promise.resolve(read)
 }
 
+/** Take `read` as the access state: what a change to the caller's own account answered with. */
+export const adoptAccessState = (read: AccessState): void => {
+  state.value = read
+  reading = Promise.resolve(read)
+}
+
 /** How many actions the server has refused since the page loaded: the shell says so once per refusal. */
 const refusals = ref(0)
 

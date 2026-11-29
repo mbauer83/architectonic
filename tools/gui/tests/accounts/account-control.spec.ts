@@ -3,7 +3,7 @@
  * and their roles here, reaches their tokens in two steps, and only those who administer see
  * Administration.
  */
-import { accountControl, chooseInAccountMenu, expect, logIn, signOut, test } from './deployment'
+import { accountControl, chooseInAccountMenu, expect, logIn, shot, signOut, test } from './deployment'
 
 test('a system administrator sees their standing and Administration of the deployment', async ({ page }) => {
   await logIn(page)
@@ -12,7 +12,7 @@ test('a system administrator sees their standing and Administration of the deplo
 
   await expect(page.getByTestId('roles-here')).toContainText('System administrator')
   await expect(page.getByRole('menuitem').first()).toHaveText(/Administration\s+deployment/)
-  await page.screenshot({ path: 'test-results/shots/00-a-sysadmin.png' })
+  await shot(page, '00-a-sysadmin')
 })
 
 test('the account menu is operated from the keyboard and Escape returns the focus', async ({ page }) => {
@@ -43,5 +43,5 @@ test('signing out says so on the sign-in page', async ({ page }) => {
 
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
   await expect(page.getByTestId('sign-in-reason')).toHaveText('Signed out.')
-  await page.screenshot({ path: 'test-results/shots/00-s-out.png' })
+  await shot(page, '00-s-out')
 })

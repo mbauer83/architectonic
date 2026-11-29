@@ -2,6 +2,10 @@ import { describe, expectTypeOf, it } from 'vitest'
 import type { Immutable, SchemaType } from './contractOracle'
 import type { components } from './openapi.generated'
 import type {
+  AccessExplanationSchema,
+  AccountNameSchema,
+  ClientGrantListSchema,
+  SessionListSchema,
   AccessStateSchema,
   ClientConfigurationSchema,
   MintedTokenSchema,
@@ -65,6 +69,30 @@ describe('the access surface', () => {
   it('decodes where the browser goes with the answer', () => {
     expectTypeOf<SchemaType<typeof OAuthAnswerSchema>>().toEqualTypeOf<
       Immutable<components['schemas']['OAuthAnswerResponse']>
+    >()
+  })
+
+  it("decodes the caller's sessions, this one marked", () => {
+    expectTypeOf<SchemaType<typeof SessionListSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['SessionListResponse']>
+    >()
+  })
+
+  it("decodes the caller's connected apps", () => {
+    expectTypeOf<SchemaType<typeof ClientGrantListSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['ClientGrantListResponse']>
+    >()
+  })
+
+  it('decodes an account as an administrator names it', () => {
+    expectTypeOf<SchemaType<typeof AccountNameSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['AccountNameResponse']>
+    >()
+  })
+
+  it('decodes why an account may or may not act at a place', () => {
+    expectTypeOf<SchemaType<typeof AccessExplanationSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['AccessExplanationResponse']>
     >()
   })
 })

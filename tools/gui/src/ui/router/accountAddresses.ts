@@ -9,6 +9,7 @@ export const ACCOUNT_ADDRESSES = {
   password: '/account/password',
   sessions: '/account/sessions',
   tokens: '/account/tokens',
+  apps: '/account/apps',
   agent: '/account/agent',
   can: '/account/can',
 } as const
