@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from src.application.identity.accounts import add_member, remove_member
 from src.application.identity.context import IdentityRefused
+from src.application.identity.group_changes import remove_group_as, rename_group_as
 from src.application.identity.groups import (
     GroupListing,
     create_group_as,
@@ -122,3 +123,50 @@ def remove_group_member(
         raise identity_refusal(refused) from refused
     if not removed:
         raise ApiError(404, "not_found", "The account is not in that group.")
+
+
+class GroupChange(BaseModel):
+    name: str = Field(min_length=1, max_length=128)
+
+
+def _mapped(access: AccessRuntime) -> frozenset[str]:
+    """The names of local groups the settings place accounts from the identity provider in."""
+    return frozenset(local for _at_the_provider, local in access.settings.oidc_group_mapping)
+
+
+@router.patch("/admin/api/access/groups/{group_id}", response_model=GroupResponse,
+              responses={**_REFUSALS, 409: error_response("The settings name this group"),
+                         422: error_response("The name is taken, or is one the settings name")},
+              summary="Rename a group")
+def rename_a_group(
+    group_id: str, body: GroupChange, request: Request, access: AccessRuntime = Depends(access_dependency),
+) -> dict[str, Any]:
+    """Give the group another name. Who is in it and what it holds stay as they are. A group the settings
+    place accounts from the identity provider in is found by its name, and is not renamed."""
+    caller = account_caller(request, access)
+    try:
+        rename_group_as(
+            access.accounts, group_id, body.name, mapped=_mapped(access),
+            administers=administers(access, caller, "access_update_group"),
+        )
+    except IdentityRefused as refused:
+        raise identity_refusal(refused) from refused
+    with access.accounts.store.reading() as view:
+        [renamed] = [listing for listing in groups_listed(view, epoch_seconds()) if listing.group.id == group_id]
+    return _group(renamed)
+
+
+@router.delete("/admin/api/access/groups/{group_id}", status_code=204,
+               responses={**_REFUSALS, 409: error_response("The group holds a role, or the settings name it")},
+               summary="Remove a group that holds no role")
+def remove_a_group(group_id: str, request: Request, access: AccessRuntime = Depends(access_dependency)) -> None:
+    """Remove the group and who is in it. A group that holds a role is not removed: take the roles away
+    first, so that what its members lose is each seen and recorded as a change."""
+    caller = account_caller(request, access)
+    try:
+        remove_group_as(
+            access.accounts, group_id, mapped=_mapped(access), actor=caller.id, now=epoch_seconds(),
+            administers=administers(access, caller, "access_delete_group"),
+        )
+    except IdentityRefused as refused:
+        raise identity_refusal(refused) from refused

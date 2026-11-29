@@ -120,6 +120,14 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
         mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
     ),
     RouteRow(
+        "PATCH", "/admin/api/access/groups/{group_id}", "detail", "access_update_group", TYPED,
+        identity_parameters=("group_id",), mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
+    ),
+    RouteRow(
+        "DELETE", "/admin/api/access/groups/{group_id}", "detail", "access_delete_group", BODYLESS,
+        identity_parameters=("group_id",), mutation_domain="identity",
+    ),
+    RouteRow(
         "PUT", "/admin/api/access/groups/{group_id}/members/{account_id}", "detail", "access_add_group_member",
         BODYLESS, identity_parameters=("group_id", "account_id"), mutation_domain="identity",
     ),

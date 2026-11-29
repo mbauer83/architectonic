@@ -13,6 +13,7 @@ _FIELDS: dict[RefusalCode, str] = {
     "token_name": "name",
     "unknown_role": "role",
     "group_scope": "subject_id",
+    "group_name": "name",
     "space_name": "name",
     "space_member": "members",
 }

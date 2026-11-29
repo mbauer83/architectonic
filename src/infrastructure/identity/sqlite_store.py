@@ -82,6 +82,13 @@ class _SqliteIdentityChange(SqliteIdentityView):
             group.id, group.name, group.scope, group.engagement,
         )
 
+    def rename_group(self, group_id: str, name: str) -> None:
+        self._authority("UPDATE groups SET name = ? WHERE id = ?", name, group_id)
+
+    def delete_group(self, group_id: str) -> None:
+        self._authority("DELETE FROM memberships WHERE group_id = ?", group_id)
+        self._authority("DELETE FROM groups WHERE id = ?", group_id)
+
     def insert_space(self, space: Space) -> None:
         self._authority(
             "INSERT INTO spaces (id, name, description) VALUES (?, ?, ?)", space.id, space.name, space.description,

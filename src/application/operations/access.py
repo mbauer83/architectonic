@@ -58,6 +58,8 @@ OPERATIONS = (
     Operation("access_delete_space", "administer", r.deployment),
     Operation("access_list_groups", "administer", r.repository()),
     Operation("access_create_group", "administer", r.repository()),
+    Operation("access_update_group", "administer", r.repository()),
+    Operation("access_delete_group", "administer", r.repository()),
     Operation("access_add_group_member", "administer", r.repository()),
     Operation("access_remove_group_member", "administer", r.repository()),
     Operation("access_open_single_sign_on", "read", r.deployment, self_service=True),

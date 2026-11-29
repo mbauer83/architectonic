@@ -39,7 +39,7 @@ def home_of(group: Group) -> GrantScope:
     return DEPLOYMENT_SCOPE if in_the_deployment else GrantScope(group.engagement)
 
 
-def _where(scope: GrantScope) -> str:
+def where_it_belongs(scope: GrantScope) -> str:
     return "the deployment" if scope.engagement is None else f"the engagement {scope.engagement}"
 
 
@@ -51,7 +51,7 @@ def membership_rule(administers: Administers) -> MembershipRule:
         if not administers(view, home):
             raise IdentityRefused(
                 "group_authority",
-                f"This group belongs to {_where(home)}; its administrators say who is in it.",
+                f"This group belongs to {where_it_belongs(home)}; its administrators say who is in it.",
             )
 
     return rule
@@ -77,7 +77,7 @@ def group_role_rule(administers: Administers) -> RoleRule:
         if not grant.scope.within(home) and not administers(view, home):
             raise IdentityRefused(
                 "group_authority",
-                f"This group belongs to {_where(home)}. Giving it a role elsewhere needs someone who "
+                f"This group belongs to {where_it_belongs(home)}. Giving it a role elsewhere needs someone who "
                 "administers both places, because its administrators decide who would then hold the role.",
             )
 
