@@ -37,7 +37,7 @@ CHANGES_FILES_DIRECTLY: dict[str, tuple[int, str]] = {
     "artifact_write/one_file_publication.py": (1, "publication of a one-file transaction"),
     "artifact_write/batch_transaction.py": (1, "removes a transaction's own staging directory"),
     "artifact_write/file_transaction.py": (1, "writes a transaction's staged files before it is published"),
-    "artifact_write/staged_workspace.py": (4, "the staging tree: links into it and copy-on-write"),
+    "artifact_write/staged_workspace.py": (1, "the staging tree: copies a live file into it"),
     "artifact_write/verify.py": (4, "the verification sandbox, a temporary directory outside the repository"),
     "artifact_write/_entity_rename.py": (1, "`rename_entity_identity`, reached by no write today; to be removed"),
     "artifact_write/_group_fs.py": (2, f"group operations — {_NOT_REACHED}"),

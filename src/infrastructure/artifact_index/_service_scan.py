@@ -112,9 +112,9 @@ def _scan_model_records(mount: RepoMount, mem: _MemStore, *, domain_names: froze
 
 def _iter_diagram_sources(diag_root: Path) -> Iterator[Path]:
     """Diagram .puml/.md sources under *diag_root*, excluding the rendered output tree."""
-    # Matched on the path as listed, not on `resolve()`: inside a staged transaction `overlay_paths`
-    # symlinks live files in as it lists them, so resolving would compare a live path against a
-    # staged rendered root, never match, and index the rendered tree as if it were source.
+    # Matched on the path as listed, not on `resolve()`: a path is what its lister said it is, and
+    # when a staging tree held links, resolving one compared a live path against a staged rendered
+    # root, never matched, and indexed the rendered tree as if it were source.
     for path in sorted(overlay_paths(diag_root, ("*.puml", "*.md"))):
         if RENDERED not in path.parts:
             yield path

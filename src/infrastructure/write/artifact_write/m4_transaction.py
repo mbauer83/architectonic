@@ -15,7 +15,7 @@ from src.config.workspace_paths import infer_repo_scope
 from src.domain.repository.repo_layout import ARCH_REPO, TRANSACTIONS
 from src.infrastructure.mutation_adapters import run_git
 from src.infrastructure.runtime_state_ignore import ensure_runtime_state_ignored
-from src.infrastructure.write.artifact_write.staged_workspace import live_root_for
+from src.infrastructure.write.artifact_write.staged_workspace import live_root_for, record_removed, record_written
 
 ChangeKind = Literal["create", "replace", "delete"]
 _SHA256_LENGTH = 64
@@ -225,6 +225,7 @@ def _apply_entry(repo_root: Path, transaction_dir: Path, entry: ManifestEntry) -
             dest.unlink()
         except FileNotFoundError:
             pass
+        record_removed(dest)  # where this publishes into another transaction's stage: so its listings know
         fsync_directory(dest.parent)
         return
     if entry.payload is None:
@@ -237,6 +238,7 @@ def _apply_entry(repo_root: Path, transaction_dir: Path, entry: ManifestEntry) -
     for made in missing:
         fsync_directory(made.parent)
     _atomic_install(payload, dest)
+    record_written(dest)
 
 
 def _atomic_install(payload: Path, dest: Path) -> None:

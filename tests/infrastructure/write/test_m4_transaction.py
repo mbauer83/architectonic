@@ -191,23 +191,22 @@ def test_staging_and_transaction_are_repo_local(tmp_path: Path) -> None:
     staging.cleanup()
 
 
-def test_symlink_staging_write_does_not_mutate_live_file(tmp_path: Path) -> None:
+def test_a_write_to_a_staged_file_does_not_mutate_the_live_file(tmp_path: Path) -> None:
     repo = _fixture_repo(tmp_path)
     staging, staged_root = create_staging_repo(repo)
     try:
         staged_file = stage_live_path(staged_root / "model" / "a.md", repo / "model" / "a.md")
-        assert staged_file.is_symlink()
+        assert not staged_file.is_symlink(), "a stage holds a copy, so a write to it is a write to the stage"
 
         staged_file.write_text("staged-only", encoding="utf-8")
 
-        assert not staged_file.is_symlink()
         assert staged_file.read_text(encoding="utf-8") == "staged-only"
         assert (repo / "model" / "a.md").read_text(encoding="utf-8") == "old-a"
     finally:
         staging.cleanup()
 
 
-def test_symlink_staging_delete_does_not_mutate_live_file(tmp_path: Path) -> None:
+def test_a_delete_of_a_staged_file_does_not_mutate_the_live_file(tmp_path: Path) -> None:
     repo = _fixture_repo(tmp_path)
     staging, staged_root = create_staging_repo(repo)
     try:
@@ -236,14 +235,16 @@ def test_symlink_staging_rename_does_not_replace_live_destination(tmp_path: Path
         staging.cleanup()
 
 
-def test_broken_symlink_materializes_as_absent_for_write(tmp_path: Path) -> None:
+def test_a_staged_file_outlives_the_live_one_it_was_taken_from(tmp_path: Path) -> None:
+    """Something removes the live file while a transaction holds its copy: the stage still has what it
+    took, and writing it there brings nothing back in the live repository."""
     repo = _fixture_repo(tmp_path)
     staging, staged_root = create_staging_repo(repo)
     try:
         stage_live_path(staged_root / "model" / "a.md", repo / "model" / "a.md")
         (repo / "model" / "a.md").unlink()
         staged_file = staged_root / "model" / "a.md"
-        assert staged_file.is_symlink()
+        assert staged_file.read_text(encoding="utf-8") == "old-a"
 
         staged_file.write_text("recreated-in-stage", encoding="utf-8")
 

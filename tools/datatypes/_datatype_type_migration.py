@@ -333,6 +333,7 @@ def apply_migration(
         commit_staged_repo,
         create_staging_repo,
     )
+    from src.infrastructure.write.artifact_write.repository_files import write_file
 
     roots = sorted(plan.repo_roots)
     staging = {root: create_staging_repo(root) for root in roots}
@@ -342,7 +343,7 @@ def apply_migration(
         for change in plan.changes:
             relative = change.path.relative_to(change.repo_root)
             staged_path = staged_by_live[change.repo_root] / relative
-            staged_path.write_text(_render(change.frontmatter, change.body), encoding="utf-8")
+            write_file(staged_path, _render(change.frontmatter, change.body))
             touched_by_live[change.repo_root].add(staged_path)
         errors = verify(staged_by_live)
         if errors:

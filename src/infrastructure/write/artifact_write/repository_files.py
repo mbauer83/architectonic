@@ -25,7 +25,12 @@ from pathlib import Path
 from src.application.artifacts.visibility import writer_scope
 from src.application.artifacts.write_effects import OutsideYourScope
 from src.infrastructure.atomic_file import write_atomic
-from src.infrastructure.write.artifact_write.staged_workspace import live_root_for
+from src.infrastructure.write.artifact_write.staged_workspace import (
+    live_root_for,
+    record_removed,
+    record_written,
+    stage_named_path,
+)
 
 
 def refuse_an_unjudged_change(path: Path) -> None:
@@ -35,28 +40,44 @@ def refuse_an_unjudged_change(path: Path) -> None:
     raise OutsideYourScope(1)
 
 
+def _in_its_directory(path: Path) -> Path:
+    """*path*, with its directory made where it lies in a stage: a stage holds only what was asked for,
+    and the directory of a file not yet asked for is not there."""
+    if live_root_for(path) is not None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    return path
+
+
 def write_file(path: Path, text: str) -> None:
     refuse_an_unjudged_change(path)
-    path.write_text(text, encoding="utf-8")
+    _in_its_directory(path).write_text(text, encoding="utf-8")
+    record_written(path)
 
 
 def write_file_atomically(path: Path, text: str) -> None:
     """`write_file`, by `atomic_file`'s replacement: a reader never sees the file half written."""
     refuse_an_unjudged_change(path)
     write_atomic(path, text)
+    record_written(path)
 
 
 def write_file_bytes(path: Path, content: bytes) -> None:
     refuse_an_unjudged_change(path)
-    path.write_bytes(content)
+    _in_its_directory(path).write_bytes(content)
+    record_written(path)
 
 
 def remove_file(path: Path, *, missing_ok: bool = False) -> None:
+    """Remove the file. In a stage, a file the stage has not been asked for yet is brought in first, so
+    that what is there to remove is what the repository holds — and its removal is recorded."""
     refuse_an_unjudged_change(path)
-    path.unlink(missing_ok=missing_ok)
+    stage_named_path(path).unlink(missing_ok=missing_ok)
+    record_removed(path)
 
 
 def rename_file(source: Path, destination: Path) -> None:
     refuse_an_unjudged_change(source)
     refuse_an_unjudged_change(destination)
-    os.rename(str(source), str(destination))
+    os.rename(str(stage_named_path(source)), str(destination))
+    record_removed(source)
+    record_written(destination)

@@ -7,7 +7,7 @@ submission, save and discard until someone intervened by hand.
 **A real `git worktree`, not the staged workspace and not the checkpoint bracket.** Both alternatives
 were ruled out from the code rather than by experiment:
 
-* `create_staging_repo` builds a mirror whose root is a bare `mkdir` with read-through interception.
+* `create_staging_repo` builds a mirror whose root is a bare `mkdir`, filled with copies as files are asked for.
   There is no `.git` in it, so `git rebase` cannot run there at all.
 * `GitWorktreeTransaction` is named for a worktree and is not one — it operates in place on the
   enterprise root, and its abort is a reset. It now recovers from an operation in progress, which is

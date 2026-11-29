@@ -1,19 +1,28 @@
-"""The copy-on-write staging tree a batch transaction writes into.
+"""The staging tree a transaction writes into.
 
-It holds only what has been written: a guarded write, unlink or rename symlinks the live file in
-first, so a read of a *named* path falls through to the live repository. A directory **listing** has
-nothing to fall through to, which is why enumeration goes through `overlay_paths` rather than
-`Path.rglob` — see its docstring for what that cost.
+It holds only what the transaction has named or listed, each as **a copy** of the live file made the
+first time it is asked for. A read of a path nobody has staged falls through to nothing, which is why a
+*named* file is staged where it is looked up (`stage_live_path`) and a directory **listing** goes
+through `overlay_paths` rather than `Path.rglob` — see its docstring for what that cost.
+
+**Copies, not links.** The tree used to hold a link to each live file, and three functions of the
+standard library were replaced for the whole process (`Path.write_text`, `Path.unlink`, `os.rename`) to
+copy a file before it was written through its link. Whatever wrote another way — `write_bytes`,
+`os.replace`, `shutil`, a renderer's subprocess — wrote the live repository from inside a stage, and
+nothing said so. A copy needs no such care: a write to it, by any means, is a write to the stage. It
+costs nothing measurable; the files are small and the operations stage a handful.
+
+What a transaction *removes* in its stage is recorded, so that a listing does not bring the file back
+from the live tree: `record_removed` and `record_written`, called by `repository_files` and by a
+transaction that publishes into this one.
 """
 
 from __future__ import annotations
 
-import os
 import shutil
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
 
 from src.domain.repository.repo_layout import ARCH_REPO, DIAGRAM_CATALOG, MANAGED_INCLUDE_BASENAMES, TRANSACTIONS
 
@@ -22,9 +31,6 @@ _ACTIVE_LIVE_ROOTS: dict[Path, Path] = {}
 _DELETED_RELPATHS: dict[Path, set[Path]] = {}
 """Paths unlinked or renamed away inside a staged root, so a listing does not resurrect them from
 the live tree. Without this an overlay listing would report a file the transaction has deleted."""
-_ORIGINAL_WRITE_TEXT = Path.write_text
-_ORIGINAL_UNLINK = Path.unlink
-_ORIGINAL_RENAME = os.rename
 
 
 class StagedWorkspace:
@@ -46,13 +52,10 @@ class StagedWorkspace:
         staged_root = self.staged_root.resolve()
         _ACTIVE_STAGED_ROOTS.add(staged_root)
         _ACTIVE_LIVE_ROOTS[staged_root] = self.live_root.resolve()
-        _install_guards()
 
     def deactivate(self) -> None:
         deactivate_staged_workspace(self.staged_root)
 
-    def materialize(self, path: Path) -> None:
-        _materialize_for_write(path, self.staged_root)
 
 
 #: Where a transaction keeps its own staging trees, inside the configuration directory. Staging it
@@ -86,8 +89,9 @@ def _stage_repository_configuration(staged_root: Path, live_root: Path) -> None:
 
 @contextmanager
 def staged_workspace_guard(staged_root: Path):
+    """Keep *staged_root* among the active stages for the block. Nothing is intercepted: a stage holds
+    copies, so a write into it needs no guarding."""
     _ACTIVE_STAGED_ROOTS.add(staged_root.resolve())
-    _install_guards()
     yield
 
 
@@ -103,7 +107,7 @@ def overlay_paths(root: Path, patterns: Sequence[str]) -> Iterator[Path]:
 
     Outside a staged transaction this is `rglob`. Inside one it is the union of what the staging
     tree holds and what the live repository holds, expressed as paths under *root* — so a caller
-    that enumerates and then writes still writes into the staging tree, and the guards materialize.
+    that enumerates and then writes still writes into the staging tree.
 
     An operation that enumerates rather than naming its paths — "every outgoing file that references
     this entity", "every document linking to this file" — otherwise sees an *empty* repository
@@ -135,9 +139,8 @@ def overlay_paths(root: Path, patterns: Sequence[str]) -> Iterator[Path]:
             staged_path = root / live_path.relative_to(live_dir)
             if staged_path not in seen:
                 seen.add(staged_path)
-                # Symlinked in as it is listed, so the caller can *read* it: the read guard has no
-                # hook, and a listed path that cannot be opened is not a listing. The copy still
-                # happens only on write.
+                # Copied in as it is listed, so the caller can *read* it: a listed path that cannot
+                # be opened is not a listing.
                 stage_live_path(staged_path, live_path)
                 yield staged_path
 
@@ -186,7 +189,8 @@ def live_root_for(path: Path) -> Path | None:
     return None if enclosing is None else enclosing[1]
 
 
-def _record_deleted(path: Path) -> None:
+def record_removed(path: Path) -> None:
+    """Note that the transaction whose stage holds *path* has removed it, so no listing brings it back."""
     for root in tuple(_ACTIVE_STAGED_ROOTS):
         if not _is_in_staged_root(path, root):
             continue
@@ -194,7 +198,8 @@ def _record_deleted(path: Path) -> None:
         _DELETED_RELPATHS.setdefault(root.resolve(), set()).add(rel)
 
 
-def _record_written(path: Path) -> None:
+def record_written(path: Path) -> None:
+    """Note that *path* is there again in its stage: written after it was removed."""
     for root in tuple(_ACTIVE_STAGED_ROOTS):
         if not _is_in_staged_root(path, root):
             continue
@@ -203,69 +208,27 @@ def _record_written(path: Path) -> None:
 
 
 def stage_live_path(staged_path: Path, live_path: Path) -> Path:
-    if staged_path.exists() or staged_path.is_symlink() or not live_path.exists():
+    """Bring *live_path* into the stage at *staged_path*, as a copy, unless something is there already."""
+    if staged_path.exists() or not live_path.exists():
         return staged_path
     staged_path.parent.mkdir(parents=True, exist_ok=True)
     if live_path.is_dir():
         staged_path.mkdir(exist_ok=True)
     else:
-        staged_path.symlink_to(live_path)
+        shutil.copy2(live_path, staged_path)
     return staged_path
 
 
-def _install_guards() -> None:
-    if Path.write_text is _ORIGINAL_WRITE_TEXT:
-        setattr(Path, "write_text", _guarded_write_text)
-    if Path.unlink is _ORIGINAL_UNLINK:
-        setattr(Path, "unlink", _guarded_unlink)
-    if os.rename is _ORIGINAL_RENAME:
-        setattr(os, "rename", _guarded_rename)
-
-
-def _guarded_write_text(path: Path, data: str, *args: Any, **kwargs: Any):
-    for root in tuple(_ACTIVE_STAGED_ROOTS):
-        _stage_from_live_if_present(path, root)
-        _materialize_for_write(path, root)
-    _record_written(path)
-    return _ORIGINAL_WRITE_TEXT(path, data, *args, **kwargs)
-
-
-def _guarded_unlink(path: Path, *args: Any, **kwargs: Any):
-    for root in tuple(_ACTIVE_STAGED_ROOTS):
-        _stage_from_live_if_present(path, root)
-    _record_deleted(path)
-    return _ORIGINAL_UNLINK(path, *args, **kwargs)
-
-
-def _guarded_rename(src: str | bytes | os.PathLike[Any], dst: str | bytes | os.PathLike[Any]) -> None:
-    source = Path(os.fsdecode(src))
-    dest = Path(os.fsdecode(dst))
-    for root in tuple(_ACTIVE_STAGED_ROOTS):
-        _stage_from_live_if_present(source, root)
-        _materialize_for_write(source, root)
-        _stage_from_live_if_present(dest, root)
-        if _is_in_staged_root(dest, root) and dest.is_symlink():
-            dest.unlink()
-    _record_deleted(source)
-    _record_written(dest)
-    _ORIGINAL_RENAME(src, dst)
-
-
-def _materialize_for_write(path: Path, staged_root: Path) -> None:
-    if not _is_in_staged_root(path, staged_root) or not path.is_symlink():
-        return
-    target = path.resolve()
-    path.unlink()
-    if target.exists():
-        shutil.copy2(target, path, follow_symlinks=True)
-
-
-def _stage_from_live_if_present(path: Path, staged_root: Path) -> None:
-    live_root = _ACTIVE_LIVE_ROOTS.get(staged_root.resolve())
-    if live_root is None or not _is_in_staged_root(path, staged_root):
-        return
-    rel = path.absolute().relative_to(staged_root.absolute())
-    stage_live_path(path, live_root / rel)
+def stage_named_path(path: Path) -> Path:
+    """*path*, a path in an active stage, with the live file it stands for brought in if it is not there
+    — for a file about to be removed or renamed, which must exist in the stage for that to happen."""
+    enclosing = _enclosing_staged_root(path)
+    if enclosing is not None:
+        staged_root, live_root = enclosing
+        relative = path.absolute().relative_to(staged_root.absolute())
+        if relative not in _DELETED_RELPATHS.get(staged_root, set()):
+            stage_live_path(path, live_root / relative)
+    return path
 
 
 def _is_in_staged_root(path: Path, staged_root: Path) -> bool:
