@@ -5,10 +5,11 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
+from src.application.artifacts.write_effects import LeavesHiddenContentInconsistent
 from src.application.verification.artifact_verifier import ArtifactRegistry
 from src.domain.artifact_id import connection_id, stable_id
 from src.infrastructure.write.artifact_write.repository_files import remove_file
-from src.infrastructure.write.artifact_write.single_write import published_through_a_transaction
+from src.infrastructure.write.artifact_write.single_write import published_through_a_transaction, whole_registry
 
 from .boundary import assert_engagement_write_root, assert_owned_by, refuse_diagram_hosted
 from .types import WriteResult
@@ -143,6 +144,15 @@ def _delete_entity_core(
         owned_connection_ids=owned_connection_ids,
         ignore_diagram_refs=ignore_diagram_refs,
     )
+    everything = whole_registry(registry)
+    in_all = _entity_ref_blockers(
+        registry=everything, artifact_id=artifact_id, entity_file=entity_file,
+        owned_connection_ids=set(_owned_connection_ids(everything, artifact_id)),
+        ignore_diagram_refs=ignore_diagram_refs,
+    ) if everything is not registry else (incoming_connections, diagram_refs, grf_refs)
+    if not (incoming_connections or diagram_refs or grf_refs) and any(in_all):
+        # Everything the writer can see is clear, and something they cannot see still refers to it.
+        raise LeavesHiddenContentInconsistent
     if incoming_connections or diagram_refs or grf_refs:
         tree = _format_dependency_tree(
             artifact_id,

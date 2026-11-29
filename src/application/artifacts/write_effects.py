@@ -6,13 +6,12 @@ request on the named artifact alone would let a writer of one space change anoth
 effect. So the decision that counts is made here, on the files a transaction is about to publish, at
 the one place every transaction passes — after everything is staged and before anything is installed.
 
-**What this covers is the writes that publish through a transaction**: the batch writes, which stage a
-whole set of operations and publish it at once, and the single writes that have been put on the same path
-(`artifact_write.single_write`) — so far the relation writes. A single write of another kind still writes
-its files directly and does not pass here; it is decided on the artifact it names, by the operation's own
-decision. That is why a role confined to a space is not let through to writes at all yet
-(`AccessRuntime._read_within_a_space`), and why a restriction by kind — a `forbid` on writing diagrams,
-say — is complete for the writes that pass here and is the named artifact's for the others.
+**What this covers is the writes that publish through a transaction**: the batch writes, and every
+write of one entity, relation, document or diagram (`artifact_write.single_write`). The operations that
+are made only of such writes are a register (`operations.confined_writes`), and those are the writes a
+role in a space is let through to (`AccessRuntime._within_a_space`). Any other write — a group
+operation, an import, a repair of the whole engagement — writes in place, is decided on the operation
+alone, and takes a role on the engagement.
 
 The writer's scope is the one bound to the unit of work (`visibility.writer_scope`). Work nobody bound
 a writer for is the system's own and is not held to one; a writer of the whole engagement is not either.
@@ -46,6 +45,19 @@ class OutsideYourScope(PermissionError):
             "there, or remove what connects the two first."
         )
         self.count = count
+
+
+class LeavesHiddenContentInconsistent(OutsideYourScope):
+    """A write that is the writer's to make, and would break something the writer cannot read — content
+    of another space that refers to what is being removed. It is refused in one fixed sentence: saying
+    more would say what is there."""
+
+    def __init__(self) -> None:
+        PermissionError.__init__(
+            self,
+            "This change would leave content you can't see inconsistent. Ask an administrator of the engagement.",
+        )
+        self.count = 0
 
 
 def outside(scope: VisibilityScope, tier: str, repo_root: Path, relative_paths: Iterable[str]) -> list[str]:

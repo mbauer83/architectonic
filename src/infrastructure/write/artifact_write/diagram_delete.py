@@ -12,7 +12,10 @@ from src.application.verification.artifact_verifier_parsing import parse_frontma
 from src.config.repo_paths import DIAGRAM_CATALOG, DIAGRAMS, RENDERED
 from src.domain.artifact_id import stable_id
 from src.infrastructure.write.artifact_write.repository_files import remove_file
-from src.infrastructure.write.artifact_write.single_write import published_through_a_transaction
+from src.infrastructure.write.artifact_write.single_write import (
+    is_hidden_from_the_writer,
+    published_through_a_transaction,
+)
 from src.infrastructure.write.artifact_write.staged_workspace import overlay_paths
 
 from .boundary import assert_engagement_write_root
@@ -42,7 +45,7 @@ def find_diagram_file(repo_root: Path, artifact_id: str) -> Path | None:
     short_matches: list[Path] = []
     for suffix in ("*.puml", "*.md"):
         for path in sorted(overlay_paths(diagrams_root, (suffix,))):
-            if path.parent.name == RENDERED:
+            if path.parent.name == RENDERED or is_hidden_from_the_writer(path):
                 continue
             fm = parse_frontmatter_from_path(path) or {}
             found_id = str(fm.get("artifact-id", ""))

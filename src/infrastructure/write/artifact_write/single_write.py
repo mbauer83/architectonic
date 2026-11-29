@@ -49,7 +49,9 @@ from functools import wraps
 from pathlib import Path
 from typing import Any, ParamSpec, TypeVar, cast
 
-from src.application.artifacts.visibility import writer_scope
+from src.application.artifacts.scoped_store import ScopedStore
+from src.application.artifacts.visibility import reader_scope, writer_scope
+from src.application.artifacts.write_effects import OutsideYourScope, outside
 from src.application.repo_path_helpers import rendered_path_for
 from src.application.repository_confinement import is_within
 from src.application.verification.artifact_verifier import ArtifactRegistry, ArtifactVerifier
@@ -138,6 +140,35 @@ def live_root_of_a_single_write(repo_root: Path) -> Path | None:
     return _SINGLE_WRITES.get(repo_root.resolve())
 
 
+#: The registry of the write in progress as it is whole, where the one its operation was given is what
+#: the writer reads of it; None where the two are the same.
+_WHOLE: ContextVar[ArtifactRegistry | None] = ContextVar("whole_registry", default=None)
+
+
+def whole_registry(seen: ArtifactRegistry) -> ArtifactRegistry:
+    """Everything the repository holds, for the checks that keep it consistent. An operation is given a
+    registry that reads as its writer reads — what the writer cannot read is not found, as what does not
+    exist is not — and a check on what a change would *break* has to see the rest as well. What such a
+    check finds there is never said back: see `LeavesHiddenContentInconsistent`."""
+    return _WHOLE.get() or seen
+
+
+def is_hidden_from_the_writer(path: Path) -> bool:
+    """Whether `path`, a file in the stage of the write in progress, is content its writer cannot read.
+    For an operation that finds what it was asked for by listing a directory and not through its
+    registry: what is hidden is passed over, so that it is not found."""
+    scope = reader_scope()
+    if scope.is_unrestricted:
+        return False
+    for staged, live in _SINGLE_WRITES.items():
+        try:  # by spelling: a staged file nothing wrote is a link, and a link is located where it points
+            relative = path.absolute().relative_to(staged)
+        except ValueError:
+            continue
+        return bool(outside(scope, infer_repo_scope(live), live, [relative.as_posix()]))
+    return False
+
+
 def root_apart_from_this_write(repo_root: Path) -> Path:
     """The repository as it is apart from the write being made: the live root a single write's stage
     overlays, else `repo_root` itself. For what a write reads *around* itself — the model a diagram is
@@ -160,7 +191,12 @@ def _in_live(result: _R, staged: Path, live: Path) -> _R:
             {**issue, "location": location_in_live(issue.get("location"), staged, live)}
             for issue in verification.get("issues", [])
         ]
-    path = live / result.path.relative_to(staged) if is_within(result.path, staged) else result.path
+    # By its spelling, not its location: a staged file nothing wrote is a link to the live one, and the
+    # answer must name the live file either way.
+    try:
+        path = live / result.path.absolute().relative_to(staged.absolute())
+    except ValueError:
+        path = result.path
     warnings = [text_in_live(warning, staged, live) for warning in result.warnings]
     return replace(result, path=path, warnings=warnings, verification=verification)
 
@@ -179,6 +215,25 @@ def _pictures_of(touched: set[Path], staged: Path) -> set[Path]:
         for path in touched if path.suffix in (".puml", ".md") and is_within(path, sources)
         for suffix in (".svg", ".png")
     }
+
+
+def _as_read(store: object) -> object:
+    """`store` as the reader bound to this unit of work reads it; itself for a reader of everything."""
+    scope = reader_scope()
+    return store if scope.is_unrestricted else ScopedStore(store, scope)  # type: ignore[arg-type]
+
+
+def _as_its_writer_reads(operation: Callable[..., _R], args: tuple[Any, ...], given: dict[str, Any]) -> _R:
+    """`operation` run where it is — a dry run, a call inside another's stage — with the registry it
+    looks things up in reading as its writer reads, and the whole one kept for its consistency checks."""
+    registry = given.get("registry")
+    if not isinstance(registry, ArtifactRegistry) or reader_scope().is_unrestricted or _WHOLE.get() is not None:
+        return operation(*args, **given)
+    whole_before = _WHOLE.set(registry)
+    try:
+        return operation(*args, **{**given, "registry": ArtifactRegistry(_as_read(registry.store))})  # type: ignore[arg-type]
+    finally:
+        _WHOLE.reset(whole_before)
 
 
 def _owned_from_the_other_end(directly: set[Path], live: Path, staged: Path) -> set[Path]:
@@ -214,11 +269,15 @@ def _staged(
     @wraps(operation)
     def staged_operation(*args: Any, **given: Any) -> _R:
         live = Path(str(given["repo_root"])).resolve()
+        if not given.get("dry_run") and not writer_scope().is_unrestricted and writes_nothing_here(given):
+            # Recorded as a change to enterprise content: kept in a store of its own that no space holds,
+            # so it is not a write a role in a space makes.
+            raise OutsideYourScope(1)
         if (
             args or given.get("dry_run") or _IN_PLACE.get() or live_root_for(live) is not None
             or writes_nothing_here(given)
         ):
-            return operation(*args, **given)
+            return _as_its_writer_reads(operation, args, given)
         verifier = given.get("verifier")
         # An operation that takes no registry still verifies against the one its verifier holds.
         registry = given.get("registry") or getattr(verifier, "registry", None)
@@ -242,24 +301,40 @@ def _staged(
         _SINGLE_WRITES[staged.resolve()] = live
         try:
             overrides: dict[str, Any] = {"repo_root": staged, "clear_repo_caches": reported}
+            whole: ArtifactRegistry | None = None
             if registry is not None:
                 catalogs = verifier.runtime_catalogs if verifier is not None else process_runtime_catalogs()
-                store = StagedStore(
-                    live=registry.store, live_root=live, staged_root=staged, touched_paths=touched,  # type: ignore[arg-type]
-                    domain_names=catalogs.ontology.known_domain_names(),
-                )
-                over_the_stage = ArtifactRegistry(store)
+
+                def over_the_stage(store: object) -> ArtifactRegistry:
+                    return ArtifactRegistry(StagedStore(
+                        live=store, live_root=live, staged_root=staged, touched_paths=touched,  # type: ignore[arg-type]
+                        domain_names=catalogs.ontology.known_domain_names(),
+                    ))
+
+                whole = over_the_stage(registry.store)
                 if given.get("registry") is not None:
-                    overrides["registry"] = over_the_stage
+                    # What the operation looks things up in reads as its writer reads: an artifact the
+                    # writer cannot read is not found, in the words of one that does not exist.
+                    overrides["registry"] = over_the_stage(_as_read(registry.store))
                 if verifier is not None:
-                    overrides["verifier"] = verifier.over(over_the_stage)
+                    overrides["verifier"] = verifier.over(whole)  # what is written is verified against all of it
+            whole_before = _WHOLE.set(whole)
             afterwards: list[Callable[[], Sequence[str]]] = []
             waiting = _AFTERWARDS.set(afterwards)
             with staged_write_guard(staged):
                 try:
                     result = operation(*args, **{**given, **overrides})
+                except Exception as refusal:
+                    # What an operation says when it refuses names files where it looked for them. The
+                    # staging copy is gone when that is read, and is nobody's business: restated.
+                    refusal.args = tuple(
+                        text_in_live(said, staged.resolve(), live) if isinstance(said, str) else said
+                        for said in refusal.args
+                    )
+                    raise
                 finally:
                     _AFTERWARDS.reset(waiting)
+                    _WHOLE.reset(whole_before)
                 directly.update(_pictures_of(touched, staged) - touched)
                 touched.update(_pictures_of(touched, staged))
                 beside_the_stage = sorted(str(path) for path in touched if live_root_for(path) is None)

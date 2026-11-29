@@ -51,6 +51,7 @@ from src.application.identity.password_link_mail import LinkTemplates
 from src.application.identity.ports import IdentityView
 from src.application.identity.spaces import content_of
 from src.application.mail import Mailer, NoMailer
+from src.application.operations.confined_writes import JUDGED_WHERE_PUBLISHED
 from src.application.operations.entry import Operation
 from src.config.auth_settings import AuthSettings, auth_settings_from
 from src.domain.clock import epoch_seconds
@@ -310,8 +311,8 @@ class AccessRuntime:
         if self._is_another_engagements_assurance(operation, resource):
             return Denied("assurance_elsewhere", "The assurance store belongs to another engagement.")
         decision = self._decided(principal, operation, resource)
-        if isinstance(decision, Denied) and decision.reason == "not_permitted" and operation.action == "read":
-            return self._read_within_a_space(principal, operation, resource, decision)
+        if isinstance(decision, Denied) and decision.reason == "not_permitted" and _is_placed_in_a_space(operation):
+            return self._within_a_space(principal, operation, resource, decision)
         return decision
 
     def _is_another_engagements_assurance(
@@ -329,12 +330,12 @@ class AccessRuntime:
             principal, operation, resource, directory=self, authorizer=self.authorizer, engagement=self.engagement,
         )
 
-    def _read_within_a_space(
+    def _within_a_space(
         self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],
         refused: Denied,
     ) -> Decision:
-        """A read of the engagement that was refused for the engagement as a whole, decided again for each of
-        its spaces: it is permitted where the same operation is permitted in one of them.
+        """An operation on the engagement that was refused for the engagement as a whole, decided again for
+        each of its spaces: it is permitted where the same operation is permitted in one of them.
 
         A read names a kind of content or one artifact, never the space it is in — a resource is resolved
         from the request alone, before anything is looked up. Which rows the reader then gets is the
@@ -343,10 +344,11 @@ class AccessRuntime:
         something here the principal reads; the engine is asked each time, and a `forbid` on the operation
         refuses it in every space as it does for the whole.
 
-        **Writes are not placed.** A write is confined only where its effects are judged before they are
-        published (`artifacts.write_effects`), and that holds for the writes that publish through a staged
-        transaction — the batch writes — not for the ones that write their files directly. Until every
-        write does, a role in a space writes nothing, and writing takes a role on the engagement.
+        **A write is placed only where it is judged.** A write names one artifact and may change others,
+        so being let through here is not what confines it: its transaction is, which refuses whatever
+        reaches outside the writer's spaces (`artifacts.write_effects`). The write operations every change
+        of which is published through such a transaction are a register (`operations.confined_writes`);
+        any other write takes a role on the engagement.
         """
         try:
             reference = resource()
@@ -397,6 +399,12 @@ class AccessRuntime:
                 now=epoch_seconds(),
             )
         return decision
+
+
+def _is_placed_in_a_space(operation: Operation) -> bool:
+    """Whether a role in a space can open the operation at all: a read, or a write that is judged where
+    it is published."""
+    return operation.action == "read" or operation.operation_id in JUDGED_WHERE_PUBLISHED
 
 
 #: What a decision says determined it where a reader of the engagement reads what all its readers share.

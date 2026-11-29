@@ -8,7 +8,8 @@ mistake shows a reader of one space the others.
 
 So this walks the whole operation catalog as a *writer* of one space and holds what is reachable to
 exactly three sets: operations on a kind a space holds, reads of the kind every reader of the engagement
-shares (icons), and the operations registered below as answered from the index's rows. A new operation
+shares (icons), and the operations registered below as answered from the index's rows. Of the writes it
+holds what is reachable to the register of writes judged where they are published. A new operation
 is in none of them until someone decides it, and until then it is refused.
 """
 
@@ -24,6 +25,7 @@ from src.application.access.grants import Grant
 from src.application.access.reader_visibility import SHARED_KIND
 from src.application.identity.roles import assign_role
 from src.application.operations import CATALOG
+from src.application.operations.confined_writes import JUDGED_WHERE_PUBLISHED
 from src.domain.identity.grant_scope import GrantScope
 from src.domain.identity.principal import Principal, SessionCredential
 from src.domain.operation_resource import RepositoryResource, ResourceReference
@@ -106,11 +108,35 @@ def test_what_a_role_in_a_space_reaches_is_of_a_kind_a_space_holds_or_registered
     assert stray == {}
 
 
-def test_it_reaches_no_write_and_no_administration(in_one_space: tuple[ServedAccounts, Principal]) -> None:
-    """Until a write's effects are confined to the writer's spaces, a role in a space writes nothing."""
+def test_the_writes_it_reaches_are_the_ones_judged_where_they_are_published(
+    in_one_space: tuple[ServedAccounts, Principal],
+) -> None:
+    """A role in a space writes through the operations every change of which is published through a judged
+    transaction, and through no other: not a group operation, not an import, not a repair, not a
+    candidate or a scratchpad, and no administration."""
     reached = _reached(in_one_space)
 
-    assert {operation_id for operation_id in reached if CATALOG.by_id[operation_id].action != "read"} == set()
+    written = {operation_id for operation_id in reached if CATALOG.by_id[operation_id].action != "read"}
+    assert written == JUDGED_WHERE_PUBLISHED
+
+
+def test_every_confined_write_is_a_write_of_a_kind_a_space_holds() -> None:
+    for operation_id in sorted(JUDGED_WHERE_PUBLISHED):
+        operation = CATALOG.by_id[operation_id]
+        resource = _resource(operation_id)
+        assert operation.action == "write", operation_id
+        assert isinstance(resource, RepositoryResource) and resource.kind in SPACE_KINDS, operation_id
+        assert resource.scope != "enterprise", operation_id
+
+
+def test_the_whole_engagement_writes_stay_out_of_the_register() -> None:
+    """Named, so that adding one of them to the register is a decision someone reads twice."""
+    assert not JUDGED_WHERE_PUBLISHED & {
+        "entities_import_model", "connections_cleanup_broken_references", "diagrams_sync_diagram_to_model",
+        "documents_start_stress_analysis", "icons_create_icon", "groups_create_group",
+        "candidates_create_candidate", "scratchpads_create_scratchpad", "sync_save_engagement",
+        "changes_discard_change",
+    }
 
 
 def test_the_register_is_exactly_the_operations_declared_as_answered_from_rows() -> None:

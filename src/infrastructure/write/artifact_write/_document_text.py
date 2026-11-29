@@ -131,11 +131,15 @@ def _resolve_document_path(docs_root: Path, artifact_id: str) -> Path | None:
     file matches it (ambiguous short ids report not-found, same fail-safe convention as
     ``_MemStore.canonical_id``).
     """
+    from .single_write import is_hidden_from_the_writer  # noqa: PLC0415 — imports this package
+
     short = stable_id(artifact_id)
     short_matches: list[Path] = []
     # Listed as the repository would list it: inside a transaction the staging tree holds only what
     # something has already touched, and a document about to be edited has not been.
     for path in overlay_paths(docs_root, ("*.md",)):
+        if is_hidden_from_the_writer(path):
+            continue
         if path.stem == artifact_id:
             return path
         if stable_id(path.stem) == short:
