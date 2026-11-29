@@ -29,6 +29,8 @@ MAINTAINS: dict[str, tuple[int, str]] = {
         (1, "the document links to a moved document"),
     "infrastructure/write/artifact_write/global_artifact_reference.py":
         (1, "the reference that stands for an enterprise artifact a write here named"),
+    "infrastructure/write/artifact_write/hidden_dependents.py":
+        (2, "the relations into a deleted entity, and the diagrams that drew it, that its deleter cannot read"),
 }
 
 

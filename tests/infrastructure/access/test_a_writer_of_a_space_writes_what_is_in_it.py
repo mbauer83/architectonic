@@ -22,10 +22,12 @@ from src.application.access.grants import Grant
 from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.identity.roles import assign_role
-from src.domain.artifact_id import connection_id, stable_conn_id
+from src.domain.artifact_id import connection_id, stable_conn_id, stable_id
 from src.domain.identity.grant_scope import GrantScope
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state
+from src.infrastructure.write.artifact_write import diagram_sync
+from src.infrastructure.write.artifact_write.types import SyncDiagramToModelResult
 from tests.support.access_fixtures import ENGAGEMENT, ServedAccounts, serving_accounts
 from tests.support.identity_fixtures import NOW, account
 from tests.support.scoped_corpus import (
@@ -35,9 +37,11 @@ from tests.support.scoped_corpus import (
     OPEN_B,
     OPEN_DOC,
     SHUT_A,
+    SHUT_B,
     SHUT_DOC,
     SHUT_INSIDE,
     SHUT_VIEW,
+    diagram_in,
     two_group_repository,
 )
 
@@ -242,31 +246,181 @@ class TestWhatIsNotHers:
         closed = (root / "projects" / "closed" / "model" / "motivation" / "requirement" / f"{SHUT_A}.outgoing.md")
         assert "widget-theta-two" in closed.read_text(), "and the relation did follow"
 
-    def test_deleting_what_only_hidden_content_refers_to_is_refused_in_one_fixed_sentence(
-        self, served: tuple[ServedAccounts, Path, Any],
-    ) -> None:
-        """A relation from the other space names her entity. She cannot see it, cannot remove it, and
-        deleting the entity would leave it pointing at nothing."""
-        accounts, root, wanda = served
+    def _hers(self, accounts: ServedAccounts, wanda: Any, name: str, *, group: str = "open") -> str:
         made = wanda.post(
             "/api/entities", headers=accounts.page_headers,
-            json={"artifact_type": "requirement", "name": "Widget Zeta", "group": "open", "dry_run": False},
+            json={"artifact_type": "requirement", "name": name, "group": group, "dry_run": False},
         )
-        zeta = made.json()["artifact_id"]
-        folder = root / "projects" / "closed" / "model" / "motivation" / "requirement"
-        outgoing = folder / f"{SHUT_A}.outgoing.md"
-        outgoing.write_text(outgoing.read_text() + f"### archimate-association → {zeta}\n\n")
-        state.init_state(ArtifactRepository(shared_artifact_index(root), scope=UNRESTRICTED), root, None)
+        assert made.status_code == 201, made.text
+        return str(made.json()["artifact_id"])
+
+    def test_she_deletes_her_entity_though_a_relation_she_cannot_see_names_it(
+        self, served: tuple[ServedAccounts, Path, Any],
+    ) -> None:
+        """A relation from the other space names her entity. She cannot see it and cannot remove it; it
+        must not pin her entity in place, and must not be left pointing at nothing. It goes with the
+        entity, and she is told of neither."""
+        accounts, root, wanda = served
+        zeta = self._hers(accounts, wanda, "Widget Zeta")
+        outgoing = root / "projects" / "closed" / "model" / "motivation" / "requirement" / f"{SHUT_A}.outgoing.md"
+        untouched = outgoing.read_text()
+        outgoing.write_text(untouched + f"### archimate-association → {zeta}\n\n")
+        shared_artifact_index(root).refresh()
+
+        previewed = wanda.delete(f"/api/entities/{zeta}?dry_run=true", headers=accounts.page_headers)
+        deleted = wanda.delete(f"/api/entities/{zeta}?dry_run=false", headers=accounts.page_headers)
+
+        assert previewed.status_code == 200 and deleted.status_code in (200, 204), (previewed.text, deleted.text)
+        for answer in (previewed, deleted):
+            said = answer.text.replace(zeta, "")
+            for word in (*_HIDDEN_NAMES, "closed", SHUT_A, "transactions"):
+                assert word not in said, word
+        assert not list((root / "projects" / "open").rglob("*widget-zeta*"))
+        assert zeta not in outgoing.read_text(), "the relation went with the entity"
+        assert f"→ {SHUT_B}" in outgoing.read_text(), "and nothing else in that file did"
+
+    def test_a_relation_she_can_see_still_stops_her_and_is_named(
+        self, served: tuple[ServedAccounts, Path, Any],
+    ) -> None:
+        accounts, root, wanda = served
+        before = _content(root)
+
+        answer = wanda.delete(f"/api/entities/{OPEN_B}?dry_run=false", headers=accounts.page_headers)
+
+        assert answer.status_code == 400 and OPEN_A in answer.text, answer.text[:400]
+        assert SHUT_A not in answer.text.replace(OPEN_B, ""), "what she cannot see is not listed beside it"
+        assert _content(root) == before
+
+    def test_she_deletes_her_entity_though_a_diagram_she_cannot_see_draws_it(
+        self, served: tuple[ServedAccounts, Path, Any],
+    ) -> None:
+        """A diagram of the other space, drawn from the model, shows her entity beside one of its own. Her
+        deletion is not stopped by it and says nothing of it; the diagram is reconciled, so her entity
+        leaves the picture and the rest of the picture stays."""
+        accounts, root, wanda = served
+        zeta = self._hers(accounts, wanda, "Widget Zeta")
+        account(accounts.identity, "ada", administrator=True)
+        ada = accounts.client()
+        assert accounts.log_in(ada, "ada").status_code == 200
+        eta = self._hers(accounts, ada, "Widget Eta", group="closed")
+        drawn = ada.post("/api/diagrams", headers=accounts.page_headers, json={
+            "diagram_type": "archimate-motivation", "name": "Widget view of both", "group": "closed",
+            "entity_ids": [eta, zeta], "connection_ids": [], "dry_run": False,
+        })
+        assert drawn.status_code == 201 and drawn.json()["wrote"], drawn.text
+        picture = Path(drawn.json()["path"])
+        assert "Widget Zeta" in picture.read_text() and "Widget Eta" in picture.read_text()
+
+        deleted = wanda.delete(f"/api/entities/{zeta}?dry_run=false", headers=accounts.page_headers)
+
+        assert deleted.status_code in (200, 204), deleted.text
+        said = deleted.text.replace(zeta, "")
+        for word in (*_HIDDEN_NAMES, "closed", "Widget Eta", "Widget view of both", picture.name, "transactions"):
+            assert word not in said, word
+        assert not list((root / "projects" / "open").rglob("*widget-zeta*"))
+        kept = picture.read_text()
+        assert stable_id(zeta) not in kept and "Widget Zeta" not in kept, "her entity left the picture"
+        assert eta in kept and "Widget Eta" in kept, "and what else it drew stayed"
+
+    def test_a_diagram_she_cannot_see_that_drew_nothing_else_is_kept_as_it_was(
+        self, served: tuple[ServedAccounts, Path, Any],
+    ) -> None:
+        """Her entity is all the other space's diagram draws. Reconciling it would leave nothing, and a
+        diagram is its own space's to remove: it is kept, byte for byte, for its readers to deal with —
+        and her deletion goes through without a word of it."""
+        accounts, root, wanda = served
+        zeta = self._hers(accounts, wanda, "Widget Zeta")
+        account(accounts.identity, "ada", administrator=True)
+        ada = accounts.client()
+        assert accounts.log_in(ada, "ada").status_code == 200
+        drawn = ada.post("/api/diagrams", headers=accounts.page_headers, json={
+            "diagram_type": "archimate-motivation", "name": "Widget view of one", "group": "closed",
+            "entity_ids": [zeta], "connection_ids": [], "dry_run": False,
+        })
+        assert drawn.status_code == 201 and drawn.json()["wrote"], drawn.text
+        picture = Path(drawn.json()["path"])
+        as_drawn = picture.read_bytes()
+
+        deleted = wanda.delete(f"/api/entities/{zeta}?dry_run=false", headers=accounts.page_headers)
+
+        assert deleted.status_code in (200, 204), deleted.text
+        assert "Widget view of one" not in deleted.text and picture.name not in deleted.text
+        assert not list((root / "projects" / "open").rglob("*widget-zeta*"))
+        assert picture.read_bytes() == as_drawn
+
+    def test_a_diagram_she_cannot_see_that_cannot_be_reconciled_refuses_in_one_fixed_sentence(
+        self, served: tuple[ServedAccounts, Path, Any], monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """A diagram of the other space lists her entity, and reconciling it fails — here because the
+        reconcile is made to, in words that name the diagram, as an operation's own refusal does. Her
+        deletion is refused in the one sentence that says nothing of what is there, and nothing of the
+        deletion is published."""
+        accounts, root, wanda = served
+        zeta = self._hers(accounts, wanda, "Widget Zeta")
+        diagram_in(root, "closed", "DIA@1000000296.ShutZeta.widget-zeta-view", [SHUT_A, zeta], [])
+
+        def refuses(**asked: Any) -> Any:
+            raise ValueError(f"Diagram '{asked['artifact_id']}' cannot be written")
+
+        monkeypatch.setattr(diagram_sync, "refresh_diagram", refuses)
         shared_artifact_index(root).refresh()
         before = _content(root)
 
-        for dry_run in ("true", "false"):
-            answer = wanda.delete(f"/api/entities/{zeta}?dry_run={dry_run}", headers=accounts.page_headers)
+        answer = wanda.delete(f"/api/entities/{zeta}?dry_run=false", headers=accounts.page_headers)
 
-            assert answer.status_code == 403, (dry_run, answer.text[:300])
-            assert answer.json()["detail"]["message"] == (
-                "This change would leave content you can't see inconsistent. Ask an administrator of the engagement."
+        assert answer.status_code == 403, answer.text[:400]
+        assert answer.json()["detail"]["message"] == (
+            "This change would leave content you can't see inconsistent. Ask an administrator of the engagement."
+        )
+        assert "ShutZeta" not in answer.text and "widget-zeta-view" not in answer.text
+        assert _content(root) == before
+
+    def test_a_diagram_she_cannot_see_that_the_reconcile_cannot_write_refuses_her_deletion(
+        self, served: tuple[ServedAccounts, Path, Any],
+    ) -> None:
+        """The other space's diagram lists her entity beside one of its own that it cannot draw. Without
+        hers the picture has no element, which the product does not write; the diagram would go on
+        naming an entity that is gone, so her deletion is refused and nothing is changed."""
+        accounts, root, wanda = served
+        zeta = self._hers(accounts, wanda, "Widget Zeta")
+        account(accounts.identity, "ada", administrator=True)
+        ada = accounts.client()
+        assert accounts.log_in(ada, "ada").status_code == 200
+        drawn = ada.post("/api/diagrams", headers=accounts.page_headers, json={
+            "diagram_type": "archimate-motivation", "name": "Widget view of both", "group": "closed",
+            "entity_ids": [SHUT_A, zeta], "connection_ids": [], "dry_run": False,
+        })
+        assert drawn.status_code == 201 and drawn.json()["wrote"], drawn.text
+        before = _content(root)
+
+        answer = wanda.delete(f"/api/entities/{zeta}?dry_run=false", headers=accounts.page_headers)
+
+        assert answer.status_code == 403, answer.text[:400]
+        assert "Widget view of both" not in answer.text and SHUT_A not in answer.text
+        assert _content(root) == before
+
+    def test_a_reconcile_that_leaves_her_entity_named_refuses_her_deletion(
+        self, served: tuple[ServedAccounts, Path, Any], monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Whether a diagram was made consistent is asked of the repository afterwards, not taken from
+        what the reconcile says of itself: one that reports a write and leaves the reference refuses."""
+        accounts, root, wanda = served
+        zeta = self._hers(accounts, wanda, "Widget Zeta")
+        diagram_in(root, "closed", "DIA@1000000296.ShutZeta.widget-zeta-view", [SHUT_A, zeta], [])
+        shared_artifact_index(root).refresh()
+        before = _content(root)
+
+        def writes_nothing(**asked: Any) -> Any:
+            return SyncDiagramToModelResult(
+                wrote=True, path=asked["repo_root"], artifact_id=asked["artifact_id"], content=None, warnings=[],
+                verification={"valid": True}, removed_entity_ids=[], removed_connection_ids=[], deleted_diagram=False,
             )
+
+        monkeypatch.setattr(diagram_sync, "refresh_diagram", writes_nothing)
+
+        answer = wanda.delete(f"/api/entities/{zeta}?dry_run=false", headers=accounts.page_headers)
+
+        assert answer.status_code == 403, answer.text[:400]
         assert _content(root) == before
 
     @pytest.mark.parametrize(

@@ -5,13 +5,13 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from src.application.artifacts.write_effects import LeavesHiddenContentInconsistent
 from src.application.verification.artifact_verifier import ArtifactRegistry
 from src.domain.artifact_id import connection_id, stable_id
 from src.infrastructure.write.artifact_write.repository_files import remove_file
 from src.infrastructure.write.artifact_write.single_write import published_through_a_transaction, whole_registry
 
 from .boundary import assert_engagement_write_root, assert_owned_by, refuse_diagram_hosted
+from .hidden_dependents import hidden_dependents, reconcile_hidden_diagrams, remove_hidden_relations
 from .types import WriteResult
 
 
@@ -145,14 +145,15 @@ def _delete_entity_core(
         ignore_diagram_refs=ignore_diagram_refs,
     )
     everything = whole_registry(registry)
-    in_all = _entity_ref_blockers(
-        registry=everything, artifact_id=artifact_id, entity_file=entity_file,
-        owned_connection_ids=set(_owned_connection_ids(everything, artifact_id)),
-        ignore_diagram_refs=ignore_diagram_refs,
-    ) if everything is not registry else (incoming_connections, diagram_refs, grf_refs)
-    if not (incoming_connections or diagram_refs or grf_refs) and any(in_all):
-        # Everything the writer can see is clear, and something they cannot see still refers to it.
-        raise LeavesHiddenContentInconsistent
+    owned_by_it = set(_owned_connection_ids(everything, artifact_id))
+
+    def drawing_it(held: ArtifactRegistry) -> list[str]:
+        return [] if ignore_diagram_refs else _diagram_blockers(held, artifact_id, owned_by_it)
+
+    hidden = hidden_dependents(
+        everything, registry, artifact_id, diagrams=drawing_it,
+        others=lambda held: _grf_blockers(held, artifact_id, entity_file),
+    )
     if incoming_connections or diagram_refs or grf_refs:
         tree = _format_dependency_tree(
             artifact_id,
@@ -165,6 +166,8 @@ def _delete_entity_core(
             "Delete or update these dependents first:\n"
             f"{tree}"
         )
+
+    hidden.refuse_what_no_deletion_maintains()
 
     warnings: list[str] = _document_reference_warnings(registry, artifact_id)
     if outgoing_path.exists():
@@ -186,6 +189,11 @@ def _delete_entity_core(
             verification=_verification(entity_file, valid=True),
         )
 
+    # What the writer cannot see and that refers to the entity is maintained with the deletion: the
+    # relations into it go before it does, the diagrams that drew it are reconciled once it is gone.
+    remove_hidden_relations(
+        hidden, repo_root=repo_root, whole=everything, artifact_id=artifact_id, clear_repo_caches=clear_repo_caches,
+    )
     remove_file(entity_file, missing_ok=False)
     deleted_paths: list[Path] = [entity_file]
     if outgoing_path.exists():
@@ -194,6 +202,9 @@ def _delete_entity_core(
 
     for changed_path in deleted_paths:
         clear_repo_caches(changed_path)
+    reconcile_hidden_diagrams(
+        hidden, repo_root=repo_root, clear_repo_caches=clear_repo_caches, still_referring=drawing_it,
+    )
     return WriteResult(
         wrote=True,
         path=entity_file,

@@ -15,6 +15,7 @@ from src.domain.repository.connection_declaration import (
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.write.artifact_write.repository_files import remove_file, write_file_atomically
 from src.infrastructure.write.artifact_write.single_write import published_through_a_transaction
+from src.infrastructure.write.artifact_write.staged_workspace import stage_named_path
 
 from .boundary import (
     assert_engagement_write_root,
@@ -137,7 +138,8 @@ def _resolve_outgoing_path(
 ) -> Path:
     source_file = registry.find_file_by_id(source_entity)
     if source_file is not None:
-        return source_file.with_suffix(".outgoing.md")
+        # Its place follows from the entity's, so nothing has asked the stage for it by name: bring it in.
+        return stage_named_path(source_file.with_suffix(".outgoing.md"))
     if dry_run and source_entity in extra_known_ids:
         # Provisional entity: return a synthetic path for content preview
         repo_roots = registry.repo_roots

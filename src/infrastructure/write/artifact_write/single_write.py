@@ -102,6 +102,8 @@ def maintaining() -> Iterator[None]:
 
     Maintenance is not held to the writer's scope (`write_effects`), so opening this block is a claim
     that must be true of everything reported in it. The modules that may are a list held by a test.
+    Nor does it look things up as the writer reads (`as_the_writer_reads`): what it works on is what
+    the product found, not what the writer named, and is as often content the writer cannot see.
     Outside a single write's stage the block changes nothing.
     """
     stated = _MAINTAINING.set(True)
@@ -154,7 +156,7 @@ def as_the_writer_reads(registry: ArtifactRegistry | None) -> ArtifactRegistry |
     of the write in progress reads it, for looking up what the write *names*. An operation that takes no
     registry of its own looks things up in its verifier's; what the writer cannot read must not be found
     there either."""
-    return _SEEN.get() or registry
+    return registry if _MAINTAINING.get() else _SEEN.get() or registry
 
 
 def whole_registry(seen: ArtifactRegistry) -> ArtifactRegistry:
