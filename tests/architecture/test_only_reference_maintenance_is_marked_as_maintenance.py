@@ -27,6 +27,8 @@ MAINTAINS: dict[str, tuple[int, str]] = {
         (1, "the document links to a moved diagram's source and pictures"),
     "infrastructure/write/artifact_write/_document_group_move.py":
         (1, "the document links to a moved document"),
+    "infrastructure/write/artifact_write/global_artifact_reference.py":
+        (1, "the reference that stands for an enterprise artifact a write here named"),
 }
 
 

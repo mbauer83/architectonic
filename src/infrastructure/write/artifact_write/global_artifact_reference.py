@@ -24,6 +24,7 @@ from src.application.modeling.enterprise_reference import (
 )
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.domain.modules.module_types import EntityTypeName
+from src.infrastructure.write.artifact_write.single_write import maintaining, published_through_a_transaction
 
 from .boundary import assert_engagement_write_root, modification_stamp
 from .types import WriteResult
@@ -114,35 +115,43 @@ def ensure_global_artifact_reference(
             verification=None,
         )
 
+    return _reference_written(
+        repo_root=engagement_root, verifier=verifier, clear_repo_caches=clear_repo_caches,
+        relative=path.relative_to(engagement_root), content=content, artifact_id=eid, dry_run=False,
+    )
+
+
+@published_through_a_transaction
+def _reference_written(
+    *, repo_root: Path, verifier: ArtifactVerifier, clear_repo_caches: Callable[[Path], None],
+    relative: Path, content: str, artifact_id: str, dry_run: bool,
+) -> WriteResult:
+    """Write the reference's file and verify it, in a transaction like any single write.
+
+    Reported as maintenance. A reference is made because a write here named an artifact the enterprise
+    owns: it stands for that artifact so the write has something of this repository to name. It is not
+    what the writer asked to change, and it carries nothing but the id, name and type of what it stands
+    for — so it is not held to the space of whoever's write needed it.
+    """
+    path = repo_root / relative
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
 
     res = verifier.verify_entity_file(path)
     if not res.valid:
-        try:
-            path.unlink()
-        except OSError:
-            pass
+        path.unlink(missing_ok=True)
         return WriteResult(
-            wrote=False,
-            path=path,
-            artifact_id=eid,
-            content=content,
-            warnings=[],
+            wrote=False, path=path, artifact_id=artifact_id, content=content, warnings=[],
             verification={
                 "valid": False,
                 "issues": [{"severity": i.severity, "code": i.code, "message": i.message} for i in res.issues],
             },
         )
 
-    clear_repo_caches(path)
-
+    with maintaining():
+        clear_repo_caches(path)
     return WriteResult(
-        wrote=True,
-        path=path,
-        artifact_id=eid,
-        content=None,
-        warnings=[],
+        wrote=True, path=path, artifact_id=artifact_id, content=None, warnings=[],
         verification={"valid": True, "issues": []},
     )
 

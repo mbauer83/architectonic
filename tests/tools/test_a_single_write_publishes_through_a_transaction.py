@@ -631,3 +631,36 @@ class TestARelationThatIsEitherEnds:
         assert removed["wrote"], removed
         left = Path(str(removed["path"])).read_text()
         assert f"### {INFLUENCE} → {mine}" in left and ASSOCIATION not in left
+
+
+class TestAReferenceToAnEnterpriseArtifact:
+    """Relating to an artifact the enterprise owns needs a reference here that stands for it. The write
+    path makes one as a consequence of the write; it is stored outside any group the writer was given."""
+
+    def _referenced(self, repo: Path) -> object:
+        from src.application.artifacts.repository import ArtifactRepository  # noqa: PLC0415
+        from src.application.artifacts.visibility import UNRESTRICTED  # noqa: PLC0415
+        from src.infrastructure.artifact_index import shared_artifact_index  # noqa: PLC0415
+        from src.infrastructure.mcp.artifact_mcp.context import roots_key, verifier_for  # noqa: PLC0415
+        from src.infrastructure.write.artifact_write.global_artifact_reference import (  # noqa: PLC0415
+            ensure_global_artifact_reference,
+        )
+
+        return ensure_global_artifact_reference(
+            engagement_repo=ArtifactRepository(shared_artifact_index([repo]), scope=UNRESTRICTED),
+            engagement_root=repo, verifier=verifier_for(roots_key([repo]), include_registry=False),
+            clear_repo_caches=lambda _path: None, global_artifact_id="CAP@1700000000.EntCap.payments",
+            global_artifact_name="Payments", global_artifact_type="entity",
+            global_artifact_entity_type="capability",
+        )
+
+    def test_is_made_for_a_writer_of_one_space_and_published_whole(self, repo: Path) -> None:
+        with writing_with(lambda: OF_OPEN):
+            made = self._referenced(repo)
+
+        assert made.wrote, made  # type: ignore[attr-defined]
+        stored = made.path  # type: ignore[attr-defined]
+        assert stored.is_file() and stored.is_relative_to(repo), "the answer names the live file"
+        assert not stored.is_relative_to(repo / "projects" / "open"), "it is not in the writer's group"
+        assert "CAP@1700000000.EntCap.payments" in stored.read_text()
+        assert _transactions_left(repo) == []
