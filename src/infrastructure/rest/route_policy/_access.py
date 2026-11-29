@@ -107,6 +107,9 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
     ),
     RouteRow("GET", "/admin/api/access/accounts", "collection", "access_list_accounts", TYPED, response=PAGE),
     RouteRow(
+        "GET", "/admin/api/access/account-names", "collection", "access_list_account_names", TYPED, response=PAGE,
+    ),
+    RouteRow(
         "POST", "/admin/api/access/accounts", "collection", "access_create_account", TYPED,
         mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
     ),

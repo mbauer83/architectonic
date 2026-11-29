@@ -11,6 +11,28 @@
  */
 
 export interface paths {
+    "/admin/api/access/account-names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the accounts are called, to give one a role
+         * @description Every account that has a login, by login: its id, login and display name. For anyone who
+         *     administers the engagement this address serves, or the deployment. A purged account has no name
+         *     and is not listed.
+         */
+        get: operations["access_list_account_names"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/api/access/accounts": {
         parameters: {
             query?: never;
@@ -258,7 +280,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The groups, with their members and what they hold roles on */
+        /**
+         * The groups, with their members and what they hold roles on
+         * @description Every group, by name, for whoever administers the engagement this address serves or the
+         *     deployment. `total` counts the groups asked for.
+         */
         get: operations["access_list_groups"];
         put?: never;
         /**
@@ -5243,6 +5269,27 @@ export interface components {
             next_cursor: string | null;
             /** Total */
             total: number;
+        };
+        /** AccountNamePageResponse */
+        AccountNamePageResponse: {
+            /** Items */
+            items: components["schemas"]["AccountNameResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /**
+         * AccountNameResponse
+         * @description What an account is called, and nothing else about it: what an administrator picks a subject from.
+         */
+        AccountNameResponse: {
+            /** Display Name */
+            display_name: string | null;
+            /** Id */
+            id: string;
+            /** Login */
+            login: string;
         };
         /**
          * AccountResponse
@@ -20117,6 +20164,51 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    access_list_account_names: {
+        parameters: {
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+                /** @description Part of a login or a name */
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountNamePageResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     access_list_accounts: {
         parameters: {
             query?: {
@@ -20852,6 +20944,8 @@ export interface operations {
                 cursor?: string | null;
                 /** @description How many groups on this page */
                 limit?: number | null;
+                /** @description Part of a group's name */
+                q?: string | null;
             };
             header?: never;
             path?: never;

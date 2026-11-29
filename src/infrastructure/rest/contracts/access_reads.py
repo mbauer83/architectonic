@@ -135,3 +135,15 @@ class AnyClientGrantResponse(ClientGrantResponse):
 
 class AnyClientGrantListResponse(PageEnvelope):
     items: list[AnyClientGrantResponse]
+
+
+class AccountNameResponse(Closed):
+    """What an account is called, and nothing else about it: what an administrator picks a subject from."""
+
+    id: str
+    login: str
+    display_name: str | None
+
+
+class AccountNamePageResponse(PageEnvelope):
+    items: list[AccountNameResponse]

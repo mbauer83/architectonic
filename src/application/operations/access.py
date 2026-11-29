@@ -38,6 +38,9 @@ OPERATIONS = (
         before_password_change=True,
     ),
     Operation("access_list_accounts", "administer", r.deployment),
+    # What the accounts are called, and nothing else: read by whoever administers the place addressed, who
+    # gives its roles to accounts.
+    Operation("access_list_account_names", "administer", r.repository()),
     Operation("access_create_account", "administer", r.deployment),
     Operation("access_update_account", "administer", r.deployment),
     # Session only: a link is a credential for somebody else's account, and a token must not make one.
