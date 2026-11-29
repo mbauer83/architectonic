@@ -15,6 +15,7 @@ from src.config.repo_paths import DIAGRAM_CATALOG, DIAGRAMS
 from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
 from src.infrastructure.diagram_type_registry import get_diagram_type
 from src.infrastructure.rendering import plantuml_runner
+from src.infrastructure.rendering.drawn_crash import LAYOUT_FAILURE, drew_a_crash
 from src.infrastructure.rendering.laid_out_rendering import NoCanvasSizeError, drawn_from_layout, png_like_plantuml
 from src.infrastructure.rendering.native_svg import render_native_svg
 from src.infrastructure.rendering.plantuml_runner import render_settings
@@ -188,12 +189,15 @@ def render_puml_preview(
 ) -> tuple[str | None, list[str]]:
     """Render a diagram to an image data URL for GUI preview.
 
-    The media type comes from the render rather than from the request, so a natively-rendered diagram
-    is labelled `image/svg+xml` in its own data URL instead of being announced as a PNG.
+    The media type comes from the render rather than from the request. Drawn as SVG, the one format in
+    which a layout crash can be recognised (`drawn_crash`): drawn as PNG, a crash that prints nothing
+    to stderr reached the page as the diagram's picture, with no warning.
     """
-    image, media_type, warnings = render_puml_bytes(puml_body, repo_root, "png", diagram_type)
+    image, media_type, warnings = render_puml_bytes(puml_body, repo_root, "svg", diagram_type)
     if image is None:
         return None, warnings
+    if drew_a_crash(image, "", "svg"):
+        return None, [*warnings, LAYOUT_FAILURE]
     return f"data:{media_type};base64,{base64.b64encode(image).decode()}", warnings
 
 
