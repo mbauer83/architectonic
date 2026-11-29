@@ -38,8 +38,8 @@ const groups = (hints: CoverageHints): readonly { title: string; items: readonly
       </button>
     </div>
     <p class="help">
-      These are coverage gaps, not suggestions: what the stressors have not yet looked at. Drafting
-      stressors with an agent is an MCP workflow.
+      These are coverage gaps, not suggestions: what the stressors have not yet looked at. Use
+      <em>Add a stressor about this</em> to write one, or the Stressors tab to write one from a perspective.
     </p>
     <div
       v-for="group in groups(hints)"
