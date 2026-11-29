@@ -15,11 +15,12 @@ from src.infrastructure.rest.routers.access_oauth import router as oauth
 from src.infrastructure.rest.routers.access_password_links import router as password_links
 from src.infrastructure.rest.routers.access_policies import router as policies
 from src.infrastructure.rest.routers.access_roles import router as roles
+from src.infrastructure.rest.routers.access_sessions import router as sessions
 from src.infrastructure.rest.routers.access_spaces import router as spaces
 from src.infrastructure.rest.routers.access_sso import router as single_sign_on
 from src.infrastructure.rest.routers.access_tokens import router as tokens
 
 ACCESS_ROUTERS: tuple[APIRouter, ...] = (
-    state_and_session, tokens, accounts, roles, assignments, policies, groups, single_sign_on, oauth, spaces,
-    password_links,
+    state_and_session, sessions, tokens, accounts, roles, assignments, policies, groups, single_sign_on, oauth,
+    spaces, password_links,
 )

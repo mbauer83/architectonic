@@ -227,6 +227,10 @@ class SqliteIdentityView:
         row = self._one(f"SELECT {_SESSION} FROM sessions WHERE ref = ?", ref)
         return _session(row) if row else None
 
+    def sessions_of(self, principal_id: PrincipalId) -> tuple[SessionRecord, ...]:
+        rows = self._all(f"SELECT {_SESSION} FROM sessions WHERE principal_id = ? ORDER BY ref", principal_id)
+        return tuple(_session(row) for row in rows)
+
     def token_by_hash(self, secret_hash: str) -> TokenRecord | None:
         row = self._one(f"SELECT {_TOKEN} FROM tokens WHERE secret_hash = ?", secret_hash)
         return _token(row) if row else None

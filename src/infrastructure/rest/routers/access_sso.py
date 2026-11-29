@@ -18,10 +18,10 @@ from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import SingleSignOnStateResponse
 from src.infrastructure.rest.contracts.errors import ApiError, NotConfiguredDetails
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
-from src.infrastructure.rest.routers._openapi import TAG_ACCESS, error_response, media_response
+from src.infrastructure.rest.routers._openapi import TAG_ACCESS_SIGN_IN, error_response, media_response
 
 logger = logging.getLogger(__name__)
-router = APIRouter(tags=[TAG_ACCESS])
+router = APIRouter(tags=[TAG_ACCESS_SIGN_IN])
 
 #: Where a browser lands when the provider's answer was not accepted. The page says it did not work and
 #: offers the login again; why is in the server's log, not in the address bar.

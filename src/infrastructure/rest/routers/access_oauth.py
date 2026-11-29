@@ -12,9 +12,9 @@ from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import OAuthAnswerResponse, OAuthAuthorizationResponse
 from src.infrastructure.rest.contracts.errors import ApiError, NotConfiguredDetails
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
-from src.infrastructure.rest.routers._openapi import TAG_ACCESS, error_response
+from src.infrastructure.rest.routers._openapi import TAG_ACCESS_SIGN_IN, error_response
 
-router = APIRouter(tags=[TAG_ACCESS])
+router = APIRouter(tags=[TAG_ACCESS_SIGN_IN])
 
 _GONE: dict[int | str, dict[str, Any]] = {
     404: error_response("No such request is waiting: it was answered, or its ten minutes are over"),

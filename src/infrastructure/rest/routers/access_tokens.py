@@ -33,10 +33,10 @@ from src.infrastructure.rest.contracts.errors import ApiError
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers import _served
-from src.infrastructure.rest.routers._openapi import TAG_ACCESS, error_response
+from src.infrastructure.rest.routers._openapi import TAG_ACCESS_TOKENS, error_response
 from src.infrastructure.rest.routers._paging import PageQuery, row_by_id
 
-router = APIRouter(tags=[TAG_ACCESS])
+router = APIRouter(tags=[TAG_ACCESS_TOKENS])
 
 _NO_ACCOUNTS: dict[int | str, dict[str, Any]] = {409: error_response("This backend runs without accounts")}
 

@@ -133,6 +133,8 @@ PROCESS_STATE_REST_OPERATIONS: frozenset[str] = frozenset({
 IDENTITY_REST_OPERATIONS: frozenset[str] = frozenset({
     "access_open_session",
     "access_close_session",
+    "access_end_session",
+    "access_end_other_sessions",
     "access_create_token",
     "access_revoke_token",
     "access_acknowledge_token_addresses",

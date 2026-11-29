@@ -139,3 +139,30 @@ def log_out(identity: Identity, session_id: str) -> None:
         session = change.session_by_hash(identity.keyed_digest(change.meta().epoch, session_id))
         if session is not None:
             change.delete_session(session.ref)
+
+
+def sessions_of(identity: Identity, principal_id: PrincipalId, *, now: int) -> tuple[SessionRecord, ...]:
+    """The account's sessions that would still admit it: one per browser it is logged in from."""
+    with identity.store.reading() as view:
+        return tuple(session for session in view.sessions_of(principal_id) if _alive(identity, session, now))
+
+
+def end_session(identity: Identity, ref: str, *, on_behalf_of: PrincipalId) -> bool:
+    """End one of the account's own sessions. False where it has no such session: another account's is
+    not found, as one that does not exist is not."""
+    with identity.store.writing() as change:
+        session = change.session(ref)
+        if session is None or session.principal_id != on_behalf_of:
+            return False
+        change.delete_session(ref)
+        return True
+
+
+def end_other_sessions(identity: Identity, principal_id: PrincipalId, *, keeping: str) -> int:
+    """End every session of the account but the one named — the one the request came in on. How many
+    were ended."""
+    with identity.store.writing() as change:
+        others = [session.ref for session in change.sessions_of(principal_id) if session.ref != keeping]
+        for ref in others:
+            change.delete_session(ref)
+        return len(others)

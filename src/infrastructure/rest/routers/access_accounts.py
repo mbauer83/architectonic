@@ -32,10 +32,10 @@ from src.infrastructure.rest.contracts.access import AccountListResponse, Accoun
 from src.infrastructure.rest.contracts.errors import ApiError, FieldError, ValidationErrorDetails
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
-from src.infrastructure.rest.routers._openapi import TAG_ACCESS, error_response
+from src.infrastructure.rest.routers._openapi import TAG_ACCESS_ROLES, error_response
 from src.infrastructure.rest.routers._paging import PageQuery, row_by_id
 
-router = APIRouter(tags=[TAG_ACCESS])
+router = APIRouter(tags=[TAG_ACCESS_ROLES])
 
 _PASSWORD = Field(min_length=1, max_length=1024)
 _LAST_OWNER: dict[int | str, dict[str, Any]] = {

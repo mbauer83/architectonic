@@ -38,10 +38,10 @@ from src.infrastructure.rest.contracts.access import (
 from src.infrastructure.rest.contracts.errors import ApiError
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
-from src.infrastructure.rest.routers._openapi import TAG_ACCESS, error_response
+from src.infrastructure.rest.routers._openapi import TAG_ACCESS_SIGN_IN, error_response
 
 logger = logging.getLogger(__name__)
-router = APIRouter(tags=[TAG_ACCESS])
+router = APIRouter(tags=[TAG_ACCESS_SIGN_IN])
 
 #: The header the page that sets a password names its link in when it asks whose it is. A header, so the
 #: secret is in no address a server or a proxy logs.

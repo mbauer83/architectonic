@@ -130,6 +130,20 @@ class TokenListResponse(PageEnvelope):
     items: list[TokenResponse]
 
 
+class SessionResponse(Closed):
+    """One browser the caller is logged in from. `id` names the session and is not its credential."""
+
+    id: str
+    created_at: int
+    last_seen_at: int
+    #: The session this request came in on.
+    current: bool
+
+
+class SessionListResponse(PageEnvelope):
+    items: list[SessionResponse]
+
+
 class MintedTokenResponse(Closed):
     """A new token. `token` is the credential itself and is returned here and never again."""
 

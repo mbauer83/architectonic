@@ -22,9 +22,9 @@ from src.infrastructure.rest.contracts.errors import ApiError
 from src.infrastructure.rest.dependencies import access_dependency, client_address_of, principal_of
 from src.infrastructure.rest.routers import _served
 from src.infrastructure.rest.routers._grant_rows import grant_as_shown
-from src.infrastructure.rest.routers._openapi import TAG_ACCESS, error_response
+from src.infrastructure.rest.routers._openapi import TAG_ACCESS_SIGN_IN, error_response
 
-router = APIRouter(tags=[TAG_ACCESS])
+router = APIRouter(tags=[TAG_ACCESS_SIGN_IN])
 
 _LOGIN_REFUSED = "The name or password is not right, or the account cannot log in now."
 

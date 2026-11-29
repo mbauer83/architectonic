@@ -16,10 +16,10 @@ from src.infrastructure.rest.contracts.access import AssignmentPageResponse, Rol
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._access_authority import administers
 from src.infrastructure.rest.routers._grant_rows import grant_as_shown
-from src.infrastructure.rest.routers._openapi import TAG_ACCESS
+from src.infrastructure.rest.routers._openapi import TAG_ACCESS_ROLES
 from src.infrastructure.rest.routers._paging import PageQuery, row_by_id
 
-router = APIRouter(tags=[TAG_ACCESS])
+router = APIRouter(tags=[TAG_ACCESS_ROLES])
 
 
 def _row(grant: Grant) -> dict[str, Any]:

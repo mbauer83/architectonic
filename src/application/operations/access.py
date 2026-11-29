@@ -13,6 +13,10 @@ OPERATIONS = (
     # Self-service as well as public: someone already logged in may log in again, as another account.
     Operation("access_open_session", "write", r.deployment, self_service=True, before_password_change=True),
     Operation("access_close_session", "write", r.deployment, self_service=True, before_password_change=True),
+    # One's own sessions, from a session: a token must not see where its owner is logged in, nor log them out.
+    Operation("access_list_sessions", "read", r.deployment, session_only=True, self_service=True),
+    Operation("access_end_session", "write", r.deployment, session_only=True, self_service=True),
+    Operation("access_end_other_sessions", "write", r.deployment, session_only=True, self_service=True),
     Operation("access_list_tokens", "read", r.deployment),
     Operation("access_read_token_client_configuration", "read", r.deployment),
     Operation("access_create_token", "write", r.deployment, session_only=True, self_service=True),

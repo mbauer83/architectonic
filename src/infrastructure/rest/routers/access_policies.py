@@ -19,9 +19,9 @@ from src.infrastructure.rest.contracts.errors import (
     ValidationErrorDetails,
 )
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
-from src.infrastructure.rest.routers._openapi import TAG_ACCESS, error_response
+from src.infrastructure.rest.routers._openapi import TAG_ACCESS_POLICY, error_response
 
-router = APIRouter(tags=[TAG_ACCESS])
+router = APIRouter(tags=[TAG_ACCESS_POLICY])
 
 
 class NewPolicySet(BaseModel):

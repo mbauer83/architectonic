@@ -63,7 +63,15 @@ TAG_PROMOTION = "promotion"
 TAG_PLATFORM = "platform"
 TAG_SCRATCHPADS = "scratchpads"
 TAG_ICONS = "icons"
-TAG_ACCESS = "access"
+#: The access surface, subdivided along the routers it composes, as the assurance surface is below.
+#:
+#: One `access` tag passed the size bound when a caller's own sessions joined it. Its routers were already
+#: the partition; these four sections group them by what a reader comes to do: get in, hand a client a
+#: credential, say who may do what, and say what there is to be allowed.
+TAG_ACCESS_SIGN_IN = "access: signing in"
+TAG_ACCESS_TOKENS = "access: tokens"
+TAG_ACCESS_ROLES = "access: accounts & roles"
+TAG_ACCESS_POLICY = "access: policy & spaces"
 
 #: The assurance surface, subdivided along the sub-routers it already composes.
 #:
@@ -81,7 +89,8 @@ TAG_ASSURANCE_SECURITY = "assurance: security signals"
 #: is a deliberate addition here rather than a string that quietly becomes its own heading.
 ALL_TAGS: frozenset[str] = frozenset({
     TAG_ENTITIES, TAG_CONNECTIONS, TAG_DIAGRAMS, TAG_VIEWPOINTS, TAG_DOCUMENTS, TAG_CHANGES, TAG_CANDIDATES,
-    TAG_GROUPS, TAG_TAXONOMY, TAG_SYNC, TAG_PROMOTION, TAG_PLATFORM, TAG_SCRATCHPADS, TAG_ICONS, TAG_ACCESS, "admin",
+    TAG_GROUPS, TAG_TAXONOMY, TAG_SYNC, TAG_PROMOTION, TAG_PLATFORM, TAG_SCRATCHPADS, TAG_ICONS, "admin",
+    TAG_ACCESS_SIGN_IN, TAG_ACCESS_TOKENS, TAG_ACCESS_ROLES, TAG_ACCESS_POLICY,
     TAG_ASSURANCE_STORE, TAG_ASSURANCE_ANALYSES, TAG_ASSURANCE_NODES, TAG_ASSURANCE_FMEA,
     TAG_ASSURANCE_ARGUMENTS, TAG_ASSURANCE_SECURITY,
 })
