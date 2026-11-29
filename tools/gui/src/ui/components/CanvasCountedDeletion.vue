@@ -4,7 +4,8 @@
  * why, listed; what stays; Cancel and one red button named after the count. Cancel holds the focus when more than
  * one thing goes, so `Enter` on arrival deletes nothing then; `Esc` cancels.
  */
-import { nextTick, onMounted, ref } from 'vue'
+import { ref } from 'vue'
+import { useSafeAnswer } from '../composables/useSafeAnswer'
 import type { Confirmation } from '../../domain/canvasMenu'
 
 const props = defineProps<{ confirmation: Confirmation }>()
@@ -12,15 +13,8 @@ const emit = defineEmits<{ confirm: []; cancel: [] }>()
 const cancel = ref<HTMLButtonElement | null>(null)
 const action = ref<HTMLButtonElement | null>(null)
 
-onMounted(async () => {
-  await nextTick()
-  ;(props.confirmation.items.length > 1 ? cancel.value : action.value)?.focus()
-})
-const key = (event: KeyboardEvent) => {
-  if (event.key !== 'Escape') return
-  event.stopPropagation()
-  emit('cancel')
-}
+const key = useSafeAnswer(() => (props.confirmation.items.length > 1 ? cancel.value : action.value),
+  () => emit('cancel'))
 </script>
 
 <template>
