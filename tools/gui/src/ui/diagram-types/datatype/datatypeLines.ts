@@ -13,7 +13,7 @@ import {
   type PictureBox, type PictureReading, boxContains, boxOfExtent, extentOfBox,
 } from '../../../domain/canvasPicture'
 import type { Point } from '../../../domain/layout/geometry'
-import type { Route } from '../../../domain/layout/orthogonal'
+import { END_TEXT_REACH, type Route } from '../../../domain/layout/orthogonal'
 import {
   labelAnchoredAt, labelCentre, portNear, segmentMoved, tidiedRoute,
 } from '../../../domain/layout/canvasRouteEdits'
@@ -22,8 +22,9 @@ import type {
   CanvasGesture, CanvasSession, GestureAt, GestureMark, PicturePoint,
 } from '../../lib/structureCanvases'
 
-/** How far a label may be set from its line, and an end's text from where its end puts it. */
-export const REACH = 40
+/** How far a label may be set from its line, and an end's text from where its end puts it: as far as the layout
+ * block lets an end's text go. */
+export const REACH = END_TEXT_REACH
 
 /** A jog shorter than this is straightened when a segment is let go. */
 const JOG = 4

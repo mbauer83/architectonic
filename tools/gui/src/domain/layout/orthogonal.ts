@@ -30,6 +30,12 @@ export interface LabelAnchor {
 
 export type Bend = readonly [number, number]
 
+/**
+ * How far the text at a relation's end may be set from where its end puts it, either way: it stays by its end. The
+ * layout block's `END_TEXT_REACH`, which refuses a layout stating more; held equal by `line_drawing.json`.
+ */
+export const END_TEXT_REACH = 40
+
 /** How far the text at a relation's end is set from where its end puts it; it stays by its end. */
 export interface EndTextOffset {
   readonly dx: number
