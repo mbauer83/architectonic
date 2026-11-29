@@ -77,7 +77,7 @@ class ArtifactIndex(_ReverseReferenceQueries, _ScratchpadNoteQueries, _IconQueri
         name_hash = hashlib.blake2b(service_key(mounts).encode("utf-8"), digest_size=10).hexdigest()
         self._db = _SqliteStore(name_hash, self._mem, self.scope_for_path)
         self._registry = _ScopeRegistry(
-            self._mem, self._lock, self._ensure_loaded, self.scope_for_path, lambda: self._generation,
+            self._mem, self._lock, self._ensure_loaded, self._db.reader, lambda: self._generation,
         )
         self._identity = _IdentityResolver(self._mem, self._lock, self._ensure_loaded, self.scope_for_path)
 

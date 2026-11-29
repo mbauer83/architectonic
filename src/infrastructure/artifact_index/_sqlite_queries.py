@@ -15,6 +15,21 @@ from .types import (
     EntityContextReadModel,
 )
 
+#: The tables whose rows carry the scope of the file they were read from, as `ids_in_scope` may ask them.
+_SCOPED_TABLES = frozenset({"entities", "connections", "diagrams", "documents"})
+
+
+def ids_in_scope(conn: sqlite3.Connection, table: str, scope: str) -> frozenset[str]:
+    """The ids of `table`'s rows that lie in `scope`, from the scope each row was indexed with.
+
+    The scope is fixed when a record is indexed, so asking for it again resolves no path: before this
+    read, every write that asked "is this end an enterprise entity" resolved the path of every record.
+    """
+    if table not in _SCOPED_TABLES:
+        raise ValueError(f"{table!r} is not a table whose rows carry a scope")
+    rows = conn.execute(f"SELECT artifact_id FROM {table} WHERE scope = ?", (scope,)).fetchall()  # noqa: S608
+    return frozenset(str(r["artifact_id"]) for r in rows)
+
 
 def all_connection_stats(conn: sqlite3.Connection) -> dict[str, tuple[int, int, int]]:
     rows = conn.execute("SELECT entity_id, conn_in, conn_sym, conn_out FROM entity_context_stats").fetchall()

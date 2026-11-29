@@ -15,6 +15,8 @@ canonicalizing through `_MemStore.canonical_id` (already used by `read_artifact`
 
 from __future__ import annotations
 
+import sqlite3
+from contextlib import AbstractContextManager
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -24,7 +26,10 @@ from src.infrastructure.artifact_index._scope_registry import _ScopeRegistry
 
 
 def _registry(mem: _MemStore) -> _ScopeRegistry:
-    return _ScopeRegistry(mem, _RWLock(), lambda: None, lambda _p: "engagement")
+    def no_reader() -> AbstractContextManager[sqlite3.Connection]:
+        raise AssertionError("find_file_by_id reads no scope")
+
+    return _ScopeRegistry(mem, _RWLock(), lambda: None, no_reader)
 
 
 def test_resolves_entity_diagram_and_document_in_subdirectories() -> None:
