@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import sqlite3
+from contextlib import AbstractContextManager
 from pathlib import Path
-from typing import Callable, Literal, Protocol
+from typing import Callable, Protocol
 
 from src.domain.artifact_id import stable_id
 from src.domain.ontology_representation.artifact_types import EntityRecord
 
 from ._mem_store import _MemStore
 from ._rwlock import _RWLock
+from ._sqlite_queries import ids_in_scope
 
 
 class _Located(Protocol):
@@ -35,31 +37,34 @@ class _ScopeRegistry:
         mem: _MemStore,
         lock: _RWLock,
         ensure_loaded: Callable[[], None],
-        scope_fn: Callable[[Path], Literal["enterprise", "engagement", "unknown"]],
+        reader: Callable[[], AbstractContextManager[sqlite3.Connection]],
         generation: Callable[[], int] = lambda: -1,
     ) -> None:
         self._mem = mem
         self._lock = lock
         self._ensure_loaded = ensure_loaded
-        self._scope = scope_fn
+        self._reader = reader
         self._generation = generation
-        #: (kind, scope) → the model generation it was computed at, and the ids.
+        #: (table, scope) → the model generation it was read at, and the ids.
         self._ids_by_scope: dict[tuple[str, str], tuple[int, frozenset[str]]] = {}
 
-    def _ids_in(self, kind: str, records: Mapping[str, _Located], scope: str) -> set[str]:
-        """The ids of `records` whose file lies in `scope`, computed once per state of the model.
+    def _ids_in(self, table: str, scope: str) -> set[str]:
+        """The ids of `table`'s records whose file lies in `scope`, read once per state of the model.
 
-        Asked on every write — "is this end an enterprise entity" — and each asking resolved the path
-        of every record. The answer changes only when the model does, and the index counts those
-        changes. A registry given no counter (-1) computes it every time, as before.
+        Asked on every write — "is this end an enterprise entity". Each record's scope is stored with it
+        when it is indexed, so the answer is a read of that column, not a resolution of every record's
+        path: on a tenfold repository the path walk made adding one relation seven times slower. The
+        answer changes only when the model does, and the index counts those changes; a registry given no
+        counter (-1) reads it every time.
         """
         self._ensure_loaded()
         with self._lock.reading():
             generation = self._generation()
-            known = self._ids_by_scope.get((kind, scope))
+            known = self._ids_by_scope.get((table, scope))
             if known is None or generation < 0 or known[0] != generation:
-                known = (generation, frozenset(aid for aid, r in records.items() if self._scope(r.path) == scope))
-                self._ids_by_scope[(kind, scope)] = known
+                with self._reader() as conn:
+                    known = (generation, ids_in_scope(conn, table, scope))
+                self._ids_by_scope[(table, scope)] = known
             return set(known[1])
 
     # ── Full ID sets ──────────────────────────────────────────────────────────
@@ -77,22 +82,22 @@ class _ScopeRegistry:
     # ── Scope-filtered ID sets ────────────────────────────────────────────────
 
     def enterprise_entity_ids(self) -> set[str]:
-        return self._ids_in("entities", self._mem.entities, "enterprise")
+        return self._ids_in("entities", "enterprise")
 
     def engagement_entity_ids(self) -> set[str]:
-        return self._ids_in("entities", self._mem.entities, "engagement")
+        return self._ids_in("entities", "engagement")
 
     def enterprise_connection_ids(self) -> set[str]:
-        return self._ids_in("connections", self._mem.connections, "enterprise")
+        return self._ids_in("connections", "enterprise")
 
     def engagement_connection_ids(self) -> set[str]:
-        return self._ids_in("connections", self._mem.connections, "engagement")
+        return self._ids_in("connections", "engagement")
 
     def enterprise_document_ids(self) -> set[str]:
-        return self._ids_in("documents", self._mem.documents, "enterprise")
+        return self._ids_in("documents", "enterprise")
 
     def enterprise_diagram_ids(self) -> set[str]:
-        return self._ids_in("diagrams", self._mem.diagrams, "enterprise")
+        return self._ids_in("diagrams", "enterprise")
 
     # ── Status and file lookups ───────────────────────────────────────────────
 
