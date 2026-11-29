@@ -16,6 +16,7 @@ from __future__ import annotations
 import secrets
 from dataclasses import dataclass, replace
 
+from src.application.identity.accounts import existing_account
 from src.application.identity.context import Identity
 from src.application.identity.ports import IdentityChange
 from src.application.identity.records import Account, SessionRecord
@@ -166,3 +167,11 @@ def end_other_sessions(identity: Identity, principal_id: PrincipalId, *, keeping
         for ref in others:
             change.delete_session(ref)
         return len(others)
+
+
+def end_sessions_of(identity: Identity, principal_id: PrincipalId) -> int:
+    """End every session of the account — an administrator logging it out everywhere, its tokens left
+    alone. How many were ended."""
+    with identity.store.writing() as change:
+        existing_account(change, principal_id)
+        return change.delete_sessions_of(principal_id)

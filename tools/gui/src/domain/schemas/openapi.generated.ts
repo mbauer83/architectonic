@@ -73,7 +73,7 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Disable or enable an account, make or unmake a system administrator, set its end
+         * Disable or enable an account, log it out, make or unmake a system administrator, set its end
          * @description Change the account. Disabling it ends its sessions and revokes its tokens in the same step.
          *
          *     Refused with 409 where it would leave the deployment without a system administrator. For system
@@ -5253,6 +5253,8 @@ export interface components {
             display_name?: string | null;
             /** Email */
             email?: string | null;
+            /** End Sessions */
+            end_sessions?: true | null;
             /** Expires At */
             expires_at?: number | null;
             /** State */

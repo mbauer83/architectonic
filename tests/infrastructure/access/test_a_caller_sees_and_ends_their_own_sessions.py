@@ -115,3 +115,36 @@ def test_a_token_neither_reads_nor_ends_its_owners_sessions(served: ServedAccoun
 
     assert [answer.status_code for answer in answers] == [403] * len(answers), [answer.text for answer in answers]
     assert _admitted(at_work)
+
+
+def _ended_by(served: ServedAccounts, admin: Any, account_id: str, **asked: str) -> Any:
+    return admin.patch(
+        f"/admin/api/access/accounts/{account_id}", json={"end_sessions": True}, params=asked or None,
+        headers=served.page_headers,
+    )
+
+
+def test_a_system_administrator_logs_an_account_out_everywhere_and_leaves_its_tokens(served: ServedAccounts) -> None:
+    account(served.identity, "olga", administrator=True, role=None)
+    at_work, at_home, bens = _logged_in(served, "ada"), _logged_in(served, "ada"), _logged_in(served, "ben")
+    ada = at_work.get("/api/access/me").json()["principal"]["id"]
+    scope = TokenScope(engagements=frozenset({ENGAGEMENT}))
+    token = {"Authorization": f"Bearer {mint_token(served.identity, ada, name='agent', scope=scope, now=NOW).text}"}
+    olga = _logged_in(served, "olga")
+
+    previewed = _ended_by(served, olga, ada, preview="true")
+    assert previewed.status_code == 200 and _admitted(at_work), "a preview ends nothing"
+    ended = _ended_by(served, olga, ada)
+
+    assert ended.status_code == 200, ended.text
+    assert not _admitted(at_work) and not _admitted(at_home)
+    assert _admitted(bens), "nobody else's"
+    assert served.client().get("/api/access/tokens", headers=token).status_code == 200, "its tokens keep working"
+
+
+def test_only_a_system_administrator_logs_another_account_out(served: ServedAccounts) -> None:
+    at_work, bens = _logged_in(served, "ada"), _logged_in(served, "ben")
+    ada = at_work.get("/api/access/me").json()["principal"]["id"]
+
+    assert _ended_by(served, bens, ada).status_code == 403
+    assert _admitted(at_work)
