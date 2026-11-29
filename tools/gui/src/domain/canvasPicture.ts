@@ -56,8 +56,6 @@ export interface PictureReading {
 export const partAt = (reading: PictureReading, x: number, y: number): PicturePlace | null =>
   reading.parts?.find((part) => boxContains(part.box, x, y)) ?? null
 
-export const EMPTY_READING: PictureReading = { places: [], points: [] }
-
 /** The extent a box spans: the layout rules reason in extents, the picture's readers in boxes. */
 export const extentOfBox = (box: PictureBox): Extent =>
   ({ left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height })

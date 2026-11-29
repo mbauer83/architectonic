@@ -1,13 +1,11 @@
 /**
  * The part commands a canvas session proposes (plan §3.6): telling them from model commands, saying them in the
- * change list, and seeing the content they make before Save — so the next menu offers what the session has already
- * created.
+ * change list, and joining and naming the steps they make up.
  *
  * Names no diagram type: kinds and connections are the served declaration's.
  */
 import type { LayoutStep } from './layout/sessionLayout'
-import type { CanvasCommand, PartCommand, PartEnd, SaveCommand } from '../ports/diagramWriteBodies'
-import type { StructureContent } from './structureOffers'
+import type { CanvasCommand, PartCommand, SaveCommand } from '../ports/diagramWriteBodies'
 import type { MenuFollow } from './canvasMenu'
 
 export const isPartCommand = (command: SaveCommand): command is PartCommand => command.op.startsWith('diagram.')
@@ -43,29 +41,6 @@ export const partCommandText = (command: PartCommand, names: PartNames): string 
     case 'diagram.subpart.move': return `Move ${named(command.node)}.${names.part(command.node, command.part)}`
   }
 }
-
-/** The content *commands* make of *content*, as far as a create, a connect and a removal change it. */
-export const proposedContent = (content: StructureContent, commands: readonly SaveCommand[]): StructureContent =>
-  commands.filter(isPartCommand).reduce<StructureContent>((now, command) => {
-    switch (command.op) {
-      case 'diagram.part.create': return {
-        nodes: [...now.nodes, { id: command.node, kind: command.kind, fields: command.fields ?? {} }],
-        links: [...now.links, ...(command.ends ?? []).map((end) => linkOf(command.node, end))],
-      }
-      case 'diagram.part.connect': return { ...now, links: [...now.links, { ...command, id: command.link }] }
-      case 'diagram.part.remove': return {
-        nodes: now.nodes.filter((node) => node.id !== command.node),
-        links: now.links.filter((link) => link.source !== command.node && link.target !== command.node),
-      }
-      case 'diagram.part.disconnect': return { ...now, links: now.links.filter((link) => link.id !== command.link) }
-      case 'diagram.part.edit': case 'diagram.part.move': return now
-      default: return now
-    }
-  }, content)
-
-const linkOf = (node: string, end: PartEnd) => end.direction === 'in'
-  ? { id: end.link, connection: end.connection, source: end.node, target: node }
-  : { id: end.link, connection: end.connection, source: node, target: end.node }
 
 /** A new id for a part this session creates: the caller's to mint (`diagram_part_wire.py`). */
 export type MintId = (kind: string) => string
