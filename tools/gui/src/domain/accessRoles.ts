@@ -30,8 +30,8 @@ export const grantsHere = (state: AccessState): readonly Grant[] => {
 
 const capitalised = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1)
 
-/** A role as people read it: `writer` is *Writer*. */
-export const roleName = (role: string): string => capitalised(role.replaceAll('_', ' '))
+/** A role as people read it: `writer` is *Writer*, `system-administrator` *System administrator*. */
+export const roleName = (role: string): string => capitalised(role.replace(/[-_]/g, ' '))
 
 /** Where a role holds, in words, or null where it is the page's whole engagement. */
 export const grantPlace = (grant: Grant): string | null => {
@@ -69,7 +69,7 @@ export const rolesHere = (state: AccessState): readonly RoleHere[] => {
  * by itself, so it opens none of them.
  */
 export const administrationScope = (state: AccessState | null): AdministrationScope | null => {
-  if (state === null || !state.authenticated) return null
+  if (state === null || state.mode === 'none' || !state.authenticated) return null
   if (state.principal?.system_administrator === true) return { kind: 'deployment' }
   const engagement = engagementOf(state)
   if (engagement === null) return null

@@ -1,0 +1,68 @@
+import { describe, expectTypeOf, it } from 'vitest'
+import type { Immutable, SchemaType } from './contractOracle'
+import type { components } from './openapi.generated'
+import type {
+  AccountChangedSchema,
+  AccountGrantsSchema,
+  AccountListSchema,
+  AllTokensSchema,
+  AssignmentPageSchema,
+  ChangesMadeSchema,
+  DeploymentAccessSchema,
+  GroupPageSchema,
+  GroupSchema,
+  IdentityChangePreviewSchema,
+  IdentityChangeRecordPageSchema,
+  PasswordLinkIssuedSchema,
+  PolicySetSchema,
+  RolePageSchema,
+} from './accessAdministration'
+
+/**
+ * Type-level contract assertions for the administration surface.
+ *
+ * A preview is the one thing an administrator reads before widening access: a total or a digest read
+ * under another name would show "nothing changes" for a change that widens.
+ */
+
+type Schemas = components['schemas']
+
+describe('the administration surface', () => {
+  it('decodes the account list and a changed account with its preview', () => {
+    expectTypeOf<SchemaType<typeof AccountListSchema>>().toEqualTypeOf<Immutable<Schemas['AccountListResponse']>>()
+    expectTypeOf<SchemaType<typeof AccountChangedSchema>>().toEqualTypeOf<Immutable<Schemas['AccountChangedResponse']>>()
+  })
+
+  it('decodes what an account reaches anything through', () => {
+    expectTypeOf<SchemaType<typeof AccountGrantsSchema>>().toEqualTypeOf<Immutable<Schemas['AccountGrantsResponse']>>()
+  })
+
+  it('decodes a batch made or previewed', () => {
+    expectTypeOf<SchemaType<typeof ChangesMadeSchema>>().toEqualTypeOf<Immutable<Schemas['ChangesMadeResponse']>>()
+    expectTypeOf<SchemaType<typeof IdentityChangePreviewSchema>>()
+      .toEqualTypeOf<Immutable<Schemas['IdentityChangePreviewResponse']>>()
+  })
+
+  it('decodes a password link as issued', () => {
+    expectTypeOf<SchemaType<typeof PasswordLinkIssuedSchema>>()
+      .toEqualTypeOf<Immutable<Schemas['PasswordLinkIssuedResponse']>>()
+  })
+
+  it('decodes groups, roles and assignments', () => {
+    expectTypeOf<SchemaType<typeof GroupSchema>>().toEqualTypeOf<Immutable<Schemas['GroupResponse']>>()
+    expectTypeOf<SchemaType<typeof GroupPageSchema>>().toEqualTypeOf<Immutable<Schemas['GroupPageResponse']>>()
+    expectTypeOf<SchemaType<typeof RolePageSchema>>().toEqualTypeOf<Immutable<Schemas['RolePageResponse']>>()
+    expectTypeOf<SchemaType<typeof AssignmentPageSchema>>().toEqualTypeOf<Immutable<Schemas['AssignmentPageResponse']>>()
+  })
+
+  it('decodes the history of administrative changes', () => {
+    expectTypeOf<SchemaType<typeof IdentityChangeRecordPageSchema>>()
+      .toEqualTypeOf<Immutable<Schemas['IdentityChangeRecordPageResponse']>>()
+  })
+
+  it("decodes the deployment's settings, every token and the policy set", () => {
+    expectTypeOf<SchemaType<typeof DeploymentAccessSchema>>().toEqualTypeOf<Immutable<Schemas['DeploymentAccessResponse']>>()
+    expectTypeOf<SchemaType<typeof AllTokensSchema>>().toEqualTypeOf<Immutable<Schemas['AllTokensResponse']>>()
+    expectTypeOf<SchemaType<typeof PolicySetSchema>>().toEqualTypeOf<Immutable<Schemas['PolicySetResponse']>>()
+  })
+})

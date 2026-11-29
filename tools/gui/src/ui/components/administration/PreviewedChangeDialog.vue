@@ -1,0 +1,85 @@
+<script setup lang="ts">
+/**
+ * One administrative act, previewed before it is made: the batch of `changes` is asked with
+ * `?preview=true`, its effect shown, and made as one transaction only on confirmation. A refusal —
+ * the last active system administrator, a group of a place the caller does not administer — is shown in
+ * the dialog and nothing is made.
+ */
+import { onMounted, ref } from 'vue'
+import { AccessRefused } from '../../../adapters/http/accessClient'
+import { makeChanges, type IdentityChange } from '../../../adapters/http/adminAccessClient'
+import type { IdentityChangePreview } from '../../../domain/schemas/accessAdministration'
+import type { NameOf } from '../../../domain/identityChangeRecords'
+import ConfirmDialog from '../ConfirmDialog.vue'
+import ChangePreview from './ChangePreview.vue'
+
+const props = withDefaults(defineProps<{
+  title: string
+  confirmLabel: string
+  changes: readonly IdentityChange[]
+  nameOf: NameOf
+  destructive?: boolean
+}>(), { destructive: false })
+const emit = defineEmits<{ done: [made: number], cancel: [] }>()
+
+const NOTHING: IdentityChangePreview = { digest: '', gained: [], gained_total: 0, lost: [], lost_total: 0 }
+const preview = ref<IdentityChangePreview | null>(null)
+const refusal = ref<string | null>(null)
+const busy = ref(false)
+
+const refused = (error: unknown): string =>
+  error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+
+onMounted(async () => {
+  try {
+    preview.value = (await makeChanges(props.changes, true)).would_change ?? NOTHING
+  } catch (error) {
+    refusal.value = refused(error)
+  }
+})
+
+const confirm = async (): Promise<void> => {
+  busy.value = true
+  try {
+    emit('done', (await makeChanges(props.changes)).made)
+  } catch (error) {
+    refusal.value = refused(error)
+  } finally {
+    busy.value = false
+  }
+}
+</script>
+
+<template>
+  <ConfirmDialog
+    :title="title"
+    :confirm-label="confirmLabel"
+    :destructive="destructive"
+    :blocked="refusal !== null || preview === null"
+    :busy="busy"
+    @cancel="emit('cancel')"
+    @confirm="confirm"
+  >
+    <slot />
+    <p
+      v-if="refusal"
+      class="refusal"
+      role="alert"
+      data-testid="change-refused"
+    >
+      {{ refusal }}
+    </p>
+    <ChangePreview
+      v-else-if="preview"
+      :preview="preview"
+      :name-of="nameOf"
+    />
+    <p v-else>
+      Previewing…
+    </p>
+  </ConfirmDialog>
+</template>
+
+<style scoped>
+.refusal { color: var(--danger-strong); font-size: 13px; margin: 0; }
+</style>

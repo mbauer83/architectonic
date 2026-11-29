@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AccessState, Grant } from './schemas/access'
-import { administrationScope, initialsOf, rolesHere } from './accessRoles'
+import { administrationScope, initialsOf, roleName, rolesHere } from './accessRoles'
 
 const grant = (role: string, engagement: string | null, space: string | null = null): Grant => ({
   subject_kind: 'account', subject_id: 'acc_1', role, engagement, space, expires_at: null,
@@ -53,7 +53,14 @@ describe('what a caller administers', () => {
     expect(administrationScope(state({ direct: [grant('admin', 'ENG-A', 'storefront')] }))).toBeNull()
     expect(administrationScope(state({ direct: [grant('admin', 'ENG-B')] }))).toBeNull()
     expect(administrationScope(null)).toBeNull()
+    expect(administrationScope({ ...state({ sysadmin: true }), mode: 'none' })).toBeNull()
   })
+})
+
+describe('a role name', () => {
+  it.each([['writer', 'Writer'], ['system-administrator', 'System administrator'], ['data_steward', 'Data steward']])(
+    'of %s reads %s', (role, name) => { expect(roleName(role)).toBe(name) },
+  )
 })
 
 describe('initials', () => {

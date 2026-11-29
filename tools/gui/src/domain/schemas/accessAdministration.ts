@@ -1,0 +1,192 @@
+import { Schema } from 'effect'
+import { GrantSchema, TokenAddressSchema, TokenScopeSchema } from './access'
+
+/**
+ * The administration surface: accounts, groups, roles, the batch of identity changes and its preview,
+ * the history of those changes, the deployment's settings and every token.
+ *
+ * Held against the generated OpenAPI types in `openapi.contract.accessAdministration.test-d.ts`.
+ */
+
+const page = <A, I>(item: Schema.Schema<A, I>) => Schema.Struct({
+  items: Schema.Array(item),
+  next_cursor: Schema.NullOr(Schema.String),
+  total: Schema.Number,
+})
+
+export const AccountSchema = Schema.Struct({
+  id: Schema.String,
+  login: Schema.NullOr(Schema.String),
+  display_name: Schema.NullOr(Schema.String),
+  email: Schema.NullOr(Schema.String),
+  origin: Schema.Literal('local', 'provider'),
+  provider: Schema.NullOr(Schema.String),
+  state: Schema.Literal('active', 'disabled', 'purged'),
+  system_administrator: Schema.Boolean,
+  created_at: Schema.Number,
+  disabled_at: Schema.NullOr(Schema.Number),
+  expires_at: Schema.NullOr(Schema.Number),
+})
+export type Account = typeof AccountSchema.Type
+export const AccountListSchema = page(AccountSchema)
+
+/** Which cells a change opens or closes, for whom; `digest` names the state previewed. */
+export const MaskChangeSchema = Schema.Struct({
+  subject: Schema.String,
+  repository: Schema.String,
+  space: Schema.NullOr(Schema.String),
+  kind: Schema.String,
+  type: Schema.String,
+  action: Schema.Literal('read', 'write'),
+})
+export type MaskChange = typeof MaskChangeSchema.Type
+
+export const IdentityChangePreviewSchema = Schema.Struct({
+  digest: Schema.String,
+  gained: Schema.Array(MaskChangeSchema),
+  gained_total: Schema.Number,
+  lost: Schema.Array(MaskChangeSchema),
+  lost_total: Schema.Number,
+})
+export type IdentityChangePreview = typeof IdentityChangePreviewSchema.Type
+
+export const AccountChangedSchema = Schema.Struct({
+  ...AccountSchema.fields,
+  would_change: Schema.NullOr(IdentityChangePreviewSchema),
+})
+
+export const ChangesMadeSchema = Schema.Struct({
+  made: Schema.Number,
+  would_change: Schema.NullOr(IdentityChangePreviewSchema),
+})
+export type ChangesMade = typeof ChangesMadeSchema.Type
+
+export const HeldTokenSchema = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  expires_at: Schema.Number,
+  scope: TokenScopeSchema,
+})
+
+/** Everything an account reaches anything through. */
+export const AccountGrantsSchema = Schema.Struct({
+  system_administrator: Schema.Boolean,
+  direct: Schema.Array(GrantSchema),
+  through_groups: Schema.Array(GrantSchema),
+  groups: Schema.Array(Schema.String),
+  tokens: Schema.Array(HeldTokenSchema),
+})
+export type AccountGrants = typeof AccountGrantsSchema.Type
+
+export const PasswordLinkIssuedSchema = Schema.Struct({
+  kind: Schema.Literal('invite', 'reset'),
+  delivery: Schema.Literal('sent', 'not_sent', 'shown'),
+  link: Schema.NullOr(Schema.String),
+  expires_at: Schema.Number,
+  reason: Schema.NullOr(Schema.String),
+})
+export type PasswordLinkIssued = typeof PasswordLinkIssuedSchema.Type
+
+export const GroupMemberSchema = Schema.Struct({ account_id: Schema.String, expires_at: Schema.NullOr(Schema.Number) })
+export type GroupMember = typeof GroupMemberSchema.Type
+
+/** A group, and the one place it belongs to: the deployment, or one engagement. */
+export const GroupSchema = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  scope: Schema.Literal('deployment', 'engagement'),
+  engagement: Schema.NullOr(Schema.String),
+  members: Schema.Array(GroupMemberSchema),
+  holds_roles_on: Schema.Array(Schema.String),
+})
+export type Group = typeof GroupSchema.Type
+export const GroupPageSchema = page(GroupSchema)
+
+export const RoleSchema = Schema.Struct({ id: Schema.String, name: Schema.String, shipped: Schema.Boolean })
+export type Role = typeof RoleSchema.Type
+export const RolePageSchema = page(RoleSchema)
+
+export const AssignmentSchema = Schema.Struct({
+  id: Schema.String,
+  subject_kind: Schema.Literal('account', 'group'),
+  subject_id: Schema.String,
+  role: Schema.String,
+  engagement: Schema.NullOr(Schema.String),
+  space: Schema.NullOr(Schema.String),
+  expires_at: Schema.NullOr(Schema.Number),
+})
+export type Assignment = typeof AssignmentSchema.Type
+export const AssignmentPageSchema = page(AssignmentSchema)
+
+/** One administrative change as it was recorded: what, about whom, by whom, when. */
+export const IdentityChangeRecordSchema = Schema.Struct({
+  id: Schema.String,
+  at: Schema.Number,
+  kind: Schema.String,
+  by: Schema.NullOr(Schema.String),
+  subject: Schema.Record({ key: Schema.String, value: Schema.String }),
+  engagement: Schema.NullOr(Schema.String),
+  space: Schema.NullOr(Schema.String),
+  expires_at: Schema.NullOr(Schema.Number),
+})
+export type IdentityChangeRecord = typeof IdentityChangeRecordSchema.Type
+export const IdentityChangeRecordPageSchema = page(IdentityChangeRecordSchema)
+
+export const DeploymentAccessSchema = Schema.Struct({
+  mode: Schema.Literal('none', 'required'),
+  transport: Schema.Literal('http', 'https'),
+  public_origin: Schema.NullOr(Schema.String),
+  client_address_header: Schema.String,
+  client_networks: Schema.Array(Schema.String),
+  trusted_proxies: Schema.Array(Schema.String),
+  session_idle_seconds: Schema.Number,
+  session_absolute_seconds: Schema.Number,
+  login_failure_limit: Schema.Number,
+  login_lock_seconds: Schema.Number,
+  password_login: Schema.Literal('everyone', 'break_glass'),
+  token_default_days: Schema.Number,
+  token_max_days: Schema.Number,
+  mail_configured: Schema.Boolean,
+  mcp_oauth: Schema.Boolean,
+  sso: Schema.NullOr(Schema.Struct({ issuer: Schema.String, label: Schema.String, leeway_seconds: Schema.Number })),
+})
+export type DeploymentAccess = typeof DeploymentAccessSchema.Type
+
+/** Any account's token, as the deployment's list shows it. */
+export const OwnedTokenSchema = Schema.Struct({
+  id: Schema.String,
+  owner_id: Schema.String,
+  owner_login: Schema.NullOr(Schema.String),
+  name: Schema.String,
+  scope: TokenScopeSchema,
+  created_at: Schema.Number,
+  expires_at: Schema.Number,
+  revoked_at: Schema.NullOr(Schema.Number),
+  last_used_at: Schema.NullOr(Schema.Number),
+  last_address: Schema.NullOr(Schema.String),
+  used_from_a_new_address: Schema.Boolean,
+  addresses: Schema.Array(TokenAddressSchema),
+})
+export type OwnedToken = typeof OwnedTokenSchema.Type
+export const AllTokensSchema = page(OwnedTokenSchema)
+
+/** A cell a policy set holds back until it is activated again. */
+export const HeldBackCellSchema = Schema.Struct({
+  repository: Schema.String,
+  space: Schema.NullOr(Schema.String),
+  kind: Schema.String,
+  type: Schema.String,
+  action: Schema.Literal('read', 'write'),
+})
+
+export const PolicySetSchema = Schema.Struct({
+  activation_id: Schema.String,
+  activated_at: Schema.NullOr(Schema.Number),
+  activated_by: Schema.NullOr(Schema.String),
+  engine_version: Schema.String,
+  policies: Schema.String,
+  roles: Schema.Array(Schema.String),
+  awaiting_reactivation: Schema.Array(HeldBackCellSchema),
+})
+export type PolicySet = typeof PolicySetSchema.Type
+

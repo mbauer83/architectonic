@@ -1,0 +1,179 @@
+/**
+ * Administration (acceptance AH.1–AH.3, AG.1–AG.8; 5.3a, 5.4, 5.5): one entry from the account menu, its
+ * own navigation by what the caller administers, accounts made with roles and an invitation, roles added
+ * after a preview and removed with Undo, a removal reverted from Changes, a membership previewed with
+ * what it widens, and the bulk bar.
+ */
+import type { Page } from '@playwright/test'
+import { accountControl, chooseInAccountMenu, expect, shot, signOut, signedIn, test } from './deployment'
+
+const PASSWORD = 'eleven quiet herons by the mill'
+const engagement = (): string => (process.env.E2E_ACCOUNTS_ENGAGEMENTS ?? '').split(',')[0] ?? ''
+
+/** A request the page makes as its signed-in administrator, through the application's own `fetch`. */
+const asThePage = (page: Page, method: string, path: string, body?: unknown) =>
+  page.evaluate(async ({ method: verb, path: asked, body: sent }) => {
+    const response = await fetch(asked, {
+      method: verb, headers: { 'Content-Type': 'application/json' },
+      body: sent === undefined ? undefined : JSON.stringify(sent),
+    })
+    return { status: response.status, body: await response.text() }
+  }, { method, path, body })
+
+const openAdministration = async (page: Page, section?: string): Promise<void> => {
+  await chooseInAccountMenu(page, /^Administration/)
+  await expect(page.getByTestId('administration-nav')).toBeVisible()
+  if (section) await page.getByTestId('administration-nav').getByRole('link', { name: section, exact: true }).click()
+}
+
+test.describe.serial('administration', () => {
+  test('a system administrator reaches Administration from the account menu, and the overview leads', async ({ page }) => {
+    await signedIn(page)
+    await openAdministration(page)
+
+    const nav = page.getByTestId('administration-nav')
+    for (const section of ['Overview', 'Accounts', 'Groups', 'Changes']) await expect(nav.getByRole('link', { name: section, exact: true })).toBeVisible()
+    await expect(page.getByTestId('needs-attention')).toBeVisible()
+    await expect(page.getByTestId('this-deployment')).toContainText('Not encrypted (HTTP).')
+    await expect(page.getByRole('navigation', { name: 'Primary' })).toHaveCount(0)
+    await shot(page, '02-h-sysadmin')
+  })
+
+  test('a new account is made with a role, and its invitation is shown once', async ({ page }) => {
+    await signedIn(page)
+    await openAdministration(page, 'Accounts')
+
+    await page.getByRole('button', { name: 'New account' }).click()
+    const form = page.getByTestId('new-account')
+    await form.getByLabel('Name').fill('Tom Becker')
+    await form.getByLabel('E-mail').fill('tom@example.org')
+    await form.getByRole('button', { name: '+ another role' }).click()
+    await shot(page, '03-a-new')
+    await page.getByRole('button', { name: 'Make account' }).click()
+
+    await expect(page.getByTestId('invitation-link')).toContainText('/access/set-password#')
+    await shot(page, '03-a-made')
+    await page.getByRole('button', { name: 'Done' }).click()
+    await page.getByLabel('Name or e-mail').fill('tom@')
+    await page.getByText('Tom Becker').first().click()
+    await expect(page.getByTestId('account-panel')).toContainText(`Reader on ${engagement()}`)
+  })
+
+  test('a role is added after a preview, removed at once, and Undo gives it back', async ({ page }) => {
+    await signedIn(page)
+    await openAdministration(page, 'Accounts')
+    await page.getByLabel('Name or e-mail').fill('tom@')
+    await page.getByText('Tom Becker').first().click()
+    const panel = page.getByTestId('account-panel')
+
+    await panel.getByRole('button', { name: '+ Add role' }).click()
+    await page.getByRole('combobox', { name: 'Role' }).selectOption('writer')
+    await page.getByRole('button', { name: 'Preview' }).click()
+    await expect(page.getByTestId('change-preview')).toContainText('gains')
+    await shot(page, '03-a-addrole')
+    await page.getByRole('button', { name: 'Give roles' }).click()
+    await expect(panel).toContainText(`Writer on ${engagement()}`)
+    await shot(page, '03-a-detail')
+
+    await panel.locator('p', { hasText: 'Writer on' }).getByRole('button', { name: 'Remove' }).click()
+    await expect(panel).not.toContainText('Writer on')
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(panel).toContainText(`Writer on ${engagement()}`)
+
+    await panel.getByRole('button', { name: 'Send password link' }).click()
+    await expect(panel.getByTestId('password-link')).toContainText('/access/set-password#')
+  })
+
+  test('Changes lists the removal as a sentence, and Revert previews and makes the inverse (5.5)', async ({ page }) => {
+    await signedIn(page)
+    await openAdministration(page, 'Changes')
+
+    const removal = page.getByTestId('changes').locator('li', { hasText: 'took Writer' }).first()
+    await expect(removal).toContainText('from Tom Becker')
+    await shot(page, '02-c-list')
+    await removal.getByRole('button', { name: 'Revert…' }).click()
+    await expect(page.getByTestId('change-preview')).toBeVisible()
+    await shot(page, '02-c-revert')
+    await page.getByRole('dialog').getByRole('button', { name: 'Revert' }).click()
+
+    await expect(page.getByTestId('changes').locator('li').first()).toContainText('gave Tom Becker Writer')
+  })
+
+  test('adding a member to a group with a role previews the cell it widens (5.4)', async ({ page }) => {
+    await signedIn(page)
+    await openAdministration(page, 'Groups')
+    await page.getByRole('button', { name: 'New group' }).click()
+    await page.getByRole('dialog').getByLabel('Name').fill('Architects')
+    await page.getByRole('button', { name: 'Make group' }).click()
+    await expect(page.getByTestId('group-detail')).toContainText(`Belongs to ${engagement()}`)
+    const groups = JSON.parse((await asThePage(page, 'GET', '/admin/api/access/groups')).body) as { items: { id: string, name: string }[] }
+    const group = groups.items.find((candidate) => candidate.name === 'Architects')
+    const given = await asThePage(page, 'POST', '/admin/api/access/changes', { changes: [
+      { kind: 'assign_role', on: 'engagement', role: 'admin', subject_kind: 'group', subject_id: group?.id },
+    ] })
+    expect(given.status, given.body).toBe(200)
+    // Somebody with no role yet, so that the membership widens what they may do.
+    const lea = await asThePage(page, 'POST', '/admin/api/access/accounts', { login: 'lea@example.org', display_name: 'Lea Roth' })
+    expect(lea.status, lea.body).toBe(201)
+    await page.reload()
+    await page.getByRole('row', { name: /Architects/ }).click()
+
+    await page.getByTestId('group-detail').getByRole('button', { name: '+ Add members' }).click()
+    await page.getByLabel('Find an account').fill('lea')
+    await page.getByRole('checkbox', { name: /Lea Roth/ }).check()
+    await page.getByRole('button', { name: 'Preview' }).click()
+
+    await expect(page.getByTestId('change-preview')).toContainText('Lea Roth gains')
+    await shot(page, '03-g-add')
+    await page.getByRole('dialog').getByRole('button', { name: 'Add' }).click()
+    await expect(page.getByTestId('group-detail')).toContainText('Members · 1')
+  })
+
+  test('the bulk bar disables the accounts chosen after a preview, and enables them again', async ({ page }) => {
+    await signedIn(page)
+    await openAdministration(page, 'Accounts')
+    await page.getByLabel('Name or e-mail').fill('tom@')
+    await page.getByRole('checkbox', { name: 'Choose Tom Becker' }).check()
+
+    await page.getByTestId('bulk-bar').getByRole('button', { name: 'Disable' }).click()
+    await expect(page.getByTestId('change-preview')).toBeVisible()
+    await shot(page, '03-b-disable')
+    await page.getByRole('dialog').getByRole('button', { name: 'Disable' }).click()
+    await expect(page.getByRole('row', { name: /Tom Becker/ })).toContainText('disabled')
+
+    await page.getByRole('checkbox', { name: 'Choose Tom Becker' }).check()
+    await page.getByTestId('bulk-bar').getByRole('button', { name: 'Enable' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Enable' }).click()
+    await expect(page.getByRole('row', { name: /Tom Becker/ })).toContainText('active')
+  })
+
+  test('an engagement admin sees only the sections they administer (AH.1, 5.3a)', async ({ page }) => {
+    await signedIn(page)
+    const made = await asThePage(page, 'POST', '/admin/api/access/accounts', { login: 'eva@example.org', display_name: 'Eva Admin' })
+    expect(made.status, made.body).toBe(201)
+    const eva = JSON.parse(made.body) as { id: string }
+    await asThePage(page, 'POST', '/admin/api/access/changes', { changes: [
+      { kind: 'assign_role', on: 'engagement', role: 'admin', subject_kind: 'account', subject_id: eva.id },
+    ] })
+    const link = JSON.parse((await asThePage(page, 'POST', `/admin/api/access/accounts/${eva.id}/password-links`, {})).body) as { link: string }
+    await signOut(page)
+    await page.goto(link.link)
+    await page.getByLabel('New password').fill(PASSWORD)
+    await page.getByLabel('The same again').fill(PASSWORD)
+    await page.getByRole('button', { name: 'Set password' }).click()
+    await page.getByRole('link', { name: 'Sign in' }).click()
+    await page.getByLabel('E-mail').fill('eva@example.org')
+    await page.getByLabel('Password').fill(PASSWORD)
+    await page.getByRole('button', { name: 'Sign in' }).click()
+    await expect(accountControl(page)).toBeVisible()
+
+    await openAdministration(page)
+    const nav = page.getByTestId('administration-nav')
+    await expect(nav.getByRole('link', { name: 'Groups', exact: true })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Changes', exact: true })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Accounts', exact: true })).toHaveCount(0)
+    await shot(page, '02-h-eadmin')
+    await page.goto('/administration/accounts')
+    await expect(page).toHaveURL(/\/administration$/)
+  })
+})

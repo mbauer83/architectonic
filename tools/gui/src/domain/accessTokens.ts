@@ -39,7 +39,7 @@ export const activeTokenCount = (tokens: readonly TokenStanding[], now: number):
   tokens.filter((token) => tokenState(token, now) === 'active').length
 
 /** What the token may do, in one phrase: "read and write, assurance". */
-export const tokenReach = (token: TokenStanding): string =>
+export const tokenReach = (token: Pick<TokenStanding, 'scope'>): string =>
   [
     token.scope.write ? 'read and write' : 'read',
     token.scope.assurance ? 'assurance' : null,
@@ -47,5 +47,5 @@ export const tokenReach = (token: TokenStanding): string =>
   ].filter((part): part is string => part !== null).join(', ')
 
 /** Where the token reaches: its engagements, or every engagement the owner reaches. */
-export const tokenPlaces = (token: TokenStanding): string =>
+export const tokenPlaces = (token: Pick<TokenStanding, 'scope'>): string =>
   token.scope.engagements.length === 0 ? 'every engagement' : token.scope.engagements.join(', ')

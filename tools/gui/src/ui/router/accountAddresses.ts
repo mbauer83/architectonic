@@ -23,6 +23,7 @@ export const ADMINISTRATION_ADDRESSES = {
   roles: '/administration/roles',
   policies: '/administration/policies',
   log: '/administration/log',
+  changes: '/administration/changes',
   tokens: '/administration/tokens',
   systemAdministrators: '/administration/system-administrators',
   signIn: '/administration/sign-in',

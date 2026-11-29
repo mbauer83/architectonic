@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import { accessRoutes } from './accessRoutes'
+import { administrationRedirect, administrationRoutes } from './administrationRoutes'
 import { assuranceRoutes } from './assuranceRoutes'
 import { modelRoutes } from './modelRoutes'
 import { loadAccess } from '../composables/useAccess'
@@ -23,7 +24,12 @@ export const router = createRouter({
   history: createWebHistory(`${engagementBase()}/`),
   // Assurance is enabled-gated and separate from the model nav; the catch-all is last, so a real
   // address is never shadowed by it.
-  routes: [...modelRoutes, ...assuranceRoutes, ...accessRoutes, notFoundRoute],
+  routes: [
+    ...modelRoutes, ...assuranceRoutes, ...accessRoutes,
+    // Each section of Administration asks again what the caller administers before it opens.
+    ...administrationRoutes((reach) => async () => administrationRedirect(await loadAccess().catch(() => null), reach)),
+    notFoundRoute,
+  ],
 })
 
 // Where accounts are served, nothing but the login page is shown to a reader who has not logged in.
