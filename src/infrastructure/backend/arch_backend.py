@@ -18,7 +18,8 @@ if TYPE_CHECKING:
 import uvicorn
 
 from src.config.auth_settings import AuthSettingsInvalid, auth_settings
-from src.config.settings import backend_allows_remote_without_auth, backend_min_log_level
+from src.config.settings import backend_allows_remote_without_auth, backend_min_log_level, load_settings
+from src.config.unknown_settings import SettingsInvalid
 from src.infrastructure.backend import _lifecycle_cli, backend_control, server_roots
 from src.infrastructure.backend._access_startup import open_configured_access
 from src.infrastructure.backend._lifecycle_cli import (
@@ -62,6 +63,12 @@ def main(argv: list[str] | None = None) -> None:
     parser = _build_parser()
     args = parser.parse_args(argv)
     register_token_file(args.git_token_file)
+    try:
+        # Before anything is decided by a setting: a document that states what nothing reads is said so,
+        # by name, and not acted on with a default in its place.
+        load_settings()
+    except SettingsInvalid as exc:
+        parser.error(str(exc))
 
     if not (args.status or args.stop) and _is_background_tty_job():
         log_path = _redirect_stdio_to_backend_log(start=Path.cwd())

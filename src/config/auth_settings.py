@@ -20,6 +20,7 @@ from typing import Literal, cast
 from urllib.parse import urlsplit
 
 from src.config import settings
+from src.config.unknown_settings import refusal_of_unknown
 
 AuthMode = Literal["none", "required"]
 PasswordLogin = Literal["everyone", "break_glass"]
@@ -253,6 +254,9 @@ def auth_settings() -> AuthSettings:
 
 def auth_settings_from(stated: Mapping[str, object]) -> AuthSettings:
     """The settings a section stating `stated` gives; an empty one is a single-user installation."""
+    unread = refusal_of_unknown("auth", stated, _DEFAULTS)
+    if unread is not None:
+        raise AuthSettingsInvalid(unread)
     section = {**_DEFAULTS, **stated}
     mode = cast(AuthMode, _choice(section, "mode", ("none", "required")))
     transport = cast(Transport, _choice(section, "transport", ("http", "https")))

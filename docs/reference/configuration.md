@@ -87,6 +87,10 @@ Consequences worth knowing:
 
 ## `config/settings.yaml` — backend
 
+A section or a setting that is not listed here is refused when the backend starts, and by every command
+that reads the settings. The message names it and the setting it most resembles. A misspelt setting is
+never read as its default.
+
 ```yaml
 backend:
   port: 8000                  # preferred TCP port (default 8000). The shipped default, so a

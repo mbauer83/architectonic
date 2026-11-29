@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from src.config.unknown_settings import refuse_what_nothing_reads
 from src.domain.deployment.layout import ENV_SETTINGS_PATH
 from src.domain.viewpoints.viewpoints import EnforcementSetting
 from src.domain.yaml_documents import parse_yaml
@@ -118,6 +119,7 @@ def load_settings() -> dict:
     if not path.exists():
         return _DEFAULTS.copy()
     data: dict[str, object] = parse_yaml(path.read_text(encoding="utf-8")) or {}
+    refuse_what_nothing_reads(data, _DEFAULTS)
     backend_raw = data.get("backend")
     diagrams_raw = data.get("diagrams")
     repo_init_raw = data.get("repo_init")

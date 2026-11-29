@@ -86,6 +86,13 @@ class CliSelectors:
     guidance_cache: str | None = None
 
 
+#: The settings of the `deployment` section: where this installation keeps what is its own. `archive`
+#: holds the cloud archive's fields.
+DEPLOYMENT_SETTINGS: tuple[str, ...] = (
+    "workspace_root", "assurance_db_path", "signals_db_path", "guidance_cache_root", "archive",
+)
+
+
 @dataclass(frozen=True)
 class SettingsValues:
     """The layout-relevant values parsed from the SELECTED settings document."""

@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Literal, cast
 
 from src.config import settings
+from src.config.unknown_settings import refusal_of_unknown
 
 MailSecurity = Literal["starttls", "tls", "none"]
 
@@ -117,9 +118,9 @@ def mail_settings() -> MailSettings | None:
 
 
 def mail_settings_from(stated: Mapping[str, object]) -> MailSettings | None:
-    unknown = sorted(set(stated) - set(_DEFAULTS))
-    if unknown:
-        raise MailSettingsInvalid(f"mail has no setting {', '.join(repr(key) for key in unknown)}.")
+    unread = refusal_of_unknown("mail", stated, _DEFAULTS)
+    if unread is not None:
+        raise MailSettingsInvalid(unread)
     section = {**_DEFAULTS, **stated}
     host = _text(section, "host")
     if host is None:
