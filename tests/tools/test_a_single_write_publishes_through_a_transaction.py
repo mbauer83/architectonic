@@ -559,3 +559,75 @@ class TestDiagramsForAWriterOfOneSpace:
 
         assert _state(repo) == before and _pictures(repo) == drawn
         assert sorted(str(path) for path in (repo / "diagram-catalog" / "diagrams").rglob("*.puml")) == sources
+
+
+ASSOCIATION = "archimate-association"
+
+
+def _associate(repo: Path, source: str, target: str) -> dict[str, object]:
+    return mcp.artifact_add_connection(
+        source_entity=source, connection_type=ASSOCIATION, target_entity=target, dry_run=False,
+        repo_root=str(repo),
+    )
+
+
+class TestARelationThatIsEitherEnds:
+    """An association says the same of both ends, and the ontology gives it to either (`ownership`). It is
+    stored beside whichever end it was written from; an editor of the other end makes, changes and
+    removes it all the same. A relation one end states about another stays that end's."""
+
+    def test_is_made_changed_and_removed_from_the_other_end(self, repo: Path, pair: tuple[str, str]) -> None:
+        mine, theirs = pair
+
+        with writing_with(lambda: OF_OPEN):
+            made = _associate(repo, theirs, mine)
+            assert made["wrote"], made
+            stored = Path(str(made["path"]))
+            assert stored.is_relative_to(repo / "projects" / "closed"), "it is stored beside the other end"
+            changed = mcp.artifact_edit_connection(
+                source_entity=theirs, target_entity=mine, connection_type=ASSOCIATION, description="ours",
+                dry_run=False, repo_root=str(repo),
+            )
+            assert changed["wrote"] and "ours" in stored.read_text()
+            removed = mcp.artifact_edit_connection(
+                source_entity=theirs, target_entity=mine, connection_type=ASSOCIATION, operation="remove",
+                dry_run=False, repo_root=str(repo),
+            )
+
+        assert removed["wrote"] and not stored.exists()
+        assert _transactions_left(repo) == []
+
+    def test_is_not_theirs_where_they_write_neither_end(self, repo: Path, pair: tuple[str, str]) -> None:
+        _, theirs = pair
+        also_theirs = _entity(repo, "Also theirs", "closed")
+        before = _state(repo)
+
+        with writing_with(lambda: OF_OPEN), pytest.raises(OutsideYourScope):
+            _associate(repo, theirs, also_theirs)
+
+        assert _state(repo) == before
+
+    def test_gives_no_right_to_a_directed_relation_in_the_same_file(self, repo: Path, pair: tuple[str, str]) -> None:
+        """The association with mine and an influence on mine are stated in one file, beside theirs.
+        The writer of mine's group may remove the first and not touch the second."""
+        mine, theirs = pair
+        assert _associate(repo, theirs, mine)["wrote"]
+        assert _relate(repo, theirs, mine)["wrote"]
+        before = _state(repo)
+
+        with writing_with(lambda: OF_OPEN), pytest.raises(OutsideYourScope):
+            mcp.artifact_edit_connection(
+                source_entity=theirs, target_entity=mine, connection_type=INFLUENCE, description="rewritten",
+                dry_run=False, repo_root=str(repo),
+            )
+        assert _state(repo) == before
+
+        with writing_with(lambda: OF_OPEN):
+            removed = mcp.artifact_edit_connection(
+                source_entity=theirs, target_entity=mine, connection_type=ASSOCIATION, operation="remove",
+                dry_run=False, repo_root=str(repo),
+            )
+
+        assert removed["wrote"], removed
+        left = Path(str(removed["path"])).read_text()
+        assert f"### {INFLUENCE} → {mine}" in left and ASSOCIATION not in left

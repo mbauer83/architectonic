@@ -49,11 +49,14 @@ from functools import wraps
 from pathlib import Path
 from typing import Any, ParamSpec, TypeVar, cast
 
+from src.application.artifacts.visibility import writer_scope
 from src.application.repo_path_helpers import rendered_path_for
 from src.application.repository_confinement import is_within
 from src.application.verification.artifact_verifier import ArtifactRegistry, ArtifactVerifier
 from src.config.repo_paths import DIAGRAM_CATALOG, DIAGRAMS
+from src.config.workspace_paths import infer_repo_scope
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
+from src.infrastructure.write.artifact_write._artifact_deduplication import get_repository
 from src.infrastructure.write.artifact_write.batch_transaction import (
     BatchCommitResult,
     commit_staged_repo,
@@ -63,6 +66,7 @@ from src.infrastructure.write.artifact_write.batch_transaction import (
     staged_write_guard,
     text_in_live,
 )
+from src.infrastructure.write.artifact_write.relation_ownership import relation_files_owned_from_the_other_end
 from src.infrastructure.write.artifact_write.staged_state import StagedStore
 from src.infrastructure.write.artifact_write.staged_workspace import live_root_for
 from src.infrastructure.write.artifact_write.types import WriteResult
@@ -177,6 +181,20 @@ def _pictures_of(touched: set[Path], staged: Path) -> set[Path]:
     }
 
 
+def _owned_from_the_other_end(directly: set[Path], live: Path, staged: Path) -> set[Path]:
+    """The relations files among what the write changed directly that are the writer's by the other end
+    of every relation changed in them (`relation_ownership`). Not asked for a writer of everything."""
+    scope = writer_scope()
+    if scope.is_unrestricted:
+        return set()
+    # The index of this repository alone: an other end it does not hold is not this repository's own.
+    return relation_files_owned_from_the_other_end(
+        directly, live_root=live, staged_root=staged.resolve(), tier=infer_repo_scope(live), scope=scope,
+        is_either_ends=process_runtime_catalogs().connections.is_either_ends,
+        file_of_entity=get_repository(live).find_file_by_id,
+    )
+
+
 def published_through_a_transaction_unless(
     writes_nothing_here: Callable[[Mapping[str, Any]], bool],
 ) -> Callable[[Callable[_P, _R]], Callable[_P, _R]]:
@@ -255,7 +273,7 @@ def _staged(
                         log_one_file=False,
                         # Maintenance is what was reported only as such: a file the write also changed
                         # directly is the writer's change, whatever else touched it.
-                        maintenance_paths=touched - directly,
+                        exempt_paths=(touched - directly) | _owned_from_the_other_end(directly, live, staged),
                     )
             told = [warning for tell in afterwards for warning in tell()] if result.wrote else []
             restated = _in_live(result, staged.resolve(), live)

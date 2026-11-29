@@ -73,7 +73,7 @@ def write_transaction_intent(
     staged_root: Path,
     manifest: TransactionManifest,
     on_boundary: Callable[[str], None] | None = None,
-    maintenance: Collection[str] = (),
+    exempt: Collection[str] = (),
 ) -> None:
     _validate_manifest(manifest)
     # Before anything durable exists: a transaction that reaches content its writer may not write
@@ -82,7 +82,7 @@ def write_transaction_intent(
     if live_root_for(repo_root) is None:
         refuse_effects_outside_the_writers_scope(
             repo_root, infer_repo_scope(repo_root.resolve()), [entry.dest for entry in manifest.entries],
-            maintenance=maintenance,
+            exempt=exempt,
         )
     payload_root = transaction_dir / "payloads"
     payload_root.mkdir(exist_ok=True)

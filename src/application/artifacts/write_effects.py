@@ -68,21 +68,28 @@ def outside(scope: VisibilityScope, tier: str, repo_root: Path, relative_paths: 
 
 
 def refuse_effects_outside_the_writers_scope(
-    repo_root: Path, tier: str, relative_paths: Iterable[str], *, maintenance: Collection[str] = (),
+    repo_root: Path, tier: str, relative_paths: Iterable[str], *, exempt: Collection[str] = (),
 ) -> None:
     """Raise `OutsideYourScope` where the transaction about to be published reaches further than its
     writer does. The message counts the files and names none: it may admit that something is there, and
     not what.
 
-    `maintenance` names the files among them that the writer did not change but the product did, to keep
-    the model consistent with the writer's change: the relations that name a renamed entity, the links
-    to a moved document. Those are not the writer's change and are not held to the writer's scope —
-    refusing them would make an entity unrenameable by its own editors as soon as anyone elsewhere
-    related to it. Everything not named there is the writer's own change, and is.
+    `exempt` names the files among them that are not held to the writer's scope, for one of two reasons
+    the write path establishes before it asks:
+
+    * *maintenance* — the writer did not change the file, the product did, to keep the model consistent
+      with the writer's change: the relations that name a renamed entity, the links to a moved document.
+      Refusing those would make an entity unrenameable by its own editors as soon as anyone elsewhere
+      related to it.
+    * *a relation that is the writer's by its other end* — a relation is stored beside one of its ends,
+      and one whose type the ontology gives to either end (`ownership: either`) is as much the other
+      end's editors' to make, change and remove.
+
+    Everything not named there is the writer's own change to content of that place, and is held to it.
     """
     scope = writer_scope()
     if scope.is_unrestricted:
         return
-    refused = outside(scope, tier, repo_root, [path for path in relative_paths if path not in maintenance])
+    refused = outside(scope, tier, repo_root, [path for path in relative_paths if path not in exempt])
     if refused:
         raise OutsideYourScope(len(refused))

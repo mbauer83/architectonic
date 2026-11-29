@@ -45,11 +45,11 @@ def needs_no_log(manifest: TransactionManifest) -> bool:
 
 def publish_one_file(
     *, repo_root: Path, staged_root: Path, entry: ManifestEntry, rebuild_index: Callable[[], object],
-    maintenance: Collection[str] = (),
+    exempt: Collection[str] = (),
 ) -> None:
     """Install or remove the one file `entry` names, from the staged tree, and tell the index."""
     refuse_effects_outside_the_writers_scope(
-        repo_root, infer_repo_scope(repo_root.resolve()), [entry.dest], maintenance=maintenance,
+        repo_root, infer_repo_scope(repo_root.resolve()), [entry.dest], exempt=exempt,
     )
     dest, source = repo_root / entry.dest, staged_root / entry.dest
     current = hash_file(dest) if dest.exists() else "absent"
