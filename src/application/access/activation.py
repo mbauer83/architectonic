@@ -161,7 +161,7 @@ def account_subjects(view: IdentityView, now: int) -> tuple[Subject, ...]:
     return tuple(subjects)
 
 
-def _evaluated(
+def permitted_over(
     engine: PolicyEngine, subjects: Iterable[Subject], cells: Sequence[Cell],
 ) -> tuple[tuple[tuple[Subject, frozenset[Pair]], ...], tuple[str, ...]]:
     """What each subject is permitted over `cells`, and every policy whose evaluation failed somewhere."""
@@ -329,7 +329,7 @@ class ActivePolicySet:
     def _problems(
         self, engine: PolicyEngine, subjects: Sequence[Subject], cells: Sequence[Cell], engagement: str | None,
     ) -> tuple[str, ...]:
-        _, errors = _evaluated(engine, subjects, cells)
+        _, errors = permitted_over(engine, subjects, cells)
         failing = [
             f"A policy fails to evaluate, and a policy that fails is skipped, a forbid included: {error}"
             for error in errors
@@ -346,21 +346,21 @@ class ActivePolicySet:
         try:
             engine = self._build(policies)
         except PolicySetInvalid as invalid:
-            return PolicyPreview(invalid.problems, (), (), _preview_digest(policies, (), ()))
-        after, _ = _evaluated(engine, subjects, cells)
-        before, _ = _evaluated(self, subjects, cells)
+            return PolicyPreview(invalid.problems, (), (), preview_digest(policies, (), ()))
+        after, _ = permitted_over(engine, subjects, cells)
+        before, _ = permitted_over(self, subjects, cells)
         gained = tuple(
             MaskChange(subject.label, cell, action)
             for (subject, now_permitted), (_, was_permitted) in zip(after, before, strict=True)
-            for cell, action in sorted(now_permitted - was_permitted, key=_pair_key)
+            for cell, action in sorted(now_permitted - was_permitted, key=pair_key)
         )
         lost = tuple(
             MaskChange(subject.label, cell, action)
             for (subject, now_permitted), (_, was_permitted) in zip(after, before, strict=True)
-            for cell, action in sorted(was_permitted - now_permitted, key=_pair_key)
+            for cell, action in sorted(was_permitted - now_permitted, key=pair_key)
         )
         return PolicyPreview(
-            self._problems(engine, subjects, cells, engagement), gained, lost, _preview_digest(policies, gained, lost),
+            self._problems(engine, subjects, cells, engagement), gained, lost, preview_digest(policies, gained, lost),
         )
 
     def activate(
@@ -371,7 +371,7 @@ class ActivePolicySet:
         engine = self._build(policies)
         if problems := self._problems(engine, subjects, cells, engagement):
             raise PolicySetInvalid(problems)
-        snapshot, _ = _evaluated(engine, subjects, cells)
+        snapshot, _ = permitted_over(engine, subjects, cells)
         record = ActivationRecord(
             policies=policies, activation=engine.activation, by=by, at=now, cells=tuple(cells), snapshot=snapshot,
             evaluated_as=engine.activation.id,
@@ -407,7 +407,7 @@ class ActivePolicySet:
             )
         awaiting, told = record.awaiting, None
         if engine.activation.id != record.evaluated_as:
-            now_permitted, _ = _evaluated(engine, [subject for subject, _ in record.snapshot], record.cells)
+            now_permitted, _ = permitted_over(engine, [subject for subject, _ in record.snapshot], record.cells)
             widened = frozenset(
                 pair
                 for (_, before), (_, after) in zip(record.snapshot, now_permitted, strict=True)
@@ -426,11 +426,11 @@ class ActivePolicySet:
         return told
 
 
-def _pair_key(pair: Pair) -> tuple[str, str, str, str, str]:
+def pair_key(pair: Pair) -> tuple[str, str, str, str, str]:
     return (*cell_key(pair[0]), pair[1])
 
 
-def _preview_digest(policies: str, gained: Sequence[MaskChange], lost: Sequence[MaskChange]) -> str:
+def preview_digest(policies: str, gained: Sequence[MaskChange], lost: Sequence[MaskChange]) -> str:
     def listed(changes: Sequence[MaskChange]) -> list[list[str]]:
         return [[change.subject, *cell_key(change.cell), change.action] for change in changes]
 
