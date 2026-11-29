@@ -5,9 +5,11 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from src.application.access.scope_mask import cell_key
+from src.application.identity.context import IdentityRefused
+from src.application.identity.profile import change_profile
 from src.application.identity.records import Notice
 from src.application.identity.roles import grants_held_by
 from src.application.identity.sessions import log_in, log_out
@@ -19,7 +21,9 @@ from src.infrastructure.backend.session_cookie import clear_session_cookie, sess
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import AccessStateResponse
 from src.infrastructure.rest.contracts.errors import ApiError
-from src.infrastructure.rest.dependencies import access_dependency, client_address_of, principal_of
+from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
+from src.infrastructure.rest.contracts.wire_shape import Stated
+from src.infrastructure.rest.dependencies import access_dependency, account_caller, client_address_of, principal_of
 from src.infrastructure.rest.routers import _served
 from src.infrastructure.rest.routers._grant_rows import grant_as_shown
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS_SIGN_IN, error_response
@@ -29,7 +33,7 @@ router = APIRouter(tags=[TAG_ACCESS_SIGN_IN])
 _LOGIN_REFUSED = "The name or password is not right, or the account cannot log in now."
 
 
-class LoginBody(BaseModel):
+class LoginBody(Stated):
     # Bounded here as well as by the body limit: a password is hashed, and hashing megabytes is the cost.
     login: str = Field(min_length=1, max_length=256)
     password: str = Field(min_length=1, max_length=1024)
@@ -125,6 +129,28 @@ def _owner_notices(access: AccessRuntime, principal: Principal, now: int) -> tup
 def read_access_state(request: Request, access: AccessRuntime = Depends(access_dependency)) -> dict[str, Any]:
     """The mode and transport of this deployment, and the caller if there is one. Needs no login."""
     return _state(access, request, principal_of(request))
+
+
+class OwnProfile(Stated):
+    #: What the caller is called; null removes it.
+    display_name: str | None = Field(max_length=200)
+
+
+@router.patch("/api/access/me", response_model=AccessStateResponse, summary="Change what the caller is called",
+              responses={409: error_response("The account is the identity provider's, or there are no accounts"),
+                         422: error_response("The name is not acceptable")})
+def change_own_profile(
+    body: OwnProfile, request: Request, access: AccessRuntime = Depends(access_dependency),
+) -> dict[str, Any]:
+    """Change the caller's own display name. Their address is an administrator's to change: it is where
+    a link that sets their password is sent. Not for an account that logs in through the identity
+    provider, which says what it is called."""
+    caller = account_caller(request, access)
+    try:
+        change_profile(access.accounts, caller.id, display_name=body.display_name)
+    except IdentityRefused as refused:
+        raise identity_refusal(refused) from refused
+    return _state(access, request, caller)
 
 
 @router.post(

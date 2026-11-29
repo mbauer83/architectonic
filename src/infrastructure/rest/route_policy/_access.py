@@ -51,6 +51,10 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "DELETE", "/api/access/session", "singleton", "access_close_session", BODYLESS, mutation_domain="identity",
     ),
+    RouteRow(
+        "PATCH", "/api/access/me", "singleton", "access_update_own_profile", TYPED,
+        mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
+    ),
     RouteRow("GET", "/api/access/sessions", "collection", "access_list_sessions", TYPED, response=PAGE),
     RouteRow(
         "DELETE", "/api/access/sessions/{session_id}", "detail", "access_end_session", BODYLESS,

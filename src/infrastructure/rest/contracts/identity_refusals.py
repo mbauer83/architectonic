@@ -14,6 +14,8 @@ _FIELDS: dict[RefusalCode, str] = {
     "unknown_role": "role",
     "group_scope": "subject_id",
     "group_name": "name",
+    "display_name_unacceptable": "display_name",
+    "email_unacceptable": "email",
     "space_name": "name",
     "space_member": "members",
 }

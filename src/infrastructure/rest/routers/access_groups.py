@@ -7,7 +7,7 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from src.application.identity.accounts import add_member, remove_member
 from src.application.identity.context import Identity, IdentityRefused
@@ -25,6 +25,7 @@ from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import GroupPageResponse, GroupResponse
 from src.infrastructure.rest.contracts.errors import ApiError
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
+from src.infrastructure.rest.contracts.wire_shape import Stated
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._access_authority import administers
 from src.infrastructure.rest.routers._identity_preview import PREVIEW, PREVIEWED, made_or_previewed, previewed
@@ -38,7 +39,7 @@ _REFUSALS: dict[int | str, dict[str, Any]] = {
 }
 
 
-class NewGroup(BaseModel):
+class NewGroup(Stated):
     name: str = Field(min_length=1, max_length=128)
     #: `engagement`: a group of the engagement this address serves. `deployment`: for system administrators.
     scope: Literal["deployment", "engagement"] = "engagement"
@@ -148,7 +149,7 @@ def remove_group_member(
     return made_or_previewed(access, remove, preview=preview, named=f"remove {account_id} from {group_id}")
 
 
-class GroupChange(BaseModel):
+class GroupChange(Stated):
     name: str = Field(min_length=1, max_length=128)
 
 

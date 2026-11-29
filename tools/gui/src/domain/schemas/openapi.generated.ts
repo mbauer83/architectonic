@@ -705,7 +705,13 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Change what the caller is called
+         * @description Change the caller's own display name. Their address is an administrator's to change: it is where
+         *     a link that sets their password is sent. Not for an account that logs in through the identity
+         *     provider, which says what it is called.
+         */
+        patch: operations["access_update_own_profile"];
         trace?: never;
     };
     "/api/access/oauth/authorizations/{request_id}": {
@@ -5084,6 +5090,10 @@ export interface components {
          * @description What to change; a field left out is left as it is.
          */
         AccountChange: {
+            /** Display Name */
+            display_name?: string | null;
+            /** Email */
+            email?: string | null;
             /** Expires At */
             expires_at?: number | null;
             /** State */
@@ -15759,6 +15769,11 @@ export interface components {
             /** New */
             new: string;
         };
+        /** OwnProfile */
+        OwnProfile: {
+            /** Display Name */
+            display_name: string | null;
+        };
         /** PairedMarkersStructure */
         PairedMarkersStructure: {
             /** Close End */
@@ -22454,6 +22469,57 @@ export interface operations {
                 };
             };
             /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_update_own_profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnProfile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessStateResponse"];
+                };
+            };
+            /** @description The account is the identity provider's, or there are no accounts */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The name is not acceptable */
             422: {
                 headers: {
                     [name: string]: unknown;

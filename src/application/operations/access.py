@@ -14,6 +14,7 @@ OPERATIONS = (
     Operation("access_open_session", "write", r.deployment, self_service=True, before_password_change=True),
     Operation("access_close_session", "write", r.deployment, self_service=True, before_password_change=True),
     # One's own sessions, from a session: a token must not see where its owner is logged in, nor log them out.
+    Operation("access_update_own_profile", "write", r.deployment, session_only=True, self_service=True),
     Operation("access_list_sessions", "read", r.deployment, session_only=True, self_service=True),
     Operation("access_end_session", "write", r.deployment, session_only=True, self_service=True),
     Operation("access_end_other_sessions", "write", r.deployment, session_only=True, self_service=True),

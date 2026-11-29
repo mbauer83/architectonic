@@ -32,3 +32,14 @@ class Closed(BaseModel):
     """
 
     model_config = ConfigDict(extra="forbid")
+
+
+class Stated(Closed):
+    """A request body that refuses a field it does not declare. Closed, as a response is, and for the
+    mirror of its reason.
+
+    A field that is not one was dropped, and the request answered as if it had been understood:
+    `{"sytem_administrator": false}` changed nothing about an account and said so with a 200. What a
+    caller states and the server does not read is a mistake only the server can see, so it is refused,
+    naming the field.
+    """

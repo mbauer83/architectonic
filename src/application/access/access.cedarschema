@@ -63,6 +63,7 @@ action "access_revoke_any_token" in ["administer"] appliesTo { principal: [User]
 action "access_revoke_token" in ["write"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_update_account" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_update_group" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
+action "access_update_own_profile" in ["write"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_update_space" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "admin_create_connection" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "admin_create_diagram" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };

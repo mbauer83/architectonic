@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from src.application.identity.accounts import (
     change_own_password,
@@ -21,6 +21,7 @@ from src.application.identity.accounts import (
 )
 from src.application.identity.context import Identity, IdentityRefused
 from src.application.identity.ports import IdentityView
+from src.application.identity.profile import change_profile
 from src.application.identity.records import Account
 from src.application.identity.system_administrators import system_administrators
 from src.application.response_shaping import page_body
@@ -31,6 +32,7 @@ from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import AccountChangedResponse, AccountListResponse, AccountResponse
 from src.infrastructure.rest.contracts.errors import ApiError, FieldError, ValidationErrorDetails
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
+from src.infrastructure.rest.contracts.wire_shape import Stated
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._account_listing import ORDERS, AccountsAsked
 from src.infrastructure.rest.routers._identity_preview import PREVIEW, previewed
@@ -46,7 +48,7 @@ _LAST_OWNER: dict[int | str, dict[str, Any]] = {
 }
 
 
-class NewAccount(BaseModel):
+class NewAccount(Stated):
     login: str = Field(min_length=1, max_length=256)
     #: Omitted: an account without a password, whose holder sets one through a link or logs in through
     #: single sign-on. Stated: accepted only where `auth.initial_password` is `allowed`, and the holder
@@ -58,7 +60,7 @@ class NewAccount(BaseModel):
     expires_at: int | None = None
 
 
-class AccountChange(BaseModel):
+class AccountChange(Stated):
     """What to change; a field left out is left as it is."""
 
     #: `disabled` ends every session and revokes every token of the account, at once.
@@ -66,9 +68,13 @@ class AccountChange(BaseModel):
     system_administrator: bool | None = None
     #: When the account stops working; null removes the end.
     expires_at: int | None = None
+    #: What the account is called; null removes it. Not for an account of the identity provider.
+    display_name: str | None = Field(default=None, max_length=200)
+    #: Where a link that sets its password is sent; null removes it. Not for an account of the provider.
+    email: str | None = Field(default=None, max_length=300)
 
 
-class OwnPasswordChange(BaseModel):
+class OwnPasswordChange(Stated):
     current: str = _PASSWORD
     new: str = _PASSWORD
 
@@ -189,6 +195,8 @@ def update_an_account(
         try:
             if "expires_at" in body.model_fields_set:
                 set_account_expiry(identity, target, body.expires_at, now=now)
+            if stated := {"display_name", "email"} & body.model_fields_set:
+                change_profile(identity, target, **{field: getattr(body, field) for field in stated})
             if body.system_administrator is True:
                 make_system_administrator(identity, target, actor=caller.id, now=now)
             if body.system_administrator is False:

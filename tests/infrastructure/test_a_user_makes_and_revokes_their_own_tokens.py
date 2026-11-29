@@ -81,9 +81,11 @@ class TestMakingAToken:
         served = serving_accounts(tmp_path)
         browser = _browser(served, "owner", administrator=True)
 
-        made = _mint(served, browser, administer=True, write=True)
+        asked = _mint(served, browser, administer=True, write=True)
 
-        assert "administer" not in made.json()["record"]["scope"]
+        # Not dropped and answered as if understood: refused, and no token is made.
+        assert asked.status_code == 422, asked.text
+        assert browser.get("/api/access/tokens").json()["items"] == []
 
     def test_no_engagement_named_is_refused(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)

@@ -5,12 +5,12 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel
 
 from src.infrastructure.identity.mcp_oauth import McpAuthorizationServer, PendingAuthorization
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import OAuthAnswerResponse, OAuthAuthorizationResponse
 from src.infrastructure.rest.contracts.errors import ApiError, NotConfiguredDetails
+from src.infrastructure.rest.contracts.wire_shape import Stated
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS_SIGN_IN, error_response
 
@@ -22,7 +22,7 @@ _GONE: dict[int | str, dict[str, Any]] = {
 }
 
 
-class Answer(BaseModel):
+class Answer(Stated):
     approved: bool
 
 

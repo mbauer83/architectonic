@@ -16,7 +16,7 @@ from collections.abc import Callable
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from src.application.access.decision_log import RecordedDecision
 from src.application.access.grants import Grant
@@ -30,6 +30,7 @@ from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import ChangesMadeResponse
 from src.infrastructure.rest.contracts.errors import ApiError, DenialDetails
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
+from src.infrastructure.rest.contracts.wire_shape import Stated
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._access_authority import administers
 from src.infrastructure.rest.routers._identity_preview import PREVIEW, previewed
@@ -42,7 +43,7 @@ router = APIRouter(tags=[TAG_ACCESS_ROLES])
 _Text = Annotated[str, Field(min_length=1, max_length=200)]
 
 
-class _OfARole(BaseModel):
+class _OfARole(Stated):
     subject_kind: Literal["account", "group"]
     subject_id: _Text
     role: _Text
@@ -60,20 +61,20 @@ class RemoveRole(_OfARole):
     kind: Literal["remove_role"]
 
 
-class AddMember(BaseModel):
+class AddMember(Stated):
     kind: Literal["add_member"]
     group_id: _Text
     account_id: _Text
     expires_at: int | None = None
 
 
-class RemoveMember(BaseModel):
+class RemoveMember(Stated):
     kind: Literal["remove_member"]
     group_id: _Text
     account_id: _Text
 
 
-class SetAccountState(BaseModel):
+class SetAccountState(Stated):
     kind: Literal["disable_account", "enable_account"]
     account_id: _Text
 
@@ -83,7 +84,7 @@ Change = Annotated[
 ]
 
 
-class IdentityChanges(BaseModel):
+class IdentityChanges(Stated):
     """The changes to make, in the order to make them."""
 
     changes: list[Change] = Field(min_length=1, max_length=200)

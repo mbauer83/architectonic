@@ -16,7 +16,7 @@ import logging
 from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, Request
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from src.application.identity.context import IdentityRefused
 from src.application.identity.password_link_mail import link_address, link_message
@@ -37,6 +37,7 @@ from src.infrastructure.rest.contracts.access import (
 )
 from src.infrastructure.rest.contracts.errors import ApiError
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
+from src.infrastructure.rest.contracts.wire_shape import Stated
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS_SIGN_IN, error_response
 
@@ -50,18 +51,18 @@ _UNUSABLE = "This link cannot be used. Ask for a new one."
 _NO_ACCOUNTS = "This backend runs without accounts; there is no password to set."
 
 
-class LinkRequest(BaseModel):
+class LinkRequest(Stated):
     #: End the account's sessions and tokens now and stop its present password working: for a password
     #: somebody else may know. Without it the account goes on as it is until the link is used.
     sign_out: bool = False
 
 
-class ResetRequest(BaseModel):
+class ResetRequest(Stated):
     #: The account's login name, or its e-mail address.
     login: str = Field(min_length=1, max_length=320)
 
 
-class RedeemedLink(BaseModel):
+class RedeemedLink(Stated):
     link: str = Field(min_length=1, max_length=256)
     # Bounded here as well as by the body limit: a password is hashed, and hashing megabytes is the cost.
     password: str = Field(min_length=1, max_length=1024)

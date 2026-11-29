@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from src.application.identity.client_configuration import EngagementAddress, client_snippets
 from src.application.identity.context import IdentityRefused
@@ -31,6 +31,7 @@ from src.infrastructure.rest.contracts.access import (
 )
 from src.infrastructure.rest.contracts.errors import ApiError
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
+from src.infrastructure.rest.contracts.wire_shape import Stated
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers import _served
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS_TOKENS, error_response
@@ -41,7 +42,7 @@ router = APIRouter(tags=[TAG_ACCESS_TOKENS])
 _NO_ACCOUNTS: dict[int | str, dict[str, Any]] = {409: error_response("This backend runs without accounts")}
 
 
-class TokenRequest(BaseModel):
+class TokenRequest(Stated):
     """What a new token may reach. Everything beyond reading one engagement is asked for explicitly."""
 
     name: str = Field(min_length=1, max_length=120)

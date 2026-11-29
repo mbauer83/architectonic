@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from src.application.access.grants import current_grants
 from src.application.identity.context import IdentityRefused
@@ -21,6 +21,7 @@ from src.domain.paging import page_after
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import SpacePageResponse, SpaceResponse
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
+from src.infrastructure.rest.contracts.wire_shape import Stated
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS_POLICY, error_response
 
@@ -32,7 +33,7 @@ _REFUSALS: dict[int | str, dict[str, Any]] = {
 }
 
 
-class Member(BaseModel):
+class Member(Stated):
     """A content group of an engagement — `kind` and `group` together — or, with neither, the engagement."""
 
     engagement: str = Field(min_length=1, max_length=128)
@@ -43,13 +44,13 @@ class Member(BaseModel):
         return SpaceMember(self.engagement, self.kind or "", self.group or "")
 
 
-class NewSpace(BaseModel):
+class NewSpace(Stated):
     name: str = Field(min_length=1, max_length=63)
     description: str = Field(default="", max_length=1024)
     members: list[Member] = Field(default_factory=list, max_length=2000)
 
 
-class SpaceChange(BaseModel):
+class SpaceChange(Stated):
     """What is stated is changed; `members`, where stated, replaces everything the space holds."""
 
     name: str | None = Field(default=None, min_length=1, max_length=63)

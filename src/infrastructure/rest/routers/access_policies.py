@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from src.application.access.activation import PolicySetInvalid
 from src.application.access.activation_history import ActivationEntry
@@ -25,6 +25,7 @@ from src.infrastructure.rest.contracts.errors import (
     FieldError,
     ValidationErrorDetails,
 )
+from src.infrastructure.rest.contracts.wire_shape import Stated
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._identity_preview import changes_as_shown
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS_POLICY, error_response
@@ -33,7 +34,7 @@ from src.infrastructure.rest.routers._paging import PageQuery
 router = APIRouter(tags=[TAG_ACCESS_POLICY])
 
 
-class NewPolicySet(BaseModel):
+class NewPolicySet(Stated):
     #: Cedar policy text; empty for the shipped policies alone.
     policies: str = Field(max_length=200_000)
     #: The digest of the preview the system administrator was shown. Given, the set is activated only if activating it
@@ -41,7 +42,7 @@ class NewPolicySet(BaseModel):
     expected_digest: str | None = Field(default=None, max_length=64)
 
 
-class PolicySetText(BaseModel):
+class PolicySetText(Stated):
     policies: str = Field(max_length=200_000)
 
 
