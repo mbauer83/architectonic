@@ -54,6 +54,14 @@ class PartEdited:
     added_row_ids: tuple[str, ...] = ()
 
 
+def _apart_from_this_write(repo_root: Path) -> Path:
+    """The live repository a single write's stage overlays, else the root given: a stage holds only what
+    its write has touched, and what the write reads *around* itself is not that."""
+    from .single_write import live_root_of_a_single_write  # noqa: PLC0415 — imports this package
+
+    return live_root_of_a_single_write(repo_root) or repo_root
+
+
 def artifact_paths(repo_root: Path, registry: ArtifactRegistry | None) -> ArtifactPathOf:
     """Where an artifact's file is, asked of the registry in hand or of the repository's index."""
 
@@ -61,14 +69,13 @@ def artifact_paths(repo_root: Path, registry: ArtifactRegistry | None) -> Artifa
         if registry is not None:
             return registry.find_file_by_id(artifact_id)
         from ._artifact_deduplication import get_repository  # noqa: PLC0415 — builds an index on first use
-        from .single_write import live_root_of_a_single_write  # noqa: PLC0415 — imports this package
         from .staged_workspace import stage_live_path  # noqa: PLC0415
 
         # A single write asks the live repository's index, which is built, and names the file where its
         # stage has it: the same place under the staged root, linked in so that it can be read there.
-        live = live_root_of_a_single_write(repo_root)
-        found = get_repository(live or repo_root).find_file_by_id(artifact_id)
-        if live is None or found is None:
+        live = _apart_from_this_write(repo_root)
+        found = get_repository(live).find_file_by_id(artifact_id)
+        if live == repo_root or found is None:
             return found
         return stage_live_path(repo_root / found.relative_to(live), found)
 
@@ -99,7 +106,8 @@ def edit_part(
                 raise DocumentEditRefused(f"Document type '{doc_type}' is not declared here, so it declares no table.")
             writers = CellWriters(
                 link_of=lambda stated: _expanded(as_link(stated)),
-                stored_id_of=stored_id_reader(repo_root),
+                # Which ids are stored is asked of the repository apart from this write.
+                stored_id_of=stored_id_reader(_apart_from_this_write(repo_root)),
             )
             edited = edit_table_rows(stored, part, schema=schema, doc_path=doc_path, writers=writers)
             return PartEdited(edited.content, edited.added_row_ids)
