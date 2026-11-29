@@ -22,7 +22,7 @@ const stateOf = (required: boolean) => ({
   sso: null, engagements: [], grants: null, engagement: null,
   principal: {
     id: 'usr_1', login: 'ada', display_name: 'Ada', system_administrator: false, credential: 'session',
-    password_change_required: required,
+    password_change_required: required, profile: null,
   },
 })
 

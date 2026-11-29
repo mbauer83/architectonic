@@ -9,7 +9,7 @@ from pydantic import Field
 
 from src.application.access.scope_mask import cell_key
 from src.application.identity.context import IdentityRefused
-from src.application.identity.profile import change_profile
+from src.application.identity.profile import Profile, change_profile, profile_of
 from src.application.identity.records import Notice
 from src.application.identity.roles import grants_held_by
 from src.application.identity.sessions import log_in, log_out
@@ -49,14 +49,32 @@ def _credential(principal: Principal) -> str:
             return "implicit"
 
 
+def _profile(access: AccessRuntime, profile: Profile | None) -> dict[str, Any] | None:
+    if profile is None:
+        return None
+    sso = access.sso
+    return {
+        "email": profile.email, "origin": "local" if profile.provider is None else "provider",
+        "provider": profile.provider,
+        "provider_label": sso.label if sso is not None and profile.provider == sso.issuer else None,
+        "expires_at": profile.expires_at,
+        "groups": [
+            {"id": group.id, "name": group.name, "source": group.source, "expires_at": group.expires_at}
+            for group in profile.groups
+        ],
+    }
+
+
 def _principal(access: AccessRuntime, principal: Principal, now: int) -> dict[str, Any]:
     if access.identity is None:
         local = {"login": None, "display_name": None, "system_administrator": True, "credential": "implicit"}
-        return {"id": principal.id, "password_change_required": False, **local}
+        return {"id": principal.id, "password_change_required": False, "profile": None, **local}
     with access.identity.store.reading() as view:
         account = view.account(principal.id)
         administers = is_system_administrator(view, principal.id, now)
+        profile = profile_of(view, principal.id, now)
     return {
+        "profile": _profile(access, profile),
         "id": principal.id,
         "login": account.login if account else None,
         "display_name": account.display_name if account else None,

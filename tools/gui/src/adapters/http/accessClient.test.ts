@@ -17,7 +17,7 @@ const state = {
   engagement: null,
   principal: {
     id: 'usr_1', login: 'ada', display_name: 'Ada', system_administrator: false, credential: 'session',
-    password_change_required: false,
+    password_change_required: false, profile: null,
   },
 }
 const token = {

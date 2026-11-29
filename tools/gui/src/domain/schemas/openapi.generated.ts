@@ -5209,8 +5209,30 @@ export interface components {
             login: string | null;
             /** Password Change Required */
             password_change_required: boolean;
+            profile: components["schemas"]["AccessProfileResponse"] | null;
             /** System Administrator */
             system_administrator: boolean;
+        };
+        /**
+         * AccessProfileResponse
+         * @description The caller's own account, as its holder is shown it.
+         */
+        AccessProfileResponse: {
+            /** Email */
+            email: string | null;
+            /** Expires At */
+            expires_at: number | null;
+            /** Groups */
+            groups: components["schemas"]["ProfileGroupResponse"][];
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "local" | "provider";
+            /** Provider */
+            provider: string | null;
+            /** Provider Label */
+            provider_label: string | null;
         };
         /**
          * AccessStateResponse
@@ -16599,6 +16621,23 @@ export interface components {
             diagram_type?: string | null;
             /** Instances */
             instances: components["schemas"]["EditedInstanceBody"][];
+        };
+        /**
+         * ProfileGroupResponse
+         * @description A group the caller is in now.
+         */
+        ProfileGroupResponse: {
+            /** Expires At */
+            expires_at: number | null;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "local" | "provider";
         };
         /**
          * ProjectedOccurrenceResponse

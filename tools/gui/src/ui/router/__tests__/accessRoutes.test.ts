@@ -51,7 +51,7 @@ describe('a reader whose password somebody else chose', () => {
     authenticated: true,
     principal: {
       id: 'usr_1', login: 'ada', display_name: null, system_administrator: false, credential: 'session',
-      password_change_required: true,
+      password_change_required: true, profile: null,
     },
   })
 

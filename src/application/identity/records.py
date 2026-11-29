@@ -122,6 +122,9 @@ class Membership:
     #: groups claim at the account's last login. Only the provider's own are replaced at a login.
     source: MembershipSource = "local"
 
+    def holds_at(self, now: int) -> bool:
+        return self.expires_at is None or now < self.expires_at
+
 
 @dataclass(frozen=True, slots=True)
 class RoleAssignment:

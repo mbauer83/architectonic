@@ -8,6 +8,35 @@ from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
 
+class ProfileGroupResponse(Closed):
+    """A group the caller is in now."""
+
+    id: str
+    name: str
+    #: `provider`: a rule of the identity provider put the caller in it at their last sign-in, and the next
+    #: sign-in may take them out again. `local`: an administrator of this deployment did.
+    source: Literal["local", "provider"]
+    #: When the membership ends by itself; null where it has no end.
+    expires_at: int | None
+
+
+class AccessProfileResponse(Closed):
+    """The caller's own account, as its holder is shown it."""
+
+    email: str | None
+    #: `provider`: the account signs in through the identity provider, which says what it is called and
+    #: where it is written to, and keeps its password; none of that is changed here. `local`: it signs in
+    #: with a password of this deployment.
+    origin: Literal["local", "provider"]
+    #: The issuer of that identity provider; null for a local account.
+    provider: str | None
+    #: What the deployment calls that provider where it is the one configured now; null otherwise.
+    provider_label: str | None
+    #: When the account stops working; null where it has no end.
+    expires_at: int | None
+    groups: list[ProfileGroupResponse]
+
+
 class AccessPrincipalResponse(Closed):
     """The caller. `login` and `display_name` are null for the single local user, who has no account."""
 
@@ -21,6 +50,8 @@ class AccessPrincipalResponse(Closed):
     #: The account's password was chosen by whoever created it. Until its holder replaces it, the session
     #: may read this state, replace the password and log out, and nothing else.
     password_change_required: bool
+    #: Null for the single local user, who has no account.
+    profile: AccessProfileResponse | None
 
 
 class AccessNoticeResponse(Closed):
