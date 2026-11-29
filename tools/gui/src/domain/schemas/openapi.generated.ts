@@ -104,6 +104,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/api/access/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The role assignments of the places the caller administers
+         * @description Every role assignment that holds now, on a place the caller administers: an admin of this
+         *     engagement is shown the assignments on it and on its spaces; a system administrator is shown all of
+         *     them, those on the whole deployment and on other engagements included. An assignment on a place the
+         *     caller does not administer is absent, not refused.
+         */
+        get: operations["access_list_assignments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/api/access/decisions": {
         parameters: {
             query?: never;
@@ -276,6 +299,27 @@ export interface paths {
          * @description Allowed reads are counted, not listed. Personal data: for system administrators only.
          */
         get: operations["access_list_read_counts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api/access/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The roles an assignment may name
+         * @description The roles of the policy text in force: the shipped ones and those the deployment defines. Their
+         *     names only — what a role permits is the policy text, which system administrators read.
+         */
+        get: operations["access_list_roles"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5776,6 +5820,38 @@ export interface components {
             finding_count: number;
             /** Snapshot Id */
             snapshot_id: string;
+        };
+        /** AssignmentPageResponse */
+        AssignmentPageResponse: {
+            /** Items */
+            items: components["schemas"]["AssignmentResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /**
+         * AssignmentResponse
+         * @description A role assignment in a list of them. `id` names the row and nothing else.
+         */
+        AssignmentResponse: {
+            /** Engagement */
+            engagement: string | null;
+            /** Expires At */
+            expires_at: number | null;
+            /** Id */
+            id: string;
+            /** Role */
+            role: string;
+            /** Space */
+            space: string | null;
+            /** Subject Id */
+            subject_id: string;
+            /**
+             * Subject Kind
+             * @enum {string}
+             */
+            subject_kind: "account" | "group";
         };
         /**
          * AssignProvenanceBody
@@ -16801,6 +16877,27 @@ export interface components {
              */
             keys?: string[] | null;
         };
+        /** RolePageResponse */
+        RolePageResponse: {
+            /** Items */
+            items: components["schemas"]["RoleResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /**
+         * RoleResponse
+         * @description A role an assignment may name. `shipped` is false for one the deployment's policy text defines.
+         */
+        RoleResponse: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Shipped */
+            shipped: boolean;
+        };
         /**
          * RouteChangeContract
          * @description One relation entry a patch changes, as `PlacedChangeContract` states an element's.
@@ -19629,6 +19726,55 @@ export interface operations {
             };
         };
     };
+    access_list_assignments: {
+        parameters: {
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Only assignments on this engagement or its spaces */
+                engagement?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+                /** @description Only assignments on this space */
+                space?: string | null;
+                /** @description Only assignments of this account or group, by id */
+                subject?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignmentPageResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     access_list_decisions: {
         parameters: {
             query?: {
@@ -20244,6 +20390,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReadCountPageResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_list_roles: {
+        parameters: {
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RolePageResponse"];
                 };
             };
             /** @description Request validation failed */

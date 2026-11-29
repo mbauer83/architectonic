@@ -222,6 +222,28 @@ class GrantResponse(Closed):
     expires_at: int | None
 
 
+class AssignmentResponse(GrantResponse):
+    """A role assignment in a list of them. `id` names the row and nothing else."""
+
+    id: str
+
+
+class AssignmentPageResponse(PageEnvelope):
+    items: list[AssignmentResponse]
+
+
+class RoleResponse(Closed):
+    """A role an assignment may name. `shipped` is false for one the deployment's policy text defines."""
+
+    id: str
+    name: str
+    shipped: bool
+
+
+class RolePageResponse(PageEnvelope):
+    items: list[RoleResponse]
+
+
 class HeldTokenResponse(Closed):
     """A working token of the account: a way to act as it, within the token's own scope."""
 

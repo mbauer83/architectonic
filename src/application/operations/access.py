@@ -42,6 +42,10 @@ OPERATIONS = (
     Operation("access_assign_deployment_role", "administer", r.deployment),
     Operation("access_remove_deployment_role", "administer", r.deployment),
     Operation("access_list_account_grants", "administer", r.deployment),
+    # Read by whoever administers the engagement this address serves; which rows they are shown is the
+    # operation's own to hold to the places they administer.
+    Operation("access_list_assignments", "administer", r.repository()),
+    Operation("access_list_roles", "administer", r.repository()),
     Operation("access_list_decisions", "administer", r.deployment),
     Operation("access_list_read_counts", "administer", r.deployment),
     Operation("access_list_spaces", "administer", r.deployment),
