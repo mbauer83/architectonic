@@ -176,3 +176,34 @@ def test_no_single_write_builds_the_runtime_catalogs_again(
     _one(repo, kind, f"{kind} counted {time.time_ns()}")
 
     assert built == [], f"{kind} built the runtime catalogs {len(built)} time(s)"
+
+
+@pytest.mark.parametrize("kind", ["create entity", "edit entity", "add relation", "create document", "edit document"])
+def test_a_stage_takes_the_configuration_and_what_the_write_names_not_the_repository(
+    repo: Path, kind: str, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A transaction's stage holds copies. What it copies is the repository's configuration and the files
+    the write names — a number that does not grow with the repository. Copying what it merely *lists*
+    would make every write cost the size of the model."""
+    from src.infrastructure.write.artifact_write import staged_workspace  # noqa: PLC0415
+
+    configuration = sum(
+        1 for path in (repo / ".arch-repo").rglob("*") if path.is_file() and "transactions" not in path.parts
+    )
+    in_the_repository = sum(1 for _ in repo.rglob("*.md"))
+    copied: list[Path] = []
+    copy = staged_workspace.shutil.copy2
+
+    def counting(source: Path, destination: Path, **named: object) -> object:
+        copied.append(Path(source))
+        return copy(source, destination, **named)  # type: ignore[arg-type]
+
+    _one(repo, kind, f"{kind} uncounted {time.time_ns()}")
+    monkeypatch.setattr(staged_workspace.shutil, "copy2", counting)
+
+    _one(repo, kind, f"{kind} counted {time.time_ns()}")
+
+    assert in_the_repository > 1000, "the fixture is the self-model, or this says nothing"
+    assert len(copied) <= configuration + 12, (
+        f"{kind} copied {len(copied)} files into its stage; the configuration is {configuration} of them"
+    )
