@@ -238,7 +238,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/diagram-archimate.png",
-    "sha256": "29948f36b3b48f75328a269cc26bc177ad820a4d1df93c27e275950df809b1f4"
+    "sha256": "7c2a2e9394eb588e3dcc55e06d37c67d6c3f5156c6641f12fd8712e59522e8a0"
   },
   {
     "test_name": "re-shoot C4 diagram",
@@ -289,7 +289,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/diagram-edit-guides.png",
-    "sha256": "2e1c756f6625b2560a56e58737d10a67b4cf716ae56729bc7d0bfe233a328955"
+    "sha256": "9c13a65f0f168838081004f92736062799c5dc0b8ce4d484d8512eb8cb48668e"
   },
   {
     "test_name": "a diagram in edit mode",
@@ -306,7 +306,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/diagram-edit-mode.png",
-    "sha256": "8ac32b942e54f79d8d91f5e6ef4df89f373a58fd416a3f5180620ee26cf569a3"
+    "sha256": "d980364c5f0920d9df607ead003d3172bbba6e3b7dbe43c078d4652aaf4c5fae"
   },
   {
     "test_name": "re-shoot matrix diagram",
@@ -525,7 +525,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/resource-investment-map.png",
-    "sha256": "6e2055944563c2766300a234196fe9bcda9b91275e66eb65c9099ce14cfd4291"
+    "sha256": "cf3effa4f224684b5fcd734748965b6b492241c8ae16b951d15f5baa094dada0"
   },
   {
     "test_name": "re-shoot search",
@@ -663,7 +663,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/strategy-overview.png",
-    "sha256": "397bf073137aebcff337193c74b05a79e8ab0db1540fc23d6d54361086a049e5"
+    "sha256": "05f79822f710fe5cb410b4cf1f9c37603ac27fff982f51e02f20d71dbdf5ed4e"
   },
   {
     "test_name": "the naive architecture sketched on its canvas",
@@ -761,7 +761,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/value-stream-deliver-change.png",
-    "sha256": "79c4fed8570c14f0b8655005761b45e203ddb6d31bacf357b3e08dbf0743be23"
+    "sha256": "12b261190538054b1bdaabe2764803dbae751b5e8f37bc56f93cde8a6ea7c373"
   },
   {
     "test_name": "viewpoint query tab",

@@ -50,7 +50,189 @@ connection-ids-used:
 - REQ@1786230066.vVjYCpP---OUT@1786223967.Bz8wwkG@@archimate-realization
 - PRI@1786223967.IQqhM8k---REQ@1786223986.VV89psV@@archimate-influence
 - PRI@1786223967.IQqhM8k---REQ@1786223986.cMuroZ9@@archimate-influence
-last-updated: '2026-11-27T10:53:42Z'
+layout:
+  elements:
+    ASS@1786223444.T9CeYFw:
+      x: 480
+      y: 80
+    ASS@1786223458.ll5ivjY:
+      x: 800
+      y: 73
+    DRV@1786223430.bkoYa2b:
+      x: 480
+      y: 253
+    DRV@1786223417.yX2Topy:
+      x: 760
+      y: 260
+    GOL@1786223967.k6NMPYo:
+      x: 650
+      y: 420
+    OUT@1786223967.Bz8wwkG:
+      x: 140
+      y: 570
+      w: 900
+      h: 52
+    OUT@1786223967.1mPt4f9:
+      x: 1180
+      y: 570
+    REQ@1786223986.IufRPnC:
+      x: 240
+      y: 730
+    REQ@1786223986.ElzukOP:
+      x: 560
+      y: 730
+    REQ@1786230066.vVjYCpP:
+      x: 880
+      y: 723
+    REQ@1786223986.hB0yaDx:
+      x: 1180
+      y: 730
+    REQ@1786223986.iMJm0xn:
+      x: 60
+      y: 860
+    REQ@1786223986.cMuroZ9:
+      x: 380
+      y: 860
+    REQ@1786223986.VV89psV:
+      x: 700
+      y: 860
+    PRI@1786223967.IQqhM8k:
+      x: 520
+      y: 990
+    GRP@1786223907.Lm3DYU0:
+      x: 1540
+      y: 436
+  relations:
+    REQ@1786223986.iMJm0xn---OUT@1786223967.Bz8wwkG@@archimate-realization:
+      from:
+        side: top
+        at: 0.4688
+      to:
+        side: bottom
+        at: 0.0444
+    REQ@1786223986.IufRPnC---OUT@1786223967.Bz8wwkG@@archimate-realization:
+      from:
+        side: top
+        at: 0.251
+      to:
+        side: bottom
+        at: 0.1778
+    REQ@1786223986.cMuroZ9---OUT@1786223967.Bz8wwkG@@archimate-realization:
+      from:
+        side: top
+        at: 0.5405
+      to:
+        side: bottom
+        at: 0.4222
+    REQ@1786223986.ElzukOP---OUT@1786223967.Bz8wwkG@@archimate-realization:
+      from:
+        side: top
+        at: 0.1709
+      to:
+        side: bottom
+        at: 0.5111
+    REQ@1786223986.VV89psV---OUT@1786223967.Bz8wwkG@@archimate-realization:
+      from:
+        side: top
+        at: 0.5957
+      to:
+        side: bottom
+        at: 0.7744
+    REQ@1786230066.vVjYCpP---OUT@1786223967.Bz8wwkG@@archimate-realization:
+      from:
+        side: top
+        at: 0.3361
+      to:
+        side: bottom
+        at: 0.9111
+    REQ@1786223986.hB0yaDx---OUT@1786223967.1mPt4f9@@archimate-realization:
+      from:
+        side: top
+        at: 0.4718
+      to:
+        side: bottom
+        at: 0.5
+    PRI@1786223967.IQqhM8k---REQ@1786223986.cMuroZ9@@archimate-influence:
+      from:
+        side: top
+        at: 0.25
+      to:
+        side: bottom
+        at: 0.7722
+    PRI@1786223967.IQqhM8k---REQ@1786223986.VV89psV@@archimate-influence:
+      from:
+        side: top
+        at: 0.875
+      to:
+        side: bottom
+        at: 0.1304
+    OUT@1786223967.Bz8wwkG---GOL@1786223967.k6NMPYo@@archimate-realization:
+      from:
+        side: top
+        at: 0.6222
+      to:
+        side: bottom
+        at: 0.1976
+    OUT@1786223967.1mPt4f9---GOL@1786223967.k6NMPYo@@archimate-realization:
+      from:
+        side: top
+        at: 0.5
+      to:
+        side: bottom
+        at: 0.9091
+      via:
+      - - 1297
+        - 520
+      - - 880
+        - 520
+    DRV@1786223430.bkoYa2b---GOL@1786223967.k6NMPYo@@archimate-influence:
+      from:
+        side: bottom
+        at: 0.8972
+      to:
+        side: top
+        at: 0.087
+    DRV@1786223417.yX2Topy---GOL@1786223967.k6NMPYo@@archimate-influence:
+      from:
+        side: bottom
+        at: 0.2317
+      to:
+        side: top
+        at: 0.6719
+    ASS@1786223444.T9CeYFw---DRV@1786223430.bkoYa2b@@archimate-association:
+      from:
+        side: bottom
+        at: 0.4701
+      to:
+        side: top
+        at: 0.514
+    ASS@1786223458.ll5ivjY---DRV@1786223417.yX2Topy@@archimate-association:
+      from:
+        side: bottom
+        at: 0.4329
+      to:
+        side: top
+        at: 0.5405
+    ASS@1786223444.T9CeYFw---DRV@1786223417.yX2Topy@@archimate-association:
+      from:
+        side: bottom
+        at: 0.9487
+      to:
+        side: top
+        at: 0.1544
+      via:
+      - - 702
+        - 195
+      - - 800
+        - 195
+    GOL@1786223967.k6NMPYo---GRP@1786223907.Lm3DYU0@@archimate-association:
+      from:
+        side: right
+        at: 0.5
+      to:
+        side: left
+        at: 0.5
+last-updated: '2026-11-28T22:11:30Z'
 ---
 @startuml why-a-scratchpad
 hide stereotype

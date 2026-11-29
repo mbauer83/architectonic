@@ -12,7 +12,6 @@ keywords:
 - why
 - unity-of-effort
 diagram-type: archimate-motivation
-manual-layout: true
 entity-ids-used:
 - GOL@1784845186.7RZp1S.enable-coherent-traceable-enterprise-action
 - GOL@1780655839.AoatzG.provide-first-class-assurance-integrated-with-the-architecture-model
@@ -45,44 +44,203 @@ connection-ids-used:
 authored-groupings:
 - id: g-NEgZFg
   label: Apex Intent
-  stereotype: MotivationGrouping
   entity-ids:
   - GOL@1780220699.FCfDuc.sustain-unity-of-effort-at-agentic-velocity
   - OUT@1776629110.aOcRl9.architecture-governance-scales-without-proportional-coordination-overhead
+  stereotype: MotivationGrouping
 - id: g-LfPDXF
   label: Bounded Local Autonomy
-  stereotype: MotivationGrouping
   entity-ids:
   - GOL@1784845186.L4Ceuf.preserve-local-autonomy
   - OUT@1784845187.gUhH8d.proposed-changes-get-decentralized-architectural-assurance-context
   - OUT@1776629097.FXFGrO.architectural-guidance-available-without-specialist-dependency
   - OUT@1783330223.620dTh.engagements-plan-concurrently-against-a-shared-staged-baseline
+  stereotype: MotivationGrouping
 - id: g-pSMFRX
   label: Cross-Boundary Coherence
-  stereotype: MotivationGrouping
   entity-ids:
   - GOL@1784845186.7RZp1S.enable-coherent-traceable-enterprise-action
   - GOL@1712870400.Po1Qw3.maintain-a-coherent-traceable-architecture-model
   - OUT@1784845187.CzOyck.proposed-and-enacted-changes-preserve-enterprise-coherence
   - OUT@1776629101.a5mNob.changes-validated-against-architecture-before-implementation
   - OUT@1712870400.LrpdG0.increased-architectural-coherence-and-integrity
+  stereotype: MotivationGrouping
 - id: g-fSeWqa
   label: Reusable Shared Knowledge
-  stereotype: MotivationGrouping
   entity-ids:
   - GOL@1776628205.kCcPph.enable-cross-engagement-architectural-reuse
   - OUT@1776629112.edEkJa.proven-patterns-promoted-and-adopted-across-engagements
+  stereotype: MotivationGrouping
 - id: g-KuTVkl
   label: Integrated Assurance
-  stereotype: MotivationGrouping
   entity-ids:
   - GOL@1780655839.AoatzG.provide-first-class-assurance-integrated-with-the-architecture-model
-last-updated: '2026-08-13T19:35:59Z'
+  stereotype: MotivationGrouping
+layout:
+  elements:
+    GOL@1780220699.FCfDuc:
+      x: 700
+      y: 83
+    OUT@1776629110.aOcRl9:
+      x: 990
+      y: 76
+    GOL@1784845186.L4Ceuf:
+      x: 560
+      y: 230
+    OUT@1784845187.gUhH8d:
+      x: 40
+      y: 360
+    OUT@1776629097.FXFGrO:
+      x: 277
+      y: 367
+    OUT@1783330223.620dTh:
+      x: 555
+      y: 367
+    GOL@1784845186.7RZp1S:
+      x: 900
+      y: 230
+    GOL@1712870400.Po1Qw3:
+      x: 980
+      y: 360
+    OUT@1784845187.CzOyck:
+      x: 1250
+      y: 360
+    OUT@1776629101.a5mNob:
+      x: 1520
+      y: 360
+    OUT@1712870400.LrpdG0:
+      x: 1000
+      y: 490
+    OUT@1776629112.edEkJa:
+      x: 200
+      y: 620
+    GOL@1776628205.kCcPph:
+      x: 500
+      y: 620
+    GOL@1780655839.AoatzG:
+      x: 470
+      y: 750
+  relations:
+    OUT@1776629110.aOcRl9---GOL@1780220699.FCfDuc@@archimate-realization:
+      from:
+        side: left
+        at: 0.5
+      to:
+        side: right
+        at: 0.5
+    GOL@1780220699.FCfDuc---GOL@1784845186.L4Ceuf@@archimate-aggregation:
+      from:
+        side: bottom
+        at: 0.0837
+      to:
+        side: top
+        at: 0.8205
+    GOL@1780220699.FCfDuc---GOL@1784845186.7RZp1S@@archimate-aggregation:
+      from:
+        side: bottom
+        at: 0.9623
+      to:
+        side: top
+        at: 0.1442
+    OUT@1784845187.gUhH8d---GOL@1784845186.L4Ceuf@@archimate-realization:
+      from:
+        side: top
+        at: 0.5076
+      to:
+        side: left
+        at: 0.5
+      via:
+      - - 140
+        - 249
+    OUT@1776629097.FXFGrO---GOL@1784845186.L4Ceuf@@archimate-realization:
+      from:
+        side: top
+        at: 0.5168
+      to:
+        side: left
+        at: 0.8421
+      via:
+      - - 400
+        - 262
+    OUT@1783330223.620dTh---GOL@1784845186.L4Ceuf@@archimate-realization:
+      from:
+        side: top
+        at: 0.4043
+      to:
+        side: bottom
+        at: 0.4615
+    GOL@1712870400.Po1Qw3---GOL@1784845186.7RZp1S@@archimate-influence:
+      from:
+        side: top
+        at: 0.087
+      to:
+        side: bottom
+        at: 0.4808
+    OUT@1784845187.CzOyck---GOL@1784845186.7RZp1S@@archimate-realization:
+      from:
+        side: top
+        at: 0.1724
+      to:
+        side: right
+        at: 0.75
+      via:
+      - - 1290
+        - 269
+    OUT@1776629101.a5mNob---GOL@1784845186.7RZp1S@@archimate-realization:
+      from:
+        side: top
+        at: 0.1695
+      to:
+        side: right
+        at: 0.25
+      via:
+      - - 1560
+        - 243
+    OUT@1712870400.LrpdG0---GOL@1712870400.Po1Qw3@@archimate-realization:
+      from:
+        side: top
+        at: 0.2
+      to:
+        side: bottom
+        at: 0.3043
+    OUT@1776629112.edEkJa---GOL@1776628205.kCcPph@@archimate-realization:
+      from:
+        side: right
+        at: 0.5
+      to:
+        side: left
+        at: 0.5
+    GOL@1776628205.kCcPph---GOL@1784845186.7RZp1S@@archimate-influence:
+      from:
+        side: right
+        at: 0.5
+      to:
+        side: bottom
+        at: 0.0721
+      via:
+      - - 915
+        - 646
+      label:
+        at: 0.2
+        dx: 0
+        dy: -12
+    GOL@1780655839.AoatzG---GOL@1784845186.7RZp1S@@archimate-influence:
+      from:
+        side: right
+        at: 0.5
+      to:
+        side: bottom
+        at: 0.1923
+      via:
+      - - 940
+        - 776
+      label:
+        at: 0.15
+        dx: 0
+        dy: -12
+last-updated: '2026-11-28T22:08:54Z'
 ---
-@startuml
-skinparam defaultTextAlignment center
-skinparam wrapWidth 240
-skinparam maxMessageSize 240
+@startuml what-we-are-trying-to-achieve---goals---outcomes
 hide stereotype
 
 skinparam defaultFontName SansSerif
@@ -90,19 +248,66 @@ skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 4
 skinparam backgroundColor #FAFAFA
+skinparam defaultTextAlignment center
 
 skinparam linetype ortho
 skinparam nodesep 60
 skinparam ranksep 80
-!define Rel_Triggering(from, to, label) from --> to
-!define Rel_Realization(from, to, label) from ..|> to
-!define Rel_Realization_Up(from, to, label) from .up.|> to
-!define Rel_Serving(from, to, label) from --> to
+!define Rel_Access(from, to, label) from -[dotted]-> to
+!define Rel_Access_Up(from, to, label) from -[dotted]up-> to
+!define Rel_Access_Down(from, to, label) from -[dotted]down-> to
+!define Rel_Access_Left(from, to, label) from -[dotted]left-> to
+!define Rel_Access_Right(from, to, label) from -[dotted]right-> to
+!define Rel_Aggregation(from, to, label) from o-- to
+!define Rel_Aggregation_Up(from, to, label) from o-up- to
+!define Rel_Aggregation_Down(from, to, label) from o-down- to
+!define Rel_Aggregation_Left(from, to, label) from o-left- to
+!define Rel_Aggregation_Right(from, to, label) from o-right- to
+!define Rel_Assignment(from, to, label) from --> to
+!define Rel_Assignment_Up(from, to, label) from -up-> to
+!define Rel_Assignment_Down(from, to, label) from -down-> to
+!define Rel_Assignment_Left(from, to, label) from -left-> to
+!define Rel_Assignment_Right(from, to, label) from -right-> to
 !define Rel_Association(from, to, label) from -- to
+!define Rel_Association_Up(from, to, label) from -up- to
+!define Rel_Association_Down(from, to, label) from -down- to
 !define Rel_Association_Left(from, to, label) from -left- to
 !define Rel_Association_Right(from, to, label) from -right- to
-!define Rel_Access(from, to, label) from -[dotted]-> to
+!define Rel_Composition(from, to, label) from *-- to
+!define Rel_Composition_Up(from, to, label) from *-up- to
+!define Rel_Composition_Down(from, to, label) from *-down- to
+!define Rel_Composition_Left(from, to, label) from *-left- to
+!define Rel_Composition_Right(from, to, label) from *-right- to
+!define Rel_Flow(from, to, label) from ..> to
+!define Rel_Flow_Up(from, to, label) from .up.> to
+!define Rel_Flow_Down(from, to, label) from .down.> to
+!define Rel_Flow_Left(from, to, label) from .left.> to
+!define Rel_Flow_Right(from, to, label) from .right.> to
 !define Rel_Influence(from, to, label) from ..> to
+!define Rel_Influence_Up(from, to, label) from .up.> to
+!define Rel_Influence_Down(from, to, label) from .down.> to
+!define Rel_Influence_Left(from, to, label) from .left.> to
+!define Rel_Influence_Right(from, to, label) from .right.> to
+!define Rel_Realization(from, to, label) from ..|> to
+!define Rel_Realization_Up(from, to, label) from .up.|> to
+!define Rel_Realization_Down(from, to, label) from .down.|> to
+!define Rel_Realization_Left(from, to, label) from .left.|> to
+!define Rel_Realization_Right(from, to, label) from .right.|> to
+!define Rel_Serving(from, to, label) from --> to
+!define Rel_Serving_Up(from, to, label) from -up-> to
+!define Rel_Serving_Down(from, to, label) from -down-> to
+!define Rel_Serving_Left(from, to, label) from -left-> to
+!define Rel_Serving_Right(from, to, label) from -right-> to
+!define Rel_Specialization(from, to, label) from --|> to
+!define Rel_Specialization_Up(from, to, label) from -up-|> to
+!define Rel_Specialization_Down(from, to, label) from -down-|> to
+!define Rel_Specialization_Left(from, to, label) from -left-|> to
+!define Rel_Specialization_Right(from, to, label) from -right-|> to
+!define Rel_Triggering(from, to, label) from --> to
+!define Rel_Triggering_Up(from, to, label) from -up-> to
+!define Rel_Triggering_Down(from, to, label) from -down-> to
+!define Rel_Triggering_Left(from, to, label) from -left-> to
+!define Rel_Triggering_Right(from, to, label) from -right-> to
 skinparam rectangle<<MotivationGrouping>> {
   BackgroundColor #EAE0EF
   BorderColor #3F3842
@@ -119,71 +324,66 @@ skinparam rectangle<<outcome>> {
 }
 sprite $archimate_goal <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.8"  fill="none" stroke="#252327" stroke-width="1.3"/><circle cx="8" cy="8" r="2.9"  fill="none" stroke="#252327" stroke-width="1.3"/><circle cx="8" cy="8" r="1.3" fill="#252327" stroke="none"  stroke-width="1.3"/></svg>
 sprite $archimate_outcome <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="7.4" cy="8.6" r="4.3"  fill="none" stroke="#252327" stroke-width="1.3"/><circle cx="7.4" cy="8.6" r="2.2"  fill="none" stroke="#252327" stroke-width="1.3"/><path d="M10.18 6.93L9.42 5.87L12.52 3.67L13.28 4.73z" fill="#252327"/><path d="M10.20 7.25h2.50v1.30H10.20z" fill="#252327"/><circle cx="7.4" cy="8.6" r=".9" fill="#252327" stroke="none"  stroke-width="1.3"/></svg>
+skinparam wrapWidth 240
 top to bottom direction
-skinparam nodesep 45
-skinparam ranksep 60
+
+skinparam maxMessageSize 240
 
 title What We Are Trying to Achieve — Goals & Outcomes
 
-rectangle "Apex Intent" <<MotivationGrouping>> {
+rectangle "Apex Intent" <<MotivationGrouping>> as GRPA_1 {
   rectangle "<$archimate_goal{scale=1.2}> Sustain Unity of Effort at Agentic Velocity" <<goal>> as GOL_FCfDuc
-  rectangle "<$archimate_outcome{scale=1.2}> Governance Scales Without Proportional Coordination Overhead" <<outcome>> as OUT_aOcRl9
-  GOL_FCfDuc -[hidden]right- OUT_aOcRl9
+  rectangle "<$archimate_outcome{scale=1.2}> Architecture Governance Scales Without Proportional Coordination Overhead" <<outcome>> as OUT_aOcRl9
 }
+GOL_FCfDuc -[hidden]right- OUT_aOcRl9
 
-rectangle "Bounded Local Autonomy" <<MotivationGrouping>> {
+rectangle "Bounded Local Autonomy" <<MotivationGrouping>> as GRPA_2 {
   rectangle "<$archimate_goal{scale=1.2}> Preserve Local Autonomy" <<goal>> as GOL_L4Ceuf
-  rectangle "<$archimate_outcome{scale=1.2}> Decentralized Architecture & Assurance Context" <<outcome>> as OUT_gUhH8d
-  rectangle "<$archimate_outcome{scale=1.2}> Guidance Without Specialist Dependency" <<outcome>> as OUT_FXFGrO
-  rectangle "<$archimate_outcome{scale=1.2}> Concurrent Staged Planning" <<outcome>> as OUT_620dTh
-  OUT_gUhH8d -[hidden]right- OUT_FXFGrO
-  OUT_FXFGrO -[hidden]right- OUT_620dTh
-  GOL_L4Ceuf -[hidden]down- OUT_FXFGrO
+  rectangle "<$archimate_outcome{scale=1.2}> Proposed Changes Get Decentralized Architectural & Assurance Context" <<outcome>> as OUT_gUhH8d
+  rectangle "<$archimate_outcome{scale=1.2}> Architectural Guidance Available Without Specialist Dependency" <<outcome>> as OUT_FXFGrO
+  rectangle "<$archimate_outcome{scale=1.2}> Engagements Plan Concurrently Against a Shared, Staged Baseline" <<outcome>> as OUT_620dTh
 }
+GOL_L4Ceuf -[hidden]right- OUT_gUhH8d
+OUT_gUhH8d -[hidden]right- OUT_FXFGrO
+OUT_FXFGrO -[hidden]right- OUT_620dTh
 
-rectangle "Cross-Boundary Coherence" <<MotivationGrouping>> {
+rectangle "Cross-Boundary Coherence" <<MotivationGrouping>> as GRPA_3 {
   rectangle "<$archimate_goal{scale=1.2}> Enable Coherent, Traceable Enterprise Action" <<goal>> as GOL_7RZp1S
-  rectangle "<$archimate_goal{scale=1.2}> Maintain a Coherent, Traceable Model" <<goal>> as GOL_Po1Qw3
-  rectangle "<$archimate_outcome{scale=1.2}> Changes Preserve Enterprise Coherence" <<outcome>> as OUT_CzOyck
-  rectangle "<$archimate_outcome{scale=1.2}> Validated Before Implementation" <<outcome>> as OUT_a5mNob
-  rectangle "<$archimate_outcome{scale=1.2}> Architectural Coherence & Integrity" <<outcome>> as OUT_LrpdG0
-  GOL_Po1Qw3 -[hidden]right- OUT_CzOyck
-  OUT_CzOyck -[hidden]right- OUT_a5mNob
-  GOL_7RZp1S -[hidden]down- OUT_CzOyck
-  GOL_Po1Qw3 -[hidden]down- OUT_LrpdG0
+  rectangle "<$archimate_goal{scale=1.2}> Maintain a Coherent, Traceable Architecture Model" <<goal>> as GOL_Po1Qw3
+  rectangle "<$archimate_outcome{scale=1.2}> Proposed and Enacted Changes Preserve Enterprise Coherence" <<outcome>> as OUT_CzOyck
+  rectangle "<$archimate_outcome{scale=1.2}> Changes Validated Against Architecture Before Implementation" <<outcome>> as OUT_a5mNob
+  rectangle "<$archimate_outcome{scale=1.2}> Increased Architectural Coherence and Integrity" <<outcome>> as OUT_LrpdG0
 }
+GOL_7RZp1S -[hidden]right- GOL_Po1Qw3
+GOL_Po1Qw3 -[hidden]right- OUT_CzOyck
+OUT_CzOyck -[hidden]right- OUT_a5mNob
+GOL_7RZp1S -[hidden]down- OUT_LrpdG0
+GRPA_2 -[hidden]down- GRPA_3
 
-rectangle "Reusable Shared Knowledge" <<MotivationGrouping>> {
-  rectangle "<$archimate_goal{scale=1.2}> Enable Cross-Engagement Reuse" <<goal>> as GOL_kCcPph
-  rectangle "<$archimate_outcome{scale=1.2}> Proven Patterns Reused" <<outcome>> as OUT_edEkJa
-  GOL_kCcPph -[hidden]right- OUT_edEkJa
+rectangle "Reusable Shared Knowledge" <<MotivationGrouping>> as GRPA_4 {
+  rectangle "<$archimate_goal{scale=1.2}> Enable Cross-Engagement Architectural Reuse" <<goal>> as GOL_kCcPph
+  rectangle "<$archimate_outcome{scale=1.2}> Proven Patterns Promoted and Adopted Across Engagements" <<outcome>> as OUT_edEkJa
 }
+GOL_kCcPph -[hidden]right- OUT_edEkJa
 
-rectangle "Integrated Assurance" <<MotivationGrouping>> {
-  rectangle "<$archimate_goal{scale=1.2}> First-Class Integrated Assurance" <<goal>> as GOL_AoatzG
+rectangle "Integrated Assurance" <<MotivationGrouping>> as GRPA_5 {
+  rectangle "<$archimate_goal{scale=1.2}> Provide First-Class Assurance Integrated with the Architecture Model" <<goal>> as GOL_AoatzG
 }
+GRPA_4 -[hidden]down- GRPA_5
 
-GOL_FCfDuc -[hidden]down- GOL_L4Ceuf
-OUT_aOcRl9 -[hidden]down- GOL_7RZp1S
-OUT_FXFGrO -[hidden]down- GOL_kCcPph
-OUT_a5mNob -[hidden]down- GOL_AoatzG
-
+' Connections
 OUT_aOcRl9 .left.|> GOL_FCfDuc
-
-GOL_FCfDuc -- GOL_L4Ceuf
-GOL_FCfDuc -- GOL_7RZp1S
-
-GOL_Po1Qw3 .up.> GOL_7RZp1S
-
-OUT_gUhH8d .up.|> GOL_L4Ceuf
-OUT_FXFGrO .up.|> GOL_L4Ceuf
-OUT_620dTh .up.|> GOL_L4Ceuf
-OUT_CzOyck .up.|> GOL_7RZp1S
-OUT_a5mNob .up.|> GOL_7RZp1S
-OUT_LrpdG0 .up.|> GOL_Po1Qw3
+GOL_FCfDuc o-down- GOL_L4Ceuf
+GOL_FCfDuc o-down- GOL_7RZp1S
+GOL_Po1Qw3 .left.> GOL_7RZp1S : <color:#15803d><b>+</b></color>
+OUT_gUhH8d .left.|> GOL_L4Ceuf
+OUT_FXFGrO .left.|> GOL_L4Ceuf
+OUT_620dTh .left.|> GOL_L4Ceuf
+OUT_CzOyck .left.|> GOL_7RZp1S
+OUT_a5mNob .left.|> GOL_7RZp1S
+OUT_LrpdG0 .left.|> GOL_Po1Qw3
 OUT_edEkJa .left.|> GOL_kCcPph
-
-GOL_kCcPph -[dotted,norank]-> GOL_7RZp1S
-GOL_AoatzG -[dotted,norank]-> GOL_7RZp1S
+GOL_kCcPph .up.> GOL_7RZp1S : <color:#15803d><b>+</b></color>
+GOL_AoatzG .up.> GOL_7RZp1S : <color:#15803d><b>+</b></color>
 
 @enduml

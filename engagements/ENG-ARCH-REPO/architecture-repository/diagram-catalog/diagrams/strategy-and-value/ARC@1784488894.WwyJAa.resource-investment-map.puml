@@ -26,7 +26,94 @@ connection-ids-used:
 - RES@1784482471.0mpHI----CAP@1784482433.Eb_x83@@archimate-assignment
 - RES@1784482482.H7YRYJ---CAP@1784482433.Eb_x83@@archimate-assignment
 - RES@1784482462.dz41en---CAP@1784482442.0kQIHh@@archimate-assignment
-last-updated: '2026-08-13T19:36:54Z'
+layout:
+  elements:
+    CAP@1784482412.db4AQh:
+      x: 40
+      y: 76
+    CAP@1784482433.Eb_x83:
+      x: 270
+      y: 76
+    CAP@1784482442.0kQIHh:
+      x: 520
+      y: 76
+    CAP@1784482422.FMvdNM:
+      x: 735
+      y: 83
+    CAP@1784482403.pLMHKe:
+      x: 995
+      y: 76
+    RES@1784482462.dz41en:
+      x: 615
+      y: 260
+    RES@1784482454.JnWnY1:
+      x: 1060
+      y: 260
+    RES@1784482482.H7YRYJ:
+      x: 90
+      y: 260
+    RES@1784482471.0mpHI-:
+      x: 330
+      y: 267
+  relations:
+    RES@1784482462.dz41en---CAP@1784482422.FMvdNM@@archimate-assignment:
+      from:
+        side: top
+        at: 0.7371
+      to:
+        side: bottom
+        at: 0.2876
+    RES@1784482462.dz41en---CAP@1784482403.pLMHKe@@archimate-assignment:
+      from:
+        side: top
+        at: 0.9363
+      to:
+        side: bottom
+        at: 0.1892
+      via:
+      - - 850
+        - 190
+      - - 1030
+        - 190
+    RES@1784482454.JnWnY1---CAP@1784482403.pLMHKe@@archimate-assignment:
+      from:
+        side: top
+        at: 0.2395
+      to:
+        side: bottom
+        at: 0.5676
+    RES@1784482482.H7YRYJ---CAP@1784482412.db4AQh@@archimate-assignment:
+      from:
+        side: top
+        at: 0.3153
+      to:
+        side: bottom
+        at: 0.6061
+    RES@1784482482.H7YRYJ---CAP@1784482433.Eb_x83@@archimate-assignment:
+      from:
+        side: top
+        at: 0.9009
+      to:
+        side: bottom
+        at: 0.0922
+    RES@1784482471.0mpHI----CAP@1784482433.Eb_x83@@archimate-assignment:
+      from:
+        side: top
+        at: 0.3382
+      to:
+        side: bottom
+        at: 0.5991
+    RES@1784482462.dz41en---CAP@1784482442.0kQIHh@@archimate-assignment:
+      from:
+        side: left
+        at: 0.3
+      to:
+        side: bottom
+        at: 0.3022
+      via:
+      - - 575
+        - 276
+last-updated: '2026-11-28T21:56:01Z'
 ---
 @startuml resource-investment-map
 skinparam defaultTextAlignment center

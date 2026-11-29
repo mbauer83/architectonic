@@ -46,7 +46,50 @@ connection-ids-used:
 - PRC@1712870400.0Rz5Ex---FNC@1777390496.Z2rrfP@@archimate-composition
 - PRC@1712870400.0Rz5Ex---FNC@1777390497.ndMgDn@@archimate-composition
 - PRC@1712870400.0Rz5Ex---FNC@1777390501.wahMSm@@archimate-composition
-last-updated: '2026-08-13T19:36:36Z'
+layout:
+  elements:
+    PRC@1712870400.0Rz5Ex:
+      x: 7
+      y: 44
+      w: 570
+      h: 1056
+    FNC@1777390496.Z2rrfP:
+      x: 61
+      y: 100
+    FNC@1777390497.ndMgDn:
+      x: 69
+      y: 212
+    EVT@1777390508.Dm0CyE:
+      x: 75
+      y: 324
+    EVT@1777390509.fWpwu5:
+      x: 332
+      y: 324
+    FNC@1777390500.A0dOFm:
+      x: 335
+      y: 436
+    FNC@1777390498.54UnNB:
+      x: 63
+      y: 548
+    FNC@1777390493.A-wFZl:
+      x: 92
+      y: 660
+    FNC@1777390494.6xjXsw:
+      x: 92
+      y: 772
+    FNC@1777390501.wahMSm:
+      x: 55
+      y: 884
+    FNC@1777390445.NGjUCa:
+      x: 74
+      y: 1010
+    SRV@1712870400.Uv9Wx9:
+      x: 620
+      y: 212
+    EVT@1777390504.hDF1Qz:
+      x: 620
+      y: 772
+last-updated: '2026-11-28T22:10:47Z'
 ---
 @startuml promote-artifacts
 skinparam defaultTextAlignment center

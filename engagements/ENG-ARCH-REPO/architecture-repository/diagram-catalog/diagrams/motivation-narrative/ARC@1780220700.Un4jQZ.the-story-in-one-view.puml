@@ -11,7 +11,6 @@ keywords:
 - strategic-response
 - executive
 diagram-type: archimate-motivation
-manual-layout: true
 entity-ids-used:
 - ASS@1780220699.CK90bp.autonomy-at-agentic-velocity-threatens-unity-of-effort
 - ASS@1776628138.a6vxyj.centralized-governance-cannot-scale-at-agentic-velocity
@@ -34,35 +33,32 @@ connection-ids-used:
 authored-groupings:
 - id: g-4skCTn
   label: The Double Bind
-  stereotype: MotivationGrouping
   entity-ids:
   - ASS@1780220699.CK90bp.autonomy-at-agentic-velocity-threatens-unity-of-effort
   - ASS@1776628138.a6vxyj.centralized-governance-cannot-scale-at-agentic-velocity
+  stereotype: MotivationGrouping
 - id: g-7bYgXK
   label: Apex Intent
-  stereotype: MotivationGrouping
   entity-ids:
   - GOL@1780220699.FCfDuc.sustain-unity-of-effort-at-agentic-velocity
+  stereotype: MotivationGrouping
 - id: g-lKyRqr
   label: Strategic Response
-  stereotype: MotivationGrouping
   entity-ids:
   - GOL@1784845186.L4Ceuf.preserve-local-autonomy
   - GOL@1784845186.7RZp1S.enable-coherent-traceable-enterprise-action
+  stereotype: MotivationGrouping
 - id: g-ujXC2k
   label: Enabling Goals
-  stereotype: MotivationGrouping
   entity-ids:
   - GOL@1712870400.Gh3Jk1.provide-governed-self-service-read-access-to-architecture-for-teams-agents
   - GOL@1712870400.Lm2Bn2.enable-concurrent-staged-collaborative-planning
   - GOL@1712870400.5Fk9di.speed-up-architectural-planning-governance-for-agentic-work
   - GOL@1780220699.Xwvgpb.enable-fast-feedback-from-implementation-to-architecture
-last-updated: '2026-08-13T19:36:03Z'
+  stereotype: MotivationGrouping
+last-updated: '2026-11-29T11:25:21Z'
 ---
-@startuml
-skinparam defaultTextAlignment center
-skinparam wrapWidth 240
-skinparam maxMessageSize 240
+@startuml from-the-double-bind-to-the-response
 hide stereotype
 
 skinparam defaultFontName SansSerif
@@ -70,19 +66,66 @@ skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 4
 skinparam backgroundColor #FAFAFA
+skinparam defaultTextAlignment center
 
 skinparam linetype ortho
 skinparam nodesep 60
 skinparam ranksep 80
-!define Rel_Triggering(from, to, label) from --> to
-!define Rel_Realization(from, to, label) from ..|> to
-!define Rel_Realization_Up(from, to, label) from .up.|> to
-!define Rel_Serving(from, to, label) from --> to
+!define Rel_Access(from, to, label) from -[dotted]-> to
+!define Rel_Access_Up(from, to, label) from -[dotted]up-> to
+!define Rel_Access_Down(from, to, label) from -[dotted]down-> to
+!define Rel_Access_Left(from, to, label) from -[dotted]left-> to
+!define Rel_Access_Right(from, to, label) from -[dotted]right-> to
+!define Rel_Aggregation(from, to, label) from o-- to
+!define Rel_Aggregation_Up(from, to, label) from o-up- to
+!define Rel_Aggregation_Down(from, to, label) from o-down- to
+!define Rel_Aggregation_Left(from, to, label) from o-left- to
+!define Rel_Aggregation_Right(from, to, label) from o-right- to
+!define Rel_Assignment(from, to, label) from --> to
+!define Rel_Assignment_Up(from, to, label) from -up-> to
+!define Rel_Assignment_Down(from, to, label) from -down-> to
+!define Rel_Assignment_Left(from, to, label) from -left-> to
+!define Rel_Assignment_Right(from, to, label) from -right-> to
 !define Rel_Association(from, to, label) from -- to
+!define Rel_Association_Up(from, to, label) from -up- to
+!define Rel_Association_Down(from, to, label) from -down- to
 !define Rel_Association_Left(from, to, label) from -left- to
 !define Rel_Association_Right(from, to, label) from -right- to
-!define Rel_Access(from, to, label) from -[dotted]-> to
+!define Rel_Composition(from, to, label) from *-- to
+!define Rel_Composition_Up(from, to, label) from *-up- to
+!define Rel_Composition_Down(from, to, label) from *-down- to
+!define Rel_Composition_Left(from, to, label) from *-left- to
+!define Rel_Composition_Right(from, to, label) from *-right- to
+!define Rel_Flow(from, to, label) from ..> to
+!define Rel_Flow_Up(from, to, label) from .up.> to
+!define Rel_Flow_Down(from, to, label) from .down.> to
+!define Rel_Flow_Left(from, to, label) from .left.> to
+!define Rel_Flow_Right(from, to, label) from .right.> to
 !define Rel_Influence(from, to, label) from ..> to
+!define Rel_Influence_Up(from, to, label) from .up.> to
+!define Rel_Influence_Down(from, to, label) from .down.> to
+!define Rel_Influence_Left(from, to, label) from .left.> to
+!define Rel_Influence_Right(from, to, label) from .right.> to
+!define Rel_Realization(from, to, label) from ..|> to
+!define Rel_Realization_Up(from, to, label) from .up.|> to
+!define Rel_Realization_Down(from, to, label) from .down.|> to
+!define Rel_Realization_Left(from, to, label) from .left.|> to
+!define Rel_Realization_Right(from, to, label) from .right.|> to
+!define Rel_Serving(from, to, label) from --> to
+!define Rel_Serving_Up(from, to, label) from -up-> to
+!define Rel_Serving_Down(from, to, label) from -down-> to
+!define Rel_Serving_Left(from, to, label) from -left-> to
+!define Rel_Serving_Right(from, to, label) from -right-> to
+!define Rel_Specialization(from, to, label) from --|> to
+!define Rel_Specialization_Up(from, to, label) from -up-|> to
+!define Rel_Specialization_Down(from, to, label) from -down-|> to
+!define Rel_Specialization_Left(from, to, label) from -left-|> to
+!define Rel_Specialization_Right(from, to, label) from -right-|> to
+!define Rel_Triggering(from, to, label) from --> to
+!define Rel_Triggering_Up(from, to, label) from -up-> to
+!define Rel_Triggering_Down(from, to, label) from -down-> to
+!define Rel_Triggering_Left(from, to, label) from -left-> to
+!define Rel_Triggering_Right(from, to, label) from -right-> to
 skinparam rectangle<<MotivationGrouping>> {
   BackgroundColor #EAE0EF
   BorderColor #3F3842
@@ -99,50 +142,48 @@ skinparam rectangle<<goal>> {
 }
 sprite $archimate_assessment <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.5 3h11a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H6l-2 3 1-3H2.5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"  fill="#252327" stroke="none"/></svg>
 sprite $archimate_goal <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.8"  fill="none" stroke="#252327" stroke-width="1.3"/><circle cx="8" cy="8" r="2.9"  fill="none" stroke="#252327" stroke-width="1.3"/><circle cx="8" cy="8" r="1.3" fill="#252327" stroke="none"  stroke-width="1.3"/></svg>
+skinparam wrapWidth 240
 top to bottom direction
-skinparam nodesep 45
-skinparam ranksep 65
+
+skinparam maxMessageSize 240
 
 title From the Double Bind to the Response
 
-rectangle "The Double Bind" <<MotivationGrouping>> {
+rectangle "The Double Bind" <<MotivationGrouping>> as GRPA_1 {
   rectangle "<$archimate_assessment{scale=1.2}> Autonomy at Agentic Velocity Threatens Unity of Effort" <<assessment>> as ASS_CK90bp
   rectangle "<$archimate_assessment{scale=1.2}> Centralized Governance Cannot Scale at Agentic Velocity" <<assessment>> as ASS_a6vxyj
-  ASS_CK90bp -[hidden]right- ASS_a6vxyj
 }
+ASS_CK90bp -[hidden]right- ASS_a6vxyj
 
-rectangle "Apex Intent" <<MotivationGrouping>> {
+rectangle "Apex Intent" <<MotivationGrouping>> as GRPA_2 {
   rectangle "<$archimate_goal{scale=1.2}> Sustain Unity of Effort at Agentic Velocity" <<goal>> as GOL_FCfDuc
 }
 
-rectangle "Strategic Response" <<MotivationGrouping>> {
+rectangle "Strategic Response" <<MotivationGrouping>> as GRPA_3 {
   rectangle "<$archimate_goal{scale=1.2}> Preserve Local Autonomy" <<goal>> as GOL_L4Ceuf
   rectangle "<$archimate_goal{scale=1.2}> Enable Coherent, Traceable Enterprise Action" <<goal>> as GOL_7RZp1S
-  GOL_L4Ceuf -[hidden]right- GOL_7RZp1S
 }
+GOL_L4Ceuf -[hidden]right- GOL_7RZp1S
 
-rectangle "Enabling Goals" <<MotivationGrouping>> {
-  rectangle "<$archimate_goal{scale=1.2}> Provide Governed Self-Service Read Access" <<goal>> as GOL_Gh3Jk1
+rectangle "Enabling Goals" <<MotivationGrouping>> as GRPA_4 {
+  rectangle "<$archimate_goal{scale=1.2}> Provide Governed Self-Service Read Access to Architecture for Teams & Agents" <<goal>> as GOL_Gh3Jk1
   rectangle "<$archimate_goal{scale=1.2}> Enable Concurrent, Staged Collaborative Planning" <<goal>> as GOL_Lm2Bn2
-  rectangle "<$archimate_goal{scale=1.2}> Speed Up Architectural Planning & Governance" <<goal>> as GOL_5Fk9di
+  rectangle "<$archimate_goal{scale=1.2}> Speed Up Architectural Planning & Governance for Agentic Work" <<goal>> as GOL_5Fk9di
   rectangle "<$archimate_goal{scale=1.2}> Enable Fast Feedback from Implementation to Architecture" <<goal>> as GOL_Xwvgpb
-  GOL_Gh3Jk1 -[hidden]right- GOL_Lm2Bn2
-  GOL_Lm2Bn2 -[hidden]right- GOL_5Fk9di
-  GOL_5Fk9di -[hidden]right- GOL_Xwvgpb
 }
+GOL_Gh3Jk1 -[hidden]right- GOL_Lm2Bn2
+GOL_Lm2Bn2 -[hidden]right- GOL_5Fk9di
+GOL_5Fk9di -[hidden]right- GOL_Xwvgpb
+GRPA_3 -[hidden]down- GRPA_4
 
-ASS_CK90bp -[hidden]down- GOL_FCfDuc
-GOL_FCfDuc -[hidden]down- GOL_L4Ceuf
-GOL_L4Ceuf -[hidden]down- GOL_Lm2Bn2
-
-ASS_CK90bp ..> GOL_FCfDuc
-ASS_a6vxyj ..> GOL_FCfDuc
-
-GOL_FCfDuc -- GOL_L4Ceuf
-GOL_FCfDuc -- GOL_7RZp1S
-GOL_FCfDuc -- GOL_Gh3Jk1
-GOL_FCfDuc -- GOL_Lm2Bn2
-GOL_FCfDuc -- GOL_5Fk9di
-GOL_FCfDuc -- GOL_Xwvgpb
+' Connections
+ASS_CK90bp .down.> GOL_FCfDuc : <color:#b91c1c><b>-</b></color>
+ASS_a6vxyj .down.> GOL_FCfDuc
+GOL_FCfDuc o-down- GOL_L4Ceuf
+GOL_FCfDuc o-down- GOL_7RZp1S
+GOL_FCfDuc o-down- GOL_Gh3Jk1
+GOL_FCfDuc o-down- GOL_Lm2Bn2
+GOL_FCfDuc o-down- GOL_5Fk9di
+GOL_FCfDuc o-down- GOL_Xwvgpb
 
 @enduml
