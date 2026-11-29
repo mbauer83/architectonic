@@ -37,6 +37,32 @@ def test_a_gap_holds_its_lines_at_nudging_s_spacing_from_each_border_and_each_ot
     assert Channel("left", "right", "x", 200, 201, 0, 300, lines=0).wider_by == 0
 
 
+def test_a_member_s_padding_no_line_runs_along_is_not_too_narrow() -> None:
+    """W384 reported the 16 px PlantUML leaves between a member and its own box, "which 0 line(s)
+    run along", on every laid-out picture: a line ending on the member's side faces the padding and
+    crosses it straight, so nothing in the gap needs room."""
+    boxes, members = {"box": Extent(0, 0, 300, 200)}, {"member": Extent(16, 40, 200, 120)}
+    crossing = (Point(-100, 80), Point(16, 80))
+    ends = [(Point(16, 80), 30.0)]
+
+    found = channels(boxes, [], [crossing], members, ends)
+
+    assert {(one.low, one.high, one.lines) for one in found if one.run} == {("box", "member", 0)}
+    assert too_narrow(boxes, [], [crossing], members, ends) == []
+    assert Channel("box", "member", "x", 0, 16, 40, 120, lines=0, run=30.0).wider_by == 0
+
+
+def test_a_member_s_padding_a_line_runs_along_needs_room_for_the_run_out_of_it() -> None:
+    boxes, members = {"box": Extent(0, 0, 300, 200)}, {"member": Extent(16, 40, 200, 120)}
+    along = (Point(8, -50), Point(8, 250))
+    ends = [(Point(16, 80), 30.0)]
+
+    [narrow] = too_narrow(boxes, [], [along], members, ends)
+
+    assert (narrow.low, narrow.high, narrow.lines) == ("box", "member", 1)
+    assert narrow.wider_by == 30 + IDEAL_SEPARATION - 16 - 1
+
+
 def test_a_gap_something_else_stands_in_is_no_channel() -> None:
     standing = Extent(202, 100, 218, 140)
 
