@@ -11,6 +11,28 @@
  */
 
 export interface paths {
+    "/admin/api/access/account-names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the accounts are called, to give one a role
+         * @description Every account that has a login, by login: its id, login and display name. For anyone who
+         *     administers the engagement this address serves, or the deployment. A purged account has no name
+         *     and is not listed.
+         */
+        get: operations["access_list_account_names"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/api/access/accounts": {
         parameters: {
             query?: never;
@@ -51,7 +73,7 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Disable or enable an account, make or unmake a system administrator, set its end
+         * Disable or enable an account, log it out, make or unmake a system administrator, set its end
          * @description Change the account. Disabling it ends its sessions and revokes its tokens in the same step.
          *
          *     Refused with 409 where it would leave the deployment without a system administrator. For system
@@ -136,7 +158,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * What was changed in who may do what, newest first
+         * @description Roles given and taken, with who did it; memberships; accounts disabled, enabled and purged; tokens
+         *     and client grants ended; password links; restores. Each change is shown to whoever administers the
+         *     place it happened in: a role's scope, a membership's group's engagement, and — for everything about an
+         *     account, a token, a grant or the store — the deployment. `total` counts the changes asked for.
+         */
+        get: operations["access_list_identity_changes"];
         put?: never;
         /**
          * Make several changes of identity as one
@@ -258,7 +287,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The groups, with their members and what they hold roles on */
+        /**
+         * The groups, with their members and what they hold roles on
+         * @description Every group, by name, for whoever administers the engagement this address serves or the
+         *     deployment. `total` counts the groups asked for.
+         */
         get: operations["access_list_groups"];
         put?: never;
         /**
@@ -321,6 +354,46 @@ export interface paths {
          * @description What the account held through the group stops holding at its next request.
          */
         delete: operations["access_remove_group_member"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api/access/oauth/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every account's grants to MCP clients
+         * @description Every grant that can still be used, with the account it acts for. For system administrators.
+         */
+        get: operations["access_list_all_client_grants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api/access/oauth/grants/{grant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * End any account's grant to an MCP client
+         * @description End the grant, whoever gave it. For system administrators.
+         */
+        delete: operations["access_end_any_client_grant"];
         options?: never;
         head?: never;
         patch?: never;
@@ -417,7 +490,8 @@ export interface paths {
         };
         /**
          * How much each principal read of what, per day
-         * @description Allowed reads are counted, not listed. Personal data: for system administrators only.
+         * @description Allowed reads are counted, not listed. Personal data: for system administrators only. `total`
+         *     counts the counts asked for.
          */
         get: operations["access_list_read_counts"];
         put?: never;
@@ -688,6 +762,28 @@ export interface paths {
         patch: operations["access_update_space"];
         trace?: never;
     };
+    "/api/access/explanation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What an account may do in a place, and why
+         * @description With `kind`: whether the account may read and write that kind there, the policies and roles that
+         *     decided, its roles that reach into the place, and who may give roles there. Without `kind`: the same,
+         *     with the account's grid for the place instead of one cell's decisions.
+         */
+        get: operations["access_read_explanation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/access/me": {
         parameters: {
             query?: never;
@@ -733,6 +829,48 @@ export interface paths {
         put: operations["access_replace_oauth_authorization"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/access/oauth/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The MCP clients the caller has allowed to act for them
+         * @description Each approval of a client the caller gave that can still be used: the client's name as it was
+         *     shown, the scopes, the MCP address it is for, and until when it can go on without asking again.
+         */
+        get: operations["access_list_client_grants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/access/oauth/grants/{grant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * End one of the caller's grants to an MCP client
+         * @description End the grant: the client's tokens are refused from its next request, and it has to be approved
+         *     again. Another account's grant answers 404, as one that does not exist does.
+         */
+        delete: operations["access_end_client_grant"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5020,6 +5158,28 @@ export interface components {
             title: string;
         };
         /**
+         * AccessExplanationResponse
+         * @description What one account may do in one place, and why. `decisions` answers for the kind asked about, one
+         *     per action; `cells` is the grid of the place when no kind is asked about. The other is empty.
+         */
+        AccessExplanationResponse: {
+            /** Administered By */
+            administered_by: components["schemas"]["AdministratorResponse"][];
+            /** Cells */
+            cells: components["schemas"]["MaskCellResponse"][];
+            /** Decisions */
+            decisions: components["schemas"]["CellDecisionResponse"][];
+            /** Engagement */
+            engagement: string;
+            /** Grants */
+            grants: components["schemas"]["GrantResponse"][];
+            /** Kind */
+            kind: string | null;
+            /** Space */
+            space: string | null;
+            subject: components["schemas"]["AccountNameResponse"];
+        };
+        /**
          * AccessNoticeResponse
          * @description Something every system administrator is told at their next login, such as a local recovery of one.
          */
@@ -5094,6 +5254,8 @@ export interface components {
             display_name?: string | null;
             /** Email */
             email?: string | null;
+            /** End Sessions */
+            end_sessions?: true | null;
             /** Expires At */
             expires_at?: number | null;
             /** State */
@@ -5161,6 +5323,27 @@ export interface components {
             next_cursor: string | null;
             /** Total */
             total: number;
+        };
+        /** AccountNamePageResponse */
+        AccountNamePageResponse: {
+            /** Items */
+            items: components["schemas"]["AccountNameResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /**
+         * AccountNameResponse
+         * @description What an account is called, and nothing else about it: what an administrator picks a subject from.
+         */
+        AccountNameResponse: {
+            /** Display Name */
+            display_name: string | null;
+            /** Id */
+            id: string;
+            /** Login */
+            login: string;
         };
         /**
          * AccountResponse
@@ -5416,6 +5599,20 @@ export interface components {
             summary?: string | null;
             /** Version */
             version?: string | null;
+        };
+        /**
+         * AdministratorResponse
+         * @description Someone who may give roles in the place asked about.
+         */
+        AdministratorResponse: {
+            /** Display Name */
+            display_name: string | null;
+            /** Id */
+            id: string;
+            /** Login */
+            login: string;
+            /** System Administrator */
+            system_administrator: boolean;
         };
         /**
          * AffectedComponent
@@ -5883,6 +6080,39 @@ export interface components {
         Answer: {
             /** Approved */
             approved: boolean;
+        };
+        /** AnyClientGrantListResponse */
+        AnyClientGrantListResponse: {
+            /** Items */
+            items: components["schemas"]["AnyClientGrantResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /**
+         * AnyClientGrantResponse
+         * @description A grant in the administrator's list, with the account it acts for.
+         */
+        AnyClientGrantResponse: {
+            /** Account Id */
+            account_id: string;
+            /** Account Login */
+            account_login: string | null;
+            /** Approved At */
+            approved_at: number;
+            /** Client Id */
+            client_id: string;
+            /** Client Name */
+            client_name: string;
+            /** Id */
+            id: string;
+            /** Resource */
+            resource: string;
+            /** Scopes */
+            scopes: string[];
+            /** Usable Until */
+            usable_until: number;
         };
         /**
          * AppliedDiagramViewpointResponse
@@ -8374,6 +8604,25 @@ export interface components {
              */
             deletion: "cascade";
         };
+        /**
+         * CellDecisionResponse
+         * @description One action on the cell asked about, and what decided it.
+         */
+        CellDecisionResponse: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "read" | "write";
+            /** Grants */
+            grants: components["schemas"]["GrantResponse"][];
+            /** Permitted */
+            permitted: boolean;
+            /** Policies */
+            policies: string[];
+            /** Reason */
+            reason: string | null;
+        };
         /** ChangedField */
         ChangedField: {
             after: components["schemas"]["JsonValue"];
@@ -8621,6 +8870,36 @@ export interface components {
         ClientConfigurationResponse: {
             /** Snippets */
             snippets: components["schemas"]["ClientSnippetResponse"][];
+        };
+        /** ClientGrantListResponse */
+        ClientGrantListResponse: {
+            /** Items */
+            items: components["schemas"]["ClientGrantResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /**
+         * ClientGrantResponse
+         * @description One approval of an MCP client, while what it issued can still be used. `id` names the grant and is
+         *     not a credential.
+         */
+        ClientGrantResponse: {
+            /** Approved At */
+            approved_at: number;
+            /** Client Id */
+            client_id: string;
+            /** Client Name */
+            client_name: string;
+            /** Id */
+            id: string;
+            /** Resource */
+            resource: string;
+            /** Scopes */
+            scopes: string[];
+            /** Usable Until */
+            usable_until: number;
         };
         /**
          * ClientSnippetResponse
@@ -14032,6 +14311,42 @@ export interface components {
             lost: components["schemas"]["MaskChangeResponse"][];
             /** Lost Total */
             lost_total: number;
+        };
+        /** IdentityChangeRecordPageResponse */
+        IdentityChangeRecordPageResponse: {
+            /** Items */
+            items: components["schemas"]["IdentityChangeRecordResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /**
+         * IdentityChangeRecordResponse
+         * @description One change of who may do what. `kind` is the revocation journal's: `assignment-added`,
+         *     `assignment-removed`, `membership-added`, `membership-removed`, `account-disabled`, `account-enabled`,
+         *     `account-purged`, `token-revoked`, `client-grant-ended`, `password-link-issued`,
+         *     `password-link-redeemed`, `administrator-recovered`, `restored`.
+         */
+        IdentityChangeRecordResponse: {
+            /** At */
+            at: number;
+            /** By */
+            by: string | null;
+            /** Engagement */
+            engagement: string | null;
+            /** Expires At */
+            expires_at: number | null;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Space */
+            space: string | null;
+            /** Subject */
+            subject: {
+                [key: string]: string;
+            };
         };
         /**
          * IdentityChanges
@@ -19972,6 +20287,51 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    access_list_account_names: {
+        parameters: {
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+                /** @description Part of a login or a name */
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountNamePageResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     access_list_accounts: {
         parameters: {
             query?: {
@@ -20261,6 +20621,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssignmentPageResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_list_identity_changes: {
+        parameters: {
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description From this POSIX second on */
+                from?: number | null;
+                /** @description Only changes of this kind */
+                kind?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+                /** @description Only changes about this account, group, token or grant, by id */
+                subject?: string | null;
+                /** @description Before this POSIX second */
+                to?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityChangeRecordPageResponse"];
                 };
             };
             /** @description Request validation failed */
@@ -20707,6 +21118,8 @@ export interface operations {
                 cursor?: string | null;
                 /** @description How many groups on this page */
                 limit?: number | null;
+                /** @description Part of a group's name */
+                q?: string | null;
             };
             header?: never;
             path?: never;
@@ -21093,6 +21506,100 @@ export interface operations {
             };
         };
     };
+    access_list_all_client_grants: {
+        parameters: {
+            query?: {
+                /** @description Only the grants of this account, by id */
+                account?: string | null;
+                /** @description Only the grants to this client, by its id */
+                client?: string | null;
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnyClientGrantListResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_end_any_client_grant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such grant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     access_read_policy_set: {
         parameters: {
             query?: never;
@@ -21316,6 +21823,8 @@ export interface operations {
                 days?: number;
                 /** @description How many counts on this page */
                 limit?: number | null;
+                /** @description Only the reads of this account, by id */
+                principal?: string | null;
             };
             header?: never;
             path?: never;
@@ -22450,6 +22959,73 @@ export interface operations {
             };
         };
     };
+    access_read_explanation: {
+        parameters: {
+            query?: {
+                /** @description Only this action; both if omitted */
+                action?: ("read" | "write") | null;
+                /** @description The engagement this address serves, if stated */
+                engagement?: string | null;
+                /** @description A kind of artifact; the place's grid if omitted */
+                kind?: ("entity" | "connection" | "diagram" | "document" | "icon" | "candidate-architecture" | "scratchpad") | null;
+                /** @description A space of it; the whole if omitted */
+                space?: string | null;
+                /** @description Another account, by id; the caller if omitted */
+                subject?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessExplanationResponse"];
+                };
+            };
+            /** @description Only who administers the place may ask about another account */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No such account */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     access_read_state: {
         parameters: {
             query?: never;
@@ -22632,6 +23208,96 @@ export interface operations {
             };
             /** @description This deployment has no authorization server for MCP clients */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_list_client_grants: {
+        parameters: {
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientGrantListResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_end_client_grant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such grant */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

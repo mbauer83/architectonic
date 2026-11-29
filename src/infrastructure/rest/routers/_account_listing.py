@@ -1,4 +1,4 @@
-"""Which accounts of the list a reader asks for, and in what order."""
+"""Which accounts and groups of a list a reader asks for, and in what order."""
 
 from __future__ import annotations
 
@@ -29,11 +29,15 @@ class AccountsAsked:
             ends = row["expires_at"]
             if not isinstance(ends, int) or ends > self.ending_by:
                 return False
-        if self.q:
-            sought = self.q.casefold()
-            named = (row["login"], row["display_name"], row["email"])
-            return any(isinstance(text, str) and sought in text.casefold() for text in named)
+        return mentions(self.q, row["login"], row["display_name"], row["email"])
+
+
+def mentions(sought: str | None, *texts: object) -> bool:
+    """Whether one of `texts` holds `sought`, whatever its case. Nothing sought is admitted."""
+    if not sought:
         return True
+    folded = sought.casefold()
+    return any(isinstance(text, str) and folded in text.casefold() for text in texts)
 
 
 def _by_id(row: Mapping[str, object]) -> SortKey:

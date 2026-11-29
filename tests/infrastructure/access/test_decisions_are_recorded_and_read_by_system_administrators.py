@@ -217,6 +217,25 @@ class TestWhoReadsIt:
         assert page.total == len(cells)
         assert log.read_counts(since_day=day).total == 4
 
+    def test_read_counts_are_narrowed_to_one_account_and_counted_as_asked(self, tmp_path: Path) -> None:
+        """[G17] `principal` on the read counts, applied in the store, with `total` counting what was asked."""
+        served = serving_accounts(tmp_path)
+        owner, _ = _session(served, "owner", role=None, administrator=True)
+        log, day = _log(served), day_of(epoch_seconds())
+        for who, what in (("p1", "a"), ("p1", "b"), ("p2", "a")):
+            log.count_read(day=day, principal_id=who, resource=what)
+
+        answer = owner.get("/admin/api/access/read-counts", params={"principal": "p1", "limit": 1})
+
+        assert answer.status_code == 200, answer.text
+        body = answer.json()
+        assert [count["principal_id"] for count in body["items"]] == ["p1"]
+        assert body["total"] == 2 and body["next_cursor"] is not None
+        following = owner.get(
+            "/admin/api/access/read-counts", params={"principal": "p1", "cursor": body["next_cursor"]},
+        ).json()
+        assert [(count["principal_id"], count["resource"]) for count in following["items"]] == [("p1", "b")]
+
     def test_a_cursor_the_log_did_not_issue_starts_from_the_newest(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
         owner, _ = _session(served, "owner", role=None, administrator=True)

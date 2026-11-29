@@ -23,6 +23,7 @@ from src.application.identity.context import Identity, IdentityRefused
 from src.application.identity.ports import IdentityView
 from src.application.identity.profile import change_profile
 from src.application.identity.records import Account
+from src.application.identity.sessions import end_sessions_of
 from src.application.identity.system_administrators import system_administrators
 from src.application.response_shaping import page_body
 from src.domain.clock import epoch_seconds
@@ -72,6 +73,8 @@ class AccountChange(Stated):
     display_name: str | None = Field(default=None, max_length=200)
     #: Where a link that sets its password is sent; null removes it. Not for an account of the provider.
     email: str | None = Field(default=None, max_length=300)
+    #: True logs the account out of every browser now; its tokens keep working. Disabling does this too.
+    end_sessions: Literal[True] | None = None
 
 
 class OwnPasswordChange(Stated):
@@ -177,7 +180,7 @@ def create_an_account(
 
 @router.patch("/admin/api/access/accounts/{account_id}", response_model=AccountChangedResponse,
               responses=_LAST_OWNER,
-              summary="Disable or enable an account, make or unmake a system administrator, set its end")
+              summary="Disable or enable an account, log it out, make or unmake a system administrator, set its end")
 def update_an_account(
     account_id: str, body: AccountChange, request: Request, preview: bool = PREVIEW,
     access: AccessRuntime = Depends(access_dependency),
@@ -201,6 +204,8 @@ def update_an_account(
                 make_system_administrator(identity, target, actor=caller.id, now=now)
             if body.system_administrator is False:
                 demote_system_administrator(identity, target, actor=caller.id, now=now)
+            if body.end_sessions:
+                end_sessions_of(identity, target)
             if body.state == "disabled":
                 disable_account(identity, target, now=now)
             if body.state == "active":

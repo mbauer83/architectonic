@@ -19,6 +19,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from src.application.identity.accounts import end_everything_of, purge
+from src.application.identity.client_grants import GRANT_ENDED
 from src.application.identity.context import Identity
 from src.application.identity.ports import IdentityChange, JournalEntry
 from src.application.identity.records import RoleAssignment, StoreMeta
@@ -30,6 +31,7 @@ _NARROWING = {
     "account-enabled": False,
     "account-purged": True,
     "token-revoked": True,
+    GRANT_ENDED: True,
     "assignment-removed": True,
     "assignment-added": False,
     "membership-removed": True,
@@ -100,6 +102,8 @@ def _apply(change: IdentityChange, entry: JournalEntry) -> None:
                 purge(change, account)
         case "token-revoked":
             change.revoke_token(subject["token"], entry.at)
+        case "client-grant-ended":
+            change.end_oauth_family(subject["grant"], entry.at)
         case "assignment-removed":
             change.remove_assignment(
                 RoleAssignment(

@@ -139,7 +139,7 @@ class GridAuthorizer(Protocol):
     ) -> Mapping[tuple[Cell, MaskAction], PolicyAnswer]: ...
 
 
-def _within_the_credential(principal: Principal, action: MaskAction, engagement: str | None) -> bool:
+def within_the_credential(principal: Principal, action: MaskAction, engagement: str | None) -> bool:
     """The token ceiling of `authorization.decide`, for a cell: a token works in the engagements it names
     and writes only if made to."""
     token = principal.token
@@ -162,7 +162,7 @@ def compute_mask(
     errors: set[str] = set()
     for (cell, action), answer in answers.items():
         errors.update(answer.errors)
-        if answer.permitted and not answer.errors and _within_the_credential(principal, action, engagement):
+        if answer.permitted and not answer.errors and within_the_credential(principal, action, engagement):
             permitted[action].add(cell)
     return ScopeMask(
         key=MaskKey(

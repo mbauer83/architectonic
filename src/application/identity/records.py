@@ -136,6 +136,18 @@ class RoleAssignment:
 
 
 @dataclass(frozen=True, slots=True)
+class AssignmentChange:
+    """One row of the assignment history: a role given or taken, by whom, written with the change."""
+
+    sequence: int
+    at: int
+    #: The account that made the change, or the name of what did: `system`, `journal-replay`.
+    actor: str
+    change: Literal["assigned", "removed"]
+    assignment: RoleAssignment
+
+
+@dataclass(frozen=True, slots=True)
 class SessionRecord:
     ref: str
     principal_id: PrincipalId
@@ -202,7 +214,8 @@ class OAuthGrant:
     resource: str
     expires_at: int
     ended_at: int | None = None
-    #: What a code must be redeemed with: the PKCE challenge and the redirect address.
+    #: What a code must be redeemed with — the PKCE challenge and the redirect address — and, the code being
+    #: the approval's record, the client's name as it was shown and when it was approved.
     detail: Mapping[str, object] = field(default_factory=dict)
 
     def usable_at(self, now: int) -> bool:

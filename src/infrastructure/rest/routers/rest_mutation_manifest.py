@@ -140,6 +140,8 @@ IDENTITY_REST_OPERATIONS: frozenset[str] = frozenset({
     "access_revoke_token",
     "access_acknowledge_token_addresses",
     "access_revoke_any_token",
+    "access_end_client_grant",
+    "access_end_any_client_grant",
     "access_replace_password",
     "access_make_identity_changes",
     "access_update_group",
