@@ -24,12 +24,13 @@ place the environment could be forgotten.
 from __future__ import annotations
 
 import os
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from src.application.access.acting import acting_attribution
 from src.config.git_identity import SigningKeyUnusable, load_service_git_identity, service_signing_key
 from src.domain.repository.repo_layout import GENERATED_INCLUDES, RUNTIME_STATE
+from src.infrastructure.git.commit_trailers import with_trailers
 from src.infrastructure.mutation_adapters import run_git
 
 #: Local plumbing answers immediately or something is wrong.
@@ -151,11 +152,7 @@ def run_repo_git_untrimmed(repo: Path, *args: str, timeout: float = GIT_TIMEOUT)
     return result.returncode, result.stdout, result.stderr.strip()
 
 
-#: The trailer naming who asked for a change the service committed for them.
-REQUESTED_BY_TRAILER = "Requested-by"
-
-
-def commit_with_identity(repo: Path, message: str) -> tuple[int, str, str]:
+def commit_with_identity(repo: Path, message: str, trailers: Sequence[str] = ()) -> tuple[int, str, str]:
     """Commit staged changes: authored by whoever asked, committed by the service identity.
 
     Authorship is the server's to establish, never a caller's to assert: a request that could name an
@@ -163,7 +160,8 @@ def commit_with_identity(repo: Path, message: str) -> tuple[int, str, str]:
     resolved from the identity store when the write was submitted, and the message gains a
     `Requested-by:` trailer naming the account and, for a token write, the token. Where nothing is
     attributed — a single-user backend, the service's own work — the service identity is the author too
-    and there is no trailer.
+    and there is no such trailer. `trailers` are the commit's others, said in the same block
+    (`commit_trailers`): whose writes a save carries.
 
     Where the deployment names a signing key (`ARCH_GIT_SIGNING_KEY_FILE`), the commit is signed with
     it: the signature is the service's, saying the commit came through this server, and the author line
@@ -183,9 +181,7 @@ def commit_with_identity(repo: Path, message: str) -> tuple[int, str, str]:
         "GIT_COMMITTER_NAME": service.name,
         "GIT_COMMITTER_EMAIL": service.email,
     }
-    attributed = (
-        f"{message.rstrip()}\n\n{REQUESTED_BY_TRAILER}: {attribution.requested_by}" if attribution else message
-    )
+    attributed = with_trailers(message, attribution.requested_by if attribution else None, trailers)
     try:
         signing = _signing_arguments()
     except SigningKeyUnusable as unusable:

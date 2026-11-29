@@ -65,6 +65,26 @@ def has_uncommitted_changes(repo: Path) -> bool:
     return rc == 0 and bool(out)
 
 
+def staged_content_paths(repo: Path) -> frozenset[str]:
+    """The content paths the commit about to be made carries, relative to `repo`: what is staged."""
+    return _names(repo, "diff", "--cached", "--name-only", "--no-renames", "--relative", "-z")
+
+
+def uncommitted_content_paths(repo: Path) -> frozenset[str]:
+    """The content paths, relative to `repo`, that the working tree holds and the last commit does not —
+    changed, deleted or new. Asked as names, never as a status to be read back."""
+    if current_commit(repo) is None:
+        return _names(repo, "ls-files", "--cached", "--others", "--exclude-standard", "-z")
+    return _names(repo, "diff", "HEAD", "--name-only", "--no-renames", "--relative", "-z") | _names(
+        repo, "ls-files", "--others", "--exclude-standard", "-z",
+    )
+
+
+def _names(repo: Path, *question: str) -> frozenset[str]:
+    rc, out, _ = run_repo_git(repo, *question, "--", *CONTENT_PATHSPEC)
+    return frozenset(name for name in out.split("\0") if name) if rc == 0 else frozenset()
+
+
 def commits_ahead_of_main(repo: Path) -> int:
     rc, out, _ = run_repo_git(repo, "rev-list", "--count", f"{UPSTREAM_REF}..HEAD")
     try:

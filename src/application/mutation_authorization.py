@@ -209,7 +209,14 @@ class MutationExecutor(Protocol):
     """
 
     def submit(
-        self, request: MutationRequest, operation: Callable[[], _T], *, operation_name: str
-    ) -> Future[_T]: ...
+        self, request: MutationRequest, operation: Callable[[], _T], *, operation_name: str,
+        operation_id: str | None = None,
+    ) -> Future[_T]:
+        """`operation_id` is the catalogue's id of what the job performs, which the job is bound to and its
+        journalled writes name; `operation_name` stands for it where an interface has none to give."""
+        ...
 
-    def run(self, request: MutationRequest, operation: Callable[[], _T], *, operation_name: str) -> _T: ...
+    def run(
+        self, request: MutationRequest, operation: Callable[[], _T], *, operation_name: str,
+        operation_id: str | None = None,
+    ) -> _T: ...

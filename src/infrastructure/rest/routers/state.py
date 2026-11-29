@@ -381,7 +381,9 @@ def authorized_write(operation_id: str, fn: Any, /, *args: Any, **kwargs: Any) -
 
     request = build_rest_request(operation_id)
     try:
-        return mutation_executor().run(request, lambda: fn(*args, **kwargs), operation_name=fn.__name__)
+        return mutation_executor().run(
+            request, lambda: fn(*args, **kwargs), operation_name=fn.__name__, operation_id=operation_id,
+        )
     except MutationRejected as exc:
         raise _refusal(exc.denial.code, exc.denial.message) from exc
     except GateRejected as exc:
@@ -400,7 +402,9 @@ async def authorized_write_async(operation_id: str, fn: Any, /, *args: Any, **kw
 
     request = build_rest_request(operation_id)
     try:
-        future = mutation_executor().submit(request, lambda: fn(*args, **kwargs), operation_name=fn.__name__)
+        future = mutation_executor().submit(
+            request, lambda: fn(*args, **kwargs), operation_name=fn.__name__, operation_id=operation_id,
+        )
         return await asyncio.wrap_future(future)
     except MutationRejected as exc:
         raise _refusal(exc.denial.code, exc.denial.message) from exc

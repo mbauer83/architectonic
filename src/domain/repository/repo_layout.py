@@ -45,6 +45,8 @@ ARTIFACT_SOURCE_SUFFIXES: frozenset[str] = frozenset({".md", ".puml"})
 TRANSACTIONS = "transactions"
 SYNC_WORKTREES = "sync-worktrees"
 EXCHANGE_IDENTITY = "exchange-identity.json"
+#: Who made the changes the working tree holds until a save commits them, one record per published write.
+WRITE_JOURNAL = "write-journal.jsonl"
 #: The deployment's own state directory: sync state, the backend log, upgrade checkpoints.
 RUNTIME_STATE_DIR = ".arch"
 
@@ -68,6 +70,7 @@ RUNTIME_STATE: tuple[str, ...] = (
     f"{ARCH_REPO}/{TRANSACTIONS}/",
     f"{ARCH_REPO}/{SYNC_WORKTREES}/",
     f"{ARCH_REPO}/{EXCHANGE_IDENTITY}",
+    f"{ARCH_REPO}/{WRITE_JOURNAL}",
 )
 
 

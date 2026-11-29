@@ -48,7 +48,10 @@ _SYNC_STATUS = SRC / "infrastructure" / "rest" / "routers" / "sync" / "status_ca
 _CONTENT_DIRECTORY_CONSTANTS = frozenset({"MODEL", "DOCS", "DIAGRAM_CATALOG", "PROJECTS", "SCRATCHPADS"})
 
 _RUNTIME_STATE_NAMES = frozenset(
-    {repo_layout.TRANSACTIONS, repo_layout.SYNC_WORKTREES, repo_layout.EXCHANGE_IDENTITY}
+    {
+        repo_layout.TRANSACTIONS, repo_layout.SYNC_WORKTREES, repo_layout.EXCHANGE_IDENTITY,
+        repo_layout.WRITE_JOURNAL,
+    }
 )
 
 

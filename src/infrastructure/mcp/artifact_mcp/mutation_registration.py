@@ -224,7 +224,9 @@ def register_mutation_tool(
         request = row.build_request(bound.arguments)
         if request.intent not in row.intents:
             raise RuntimeError(f"Tool {name!r} built undeclared intent {request.intent!r}.")
-        future = mutation_executor().submit(request, lambda: fn(*args, **kwargs), operation_name=name)
+        future = mutation_executor().submit(
+            request, lambda: fn(*args, **kwargs), operation_name=name, operation_id=operation.operation_id,
+        )
         return await asyncio.wrap_future(future)
 
     executed.__mutation_manifest_name__ = name  # type: ignore[attr-defined]

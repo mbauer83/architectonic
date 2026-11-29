@@ -7,10 +7,11 @@ Composes the shared single-worker write queue with the workspace mutation gate:
 
 Every job carries who it runs for. The acting principal is read where the job is submitted — a
 submission for nobody is refused there — and how its commits are attributed is resolved at that moment.
-Both travel with the job as its own fields; the worker binds them around the operation and unbinds them
-after, so a job never runs as whoever the worker served last. So do the scopes the submitter reads and
-writes with, and the engagement the request addressed: what the job may see and change is what its
-submitter could when they asked, in the engagement they asked about.
+Both travel with the job as its own fields, as does the catalogue operation it performs; the worker
+binds them around the operation and unbinds them after, so a job never runs as whoever the worker served
+last. So do the scopes the submitter reads and writes with, and the engagement the request addressed:
+what the job may see and change is what its submitter could when they asked, in the engagement they
+asked about.
 
 Handlers migrated onto this executor surrender their own queue/gate wrapping —
 the executor owns the single submission; nested submission to the single-worker
@@ -33,6 +34,7 @@ from src.application.mutation_authorization import (
     MutationRequest,
 )
 from src.application.mutation_policy import authorize
+from src.application.write_journal import performing
 from src.domain.identity.principal import Principal
 from src.infrastructure.workspace.mutation_gate import WorkspaceMutationGate
 
@@ -77,7 +79,8 @@ class AuthorizedMutationExecutor:
             raise MutationRejected(decision)
 
     def submit(
-        self, request: MutationRequest, operation: Callable[[], _T], *, operation_name: str
+        self, request: MutationRequest, operation: Callable[[], _T], *, operation_name: str,
+        operation_id: str | None = None,
     ) -> Future[_T]:
         """Authorize now, then submit once; the worker re-checks a fresh snapshot
         and holds the write gate for exactly the duration of the operation.
@@ -93,15 +96,18 @@ class AuthorizedMutationExecutor:
             with addressing(engagement):
                 self._authorize_or_raise(request)
                 with (
-                    self._gate.writing(), acting_as(actor, attribution),
+                    self._gate.writing(), acting_as(actor, attribution), performing(operation_id or operation_name),
                     reading_with(lambda: reads), writing_with(lambda: writes),
                 ):
                     return operation()
 
         return self._submitter(operation_name, _authorized_and_gated)
 
-    def run(self, request: MutationRequest, operation: Callable[[], _T], *, operation_name: str) -> _T:
-        return self.submit(request, operation, operation_name=operation_name).result()
+    def run(
+        self, request: MutationRequest, operation: Callable[[], _T], *, operation_name: str,
+        operation_id: str | None = None,
+    ) -> _T:
+        return self.submit(request, operation, operation_name=operation_name, operation_id=operation_id).result()
 
 
 def build_workspace_mutation_executor(

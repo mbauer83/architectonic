@@ -1,3 +1,4 @@
 transactions/
 sync-worktrees/
 exchange-identity.json
+write-journal.jsonl

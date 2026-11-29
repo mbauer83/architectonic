@@ -37,6 +37,8 @@ class CommitAttribution:
     author_email: str
     #: Who asked, as the trailer states it: the login, and the token's name where a token carried the request.
     requested_by: str
+    #: The account alone, as a commit names whose work it carries: the login, whatever carried the request.
+    account: str
 
 
 @dataclass(frozen=True, slots=True)

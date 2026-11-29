@@ -1,7 +1,7 @@
 """The repository's own `.gitignore` for the runtime state kept beside its configuration.
 
-`.arch-repo/` holds configuration, which is content, and — in `transactions/`, `sync-worktrees/` and
-the exchange identity map — state that is not. Every git operation this product runs excludes the
+`.arch-repo/` holds configuration, which is content, and — in `transactions/`, `sync-worktrees/`, the
+exchange identity map and the write journal — state that is not. Every git operation this product runs excludes the
 second by pathspec (`_git_command.CONTENT_PATHSPEC`), so nothing here protects the product from
 itself. The file is for everyone else: a person running `git add .` in a clone, where an interrupted
 write may have left a transaction journal on disk.
