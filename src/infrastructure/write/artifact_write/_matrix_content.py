@@ -15,6 +15,7 @@ from src.application.verification.artifact_verifier import ArtifactRegistry
 from src.config.repo_paths import DIAGRAM_CATALOG, DIAGRAMS
 from src.domain.markdown_table import tables_in, text_lines
 from src.domain.repository.frontmatter import parse_frontmatter
+from src.infrastructure.write.artifact_write.staged_workspace import live_root_for, overlay_paths
 
 _ENTITY_ID_PATTERN = re.compile(r"\b([A-Z]{2,6}@\d+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*)\b")
 
@@ -95,16 +96,21 @@ def _linkify_matrix_ids(
     return _rewriting_unlinked_rows(matrix_markdown, lambda line: _ENTITY_ID_PATTERN.sub(repl, line)), replaced
 
 
+def _listed(directory: Path, pattern: str) -> list[Path]:
+    """The files of `directory` itself matching `pattern`, as the repository would list them."""
+    return [path for path in overlay_paths(directory, (pattern,)) if path.parent == directory]
+
+
 def _build_diagram_id_to_relpath(*, diagrams_dir: Path, registry: ArtifactRegistry) -> dict[str, str]:
     diagram_map: dict[str, str] = {}
     _ = registry
 
-    if diagrams_dir.exists():
-        for p in diagrams_dir.glob("*.puml"):
+    if diagrams_dir.exists() or live_root_for(diagrams_dir) is not None:
+        for p in _listed(diagrams_dir, "*.puml"):
             if p.name.startswith("_"):
                 continue
             diagram_map.setdefault(p.stem, p.name)
-        for p in diagrams_dir.glob("*.md"):
+        for p in _listed(diagrams_dir, "*.md"):
             if p.name.startswith("_"):
                 continue
             fm = _read_frontmatter(p)

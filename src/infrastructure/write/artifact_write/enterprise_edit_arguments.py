@@ -57,7 +57,11 @@ _DIAGRAM_ABSENT: dict[str, object] = {
 def recorded_as_a_change(given: Mapping[str, Any]) -> bool:
     """Whether an edit called with `given` is recorded as a change and writes nothing of this repository's
     own — asked of the call's arguments, before the edit runs."""
-    return is_recorded_instead_of_written(given.get("registry"), given["repo_root"], given["artifact_id"])
+    if given.get("part") is not None:
+        return False  # a part of a document is edited where it is stored, never recorded
+    # A diagram edit takes no registry of its own and asks its verifier's, as its interception does.
+    registry = given.get("registry") or getattr(given.get("verifier"), "registry", None)
+    return is_recorded_instead_of_written(registry, given["repo_root"], given["artifact_id"])
 
 
 def entity_change(*, into: "Interception", **candidates: Any) -> WriteResult | None:

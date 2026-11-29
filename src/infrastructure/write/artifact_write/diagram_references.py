@@ -13,8 +13,9 @@ from src.domain.artifact_id import (
 from src.domain.diagrams.recorded_references import body_contradicts_reference
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.diagram_type_registry import find_renderer
+from src.infrastructure.write.artifact_write.single_write import root_apart_from_this_write
 
-from ._artifact_deduplication import get_repository
+from ._artifact_deduplication import repository_apart_from_this_write
 
 if TYPE_CHECKING:
     from src.application.verification.artifact_verifier_registry import ArtifactRegistry
@@ -56,7 +57,7 @@ def _collect_diagram_renderer_references(
         return None, None
     refs = renderer.collect_references(
         diagram_type,
-        repo_root,
+        root_apart_from_this_write(repo_root),  # the model the diagram is drawn from, not the stage
         diagram_entities=diagram_entities,
         diagram_connections=diagram_connections,
         bindings=bindings,
@@ -140,7 +141,7 @@ def _normalize_standard_alias(artifact_id: str) -> str:
 
 
 def _alias_entity_lookup(repo_root: Path) -> dict[str, str]:
-    repo = get_repository(repo_root)
+    repo = repository_apart_from_this_write(repo_root)
     alias_map: dict[str, str] = {}
     for entity in repo.list_entities():
         if entity.display_alias:
@@ -176,7 +177,7 @@ def _infer_reference_ids_from_puml(
 
     from ._sync_helpers import resolve_untyped_relation  # noqa: PLC0415
 
-    repo = get_repository(repo_root)
+    repo = repository_apart_from_this_write(repo_root)
     alias_map = _alias_entity_lookup(repo_root)
     stereo_map = process_runtime_catalogs().ontology.archimate_stereotype_to_connection_type()
 

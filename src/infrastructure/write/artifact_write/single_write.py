@@ -49,8 +49,10 @@ from functools import wraps
 from pathlib import Path
 from typing import Any, ParamSpec, TypeVar, cast
 
+from src.application.repo_path_helpers import rendered_path_for
 from src.application.repository_confinement import is_within
 from src.application.verification.artifact_verifier import ArtifactRegistry, ArtifactVerifier
+from src.config.repo_paths import DIAGRAM_CATALOG, DIAGRAMS
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.write.artifact_write.batch_transaction import (
     BatchCommitResult,
@@ -111,6 +113,13 @@ def live_root_of_a_single_write(repo_root: Path) -> Path | None:
     return _SINGLE_WRITES.get(repo_root.resolve())
 
 
+def root_apart_from_this_write(repo_root: Path) -> Path:
+    """The repository as it is apart from the write being made: the live root a single write's stage
+    overlays, else `repo_root` itself. For what a write reads *around* itself — the model a diagram is
+    drawn from, the documents beside the one being verified — which its stage does not hold."""
+    return live_root_of_a_single_write(repo_root) or repo_root
+
+
 _P = ParamSpec("_P")
 _R = TypeVar("_R", bound=WriteResult)
 
@@ -129,6 +138,22 @@ def _in_live(result: _R, staged: Path, live: Path) -> _R:
     path = live / result.path.relative_to(staged) if is_within(result.path, staged) else result.path
     warnings = [text_in_live(warning, staged, live) for warning in result.warnings]
     return replace(result, path=path, warnings=warnings, verification=verification)
+
+
+def _pictures_of(touched: set[Path], staged: Path) -> set[Path]:
+    """The rendered pictures of the diagrams among `touched`.
+
+    A diagram write renders its picture beside the catalogue and does not report it, so the transaction
+    would publish the source and leave the picture behind. They belong to the same change: a diagram
+    that was written publishes its pictures, and one that is gone takes them with it — a picture named
+    here that the stage does not hold is removed from the live repository.
+    """
+    sources = staged / DIAGRAM_CATALOG / DIAGRAMS
+    return {
+        rendered_path_for(path, staged, suffix)
+        for path in touched if path.suffix in (".puml", ".md") and is_within(path, sources)
+        for suffix in (".svg", ".png")
+    }
 
 
 def published_through_a_transaction_unless(
@@ -178,7 +203,7 @@ def _staged(
                     domain_names=catalogs.ontology.known_domain_names(),
                 )
                 over_the_stage = ArtifactRegistry(store)
-                if "registry" in given:
+                if given.get("registry") is not None:
                     overrides["registry"] = over_the_stage
                 if verifier is not None:
                     overrides["verifier"] = verifier.over(over_the_stage)
@@ -189,6 +214,7 @@ def _staged(
                     result = operation(*args, **{**given, **overrides})
                 finally:
                     _AFTERWARDS.reset(waiting)
+                touched.update(_pictures_of(touched, staged))
                 beside_the_stage = sorted(str(path) for path in touched if live_root_for(path) is None)
                 if beside_the_stage:
                     raise RuntimeError(

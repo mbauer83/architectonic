@@ -102,12 +102,16 @@ def _render_diagram_entities_puml(
         extra["edge_labels"] = edge_labels
     if icon_source is not None and isinstance(diagram_type_mod.renderer, IconPresentingRenderer):
         extra["icon_source"] = icon_source
+    # A renderer reads the model its diagram is drawn from by the root it is given. A diagram write does
+    # not change the model, and its stage does not hold it.
+    from .single_write import root_apart_from_this_write  # noqa: PLC0415 — imports this package
+
     return diagram_type_mod.renderer.render_body(
         name,
         [],
         [],
         diagram_type,
-        repo_root,
+        root_apart_from_this_write(repo_root),
         diagram_entities=prepared_entities,
         diagram_connections=diagram_connections,
         **extra,
