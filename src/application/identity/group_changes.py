@@ -15,10 +15,12 @@ from __future__ import annotations
 
 from collections.abc import Collection
 
+from src.application.identity.accounts import record
 from src.application.identity.context import Identity, IdentityRefused
 from src.application.identity.groups import Administers, home_of, where_it_belongs
 from src.application.identity.ports import IdentityChange
 from src.application.identity.records import Group
+from src.application.identity.system_administrators import keeping_an_owner
 
 
 def _changeable(change: IdentityChange, group_id: str, administers: Administers, mapped: Collection[str]) -> Group:
@@ -65,10 +67,17 @@ def rename_group_as(
         return Group(group.id, wanted, group.scope, group.engagement)
 
 
-def remove_group_as(
+def remove_group_as(  # noqa: PLR0913 - who asks, by what authority, and what the settings and the caller allow
     identity: Identity, group_id: str, *, administers: Administers, mapped: Collection[str], actor: str, now: int,
+    with_its_roles: bool = False,
 ) -> None:
-    """Remove a group that holds no role, and with it who is in it."""
+    """Remove a group and who is in it.
+
+    One that holds a role is removed only `with_its_roles` — which the caller says having been shown what
+    its members would lose. Every role and every membership that goes with it is written to the
+    revocation journal as the removal it is, so that a store restored from before does not bring them
+    back; and the removal is refused where it would leave the deployment without a system administrator.
+    """
     with identity.store.writing() as change:
         group = _changeable(change, group_id, administers, mapped)
         of_the_group = [
@@ -76,12 +85,23 @@ def remove_group_as(
             if assignment.subject_kind == "group" and assignment.subject_id == group.id
         ]
         holding = [assignment for assignment in of_the_group if assignment.holds_at(now)]
-        if holding:
+        if holding and not with_its_roles:
             raise IdentityRefused(
                 "group_holds_roles",
-                f"The group holds {len(holding)} role(s). Take them away first: its members lose what "
-                "they hold through it, and each of those is a change to be seen as one.",
+                f"The group holds {len(holding)} role(s). Take them away first, or remove it with them having "
+                "seen what its members would lose.",
             )
-        for ended in of_the_group:
-            change.remove_assignment(ended, actor=actor, at=now)
-        change.delete_group(group.id)
+
+        def remove() -> None:
+            for assignment in of_the_group:
+                change.remove_assignment(assignment, actor=actor, at=now)
+                record(identity, change, now, "assignment-removed", {
+                    "subject_kind": "group", "subject_id": group.id, "role": assignment.role,
+                    "resource": assignment.resource,
+                })
+            for membership in change.members_of(group.id):
+                gone = {"group": group.id, "account": membership.principal_id}
+                record(identity, change, now, "membership-removed", gone)
+            change.delete_group(group.id)
+
+        keeping_an_owner(change, now, remove)

@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import Response
 
 from src.application.access.decision_log import DecisionFilter, day_of
 from src.application.access.grants import Grant
-from src.application.identity.context import IdentityRefused
+from src.application.identity.context import Identity, IdentityRefused
 from src.application.identity.groups import group_role_rule
 from src.application.identity.roles import assign_role, grants_held_by, remove_role
 from src.domain.clock import epoch_seconds
@@ -25,6 +27,7 @@ from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._access_authority import administers
 from src.infrastructure.rest.routers._grant_rows import grant_as_shown
+from src.infrastructure.rest.routers._identity_preview import PREVIEW, PREVIEWED, made_or_previewed
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS_ROLES, error_response
 
 router = APIRouter(tags=[TAG_ACCESS_ROLES])
@@ -56,73 +59,86 @@ def _engagement_scope(access: AccessRuntime, space: str | None, *, giving: bool 
     return scope
 
 
-def _give(access: AccessRuntime, grant: Grant, caller: Principal, operation_id: str) -> None:
-    try:
-        assign_role(
-            access.accounts, grant, actor=caller.id, now=epoch_seconds(), roles=access.authorizer.roles,
-            rule=group_role_rule(administers(access, caller, operation_id)),
-        )
-    except IdentityRefused as refused:
-        raise identity_refusal(refused) from refused
+def _giving(access: AccessRuntime, grant: Grant, caller: Principal, operation_id: str) -> Callable[[Identity], None]:
+    def give(identity: Identity) -> None:
+        try:
+            assign_role(
+                identity, grant, actor=caller.id, now=epoch_seconds(), roles=access.authorizer.roles,
+                rule=group_role_rule(administers(access, caller, operation_id)),
+            )
+        except IdentityRefused as refused:
+            raise identity_refusal(refused) from refused
+
+    return give
 
 
-def _take(access: AccessRuntime, grant: Grant, actor: str) -> None:
-    if not remove_role(access.accounts, grant, actor=actor, now=epoch_seconds()):
-        raise ApiError(404, "not_found", "The subject does not hold that role there.")
+def _taking(grant: Grant, actor: str) -> Callable[[Identity], None]:
+    def take(identity: Identity) -> None:
+        if not remove_role(identity, grant, actor=actor, now=epoch_seconds()):
+            raise ApiError(404, "not_found", "The subject does not hold that role there.")
+
+    return take
+
+
+def _named(verb: str, grant: Grant) -> str:
+    """Which change a preview's digest is of."""
+    return f"{verb} {grant.subject_kind} {grant.subject_id} {grant.role} on {grant.scope.text} until {grant.expires_at}"
 
 
 @router.put("/admin/api/access/engagement-roles/{subject_kind}/{subject_id}/{role}", status_code=204,
-            responses=_REFUSALS, summary="Give a role on this engagement, or on one of its spaces")
-def assign_engagement_role(
+            responses={**_REFUSALS, **PREVIEWED}, summary="Give a role on this engagement, or on one of its spaces")
+def assign_engagement_role(  # noqa: PLR0913 - the subject, the role and where, each in the address
     subject_kind: SubjectKind, subject_id: str, role: str, request: Request,
-    space: str | None = _SPACE, expires_at: int | None = _ENDS,
+    space: str | None = _SPACE, expires_at: int | None = _ENDS, preview: bool = PREVIEW,
     access: AccessRuntime = Depends(access_dependency),
-) -> None:
+) -> Response:
     """Give an account or a group reader, writer or admin on the engagement this address serves.
 
     For an admin of the engagement and for system administrators. Repeating it changes when the role ends.
     """
     caller = account_caller(request, access)
-    scope = _engagement_scope(access, space, giving=True)
-    _give(access, Grant(subject_kind, subject_id, role, scope, expires_at), caller, "access_assign_engagement_role")
+    grant = Grant(subject_kind, subject_id, role, _engagement_scope(access, space, giving=True), expires_at)
+    giving = _giving(access, grant, caller, "access_assign_engagement_role")
+    return made_or_previewed(access, giving, preview=preview, named=_named("give", grant))
 
 
 @router.delete("/admin/api/access/engagement-roles/{subject_kind}/{subject_id}/{role}", status_code=204,
-               responses={404: error_response("The subject does not hold that role there")},
+               responses={404: error_response("The subject does not hold that role there"), **PREVIEWED},
                summary="Take a role on this engagement away")
-def remove_engagement_role(
+def remove_engagement_role(  # noqa: PLR0913 - the subject, the role and where, each in the address
     subject_kind: SubjectKind, subject_id: str, role: str, request: Request, space: str | None = _SPACE,
-    access: AccessRuntime = Depends(access_dependency),
-) -> None:
+    preview: bool = PREVIEW, access: AccessRuntime = Depends(access_dependency),
+) -> Response:
     """Take the role away. It stops holding at the next request."""
     actor = account_caller(request, access).id
-    _take(access, Grant(subject_kind, subject_id, role, _engagement_scope(access, space)), actor)
+    grant = Grant(subject_kind, subject_id, role, _engagement_scope(access, space))
+    return made_or_previewed(access, _taking(grant, actor), preview=preview, named=_named("take", grant))
 
 
 @router.put("/admin/api/access/deployment-roles/{subject_kind}/{subject_id}/{role}", status_code=204,
-            responses=_REFUSALS, summary="Give a role on the whole deployment")
-def assign_deployment_role(
+            responses={**_REFUSALS, **PREVIEWED}, summary="Give a role on the whole deployment")
+def assign_deployment_role(  # noqa: PLR0913 - the subject and the role, each in the address
     subject_kind: SubjectKind, subject_id: str, role: str, request: Request, expires_at: int | None = _ENDS,
-    access: AccessRuntime = Depends(access_dependency),
-) -> None:
+    preview: bool = PREVIEW, access: AccessRuntime = Depends(access_dependency),
+) -> Response:
     """Give an account or a group a role on every engagement of the deployment. For system administrators."""
     caller = account_caller(request, access)
     grant = Grant(subject_kind, subject_id, role, DEPLOYMENT_SCOPE, expires_at)
-    _give(access, grant, caller, "access_assign_deployment_role")
+    giving = _giving(access, grant, caller, "access_assign_deployment_role")
+    return made_or_previewed(access, giving, preview=preview, named=_named("give", grant))
 
 
 @router.delete("/admin/api/access/deployment-roles/{subject_kind}/{subject_id}/{role}", status_code=204,
-               responses={404: error_response("The subject does not hold that role there")},
+               responses={404: error_response("The subject does not hold that role there"), **PREVIEWED},
                summary="Take a role on the whole deployment away")
 def remove_deployment_role(
-    subject_kind: SubjectKind, subject_id: str, role: str, request: Request,
+    subject_kind: SubjectKind, subject_id: str, role: str, request: Request, preview: bool = PREVIEW,
     access: AccessRuntime = Depends(access_dependency),
-) -> None:
+) -> Response:
     """Take the role away. For system administrators."""
     actor = account_caller(request, access).id
-    _take(access, Grant(subject_kind, subject_id, role, DEPLOYMENT_SCOPE), actor)
-
-
+    grant = Grant(subject_kind, subject_id, role, DEPLOYMENT_SCOPE)
+    return made_or_previewed(access, _taking(grant, actor), preview=preview, named=_named("take", grant))
 
 
 @router.get("/admin/api/access/accounts/{account_id}/grants", response_model=AccountGrantsResponse,

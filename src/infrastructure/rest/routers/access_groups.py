@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from src.application.identity.accounts import add_member, remove_member
-from src.application.identity.context import IdentityRefused
+from src.application.identity.context import Identity, IdentityRefused
 from src.application.identity.group_changes import remove_group_as, rename_group_as
 from src.application.identity.groups import (
     GroupListing,
@@ -25,6 +27,7 @@ from src.infrastructure.rest.contracts.errors import ApiError
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._access_authority import administers
+from src.infrastructure.rest.routers._identity_preview import PREVIEW, PREVIEWED, made_or_previewed, previewed
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS_ROLES, error_response
 
 router = APIRouter(tags=[TAG_ACCESS_ROLES])
@@ -86,43 +89,53 @@ def create_a_group(
     return _group(GroupListing(group, (), ()))
 
 
-@router.put("/admin/api/access/groups/{group_id}/members/{account_id}", status_code=204, responses=_REFUSALS,
-            summary="Put an account into a group")
-def add_group_member(
+@router.put("/admin/api/access/groups/{group_id}/members/{account_id}", status_code=204,
+            responses={**_REFUSALS, **PREVIEWED}, summary="Put an account into a group")
+def add_group_member(  # noqa: PLR0913 - the group and the account in the address, and how it is asked
     group_id: str, account_id: str, request: Request,
     expires_at: int | None = Query(default=None, description="When the membership ends, in POSIX seconds"),
-    access: AccessRuntime = Depends(access_dependency),
-) -> None:
+    preview: bool = PREVIEW, access: AccessRuntime = Depends(access_dependency),
+) -> Response:
     """The account then holds every role the group holds. The caller must administer everything the group
     holds a role on. Repeating it changes when the membership ends."""
     caller = account_caller(request, access)
     target = PrincipalId(account_id)
-    try:
-        add_member(
-            access.accounts, group_id, target, expires_at=expires_at, now=epoch_seconds(),
-            rule=membership_rule(administers(access, caller, "access_add_group_member")),
-        )
-    except IdentityRefused as refused:
-        raise identity_refusal(refused) from refused
+
+    def add(identity: Identity) -> None:
+        try:
+            add_member(
+                identity, group_id, target, expires_at=expires_at, now=epoch_seconds(),
+                rule=membership_rule(administers(access, caller, "access_add_group_member")),
+            )
+        except IdentityRefused as refused:
+            raise identity_refusal(refused) from refused
+
+    named = f"add {account_id} to {group_id} until {expires_at}"
+    return made_or_previewed(access, add, preview=preview, named=named)
 
 
-@router.delete("/admin/api/access/groups/{group_id}/members/{account_id}", status_code=204, responses=_REFUSALS,
-               summary="Take an account out of a group")
+@router.delete("/admin/api/access/groups/{group_id}/members/{account_id}", status_code=204,
+               responses={**_REFUSALS, **PREVIEWED}, summary="Take an account out of a group")
 def remove_group_member(
-    group_id: str, account_id: str, request: Request, access: AccessRuntime = Depends(access_dependency),
-) -> None:
+    group_id: str, account_id: str, request: Request, preview: bool = PREVIEW,
+    access: AccessRuntime = Depends(access_dependency),
+) -> Response:
     """What the account held through the group stops holding at its next request."""
     caller = account_caller(request, access)
     target = PrincipalId(account_id)
-    try:
-        removed = remove_member(
-            access.accounts, group_id, target, now=epoch_seconds(),
-            rule=membership_rule(administers(access, caller, "access_remove_group_member")),
-        )
-    except IdentityRefused as refused:
-        raise identity_refusal(refused) from refused
-    if not removed:
-        raise ApiError(404, "not_found", "The account is not in that group.")
+
+    def remove(identity: Identity) -> None:
+        try:
+            removed = remove_member(
+                identity, group_id, target, now=epoch_seconds(),
+                rule=membership_rule(administers(access, caller, "access_remove_group_member")),
+            )
+        except IdentityRefused as refused:
+            raise identity_refusal(refused) from refused
+        if not removed:
+            raise ApiError(404, "not_found", "The account is not in that group.")
+
+    return made_or_previewed(access, remove, preview=preview, named=f"remove {account_id} from {group_id}")
 
 
 class GroupChange(BaseModel):
@@ -157,16 +170,45 @@ def rename_a_group(
 
 
 @router.delete("/admin/api/access/groups/{group_id}", status_code=204,
-               responses={**_REFUSALS, 409: error_response("The group holds a role, or the settings name it")},
-               summary="Remove a group that holds no role")
-def remove_a_group(group_id: str, request: Request, access: AccessRuntime = Depends(access_dependency)) -> None:
-    """Remove the group and who is in it. A group that holds a role is not removed: take the roles away
-    first, so that what its members lose is each seen and recorded as a change."""
+               responses={**_REFUSALS, **PREVIEWED,
+                          409: error_response("The group holds a role, the settings name it, or the preview is stale")},
+               summary="Remove a group")
+def remove_a_group(
+    group_id: str, request: Request, preview: bool = PREVIEW,
+    expected_digest: str | None = Query(
+        default=None, max_length=64,
+        description="The digest of the preview that was shown: removes the group with the roles it holds",
+    ),
+    access: AccessRuntime = Depends(access_dependency),
+) -> Response:
+    """Remove the group and who is in it.
+
+    A group that holds a role is not removed by this alone: its members would lose what they hold
+    through it. Ask with `preview=true` to be shown what they would lose, then again with that preview's
+    `expected_digest`: the group goes with its roles if removing it would still change exactly that.
+    """
     caller = account_caller(request, access)
-    try:
-        remove_group_as(
-            access.accounts, group_id, mapped=_mapped(access), actor=caller.id, now=epoch_seconds(),
-            administers=administers(access, caller, "access_delete_group"),
+
+    def removing(*, with_its_roles: bool) -> Callable[[Identity], None]:
+        def remove(identity: Identity) -> None:
+            try:
+                remove_group_as(
+                    identity, group_id, mapped=_mapped(access), actor=caller.id, now=epoch_seconds(),
+                    administers=administers(access, caller, "access_delete_group"), with_its_roles=with_its_roles,
+                )
+            except IdentityRefused as refused:
+                raise identity_refusal(refused) from refused
+
+        return remove
+
+    named = f"remove group {group_id}"
+    if preview:
+        return made_or_previewed(access, removing(with_its_roles=True), preview=True, named=named)
+    if expected_digest is None:
+        return made_or_previewed(access, removing(with_its_roles=False), preview=False, named=named)
+    if previewed(access, removing(with_its_roles=True), named=named)["digest"] != expected_digest:
+        raise ApiError(
+            409, "conflict",
+            "Removing this group would no longer change what you were shown. Look at the preview again.",
         )
-    except IdentityRefused as refused:
-        raise identity_refusal(refused) from refused
+    return made_or_previewed(access, removing(with_its_roles=True), preview=False, named=named)

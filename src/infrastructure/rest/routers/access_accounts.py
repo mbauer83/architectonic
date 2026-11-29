@@ -19,7 +19,7 @@ from src.application.identity.accounts import (
     make_system_administrator,
     set_account_expiry,
 )
-from src.application.identity.context import IdentityRefused
+from src.application.identity.context import Identity, IdentityRefused
 from src.application.identity.ports import IdentityView
 from src.application.identity.records import Account
 from src.application.identity.system_administrators import system_administrators
@@ -28,11 +28,12 @@ from src.domain.clock import epoch_seconds
 from src.domain.identity.principal import PrincipalId
 from src.domain.paging import page_in_order
 from src.infrastructure.identity.runtime import AccessRuntime
-from src.infrastructure.rest.contracts.access import AccountListResponse, AccountResponse
+from src.infrastructure.rest.contracts.access import AccountChangedResponse, AccountListResponse, AccountResponse
 from src.infrastructure.rest.contracts.errors import ApiError, FieldError, ValidationErrorDetails
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._account_listing import ORDERS, AccountsAsked
+from src.infrastructure.rest.routers._identity_preview import PREVIEW, previewed
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS_ROLES, error_response
 from src.infrastructure.rest.routers._paging import PageQuery
 
@@ -168,29 +169,41 @@ def create_an_account(
         return _read(view, account.id, now)
 
 
-@router.patch("/admin/api/access/accounts/{account_id}", response_model=AccountResponse, responses=_LAST_OWNER,
+@router.patch("/admin/api/access/accounts/{account_id}", response_model=AccountChangedResponse,
+              responses=_LAST_OWNER,
               summary="Disable or enable an account, make or unmake a system administrator, set its end")
 def update_an_account(
-    account_id: str, body: AccountChange, request: Request, access: AccessRuntime = Depends(access_dependency),
+    account_id: str, body: AccountChange, request: Request, preview: bool = PREVIEW,
+    access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
     """Change the account. Disabling it ends its sessions and revokes its tokens in the same step.
 
-    Refused with 409 where it would leave the deployment without a system administrator. For system administrators.
+    Refused with 409 where it would leave the deployment without a system administrator. For system
+    administrators. With `preview=true` nothing is changed: the account is answered as it is, with what
+    the change would take from and give to whom.
     """
     caller = account_caller(request, access)
-    identity, target, now = access.accounts, PrincipalId(account_id), epoch_seconds()
-    try:
-        if "expires_at" in body.model_fields_set:
-            set_account_expiry(identity, target, body.expires_at, now=now)
-        if body.system_administrator is True:
-            make_system_administrator(identity, target, actor=caller.id, now=now)
-        if body.system_administrator is False:
-            demote_system_administrator(identity, target, actor=caller.id, now=now)
-        if body.state == "disabled":
-            disable_account(identity, target, now=now)
-        if body.state == "active":
-            enable_account(identity, target, now=now)
-    except IdentityRefused as refused:
-        raise identity_refusal(refused) from refused
-    with identity.store.reading() as view:
-        return _read(view, account_id, now)
+    target, now = PrincipalId(account_id), epoch_seconds()
+
+    def change(identity: Identity) -> None:
+        try:
+            if "expires_at" in body.model_fields_set:
+                set_account_expiry(identity, target, body.expires_at, now=now)
+            if body.system_administrator is True:
+                make_system_administrator(identity, target, actor=caller.id, now=now)
+            if body.system_administrator is False:
+                demote_system_administrator(identity, target, actor=caller.id, now=now)
+            if body.state == "disabled":
+                disable_account(identity, target, now=now)
+            if body.state == "active":
+                enable_account(identity, target, now=now)
+        except IdentityRefused as refused:
+            raise identity_refusal(refused) from refused
+
+    would_change = None
+    if preview:
+        would_change = previewed(access, change, named=f"change {account_id} to {body.model_dump_json()}")
+    else:
+        change(access.accounts)
+    with access.accounts.store.reading() as view:
+        return {**_read(view, account_id, now), "would_change": would_change}

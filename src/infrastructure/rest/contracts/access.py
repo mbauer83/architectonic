@@ -521,6 +521,29 @@ class MaskChangeResponse(Closed):
     action: Literal["read", "write"]
 
 
+class IdentityChangePreviewResponse(Closed):
+    """What a change of identity would change in what accounts may read and write, had it been made.
+
+    Answered in place of the change where it is asked with `preview=true`; nothing was changed. `subject`
+    is an account's id. `gained` and `lost` hold at most 500 entries each; the totals count all of them.
+    """
+
+    gained: list[MaskChangeResponse]
+    lost: list[MaskChangeResponse]
+    gained_total: int
+    lost_total: int
+    #: Names exactly this outcome of exactly this change.
+    digest: str
+
+
+class AccountChangedResponse(AccountResponse):
+    """An account after a change — or, asked with `preview=true`, as it still is, with what the change
+    would have done."""
+
+    #: Null for a change that was made.
+    would_change: IdentityChangePreviewResponse | None
+
+
 class PolicyPreviewResponse(Closed):
     """What activating a policy set would change, and why it could not be activated.
 

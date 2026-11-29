@@ -54,7 +54,9 @@ export interface paths {
          * Disable or enable an account, make or unmake a system administrator, set its end
          * @description Change the account. Disabling it ends its sessions and revokes its tokens in the same step.
          *
-         *     Refused with 409 where it would leave the deployment without a system administrator. For system administrators.
+         *     Refused with 409 where it would leave the deployment without a system administrator. For system
+         *     administrators. With `preview=true` nothing is changed: the account is answered as it is, with what
+         *     the change would take from and give to whom.
          */
         patch: operations["access_update_account"];
         trace?: never;
@@ -255,9 +257,12 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Remove a group that holds no role
-         * @description Remove the group and who is in it. A group that holds a role is not removed: take the roles away
-         *     first, so that what its members lose is each seen and recorded as a change.
+         * Remove a group
+         * @description Remove the group and who is in it.
+         *
+         *     A group that holds a role is not removed by this alone: its members would lose what they hold
+         *     through it. Ask with `preview=true` to be shown what they would lose, then again with that preview's
+         *     `expected_digest`: the group goes with its roles if removing it would still change exactly that.
          */
         delete: operations["access_delete_group"];
         options?: never;
@@ -5059,6 +5064,42 @@ export interface components {
             state?: ("active" | "disabled") | null;
             /** System Administrator */
             system_administrator?: boolean | null;
+        };
+        /**
+         * AccountChangedResponse
+         * @description An account after a change — or, asked with `preview=true`, as it still is, with what the change
+         *     would have done.
+         */
+        AccountChangedResponse: {
+            /** Created At */
+            created_at: number;
+            /** Disabled At */
+            disabled_at: number | null;
+            /** Display Name */
+            display_name: string | null;
+            /** Email */
+            email: string | null;
+            /** Expires At */
+            expires_at: number | null;
+            /** Id */
+            id: string;
+            /** Login */
+            login: string | null;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "local" | "provider";
+            /** Provider */
+            provider: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "active" | "disabled" | "purged";
+            /** System Administrator */
+            system_administrator: boolean;
+            would_change: components["schemas"]["IdentityChangePreviewResponse"] | null;
         };
         /**
          * AccountGrantsResponse
@@ -13888,6 +13929,25 @@ export interface components {
             width: number;
         };
         /**
+         * IdentityChangePreviewResponse
+         * @description What a change of identity would change in what accounts may read and write, had it been made.
+         *
+         *     Answered in place of the change where it is asked with `preview=true`; nothing was changed. `subject`
+         *     is an account's id. `gained` and `lost` hold at most 500 entries each; the totals count all of them.
+         */
+        IdentityChangePreviewResponse: {
+            /** Digest */
+            digest: string;
+            /** Gained */
+            gained: components["schemas"]["MaskChangeResponse"][];
+            /** Gained Total */
+            gained_total: number;
+            /** Lost */
+            lost: components["schemas"]["MaskChangeResponse"][];
+            /** Lost Total */
+            lost_total: number;
+        };
+        /**
          * IllegalConnectionTypeDetails
          * @description ``illegal_connection_type``: the pair the caller tried, and what the ontology permits for it.
          *
@@ -19863,7 +19923,10 @@ export interface operations {
     };
     access_update_account: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Answer what the change would take from and give to whom, and change nothing */
+                preview?: boolean;
+            };
             header?: never;
             path: {
                 account_id: string;
@@ -19882,7 +19945,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AccountResponse"];
+                    "application/json": components["schemas"]["AccountChangedResponse"];
                 };
             };
             /** @description No such account */
@@ -20172,6 +20235,8 @@ export interface operations {
             query?: {
                 /** @description When the role stops holding, in POSIX seconds; omitted, it has no end */
                 expires_at?: number | null;
+                /** @description Answer what the change would take from and give to whom, and change nothing */
+                preview?: boolean;
             };
             header?: never;
             path: {
@@ -20183,6 +20248,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description What the change would do; nothing was changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityChangePreviewResponse"];
+                };
+            };
             /** @description Successful Response */
             204: {
                 headers: {
@@ -20221,7 +20295,10 @@ export interface operations {
     };
     access_remove_deployment_role: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Answer what the change would take from and give to whom, and change nothing */
+                preview?: boolean;
+            };
             header?: never;
             path: {
                 role: string;
@@ -20232,6 +20309,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description What the change would do; nothing was changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityChangePreviewResponse"];
+                };
+            };
             /** @description Successful Response */
             204: {
                 headers: {
@@ -20273,6 +20359,8 @@ export interface operations {
             query?: {
                 /** @description When the role stops holding, in POSIX seconds; omitted, it has no end */
                 expires_at?: number | null;
+                /** @description Answer what the change would take from and give to whom, and change nothing */
+                preview?: boolean;
                 /** @description A space of this engagement; omitted, the whole engagement */
                 space?: string | null;
             };
@@ -20286,6 +20374,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description What the change would do; nothing was changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityChangePreviewResponse"];
+                };
+            };
             /** @description Successful Response */
             204: {
                 headers: {
@@ -20325,6 +20422,8 @@ export interface operations {
     access_remove_engagement_role: {
         parameters: {
             query?: {
+                /** @description Answer what the change would take from and give to whom, and change nothing */
+                preview?: boolean;
                 /** @description A space of this engagement; omitted, the whole engagement */
                 space?: string | null;
             };
@@ -20338,6 +20437,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description What the change would do; nothing was changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityChangePreviewResponse"];
+                };
+            };
             /** @description Successful Response */
             204: {
                 headers: {
@@ -20479,7 +20587,12 @@ export interface operations {
     };
     access_delete_group: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The digest of the preview that was shown: removes the group with the roles it holds */
+                expected_digest?: string | null;
+                /** @description Answer what the change would take from and give to whom, and change nothing */
+                preview?: boolean;
+            };
             header?: never;
             path: {
                 group_id: string;
@@ -20488,6 +20601,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description What the change would do; nothing was changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityChangePreviewResponse"];
+                };
+            };
             /** @description Successful Response */
             204: {
                 headers: {
@@ -20513,7 +20635,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description The group holds a role, or the settings name it */
+            /** @description The group holds a role, the settings name it, or the preview is stale */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -20618,6 +20740,8 @@ export interface operations {
             query?: {
                 /** @description When the membership ends, in POSIX seconds */
                 expires_at?: number | null;
+                /** @description Answer what the change would take from and give to whom, and change nothing */
+                preview?: boolean;
             };
             header?: never;
             path: {
@@ -20628,6 +20752,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description What the change would do; nothing was changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityChangePreviewResponse"];
+                };
+            };
             /** @description Successful Response */
             204: {
                 headers: {
@@ -20675,7 +20808,10 @@ export interface operations {
     };
     access_remove_group_member: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Answer what the change would take from and give to whom, and change nothing */
+                preview?: boolean;
+            };
             header?: never;
             path: {
                 account_id: string;
@@ -20685,6 +20821,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description What the change would do; nothing was changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityChangePreviewResponse"];
+                };
+            };
             /** @description Successful Response */
             204: {
                 headers: {

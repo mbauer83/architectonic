@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
-from src.application.access.activation import MaskChange, PolicySetInvalid
+from src.application.access.activation import PolicySetInvalid
 from src.application.access.activation_history import ActivationEntry
 from src.application.access.decision_log import RecordedDecision
 from src.application.access.scope_mask import cell_key
@@ -27,6 +27,7 @@ from src.infrastructure.rest.contracts.errors import (
     ValidationErrorDetails,
 )
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
+from src.infrastructure.rest.routers._identity_preview import changes_as_shown
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS_POLICY, error_response
 from src.infrastructure.rest.routers._paging import PageQuery
 
@@ -45,17 +46,6 @@ class PolicySetText(BaseModel):
     policies: str = Field(max_length=200_000)
 
 
-_SHOWN = 500
-
-
-def _changes(changes: tuple[MaskChange, ...]) -> list[dict[str, Any]]:
-    return [
-        {
-            "subject": change.subject, "repository": change.cell.repository, "space": change.cell.space,
-            "kind": change.cell.kind, "type": change.cell.artifact_type, "action": change.action,
-        }
-        for change in changes[:_SHOWN]
-    ]
 
 
 def _read(access: AccessRuntime) -> dict[str, Any]:
@@ -95,7 +85,8 @@ def preview_policy_set(
     account_caller(request, access)
     preview = access.preview(body.policies)
     return {
-        "problems": list(preview.problems), "gained": _changes(preview.gained), "lost": _changes(preview.lost),
+        "problems": list(preview.problems), "gained": changes_as_shown(preview.gained),
+        "lost": changes_as_shown(preview.lost),
         "gained_total": len(preview.gained), "lost_total": len(preview.lost), "digest": preview.digest,
     }
 
