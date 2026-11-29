@@ -10,6 +10,7 @@ from fastapi import APIRouter
 from src.infrastructure.rest.routers.access import router as state_and_session
 from src.infrastructure.rest.routers.access_accounts import router as accounts
 from src.infrastructure.rest.routers.access_assignments import router as assignments
+from src.infrastructure.rest.routers.access_deployment import router as deployment
 from src.infrastructure.rest.routers.access_groups import router as groups
 from src.infrastructure.rest.routers.access_oauth import router as oauth
 from src.infrastructure.rest.routers.access_password_links import router as password_links
@@ -22,5 +23,5 @@ from src.infrastructure.rest.routers.access_tokens import router as tokens
 
 ACCESS_ROUTERS: tuple[APIRouter, ...] = (
     state_and_session, sessions, tokens, accounts, roles, assignments, policies, groups, single_sign_on, oauth,
-    spaces, password_links,
+    spaces, password_links, deployment,
 )

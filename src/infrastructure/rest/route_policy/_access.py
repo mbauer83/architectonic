@@ -35,6 +35,7 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
         response=EXPORT,
     ),
     RouteRow("GET", "/admin/api/access/sso", "singleton", "access_read_single_sign_on", TYPED, response=ITEM),
+    RouteRow("GET", "/admin/api/access/deployment", "singleton", "access_read_deployment", TYPED, response=ITEM),
     RouteRow(
         "GET", "/api/access/oauth/authorizations/{request_id}", "detail", "access_read_oauth_authorization", TYPED,
         identity_parameters=("request_id",), response=ITEM,
@@ -128,6 +129,14 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
         mutation_domain="identity",
     ),
     RouteRow("GET", "/admin/api/access/policy-set", "singleton", "access_read_policy_set", TYPED, response=ITEM),
+    RouteRow(
+        "GET", "/admin/api/access/policy-set/activations", "collection", "access_list_policy_activations", TYPED,
+        response=PAGE,
+    ),
+    RouteRow(
+        "GET", "/admin/api/access/policy-set/activations/{activation_id}", "detail", "access_read_policy_activation",
+        TYPED, identity_parameters=("activation_id",), response=ITEM,
+    ),
     RouteRow(
         "POST", "/admin/api/access/policy-set/preview", "operation", "access_preview_policy_set", TYPED,
         max_body_bytes=_POLICY_BODY_BYTES, response=ITEM,

@@ -8,11 +8,19 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
 from src.application.access.activation import MaskChange, PolicySetInvalid
+from src.application.access.activation_history import ActivationEntry
 from src.application.access.decision_log import RecordedDecision
 from src.application.access.scope_mask import cell_key
+from src.application.response_shaping import page_body
 from src.domain.clock import epoch_seconds
+from src.domain.paging import SortKey, page_in_order
 from src.infrastructure.identity.runtime import AccessRuntime
-from src.infrastructure.rest.contracts.access import PolicyPreviewResponse, PolicySetResponse
+from src.infrastructure.rest.contracts.access import (
+    PolicyActivationPageResponse,
+    PolicyActivationTextResponse,
+    PolicyPreviewResponse,
+    PolicySetResponse,
+)
 from src.infrastructure.rest.contracts.errors import (
     ApiError,
     FieldError,
@@ -20,6 +28,7 @@ from src.infrastructure.rest.contracts.errors import (
 )
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS_POLICY, error_response
+from src.infrastructure.rest.routers._paging import PageQuery
 
 router = APIRouter(tags=[TAG_ACCESS_POLICY])
 
@@ -125,3 +134,45 @@ def replace_policy_set(
             determining=(f"mask-diff:{preview.digest}", f"gained:{len(preview.gained)}", f"lost:{len(preview.lost)}"),
         ))
     return _read(access)
+
+
+def _newest_first(row: dict[str, Any]) -> SortKey:
+    """A row's place where the latest activation comes first: a key that grows as the id falls."""
+    return (f"{10**12 - int(row['id']):013d}",)
+
+
+def _activation(entry: ActivationEntry, newest: int) -> dict[str, Any]:
+    return {
+        "id": str(entry.sequence), "at": entry.at, "by": entry.by,
+        "policy_digest": entry.policy_digest, "engine_version": entry.engine_version,
+        "held_back": entry.held_back, "in_force": entry.sequence == newest,
+    }
+
+
+@router.get("/admin/api/access/policy-set/activations", response_model=PolicyActivationPageResponse,
+            summary="Every time a policy set was put in force, newest first")
+def list_policy_activations(
+    request: Request, page: PageQuery, access: AccessRuntime = Depends(access_dependency),
+) -> dict[str, Any]:
+    """Who changed what the deployment permits, and when. Nothing is removed from it. The policy text of
+    one activation is read by its id."""
+    account_caller(request, access)
+    history = access.authorizer.history()
+    newest = history[-1].sequence if history else 0
+    rows = [_activation(entry, newest) for entry in history]
+    return page_body(page_in_order(rows, key=_newest_first, request=page))
+
+
+@router.get("/admin/api/access/policy-set/activations/{activation_id}", response_model=PolicyActivationTextResponse,
+            responses={404: error_response("No such activation")},
+            summary="One activation, with the policy text it put in force")
+def read_policy_activation(
+    activation_id: str, request: Request, access: AccessRuntime = Depends(access_dependency),
+) -> dict[str, Any]:
+    account_caller(request, access)
+    history = access.authorizer.history()
+    found = [entry for entry in history if str(entry.sequence) == activation_id]
+    policies = access.authorizer.policies_at(found[0].sequence) if found else None
+    if policies is None:
+        raise ApiError(404, "not_found", "There is no such activation.")
+    return {**_activation(found[0], history[-1].sequence), "policies": policies}

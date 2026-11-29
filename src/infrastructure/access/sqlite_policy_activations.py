@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from src.application.access.activation import Activation, ActivationRecord, Pair, Subject
+from src.application.access.activation_history import ActivationEntry
 from src.application.access.grants import Grant
 from src.application.access.scope_mask import Cell
 from src.domain.identity.grant_scope import GrantScope
@@ -125,6 +126,26 @@ class SqlitePolicyActivations:
                 "WHERE sequence = (SELECT MAX(sequence) FROM activations)",
                 (_pairs(awaiting), evaluated_as),
             )
+
+    def history(self) -> tuple[ActivationEntry, ...]:
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT sequence, at, by, policy_digest, schema_digest, engine_version, awaiting "
+                "FROM activations ORDER BY sequence"
+            ).fetchall()
+        return tuple(
+            ActivationEntry(
+                sequence=row["sequence"], at=row["at"], by=row["by"], policy_digest=row["policy_digest"],
+                schema_digest=row["schema_digest"], engine_version=row["engine_version"],
+                held_back=len(json.loads(row["awaiting"])),
+            )
+            for row in rows
+        )
+
+    def policies_at(self, sequence: int) -> str | None:
+        with self._lock:
+            row = self._db.execute("SELECT policies FROM activations WHERE sequence = ?", (sequence,)).fetchone()
+        return str(row["policies"]) if row is not None else None
 
     def count(self) -> int:
         with self._lock:

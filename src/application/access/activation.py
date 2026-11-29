@@ -29,6 +29,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Final, Protocol
 
+from src.application.access.activation_history import ActivationEntry
 from src.application.access.authorization import AccessRequest, Authorizer, PolicyAnswer, PrincipalFacts
 from src.application.access.default_policies import ADMIN, READER, WRITER
 from src.application.access.grants import Grant
@@ -117,6 +118,8 @@ class PolicyActivations(Protocol):
     changed what the deployment permits."""
 
     def latest(self) -> ActivationRecord | None: ...
+    def history(self) -> tuple[ActivationEntry, ...]: ...
+    def policies_at(self, sequence: int) -> str | None: ...
     def record(self, record: ActivationRecord) -> None: ...
     def amend_latest(self, *, awaiting: frozenset[Pair], evaluated_as: str) -> None: ...
 
@@ -268,6 +271,14 @@ class ActivePolicySet:
     def record(self) -> ActivationRecord | None:
         """Who put this set in force and when; None for a set nobody activated (no store of activations)."""
         return self._record
+
+    def history(self) -> tuple[ActivationEntry, ...]:
+        """Every activation there has been, oldest first; none where activations are not kept."""
+        return self._activations.history() if self._activations is not None else ()
+
+    def policies_at(self, sequence: int) -> str | None:
+        """The policy text one activation put in force; None where there is no such activation."""
+        return self._activations.policies_at(sequence) if self._activations is not None else None
 
     @property
     def activation(self) -> Activation:

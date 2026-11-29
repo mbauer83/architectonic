@@ -13,7 +13,7 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
-from src.application.access.activation import ActivePolicySet
+from src.application.access.activation import ActivePolicySet, PolicyActivations
 from src.application.access.reader_visibility import SpaceContent
 from src.application.access.scope_mask import MaskCache
 from src.application.identity.context import Identity, IdentityPeriods
@@ -56,12 +56,14 @@ class ServedAccounts:
         return client.post("/api/access/session", json=body, headers=self.page_headers)
 
 
-def with_the_policy_engine(access: AccessRuntime, *, deployment_policies: str = "") -> AccessRuntime:
+def with_the_policy_engine(
+    access: AccessRuntime, *, deployment_policies: str = "", activations: PolicyActivations | None = None,
+) -> AccessRuntime:
     """`access`, deciding by the shipped policies and `deployment_policies` as given — not verified, the way
-    a set is in force that was activated before something under it changed."""
-    return replace(
-        access, authorizer=ActivePolicySet(cedar_engine, policies=deployment_policies), masks=MaskCache(),
-    )
+    a set is in force that was activated before something under it changed. With `activations`, each
+    activation is kept there, as a deployment keeps them."""
+    active = ActivePolicySet(cedar_engine, policies=deployment_policies, activations=activations)
+    return replace(access, authorizer=active, masks=MaskCache())
 
 
 def _authorization_server(
@@ -87,7 +89,8 @@ def _authorization_server(
 def serving_accounts(
     directory: Path, *, periods: IdentityPeriods = IdentityPeriods(), deployment_policies: str = "",
     provider: TestProvider | None = None, client_documents: Mapping[str, bytes] | None = None,
-    spaces: Callable[[], SpaceContent] | None = None, mailer: Mailer | None = None, **auth: object,
+    spaces: Callable[[], SpaceContent] | None = None, mailer: Mailer | None = None,
+    activations: PolicyActivations | None = None, **auth: object,
 ) -> ServedAccounts:
     """An application under `auth.mode: required`, with `auth` overriding the section's other values.
 
@@ -115,7 +118,7 @@ def serving_accounts(
         engagement=ENGAGEMENT,
         assurance_engagement=ENGAGEMENT,
         decision_log=SqliteDecisionLog(directory / "identity" / "access-decisions.sqlite3"),
-    ), deployment_policies=deployment_policies)
+    ), deployment_policies=deployment_policies, activations=activations)
     assert settings.public_origin is not None
     return ServedAccounts(
         app=_build_app(access=access), identity=identity, access=access, origin=settings.public_origin,

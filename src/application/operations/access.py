@@ -63,9 +63,12 @@ OPERATIONS = (
     Operation("access_open_single_sign_on", "read", r.deployment, self_service=True),
     Operation("access_complete_single_sign_on", "read", r.deployment, self_service=True),
     Operation("access_read_single_sign_on", "administer", r.deployment),
+    Operation("access_read_deployment", "administer", r.deployment),
     Operation("access_read_oauth_authorization", "read", r.deployment, session_only=True, self_service=True),
     Operation("access_replace_oauth_authorization", "write", r.deployment, session_only=True, self_service=True),
     Operation("access_read_policy_set", "administer", r.deployment),
     Operation("access_preview_policy_set", "administer", r.deployment),
+    Operation("access_list_policy_activations", "administer", r.deployment),
+    Operation("access_read_policy_activation", "administer", r.deployment),
     Operation("access_replace_policy_set", "administer", r.deployment),
 )

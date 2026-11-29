@@ -147,6 +147,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/api/access/deployment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How this deployment is configured to be reached
+         * @description What the settings state about reaching this deployment: its transport and address, the networks it
+         *     accepts, how long a session lasts, who logs in with a password, whether it sends e-mail, and the
+         *     identity provider. One answer for the page that today has to be told these by whoever wrote the
+         *     settings. It is what the process started with; nothing here changes it, and no secret is in it.
+         */
+        get: operations["access_read_deployment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/api/access/deployment-roles/{subject_kind}/{subject_id}/{role}": {
         parameters: {
             query?: never;
@@ -259,6 +282,44 @@ export interface paths {
          *     fails to evaluate. A refused set changes nothing. Activating also releases what was held back.
          */
         put: operations["access_replace_policy_set"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api/access/policy-set/activations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every time a policy set was put in force, newest first
+         * @description Who changed what the deployment permits, and when. Nothing is removed from it. The policy text of
+         *     one activation is read by its id.
+         */
+        get: operations["access_list_policy_activations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api/access/policy-set/activations/{activation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One activation, with the policy text it put in force */
+        get: operations["access_read_policy_activation"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -9502,6 +9563,62 @@ export interface components {
             denied: boolean;
         };
         /**
+         * DeploymentAccessResponse
+         * @description How this deployment is configured to be reached, as its settings state it. No secret is part of
+         *     it: not a client secret, not a mail password, not a key.
+         */
+        DeploymentAccessResponse: {
+            /** Client Address Header */
+            client_address_header: string;
+            /** Client Networks */
+            client_networks: string[];
+            /** Login Failure Limit */
+            login_failure_limit: number;
+            /** Login Lock Seconds */
+            login_lock_seconds: number;
+            /** Mail Configured */
+            mail_configured: boolean;
+            /** Mcp Oauth */
+            mcp_oauth: boolean;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "none" | "required";
+            /**
+             * Password Login
+             * @enum {string}
+             */
+            password_login: "everyone" | "break_glass";
+            /** Public Origin */
+            public_origin: string | null;
+            /** Session Absolute Seconds */
+            session_absolute_seconds: number;
+            /** Session Idle Seconds */
+            session_idle_seconds: number;
+            sso: components["schemas"]["DeploymentSingleSignOnResponse"] | null;
+            /** Token Default Days */
+            token_default_days: number;
+            /** Token Max Days */
+            token_max_days: number;
+            /**
+             * Transport
+             * @enum {string}
+             */
+            transport: "http" | "https";
+            /** Trusted Proxies */
+            trusted_proxies: string[];
+        };
+        /** DeploymentSingleSignOnResponse */
+        DeploymentSingleSignOnResponse: {
+            /** Issuer */
+            issuer: string;
+            /** Label */
+            label: string;
+            /** Leeway Seconds */
+            leeway_seconds: number;
+        };
+        /**
          * DerivedAttributeSpec
          * @description A computed attribute a condition or a column may address as ``derived.<name>``.
          *
@@ -15827,6 +15944,57 @@ export interface components {
             based_on?: components["schemas"]["LayoutPlacedContract"];
             value?: components["schemas"]["LayoutPlacedContract"];
         };
+        /** PolicyActivationPageResponse */
+        PolicyActivationPageResponse: {
+            /** Items */
+            items: components["schemas"]["PolicyActivationResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /**
+         * PolicyActivationResponse
+         * @description One time a policy set was put in force. `id` counts activations from the first.
+         */
+        PolicyActivationResponse: {
+            /** At */
+            at: number;
+            /** By */
+            by: string;
+            /** Engine Version */
+            engine_version: string;
+            /** Held Back */
+            held_back: number;
+            /** Id */
+            id: string;
+            /** In Force */
+            in_force: boolean;
+            /** Policy Digest */
+            policy_digest: string;
+        };
+        /**
+         * PolicyActivationTextResponse
+         * @description An activation with the policy text it put in force.
+         */
+        PolicyActivationTextResponse: {
+            /** At */
+            at: number;
+            /** By */
+            by: string;
+            /** Engine Version */
+            engine_version: string;
+            /** Held Back */
+            held_back: number;
+            /** Id */
+            id: string;
+            /** In Force */
+            in_force: boolean;
+            /** Policies */
+            policies: string;
+            /** Policy Digest */
+            policy_digest: string;
+        };
         /**
          * PolicyPreviewResponse
          * @description What activating a policy set would change, and why it could not be activated.
@@ -19901,6 +20069,44 @@ export interface operations {
             };
         };
     };
+    access_read_deployment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeploymentAccessResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     access_assign_deployment_role: {
         parameters: {
             query?: {
@@ -20389,6 +20595,98 @@ export interface operations {
                 };
             };
             /** @description The policy set is refused; each reason names what is at fault */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_list_policy_activations: {
+        parameters: {
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyActivationPageResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_read_policy_activation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyActivationTextResponse"];
+                };
+            };
+            /** @description No such activation */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
             422: {
                 headers: {
                     [name: string]: unknown;
