@@ -43,6 +43,12 @@ def changed_relations(before: Path, after: Path) -> set[tuple[str, str]]:
     return {key for key in was.keys() | now.keys() if was.get(key) != now.get(key)}
 
 
+def is_a_relations_file(path: Path) -> bool:
+    """Whether `path` is a file relations are written down in — one whose writer is decided by which of
+    its relations a write changes, and not by where it lies."""
+    return path.name.endswith(OUTGOING_SUFFIX)
+
+
 def relation_files_owned_from_the_other_end(
     files: Iterable[Path],
     *,
@@ -61,7 +67,7 @@ def relation_files_owned_from_the_other_end(
     """
     owned: set[Path] = set()
     for staged in files:
-        if not staged.name.endswith(OUTGOING_SUFFIX):
+        if not is_a_relations_file(staged):
             continue
         changed = changed_relations(live_root / staged.relative_to(staged_root), staged)
         if changed and all(

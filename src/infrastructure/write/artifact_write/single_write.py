@@ -68,7 +68,10 @@ from src.infrastructure.write.artifact_write.batch_transaction import (
     staged_write_guard,
     text_in_live,
 )
-from src.infrastructure.write.artifact_write.relation_ownership import relation_files_owned_from_the_other_end
+from src.infrastructure.write.artifact_write.relation_ownership import (
+    is_a_relations_file,
+    relation_files_owned_from_the_other_end,
+)
 from src.infrastructure.write.artifact_write.staged_state import StagedStore
 from src.infrastructure.write.artifact_write.staged_workspace import live_root_for
 from src.infrastructure.write.artifact_write.types import WriteResult
@@ -295,6 +298,25 @@ def published_through_a_transaction(operation: Callable[_P, _R]) -> Callable[_P,
     return _staged(operation, lambda _given: False)
 
 
+def _refuse_a_preview_of_what_would_be_refused(previewed: WriteResult, live: Path) -> None:
+    """A preview answers as the write would. One that would write its artifact where its writer may not
+    is refused as that write is, in the same words — it used to answer with the plan, and the write
+    that followed was then refused.
+
+    Judged on the file the preview says it would write. A relation's file is left to the write: whose
+    it is depends on which of its sections changed, which only the write knows.
+    """
+    scope = writer_scope()
+    if scope.is_unrestricted or is_a_relations_file(previewed.path):
+        return
+    try:
+        relative = previewed.path.absolute().relative_to(live.absolute())
+    except ValueError:
+        return
+    if outside(scope, infer_repo_scope(live), live, [relative.as_posix()]):
+        raise OutsideYourScope(1)
+
+
 def _staged(
     operation: Callable[_P, _R], writes_nothing_here: Callable[[Mapping[str, Any]], bool],
 ) -> Callable[_P, _R]:
@@ -309,7 +331,10 @@ def _staged(
             args or given.get("dry_run") or _IN_PLACE.get() or live_root_for(live) is not None
             or writes_nothing_here(given)
         ):
-            return _as_its_writer_reads(operation, args, given)
+            unpublished = _as_its_writer_reads(operation, args, given)
+            if given.get("dry_run") and not _IN_PLACE.get() and live_root_for(live) is None:
+                _refuse_a_preview_of_what_would_be_refused(unpublished, live)
+            return unpublished
         verifier = given.get("verifier")
         # An operation that takes no registry still verifies against the one its verifier holds.
         registry = given.get("registry") or getattr(verifier, "registry", None)

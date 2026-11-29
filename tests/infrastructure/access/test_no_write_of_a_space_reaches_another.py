@@ -115,7 +115,10 @@ _NAMING: dict[str, tuple[tuple[str, dict[str, Any]], ...]] = {
     ),
     "diagrams_create_diagram": (("/api/diagrams", {**_DIAGRAM, "group": "open", "entity_ids": [_X]}),),
     "diagrams_replace_diagram": ((f"/api/diagrams/{OPEN_VIEW}", {**_DIAGRAM, "entity_ids": [OPEN_A, _X]}),),
-    "matrices_create_matrix": (("/api/matrices", {**_MATRIX, "entity_ids": [OPEN_A, _X]}),),
+    "matrices_create_matrix": (
+        ("/api/matrices", {**_MATRIX, "entity_ids": [OPEN_A, _X]}),
+        ("/api/matrices", {**_MATRIX, "from_entity_ids": [OPEN_A], "to_entity_ids": [_X]}),
+    ),
 }
 #: operation → (method, address, body, status) for a write that files something into the other space's
 #: group. Refused as outside her scope — but for a document, which the corpus declares no type for: that
@@ -233,9 +236,11 @@ def test_a_write_addressed_to_another_space_finds_nothing_there(
 
         assert _told(of_the_hidden, one) == []
         assert _said(of_the_hidden) == _said(of_nothing), (one, of_the_hidden.text[:300], of_nothing.text[:300])
-        # An operation that previews an artifact that is not there as one it would make says the same of
-        # one she cannot read, word for word but for the id she sent.
         assert _plan(of_the_hidden, one) == _plan(of_nothing, nothing)
+    # An operation that would make what it is addressed to where that is not there (a matrix is replaced
+    # or made under the id it is sent) would make it in no space, which is not hers: refused, previewed
+    # as made.
+    assert of_nothing.status_code >= 400, of_nothing.text[:300]
     assert _content(root) == before
 
 
@@ -263,16 +268,18 @@ def test_a_write_naming_what_is_in_another_space_is_answered_as_one_naming_nothi
     assert not [path for path in changed if SHUT_A.encode() in (root / path).read_bytes()]
 
 
+@pytest.mark.parametrize("dry_run", [True, False], ids=["previewed", "made"])
 @pytest.mark.parametrize("operation", sorted(_FILING))
 def test_a_write_that_files_into_another_space_is_refused(
-    served: tuple[ServedAccounts, Path, Any], operation: str,
+    served: tuple[ServedAccounts, Path, Any], operation: str, dry_run: bool,
 ) -> None:
+    """Previewed as made: a preview that answered with a plan the write then refused said nothing true."""
     _accounts, root, _wanda = served
     _serve(root)
     before = _content(root)
     method, address, body, refused_as = _FILING[operation]
 
-    answer = _asked(served, method, address, {**body, "group": "closed"}, dry_run=False)
+    answer = _asked(served, method, address, {**body, "group": "closed"}, dry_run=dry_run)
 
     assert _told(answer, "") == []
     assert answer.status_code == refused_as, answer.text[:600]

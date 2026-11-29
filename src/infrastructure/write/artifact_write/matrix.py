@@ -6,7 +6,10 @@ from src.application.modeling.artifact_write import format_matrix_markdown, pref
 from src.application.repository_confinement import path_inside
 from src.application.verification.artifact_verifier import ArtifactRegistry, ArtifactVerifier
 from src.config.repo_paths import DIAGRAM_CATALOG, DIAGRAMS
-from src.infrastructure.write.artifact_write.single_write import published_through_a_transaction
+from src.infrastructure.write.artifact_write.single_write import (
+    as_the_writer_reads,
+    published_through_a_transaction,
+)
 
 from ._diagram_group_move import commit_diagram_write
 from ._matrix_content import compose_matrix_body
@@ -119,9 +122,20 @@ def create_matrix(
         content=content,
         warnings=warnings,
         dry_run=dry_run,
-        verify_fn=verifier.verify_matrix_diagram_file,
+        verify_fn=_as_named_by_its_writer(verifier).verify_matrix_diagram_file,
         render=False,
     )
+
+
+def _as_named_by_its_writer(verifier: ArtifactVerifier) -> ArtifactVerifier:
+    """`verifier`, checking what a matrix names against the repository as its writer reads it.
+
+    A matrix's axes are ids its writer states, and nothing else here looks them up. Verified against
+    everything, an axis naming an entity the writer cannot read was accepted where one naming nothing is
+    refused — which told them it is there, and wrote the reference down.
+    """
+    seen = as_the_writer_reads(verifier.registry)
+    return verifier if seen is None or seen is verifier.registry else verifier.over(seen)
 
 
 def edit_matrix_metadata(
