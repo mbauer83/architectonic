@@ -1,4 +1,5 @@
-"""Who holds which role where, and which roles there are, read by those who administer the place. [G15, G16]
+"""Who holds which role where, and which roles there are, read by those who administer the place — and
+by everyone, the roles they hold themselves. [G6, G15, G16]
 
 An admin of an engagement gives its roles, so they read its assignments and the roles they may name. They
 do not read the assignments of the deployment as a whole or of another engagement: those are absent from
@@ -119,3 +120,32 @@ class TestRoles:
         assert answer.status_code == 200, answer.text
         shipped = {row["name"]: row["shipped"] for row in answer.json()["items"]}
         assert shipped == {READER: True, WRITER: True, ADMIN: True, "reviewer": False}
+
+
+class TestOnesOwnRoles:
+    """What the mask follows from: anyone logged in is shown the roles they hold, and nobody else's."""
+
+    def test_are_shown_with_the_state_of_the_caller(self, served: ServedAccounts) -> None:
+        who = _given(served)
+        olga, page = _as(served, "olga", administrator=True, role=None), served.page_headers
+        made = olga.post("/admin/api/access/groups", json={"name": "team", "scope": "engagement"}, headers=page)
+        assert made.status_code == 201, made.text
+        team = made.json()["id"]
+        assert olga.put(f"/admin/api/access/groups/{team}/members/{who['ben']}", headers=page).status_code == 204
+        given = olga.put(f"/admin/api/access/engagement-roles/group/{team}/{WRITER}", headers=page)
+        assert given.status_code == 204, given.text
+        ben = served.client()
+        assert served.log_in(ben, "ben").status_code == 200
+
+        grants = ben.get("/api/access/me").json()["grants"]
+
+        assert [(held["role"], held["engagement"], held["space"]) for held in grants["direct"]] == [
+            (READER, ENGAGEMENT, "front"),
+        ]
+        assert [(held["subject_kind"], held["subject_id"], held["role"]) for held in grants["through_groups"]] == [
+            ("group", team, WRITER),
+        ]
+        assert who["ada"] not in str(grants) and who["cy"] not in str(grants)
+
+    def test_are_null_until_the_caller_is_known(self, served: ServedAccounts) -> None:
+        assert served.client().get("/api/access/me").json()["grants"] is None

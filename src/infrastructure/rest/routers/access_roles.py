@@ -24,6 +24,7 @@ from src.infrastructure.rest.contracts.errors import ApiError, FieldError, Valid
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._access_authority import administers
+from src.infrastructure.rest.routers._grant_rows import grant_as_shown
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS, error_response
 
 router = APIRouter(tags=[TAG_ACCESS])
@@ -122,11 +123,6 @@ def remove_deployment_role(
     _take(access, Grant(subject_kind, subject_id, role, DEPLOYMENT_SCOPE), actor)
 
 
-def _grant(grant: Grant) -> dict[str, Any]:
-    return {
-        "subject_kind": grant.subject_kind, "subject_id": grant.subject_id, "role": grant.role,
-        "engagement": grant.scope.engagement, "space": grant.scope.space, "expires_at": grant.expires_at,
-    }
 
 
 @router.get("/admin/api/access/accounts/{account_id}/grants", response_model=AccountGrantsResponse,
@@ -144,8 +140,8 @@ def list_account_grants(
         held = grants_held_by(view, PrincipalId(account_id), now)
     return {
         "system_administrator": held.system_administrator,
-        "direct": [_grant(grant) for grant in held.direct],
-        "through_groups": [_grant(grant) for grant in held.through_groups],
+        "direct": [grant_as_shown(grant) for grant in held.direct],
+        "through_groups": [grant_as_shown(grant) for grant in held.through_groups],
         "groups": list(held.groups),
         "tokens": [
             {

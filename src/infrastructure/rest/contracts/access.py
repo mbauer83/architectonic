@@ -84,6 +84,9 @@ class AccessStateResponse(Closed):
     #: carry (`/e/<name>/…`). Empty until the caller is known. One the caller reads nothing of is not
     #: listed, and its address answers as an address of nothing does.
     engagements: list[str]
+    #: The roles the caller holds, themselves and through their groups: what the mask follows from. Null
+    #: until the caller is known, and on a backend without accounts, where there are none to hold.
+    grants: OwnGrantsResponse | None
     #: The engagement this answer is about — whose mask it carries. Null where the address named none and
     #: there is not exactly one.
     engagement: str | None
@@ -242,6 +245,13 @@ class RoleResponse(Closed):
 
 class RolePageResponse(PageEnvelope):
     items: list[RoleResponse]
+
+
+class OwnGrantsResponse(Closed):
+    """The roles an account holds, as it is shown them itself."""
+
+    direct: list[GrantResponse]
+    through_groups: list[GrantResponse]
 
 
 class HeldTokenResponse(Closed):

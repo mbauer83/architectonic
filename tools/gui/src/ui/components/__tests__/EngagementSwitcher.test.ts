@@ -12,7 +12,7 @@ let host: HTMLElement = document.createElement('div')
 const shown = async (engagements: string[], engagement: string | null) => {
   vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({
     mode: 'required', transport: 'https', authenticated: true, principal: null, client_address: null,
-    notices: [], mask: null, sso: null, engagements, engagement,
+    notices: [], mask: null, sso: null, engagements, grants: null, engagement,
   }), { status: 200 }))))
   await loadAccess()
   host = document.createElement('div')

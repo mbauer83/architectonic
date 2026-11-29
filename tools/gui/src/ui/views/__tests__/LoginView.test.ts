@@ -20,7 +20,7 @@ const settle = async () => {
 
 const stateOf = (sso: unknown) => ({
   mode: 'required', transport: 'https', authenticated: false, principal: null, client_address: null, notices: [],
-  mask: null, sso, engagements: [], engagement: null,
+  mask: null, sso, engagements: [], grants: null, engagement: null,
 })
 
 const shown = async (sso: unknown, address = '/login') => {

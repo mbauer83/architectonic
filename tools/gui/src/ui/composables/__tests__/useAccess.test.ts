@@ -12,6 +12,7 @@ const stateOf = (over: Record<string, unknown>) => ({
   mask: null,
   sso: null,
   engagements: [],
+  grants: null,
   engagement: null,
   ...over,
 })

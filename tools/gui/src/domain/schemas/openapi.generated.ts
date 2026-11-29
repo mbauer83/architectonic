@@ -4895,6 +4895,7 @@ export interface components {
             engagement: string | null;
             /** Engagements */
             engagements: string[];
+            grants: components["schemas"]["OwnGrantsResponse"] | null;
             mask: components["schemas"]["ScopeMaskResponse"] | null;
             /**
              * Mode
@@ -15395,6 +15396,16 @@ export interface components {
             /** Never Create When */
             never_create_when: string;
             permitted_mappings?: components["schemas"]["PermittedMappings"];
+        };
+        /**
+         * OwnGrantsResponse
+         * @description The roles an account holds, as it is shown them itself.
+         */
+        OwnGrantsResponse: {
+            /** Direct */
+            direct: components["schemas"]["GrantResponse"][];
+            /** Through Groups */
+            through_groups: components["schemas"]["GrantResponse"][];
         };
         /** OwnPasswordChange */
         OwnPasswordChange: {

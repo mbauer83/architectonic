@@ -19,7 +19,7 @@ const settle = async () => {
 
 const stateOf = (required: boolean) => ({
   mode: 'required', transport: 'https', authenticated: true, client_address: null, notices: [], mask: null,
-  sso: null, engagements: [], engagement: null,
+  sso: null, engagements: [], grants: null, engagement: null,
   principal: {
     id: 'usr_1', login: 'ada', display_name: 'Ada', system_administrator: false, credential: 'session',
     password_change_required: required,

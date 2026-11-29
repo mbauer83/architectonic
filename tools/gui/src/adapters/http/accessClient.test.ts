@@ -13,6 +13,7 @@ const state = {
   mask: null,
   sso: null,
   engagements: [],
+  grants: null,
   engagement: null,
   principal: {
     id: 'usr_1', login: 'ada', display_name: 'Ada', system_administrator: false, credential: 'session',
@@ -41,6 +42,28 @@ describe('the session', () => {
 
     expect((await readAccessState()).principal?.login).toBe('ada')
     expect(fetched.mock.calls[0]?.[0]).toBe(`${window.location.origin}/api/access/me`)
+  })
+
+  it('reads the roles the caller holds, their own and through a group', async () => {
+    const held = { role: 'reader', engagement: 'ENG-A', space: 'front', expires_at: null }
+    answer(200, {
+      ...state,
+      grants: {
+        direct: [{ subject_kind: 'account', subject_id: 'usr_1', ...held }],
+        through_groups: [{ subject_kind: 'group', subject_id: 'grp_1', ...held, role: 'writer', space: null }],
+      },
+    })
+
+    const { grants } = await readAccessState()
+
+    expect(grants?.direct.map(grant => [grant.role, grant.space])).toEqual([['reader', 'front']])
+    expect(grants?.through_groups[0]?.subject_id).toBe('grp_1')
+  })
+
+  it('refuses a state whose roles are not in the shape the server declares', async () => {
+    answer(200, { ...state, grants: { direct: [{ role: 'reader' }], through_groups: [] } })
+
+    await expect(readAccessState()).rejects.toBeDefined()
   })
 
   it('logs in with a name and a password, and out again', async () => {

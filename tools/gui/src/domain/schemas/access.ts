@@ -37,6 +37,17 @@ export const ScopeMaskSchema = Schema.Struct({
 })
 export type ScopeMask = typeof ScopeMaskSchema.Type
 
+/** One role held on one scope. `engagement` and `space` both null is the whole deployment. */
+export const GrantSchema = Schema.Struct({
+  subject_kind: Schema.Literal('account', 'group'),
+  subject_id: Schema.String,
+  role: Schema.String,
+  engagement: Schema.NullOr(Schema.String),
+  space: Schema.NullOr(Schema.String),
+  expires_at: Schema.NullOr(Schema.Number),
+})
+export type Grant = typeof GrantSchema.Type
+
 export const AccessStateSchema = Schema.Struct({
   mode: Schema.Literal('none', 'required'),
   transport: Schema.Literal('http', 'https'),
@@ -50,6 +61,11 @@ export const AccessStateSchema = Schema.Struct({
     password_login_for_everyone: Schema.Boolean,
   })),
   engagements: Schema.Array(Schema.String),
+  /** The roles the caller holds, themselves and through their groups; null until the caller is known. */
+  grants: Schema.NullOr(Schema.Struct({
+    direct: Schema.Array(GrantSchema),
+    through_groups: Schema.Array(GrantSchema),
+  })),
   engagement: Schema.NullOr(Schema.String),
 })
 export type AccessState = typeof AccessStateSchema.Type

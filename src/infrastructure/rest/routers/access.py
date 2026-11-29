@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from src.application.access.scope_mask import cell_key
 from src.application.identity.records import Notice
+from src.application.identity.roles import grants_held_by
 from src.application.identity.sessions import log_in, log_out
 from src.application.identity.system_administrators import is_system_administrator
 from src.domain.clock import epoch_seconds
@@ -20,6 +21,7 @@ from src.infrastructure.rest.contracts.access import AccessStateResponse
 from src.infrastructure.rest.contracts.errors import ApiError
 from src.infrastructure.rest.dependencies import access_dependency, client_address_of, principal_of
 from src.infrastructure.rest.routers import _served
+from src.infrastructure.rest.routers._grant_rows import grant_as_shown
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS, error_response
 
 router = APIRouter(tags=[TAG_ACCESS])
@@ -78,7 +80,20 @@ def _state(
             "password_login_for_everyone": access.settings.password_login == "everyone",
         } if access.sso is not None else None,
         "engagements": readable_engagements(access, principal) if principal is not None else [],
+        "grants": _own_grants(access, principal),
         "engagement": engagement.name if (engagement := _served.current()) is not None else None,
+    }
+
+
+def _own_grants(access: AccessRuntime, principal: Principal | None) -> dict[str, Any] | None:
+    if principal is None or access.identity is None:
+        return None
+
+    with access.identity.store.reading() as view:
+        held = grants_held_by(view, principal.id, epoch_seconds())
+    return {
+        "direct": [grant_as_shown(grant) for grant in held.direct],
+        "through_groups": [grant_as_shown(grant) for grant in held.through_groups],
     }
 
 

@@ -11,6 +11,7 @@ const access = (over: Partial<AccessState>): AccessState => ({
   mask: null,
   sso: null,
   engagements: [],
+  grants: null,
   engagement: null,
   ...over,
 })

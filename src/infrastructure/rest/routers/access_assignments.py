@@ -15,6 +15,7 @@ from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import AssignmentPageResponse, RolePageResponse
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._access_authority import administers
+from src.infrastructure.rest.routers._grant_rows import grant_as_shown
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS
 from src.infrastructure.rest.routers._paging import PageQuery, row_by_id
 
@@ -23,11 +24,7 @@ router = APIRouter(tags=[TAG_ACCESS])
 
 def _row(grant: Grant) -> dict[str, Any]:
     place = f"{grant.scope.engagement or ''}/{grant.scope.space or ''}"
-    return {
-        "id": f"{grant.subject_kind}:{grant.subject_id}:{grant.role}:{place}",
-        "subject_kind": grant.subject_kind, "subject_id": grant.subject_id, "role": grant.role,
-        "engagement": grant.scope.engagement, "space": grant.scope.space, "expires_at": grant.expires_at,
-    }
+    return {"id": f"{grant.subject_kind}:{grant.subject_id}:{grant.role}:{place}", **grant_as_shown(grant)}
 
 
 @router.get("/admin/api/access/assignments", response_model=AssignmentPageResponse,

@@ -9,7 +9,7 @@ import { addressIn, engagementRedirect, navigationFrom, offersAChoice } from '..
 
 const stateOf = (over: Partial<AccessState>): AccessState => ({
   mode: 'required', transport: 'https', authenticated: true, principal: null, client_address: null,
-  notices: [], mask: null, sso: null, engagements: [], engagement: null, ...over,
+  notices: [], mask: null, sso: null, engagements: [], grants: null, engagement: null, ...over,
 })
 
 describe('a page whose address names no engagement', () => {
