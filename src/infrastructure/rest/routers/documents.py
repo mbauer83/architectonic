@@ -216,24 +216,25 @@ def create_document(req: CreateDocumentRequest, response: Response,
 
     repo_root, registry, verifier = s.get_write_deps(catalogs)
 
-    result = s.authorized_write(
-            "documents_create_document", 
-        _create,
-        repo_root=repo_root,
-        verifier=verifier,
-        clear_repo_caches=s.clear_caches,
-        doc_type=req.doc_type,
-        title=req.title,
-        group=req.home(),
-        body=req.body,
-        keywords=req.keywords,
-        extra_frontmatter=req.extra_frontmatter,
-        artifact_id=None,
-        version=req.version,
-        status=req.status,
-        last_updated=req.last_updated,
-        dry_run=req.dry_run,
-    )
+    with _refusals_as_their_statuses():  # an unknown type and a taken name are the caller's to correct
+        result = s.authorized_write(
+                "documents_create_document", 
+            _create,
+            repo_root=repo_root,
+            verifier=verifier,
+            clear_repo_caches=s.clear_caches,
+            doc_type=req.doc_type,
+            title=req.title,
+            group=req.home(),
+            body=req.body,
+            keywords=req.keywords,
+            extra_frontmatter=req.extra_frontmatter,
+            artifact_id=None,
+            version=req.version,
+            status=req.status,
+            last_updated=req.last_updated,
+            dry_run=req.dry_run,
+        )
     # A dry run created nothing, so it is a 200 describing a plan — never a 201 naming a resource
     # that does not exist. A real create names it, in Location as well as in the body.
     if result.wrote:
@@ -245,7 +246,7 @@ def create_document(req: CreateDocumentRequest, response: Response,
 
 @contextmanager
 def _refusals_as_their_statuses() -> Iterator[None]:
-    """A document write's refusals, each as the status it is. One place, for every document edit.
+    """A document write's refusals, each as the status it is. One place, for every document write.
 
     The refusals are the caller's, and none was translated: a bare `ValueError` reached the error
     middleware and became a non-disclosing 500, so "you named a document that is not there" was
