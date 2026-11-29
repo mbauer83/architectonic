@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from src.application import rename_followers
-from src.application.artifacts.visibility import Readable, VisibilityScope, writing_with
+from src.application.artifacts.visibility import Readable, VisibilityScope, reading_with, writing_with
 from src.application.artifacts.write_effects import OutsideYourScope
 from src.application.rename_followers import ArtifactRenamed
 from src.infrastructure.mcp import mcp_artifact_server as mcp
@@ -718,3 +718,52 @@ class TestAChangeOutsideAnyTransaction:
             )
 
         assert _state(repo) == before
+
+
+class TestTheToolsAnswerAsTheirCallerReads:
+    """The MCP tools reach the same operations by another road: their own registry, no request handler.
+    A caller who reads and writes one space is told of another space's artifact what they are told of
+    one that does not exist."""
+
+    @staticmethod
+    def _refusal(act: object) -> str:
+        with reading_with(lambda: OF_OPEN), writing_with(lambda: OF_OPEN), pytest.raises(ValueError) as refused:
+            act()  # type: ignore[operator]
+        return f"{type(refused.value).__name__}: {refused.value}"
+
+    @pytest.mark.parametrize("dry_run", [True, False])
+    def test_editing_and_deleting_an_entity_they_cannot_read(
+        self, repo: Path, pair: tuple[str, str], dry_run: bool,
+    ) -> None:
+        _, theirs = pair
+        nothing = "VAL@1700000001.NoSuch.nothing"
+        before = _state(repo)
+
+        for tool in (
+            lambda artifact_id: mcp.artifact_edit_entity(
+                artifact_id=artifact_id, summary="defaced", dry_run=dry_run, repo_root=str(repo)),
+            lambda artifact_id: mcp.artifact_delete_entity(
+                artifact_id=artifact_id, dry_run=dry_run, repo_root=str(repo)),
+        ):
+            of_theirs = self._refusal(lambda tool=tool: tool(theirs))
+            of_nothing = self._refusal(lambda tool=tool: tool(nothing))
+
+            assert of_theirs.replace(theirs, "ID") == of_nothing.replace(nothing, "ID")
+            assert "Theirs" not in of_theirs and "transactions" not in of_theirs
+
+        assert _state(repo) == before
+
+    def test_relating_to_an_entity_they_cannot_read(self, repo: Path, pair: tuple[str, str]) -> None:
+        mine, theirs = pair
+        nothing = "VAL@1700000001.NoSuch.nothing"
+
+        def relate(target: str) -> object:
+            return mcp.artifact_add_connection(
+                source_entity=mine, connection_type=INFLUENCE, target_entity=target, dry_run=False,
+                repo_root=str(repo),
+            )
+
+        of_theirs = self._refusal(lambda: relate(theirs))
+        of_nothing = self._refusal(lambda: relate(nothing))
+
+        assert of_theirs.replace(theirs, "ID") == of_nothing.replace(nothing, "ID")

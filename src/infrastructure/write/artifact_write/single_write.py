@@ -145,6 +145,18 @@ def live_root_of_a_single_write(repo_root: Path) -> Path | None:
 _WHOLE: ContextVar[ArtifactRegistry | None] = ContextVar("whole_registry", default=None)
 
 
+#: The registry of the write in progress as its writer reads it, where that is less than all of it.
+_SEEN: ContextVar[ArtifactRegistry | None] = ContextVar("seen_registry", default=None)
+
+
+def as_the_writer_reads(registry: ArtifactRegistry | None) -> ArtifactRegistry | None:
+    """`registry` — one an operation holds for verifying, which is all of the repository — as the writer
+    of the write in progress reads it, for looking up what the write *names*. An operation that takes no
+    registry of its own looks things up in its verifier's; what the writer cannot read must not be found
+    there either."""
+    return _SEEN.get() or registry
+
+
 def whole_registry(seen: ArtifactRegistry) -> ArtifactRegistry:
     """Everything the repository holds, for the checks that keep it consistent. An operation is given a
     registry that reads as its writer reads — what the writer cannot read is not found, as what does not
@@ -167,6 +179,18 @@ def is_hidden_from_the_writer(path: Path) -> bool:
             continue
         return bool(outside(scope, infer_repo_scope(live), live, [relative.as_posix()]))
     return False
+
+
+def is_unreadable_to_the_writer(repo_root: Path, kind: str, artifact_id: str) -> bool:
+    """Whether the repository holds a `kind` with this id that the writer of the write in progress cannot
+    read. Where a file lies does not always say: a diagram in the writer's own collection that draws
+    another space's entity is not theirs to read. Asked of the repository as the reader reads it."""
+    scope = reader_scope()
+    if scope.is_unrestricted:
+        return False
+    held = get_repository(root_apart_from_this_write(repo_root))
+    found = getattr(held, f"get_{kind}")
+    return found(artifact_id) is not None and getattr(held.read_as(scope), f"get_{kind}")(artifact_id) is None
 
 
 def root_apart_from_this_write(repo_root: Path) -> Path:
@@ -226,14 +250,17 @@ def _as_read(store: object) -> object:
 def _as_its_writer_reads(operation: Callable[..., _R], args: tuple[Any, ...], given: dict[str, Any]) -> _R:
     """`operation` run where it is — a dry run, a call inside another's stage — with the registry it
     looks things up in reading as its writer reads, and the whole one kept for its consistency checks."""
-    registry = given.get("registry")
+    verifier = given.get("verifier")
+    registry = given.get("registry") or getattr(verifier, "registry", None)
     if not isinstance(registry, ArtifactRegistry) or reader_scope().is_unrestricted or _WHOLE.get() is not None:
         return operation(*args, **given)
-    whole_before = _WHOLE.set(registry)
+    seen = ArtifactRegistry(_as_read(registry.store))  # type: ignore[arg-type]
+    whole_before, seen_before = _WHOLE.set(registry), _SEEN.set(seen)
     try:
-        return operation(*args, **{**given, "registry": ArtifactRegistry(_as_read(registry.store))})  # type: ignore[arg-type]
+        return operation(*args, **({**given, "registry": seen} if given.get("registry") is not None else given))
     finally:
         _WHOLE.reset(whole_before)
+        _SEEN.reset(seen_before)
 
 
 def _owned_from_the_other_end(directly: set[Path], live: Path, staged: Path) -> set[Path]:
@@ -302,6 +329,7 @@ def _staged(
         try:
             overrides: dict[str, Any] = {"repo_root": staged, "clear_repo_caches": reported}
             whole: ArtifactRegistry | None = None
+            seen: ArtifactRegistry | None = None
             if registry is not None:
                 catalogs = verifier.runtime_catalogs if verifier is not None else process_runtime_catalogs()
 
@@ -312,13 +340,15 @@ def _staged(
                     ))
 
                 whole = over_the_stage(registry.store)
+                # What the operation looks things up in reads as its writer reads: an artifact the
+                # writer cannot read is not found, in the words of one that does not exist.
+                seen = whole if reader_scope().is_unrestricted else over_the_stage(_as_read(registry.store))
                 if given.get("registry") is not None:
-                    # What the operation looks things up in reads as its writer reads: an artifact the
-                    # writer cannot read is not found, in the words of one that does not exist.
-                    overrides["registry"] = over_the_stage(_as_read(registry.store))
+                    overrides["registry"] = seen
                 if verifier is not None:
                     overrides["verifier"] = verifier.over(whole)  # what is written is verified against all of it
             whole_before = _WHOLE.set(whole)
+            seen_before = _SEEN.set(None if whole is None or seen is whole else seen)
             afterwards: list[Callable[[], Sequence[str]]] = []
             waiting = _AFTERWARDS.set(afterwards)
             with staged_write_guard(staged):
@@ -328,13 +358,14 @@ def _staged(
                     # What an operation says when it refuses names files where it looked for them. The
                     # staging copy is gone when that is read, and is nobody's business: restated.
                     refusal.args = tuple(
-                        text_in_live(said, staged.resolve(), live) if isinstance(said, str) else said
+                        said.replace(str(staged.resolve()), str(live)) if isinstance(said, str) else said
                         for said in refusal.args
                     )
                     raise
                 finally:
                     _AFTERWARDS.reset(waiting)
                     _WHOLE.reset(whole_before)
+                    _SEEN.reset(seen_before)
                 directly.update(_pictures_of(touched, staged) - touched)
                 touched.update(_pictures_of(touched, staged))
                 beside_the_stage = sorted(str(path) for path in touched if live_root_for(path) is None)

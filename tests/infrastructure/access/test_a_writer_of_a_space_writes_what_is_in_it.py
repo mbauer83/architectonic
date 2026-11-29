@@ -22,12 +22,24 @@ from src.application.access.grants import Grant
 from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.identity.roles import assign_role
+from src.domain.artifact_id import connection_id, stable_conn_id
 from src.domain.identity.grant_scope import GrantScope
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state
 from tests.support.access_fixtures import ENGAGEMENT, ServedAccounts, serving_accounts
 from tests.support.identity_fixtures import NOW, account
-from tests.support.scoped_corpus import OPEN_A, OPEN_B, OPEN_DOC, SHUT_A, SHUT_DOC, two_group_repository
+from tests.support.scoped_corpus import (
+    CROSSING,
+    CROSSING_VIEW,
+    OPEN_A,
+    OPEN_B,
+    OPEN_DOC,
+    SHUT_A,
+    SHUT_DOC,
+    SHUT_INSIDE,
+    SHUT_VIEW,
+    two_group_repository,
+)
 
 _KINDS = ("entity", "connection", "diagram", "document")
 _SPACES = {
@@ -58,6 +70,10 @@ def _content(root: Path) -> dict[str, str]:
 
 _NOWHERE = "REQ@1000000299.NoSuch.widget-nowhere"
 _NO_DOC = "STD@1000000298.NoSuch.widget-no-standard"
+_NO_VIEW = "DIA@1000000297.NoSuch.widget-no-view"
+_DEFACED = {"description": "Defaced.", "dry_run": False}
+_HIDDEN_NAMES = ("Widget Gamma", "Widget Secret", "Widget Delta", "Widget view")
+_NO_RELATION = stable_conn_id(connection_id(_NOWHERE, OPEN_A, "archimate-association"))
 
 
 def _said(answer: Any) -> tuple[int, str]:
@@ -126,6 +142,13 @@ class TestWhatIsNotHers:
             ("delete", "/api/entities/{id}?dry_run=true", None, SHUT_A, _NOWHERE),
             ("patch", "/api/documents/{id}", {"title": "Defaced", "dry_run": False}, SHUT_DOC, _NO_DOC),
             ("delete", "/api/documents/{id}?dry_run=false", None, SHUT_DOC, _NO_DOC),
+            ("delete", "/api/diagrams/{id}?dry_run=false", None, SHUT_VIEW, _NO_VIEW),
+            ("delete", "/api/diagrams/{id}?dry_run=true", None, SHUT_VIEW, _NO_VIEW),
+            ("delete", "/api/diagrams/{id}?dry_run=false", None, CROSSING_VIEW, _NO_VIEW),
+            ("patch", "/api/connections/{id}", _DEFACED, SHUT_INSIDE, _NO_RELATION),
+            ("patch", "/api/connections/{id}", _DEFACED, CROSSING, _NO_RELATION),
+            ("delete", "/api/connections/{id}?dry_run=false", None, SHUT_INSIDE, _NO_RELATION),
+            ("delete", "/api/connections/{id}?dry_run=false", None, CROSSING, _NO_RELATION),
         ],
     )
     def test_what_she_cannot_read_is_answered_as_what_does_not_exist(
@@ -146,11 +169,9 @@ class TestWhatIsNotHers:
 
         assert _said(of_the_hidden) == _said(of_nothing), (of_the_hidden.text[:300], of_nothing.text[:300])
         assert of_the_hidden.status_code >= 400
-        for word in ("Widget Gamma", "Widget Secret", "Widget Delta", "closed", "staged", "transactions"):
-            assert word not in of_the_hidden.text, word
-        assert of_the_hidden.text.replace(hidden, "X") == of_nothing.text.replace(unknown, "X") or (
-            "request_id" in of_the_hidden.text
-        )
+        said = of_the_hidden.text.replace(hidden, "")  # the id is the caller's own; it may be said back
+        for word in (*_HIDDEN_NAMES, "closed", "staged", "transactions"):
+            assert word not in said, word
         assert _content(root) == before
 
     @pytest.mark.parametrize(
@@ -189,6 +210,37 @@ class TestWhatIsNotHers:
         assert answer.status_code == 403, answer.text[:300]
         assert answer.json()["detail"]["details"]["reason_code"] == "outside_your_scope"
         assert _content(root) == before
+
+    def test_renaming_her_entity_does_not_count_what_followed_in_the_other_space(
+        self, served: tuple[ServedAccounts, Path, Any],
+    ) -> None:
+        """A relation in the other space names her entity and follows the rename. That it did, and how
+        many files did, is not hers to be told: the answer counts what she can read."""
+        accounts, root, wanda = served
+
+        def renamed(name: str, new_name: str, *, named_from_the_other_space: bool) -> str:
+            made = wanda.post(
+                "/api/entities", headers=accounts.page_headers,
+                json={"artifact_type": "requirement", "name": name, "group": "open", "dry_run": False},
+            )
+            entity = made.json()["artifact_id"]
+            if named_from_the_other_space:
+                folder = root / "projects" / "closed" / "model" / "motivation" / "requirement"
+                outgoing = folder / f"{SHUT_A}.outgoing.md"
+                outgoing.write_text(outgoing.read_text() + f"### archimate-association → {entity}\n\n")
+                shared_artifact_index(root).refresh()
+            answer = wanda.patch(
+                f"/api/entities/{entity}", json={"name": new_name, "dry_run": False}, headers=accounts.page_headers,
+            )
+            assert answer.status_code == 200 and answer.json()["wrote"], answer.text
+            return " ".join(answer.json()["warnings"]).replace(answer.json()["artifact_id"], "ID")
+
+        alone = renamed("Widget Eta", "Widget Eta Two", named_from_the_other_space=False)
+        followed = renamed("Widget Theta", "Widget Theta Two", named_from_the_other_space=True)
+
+        assert followed.replace("theta", "eta") == alone, (alone, followed)
+        closed = (root / "projects" / "closed" / "model" / "motivation" / "requirement" / f"{SHUT_A}.outgoing.md")
+        assert "widget-theta-two" in closed.read_text(), "and the relation did follow"
 
     def test_deleting_what_only_hidden_content_refers_to_is_refused_in_one_fixed_sentence(
         self, served: tuple[ServedAccounts, Path, Any],

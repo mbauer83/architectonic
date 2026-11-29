@@ -15,6 +15,7 @@ from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.write.artifact_write.repository_files import rename_file, write_file
 from src.infrastructure.write.artifact_write.single_write import (
     after_publishing,
+    is_hidden_from_the_writer,
     maintaining,
     published_through_a_transaction_unless,
 )
@@ -300,7 +301,10 @@ def edit_entity(
         for path in (*referrer_paths, *doc_link_paths):
             clear_repo_caches(path)
 
-    total_rewrites = len(renamed_paths) + len(referrer_paths) + len(doc_link_paths)
+    # Counted as the writer reads: that something elsewhere followed the rename is not theirs to be told.
+    total_rewrites = sum(
+        not is_hidden_from_the_writer(path) for path in (*renamed_paths, *referrer_paths, *doc_link_paths)
+    )
     warnings.append(f"Renamed artifact-id to {effective_artifact_id} and updated {total_rewrites} outgoing file(s).")
     # Announced after the rename is committed, never before: a tier that holds this id can then
     # follow, and one that cannot — a locked confidential store, an unconfigured capability — leaves

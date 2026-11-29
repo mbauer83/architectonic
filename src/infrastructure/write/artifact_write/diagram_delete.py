@@ -13,7 +13,8 @@ from src.config.repo_paths import DIAGRAM_CATALOG, DIAGRAMS, RENDERED
 from src.domain.artifact_id import stable_id
 from src.infrastructure.write.artifact_write.repository_files import remove_file
 from src.infrastructure.write.artifact_write.single_write import (
-    is_hidden_from_the_writer,
+    as_the_writer_reads,
+    is_unreadable_to_the_writer,
     published_through_a_transaction,
 )
 from src.infrastructure.write.artifact_write.staged_workspace import overlay_paths
@@ -45,10 +46,12 @@ def find_diagram_file(repo_root: Path, artifact_id: str) -> Path | None:
     short_matches: list[Path] = []
     for suffix in ("*.puml", "*.md"):
         for path in sorted(overlay_paths(diagrams_root, (suffix,))):
-            if path.parent.name == RENDERED or is_hidden_from_the_writer(path):
+            if path.parent.name == RENDERED:
                 continue
             fm = parse_frontmatter_from_path(path) or {}
             found_id = str(fm.get("artifact-id", ""))
+            if found_id and is_unreadable_to_the_writer(repo_root, "diagram", found_id):
+                continue  # not found, as one that does not exist is not
             if found_id == artifact_id:
                 return path
             if found_id and stable_id(found_id) == short:
@@ -82,8 +85,9 @@ def _delete_diagram_core(
     committed_repo: CandidateRepository | None = None,
 ) -> WriteResult:
     diagram_path = None
-    if verifier is not None and verifier.registry is not None:
-        diagram_path = verifier.registry.find_file_by_id(artifact_id)
+    named_in = as_the_writer_reads(verifier.registry) if verifier is not None else None
+    if named_in is not None:
+        diagram_path = named_in.find_file_by_id(artifact_id)
     if diagram_path is None:
         diagram_path = find_diagram_file(repo_root, artifact_id)
     if diagram_path is None:

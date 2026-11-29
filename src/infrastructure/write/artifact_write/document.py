@@ -42,7 +42,7 @@ from ._document_text import (
 from .boundary import assert_engagement_write_root, modification_stamp
 from .coerce import as_optional_str_list
 from .enterprise_edit_arguments import Interception, document_change, recorded_as_a_change
-from .single_write import published_through_a_transaction, published_through_a_transaction_unless
+from .single_write import as_the_writer_reads, published_through_a_transaction, published_through_a_transaction_unless
 from .types import WriteResult
 from .verify import document_write_allowed, verify_document_write
 
@@ -125,7 +125,7 @@ def create_document(
             },
         )
 
-    path_of = artifact_paths(repo_root, verifier.registry)
+    path_of = artifact_paths(repo_root, as_the_writer_reads(verifier.registry))
     actual_body = (
         id_links_expanded(body, written_to=doc_dir, path_of=path_of)
         if body
@@ -329,8 +329,9 @@ def delete_document(
 
     docs_root = repo_root / DOCS
     path = None
-    if verifier is not None and verifier.registry is not None:
-        path = verifier.registry.find_file_by_id(artifact_id)
+    named_in = as_the_writer_reads(verifier.registry) if verifier is not None else None
+    if named_in is not None:
+        path = named_in.find_file_by_id(artifact_id)
     if path is None:
         path = _resolve_document_path(docs_root, artifact_id)
     if path is None:

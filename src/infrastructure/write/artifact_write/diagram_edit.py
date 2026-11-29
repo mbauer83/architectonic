@@ -17,7 +17,10 @@ from src.domain.diagrams.diagram_format_version import (
 from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.layout.layout_block import LAYOUT_KEY
 from src.domain.purpose_lines import read_purpose_lines
-from src.infrastructure.write.artifact_write.single_write import published_through_a_transaction_unless
+from src.infrastructure.write.artifact_write.single_write import (
+    as_the_writer_reads,
+    published_through_a_transaction_unless,
+)
 
 from ._diagram_edge_labels import merged_edge_labels
 from ._diagram_group_move import commit_diagram_write
@@ -130,7 +133,8 @@ def edit_diagram(
 
     warnings: list[str] = []
 
-    _find = verifier.registry.find_file_by_id if verifier.registry is not None else None
+    named_in = as_the_writer_reads(verifier.registry)  # what the edit names is looked up as its writer reads
+    _find = named_in.find_file_by_id if named_in is not None else None
     # By its conventional place or the registry, else by listing the catalogue as the repository would:
     # in a stage a diagram nothing has touched is not at its place until it is listed.
     by_place_or_registry = resolve_diagram_source_path(repo_root, artifact_id, _find)
@@ -193,7 +197,7 @@ def edit_diagram(
     eff_authored_groupings = stated_groupings if stated_groupings is not None else _existing_ag
     # A caller may name an entity by its short id; recorded beside the full id the body's inference
     # finds, it was listed twice (B83). Normalised here, where the caller's statement enters.
-    eff_entity_ids_used = full_entity_spellings(entity_ids_used, verifier.registry)
+    eff_entity_ids_used = full_entity_spellings(entity_ids_used, named_in)
     if eff_entity_ids_used is None:
         eff_entity_ids_used = as_optional_str_list(fm.get("entity-ids-used"))
     # Kept apart on purpose. Merging a caller's own argument with what a new body draws is right;
@@ -307,7 +311,7 @@ def edit_diagram(
     # Drop references to entities/connections that no longer exist (e.g. after a rename or
     # delete) so a stale cached reference cannot leave the diagram permanently unwritable.
     eff_entity_ids_used, eff_connection_ids_used = _prune_unknown_references(
-        verifier.registry, eff_entity_ids_used, eff_connection_ids_used
+        named_in, eff_entity_ids_used, eff_connection_ids_used
     )
 
     from src.domain.viewpoints.viewpoint_application_parsing import normalize_viewpoint_frontmatter
