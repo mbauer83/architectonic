@@ -137,6 +137,9 @@ export interface paths {
         /**
          * The decision log: every write, administration and refusal, newest first
          * @description Who was allowed or refused what. Personal data: for system administrators only.
+         *
+         *     `total` counts the decisions asked for. Each carries the login of its account and the name of the
+         *     token it came by, as they are now — null for an account that was purged or a token that is gone.
          */
         get: operations["access_list_decisions"];
         put?: never;
@@ -9506,12 +9509,16 @@ export interface components {
             outcome: "allow" | "deny";
             /** Principal Id */
             principal_id: string;
+            /** Principal Login */
+            principal_login: string | null;
             /** Reason */
             reason: string | null;
             /** Resource */
             resource: string;
             /** Token Id */
             token_id: string | null;
+            /** Token Name */
+            token_name: string | null;
         };
         /** DeleteElement */
         DeleteElement: {
@@ -20031,8 +20038,20 @@ export interface operations {
             query?: {
                 /** @description The `next_cursor` of the page before this one */
                 cursor?: string | null;
+                /** @description Only decisions about this engagement */
+                engagement?: string | null;
+                /** @description From this POSIX second on */
+                from?: number | null;
                 /** @description How many decisions on this page */
                 limit?: number | null;
+                /** @description Only decisions on this operation, by id */
+                operation?: string | null;
+                /** @description Only allowed, or only refused */
+                outcome?: ("allow" | "deny") | null;
+                /** @description Only decisions about this account, by id */
+                principal?: string | null;
+                /** @description Before this POSIX second */
+                to?: number | null;
             };
             header?: never;
             path?: never;

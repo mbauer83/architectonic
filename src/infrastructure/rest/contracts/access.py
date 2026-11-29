@@ -293,6 +293,9 @@ class DecisionResponse(Closed):
     at: int
     principal_id: str
     token_id: str | None
+    #: The account's login and the token's name as they are now; null once purged or gone.
+    principal_login: str | None
+    token_name: str | None
     operation_id: str
     action: str
     resource: str

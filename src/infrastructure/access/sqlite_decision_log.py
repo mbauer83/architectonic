@@ -12,7 +12,7 @@ import sqlite3
 import threading
 from pathlib import Path
 
-from src.application.access.decision_log import ReadCount, RecordedDecision
+from src.application.access.decision_log import DecisionFilter, ReadCount, RecordedDecision
 from src.domain.paging import Page, decode_cursor, effective_limit, encode_cursor
 
 DECISION_LOG_FILE = "access-decisions.sqlite3"
@@ -49,6 +49,25 @@ def _position(cursor: str | None) -> tuple[int, int] | None:
     return int(key[0]), int(key[1])
 
 
+def _asked(only: DecisionFilter) -> tuple[str, tuple[object, ...]]:
+    """`only` as a condition over the decisions and the values it is asked with. The condition is made of
+    fixed text; what a reader stated is bound, never written into it."""
+    conditions, values = ["1 = 1"], []
+    for column, stated in (
+        ("principal_id = ?", only.principal_id), ("outcome = ?", only.outcome),
+        ("operation_id = ?", only.operation_id), ("at >= ?", only.since), ("at < ?", only.until),
+    ):
+        if stated is not None:
+            conditions.append(column)
+            values.append(stated)
+    if only.engagement is not None:
+        # The engine names a resource `Type::"<engagement>"` or `Type::"<engagement>/…"`.
+        literal = only.engagement.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        conditions.append("(resource LIKE ? ESCAPE '\\' OR resource LIKE ? ESCAPE '\\')")
+        values += [f'%::"{literal}"', f'%::"{literal}/%']
+    return " AND ".join(conditions), tuple(values)
+
+
 class SqliteDecisionLog:
     def __init__(self, path: Path) -> None:
         self.path = path
@@ -81,22 +100,26 @@ class SqliteDecisionLog:
                 (day, principal_id, resource),
             )
 
-    def decisions(self, *, limit: int | None = None, cursor: str | None = None) -> Page[RecordedDecision]:
-        """One page of the log, newest first, cut after the decision `cursor` names.
+    def decisions(
+        self, *, limit: int | None = None, cursor: str | None = None, only: DecisionFilter = DecisionFilter(),
+    ) -> Page[RecordedDecision]:
+        """One page of the decisions `only` asks for, newest first, cut after the one `cursor` names.
 
         The order is time, then the order of recording within a second — the row's sequence — so it is
         total, and a decision recorded while a reader pages is never served into a page already passed.
+        `total` counts what `only` asks for, not the log.
         """
         size = effective_limit(limit)
         after = _position(cursor)
+        asked, of = _asked(only)
         with self._lock:
             rows = self._db.execute(
                 "SELECT sequence, at, principal_id, token_id, operation_id, action, resource, outcome, reason, "
-                "determining FROM decisions WHERE (? IS NULL OR (at, sequence) < (?, ?)) "
+                f"determining FROM decisions WHERE {asked} AND (? IS NULL OR (at, sequence) < (?, ?)) "
                 "ORDER BY at DESC, sequence DESC LIMIT ?",
-                (None if after is None else 1, *(after or (0, 0)), size + 1),
+                (*of, None if after is None else 1, *(after or (0, 0)), size + 1),
             ).fetchall()
-            total = self._db.execute("SELECT COUNT(*) FROM decisions").fetchone()[0]
+            total = self._db.execute(f"SELECT COUNT(*) FROM decisions WHERE {asked}", of).fetchone()[0]
         page = rows[:size]
         return Page(
             items=tuple(

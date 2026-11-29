@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 
-from src.application.access.decision_log import day_of
+from src.application.access.decision_log import DecisionFilter, day_of
 from src.application.access.grants import Grant
 from src.application.identity.context import IdentityRefused
 from src.application.identity.groups import group_role_rule
@@ -159,22 +159,47 @@ def list_account_grants(
 
 @router.get("/admin/api/access/decisions", response_model=DecisionPageResponse,
             summary="The decision log: every write, administration and refusal, newest first")
-def list_decisions(
+def list_decisions(  # noqa: PLR0913 - one parameter for each thing the log is narrowed by
     request: Request,
     limit: int | None = Query(default=None, ge=1, description="How many decisions on this page"),
     cursor: str | None = Query(default=None, description="The `next_cursor` of the page before this one"),
+    principal: str | None = Query(default=None, description="Only decisions about this account, by id"),
+    outcome: Literal["allow", "deny"] | None = Query(default=None, description="Only allowed, or only refused"),
+    operation: str | None = Query(default=None, description="Only decisions on this operation, by id"),
+    engagement: str | None = Query(default=None, description="Only decisions about this engagement"),
+    since: int | None = Query(default=None, ge=0, alias="from", description="From this POSIX second on"),
+    until: int | None = Query(default=None, ge=0, alias="to", description="Before this POSIX second"),
     access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
-    """Who was allowed or refused what. Personal data: for system administrators only."""
+    """Who was allowed or refused what. Personal data: for system administrators only.
+
+    `total` counts the decisions asked for. Each carries the login of its account and the name of the
+    token it came by, as they are now — null for an account that was purged or a token that is gone.
+    """
     account_caller(request, access)
     log = access.decision_log
     if log is None:
         return {"items": [], "next_cursor": None, "total": 0}
-    page = log.decisions(limit=limit, cursor=cursor)
+    only = DecisionFilter(
+        principal_id=principal, outcome=outcome, operation_id=operation, engagement=engagement, since=since,
+        until=until,
+    )
+    page = log.decisions(limit=limit, cursor=cursor, only=only)
+    with access.accounts.store.reading() as view:
+        logins = {
+            who: account.login if (account := view.account(PrincipalId(who))) is not None else None
+            for who in {entry.principal_id for entry in page.items}
+        }
+        tokens = {
+            token_id: token.name if (token := view.token(token_id)) is not None else None
+            for token_id in {entry.token_id for entry in page.items if entry.token_id is not None}
+        }
     return {
         "items": [
             {
                 "at": entry.at, "principal_id": entry.principal_id, "token_id": entry.token_id,
+                "principal_login": logins[entry.principal_id],
+                "token_name": tokens[entry.token_id] if entry.token_id is not None else None,
                 "operation_id": entry.operation_id, "action": entry.action, "resource": entry.resource,
                 "outcome": entry.outcome, "reason": entry.reason, "determining": list(entry.determining),
             }

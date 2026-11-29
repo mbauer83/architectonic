@@ -50,10 +50,26 @@ class ReadCount:
     count: int
 
 
+@dataclass(frozen=True, slots=True)
+class DecisionFilter:
+    """Which decisions of the log a reader asks for; nothing stated is everything."""
+
+    principal_id: str | None = None
+    outcome: Literal["allow", "deny"] | None = None
+    operation_id: str | None = None
+    #: Decisions about this engagement: the repository itself and what lies in it.
+    engagement: str | None = None
+    #: From this second on, and before that one.
+    since: int | None = None
+    until: int | None = None
+
+
 class DecisionLog(Protocol):
     def record(self, decision: RecordedDecision) -> None: ...
     def count_read(self, *, day: int, principal_id: str, resource: str) -> None: ...
-    def decisions(self, *, limit: int | None = None, cursor: str | None = None) -> Page[RecordedDecision]: ...
+    def decisions(
+        self, *, limit: int | None = None, cursor: str | None = None, only: DecisionFilter = DecisionFilter(),
+    ) -> Page[RecordedDecision]: ...
     def read_counts(
         self, *, since_day: int, limit: int | None = None, cursor: str | None = None,
     ) -> Page[ReadCount]: ...
