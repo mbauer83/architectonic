@@ -7,12 +7,17 @@ repository carries no credential.
 
 Only the mounts the token can use are configured: `write` where it may write, the assurance mounts where
 it reaches the assurance store.
+
+A deployment that serves several engagements reaches each at an address of its own, and a connection
+works in the engagement its address names. There the configuration has one set of servers for each
+engagement the token names, called by the engagement, and the assurance mounts only under the engagement
+the assurance store belongs to.
 """
 
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from src.domain.identity.token_scope import TokenScope
@@ -40,9 +45,19 @@ class Snippet:
     text: str
 
 
-def mcp_mount_url(origin: str, mount: str) -> str:
-    """Where an MCP mount is reached. The one place the address is spelled, for when it gains the engagement."""
-    return f"{origin}/mcp/{mount}"
+@dataclass(frozen=True, slots=True)
+class EngagementAddress:
+    """One engagement of a deployment that serves several: its name, where its addresses begin, and
+    whether the assurance store is reached under it."""
+
+    name: str
+    base: str
+    assurance: bool = False
+
+
+def mcp_mount_url(base: str, mount: str) -> str:
+    """Where an MCP mount is reached, below the deployment's origin or an engagement's address."""
+    return f"{base}/mcp/{mount}"
 
 
 def _usable(scope: TokenScope) -> tuple[tuple[str, str, str], ...]:
@@ -56,21 +71,44 @@ def _json(servers: Mapping[str, object]) -> str:
     return json.dumps({"mcpServers": servers}, indent=2)
 
 
-def client_snippets(origin: str, scope: TokenScope) -> tuple[Snippet, ...]:
-    """The configuration for a token of `scope` against the deployment at `origin`."""
-    mounts = _usable(scope)
+def _servers(
+    origin: str, scope: TokenScope, engagements: Sequence[EngagementAddress] | None,
+) -> tuple[tuple[str, str, str, str], ...]:
+    """Each server to configure: the name a client lists it by, its mount, the bridge command, and the
+    address its mounts lie below."""
+    if engagements is None:
+        return tuple((name, mount, command, origin) for mount, name, command in _usable(scope))
+    return tuple(
+        (f"{name}-{engagement.name}", mount, command, engagement.base)
+        for engagement in engagements
+        for mount, name, command in _usable(scope)
+        if "assurance" not in mount or engagement.assurance
+    )
+
+
+def client_snippets(
+    origin: str, scope: TokenScope, *, engagements: Sequence[EngagementAddress] | None = None,
+) -> tuple[Snippet, ...]:
+    """The configuration for a token of `scope` against the deployment at `origin`.
+
+    `engagements` is None where the deployment serves one engagement, which is then reached at the
+    origin itself; otherwise it holds the engagements the token names that are served, each with its own
+    address — and where that is none of them, no server is configured.
+    """
+    servers = _servers(origin, scope, engagements)
     over_http = {
         name: {
             "type": "http",
-            "url": mcp_mount_url(origin, mount),
+            "url": mcp_mount_url(base, mount),
             "headers": {"Authorization": f"Bearer ${{{TOKEN_VARIABLE}}}"},
         }
-        for mount, name, _command in mounts
+        for name, mount, _command, base in servers
     }
     through_the_bridge = {
-        name: {"command": command, "env": {BACKEND_URL_VARIABLE: origin, TOKEN_FILE_VARIABLE: TOKEN_FILE}}
-        for _mount, name, command in mounts
+        name: {"command": command, "env": {BACKEND_URL_VARIABLE: base, TOKEN_FILE_VARIABLE: TOKEN_FILE}}
+        for name, _mount, command, base in servers
     }
+    rest = engagements[0].base if engagements else origin
     return (
         Snippet(
             "store-token", "Keep the token in a file only you can read", "sh",
@@ -82,6 +120,6 @@ def client_snippets(origin: str, scope: TokenScope) -> tuple[Snippet, ...]:
                 _json(through_the_bridge)),
         Snippet(
             "rest", "REST", "sh",
-            f'curl -sS -H "Authorization: Bearer ${TOKEN_VARIABLE}" {origin}/api/stats',
+            f'curl -sS -H "Authorization: Bearer ${TOKEN_VARIABLE}" {rest}/api/stats',
         ),
     )

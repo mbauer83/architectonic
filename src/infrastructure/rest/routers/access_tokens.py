@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
-from src.application.identity.client_configuration import client_snippets
+from src.application.identity.client_configuration import EngagementAddress, client_snippets
 from src.application.identity.context import IdentityRefused
 from src.application.identity.tokens import (
     TokenListing,
@@ -21,6 +21,7 @@ from src.application.response_shaping import page_body
 from src.domain.clock import epoch_seconds
 from src.domain.identity.token_scope import TokenScope
 from src.domain.paging import page_in_order
+from src.infrastructure.identity.mcp_oauth import engagement_path
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import (
     AllTokensResponse,
@@ -31,6 +32,7 @@ from src.infrastructure.rest.contracts.access import (
 from src.infrastructure.rest.contracts.errors import ApiError
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
+from src.infrastructure.rest.routers import _served
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS, error_response
 from src.infrastructure.rest.routers._paging import PageQuery, row_by_id
 
@@ -132,8 +134,21 @@ def read_token_client_configuration(
     origin = access.settings.public_origin or str(request.base_url).rstrip("/")
     return {"snippets": [
         {"id": snippet.id, "title": snippet.title, "language": snippet.language, "text": snippet.text}
-        for snippet in client_snippets(origin, token.scope)
+        for snippet in client_snippets(origin, token.scope, engagements=_addressed(origin, token.scope, access))
     ]}
+
+
+def _addressed(origin: str, scope: TokenScope, access: AccessRuntime) -> tuple[EngagementAddress, ...] | None:
+    """The engagements a token's configuration addresses one by one: those it names among the ones this
+    deployment serves, where it serves more than one. A deployment of one engagement is reached at its
+    origin, and its configuration stays as it was."""
+    served = {engagement.name for engagement in _served.served()}
+    if len(served) < 2:
+        return None
+    return tuple(
+        EngagementAddress(name, origin + engagement_path(name), assurance=name == access.assurance_engagement)
+        for name in sorted(scope.engagements & served)
+    )
 
 
 @router.delete("/api/access/tokens/{token_id}", status_code=204, responses={404: error_response("No such token")},
