@@ -88,6 +88,19 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
         "DELETE", "/admin/api/access/tokens/{token_id}", "detail", "access_revoke_any_token", BODYLESS,
         identity_parameters=("token_id",), mutation_domain="identity",
     ),
+    RouteRow("GET", "/api/access/oauth/grants", "collection", "access_list_client_grants", TYPED, response=PAGE),
+    RouteRow(
+        "DELETE", "/api/access/oauth/grants/{grant_id}", "detail", "access_end_client_grant", BODYLESS,
+        identity_parameters=("grant_id",), mutation_domain="identity",
+    ),
+    RouteRow(
+        "GET", "/admin/api/access/oauth/grants", "collection", "access_list_all_client_grants", TYPED,
+        response=PAGE,
+    ),
+    RouteRow(
+        "DELETE", "/admin/api/access/oauth/grants/{grant_id}", "detail", "access_end_any_client_grant", BODYLESS,
+        identity_parameters=("grant_id",), mutation_domain="identity",
+    ),
     RouteRow(
         "PUT", "/api/access/password", "singleton", "access_replace_password", BODYLESS,
         mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,

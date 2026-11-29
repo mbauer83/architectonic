@@ -326,6 +326,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/api/access/oauth/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every account's grants to MCP clients
+         * @description Every grant that can still be used, with the account it acts for. For system administrators.
+         */
+        get: operations["access_list_all_client_grants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api/access/oauth/grants/{grant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * End any account's grant to an MCP client
+         * @description End the grant, whoever gave it. For system administrators.
+         */
+        delete: operations["access_end_any_client_grant"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/api/access/policy-set": {
         parameters: {
             query?: never;
@@ -733,6 +773,48 @@ export interface paths {
         put: operations["access_replace_oauth_authorization"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/access/oauth/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The MCP clients the caller has allowed to act for them
+         * @description Each approval of a client the caller gave that can still be used: the client's name as it was
+         *     shown, the scopes, the MCP address it is for, and until when it can go on without asking again.
+         */
+        get: operations["access_list_client_grants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/access/oauth/grants/{grant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * End one of the caller's grants to an MCP client
+         * @description End the grant: the client's tokens are refused from its next request, and it has to be approved
+         *     again. Another account's grant answers 404, as one that does not exist does.
+         */
+        delete: operations["access_end_client_grant"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5884,6 +5966,39 @@ export interface components {
             /** Approved */
             approved: boolean;
         };
+        /** AnyClientGrantListResponse */
+        AnyClientGrantListResponse: {
+            /** Items */
+            items: components["schemas"]["AnyClientGrantResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /**
+         * AnyClientGrantResponse
+         * @description A grant in the administrator's list, with the account it acts for.
+         */
+        AnyClientGrantResponse: {
+            /** Account Id */
+            account_id: string;
+            /** Account Login */
+            account_login: string | null;
+            /** Approved At */
+            approved_at: number;
+            /** Client Id */
+            client_id: string;
+            /** Client Name */
+            client_name: string;
+            /** Id */
+            id: string;
+            /** Resource */
+            resource: string;
+            /** Scopes */
+            scopes: string[];
+            /** Usable Until */
+            usable_until: number;
+        };
         /**
          * AppliedDiagramViewpointResponse
          * @description The projection a diagram or matrix saved in its own frontmatter.
@@ -8621,6 +8736,36 @@ export interface components {
         ClientConfigurationResponse: {
             /** Snippets */
             snippets: components["schemas"]["ClientSnippetResponse"][];
+        };
+        /** ClientGrantListResponse */
+        ClientGrantListResponse: {
+            /** Items */
+            items: components["schemas"]["ClientGrantResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /**
+         * ClientGrantResponse
+         * @description One approval of an MCP client, while what it issued can still be used. `id` names the grant and is
+         *     not a credential.
+         */
+        ClientGrantResponse: {
+            /** Approved At */
+            approved_at: number;
+            /** Client Id */
+            client_id: string;
+            /** Client Name */
+            client_name: string;
+            /** Id */
+            id: string;
+            /** Resource */
+            resource: string;
+            /** Scopes */
+            scopes: string[];
+            /** Usable Until */
+            usable_until: number;
         };
         /**
          * ClientSnippetResponse
@@ -21093,6 +21238,100 @@ export interface operations {
             };
         };
     };
+    access_list_all_client_grants: {
+        parameters: {
+            query?: {
+                /** @description Only the grants of this account, by id */
+                account?: string | null;
+                /** @description Only the grants to this client, by its id */
+                client?: string | null;
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnyClientGrantListResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_end_any_client_grant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such grant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     access_read_policy_set: {
         parameters: {
             query?: never;
@@ -22632,6 +22871,96 @@ export interface operations {
             };
             /** @description This deployment has no authorization server for MCP clients */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_list_client_grants: {
+        parameters: {
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientGrantListResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_end_client_grant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such grant */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

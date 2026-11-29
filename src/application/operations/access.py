@@ -27,6 +27,12 @@ OPERATIONS = (
     ),
     Operation("access_list_all_tokens", "administer", r.deployment),
     Operation("access_revoke_any_token", "administer", r.deployment),
+    # One's own grants to MCP clients, from a session: a client acting by a token must not read or end
+    # what its owner allowed other clients.
+    Operation("access_list_client_grants", "read", r.deployment, session_only=True, self_service=True),
+    Operation("access_end_client_grant", "write", r.deployment, session_only=True, self_service=True),
+    Operation("access_list_all_client_grants", "administer", r.deployment),
+    Operation("access_end_any_client_grant", "administer", r.deployment),
     Operation(
         "access_replace_password", "write", r.deployment, session_only=True, self_service=True,
         before_password_change=True,

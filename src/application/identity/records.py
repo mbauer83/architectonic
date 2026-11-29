@@ -202,7 +202,8 @@ class OAuthGrant:
     resource: str
     expires_at: int
     ended_at: int | None = None
-    #: What a code must be redeemed with: the PKCE challenge and the redirect address.
+    #: What a code must be redeemed with — the PKCE challenge and the redirect address — and, the code being
+    #: the approval's record, the client's name as it was shown and when it was approved.
     detail: Mapping[str, object] = field(default_factory=dict)
 
     def usable_at(self, now: int) -> bool:

@@ -1,5 +1,5 @@
-"""What the administration reads of the access area answer: assignments, roles, sessions, the history of
-policy activations and the deployment's configuration. Apart from `contracts.access`, which holds the
+"""What the administration reads of the access area answer: assignments, roles, sessions, client grants,
+the history of policy activations and the deployment's configuration. Apart from `contracts.access`, which holds the
 shapes the rest of the area shares."""
 
 from __future__ import annotations
@@ -104,3 +104,34 @@ class SessionResponse(Closed):
 
 class SessionListResponse(PageEnvelope):
     items: list[SessionResponse]
+
+
+class ClientGrantResponse(Closed):
+    """One approval of an MCP client, while what it issued can still be used. `id` names the grant and is
+    not a credential."""
+
+    id: str
+    client_id: str
+    #: The name the client was shown under when it was approved.
+    client_name: str
+    scopes: list[str]
+    #: The one MCP address the grant is for.
+    resource: str
+    approved_at: int
+    #: Until when the client can go on without being approved again.
+    usable_until: int
+
+
+class ClientGrantListResponse(PageEnvelope):
+    items: list[ClientGrantResponse]
+
+
+class AnyClientGrantResponse(ClientGrantResponse):
+    """A grant in the administrator's list, with the account it acts for."""
+
+    account_id: str
+    account_login: str | None
+
+
+class AnyClientGrantListResponse(PageEnvelope):
+    items: list[AnyClientGrantResponse]

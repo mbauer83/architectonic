@@ -75,6 +75,7 @@ def issue_code(
     identity: Identity,
     *,
     client_id: str,
+    client_name: str,
     principal_id: PrincipalId,
     scopes: tuple[str, ...],
     resource: str,
@@ -83,7 +84,10 @@ def issue_code(
     redirect_uri_provided_explicitly: bool,
     now: int,
 ) -> str:
-    """An authorization code for the account's approval of the client's request."""
+    """An authorization code for the account's approval of the client's request.
+
+    The code's row is the approval's record: it keeps the name the client was shown under and when it was
+    approved, which the tokens issued from it do not repeat."""
     code = secrets.token_urlsafe(32)
     grant = OAuthGrant(
         kind="code", family=secrets.token_hex(16), client_id=client_id, principal_id=principal_id,
@@ -91,6 +95,7 @@ def issue_code(
         detail={
             "code_challenge": code_challenge, "redirect_uri": redirect_uri,
             "redirect_uri_provided_explicitly": redirect_uri_provided_explicitly,
+            "client_name": client_name, "approved_at": now,
         },
     )
     with identity.store.writing() as change:

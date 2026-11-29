@@ -28,6 +28,7 @@ from src.domain.identity.token_scope import TokenScope
 _ACCOUNT = "id, login, display_name, email, password_hash, state, created_at, disabled_at, expires_at"
 _TOKEN = "id, principal_id, name, scope, created_at, expires_at, revoked_at, last_used_at, last_source"
 _SESSION = "ref, principal_id, created_at, last_seen_at"
+_OAUTH_GRANT = "kind, family, client_id, principal_id, scopes, resource, detail, expires_at, ended_at"
 
 
 def _account(row: sqlite3.Row) -> Account:
@@ -51,6 +52,15 @@ def _session(row: sqlite3.Row) -> SessionRecord:
     return SessionRecord(
         ref=row["ref"], principal_id=PrincipalId(row["principal_id"]),
         created_at=row["created_at"], last_seen_at=row["last_seen_at"],
+    )
+
+
+def _oauth_grant(row: sqlite3.Row) -> OAuthGrant:
+    return OAuthGrant(
+        kind=row["kind"], family=row["family"], client_id=row["client_id"],
+        principal_id=PrincipalId(row["principal_id"]), scopes=tuple(json.loads(row["scopes"])),
+        resource=row["resource"], expires_at=row["expires_at"], ended_at=row["ended_at"],
+        detail=json.loads(row["detail"]),
     )
 
 
@@ -182,18 +192,22 @@ class SqliteIdentityView:
         return str(row["document"]) if row else None
 
     def oauth_grant(self, secret_hash: str) -> OAuthGrant | None:
-        row = self._one(
-            "SELECT kind, family, client_id, principal_id, scopes, resource, detail, expires_at, ended_at "
-            "FROM oauth_grants WHERE secret_hash = ?", secret_hash,
+        row = self._one(f"SELECT {_OAUTH_GRANT} FROM oauth_grants WHERE secret_hash = ?", secret_hash)
+        return _oauth_grant(row) if row else None
+
+    def oauth_family(self, family: str) -> tuple[OAuthGrant, ...]:
+        rows = self._all(f"SELECT {_OAUTH_GRANT} FROM oauth_grants WHERE family = ? ORDER BY rowid", family)
+        return tuple(_oauth_grant(row) for row in rows)
+
+    def oauth_grants_of(self, principal_id: PrincipalId) -> tuple[OAuthGrant, ...]:
+        rows = self._all(
+            f"SELECT {_OAUTH_GRANT} FROM oauth_grants WHERE principal_id = ? ORDER BY family, rowid", principal_id,
         )
-        if row is None:
-            return None
-        return OAuthGrant(
-            kind=row["kind"], family=row["family"], client_id=row["client_id"],
-            principal_id=PrincipalId(row["principal_id"]), scopes=tuple(json.loads(row["scopes"])),
-            resource=row["resource"], expires_at=row["expires_at"], ended_at=row["ended_at"],
-            detail=json.loads(row["detail"]),
-        )
+        return tuple(_oauth_grant(row) for row in rows)
+
+    def oauth_grants(self) -> tuple[OAuthGrant, ...]:
+        rows = self._all(f"SELECT {_OAUTH_GRANT} FROM oauth_grants ORDER BY family, rowid")
+        return tuple(_oauth_grant(row) for row in rows)
 
     def memberships_of(self, principal_id: PrincipalId) -> tuple[Membership, ...]:
         rows = self._all(
