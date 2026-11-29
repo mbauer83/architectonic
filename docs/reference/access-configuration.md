@@ -477,6 +477,13 @@ With accounts, a change is committed by the backend on behalf of the account tha
 | Author | The account: its display name and e-mail address. An account without an address gets one made from its id and the deployment's host name. |
 | Committer | The service identity, from `ARCH_GIT_AUTHOR_NAME` and `ARCH_GIT_AUTHOR_EMAIL`. |
 | Trailer | `Requested-by: <login>`, and for a change made with a token `Requested-by: <login> via token "<token name>"`. |
+| Trailers of a save | `Changed-by: <login> — <n> writes`, one for each account whose changes the save commits. `Maintained-for: <login> (<operation>) — <n> files` for each change that also updated other content to keep the model consistent, such as the diagrams and relations that named a deleted entity. Where a deletion left a diagram referring to the deleted entity, the line ends `, 1 diagram left referring to it`. |
+
+A change is written to the working tree and committed by a save, and the save's author is the account
+that saved. The `Changed-by:` and `Maintained-for:` trailers name every account whose changes it
+commits. They give counts and never name a file, because content maintained for a change can lie in a
+space that some readers of the history cannot see. `git log -- <file>` finds the commit of a given
+file. A change discarded before the save is not named.
 
 The backend can sign its commits. Set `ARCH_GIT_SIGNING_KEY_FILE` to the path of an SSH private key
 without a passphrase, readable by the backend's user:

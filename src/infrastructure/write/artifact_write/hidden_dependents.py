@@ -28,7 +28,7 @@ from pathlib import Path
 from src.application.artifacts.write_effects import LeavesHiddenContentInconsistent
 from src.application.verification.artifact_verifier import ArtifactRegistry
 from src.domain.artifact_id import stable_id
-from src.infrastructure.write.artifact_write.single_write import maintaining
+from src.infrastructure.write.artifact_write.single_write import left_referring, maintaining
 from src.infrastructure.write.artifact_write.staged_workspace import materialize_directory_skeleton
 
 
@@ -144,6 +144,7 @@ def reconcile_hidden_diagrams(
             if not (reconciled.verification or {}).get("valid"):
                 raise LeavesHiddenContentInconsistent
             kept_whole.add(diagram_id)  # nothing would be left of it: the reconcile leaves it be
+            left_referring(diagram_id)
         index.refresh()
         if set(still_referring(ArtifactRegistry(index))) & (set(hidden.diagrams) - kept_whole):
             raise LeavesHiddenContentInconsistent

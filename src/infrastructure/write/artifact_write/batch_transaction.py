@@ -10,6 +10,7 @@ from pathlib import Path
 from src.config.repo_paths import DIAGRAM_CATALOG, DOCS, MODEL, PROJECTS
 from src.infrastructure.artifact_index.bootstrap import close_shared_indexes_under
 from src.infrastructure.write.artifact_write.one_file_publication import needs_no_log, publish_one_file
+from src.infrastructure.write.write_journal_file import journal_published_write
 
 from .m4_transaction import (
     ChangeKind,
@@ -89,7 +90,14 @@ def commit_staged_repo(
     on_boundary: Callable[[str], None] | None = None,
     log_one_file: bool = True,
     exempt_paths: Collection[Path] = (),
+    maintained_paths: Collection[Path] = (),
+    kept: Collection[str] = (),
 ) -> BatchCommitResult:
+    """Publish what the stage changed among `touched_paths`, then journal it for the save that commits it.
+
+    `maintained_paths` are those of the touched paths that were rewritten as maintenance and not asked
+    for; `kept`, the diagrams the write left referring to what it deleted. Both are the journal's only.
+    """
     transaction_dir = staged_root.parent
     entries, result = _derive_manifest_from_touched_paths(
         live_root=live_root,
@@ -107,6 +115,7 @@ def commit_staged_repo(
             repo_root=live_root, staged_root=staged_root, entry=entries[0],
             rebuild_index=lambda: rebuild_index(result), exempt=exempt,
         )
+        _journal(live_root, staged_root, entries, maintained_paths, kept)
         return result
     write_transaction_intent(
         repo_root=live_root,
@@ -123,7 +132,24 @@ def commit_staged_repo(
         rebuild_index=lambda: rebuild_index(result),
         on_boundary=on_boundary,
     )
+    _journal(live_root, staged_root, entries, maintained_paths, kept)
     return result
+
+
+def _journal(
+    live_root: Path, staged_root: Path, entries: list[ManifestEntry], maintained_paths: Collection[Path],
+    kept: Collection[str],
+) -> None:
+    """After the files are published, never before: a crash between leaves a change without its record,
+    not a record of a change that did not happen."""
+    maintained = {
+        relpath.as_posix() for path in maintained_paths
+        if (relpath := _managed_relpath(path, live_root=live_root, staged_root=staged_root)) is not None
+    }
+    published = {entry.dest for entry in entries}
+    journal_published_write(
+        live_root, changed=published - maintained, maintained=published & maintained, kept=kept,
+    )
 
 
 class UnrepresentableChangeError(RuntimeError):

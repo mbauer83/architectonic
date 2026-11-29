@@ -41,8 +41,8 @@ _GRACE = Principal(
     TokenCredential("tok_1", "laptop agent", TokenScope(engagements=frozenset({"ENG-A"}), write=True)),
 )
 _ATTRIBUTIONS = {
-    _ADA.id: CommitAttribution("Ada Lovelace", "ada@example.org", "ada"),
-    _GRACE.id: CommitAttribution("Grace Hopper", "grace@example.org", 'grace via token "laptop agent"'),
+    _ADA.id: CommitAttribution("Ada Lovelace", "ada@example.org", "ada", "ada"),
+    _GRACE.id: CommitAttribution("Grace Hopper", "grace@example.org", 'grace via token "laptop agent"', "grace"),
 }
 
 
@@ -212,9 +212,10 @@ class TestWhatAnAccountIsAttributedAs:
         in_session = served.access.attribution_of(Principal(ada.id, SessionCredential("ses_1")))
         through_token = served.access.attribution_of(by_token)
 
-        assert in_session == CommitAttribution("Ada", "ada@example.org", "ada")
+        assert in_session == CommitAttribution("Ada", "ada@example.org", "ada", "ada")
         assert through_token is not None
         assert through_token.requested_by == "ada via token \"lap'top Signed-off-by: someone\""
+        assert through_token.account == "ada", "the account alone, whatever carried the request"
         assert "\n" not in through_token.requested_by
 
     def test_an_account_without_an_address_gets_one_that_names_nobody(self, tmp_path: Path) -> None:
@@ -227,7 +228,7 @@ class TestWhatAnAccountIsAttributedAs:
 
         attribution = served.access.attribution_of(Principal(plain.id, SessionCredential("ses_1")))
 
-        assert attribution == CommitAttribution("plain", f"{plain.id}@localhost", "plain")
+        assert attribution == CommitAttribution("plain", f"{plain.id}@localhost", "plain", "plain")
 
     def test_the_local_owner_and_the_servers_own_work_are_the_service(self, tmp_path: Path) -> None:
         from src.domain.identity.principal import SYSTEM
@@ -291,3 +292,19 @@ class TestTheScopesTravelWithTheJob:
         jobs = [submit_for(name) for name in ("ENG-A", "ENG-B", None, "ENG-A")]
 
         assert [job.result(timeout=30) for job in jobs] == ["ENG-A", "ENG-B", None, "ENG-A"]
+
+    def test_a_job_performs_the_catalogue_operation_it_was_submitted_for(
+        self, repository: Path, executor: AuthorizedMutationExecutor,
+    ) -> None:
+        """What its journalled writes name; where an interface gives no catalogue id, its operation name."""
+        from src.application.write_journal import performed_operation
+
+        with acting_as(_ADA):
+            named = executor.submit(
+                _request(repository), performed_operation, operation_name="handler",
+                operation_id="entities_delete_entity",
+            )
+            unnamed = executor.submit(_request(repository), performed_operation, operation_name="handler")
+
+        assert (named.result(timeout=30), unnamed.result(timeout=30)) == ("entities_delete_entity", "handler")
+        assert performed_operation() is None, "and it is bound for the job only"

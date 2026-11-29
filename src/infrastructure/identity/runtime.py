@@ -282,7 +282,7 @@ class AccessRuntime:
         return CommitAttribution(
             author_name=_one_line(account.display_name if account and account.display_name else login),
             author_email=_one_line(account.email if account and account.email else f"{principal.id}@{host}"),
-            requested_by=f"{login}{via}",
+            requested_by=f"{login}{via}", account=login,
         )
 
     def would_permit(

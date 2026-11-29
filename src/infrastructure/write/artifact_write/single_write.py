@@ -116,6 +116,18 @@ def maintaining() -> Iterator[None]:
         _MAINTAINING.reset(stated)
 
 
+#: The diagrams the single write in progress leaves referring to what it deletes; None outside one.
+_KEPT: ContextVar[list[str] | None] = ContextVar("left_referring", default=None)
+
+
+def left_referring(diagram_id: str) -> None:
+    """The write in progress leaves `diagram_id` as it was, naming what the write deletes: it is its own
+    space's to deal with, and the write's journal record says that one was left (never which)."""
+    kept = _KEPT.get()
+    if kept is not None:
+        kept.append(diagram_id)
+
+
 #: Set while a whole-engagement operation writes its artifacts one by one, in place.
 _IN_PLACE: ContextVar[bool] = ContextVar("written_in_place", default=False)
 
@@ -380,7 +392,7 @@ def _staged(
             whole_before = _WHOLE.set(whole)
             seen_before = _SEEN.set(None if whole is None or seen is whole else seen)
             afterwards: list[Callable[[], Sequence[str]]] = []
-            waiting = _AFTERWARDS.set(afterwards)
+            waiting, kept = _AFTERWARDS.set(afterwards), _KEPT.set([])
             with staged_write_guard(staged):
                 try:
                     result = operation(*args, **{**given, **overrides})
@@ -393,7 +405,9 @@ def _staged(
                     )
                     raise
                 finally:
+                    left = _KEPT.get() or []
                     _AFTERWARDS.reset(waiting)
+                    _KEPT.reset(kept)
                     _WHOLE.reset(whole_before)
                     _SEEN.reset(seen_before)
                 directly.update(_pictures_of(touched, staged) - touched)
@@ -410,6 +424,7 @@ def _staged(
                         # Maintenance is what was reported only as such: a file the write also changed
                         # directly is the writer's change, whatever else touched it.
                         exempt_paths=(touched - directly) | _owned_from_the_other_end(directly, live, staged),
+                        maintained_paths=touched - directly, kept=left,
                     )
             told = [warning for tell in afterwards for warning in tell()] if result.wrote else []
             restated = _in_live(result, staged.resolve(), live)
