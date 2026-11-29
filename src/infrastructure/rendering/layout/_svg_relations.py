@@ -16,8 +16,8 @@ from dataclasses import dataclass
 from xml.etree.ElementTree import Element  # the type only; input is parsed by defusedxml
 
 from src.domain.diagrams.layout.geometry import Extent, Point
-from src.domain.diagrams.layout.rendered_picture import DrawnRelation, EndMark
-from src.domain.diagrams.layout.text_clearance import text_extent
+from src.domain.diagrams.layout.rendered_picture import DrawnRelation, EndMark, MeasuredWord
+from src.domain.diagrams.layout.text_clearance import ABOVE_BASELINE, BELOW_BASELINE, text_extent
 from src.infrastructure.rendering.layout._svg_drawing import (
     OUTLINE_TAGS,
     Unreadable,
@@ -163,6 +163,39 @@ def _sorted_drawing(group: Element, line: Element, course: tuple[Point, ...]) ->
     return sorted_
 
 
+#: How far apart two words on one line of a block may be set: one space, with room for rounding.
+_ONE_SPACE = 6.0
+
+#: The height of one line of text, baseline to baseline at its tightest, in the renderer's label font.
+_LINE = ABOVE_BASELINE + BELOW_BASELINE
+
+
+def _continues(block: list[MeasuredWord], word: MeasuredWord) -> bool:
+    """Whether *word* is set as the next word of *block*: after its last word on the same baseline, or
+    on the next line down, under the block's words."""
+    last = block[-1]
+    if abs(word.start.y - last.start.y) <= 1.0:
+        return 0.0 <= word.start.x - last.end_x <= _ONE_SPACE
+    below = word.start.y - last.start.y
+    left, right = min(one.start.x for one in block), max(one.end_x for one in block)
+    return _LINE / 2 < below <= _LINE * 1.5 and word.start.x < right and word.end_x > left
+
+
+def _blocks(texts: list[Element]) -> list[list[Element]]:
+    """The runs of text in drawing order, gathered into blocks: each run continues the block before it
+    where it is set as its next word — on the same line, or the next one. A run that draws nothing
+    (the space between two words) continues whatever block it is drawn in."""
+    blocks: list[tuple[list[Element], list[MeasuredWord]]] = []
+    for text in texts:
+        words = measured_words([text])
+        if blocks and (not words or not blocks[-1][1] or _continues(blocks[-1][1], words[0])):
+            blocks[-1][0].append(text)
+            blocks[-1][1].extend(words)
+        else:
+            blocks.append(([text], list(words)))
+    return [runs for runs, _words in blocks]
+
+
 def _end_of(text: Element, course: tuple[Point, ...], middle: Point) -> int | None:
     """The end a loose run of text is set at — 0 the first, 1 the second — or None where it is the label: the
     one of the line's two ends and its middle the run sits nearest."""
@@ -175,6 +208,14 @@ def _end_of(text: Element, course: tuple[Point, ...], middle: Point) -> int | No
     return 0 if first <= second else 1
 
 
+def _end_of_block(block: list[Element], course: tuple[Point, ...], middle: Point) -> int | None:
+    """The end a block of text is set at, or None where it is the label: an end only where every run in
+    it that draws something sits nearest that end. A label is one text however many lines it takes,
+    and a long one beside a short line reaches nearer an end with some of its words than with others."""
+    ends = {_end_of(text, course, middle) for text in block if _text_box(text) is not None}
+    return ends.pop() if len(ends) == 1 else None
+
+
 def read_relation(
     group: Element,
     *,
@@ -183,9 +224,10 @@ def read_relation(
 ) -> tuple[DrawnRelation, RelationMarkup]:
     """The relation drawn in *group*, and the markup that draws it. Raises `Unreadable`.
 
-    A run of text is the label, or the text at one end — a multiplicity, a role name — by which of the line's
-    middle and its two ends it is set nearest: PlantUML sets end texts beside their ends and the label along
-    the line, and says nothing else of which is which.
+    A block of text — runs set beside each other, word by word and line by line — is the label, or the text
+    at one end — a multiplicity, a role name — by which of the line's middle and its two ends its runs are
+    set nearest: PlantUML sets end texts beside their ends and the label along the line, and says nothing
+    else of which is which. A label is never split: a block is an end's only where all its runs say so.
     """
     first, second = _end_aliases(group, alias_by_group_id)
     line_type = group.get("data-link-type")
@@ -210,9 +252,9 @@ def read_relation(
     middle = middle_of(course)
     label: list[Element] = []
     at_ends: tuple[list[Element], list[Element]] = ([], [])
-    for text in drawing.texts:
-        end = _end_of(text, course, middle)
-        (label if end is None else at_ends[end]).append(text)
+    for block in _blocks(drawing.texts):
+        end = _end_of_block(block, course, middle)
+        (label if end is None else at_ends[end]).extend(block)
 
     drawn = DrawnRelation(
         ends=(first, second),
