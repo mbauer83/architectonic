@@ -15,6 +15,7 @@ from src.application.identity.roles import grants_held_by
 from src.application.identity.sessions import log_in, log_out
 from src.application.identity.system_administrators import is_system_administrator
 from src.domain.clock import epoch_seconds
+from src.domain.identity.password_rule import MAXIMUM_LENGTH, MINIMUM_LENGTH
 from src.domain.identity.principal import Principal, SessionCredential, TokenCredential
 from src.infrastructure.backend._access_startup import readable_engagements
 from src.infrastructure.backend.session_cookie import clear_session_cookie, session_id_in, set_session_cookie
@@ -106,6 +107,7 @@ def _state(
         "engagements": readable_engagements(access, principal) if principal is not None else [],
         "grants": _own_grants(access, principal),
         "engagement": engagement.name if (engagement := _served.current()) is not None else None,
+        "password_rule": {"minimum_length": MINIMUM_LENGTH, "maximum_length": MAXIMUM_LENGTH},
     }
 
 

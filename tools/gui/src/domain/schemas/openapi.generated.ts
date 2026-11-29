@@ -5260,6 +5260,7 @@ export interface components {
             mode: "none" | "required";
             /** Notices */
             notices: components["schemas"]["AccessNoticeResponse"][];
+            password_rule: components["schemas"]["PasswordRuleResponse"];
             principal: components["schemas"]["AccessPrincipalResponse"] | null;
             sso: components["schemas"]["SingleSignOnOfferResponse"] | null;
             /**
@@ -16294,6 +16295,18 @@ export interface components {
             delivery: "mail" | "none";
         };
         /**
+         * PasswordRuleResponse
+         * @description What a new password must be, as the server checks it — for a page to say under the field before
+         *     anything is typed. Beyond its length, a password is refused that is among the first anyone would try,
+         *     or that is the account's own name; the refusal says which.
+         */
+        PasswordRuleResponse: {
+            /** Maximum Length */
+            maximum_length: number;
+            /** Minimum Length */
+            minimum_length: number;
+        };
+        /**
          * PatchDiagramEntityMetadataBody
          * @description Targeted metadata edit for one datatype classifier, or for one of its attributes.
          *
@@ -23385,7 +23398,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The current password is not right, or the new one is not acceptable */
+            /** @description The current password is incorrect, or the new one is not acceptable */
             422: {
                 headers: {
                     [name: string]: unknown;

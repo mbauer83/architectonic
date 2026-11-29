@@ -93,6 +93,15 @@ class SingleSignOnOfferResponse(Closed):
     password_login_for_everyone: bool
 
 
+class PasswordRuleResponse(Closed):
+    """What a new password must be, as the server checks it — for a page to say under the field before
+    anything is typed. Beyond its length, a password is refused that is among the first anyone would try,
+    or that is the account's own name; the refusal says which."""
+
+    minimum_length: int
+    maximum_length: int
+
+
 class AccessStateResponse(Closed):
     """How this deployment is reached and who the caller is.
 
@@ -121,6 +130,8 @@ class AccessStateResponse(Closed):
     #: The engagement this answer is about — whose mask it carries. Null where the address named none and
     #: there is not exactly one.
     engagement: str | None
+    #: The rule every new password is held to, wherever it is set.
+    password_rule: PasswordRuleResponse
 
 
 class TokenScopeResponse(Closed):

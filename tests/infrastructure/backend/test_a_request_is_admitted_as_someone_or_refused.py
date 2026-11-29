@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from src.application.identity.context import IdentityPeriods
 from src.domain.clock import frozen_now
+from src.domain.identity.password_rule import MAXIMUM_LENGTH, MINIMUM_LENGTH
 from src.infrastructure.backend.arch_backend_app import _build_app
 from src.infrastructure.backend.authentication import REQUEST_HEADER
 from tests.support.access_fixtures import OFFICE_ADDRESS, ORIGIN, serving_accounts
@@ -65,6 +66,7 @@ class TestWithoutACredential:
             "mode": "required", "transport": "http", "authenticated": False, "principal": None,
             "client_address": OFFICE_ADDRESS, "notices": [], "mask": None, "sso": None,
             "engagements": [], "grants": None, "engagement": None,
+            "password_rule": {"minimum_length": MINIMUM_LENGTH, "maximum_length": MAXIMUM_LENGTH},
         }
 
 

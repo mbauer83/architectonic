@@ -73,6 +73,12 @@ export const GrantSchema = Schema.Struct({
 })
 export type Grant = typeof GrantSchema.Type
 
+export const PasswordRuleSchema = Schema.Struct({
+  minimum_length: Schema.Number,
+  maximum_length: Schema.Number,
+})
+export type PasswordRule = typeof PasswordRuleSchema.Type
+
 export const AccessStateSchema = Schema.Struct({
   mode: Schema.Literal('none', 'required'),
   transport: Schema.Literal('http', 'https'),
@@ -92,6 +98,8 @@ export const AccessStateSchema = Schema.Struct({
     through_groups: Schema.Array(GrantSchema),
   })),
   engagement: Schema.NullOr(Schema.String),
+  /** What every new password is held to, as the server checks it: said under the field before typing. */
+  password_rule: PasswordRuleSchema,
 })
 export type AccessState = typeof AccessStateSchema.Type
 export type AccessNotice = typeof AccessNoticeSchema.Type
