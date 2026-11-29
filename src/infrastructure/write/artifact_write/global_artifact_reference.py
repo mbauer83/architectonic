@@ -24,6 +24,7 @@ from src.application.modeling.enterprise_reference import (
 )
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.domain.modules.module_types import EntityTypeName
+from src.infrastructure.write.artifact_write.repository_files import remove_file, write_file
 from src.infrastructure.write.artifact_write.single_write import maintaining, published_through_a_transaction
 
 from .boundary import assert_engagement_write_root, modification_stamp
@@ -135,11 +136,11 @@ def _reference_written(
     """
     path = repo_root / relative
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content, encoding="utf-8")
+    write_file(path, content)
 
     res = verifier.verify_entity_file(path)
     if not res.valid:
-        path.unlink(missing_ok=True)
+        remove_file(path, missing_ok=True)
         return WriteResult(
             wrote=False, path=path, artifact_id=artifact_id, content=content, warnings=[],
             verification={

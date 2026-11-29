@@ -9,6 +9,7 @@ from src.domain.artifact_id import stable_id
 from src.domain.ontology_representation.specialization_values import (
     applied_specialization_slugs,
 )
+from src.infrastructure.write.artifact_write.repository_files import remove_file, write_file
 from src.infrastructure.write.artifact_write.single_write import published_through_a_transaction
 
 from .boundary import assert_engagement_write_root, modification_stamp
@@ -282,7 +283,7 @@ def remove_connection(
     # Real write
     if not remaining:
         outgoing_path.read_text(encoding="utf-8")
-        outgoing_path.unlink()
+        remove_file(outgoing_path)
         clear_repo_caches(outgoing_path)
         return WriteResult(
             wrote=True,
@@ -386,7 +387,7 @@ def _write_verify_clear(
     """Write content, verify, rollback on failure, clear caches on success."""
     prev = outgoing_path.read_text(encoding="utf-8") if outgoing_path.exists() else None
     outgoing_path.parent.mkdir(parents=True, exist_ok=True)
-    outgoing_path.write_text(content, encoding="utf-8")
+    write_file(outgoing_path, content)
 
     res = verifier.verify_outgoing_file(outgoing_path)
     vdict = verification_to_conn_dict(outgoing_path, res)

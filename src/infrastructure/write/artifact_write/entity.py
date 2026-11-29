@@ -15,7 +15,7 @@ from src.domain.ontology_representation.ontology_types import EntityTypeInfo
 from src.domain.repository.groups import UNCATEGORIZED
 from src.domain.verification_advice import checked_acknowledgements
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
-from src.infrastructure.atomic_file import write_atomic
+from src.infrastructure.write.artifact_write.repository_files import remove_file, write_file_atomically
 from src.infrastructure.write.artifact_write.single_write import published_through_a_transaction
 
 from ._artifact_deduplication import (
@@ -202,17 +202,17 @@ def create_entity(
         )
 
     prev = path.read_text(encoding="utf-8") if path.exists() else None
-    write_atomic(path, content)
+    write_file_atomically(path, content)
 
     res = verifier.verify_entity_file(path)
     if not res.valid:
         if prev is None:
             try:
-                path.unlink()
+                remove_file(path)
             except OSError:
                 pass
         else:
-            write_atomic(path, prev)
+            write_file_atomically(path, prev)
         return WriteResult(
             wrote=False,
             path=path,

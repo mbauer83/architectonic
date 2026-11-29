@@ -15,6 +15,7 @@ from src.application.verification.artifact_verifier_types import ENTITY_ID_RE, I
 from src.domain.diagrams.diagram_format_version import version_to_stamp
 from src.domain.purpose_lines import PurposeLines
 from src.domain.repository.groups import UNCATEGORIZED
+from src.infrastructure.write.artifact_write.repository_files import remove_file, write_file
 from src.infrastructure.write.artifact_write.single_write import published_through_a_transaction
 
 from ._artifact_deduplication import extract_friendly_slug, repository_apart_from_this_write, validate_diagram_unique
@@ -228,17 +229,17 @@ def create_diagram(
 
     path.parent.mkdir(parents=True, exist_ok=True)
     prev = path.read_text(encoding="utf-8") if path.exists() else None
-    path.write_text(content, encoding="utf-8")
+    write_file(path, content)
 
     res = verifier.verify_diagram_file(path)
     if not res.valid:
         if prev is None:
             try:
-                path.unlink()
+                remove_file(path)
             except OSError:
                 pass
         else:
-            path.write_text(prev, encoding="utf-8")
+            write_file(path, prev)
         return WriteResult(
             wrote=False,
             path=path,

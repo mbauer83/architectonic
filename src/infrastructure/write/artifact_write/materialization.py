@@ -13,6 +13,7 @@ from pathlib import Path
 from src.config.repo_paths import DIAGRAM_CATALOG, DIAGRAMS
 from src.domain.artifact_id import connection_id
 from src.domain.diagrams.bindings import Binding, BindingSubject, Target, bindings_to_raw
+from src.infrastructure.write.artifact_write.repository_files import remove_file
 
 from .boundary import assert_engagement_write_root
 
@@ -207,11 +208,11 @@ def materialize_entity(
             artifact_id=ref.diagram_id, bindings=final_raw, replace_bindings=True, dry_run=False,
         )
     except Exception as exc:
-        entity_result.path.unlink(missing_ok=True)
+        remove_file(entity_result.path, missing_ok=True)
         return MaterializationResult(wrote=False, error=f"Diagram update failed (entity rolled back): {exc}")
 
     if not dgr_result.wrote:
-        entity_result.path.unlink(missing_ok=True)
+        remove_file(entity_result.path, missing_ok=True)
         return MaterializationResult(
             wrote=False, error="Diagram binding update failed (entity rolled back)",
             verification=dgr_result.verification,

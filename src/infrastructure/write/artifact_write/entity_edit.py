@@ -12,6 +12,7 @@ from src.application.verification.artifact_verifier import ArtifactRegistry, Art
 from src.domain.artifact_id import parse_entity_id
 from src.domain.modules.module_types import EntityTypeName
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
+from src.infrastructure.write.artifact_write.repository_files import rename_file, write_file
 from src.infrastructure.write.artifact_write.single_write import (
     after_publishing,
     maintaining,
@@ -223,10 +224,10 @@ def edit_entity(
 
     if not moved:
         # In-place content update: single atomic write, no M4 needed
-        entity_file.write_text(content, encoding="utf-8")
+        write_file(entity_file, content)
         res = verifier.verify_entity_file(entity_file)
         if not res.valid:
-            entity_file.write_text(prev, encoding="utf-8")
+            write_file(entity_file, prev)
             return _entity_result(
                 wrote=False, path=entity_file, artifact_id=effective_artifact_id,
                 content=content, warnings=warnings, verification=res,
@@ -241,14 +242,13 @@ def edit_entity(
     old_sidecar = entity_file.with_suffix(".outgoing.md")
     if not old_sidecar.exists():
         # Sidecar-less: lone atomic os.rename (write new content, then rename atomically)
-        import os  # noqa: PLC0415
 
-        entity_file.write_text(content, encoding="utf-8")
-        os.rename(str(entity_file), str(target_entity_file))
+        write_file(entity_file, content)
+        rename_file(entity_file, target_entity_file)
         res = verifier.verify_entity_file(target_entity_file)
         if not res.valid:
-            os.rename(str(target_entity_file), str(entity_file))
-            entity_file.write_text(prev, encoding="utf-8")
+            rename_file(target_entity_file, entity_file)
+            write_file(entity_file, prev)
             return _entity_result(
                 wrote=False, path=target_entity_file, artifact_id=effective_artifact_id,
                 content=content, warnings=warnings, verification=res,

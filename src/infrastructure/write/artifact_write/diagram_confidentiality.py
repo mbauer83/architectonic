@@ -18,6 +18,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from src.domain.assurance.classification import is_publishable
+from src.infrastructure.write.artifact_write.repository_files import write_file
 
 
 @lru_cache(maxsize=1)
@@ -69,4 +70,4 @@ def ensure_confidential_gitignore(confidential_root: Path) -> None:
     confidential_root.mkdir(parents=True, exist_ok=True)
     gitignore = confidential_root / ".gitignore"
     if not gitignore.exists():
-        gitignore.write_text("# Confidential assurance diagram sources — never commit.\n*\n", encoding="utf-8")
+        write_file(gitignore, "# Confidential assurance diagram sources — never commit.\n*\n")

@@ -20,6 +20,7 @@ from src.application.repo_path_helpers import (
 from src.application.repository_confinement import group_segments, path_inside
 from src.application.verification.artifact_verifier import ArtifactVerifier, VerificationResult
 from src.application.verification.artifact_verifier_types import Issue, Severity
+from src.infrastructure.write.artifact_write.repository_files import remove_file, write_file
 
 from .diagram_confidentiality import is_confidential_diagram_source
 from .diagram_render import render_diagram_outputs
@@ -81,7 +82,7 @@ def _relocate_rendered_outputs(old_diagram_path: Path, repo_root: Path) -> None:
     for suffix in RENDERED_SUFFIXES:
         stale = rendered_path_for(old_diagram_path, repo_root, suffix)
         if stale.exists():
-            stale.unlink()
+            remove_file(stale)
 
 
 def _carried_to_new_home(content: str, diagram_path: Path, target_path: Path) -> str:
@@ -177,21 +178,21 @@ def commit_diagram_write(
     write_path = target_path if moved else diagram_path
     prev = diagram_path.read_text(encoding="utf-8") if diagram_path.exists() else None
     write_path.parent.mkdir(parents=True, exist_ok=True)
-    write_path.write_text(content, encoding="utf-8")
+    write_file(write_path, content)
 
     res = verify(write_path)
     if not res.valid:
         if moved or prev is None:
-            write_path.unlink()
+            remove_file(write_path)
         else:
-            diagram_path.write_text(prev, encoding="utf-8")
+            write_file(diagram_path, prev)
         return WriteResult(
             wrote=False, path=write_path, artifact_id=artifact_id, content=content,
             warnings=warnings, verification=_verification_to_dict(write_path, res),
         )
 
     if moved and prev is not None:
-        diagram_path.unlink()
+        remove_file(diagram_path)
         _relocate_rendered_outputs(diagram_path, repo_root)
         # A document citing this diagram links by path; the move breaks the link and nothing
         # else would say so.

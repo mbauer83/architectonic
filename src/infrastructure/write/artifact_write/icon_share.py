@@ -25,6 +25,7 @@ from src.domain.artifact_id import stable_id
 from src.domain.icons.icon_record import IconRecord
 from src.domain.icons.icon_ref import LocalIcon, icon_target_from
 from src.infrastructure.icons.diagram_icons import DiagramIconSource
+from src.infrastructure.write.artifact_write.repository_files import remove_file
 
 from ._artifact_deduplication import get_repository
 from .boundary import assert_engagement_write_root
@@ -76,7 +77,7 @@ def share_icon(
     shared = _pointed_at(created.artifact_id, entities, icon_key, diagram.artifact_id, repo_root,
                          verifier.with_icon_library(library), clear_repo_caches, dry_run=False, warnings=[])
     if not shared.wrote:
-        created.path.unlink(missing_ok=True)
+        remove_file(created.path, missing_ok=True)
         clear_repo_caches(created.path)
     return shared
 

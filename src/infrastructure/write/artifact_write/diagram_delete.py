@@ -11,6 +11,7 @@ from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.application.verification.artifact_verifier_parsing import parse_frontmatter_from_path
 from src.config.repo_paths import DIAGRAM_CATALOG, DIAGRAMS, RENDERED
 from src.domain.artifact_id import stable_id
+from src.infrastructure.write.artifact_write.repository_files import remove_file
 from src.infrastructure.write.artifact_write.single_write import published_through_a_transaction
 from src.infrastructure.write.artifact_write.staged_workspace import overlay_paths
 
@@ -130,9 +131,9 @@ def _delete_diagram_core(
             verification=_verification(diagram_path),
         )
 
-    diagram_path.unlink(missing_ok=False)
+    remove_file(diagram_path, missing_ok=False)
     for path in rendered:
-        path.unlink(missing_ok=True)
+        remove_file(path, missing_ok=True)
     clear_repo_caches(diagram_path)
     return WriteResult(
         wrote=True,

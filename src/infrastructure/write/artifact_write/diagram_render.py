@@ -21,6 +21,7 @@ from src.infrastructure.rendering.native_svg import render_native_svg
 from src.infrastructure.rendering.puml_runtime import plantuml_picture_key
 from src.infrastructure.rendering.puml_safety import strip_leading_puml_frontmatter, strip_startuml_name
 from src.infrastructure.rendering.svg_to_png import RasteriseFailedError
+from src.infrastructure.write.artifact_write.repository_files import write_file, write_file_bytes
 
 from .diagram_body_preparation import _prepare_diagram_puml_body
 from .diagram_confidentiality import is_confidential_diagram_source
@@ -216,7 +217,7 @@ def _render_diagram_png(
             )
             return None
         case Drawn(picture=bytes() as picture):
-            final.write_bytes(picture)
+            write_file_bytes(final, picture)
             return final
         case Drawn():
             return None
@@ -234,7 +235,7 @@ def _rasterise_svg(svg: str, final: Path, warnings: list[str], failures: list[st
     used to answer that with nothing but advice to save first — which could never produce one (B88).
     """
     try:
-        final.write_bytes(png_like_plantuml(svg))
+        write_file_bytes(final, png_like_plantuml(svg))
     except (RasteriseFailedError, NoCanvasSizeError) as exc:
         _fail(warnings, failures, f"PNG render failed: {exc}")
         return None
@@ -273,7 +274,7 @@ def _render_diagram_svg(
     puml_body_for_render = strip_startuml_name(puml_body)
     if (native_svg := render_native_svg(puml_body_for_render, diagram_type)) is not None:
         final = rendered_dir / f"{puml_path.stem}.svg"
-        final.write_text(native_svg, encoding="utf-8")
+        write_file(final, native_svg)
         return final
 
     # The picture of this very body drawn before — when the editor read it, or by the render before this
@@ -315,5 +316,5 @@ def _write_composed(picture: bytes, puml_path: Path, rendered_dir: Path, warning
     final = rendered_dir / f"{puml_path.stem}.svg"
     svg, composing = drawn_from_layout(picture.decode("utf-8"), _laid_out(puml_path))
     warnings.extend(composing)
-    final.write_text(svg, encoding="utf-8")
+    write_file(final, svg)
     return final

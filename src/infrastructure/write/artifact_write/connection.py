@@ -13,7 +13,7 @@ from src.domain.repository.connection_declaration import (
     parse_connection_declarations,
 )
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
-from src.infrastructure.atomic_file import write_atomic
+from src.infrastructure.write.artifact_write.repository_files import remove_file, write_file_atomically
 from src.infrastructure.write.artifact_write.single_write import published_through_a_transaction
 
 from .boundary import (
@@ -225,7 +225,7 @@ def _write_and_verify(
 ) -> WriteResult:
     prev = outgoing_path.read_text(encoding="utf-8") if outgoing_path.exists() else None
     outgoing_path.parent.mkdir(parents=True, exist_ok=True)
-    write_atomic(outgoing_path, content)
+    write_file_atomically(outgoing_path, content)
 
     res = verifier.verify_outgoing_file(outgoing_path)
     conn_id = connection_id(stable_id(source_entity), stable_id(target_entity), connection_type)
@@ -254,11 +254,11 @@ def _write_and_verify(
 def _rollback(path: Path, prev: str | None) -> None:
     if prev is None:
         try:
-            path.unlink()
+            remove_file(path)
         except OSError:
             pass
     else:
-        write_atomic(path, prev)
+        write_file_atomically(path, prev)
 
 
 def _canonical_entity_id(

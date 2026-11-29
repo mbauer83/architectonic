@@ -7,6 +7,7 @@ from pathlib import Path
 
 from src.application.verification.artifact_verifier import ArtifactRegistry
 from src.domain.artifact_id import connection_id, stable_id
+from src.infrastructure.write.artifact_write.repository_files import remove_file
 from src.infrastructure.write.artifact_write.single_write import published_through_a_transaction
 
 from .boundary import assert_engagement_write_root, assert_owned_by, refuse_diagram_hosted
@@ -175,10 +176,10 @@ def _delete_entity_core(
             verification=_verification(entity_file, valid=True),
         )
 
-    entity_file.unlink(missing_ok=False)
+    remove_file(entity_file, missing_ok=False)
     deleted_paths: list[Path] = [entity_file]
     if outgoing_path.exists():
-        outgoing_path.unlink()
+        remove_file(outgoing_path)
         deleted_paths.append(outgoing_path)
 
     for changed_path in deleted_paths:

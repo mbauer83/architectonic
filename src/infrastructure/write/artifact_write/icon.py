@@ -29,8 +29,8 @@ from src.domain.icons.icon_ref import ICON_ID_PREFIX, IconStyle
 from src.domain.icons.normalised_icon import IconRefused, NormalisedIcon
 from src.domain.icons.render_form import SourceFormat
 from src.domain.repository.repo_layout import ICONS
-from src.infrastructure.atomic_file import write_atomic
 from src.infrastructure.icons.normaliser import normalise_upload
+from src.infrastructure.write.artifact_write.repository_files import remove_file, write_file_atomically
 
 from ._artifact_deduplication import get_repository
 from .boundary import assert_engagement_write_root, modification_stamp
@@ -208,7 +208,7 @@ def _verified_write(
     ]}
     written = not dry_run and preview.valid
     if written:
-        write_atomic(path, content)
+        write_file_atomically(path, content)
         clear_repo_caches(path)
     return WriteResult(written, path, artifact_id, None if written else content, notes, verification)
 
@@ -270,6 +270,6 @@ def delete_icon(
     if not users.is_empty:
         raise IconInUseError(f"{icon.artifact_id} is still used by {users.described()}; re-point or clear them first")
     if not dry_run:
-        icon.path.unlink()
+        remove_file(icon.path)
         clear_repo_caches(icon.path)
     return WriteResult(not dry_run, icon.path, icon.artifact_id, None, [], {"valid": True, "issues": []})

@@ -10,6 +10,7 @@ from src.application.repo_path_helpers import all_model_roots, diagram_source_ro
 from src.application.repository_confinement import is_within
 from src.domain.artifact_id import full_ids_with_stem, stable_id
 from src.domain.repository.repo_layout import RENDERED
+from src.infrastructure.write.artifact_write.repository_files import remove_file, write_file
 from src.infrastructure.write.artifact_write.staged_workspace import live_root_for, overlay_paths
 
 
@@ -49,7 +50,7 @@ def rewrite_document_links_for_moved_artifact(
             text, read_from=source_path.parent, written_to=source_path.parent, moves={old_path: new_path},
         )
         if new_text != text:
-            source_path.write_text(new_text, encoding="utf-8")
+            write_file(source_path, new_text)
             changed.append(source_path)
     return changed
 
@@ -190,7 +191,7 @@ def apply_referrer_rewrites(plan: dict[Path, str]) -> list[Path]:
     manifest to join, so the rewrites are applied here rather than skipped.
     """
     for outgoing_path, content in plan.items():
-        outgoing_path.write_text(content, encoding="utf-8")
+        write_file(outgoing_path, content)
     return sorted(plan)
 
 
@@ -215,9 +216,9 @@ def rename_entity_identity(
 
     if old_outgoing.exists():
         outgoing_text = old_outgoing.read_text(encoding="utf-8").replace(old_artifact_id, new_artifact_id)
-        new_outgoing.write_text(outgoing_text, encoding="utf-8")
+        write_file(new_outgoing, outgoing_text)
         if new_outgoing != old_outgoing:
-            old_outgoing.unlink()
+            remove_file(old_outgoing)
         changed_paths.extend([old_outgoing, new_outgoing])
 
     for model_root in all_model_roots(repo_root):
@@ -227,7 +228,7 @@ def rename_entity_identity(
             text = outgoing_path.read_text(encoding="utf-8")
             if old_artifact_id not in text:
                 continue
-            outgoing_path.write_text(text.replace(old_artifact_id, new_artifact_id), encoding="utf-8")
+            write_file(outgoing_path, text.replace(old_artifact_id, new_artifact_id))
             changed_paths.append(outgoing_path)
 
     return new_entity_file, changed_paths
@@ -237,7 +238,7 @@ def persist_rename(
     *, entity_file: Path, target_entity_file: Path, repo_root: Path, artifact_id: str, effective_artifact_id: str
 ) -> list[Path]:
     """Move the old entity file's identity to the new id, also relocating outgoing files on a group-move."""
-    entity_file.unlink()
+    remove_file(entity_file)
     _, renamed_paths = rename_entity_identity(
         entity_file=entity_file,
         repo_root=repo_root,

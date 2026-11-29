@@ -15,7 +15,7 @@ from src.application.repository_confinement import path_inside
 from src.application.verification.artifact_verifier import ArtifactRegistry, ArtifactVerifier
 from src.config.repo_paths import DOCS
 from src.domain.repository.groups import UNCATEGORIZED
-from src.infrastructure.atomic_file import write_atomic
+from src.infrastructure.write.artifact_write.repository_files import remove_file, write_file_atomically
 
 from ._artifact_deduplication import extract_friendly_slug, repository_apart_from_this_write, validate_document_unique
 from ._document_group_move import _doc_dir, _resolve_document_group_path, commit_document_move
@@ -161,7 +161,7 @@ def create_document(
         )
 
     if not dry_run:
-        write_atomic(path, content)
+        write_file_atomically(path, content)
         clear_repo_caches(path)
 
     return WriteResult(
@@ -308,7 +308,7 @@ def edit_document(
             group=group, clear_repo_caches=clear_repo_caches,
         ))
     else:
-        write_atomic(target_path, content)
+        write_file_atomically(target_path, content)
     clear_repo_caches(target_path)
     return DocumentPartWriteResult(
         wrote=True, path=target_path, artifact_id=artifact_id, content=None,
@@ -337,7 +337,7 @@ def delete_document(
         raise DocumentNotFoundError(f"Document '{artifact_id}' not found under {docs_root}")
 
     if not dry_run:
-        path.unlink()
+        remove_file(path)
         clear_repo_caches(path)
 
     return WriteResult(

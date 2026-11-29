@@ -664,3 +664,57 @@ class TestAReferenceToAnEnterpriseArtifact:
         assert not stored.is_relative_to(repo / "projects" / "open"), "it is not in the writer's group"
         assert "CAP@1700000000.EntCap.payments" in stored.read_text()
         assert _transactions_left(repo) == []
+
+
+class TestAChangeOutsideAnyTransaction:
+    """The net under the rule. An operation open to a confined writer publishes through a transaction; if
+    one ever wrote the repository in place instead, the write is refused where it is made."""
+
+    def test_is_refused_to_a_writer_of_one_space_by_each_way_of_changing_a_file(self, repo: Path) -> None:
+        from src.infrastructure.write.artifact_write import repository_files as files  # noqa: PLC0415
+
+        inside = repo / "projects" / "open" / "model" / "written-in-place.md"
+        inside.parent.mkdir(parents=True, exist_ok=True)
+        inside.write_text("as it was", encoding="utf-8")
+        attempts = (
+            lambda: files.write_file(inside, "changed"),
+            lambda: files.write_file_atomically(inside, "changed"),
+            lambda: files.write_file_bytes(inside, b"changed"),
+            lambda: files.remove_file(inside),
+            lambda: files.rename_file(inside, inside.with_name("moved.md")),
+            lambda: files.rename_file(inside.with_name("other.md"), inside),
+        )
+
+        for attempt in attempts:
+            with writing_with(lambda: OF_OPEN), pytest.raises(OutsideYourScope):
+                attempt()
+
+        assert inside.read_text(encoding="utf-8") == "as it was", "even in the group they may write"
+        assert not inside.with_name("moved.md").exists()
+
+    def test_is_made_for_a_writer_of_everything_and_for_work_nobody_bound_a_writer_for(self, repo: Path) -> None:
+        from src.infrastructure.write.artifact_write import repository_files as files  # noqa: PLC0415
+
+        target = repo / "model" / "written-in-place.md"
+        files.write_file(target, "one")
+        files.write_file_atomically(target, "two")
+        files.rename_file(target, target.with_name("moved.md"))
+        files.remove_file(target.with_name("moved.md"))
+
+        assert not target.exists() and not target.with_name("moved.md").exists()
+
+    def test_an_operation_that_writes_in_place_is_refused_whole(self, repo: Path) -> None:
+        """Icons are shared by the engagement and are not written through a transaction. Whatever the
+        decision says, a confined writer cannot make one: the write itself refuses."""
+        before = _state(repo)
+
+        import base64  # noqa: PLC0415
+
+        drawn = b"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><rect width='10' height='10'/></svg>"
+        with writing_with(lambda: OF_OPEN), pytest.raises(OutsideYourScope):
+            mcp.artifact_create_icon(
+                name="Planted", attribution="drawn for this test", source_format="svg",
+                content_base64=base64.b64encode(drawn).decode(), dry_run=False, repo_root=str(repo),
+            )
+
+        assert _state(repo) == before
