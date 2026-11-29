@@ -20,8 +20,8 @@ export interface paths {
         };
         /**
          * Every account
-         * @description The deployment's accounts, purged ones included (they keep their id), one page at a time by id.
-         *     For system administrators.
+         * @description The deployment's accounts, purged ones included (they keep their id), one page at a time.
+         *     For system administrators. `total` counts the accounts asked for.
          */
         get: operations["access_list_accounts"];
         put?: never;
@@ -19740,8 +19740,18 @@ export interface operations {
             query?: {
                 /** @description The `next_cursor` of the previous page; omitted for the first. */
                 cursor?: string | null;
+                /** @description Only accounts that end by themselves within this many days */
+                ending_within_days?: number | null;
                 /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
                 limit?: number | null;
+                /** @description Part of a login, a name or an address */
+                q?: string | null;
+                /** @description Only accounts that log in with a password, or through the identity provider */
+                sign_in?: ("local" | "provider") | null;
+                /** @description What the list is ordered by */
+                sort?: "id" | "login" | "created";
+                /** @description Only this state */
+                state?: ("active" | "disabled" | "purged") | null;
             };
             header?: never;
             path?: never;

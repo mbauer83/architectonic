@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
 from src.application.identity.accounts import (
@@ -32,8 +32,9 @@ from src.infrastructure.rest.contracts.access import AccountListResponse, Accoun
 from src.infrastructure.rest.contracts.errors import ApiError, FieldError, ValidationErrorDetails
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
+from src.infrastructure.rest.routers._account_listing import ORDERS, AccountsAsked
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS_ROLES, error_response
-from src.infrastructure.rest.routers._paging import PageQuery, row_by_id
+from src.infrastructure.rest.routers._paging import PageQuery
 
 router = APIRouter(tags=[TAG_ACCESS_ROLES])
 
@@ -108,18 +109,33 @@ def replace_own_password(
 
 
 @router.get("/admin/api/access/accounts", response_model=AccountListResponse, summary="Every account")
-def list_accounts(
-    request: Request, page: PageQuery, access: AccessRuntime = Depends(access_dependency),
+def list_accounts(  # noqa: PLR0913 - one parameter for each thing the list is narrowed and ordered by
+    request: Request, page: PageQuery,
+    q: str | None = Query(default=None, max_length=200, description="Part of a login, a name or an address"),
+    state: Literal["active", "disabled", "purged"] | None = Query(default=None, description="Only this state"),
+    sign_in: Literal["local", "provider"] | None = Query(
+        default=None, description="Only accounts that log in with a password, or through the identity provider",
+    ),
+    ending_within_days: int | None = Query(
+        default=None, ge=0, le=3660, description="Only accounts that end by themselves within this many days",
+    ),
+    sort: Literal["id", "login", "created"] = Query(default="id", description="What the list is ordered by"),
+    access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
-    """The deployment's accounts, purged ones included (they keep their id), one page at a time by id.
-    For system administrators."""
+    """The deployment's accounts, purged ones included (they keep their id), one page at a time.
+    For system administrators. `total` counts the accounts asked for."""
     account_caller(request, access)
     now = epoch_seconds()
     with access.accounts.store.reading() as view:
         administrators = system_administrators(view, now)
         providers = view.providers()
         rows = [_account(account, administrators, providers.get(account.id)) for account in view.accounts()]
-    return page_body(page_in_order(rows, key=row_by_id, request=page))
+    asked = AccountsAsked(q=q, state=state, sign_in=sign_in, ending_by=_ending_by(now, ending_within_days))
+    return page_body(page_in_order([row for row in rows if asked.admits(row)], key=ORDERS[sort], request=page))
+
+
+def _ending_by(now: int, days: int | None) -> int | None:
+    return None if days is None else now + days * 86400
 
 
 @router.post("/admin/api/access/accounts", response_model=AccountResponse, status_code=201,
