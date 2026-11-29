@@ -1,37 +1,32 @@
 /**
  * Resizing a data-type card (DT-28, as B107 resizes an ArchiMate element): a selected card shows handles on its right
- * side, its bottom and its bottom-right corner (sketch `rh-w`, `rh-s`, `rh-se`); dragging one sizes the card from
+ * side, its bottom and its bottom-right corner (sketch `rh-w`, `rh-s`, `rh-se`), drawn a fixed size on screen and
+ * taken by a press on the handle itself, as ArchiMate's are; dragging one sizes the card from
  * its top-left corner, which stays. A card is never made smaller than its rows need — the size the picture reader
- * found room for (`least`) — and the server draws it no smaller either (`card_drawing`).
+ * found room for (`least`) — and the server draws it no smaller either (`card_drawing`). Where the handles sit and how
+ * a handle's drag sizes the box are ArchiMate's own (`handlesOf`, `resizedExtent`).
  */
-import type { PictureBox, PicturePlace, PictureReading } from '../../../domain/canvasPicture'
-import type { CanvasGesture, CanvasSession, GestureAt, PicturePoint } from '../../lib/structureCanvases'
+import {
+  type PictureBox, type PicturePlace, type PictureReading, boxOfExtent, extentOfBox,
+} from '../../../domain/canvasPicture'
+import { type Handle, resizedExtent } from '../../../domain/layout/canvasArrangement'
+import { handlesOf } from '../../components/canvas/canvasDrawing'
+import type {
+  CanvasGesture, CanvasHandle, CanvasSession, CanvasWhere, GestureAt, PicturePoint,
+} from '../../lib/structureCanvases'
 import type { StructureNode } from '../../../domain/structureOffers'
 import { CLASSIFIER, nameOf } from './datatypeContent'
 
-/** How near a handle's middle a press takes the handle. */
-const REACH = 6
+/** The handles a card shows, of the eight an ArchiMate element shows: those that keep its top-left corner. */
+const CURSORS = { e: 'ew-resize', se: 'nwse-resize', s: 'ns-resize' } as const
+type CardHandle = keyof typeof CURSORS
 
-/** A handle's size on the picture. */
-const SIZE = 8
+const isCardHandle = (handle: Handle): handle is CardHandle => handle in CURSORS
 
-const HANDLES = ['se', 'e', 's'] as const
-type Handle = typeof HANDLES[number]
-
-const CURSORS = { e: 'ew-resize', s: 'ns-resize', se: 'nwse-resize' } as const
-
-const middles = (box: PictureBox): Readonly<Record<Handle, PicturePoint>> => ({
-  e: { x: box.x + box.width, y: box.y + box.height / 2 },
-  s: { x: box.x + box.width / 2, y: box.y + box.height },
-  se: { x: box.x + box.width, y: box.y + box.height },
-})
-
-/** The handle of a card drawn in `box` a press at `at` takes, or null. */
-export const handleAt = (box: PictureBox, at: PicturePoint): Handle | null => {
-  const near = middles(box)
-  return HANDLES.find((handle) => Math.abs(near[handle].x - at.x) <= REACH && Math.abs(near[handle].y - at.y) <= REACH)
-    ?? null
-}
+/** Where the card `node`, drawn in `box`, shows each of its handles, as ArchiMate places an element's. */
+const handlesAt = (node: string, box: PictureBox): readonly CanvasHandle[] =>
+  handlesOf(extentOfBox(box)).filter(({ handle }) => isCardHandle(handle)).map(({ handle, at }) =>
+    ({ node, handle, at }))
 
 interface Card { readonly card: StructureNode; readonly place: PicturePlace }
 
@@ -44,33 +39,32 @@ const cardOf = (session: CanvasSession, reading: PictureReading, node: string): 
 /** The handles a selection shows: a card's three, where it is the one thing selected; none otherwise. */
 export const datatypeHandles = (
   selected: readonly string[], reading: PictureReading, session: CanvasSession,
-): readonly PictureBox[] => {
+): readonly CanvasHandle[] => {
   const place = selected.length === 1 ? cardOf(session, reading, selected[0])?.place : null
-  return place ? Object.values(middles(place.box)).map((middle) =>
-    ({ x: middle.x - SIZE / 2, y: middle.y - SIZE / 2, width: SIZE, height: SIZE })) : []
+  return place ? handlesAt(place.node, place.box) : []
 }
 
 /** Resizing the card at `place` by its `handle`, from the pointer's travel from `start`. */
-const resizeDrag = ({ card, place }: Card, handle: Handle, start: PicturePoint): CanvasGesture => {
+const resizeDrag = ({ card, place }: Card, handle: CardHandle, start: PicturePoint): CanvasGesture => {
   const { box } = place
   const least = place.least ?? { width: box.width, height: box.height }
   return {
     cursor: CURSORS[handle],
     over: (_where, at): GestureAt => {
-      const width = handle === 's' ? box.width : Math.max(least.width, box.width + at.x - start.x)
-      const height = handle === 'e' ? box.height : Math.max(least.height, box.height + at.y - start.y)
-      const sized = { x: Math.round(box.x), y: Math.round(box.y), w: Math.round(width), h: Math.round(height) }
-      return { says: `Resize ${nameOf(card)}`, marks: [{ box: { ...box, width, height }, tone: 'zone' }],
-        release: { commands: [], layout: { kind: 'place', elements: { [place.node]: sized } } } }
+      const sized = boxOfExtent(resizedExtent(extentOfBox(box), handle, at.x - start.x, at.y - start.y,
+        { across: least.width, down: least.height }))
+      const placed = { x: Math.round(sized.x), y: Math.round(sized.y), w: Math.round(sized.width),
+        h: Math.round(sized.height) }
+      return { says: `Resize ${nameOf(card)}`, marks: [{ box: sized, tone: 'zone' }],
+        release: { commands: [], layout: { kind: 'place', elements: { [place.node]: placed } } } }
     },
   }
 }
 
-/** The resize a press on a handle of the one selected card starts, or null. */
+/** The resize a press at `at` on one of a card's handles starts (`pressed`), or null for any other handle. */
 export const resizeAt = (
-  node: string, at: PicturePoint, reading: PictureReading, session: CanvasSession, selected: readonly string[],
+  pressed: NonNullable<CanvasWhere['handle']>, at: PicturePoint, reading: PictureReading, session: CanvasSession,
 ): CanvasGesture | null => {
-  const found = selected.length === 1 && selected[0] === node ? cardOf(session, reading, node) : null
-  const handle = found ? handleAt(found.place.box, at) : null
-  return found && handle ? resizeDrag(found, handle, at) : null
+  const found = cardOf(session, reading, pressed.node)
+  return found && isCardHandle(pressed.handle) ? resizeDrag(found, pressed.handle, at) : null
 }

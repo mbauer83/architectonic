@@ -94,7 +94,7 @@ def _gui_files() -> list[Path]:
     layout = list((_GUI / "domain" / "layout").glob("*.ts"))
     seams = [_GUI / "ui" / "components" / "StructureCanvasEditor.vue", _GUI / "ui" / "lib" / "structureCanvases.ts",
              *(_GUI / "domain").glob("canvas*.ts"), _GUI / "domain" / "structureOffers.ts",
-             _GUI / "domain" / "addMenuEntries.ts", _GUI / "domain" / "partCommands.ts"]
+             _GUI / "domain" / "partCommands.ts", _GUI / "ui" / "lib" / "svgShapeBox.ts"]
     return sorted(p for p in (*canvas, *components, *composables, *layout, *seams) if not p.name.endswith(".test.ts"))
 
 

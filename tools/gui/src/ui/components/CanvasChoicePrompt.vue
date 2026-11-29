@@ -5,7 +5,8 @@
  * value ("Retype them to…") completed by a list. Cancel holds the focus on arrival, so `Enter` takes nothing; the red
  * action takes the chosen option as one step; `Esc` cancels. Names no type: the prompt arrives built by the canvas.
  */
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useSafeAnswer } from '../composables/useSafeAnswer'
 import { type ChoicePrompt, choiceCommands } from '../../domain/canvasMenu'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
 
@@ -20,15 +21,7 @@ const commands = computed(() => {
   return option ? choiceCommands(option, values.value[chosen.value] ?? 0) : []
 })
 
-onMounted(async () => {
-  await nextTick()
-  cancel.value?.focus()
-})
-const key = (event: KeyboardEvent) => {
-  if (event.key !== 'Escape') return
-  event.stopPropagation()
-  emit('cancel')
-}
+const key = useSafeAnswer(() => cancel.value, () => emit('cancel'))
 </script>
 
 <template>

@@ -3,7 +3,8 @@
 The composer draws a relation along its course with rounded bends, stops it short of a hollow head and
 turns the decorations PlantUML drew to face the course's ends (`relation_drawing`,
 `relation_decorations`). The diagram canvas draws its lines the same way while something is dragged, in
-TypeScript (`tools/gui/src/domain/layout/canvasLineDrawing.ts`); these cases are what both answer.
+TypeScript (`tools/gui/src/domain/layout/canvasLineDrawing.ts`); these cases are what both answer. The reach an
+end's text may be set within (`END_TEXT_REACH`) is stated too, as the canvases keep a dragged end text inside it.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from src.domain.diagrams.layout.geometry import Point
+from src.domain.diagrams.layout.layout_block import END_TEXT_REACH
 from src.infrastructure.rendering.layout.relation_decorations import heading_at_end, stopping_short
 from src.infrastructure.rendering.layout.relation_drawing import rounded_path
 from src.infrastructure.rendering.layout.svg_markup import Motion
@@ -61,4 +63,4 @@ def build_line_drawing() -> dict[str, object]:
             ] if moving else [],
             "decorations": [_decoration(at, heading, course) for at, heading in _FRAMES] if moving else [],
         })
-    return {"cases": cases}
+    return {"cases": cases, "end_text_reach": END_TEXT_REACH}

@@ -18,6 +18,16 @@ export type AlignEdge = 'left' | 'right' | 'top' | 'bottom' | 'centre_x' | 'cent
 /** The axis elements are distributed along. */
 export type DistributeAxis = 'x' | 'y'
 
+/** What each edge is called where a menu offers aligning on it, in the order menus list them ("Align ‹left edges›"). */
+export const ALIGN_EDGE_NAMES: readonly (readonly [AlignEdge, string])[] = [
+  ['left', 'left edges'], ['centre_x', 'centres'], ['right', 'right edges'],
+  ['top', 'top edges'], ['centre_y', 'middles'], ['bottom', 'bottom edges'],
+]
+
+/** What each axis is called where a menu offers distributing along it ("Distribute ‹horizontally›"). */
+export const DISTRIBUTE_AXIS_NAMES: readonly (readonly [DistributeAxis, string])[] =
+  [['x', 'horizontally'], ['y', 'vertically']]
+
 /** Aligning needs two elements; distributing three, since the outer two stay. */
 export const LEAST_TO_ALIGN = 2
 export const LEAST_TO_DISTRIBUTE = 3

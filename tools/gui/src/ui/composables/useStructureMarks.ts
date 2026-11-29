@@ -35,7 +35,7 @@ export function useStructureMarks(sources: Sources) {
       ...(meaning?.marks ?? []),
       ...(dropping ? [{ box: dropping, tone: 'target' as const }] : []),
       ...(reading ? breachBoxes(sources.breaches(), reading).map((box) => ({ box, tone: 'breach' as const })) : []),
-      ...handles.map((box) => ({ box, tone: 'handle' as const })),
+      ...handles.map((handle) => ({ handle, tone: 'handle' as const })),
     ]
   })
 }

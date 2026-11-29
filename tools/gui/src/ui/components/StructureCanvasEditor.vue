@@ -23,7 +23,7 @@ import { useShapesPanel } from '../composables/useShapesPanel'
 import { useStructureShapesDrop } from '../composables/useStructureShapesDrop'
 import { useCanvasMenus } from '../composables/useCanvasMenus'
 import { useStructurePicture } from '../composables/useStructurePicture'
-import { useStructureSelection } from '../composables/useStructureSelection'
+import { opensSelectionMenu, useStructureSelection } from '../composables/useStructureSelection'
 import { useStructureKeys } from '../composables/useStructureKeys'
 import { useStructureGesture } from '../composables/useStructureGesture'
 import { useEditSessionExits } from '../composables/useEditSessionExits'
@@ -93,8 +93,8 @@ const openMenuAt = (clientX: number, clientY: number, where: CanvasWhere) => {
 const onContextMenu = (event: MouseEvent) => {
   event.preventDefault()
   const where = picture.whereAt(event.clientX, event.clientY)
-  const under = picture.partUnder(event.clientX, event.clientY)?.node ?? where.place?.node ?? ''
-  if (selection.selected.value.length > 1 && selection.selected.value.includes(under)) {
+  const pressed = [picture.partUnder(event.clientX, event.clientY)?.node, where.place?.node]
+  if (opensSelectionMenu(selection.selected.value, pressed)) {
     const together = keys.selectionMenu()
     if (together) return menus.show(event.clientX, event.clientY, together)
   }

@@ -5,7 +5,8 @@
  * a new tab — so the session is never left, and nothing unsaved is lost (OD-ref) — the alternative, and Close, which
  * holds the focus; `Esc` closes. Names no type.
  */
-import { nextTick, onMounted, ref } from 'vue'
+import { ref } from 'vue'
+import { useSafeAnswer } from '../composables/useSafeAnswer'
 import type { BlockedStep } from '../../domain/canvasMenu'
 import { diagramPath } from '../composables/useStructureLinkOpening'
 
@@ -13,15 +14,7 @@ defineProps<{ blocked: BlockedStep }>()
 const emit = defineEmits<{ close: [] }>()
 const close = ref<HTMLButtonElement | null>(null)
 
-onMounted(async () => {
-  await nextTick()
-  close.value?.focus()
-})
-const key = (event: KeyboardEvent) => {
-  if (event.key !== 'Escape') return
-  event.stopPropagation()
-  emit('close')
-}
+const key = useSafeAnswer(() => close.value, () => emit('close'))
 </script>
 
 <template>

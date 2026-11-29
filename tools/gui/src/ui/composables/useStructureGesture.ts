@@ -12,7 +12,8 @@ import { onBeforeUnmount, shallowRef } from 'vue'
 import type { MenuFollow } from '../../domain/canvasMenu'
 import type { PartCommand } from '../../ports/diagramWriteBodies'
 import type { LayoutStep } from '../../domain/layout/sessionLayout'
-import type { CanvasGesture, CanvasSession, GestureAt, StructureCanvas } from '../lib/structureCanvases'
+import type { CanvasGesture, CanvasSession, CanvasWhere, GestureAt, StructureCanvas } from '../lib/structureCanvases'
+import { type Handle, HANDLES } from '../../domain/layout/canvasArrangement'
 import type { DragPreview } from './useShapesDrag'
 import { hasTravelled } from './usePanGesture'
 import type { useStructurePicture } from './useStructurePicture'
@@ -26,6 +27,8 @@ interface Sources {
   /** What is selected: a press on one of several selected shapes may move them all. */
   readonly selected?: () => readonly string[]
 }
+
+const handleNamed = (value: string | undefined): Handle | undefined => HANDLES.find((one) => one === value)
 
 export function useStructureGesture({ picture, canvas, session, apply, follow, selected }: Sources) {
   /** What the drag means where the pointer is now; null while nothing is dragged or nothing is meant there. */
@@ -82,15 +85,24 @@ export function useStructureGesture({ picture, canvas, session, apply, follow, s
     (event.target instanceof HTMLElement ? event.target.closest<HTMLElement>('[data-loose-end]')?.dataset.looseEnd
       : undefined)
 
+  /** The resize handle the pointer is on (DT-28), read from the handle the canvas draws for it. */
+  const handleAt = (event: PointerEvent): CanvasWhere['handle'] => {
+    const found = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>('[data-handle]') : null
+    const handle = handleNamed(found?.dataset.handle)
+    const node = found?.dataset.handleNode
+    return handle && node ? { node, handle } : undefined
+  }
+
   /** The drag the type starts at the pointer, if any. */
   const startingAt = (event: PointerEvent): CanvasGesture | null => {
     const type = canvas()
     const now = session()
     const reading = picture.reading.value
     const looseEnd = looseEndAt(event)
+    const handle = handleAt(event)
     return type && now && reading ? type.pressAt({ ...picture.whereAt(event.clientX, event.clientY),
-      ...(looseEnd ? { looseEnd } : {}) }, picture.toPicture(event.clientX, event.clientY), reading, now,
-    selected?.() ?? []) : null
+      ...(looseEnd ? { looseEnd } : {}), ...(handle ? { handle } : {}) },
+    picture.toPicture(event.clientX, event.clientY), reading, now, selected?.() ?? []) : null
   }
 
   /** The pointer resting on the picture: the cursor of the drag a press would start there. */
