@@ -37,7 +37,7 @@ _LIFETIMES = OAuthLifetimes()
 
 def _code(identity, ada, scopes=(SCOPE_READ,), *, client=_CLIENT, now=NOW) -> str:  # type: ignore[no-untyped-def]
     return issue_code(
-        identity, client_id=client, principal_id=ada.id, scopes=tuple(scopes), resource=_RESOURCE,
+        identity, client_id=client, client_name="Client", principal_id=ada.id, scopes=tuple(scopes), resource=_RESOURCE,
         code_challenge=_CHALLENGE, redirect_uri="http://127.0.0.1:7777/callback",
         redirect_uri_provided_explicitly=True, now=now,
     )

@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from src.application.plantuml_drawing import Drawn, PictureFormat
-from src.infrastructure.rendering import plantuml_runner
+from src.infrastructure.rendering import drawn_crash, plantuml_runner
 from src.infrastructure.write.artifact_write import diagram_render
 
 
@@ -50,12 +50,12 @@ def _make_diagram(repo_root: Path) -> Path:
 
 
 def test_is_error_render_detects_stack_trace() -> None:
-    assert diagram_render._is_error_render(
+    assert drawn_crash.is_error_render(
         "Exception java.lang.IllegalStateException\n"
         "net.sourceforge.plantuml.dot.UnparsableGraphvizException: ..."
     )
-    assert not diagram_render._is_error_render("")
-    assert not diagram_render._is_error_render("some benign notice")
+    assert not drawn_crash.is_error_render("")
+    assert not drawn_crash.is_error_render("some benign notice")
 
 
 def test_error_image_discarded_and_previous_render_kept(tmp_path: Path, monkeypatch) -> None:

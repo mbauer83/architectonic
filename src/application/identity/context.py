@@ -19,6 +19,7 @@ RefusalCode = Literal[
     "unknown_account",
     "unknown_group",
     "unknown_token",
+    "unknown_grant",
     "last_system_administrator",
     "token_lifetime",
     "token_name",

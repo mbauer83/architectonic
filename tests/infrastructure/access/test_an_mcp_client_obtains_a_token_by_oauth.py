@@ -190,7 +190,8 @@ class TestWhatATokenIsGoodFor:
         served = _served(tmp_path)
         ada = account(served.identity, "ada")
         code = issue_code(
-            served.identity, client_id=_CLIENT_ID, principal_id=ada.id, scopes=(SCOPE_READ,), resource=WRITE,
+            served.identity, client_id=_CLIENT_ID, client_name="Client", principal_id=ada.id, scopes=(SCOPE_READ,),
+            resource=WRITE,
             code_challenge="c" * 43, redirect_uri=_REDIRECT, redirect_uri_provided_explicitly=True,
             now=epoch_seconds(),
         )

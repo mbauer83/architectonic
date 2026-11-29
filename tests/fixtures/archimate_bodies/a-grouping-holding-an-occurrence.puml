@@ -14,7 +14,6 @@ rectangle "Back Office" <<Grouping>> as GRPA_2 {
   rectangle "<$archimate_application_component{scale=1.2}> Billing" <<application_component>> as ACX_app002
 }
 RXX_rol001__2 -[hidden]right- ACX_app002
-GRPA_1 -[hidden]down- GRPA_2
 
 rectangle "Business" <<BusinessGrouping>> as DOM_business {
   rectangle "<$archimate_business_actor{scale=1.2}> Customer Placing An Order" <<business_actor>> as BAX_act001

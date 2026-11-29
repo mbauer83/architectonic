@@ -92,13 +92,24 @@ export const spread = (ends: readonly EndOnSide[]): Map<string, number> => {
   return spreadAt
 }
 
-export const inLine = (source: Extent, target: Extent, sides: readonly [Side, Side]): [number, number] | null => {
+/**
+ * Where two elements overlap across the sides their ends take, as the coordinates it starts and ends at:
+ * the stretch a straight run between them can lie in. Null where the sides are not opposite on one axis
+ * or the overlap is narrower than a whole pixel both can attach at.
+ */
+export const across = (source: Extent, target: Extent, sides: readonly [Side, Side]): [number, number] | null => {
   const level = leavesLevel(sides[0])
   if (sides[0] === sides[1] || leavesLevel(sides[1]) !== level) return null
   const low = level ? Math.max(source.top, target.top) : Math.max(source.left, target.left)
   const high = level ? Math.min(source.bottom, target.bottom) : Math.min(source.right, target.right)
-  if (high - low < 2) return null
-  const middle = halfUp((low + high) / 2)
+  return high - low >= 2 ? [low, high] : null
+}
+
+export const inLine = (source: Extent, target: Extent, sides: readonly [Side, Side]): [number, number] | null => {
+  const overlap = across(source, target, sides)
+  if (!overlap) return null
+  const level = leavesLevel(sides[0])
+  const middle = halfUp((overlap[0] + overlap[1]) / 2)
   const share = (extent: Extent): number =>
     (middle - (level ? extent.top : extent.left)) / (level ? heightOf(extent) : widthOf(extent))
   return [share(source), share(target)]

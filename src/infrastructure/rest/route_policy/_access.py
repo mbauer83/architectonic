@@ -22,6 +22,7 @@ _POLICY_BODY_BYTES = 256 * 1024
 
 ACCESS_ROWS: tuple[RouteRow, ...] = (
     RouteRow("GET", "/api/access/me", "singleton", "access_read_state", TYPED, gate="public", response=ITEM),
+    RouteRow("GET", "/api/access/explanation", "singleton", "access_read_explanation", TYPED, response=ITEM),
     # The two addresses of a single sign-on are GETs because a browser is redirected to them, and neither
     # answers a document for a client to decode: one redirects to the provider, the other is the page that
     # takes the browser on. The second starts a session; what admits it is the attempt cookie and the
@@ -88,11 +89,27 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
         "DELETE", "/admin/api/access/tokens/{token_id}", "detail", "access_revoke_any_token", BODYLESS,
         identity_parameters=("token_id",), mutation_domain="identity",
     ),
+    RouteRow("GET", "/api/access/oauth/grants", "collection", "access_list_client_grants", TYPED, response=PAGE),
+    RouteRow(
+        "DELETE", "/api/access/oauth/grants/{grant_id}", "detail", "access_end_client_grant", BODYLESS,
+        identity_parameters=("grant_id",), mutation_domain="identity",
+    ),
+    RouteRow(
+        "GET", "/admin/api/access/oauth/grants", "collection", "access_list_all_client_grants", TYPED,
+        response=PAGE,
+    ),
+    RouteRow(
+        "DELETE", "/admin/api/access/oauth/grants/{grant_id}", "detail", "access_end_any_client_grant", BODYLESS,
+        identity_parameters=("grant_id",), mutation_domain="identity",
+    ),
     RouteRow(
         "PUT", "/api/access/password", "singleton", "access_replace_password", BODYLESS,
         mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
     ),
     RouteRow("GET", "/admin/api/access/accounts", "collection", "access_list_accounts", TYPED, response=PAGE),
+    RouteRow(
+        "GET", "/admin/api/access/account-names", "collection", "access_list_account_names", TYPED, response=PAGE,
+    ),
     RouteRow(
         "POST", "/admin/api/access/accounts", "collection", "access_create_account", TYPED,
         mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
@@ -105,6 +122,9 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "POST", "/admin/api/access/changes", "collection", "access_make_identity_changes", TYPED,
         mutation_domain="identity", max_body_bytes=_SPACE_BODY_BYTES,
+    ),
+    RouteRow(
+        "GET", "/admin/api/access/changes", "collection", "access_list_identity_changes", TYPED, response=PAGE,
     ),
     RouteRow("GET", "/admin/api/access/roles", "collection", "access_list_roles", TYPED, response=PAGE),
     RouteRow("GET", "/admin/api/access/decisions", "collection", "access_list_decisions", TYPED, response=PAGE),

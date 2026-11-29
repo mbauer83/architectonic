@@ -91,8 +91,10 @@ def visible_ports(extent: Extent, stated: Port | None, graph: Graph) -> list[tup
     return ports
 
 
-def in_line(source: Extent, target: Extent, sides: tuple[Side, Side]) -> tuple[float, float] | None:
-    """Fractions that line two facing ports up in one straight run, where the elements overlap across it."""
+def across(source: Extent, target: Extent, sides: tuple[Side, Side]) -> tuple[float, float] | None:
+    """Where two elements overlap across the sides their ends take, as the coordinates it starts and ends
+    at: the stretch a straight run between them can lie in. None where the sides are not opposite on one
+    axis or the overlap is narrower than a whole pixel both can attach at."""
     level = leaves_level(sides[0])
     if sides[0] == sides[1] or leaves_level(sides[1]) != level:
         return None
@@ -100,9 +102,15 @@ def in_line(source: Extent, target: Extent, sides: tuple[Side, Side]) -> tuple[f
         (max(source.top, target.top), min(source.bottom, target.bottom)) if level
         else (max(source.left, target.left), min(source.right, target.right))
     )
-    if high - low < 2:  # noqa: PLR2004 — a whole pixel both can attach at
+    return (low, high) if high - low >= 2 else None  # noqa: PLR2004 — a whole pixel both can attach at
+
+
+def in_line(source: Extent, target: Extent, sides: tuple[Side, Side]) -> tuple[float, float] | None:
+    """Fractions that line two facing ports up in one straight run, where the elements overlap across it."""
+    if (overlap := across(source, target, sides)) is None:
         return None
-    middle = half_up((low + high) / 2)
+    level = leaves_level(sides[0])
+    middle = half_up((overlap[0] + overlap[1]) / 2)
     return tuple(  # type: ignore[return-value]
         (middle - (extent.top if level else extent.left)) / (extent.height if level else extent.width)
         for extent in (source, target)

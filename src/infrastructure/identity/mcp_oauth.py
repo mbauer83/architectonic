@@ -328,8 +328,9 @@ class McpAuthorizationServer:
                 pending.redirect_uri, error="access_denied", state=pending.state, iss=self.issuer,
             )
         code = grants.issue_code(
-            self._identity, client_id=pending.client_id, principal_id=principal_id, scopes=pending.scopes,
-            resource=pending.resource, code_challenge=pending.code_challenge, redirect_uri=pending.redirect_uri,
+            self._identity, client_id=pending.client_id, client_name=pending.client_name,
+            principal_id=principal_id, scopes=pending.scopes, resource=pending.resource,
+            code_challenge=pending.code_challenge, redirect_uri=pending.redirect_uri,
             redirect_uri_provided_explicitly=pending.redirect_uri_provided_explicitly, now=epoch_seconds(),
         )
         return construct_redirect_uri(pending.redirect_uri, code=code, state=pending.state, iss=self.issuer)

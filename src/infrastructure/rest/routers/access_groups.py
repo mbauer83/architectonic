@@ -28,6 +28,7 @@ from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
 from src.infrastructure.rest.contracts.wire_shape import Stated
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._access_authority import administers
+from src.infrastructure.rest.routers._account_listing import mentions
 from src.infrastructure.rest.routers._identity_preview import PREVIEW, PREVIEWED, made_or_previewed, previewed
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS_ROLES, error_response
 
@@ -60,11 +61,14 @@ def list_groups(
     request: Request,
     limit: int | None = Query(default=None, ge=1, description="How many groups on this page"),
     cursor: str | None = Query(default=None, description="The `next_cursor` of the page before this one"),
+    q: str | None = Query(default=None, max_length=200, description="Part of a group's name"),
     access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
+    """Every group, by name, for whoever administers the engagement this address serves or the
+    deployment. `total` counts the groups asked for."""
     account_caller(request, access)
     with access.accounts.store.reading() as view:
-        listings = groups_listed(view, epoch_seconds())
+        listings = [listing for listing in groups_listed(view, epoch_seconds()) if mentions(q, listing.group.name)]
     page = page_after(
         listings, key=lambda listing: (listing.group.name, listing.group.id), limit=limit, cursor=cursor,
     )

@@ -10,6 +10,9 @@ from src.application.operations.entry import Operation
 
 OPERATIONS = (
     Operation("access_read_state", "read", r.deployment, before_password_change=True),
+    # Why one may or may not do something in a place: open to anyone logged in about themselves. About
+    # another account, the operation itself holds the caller to administering the place.
+    Operation("access_read_explanation", "read", r.deployment, self_service=True),
     # Self-service as well as public: someone already logged in may log in again, as another account.
     Operation("access_open_session", "write", r.deployment, self_service=True, before_password_change=True),
     Operation("access_close_session", "write", r.deployment, self_service=True, before_password_change=True),
@@ -27,11 +30,20 @@ OPERATIONS = (
     ),
     Operation("access_list_all_tokens", "administer", r.deployment),
     Operation("access_revoke_any_token", "administer", r.deployment),
+    # One's own grants to MCP clients, from a session: a client acting by a token must not read or end
+    # what its owner allowed other clients.
+    Operation("access_list_client_grants", "read", r.deployment, session_only=True, self_service=True),
+    Operation("access_end_client_grant", "write", r.deployment, session_only=True, self_service=True),
+    Operation("access_list_all_client_grants", "administer", r.deployment),
+    Operation("access_end_any_client_grant", "administer", r.deployment),
     Operation(
         "access_replace_password", "write", r.deployment, session_only=True, self_service=True,
         before_password_change=True,
     ),
     Operation("access_list_accounts", "administer", r.deployment),
+    # What the accounts are called, and nothing else: read by whoever administers the place addressed, who
+    # gives its roles to accounts.
+    Operation("access_list_account_names", "administer", r.repository()),
     Operation("access_create_account", "administer", r.deployment),
     Operation("access_update_account", "administer", r.deployment),
     # Session only: a link is a credential for somebody else's account, and a token must not make one.
@@ -52,6 +64,8 @@ OPERATIONS = (
     # A list of the changes the single operations make. This says only that the caller administers the
     # engagement addressed; each change in the list is decided as the operation it is.
     Operation("access_make_identity_changes", "administer", r.repository()),
+    # The history of those changes; which of them a reader is shown is held to the places they administer.
+    Operation("access_list_identity_changes", "administer", r.repository()),
     Operation("access_list_assignments", "administer", r.repository()),
     Operation("access_list_roles", "administer", r.repository()),
     Operation("access_list_decisions", "administer", r.deployment),

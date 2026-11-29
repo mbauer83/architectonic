@@ -6,6 +6,7 @@ parent, or a box — or an element — and the border of the box it sits in. The
 `IDEAL_SEPARATION` from each border and from each other. And a line that ends on a shape facing the
 gap leaves it by its straight run — `END_RUN` behind an arrowhead — which must end inside the gap
 with room to turn: otherwise the run into an arrowhead starts outside the box holding its target.
+Both bound only a gap some line runs along; one no line runs along has nothing to be too narrow for.
 A channel narrower than that is where lines end up running along each other or along a border, and
 no router can repair it: the room is the arrangement's.
 
@@ -58,8 +59,14 @@ class Channel:
     @property
     def wider_by(self) -> int:
         """How much wider the channel needs to be for its lines and the runs out of it, in whole pixels;
-        0 where they fit. A pixel's rounding is allowed, as a layout states whole pixels."""
-        along = (self.lines + 1) * IDEAL_SEPARATION if self.lines else 0.0
+        0 where they fit. A pixel's rounding is allowed, as a layout states whole pixels.
+
+        A gap no line runs along needs no width: a line ending on a shape facing it then crosses it
+        straight, so its run into the arrowhead is not bounded by the gap, and a run too short is
+        the bend behind a head the route itself reports (W381)."""
+        if not self.lines:
+            return 0
+        along = (self.lines + 1) * IDEAL_SEPARATION
         out_of = self.run + IDEAL_SEPARATION if self.run else 0.0
         return max(0, math.ceil(max(along, out_of) - self.width - _ROUNDING))
 

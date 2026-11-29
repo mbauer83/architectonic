@@ -235,14 +235,18 @@ def list_read_counts(
     days: int = Query(default=7, ge=1, le=366, description="How many days, counted back from today"),
     limit: int | None = Query(default=None, ge=1, description="How many counts on this page"),
     cursor: str | None = Query(default=None, description="The `next_cursor` of the page before this one"),
+    principal: str | None = Query(default=None, description="Only the reads of this account, by id"),
     access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
-    """Allowed reads are counted, not listed. Personal data: for system administrators only."""
+    """Allowed reads are counted, not listed. Personal data: for system administrators only. `total`
+    counts the counts asked for."""
     account_caller(request, access)
     log = access.decision_log
     if log is None:
         return {"items": [], "next_cursor": None, "total": 0}
-    page = log.read_counts(since_day=day_of(epoch_seconds()) - (days - 1) * 86400, limit=limit, cursor=cursor)
+    page = log.read_counts(
+        since_day=day_of(epoch_seconds()) - (days - 1) * 86400, limit=limit, cursor=cursor, principal_id=principal,
+    )
     return {
         "items": [
             {"day": count.day, "principal_id": count.principal_id, "resource": count.resource, "count": count.count}
