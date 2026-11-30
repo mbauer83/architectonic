@@ -2015,6 +2015,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assurance/node-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Assurance Node Records
+         * @description The whole records of the nodes named, in the order named; ``not_found`` lists the rest.
+         */
+        get: operations["assurance_read_node_records"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/assurance/nodes": {
         parameters: {
             query?: never;
@@ -7214,7 +7234,7 @@ export interface components {
          */
         AssuranceNodeListResponse: {
             /** Items */
-            items: components["schemas"]["AssuranceNodeWithDegrees"][];
+            items: components["schemas"]["AssuranceNodeRow"][];
             /** Next Cursor */
             next_cursor: string | null;
             /** Total */
@@ -7275,6 +7295,21 @@ export interface components {
             updated_at: string;
         };
         /**
+         * AssuranceNodeRecordsResponse
+         * @description The whole records of the nodes asked for by id, in the order asked.
+         *
+         *     ``not_found`` lists each id asked for and not answered — absent and above the reader's ceiling
+         *     alike, as the direct read's 404 does not tell them apart.
+         */
+        AssuranceNodeRecordsResponse: {
+            /** Not Found */
+            not_found: string[];
+            /** Records */
+            records: components["schemas"]["AssuranceNodeRecord"][];
+            /** Visibility Limited */
+            visibility_limited: boolean;
+        };
+        /**
          * AssuranceNodeRef
          * @description A node named just enough to render a row and link to it.
          *
@@ -7303,34 +7338,21 @@ export interface components {
             target_id: string;
         };
         /**
-         * AssuranceNodeUpdatedResponse
-         * @description Which fields an edit actually changed.
+         * AssuranceNodeRow
+         * @description One node as a listing row names it (``node_listing.NODE_ROW_FIELDS``), with its degrees.
          *
-         *     ``updated`` is the fields the store wrote, not the fields the request offered: an edit that sends
-         *     a value identical to the stored one changes nothing, and a caller invalidating caches or writing
-         *     an audit line needs to know which it was.
-         */
-        AssuranceNodeUpdatedResponse: {
-            /** Node Id */
-            node_id: string;
-            /** Updated */
-            updated: string[];
-            /** Verification Findings */
-            verification_findings?: components["schemas"]["AssuranceVerificationFinding"][] | null;
-        };
-        /**
-         * AssuranceNodeWithDegrees
-         * @description A node with how many visible edges reach it, in each direction.
+         *     A row names; the record describes. The attributes, the text and the creation time stay on the
+         *     record — read one with ``/api/assurance/nodes/{node_id}``, several with
+         *     ``/api/assurance/node-records`` — because a list of hundreds carried every node's text to render
+         *     a name and a status.
          *
          *     Both counts are always present, including on an isolated node: zero and "not counted" are
          *     different facts, and omitting the key would make a reader guess which one they had
          *     (``assurance_node_degrees.with_degrees``).
          */
-        AssuranceNodeWithDegrees: {
+        AssuranceNodeRow: {
             /** Analysis Id */
             analysis_id: string | null;
-            /** Attributes Json */
-            attributes_json: string;
             /** Binding Status */
             binding_status: string | null;
             /** Concern Class */
@@ -7339,10 +7361,6 @@ export interface components {
             conn_in: number;
             /** Conn Out */
             conn_out: number;
-            /** Content Text */
-            content_text: string;
-            /** Created At */
-            created_at: string;
             /** Disposition */
             disposition: string | null;
             /** Failure Type */
@@ -7365,6 +7383,22 @@ export interface components {
             uca_type: string | null;
             /** Updated At */
             updated_at: string;
+        };
+        /**
+         * AssuranceNodeUpdatedResponse
+         * @description Which fields an edit actually changed.
+         *
+         *     ``updated`` is the fields the store wrote, not the fields the request offered: an edit that sends
+         *     a value identical to the stored one changes nothing, and a caller invalidating caches or writing
+         *     an audit line needs to know which it was.
+         */
+        AssuranceNodeUpdatedResponse: {
+            /** Node Id */
+            node_id: string;
+            /** Updated */
+            updated: string[];
+            /** Verification Findings */
+            verification_findings?: components["schemas"]["AssuranceVerificationFinding"][] | null;
         };
         /**
          * AssuranceParticipatingNodesResponse
@@ -26739,6 +26773,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelThisResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    assurance_read_node_records: {
+        parameters: {
+            query: {
+                /** @description A node to read whole; repeat for each, at most 50. */
+                node_id: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssuranceNodeRecordsResponse"];
                 };
             };
             /** @description Request validation failed */

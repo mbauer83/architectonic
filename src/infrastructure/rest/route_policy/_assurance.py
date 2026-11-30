@@ -123,6 +123,12 @@ NODE_ROWS: tuple[RouteRow, ...] = (
         response=PAGE,
     ),
     RouteRow(
+        # The whole records of a bounded set of nodes named by id: what a row leaves out, for the
+        # readers that need it of many nodes at once. Bounded by the ids it takes, so an item.
+        "GET", "/api/assurance/node-records", "collection", "assurance_read_node_records", TYPED,
+        response=ITEM,
+    ),
+    RouteRow(
         "GET", "/api/assurance/nodes/{node_id}", "detail", "assurance_read_node",
         TYPED, identity_parameters=_NODE,
         response=ITEM,

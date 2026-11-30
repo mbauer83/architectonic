@@ -35,20 +35,47 @@ export const AssuranceNodeSchema = Schema.Struct({
 })
 export type AssuranceNode = typeof AssuranceNodeSchema.Type
 
-/** A node with how many visible edges reach it, either way. Both counts are always sent, including on
- *  an isolated node: zero and "not counted" are different facts. */
-export const AssuranceNodeWithDegreesSchema = Schema.Struct({
-  ...AssuranceNodeSchema.fields,
+/**
+ * A node as the node list names it, with how many visible edges reach it either way.
+ *
+ * A row names; the record describes. The attributes, the text and the creation time are read from
+ * the record — `/api/assurance/nodes/{id}` for one, `/api/assurance/node-records` for several. Both
+ * counts are always sent, including on an isolated node: zero and "not counted" are different facts.
+ */
+export const AssuranceNodeRowSchema = Schema.Struct({
+  node_id: Schema.String,
+  node_type: Schema.String,
+  name: Schema.String,
+  status: Schema.String,
+  tlp: Schema.String,
+  concern_class: Schema.NullOr(Schema.String),
+  disposition: Schema.NullOr(Schema.String),
+  uca_type: Schema.NullOr(Schema.String),
+  failure_type: Schema.NullOr(Schema.String),
+  mode: Schema.NullOr(Schema.String),
+  binding_status: Schema.NullOr(Schema.String),
+  node_role: Schema.NullOr(Schema.String),
+  analysis_id: Schema.NullOr(Schema.String),
+  updated_at: Schema.String,
   conn_in: Schema.Number,
   conn_out: Schema.Number,
 })
-export type AssuranceNodeWithDegrees = typeof AssuranceNodeWithDegreesSchema.Type
+export type AssuranceNodeRow = typeof AssuranceNodeRowSchema.Type
 
 export const AssuranceNodeListSchema = Schema.Struct({
-  ...pageFields(AssuranceNodeWithDegreesSchema),
+  ...pageFields(AssuranceNodeRowSchema),
   visibility_limited: Schema.Boolean,
 })
 export type AssuranceNodeList = typeof AssuranceNodeListSchema.Type
+
+/** The whole records of the nodes named, in the order named; `not_found` is every id not answered —
+ *  absent and above the reader's ceiling alike. */
+export const AssuranceNodeRecordsSchema = Schema.Struct({
+  records: Schema.Array(AssuranceNodeSchema),
+  not_found: Schema.Array(Schema.String),
+  visibility_limited: Schema.Boolean,
+})
+export type AssuranceNodeRecords = typeof AssuranceNodeRecordsSchema.Type
 
 /** A node reached by a traversal, with how far out it was reached and whether it is the root. */
 export const AssuranceNeighborhoodNodeSchema = Schema.Struct({

@@ -24,6 +24,7 @@ OPERATIONS = (
     Operation("assurance_render_analysis_diagram", "read", r.analysis),
     named_tool("assurance_list_nodes", "read", r.analysis_or_store),
     named_tool("assurance_read_node", "read", r.node),
+    Operation("assurance_read_node_records", "read", r.store),
     Operation("assurance_update_node", "write", r.node, "assurance_edit_node"),
     named_tool("assurance_delete_node", "write", r.node, irreversible=True),
     Operation("assurance_assign_node_provenance", "write", r.node, "assurance_assign_provenance"),

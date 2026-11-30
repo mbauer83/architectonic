@@ -27,7 +27,13 @@ from src.application.assurance.edge_enrichment import enrich_edges, visible_node
 from src.application.assurance.exposure import AssuranceExposurePolicy, Visible
 from src.application.assurance.fmea_lens import failure_mode_summary
 from src.application.assurance.node_degrees import with_degrees
-from src.application.assurance.node_listing import EdgeFilter, NodeFilter, list_visible_edges, list_visible_nodes
+from src.application.assurance.node_listing import (
+    EdgeFilter,
+    NodeFilter,
+    list_visible_edges,
+    list_visible_nodes,
+    node_row,
+)
 from src.application.assurance.node_sorting import MOST_RECENTLY_UPDATED_FIRST
 from src.application.assurance.provenance import analyses_by_id, author_of, provenance
 from src.application.assurance.queries import coverage_page, risk_register_page
@@ -155,7 +161,7 @@ def list_assurance_nodes(
     )
     return _ok({
         **page_body(listing.page),
-        "items": with_degrees(list(listing.page.items), visible_edges),
+        "items": with_degrees([node_row(node) for node in listing.page.items], visible_edges),
         "visibility_limited": scope.visibility_limited,
     }, AssuranceNodeListResponse)
 

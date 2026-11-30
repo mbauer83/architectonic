@@ -28,6 +28,8 @@ import type {
   AssuranceNeighborhoodNodeSchema,
   AssuranceNeighborhoodSchema,
   AssuranceNodeListSchema,
+  AssuranceNodeRecordsSchema,
+  AssuranceNodeRowSchema,
   AssuranceNodeSchema,
 } from './assurance'
 import type {
@@ -116,6 +118,12 @@ describe('assurance analyses', () => {
     >()
     expectTypeOf<SchemaType<typeof AssuranceNodeListSchema>>().toEqualTypeOf<
       Immutable<components['schemas']['AssuranceNodeListResponse']>
+    >()
+    expectTypeOf<SchemaType<typeof AssuranceNodeRowSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['AssuranceNodeRow']>
+    >()
+    expectTypeOf<SchemaType<typeof AssuranceNodeRecordsSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['AssuranceNodeRecordsResponse']>
     >()
   })
 
