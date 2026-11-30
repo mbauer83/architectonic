@@ -89,3 +89,14 @@ export const initialsOf = (name: string): string => {
   const words = name.split(/[\s.@_-]+/).filter((word) => word.length > 0)
   return words.slice(0, 2).map((word) => word.charAt(0).toUpperCase()).join('') || '?'
 }
+
+/**
+ * Whether a system administrator counts as active (Q28): enabled and not past its end. Whether it can
+ * sign in under the deployment's sign-in mode is the server's to judge; the server refuses removing the
+ * last active one either way.
+ */
+export const activeAdministrator = (
+  account: { readonly system_administrator: boolean, readonly state: string, readonly expires_at: number | null },
+  now: number,
+): boolean => account.system_administrator && account.state === 'active'
+  && (account.expires_at === null || account.expires_at > now)
