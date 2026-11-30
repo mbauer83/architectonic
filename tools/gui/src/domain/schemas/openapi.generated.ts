@@ -10169,6 +10169,8 @@ export interface components {
             client_address_header: string;
             /** Client Networks */
             client_networks: string[];
+            /** Initial Password Allowed */
+            initial_password_allowed: boolean;
             /** Login Failure Limit */
             login_failure_limit: number;
             /** Login Lock Seconds */
