@@ -53,11 +53,6 @@
 .svg-wrap :deep(.svg-selected) polyline,
 .svg-wrap :deep(.svg-selected) ellipse { stroke: #2563eb !important; stroke-width: 2.5 !important; }
 .svg-wrap :deep([data-conn-id]) { cursor: pointer; }
-.svg-wrap :deep([data-conn-id]:hover) path,
-.svg-wrap :deep([data-conn-id]:hover) polygon,
-.svg-wrap :deep([data-conn-id]:hover) line,
-.svg-wrap :deep([data-conn-id]:hover) polyline { stroke: #2563eb !important; stroke-width: 2 !important; }
-.svg-wrap :deep(.svg-conn-selected) path,
-.svg-wrap :deep(.svg-conn-selected) polygon,
-.svg-wrap :deep(.svg-conn-selected) line,
-.svg-wrap :deep(.svg-conn-selected) polyline { stroke: #2563eb !important; stroke-width: 2.5 !important; }
+/* Highlight the drawn line. Its transparent pointer target must keep its full width on hover. */
+.svg-wrap :deep([data-conn-id]:hover) :is(path, polygon, line, polyline):not([data-stroke-overlay]) { stroke: #2563eb !important; stroke-width: 2 !important; }
+.svg-wrap :deep(.svg-conn-selected) :is(path, polygon, line, polyline):not([data-stroke-overlay]) { stroke: #2563eb !important; stroke-width: 2.5 !important; }
