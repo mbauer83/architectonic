@@ -56,7 +56,18 @@ describe('a layout written down and read back', () => {
     const written = layoutOf(geometry, resized(geometry, drawn, 'A', at(20, 40, 160, 90)))
     expect(written.elements['APP@1.a']).toEqual({ x: 20, y: 40, w: 140, h: 50 })
     expect(written.elements['APP@3.c']).toEqual({ x: 400, y: 40 })
-    expect(written.boxes['g-1']).toMatchObject({ x: 10, y: 10 })
+  })
+
+  it('states a box only where it was sized, every other box being fitted round its members', () => {
+    // Owner, 2026-11-29: a takeover states positions only; a box entry only where one was sized deliberately.
+    expect(layoutOf(geometry, moved(geometry, drawn, 'A', 0, 30)).boxes).toEqual({})
+    const sized = layoutOf(geometry, resized(geometry, drawn, 'G', at(10, 10, 320, 140)))
+    expect(sized.boxes['g-1']).toEqual({ x: 10, y: 10, w: 310, h: 130 })
+  })
+
+  it('keeps a box the stored block states', () => {
+    const stored = { elements: {}, boxes: { 'g-1': { x: 10, y: 10, w: 300, h: 120 } } }
+    expect(layoutOf(geometry, arrangedBy(geometry, stored)).boxes['g-1']).toEqual({ x: 10, y: 10, w: 300, h: 120 })
   })
 })
 
