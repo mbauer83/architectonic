@@ -125,7 +125,7 @@ def _with_ids(change: Change, created: Mapping[str, str]) -> Change:
 
 #: What one change is: the operation its own route is, the place that operation is decided for, and the
 #: making of it.
-_One = tuple[str, GrantScope, Callable[[Identity], None]]
+_One = tuple[str, GrantScope, Callable[[Identity], object]]
 
 
 def _of_an_account(change: SetAccountState) -> Callable[[Identity], None]:
