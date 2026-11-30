@@ -1,6 +1,6 @@
 """The failure-mode matrix of a grown analysis fits the transport, a page at a time.
 
-The product's own MCP write walk asked `assurance_fmea_matrix(mode="full")` for one digest and died
+The product's own MCP write walk asked `assurance_fmea_matrix(detail="full")` for one digest and died
 with `Server-sent event exceeded the 1048576 byte limit` on a store of fifty matrix rows. Two costs
 compounded: each element's drafted occurrence rationale was copied onto every one of its recorded
 cells, and the draft itself grows with the element's siblings. So the evidence is stated once per
@@ -70,7 +70,7 @@ def _element_ids(answer: dict[str, Any]) -> list[str]:
 
 class TestTheGrownMatrixFitsTheTransport:
     def test_the_full_matrix_fits_one_event(self, grown: Any) -> None:
-        answer = _call(analysis_id=grown.analysis_id, mode="full")
+        answer = _call(analysis_id=grown.analysis_id, detail="full")
 
         assert _event_bytes(answer) < EVENT_LIMIT
 
@@ -123,7 +123,7 @@ class TestThePagesWalkEveryRowOnce:
         assert answer["next_cursor"] is None
 
     def test_element_id_still_narrows_to_its_row(self, grown: Any) -> None:
-        answer = _call(analysis_id=grown.analysis_id, element_id=grown.elements[3], mode="full")
+        answer = _call(analysis_id=grown.analysis_id, element_id=grown.elements[3], detail="full")
 
         assert _element_ids(answer) == [grown.elements[3]]
         assert answer["total"] == 1
@@ -134,14 +134,14 @@ class TestEvidenceIsStatedOnce:
         """A cited fact that holds for one element appears once in the answer, however many of that
         element's failure modes are recorded. Counted in the serialised answer, whatever its shape:
         a copy anywhere is a copy."""
-        answer = _call(analysis_id=grown.analysis_id, mode="full", element_id=grown.elements[0])
+        answer = _call(analysis_id=grown.analysis_id, detail="full", element_id=grown.elements[0])
         serialised = json.dumps(answer)
         fact = f"{grown.elements[0]} and {grown.elements[1]} stand in for each other"
 
         assert serialised.count(fact) == 1
 
     def test_every_recorded_failure_mode_names_an_entry_of_the_table(self, grown: Any) -> None:
-        answer = _call(analysis_id=grown.analysis_id, mode="full", limit=5)
+        answer = _call(analysis_id=grown.analysis_id, detail="full", limit=5)
         keys = {
             fm["evidence_key"]
             for row in answer["rows"]
@@ -159,7 +159,7 @@ class TestEvidenceIsStatedOnce:
     ) -> None:
         """The concern class changes the evidence only where security findings are anchored; with
         none, both concern classes cite one text and it is one entry."""
-        answer = _call(analysis_id=grown.analysis_id, mode="full", element_id=grown.elements[0])
+        answer = _call(analysis_id=grown.analysis_id, detail="full", element_id=grown.elements[0])
 
         assert len(answer["evidence"]) == 1
 
@@ -188,7 +188,7 @@ class TestAMatrixPageCapsEachKindOfFact:
     def test_a_hubs_common_cause_facts_are_capped_and_counted(self, grown: Any) -> None:
         """Every sibling sharing the provider is a common-cause line; the page states the first few
         and says how many there are. The whole draft is the failure mode's own factor read."""
-        answer = _call(analysis_id=grown.analysis_id, mode="full", element_id=grown.elements[0])
+        answer = _call(analysis_id=grown.analysis_id, detail="full", element_id=grown.elements[0])
         (entry,) = answer["evidence"].values()
 
         capped = entry["capped_kinds"]["common-cause"]

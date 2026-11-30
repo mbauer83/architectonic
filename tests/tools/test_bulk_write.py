@@ -63,16 +63,16 @@ def _connect(repo: Path, src: str, tgt: str, conn_type: str) -> None:
 def _bulk(repo: Path, items, *, dry_run: bool = False, auto_sync_diagrams: bool = False):
     """The per-item results, which is what the tests in this module assert against.
 
-    `return_mode="full"` is passed explicitly because the tool's default is the compact summary — it
+    `detail="full"` is passed explicitly because the tool's default is the compact summary — it
     omits items that applied cleanly, which is the point of it. The envelope itself (counts, the
-    alias-to-id map, what each mode carries) is covered in `test_bulk_write_return_modes.py`.
+    alias-to-id map, what each mode carries) is covered in `test_bulk_write_details.py`.
     """
     payload = artifact_bulk_write(
         items=items,
         dry_run=dry_run,
         repo_root=str(repo),
         auto_sync_diagrams=auto_sync_diagrams,
-        return_mode="full",
+        detail="full",
     )
     return cast(list[dict[str, Any]], payload["items"])
 
@@ -92,7 +92,7 @@ def _bulk_with_key(repo: Path, items, *, key: str, dry_run: bool = False):
         dry_run=dry_run,
         repo_root=str(repo),
         idempotency_key=key,
-        return_mode="full",
+        detail="full",
     )
 
 

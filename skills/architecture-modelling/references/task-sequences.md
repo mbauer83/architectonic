@@ -45,7 +45,7 @@ artifact_query_search_artifacts(query="<key concept>", limit=10)
 
 If the scope is genuinely unclear, call `artifact_query_stats` first. If a
 candidate exists, read it with
-`artifact_query_read_artifact(artifact_id=<candidate id>, mode="full")` to
+`artifact_query_read_artifact(artifact_id=<candidate id>, detail="full")` to
 decide whether to reuse, edit, or create a distinct entity.
 
 Check for existing connections before adding any:
@@ -121,7 +121,7 @@ are not a substitute for model content — both should be accurate.
 After creating or modifying more than a handful of entities, or at session end:
 
 ```
-artifact_verify(repo_scope="engagement", return_mode="full")
+artifact_verify(repo_scope="engagement", detail="full")
 ```
 
 Fix all errors before closing. Resolve warnings on any entity you created or

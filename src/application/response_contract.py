@@ -31,6 +31,9 @@ from typing import Literal
 from src.domain.paging import MAX_LIMIT
 
 ResponseClass = Literal["item", "page", "catalog", "export"]
+#: How much of each record a read answers with, where it has more than one form: `summary` by default,
+#: `full` asked for by name. One word on every read — it was `mode` on two and `return_mode` on two.
+Detail = Literal["summary", "full"]
 #: Where an answer is sent from. The two transports measure different things — a body, and a tool
 #: result's two halves — so each class carries a budget for each.
 Surface = Literal["mcp", "rest"]

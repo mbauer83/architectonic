@@ -460,7 +460,7 @@ WRITE_CALLS: tuple[WriteCall, ...] = (
                 }
             ],
             "dry_run": False,
-            "return_mode": "full",
+            "detail": "full",
         },
         captures=(
             Capture("bulk_operation", _batch_operation_id),

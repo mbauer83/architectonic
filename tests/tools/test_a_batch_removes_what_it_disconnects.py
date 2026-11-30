@@ -65,7 +65,7 @@ def test_a_removal_of_what_is_still_connected_refuses_the_whole_batch(repo: Path
     answer = write_batch(
         items=[{"op": "edit_entity", "artifact_id": source, "summary": "Renamed"},
                {"op": "delete_entity", "artifact_id": target}],
-        accepted_ops=CHANGE_SET_OPS, tool_name="test", dry_run=False, repo_root=str(repo), return_mode="full",
+        accepted_ops=CHANGE_SET_OPS, tool_name="test", dry_run=False, repo_root=str(repo), detail="full",
     )
 
     assert answer["committed"] is False
@@ -77,7 +77,7 @@ def test_the_public_tool_still_leaves_removal_to_the_bulk_delete(repo: Path) -> 
     _source, target = _joined(repo)
 
     answer = artifact_bulk_write(items=[{"op": "delete_entity", "artifact_id": target}], dry_run=False,
-                                 repo_root=str(repo), return_mode="full")
+                                 repo_root=str(repo), detail="full")
 
     assert answer["committed"] is False
     assert "Unknown op 'delete_entity'" in str(answer["items"])

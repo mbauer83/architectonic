@@ -33,7 +33,7 @@ from .write_apply import (
     apply_create_entities,
     apply_edits,
 )
-from .write_payload import BulkWriteReturnMode, build_write_payload, shape_payload
+from .write_payload import BulkWriteDetail, build_write_payload, shape_payload
 from .write_refusals import (
     mark_batch_aborted_by_item_failure,
     mark_verification_failure,
@@ -53,12 +53,12 @@ def artifact_bulk_write(
     repo_root: str | None = None,
     idempotency_key: str | None = None,
     auto_sync_diagrams: bool = False,
-    return_mode: BulkWriteReturnMode = "summary",
+    detail: BulkWriteDetail = "summary",
 ) -> dict[str, object]:
     return write_batch(
         items=items, accepted_ops=KNOWN_OPS, tool_name="artifact_bulk_write", dry_run=dry_run,
         repo_root=repo_root, idempotency_key=idempotency_key, auto_sync_diagrams=auto_sync_diagrams,
-        return_mode=return_mode,
+        detail=detail,
     )
 
 
@@ -71,15 +71,15 @@ def write_batch(
     repo_root: str | None,
     idempotency_key: str | None = None,
     auto_sync_diagrams: bool = False,
-    return_mode: BulkWriteReturnMode = "summary",
+    detail: BulkWriteDetail = "summary",
 ) -> dict[str, object]:
     """Stage *items*, verify the repository as a whole, and commit all of them or none."""
     operation, reused_result = operation_registry.begin(tool_name=tool_name, idempotency_key=idempotency_key)
 
-    # `return_mode` shapes the reply and nothing else, so a replayed batch is re-shaped rather than
+    # `detail` shapes the reply and nothing else, so a replayed batch is re-shaped rather than
     # re-run: an idempotency key names one logical batch, not one level of detail.
     if isinstance(reused_result, dict):
-        return shape_payload(reused_result, return_mode)
+        return shape_payload(reused_result, detail)
 
     live_root = resolve_root(repo_root)
     indexed = list(enumerate(items))
@@ -110,7 +110,7 @@ def write_batch(
             batch_verification=unexecuted_batch_verification(live_root),
         )
         operation_registry.complete(operation.operation_id, payload)
-        return shape_payload(payload, return_mode)
+        return shape_payload(payload, detail)
 
     staging_dir, staged_root = create_staging_repo(live_root)
     try:
@@ -128,7 +128,7 @@ def write_batch(
             operation_id=operation.operation_id,
         )
         operation_registry.complete(operation.operation_id, payload)
-        return shape_payload(payload, return_mode)
+        return shape_payload(payload, detail)
     finally:
         staging_dir.cleanup()
 

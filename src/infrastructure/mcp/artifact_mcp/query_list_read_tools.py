@@ -9,6 +9,7 @@ from src.application.modeling.proposal_standing import (
     standing_reader,
     standing_subject_by_id,
 )
+from src.application.response_contract import Detail
 from src.application.response_shaping import hoisted_page_body
 from src.domain.baseline_standing import BASELINE_STANDING
 from src.domain.ontology_representation.artifact_types import ArtifactSummary
@@ -23,6 +24,7 @@ from src.infrastructure.mcp.artifact_mcp.context import (
 )
 from src.infrastructure.mcp.artifact_mcp.record_projection import project_artifact_record
 from src.infrastructure.mcp.read_tool_responses import page_size
+from src.infrastructure.mcp.retired_argument_names import still_accepted
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
 
 #: What a row is looked up by: never hoisted into `every_row`, even where a page shares it.
@@ -155,8 +157,9 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
         description=(
             "Read one artifact by artifact_id. "
             "Accepts both full form (PREFIX@epoch.random.slug) and short form (PREFIX@epoch.random). "
-            "mode='summary': frontmatter + content snippet. "
-            "mode='full': full content and display blocks. "
+            "detail='summary': frontmatter + content snippet. "
+            "detail='full': full content and display blocks. "
+            + still_accepted("mode") +
             "section= (documents only): return a specific ## section."
             "\n\nDiagram-only entities (host_diagram_id present): no standalone file; "
             "lives inside that diagram's diagram-entities only. "
@@ -169,7 +172,7 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
     def artifact_query_read_artifact(
         artifact_id: str,
         *,
-        mode: Literal["summary", "full"] = "summary",
+        detail: Detail = "summary",
         section: str | None = None,
         repo_root: str | None = None,
         repo_scope: RepoScope = "both",
@@ -183,7 +186,7 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
         key = roots_key(roots)
         repo = repo_cached(key)
         resolved_id = expand_artifact_id(repo, artifact_id)
-        result = repo.read_artifact(resolved_id, mode=mode, section=section)
+        result = repo.read_artifact(resolved_id, mode=detail, section=section)
         if result is None:
             # A bare null tells a first-time user nothing; name the id and the roots
             # searched, matching the write tools' not-found messages.

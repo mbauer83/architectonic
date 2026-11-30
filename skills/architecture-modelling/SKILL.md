@@ -167,7 +167,7 @@ B1 -up-|> A1 : <<realization>>  ' concrete → abstract
 | Tool | When to use |
 |---|---|
 | `artifact_query_list_artifacts` | List with AND-filtered metadata (domain, type, status). |
-| `artifact_query_read_artifact` | Read one artifact; `mode="summary"` or `mode="full"`. |
+| `artifact_query_read_artifact` | Read one artifact; `detail="summary"` or `detail="full"`. |
 | `artifact_query_search_artifacts` | Keyword search; use for duplicate checks. |
 | `artifact_query_find_connections_for` | Connections on a specific entity; filter by direction/type. |
 | `artifact_query_find_neighbors` | Graph traversal; control `max_hops` and connection-type filter. |
@@ -202,7 +202,7 @@ B1 -up-|> A1 : <<realization>>  ' concrete → abstract
 ### Verification
 | Tool | When to use |
 |---|---|
-| `artifact_verify` | Batch-end or session-end repo-wide check. `return_mode="full"` for per-issue detail. Fix all errors; resolve warnings on entities you created or modified. |
+| `artifact_verify` | Batch-end or session-end repo-wide check. `detail="full"` for per-issue detail. Fix all errors; resolve warnings on entities you created or modified. |
 
 ### Save / review
 | Tool | When to use |

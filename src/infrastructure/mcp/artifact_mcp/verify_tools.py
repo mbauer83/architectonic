@@ -1,10 +1,11 @@
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.repository_confinement import canonical, is_within
+from src.application.response_contract import Detail
 from src.application.verification.advice_report import verify_report
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.application.verification.artifact_verifier_types import (
@@ -19,6 +20,7 @@ from src.infrastructure.mcp.artifact_mcp.context import RepoScope, resolve_repo_
 from src.infrastructure.mcp.artifact_mcp.formatting import as_verification_result_dict
 from src.infrastructure.mcp.artifact_mcp.verify_page import results_page
 from src.infrastructure.mcp.read_tool_responses import page_size
+from src.infrastructure.mcp.retired_argument_names import still_accepted
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
 from src.infrastructure.verification.pass_runner import (
     VerificationAlreadyRunning,
@@ -43,7 +45,7 @@ async def artifact_verify(
     *,
     file_type: VerificationFileType | None = None,
     include_diagrams: bool = True,
-    return_mode: Literal["summary", "full"] = "summary",
+    detail: Detail = "summary",
     confirm_full_pass: bool = False,
     repo_root: str | None = None,
     repo_scope: RepoScope = "both",
@@ -146,7 +148,7 @@ async def artifact_verify(
         files_by_type[r.file_type] = files_by_type.get(r.file_type, 0) + 1
     page = results_page(
         [r for r in report.results if r.issues or not r.valid],
-        roots=roots, repo_scope=repo_scope, return_mode=return_mode,
+        roots=roots, repo_scope=repo_scope, detail=detail,
         request=PageRequest(page_size("artifact_verify", limit), cursor),
     )
     return {
@@ -175,7 +177,7 @@ async def artifact_verify(
             "advice_by_status": report.advice_by_status(),
         },
         **page,
-        "advice": report.advice_payload("all" if return_mode == "full" else "by-status"),
+        "advice": report.advice_payload("all" if detail == "full" else "by-status"),
     }
 
 
@@ -221,14 +223,14 @@ async def artifact_verify_file(
 async def artifact_verify_all(
     *,
     include_diagrams: bool = True,
-    return_mode: Literal["summary", "full"] = "summary",
+    detail: Detail = "summary",
     confirm_full_pass: bool = False,
     repo_root: str | None = None,
     repo_scope: RepoScope = "both",
 ) -> dict[str, Any]:
     return await artifact_verify(
         include_diagrams=include_diagrams,
-        return_mode=return_mode,
+        detail=detail,
         confirm_full_pass=confirm_full_pass,
         repo_root=repo_root,
         repo_scope=repo_scope,
@@ -253,7 +255,8 @@ def register_verify_tools(mcp: MCPServer) -> None:
             "'advice', and never makes a file invalid: counts.advice and counts.advice_by_status count "
             "it all; the summary lists only advice on active elements, 'full' lists every one. "
             "Acknowledge one with artifact_edit_entity(accepted_advice=[{code, reason}]). "
-            "return_mode='summary' (default) gives compact issue lines; 'full' gives per-issue detail."
+            "detail='summary' (default) gives compact issue lines; 'full' gives per-issue detail. "
+            + still_accepted("return_mode") +
             "\n\nRepo selection: repo_scope defaults to both (engagement + enterprise)."
         ),
         annotations=READ_ONLY,

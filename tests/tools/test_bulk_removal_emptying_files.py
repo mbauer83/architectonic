@@ -46,7 +46,7 @@ def test_two_removals_that_each_empty_their_file_both_happen(repo: Path) -> None
              "target_entity": target, "operation": "remove"}
             for src in (first, second)
         ],
-        dry_run=False, return_mode="full", repo_root=str(repo),
+        dry_run=False, detail="full", repo_root=str(repo),
     )
 
     assert payload["failed_count"] == 0, payload

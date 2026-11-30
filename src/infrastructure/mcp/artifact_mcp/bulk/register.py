@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
+from src.infrastructure.mcp.retired_argument_names import still_accepted
 from src.infrastructure.mcp.tool_annotations import (
     DESTRUCTIVE_LOCAL_WRITE,
     READ_ONLY,
@@ -46,15 +47,16 @@ def register(mcp: MCPServer) -> None:
             "results — every file with a finding (path, file_type, valid, issues with severity, "
             "code, message, location). valid=false refuses the whole batch and each item's error "
             "points here; valid=true can still carry warnings. It is the same in every "
-            "return_mode and on a dry run, which is how to see what a batch would be refused "
+            "detail and on a dry run, which is how to see what a batch would be refused "
             "for before writing it.\n"
-            "return_mode controls how much 'items' carries — 'summary' (default) lists only items "
+            "detail controls how much 'items' carries — 'summary' (default) lists only items "
             "with a warning or an error, so a clean fifty-item batch answers with its refs and counts; "
             "'full' lists every item in input order (op, artifact_id, path, wrote, verification, "
             "warnings?, error?); 'ids' lists none, leaving refs and counts alone. Read the aliases off "
             "'refs' rather than correlating by position — the auto-sort makes input order a weak "
             "contract. Optional idempotency_key reuses a prior completed result for the same logical "
-            "batch, re-shaped to the return_mode this call asked for. No file content in results. "
+            "batch, re-shaped to the detail this call asked for. No file content in results. "
+            + still_accepted("return_mode") +
             "dry_run=true previews without writing. "
             "Accepts both full (PREFIX@epoch.random.slug) and short (PREFIX@epoch.random) artifact IDs."
         ),

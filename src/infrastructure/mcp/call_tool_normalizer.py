@@ -15,6 +15,7 @@ from src.application.response_contract import observe_response_size
 from src.application.response_shaping import omit_nulls
 from src.infrastructure.mcp.location_parameters import confined_arguments
 from src.infrastructure.mcp.read_tool_responses import tool_response
+from src.infrastructure.mcp.retired_argument_names import ConflictingArgumentNames, current_argument_names
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +70,17 @@ def _reject_unknown_parameters(tool: Any, arguments: dict[str, Any]) -> None:
     )
 
 
+def _current_names(tool: Any, tool_name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    """`arguments` under the names the tool takes now (`retired_argument_names`)."""
+    schema = getattr(tool, "parameters", None)
+    properties = schema.get("properties") if isinstance(schema, dict) else None
+    accepted = frozenset(properties) if isinstance(properties, dict) else frozenset()
+    try:
+        return current_argument_names(tool_name, arguments, accepted)
+    except ConflictingArgumentNames as conflict:
+        raise ToolError(str(conflict)) from conflict
+
+
 def normalize_incoming_tool_name(tool_name: str, *, known_tools: set[str]) -> str:
     """Normalize an incoming tool name from bridges that namespace tools."""
 
@@ -90,6 +102,8 @@ def install_call_tool_normalizer(mcp: MCPServer) -> None:
 
     * **Normalize the incoming tool name.** A bridge that namespaces its tools sends
       `server:artifact_verify`; the tool is registered as `artifact_verify`.
+    * **Accept a retired argument name** under the name the tool takes now (`mode` and `return_mode`
+      are `detail`), for one release, before any parameter is checked.
     * **Refuse an unknown parameter.** The argument model ignores extra fields, so without this a
       mistyped filter is silently dropped and the tool runs with its defaults — a confidently wrong
       answer rather than an error.
@@ -145,11 +159,12 @@ def install_call_tool_normalizer(mcp: MCPServer) -> None:
             logger.info("Normalized incoming tool name %r -> %r", params.name, normalized)
 
         tool = mcp._tool_manager.get_tool(normalized)  # type: ignore[attr-defined]
+        named = _current_names(tool, normalized, params.arguments or {})
         if tool is not None:
-            _reject_unknown_parameters(tool, params.arguments or {})
+            _reject_unknown_parameters(tool, named)
         # Every location a client names is confined to the configured repositories before any tool
         # sees it — the one place all four servers' calls pass (`location_parameters`).
-        arguments = confined_arguments(normalized, params.arguments or {})
+        arguments = confined_arguments(normalized, named)
 
         context: Context[Any, Any] = Context(
             request_context=ctx,
