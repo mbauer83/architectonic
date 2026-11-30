@@ -12615,6 +12615,8 @@ export interface components {
              * @enum {string}
              */
             origin: "start" | "attached";
+            /** Pending Upgrade */
+            pending_upgrade: boolean;
             /** Read Only */
             read_only: boolean;
             /** Source */

@@ -64,6 +64,9 @@ class EngagementResponse(Closed):
     source: str | None
     #: Nobody writes to it: the deployment runs read-only, or it was attached needing an upgrade.
     read_only: bool
+    #: Attached, and too old to open until its upgrade is accepted: it is not served at its address, and
+    #: its upgrade is reviewed and accepted from the administration.
+    pending_upgrade: bool
     #: The format contract its repository is stamped with; null where it carries no stamp.
     format_contract: str | None
     #: The spaces that hold it, or part of it, by name.

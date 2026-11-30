@@ -29,7 +29,12 @@ from src.domain.repository.engagement_inspection import (
     folder_source,
     git_source,
 )
-from src.infrastructure.backend.engagement_attachments import ProcessServing, attaching, engagements_directory
+from src.infrastructure.backend.engagement_attachments import (
+    ProcessServing,
+    attaching,
+    attachment_root,
+    engagements_directory,
+)
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.repository_upgrade.config_store import read_format_contract_version
 from src.infrastructure.rest.contracts.engagements import (
@@ -108,18 +113,29 @@ def _spaces_holding(access: AccessRuntime, name: str) -> list[str]:
         return sorted(space.name for space in view.spaces() if space.id in held)
 
 
-def _engagement(access: AccessRuntime, served: _served.ServedEngagement) -> dict[str, Any]:
+def _engagement(access: AccessRuntime, name: str) -> dict[str, Any]:
+    """An engagement served, or attached and waiting for its upgrade, as the list shows it."""
     with access.accounts.store.reading() as view:
-        attached = next((held for held in view.attached_engagements() if held.name == served.name), None)
+        attached = next((held for held in view.attached_engagements() if held.name == name), None)
+    served = _served.find(name)
+    root = served.root if served is not None else attachment_root(access, name)
     return {
-        "name": served.name, "address": f"/e/{served.name}/", "origin": "attached" if attached else "start",
-        "source": attached.source if attached else None, "read_only": served.read_only,
-        "format_contract": read_format_contract_version(served.root),
-        "spaces": _spaces_holding(access, served.name),
-        "administrators": administrators_of(access.at(served.name, None), GrantScope(served.name)),
+        "name": name, "address": f"/e/{name}/", "origin": "attached" if attached else "start",
+        "source": attached.source if attached else None,
+        "read_only": served.read_only if served is not None else True, "pending_upgrade": served is None,
+        "format_contract": read_format_contract_version(root) if root is not None else None,
+        "spaces": _spaces_holding(access, name),
+        "administrators": administrators_of(access.at(name, None), GrantScope(name)),
         "attached_at": attached.attached_at if attached else None,
         "attached_by": attached.attached_by if attached else None,
     }
+
+
+def _known(access: AccessRuntime) -> list[str]:
+    """Every engagement served, and every one attached that waits for its upgrade."""
+    with access.accounts.store.reading() as view:
+        attached = [held.name for held in view.attached_engagements()]
+    return list(dict.fromkeys([*(served.name for served in _served.served()), *attached]))
 
 
 def _refusal(refused: SourceRefused | FetchFailed | AttachRefused) -> ApiError:
@@ -139,7 +155,7 @@ def list_engagements(
     """Each engagement served, by name: its address, whether it was attached here and from what, whether
     it is read-only, its format, the spaces that hold it and who administers it."""
     account_caller(request, access)
-    rows = [_engagement(access, served) for served in _served.served()]
+    rows = [_engagement(access, name) for name in _known(access)]
     return page_body(page_in_order(rows, key=lambda row: row["name"], request=page))
 
 
@@ -166,7 +182,7 @@ def add_engagement(
     if not check and body.expected_digest is None:
         raise _invalid("expected_digest", "An engagement is attached as it was checked: give the check's digest.")
     with _changing:
-        how = attaching(directory)
+        how = attaching(directory, access)
         try:
             source = _source(body)
             if check:
@@ -181,9 +197,7 @@ def add_engagement(
             )
         except (SourceRefused, FetchFailed, AttachRefused) as refused:
             raise _refusal(refused) from refused
-    served = _served.find(body.name)
-    assert served is not None, "an attached engagement is served"
-    return _engagement(access, served)
+    return _engagement(access, body.name)
 
 
 def _what_ends(access: AccessRuntime, name: str) -> dict[str, Any]:
@@ -213,7 +227,7 @@ def detach_an_engagement(
     """Stop serving an engagement attached here. Its repository stays where it is, and so do the roles,
     groups and tokens that name it: they grant nothing while it is not served."""
     caller = account_caller(request, access)
-    if _served.find(name) is None:
+    if name not in _known(access):
         raise ApiError(404, "not_found", "No engagement of that name is served.")
     with access.accounts.store.reading() as view:
         if not any(held.name == name for held in view.attached_engagements()):

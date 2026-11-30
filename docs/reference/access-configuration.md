@@ -401,8 +401,11 @@ attaches it, and only if it is still what was checked.
 | `findings` | Attached, with what it carries left inert: access files in `.arch-repo/access/` grant nothing, and git configuration or hooks that name a program are never run. |
 | `refused` | Not attached: a repository that is not an architecture repository, one written by a newer product, one that links outside itself, or one beyond the size limits. |
 
-A repository this product cannot open as it stands, such as one whose `groups.yaml` names a
-meta-ontology it no longer knows, is refused at the add with the reason; the deployment serves on.
+A repository that needs an upgrade and is too old even to open, such as one whose `groups.yaml` names
+a meta-ontology this product no longer reads, is attached pending its upgrade: it is not opened,
+indexed or served at its address until its upgrade is accepted, and the engagements list says so. A
+repository that needs no upgrade and still cannot be opened is refused with the reason; the deployment
+serves on.
 
 An engagement attached read-only is upgraded from its page. `GET /admin/api/engagements/<name>/upgrade`
 runs the upgrade steps on a copy and shows each file they would change; nothing is written.

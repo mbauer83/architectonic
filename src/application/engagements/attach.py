@@ -1,5 +1,9 @@
 """Attaching an engagement to the running deployment, and detaching it.
 
+A repository that needs an upgrade is attached read-only. One too old even to open (its group registry
+names a meta-ontology this product no longer reads, say) is attached *pending its upgrade*: it is not
+opened, indexed or served; its upgrade is reviewed and accepted from the administration, which opens it.
+
 The add is held to the digest of the check it follows: the repository is fetched (or looked at) again and
 attached only if it is still what the administrator was shown. A refused repository is never attached;
 an upgradable one is attached read-only. The attachment is deployment data in the access store, so the
@@ -85,6 +89,15 @@ def _fetched(name: str, source: EngagementSource, attaching: Attaching) -> tuple
             return destination, True
 
 
+def _serve_unless_too_old(serving: EngagementServing, name: str, root: Path, *, read_only: bool) -> None:
+    """Serve the repository; one that needs an upgrade and is too old to open is left pending its upgrade."""
+    try:
+        serving.serve(name, root, read_only=read_only)
+    except AttachRefused as refused:
+        if refused.code != "not_servable" or not read_only:
+            raise
+
+
 def attach_engagement(
     identity: Identity, name: str, source: EngagementSource, *, expected_digest: str, attaching: Attaching,
     by: PrincipalId, now: int,
@@ -100,7 +113,7 @@ def attach_engagement(
             )
         if found.outcome == "refused":
             raise AttachRefused("refused", "This repository was refused by its check.", found)
-        attaching.serving.serve(name, root, read_only=found.read_only)
+        _serve_unless_too_old(attaching.serving, name, root, read_only=found.read_only)
     except BaseException:
         if cloned:
             attaching.fetcher.discard(root)

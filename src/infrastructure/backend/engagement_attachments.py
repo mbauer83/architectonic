@@ -72,13 +72,30 @@ class ProcessServing:
             close_shared_indexes_under(withdrawn.root)
 
 
-def attaching(directory: EngagementsDirectory) -> Attaching:
+def attaching(directory: EngagementsDirectory, access: AccessRuntime) -> Attaching:
+    """What an attach is checked against: the names and folders in use — served, declared by the
+    workspace, or attached and waiting for an upgrade."""
     served = _served.served()
+    with access.accounts.store.reading() as view:
+        waiting = view.attached_engagements()
     return Attaching(
-        directory=directory, taken=frozenset({*declared_names(), *(engagement.name for engagement in served)}),
-        served_roots=tuple(engagement.root for engagement in served), fetcher=HardenedGitFetcher(),
-        inspect=inspect_repository, serving=ProcessServing(),
+        directory=directory,
+        taken=frozenset({
+            *declared_names(), *(engagement.name for engagement in served), *(held.name for held in waiting),
+        }),
+        served_roots=(*(engagement.root for engagement in served), *(directory.root / held.folder for held in waiting)),
+        fetcher=HardenedGitFetcher(), inspect=inspect_repository, serving=ProcessServing(),
     )
+
+
+def attachment_root(access: AccessRuntime, name: str) -> Path | None:
+    """Where the repository of an engagement attached here is; None for one that was not."""
+    directory = engagements_directory()
+    if access.identity is None or directory is None:
+        return None
+    with access.identity.store.reading() as view:
+        attached = next((held for held in view.attached_engagements() if held.name == name), None)
+    return directory.root / attached.folder if attached is not None else None
 
 
 def attached_engagements_to_serve(

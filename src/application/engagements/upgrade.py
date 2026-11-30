@@ -117,9 +117,11 @@ def accept_upgrade(
         record(identity, change, now, "engagement-upgraded", {
             "engagement": name, "by": by, "published": published, "to_format": review.to_format,
         })
-    if opens:
+    if opens or review.steps:
+        # Opened again as it now is: writable once its upgrade is published, read-only while it waits on
+        # a merge — and opened for the first time where it was attached pending its upgrade.
         serving.withdraw(name)
-        serving.serve(name, root, read_only=False)
+        serving.serve(name, root, read_only=not opens)
     return Accepted(published, branch if published == "branch" else None, read_only=not opens)
 
 

@@ -380,6 +380,9 @@ def _run_foreground(args: argparse.Namespace, parser: argparse.ArgumentParser, r
             repo = initialise_repo(root, enterprise_root_path, args)
             validate_served_repository(repo)
         except RepositoryNotServable as refused:
+            if read_only and name not in serving:
+                logger.warning("Attached engagement %s waits for its upgrade and is not opened: %s", name, refused)
+                continue
             logger.error("Startup aborted — %s: %s\nFix it and restart.", name, refused)
             sys.exit(1)
         opened.append((name, repo, root, read_only))

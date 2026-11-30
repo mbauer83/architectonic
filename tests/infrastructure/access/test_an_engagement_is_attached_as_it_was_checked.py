@@ -199,7 +199,7 @@ class TestTheAdd:
         assert taken.json()["detail"]["details"]["field_errors"][0]["field"] == "name"
 
 
-    def test_refuses_one_this_product_cannot_open_and_serves_on(
+    def test_attaches_one_too_old_to_open_pending_its_upgrade_and_opens_it_once_accepted(
         self, served: ServedAccounts, tmp_path: Path,
     ) -> None:
         root = _repository(tmp_path, "ENG-B")
@@ -211,10 +211,36 @@ class TestTheAdd:
         checked = _check(olga, served, _folder("ENG-B")).json()
         assert checked["outcome"] == "upgradable"
 
-        refused = _add(olga, served, _folder("ENG-B"), checked["digest"])
+        added = _add(olga, served, _folder("ENG-B"), checked["digest"])
 
-        assert refused.status_code == 409 and "groups.yaml" in refused.json()["detail"]["message"]
-        assert "ENG-B" not in _names(olga) and olga.get(_ENGAGEMENTS).status_code == 200
+        assert added.status_code == 201, added.text
+        assert (added.json()["pending_upgrade"], added.json()["read_only"]) == (True, True)
+        assert _served.find("ENG-B") is None, "not opened, not indexed, not served"
+        assert _names(olga)["ENG-B"]["pending_upgrade"] is True
+        review = olga.get("/admin/api/engagements/ENG-B/upgrade").json()
+        assert "group-meta-ontology-archimate-4-rename" in {step["step_id"] for step in review["steps"]}
+
+        accepted = olga.post("/admin/api/engagements/ENG-B/upgrade", headers=served.page_headers,
+                             json={"decision": "accept", "expected_digest": review["digest"]})
+
+        assert accepted.status_code == 200, accepted.text
+        found = _served.find("ENG-B")
+        assert found is not None and not found.read_only
+        assert _names(olga)["ENG-B"]["pending_upgrade"] is False
+
+    def test_a_name_waiting_for_its_upgrade_is_taken(self, served: ServedAccounts, tmp_path: Path) -> None:
+        root = _repository(tmp_path, "ENG-B")
+        (root / ".arch-repo" / "groups.yaml").write_text(
+            "model-projects:\n- slug: core\n  id: GRP@1782219058.rSYVsT\n  name: Core\n"
+            "  meta_ontology: archimate-next\n",
+        )
+        olga = _olga(served)
+        _add(olga, served, _folder("ENG-B"), _check(olga, served, _folder("ENG-B")).json()["digest"])
+
+        again = _check(olga, served, _folder("ENG-B"))
+
+        assert again.status_code == 422
+        assert again.json()["detail"]["details"]["field_errors"][0]["field"] == "name", "the name, not only its folder"
 
 
 class TestDetaching:
