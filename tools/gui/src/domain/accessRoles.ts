@@ -11,6 +11,9 @@ import type { AccessState, Grant } from './schemas/access'
 /** The role whose holder also administers what lies inside the place it was given on. */
 export const ADMIN_ROLE = 'admin'
 
+/** The deployment-wide standing of a system administrator, recorded as a role on the whole deployment. */
+export const SYSTEM_ADMINISTRATOR_ROLE = 'system-administrator'
+
 /** What the caller administers: the whole deployment, one engagement, or nothing. */
 export type AdministrationScope =
   | { readonly kind: 'deployment' }
