@@ -6,6 +6,7 @@ from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.repository_confinement import canonical, is_within
 from src.application.response_contract import Detail
+from src.application.response_shaping import project_page
 from src.application.verification.advice_report import verify_report
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.application.verification.artifact_verifier_types import (
@@ -19,7 +20,7 @@ from src.domain.repository.artifact_location import ArtifactKindName, artifact_k
 from src.infrastructure.mcp.artifact_mcp.context import RepoScope, resolve_repo_roots, roots_key, verifier_for
 from src.infrastructure.mcp.artifact_mcp.formatting import as_verification_result_dict
 from src.infrastructure.mcp.artifact_mcp.verify_page import results_page
-from src.infrastructure.mcp.read_tool_responses import page_size
+from src.infrastructure.mcp.read_tool_responses import FIELDS_HINT, page_size
 from src.infrastructure.mcp.retired_argument_names import still_accepted
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
 from src.infrastructure.verification.pass_runner import (
@@ -51,6 +52,7 @@ async def artifact_verify(
     repo_scope: RepoScope = "both",
     limit: int | None = None,
     cursor: str | None = None,
+    fields: list[str] | None = None,
 ) -> dict[str, Any]:
     roots = resolve_repo_roots(
         repo_scope=repo_scope,
@@ -151,7 +153,7 @@ async def artifact_verify(
         roots=roots, repo_scope=repo_scope, detail=detail,
         request=PageRequest(page_size("artifact_verify", limit), cursor),
     )
-    return {
+    return project_page({
         "repo_roots": [str(r) for r in roots],
         "repo_scope": repo_scope,
         "include_diagrams": include_diagrams,
@@ -178,7 +180,7 @@ async def artifact_verify(
         },
         **page,
         "advice": report.advice_payload("all" if detail == "full" else "by-status"),
-    }
+    }, fields)
 
 
 def _verify_every_root(
@@ -256,6 +258,7 @@ def register_verify_tools(mcp: MCPServer) -> None:
             "it all; the summary lists only advice on active elements, 'full' lists every one. "
             "Acknowledge one with artifact_edit_entity(accepted_advice=[{code, reason}]). "
             "detail='summary' (default) gives compact issue lines; 'full' gives per-issue detail. "
+            + FIELDS_HINT
             + still_accepted("return_mode") +
             "\n\nRepo selection: repo_scope defaults to both (engagement + enterprise)."
         ),

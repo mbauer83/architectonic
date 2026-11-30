@@ -16,7 +16,7 @@ from src.application.modeling.change_overview import change_row, changes_page
 from src.application.modeling.proposed_change import (
     PROPOSED_CHANGE_TYPE,
 )
-from src.application.response_shaping import page_body
+from src.application.response_shaping import page_body, project_page
 from src.domain.paging import PageRequest
 from src.infrastructure.mcp.artifact_mcp.context import (
     authoritative_callbacks_for,
@@ -27,7 +27,7 @@ from src.infrastructure.mcp.artifact_mcp.context import (
     verifier_for,
 )
 from src.infrastructure.mcp.artifact_mcp.mutation_registration import register_mutation_tool
-from src.infrastructure.mcp.read_tool_responses import page_size
+from src.infrastructure.mcp.read_tool_responses import FIELDS_HINT, page_size
 from src.infrastructure.mcp.tool_annotations import (
     DESTRUCTIVE_LOCAL_WRITE,
     OPEN_WORLD_WRITE,
@@ -43,7 +43,8 @@ _LIST_DESCRIPTION = (
     "\n\ncondition: 'stale' means the enterprise artifact has moved since the change was written; "
     "divergence then carries, per field, what the change asks for and what the artifact says now."
     "\n\nOne page at a time, by the changed artifact's name: limit per answer (default 50, at most "
-    "200); total counts every change, and next_cursor, when not null, is passed back as cursor."
+    "200); total counts every change, and next_cursor, when not null, is passed back as cursor. "
+    + FIELDS_HINT
 )
 
 _DISCARD_DESCRIPTION = (
@@ -63,10 +64,11 @@ def _repo_for(repo_root: str | None):  # noqa: ANN202 — the repository type is
 
 def artifact_list_changes(
     *, repo_root: str | None = None, limit: int | None = None, cursor: str | None = None,
+    fields: list[str] | None = None,
 ) -> dict[str, Any]:
     _root, repo = _repo_for(repo_root)
     cut = changes_page(repo, PageRequest(page_size("artifact_list_changes", limit), cursor))
-    return {**page_body(cut), "items": [change_row(change) for change in cut.items]}
+    return project_page({**page_body(cut), "items": [change_row(change) for change in cut.items]}, fields)
 
 
 def artifact_discard_change(*, artifact_id: str, repo_root: str | None = None) -> dict[str, Any]:

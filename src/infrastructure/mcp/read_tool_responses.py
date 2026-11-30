@@ -24,6 +24,14 @@ PAGE_HINT = (
     "collection, and next_cursor, when not null, is passed back as cursor for the next page. "
 )
 
+#: How every page-class tool's description says its rows are narrowed, in one sentence. Projection is
+#: an MCP argument only: it trims what an agent reads, and a REST row is a typed contract whose
+#: OpenAPI schema a projected row would contradict.
+FIELDS_HINT = (
+    "fields: optional list of the keys each row keeps, in that order; a key a row does not carry is "
+    "left out, and the page's own keys (next_cursor, total) are always kept. "
+)
+
 #: The FMEA summary page that fits 32 KB over both halves of a tool result. A summary row of the grown
 #: fixture costs about 2.1 KB as the transport frames it (the YAML text, escaped, beside the structured
 #: content), so 25 rows were 52 KB; 15 rows leave room for longer names than the fixture's.

@@ -17,10 +17,10 @@ from __future__ import annotations
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
-from src.application.response_shaping import records_page
+from src.application.response_shaping import project_page, records_page
 from src.domain.paging import PageRequest
 from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context
-from src.infrastructure.mcp.read_tool_responses import PAGE_HINT, page_size
+from src.infrastructure.mcp.read_tool_responses import FIELDS_HINT, PAGE_HINT, page_size
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
 
 
@@ -37,12 +37,13 @@ def register_security_read_tools(server: MCPServer) -> None:
         description=(
             "List the software components of the ACTIVE security signal snapshot for an "
             "architecture anchor (the current SBOM). Exposure-filtered by the TLP ceiling. "
-            "Requires the assurance store to be unlocked. One page of components, by id. " + PAGE_HINT
+            "Requires the assurance store to be unlocked. One page of components, by id. " + PAGE_HINT + FIELDS_HINT
         ),
         annotations=READ_ONLY,
     )
     def assurance_list_bom_components(
         anchor_entity_id: str, limit: int | None = None, cursor: str | None = None,
+        fields: list[str] | None = None,
     ) -> dict[str, object]:
         from src.application.security_signals.signals_read import list_active_components  # noqa: PLC0415
 
@@ -54,7 +55,7 @@ def register_security_read_tools(server: MCPServer) -> None:
         components, withheld = list_active_components(
             anchor_entity_id, snapshot_store=snapshot_store, policy=_policy())
         page = PageRequest(limit=page_size("assurance_list_bom_components", limit), cursor=cursor)
-        return {**records_page(components, page, by=("component_id",)), "withheld": withheld}
+        return project_page({**records_page(components, page, by=("component_id",)), "withheld": withheld}, fields)
 
     @server.tool(
         name="assurance_list_vulnerabilities",
@@ -67,13 +68,13 @@ def register_security_read_tools(server: MCPServer) -> None:
             "assurance_security_stats.assessed_entities), or pass one to scope to a single entity. "
             "Optionally scope to one component by purl or component_id. Exposure-filtered; a "
             "finding is hidden when its component is. Requires the assurance store to be unlocked. "
-            "One page of findings, by id. " + PAGE_HINT
+            "One page of findings, by id. " + PAGE_HINT + FIELDS_HINT
         ),
         annotations=READ_ONLY,
     )
     def assurance_list_vulnerabilities(
         assessed_entity_id: str | None = None, purl: str | None = None, component_id: str | None = None,
-        limit: int | None = None, cursor: str | None = None,
+        limit: int | None = None, cursor: str | None = None, fields: list[str] | None = None,
     ) -> dict[str, object]:
         from src.application.security_signals.signals_read import (  # noqa: PLC0415
             list_active_findings,
@@ -93,7 +94,7 @@ def register_security_read_tools(server: MCPServer) -> None:
                 assessed_entity_id, snapshot_store=snapshot_store, policy=_policy(),
                 purl=purl, component_id=component_id)
         page = PageRequest(limit=page_size("assurance_list_vulnerabilities", limit), cursor=cursor)
-        return {**records_page(findings, page, by=("finding_id",)), "withheld": withheld}
+        return project_page({**records_page(findings, page, by=("finding_id",)), "withheld": withheld}, fields)
 
     @server.tool(
         name="assurance_vulnerability_impact",

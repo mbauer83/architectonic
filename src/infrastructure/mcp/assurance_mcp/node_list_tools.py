@@ -19,10 +19,10 @@ from src.application.assurance.node_listing import (
     node_row,
 )
 from src.application.assurance.node_sorting import MOST_RECENTLY_UPDATED_FIRST
-from src.application.response_shaping import page_body
+from src.application.response_shaping import page_body, project_page
 from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, PageRequest
 from src.infrastructure.mcp.assurance_mcp.context import _exposure_log, get_assurance_context
-from src.infrastructure.mcp.read_tool_responses import page_size
+from src.infrastructure.mcp.read_tool_responses import FIELDS_HINT, page_size
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
 
 
@@ -37,7 +37,7 @@ def register_node_list_tools(server: MCPServer) -> None:
             "sort: updated_at (default) | created_at | name | node_type; order: desc (default) | asc. "
             f"limit per answer (default {DEFAULT_LIMIT}, at most {MAX_LIMIT}); total counts every "
             "matching node you may see, and next_cursor, when not null, is passed back as cursor for "
-            "the next page. A row names the node; assurance_read_node describes it."
+            "the next page. A row names the node; assurance_read_node describes it. " + FIELDS_HINT
         ),
         annotations=READ_ONLY,
     )
@@ -52,6 +52,7 @@ def register_node_list_tools(server: MCPServer) -> None:
         order: str = MOST_RECENTLY_UPDATED_FIRST[1],
         limit: int | None = None,
         cursor: str | None = None,
+        fields: list[str] | None = None,
     ) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
@@ -69,11 +70,11 @@ def register_node_list_tools(server: MCPServer) -> None:
             _exposure_log.info(
                 "list_nodes: ceiling=%s withheld=%d", ctx.max_classification, listing.withheld,
             )
-        return {
+        return project_page({
             **page_body(listing.page),
             "items": [node_row(node) for node in listing.page.items],
             "withheld": listing.withheld,
-        }
+        }, fields)
 
     @server.tool(
         name="assurance_list_edges",
@@ -81,7 +82,7 @@ def register_node_list_tools(server: MCPServer) -> None:
             "List assurance connections whose both ends you may see, by edge id, one page at a time. "
             "Filter by source_id, target_id, or conn_type. "
             f"limit per answer (default {DEFAULT_LIMIT}, at most {MAX_LIMIT}); next_cursor, when not "
-            "null, is passed back as cursor for the next page."
+            "null, is passed back as cursor for the next page. " + FIELDS_HINT
         ),
         annotations=READ_ONLY,
     )
@@ -91,6 +92,7 @@ def register_node_list_tools(server: MCPServer) -> None:
         conn_type: str | None = None,
         limit: int | None = None,
         cursor: str | None = None,
+        fields: list[str] | None = None,
     ) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
@@ -99,4 +101,6 @@ def register_node_list_tools(server: MCPServer) -> None:
             ctx.store, policy, EdgeFilter(source_id=source_id, target_id=target_id, conn_type=conn_type),
             page=PageRequest(limit=page_size("assurance_list_edges", limit), cursor=cursor),
         )
-        return {**page_body(listing.page), "items": [edge_row(edge) for edge in listing.page.items]}
+        return project_page(
+            {**page_body(listing.page), "items": [edge_row(edge) for edge in listing.page.items]}, fields,
+        )

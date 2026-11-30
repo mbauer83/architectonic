@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
+from src.application.response_shaping import project_page
 from src.infrastructure.mcp.artifact_mcp.context import (
     RepoScope,
     repo_cached,
     resolve_repo_roots,
     roots_key,
 )
+from src.infrastructure.mcp.read_tool_responses import FIELDS_HINT
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
 
 
@@ -29,7 +31,7 @@ def register_query_datatype_tools(mcp: MCPServer) -> None:
             "Filters: query (name substring), scope ('engagement'|'enterprise'), "
             "kind (the declared classifier kind), "
             "diagram_id (classifiers owned by a specific diagram). "
-            "Pagination: pass next_cursor from the previous response as cursor."
+            "Pagination: pass next_cursor from the previous response as cursor. " + FIELDS_HINT
         ),
         annotations=READ_ONLY,
         structured_output=True,
@@ -44,6 +46,7 @@ def register_query_datatype_tools(mcp: MCPServer) -> None:
         diagram_id: str | None = None,
         repo_root: str | None = None,
         repo_scope: RepoScope = "both",
+        fields: list[str] | None = None,
     ) -> dict[str, object]:
         from src.diagram_types.datatype import _config as _dt_config  # noqa: PLC0415
         from src.diagram_types.datatype._type_catalog import query_datatype_types  # noqa: PLC0415
@@ -61,7 +64,7 @@ def register_query_datatype_tools(mcp: MCPServer) -> None:
             repo, primitive_names,
             query=query, scope=scope, kind=kind, limit=limit, cursor=cursor, diagram_id=diagram_id,
         )
-        return {
+        return project_page({
             "generation": result.generation,
             "primitives": result.primitives,
             "classifiers": [
@@ -75,4 +78,4 @@ def register_query_datatype_tools(mcp: MCPServer) -> None:
                 for c in result.classifiers
             ],
             "next_cursor": result.next_cursor,
-        }
+        }, fields, rows="classifiers")

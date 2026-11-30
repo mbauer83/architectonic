@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from src.application.response_shaping import omit_nulls, project, records_page, text_keys
+from src.application.response_shaping import omit_nulls, project, project_page, records_page, text_keys
 from src.domain.paging import PageRequest
 
 _RECORD = {"artifact_id": "APP@1.a", "name": "A", "path": "/abs/a.md"}
@@ -66,3 +66,29 @@ class TestTextKeys:
 class TestOmitNulls:
     def test_nulls_go_at_every_depth_and_list_positions_stay(self) -> None:
         assert omit_nulls({"a": None, "b": {"c": None, "d": [None, {"e": None}]}}) == {"b": {"d": [None, {}]}}
+
+
+class TestAPageIsProjectedRowByRow:
+    _BODY = {
+        "items": [{"node_id": "N-1", "name": "Pump", "tlp": "TLP:GREEN"}, {"node_id": "N-2", "name": "Valve"}],
+        "next_cursor": None,
+        "total": 2,
+        "messages": {"E1": "a sentence"},
+    }
+
+    def test_each_row_keeps_what_was_named_and_the_envelope_is_untouched(self) -> None:
+        projected = project_page(self._BODY, ["name", "node_id"])
+
+        assert projected["items"] == [{"name": "Pump", "node_id": "N-1"}, {"name": "Valve", "node_id": "N-2"}]
+        assert {key: projected[key] for key in ("next_cursor", "total", "messages")} == {
+            "next_cursor": None, "total": 2, "messages": {"E1": "a sentence"},
+        }
+
+    def test_rows_under_another_key_are_projected_where_named(self) -> None:
+        projected = project_page({"rows": [{"a": 1, "b": 2}], "total": 1}, ["b"], rows="rows")
+
+        assert projected == {"rows": [{"b": 2}], "total": 1}
+
+    def test_no_fields_and_no_rows_leave_the_body_as_it_is(self) -> None:
+        assert project_page(self._BODY, None) == self._BODY
+        assert project_page({"error": "locked"}, ["name"]) == {"error": "locked"}

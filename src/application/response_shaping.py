@@ -35,6 +35,26 @@ def project(
     return {name: record[name] for name in dict.fromkeys(wanted) if name in record}
 
 
+def project_page(
+    body: Mapping[str, object],
+    fields: Sequence[str] | None,
+    *,
+    rows: str = "items",
+    aliases: Mapping[str, str] = _NO_ALIASES,
+) -> dict[str, object]:
+    """A page body with each row under `rows` narrowed to `fields`; the rest of the body as it is.
+
+    The envelope — the cursor, the total, a keyed table — is the page's, not a row's, so it is never
+    projected. A body with no rows under `rows` (a refusal, a locked store, one record asked for by
+    id) is answered unchanged, as is a row that is not a record.
+    """
+    listed = body.get(rows)
+    if not fields or not isinstance(listed, list):
+        return dict(body)
+    narrowed = [project(row, fields, aliases=aliases) if isinstance(row, Mapping) else row for row in listed]
+    return {**body, rows: narrowed}
+
+
 def omit_nulls(value: object) -> object:
     """`value` with every null-valued key of every mapping in it left out, at any depth.
 
