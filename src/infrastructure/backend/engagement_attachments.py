@@ -12,9 +12,9 @@ administrator can still sign in and detach it.
 from __future__ import annotations
 
 import logging
+from argparse import Namespace
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from types import SimpleNamespace
 from typing import NoReturn
 
 from src.application.engagements.attach import Attaching, AttachRefused
@@ -56,7 +56,7 @@ class ProcessServing:
             served[0].enterprise_root if served else None, served[0].admin_mode if served else False,
         )
         try:
-            repo = initialise_repo(root, conditions.enterprise_root, SimpleNamespace(
+            repo = initialise_repo(root, conditions.enterprise_root, Namespace(
                 admin_mode=conditions.admin_mode, read_only=read_only,
             ))
             validate_served_repository(repo)
