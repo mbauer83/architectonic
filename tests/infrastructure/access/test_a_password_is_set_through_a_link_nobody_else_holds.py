@@ -17,7 +17,7 @@ from src.application.mail import Delivery, Message
 from src.domain.identity.token_scope import TokenScope
 from src.infrastructure.rest.routers.access_password_links import LINK_HEADER
 from tests.support.access_fixtures import ENGAGEMENT, ORIGIN, ServedAccounts, serving_accounts
-from tests.support.identity_fixtures import NOW, PASSWORD, account
+from tests.support.identity_fixtures import NOW, PASSWORD, account, account_sharing_an_address
 from tests.support.identity_provider import TestProvider
 
 NEW_PASSWORD = "nine amber lanterns over the weir"
@@ -409,10 +409,8 @@ class TestAskingByAddress:
     def test_an_address_several_accounts_share_is_sent_nothing(
         self, served: ServedAccounts, outbox: _Outbox,
     ) -> None:
-        for login in ("ada", "ada-admin"):
-            create_account(
-                served.identity, login=login, password=PASSWORD, email="ada@example.org", actor="test", now=NOW,
-            )
+        create_account(served.identity, login="ada", password=PASSWORD, email="ada@example.org", actor="test", now=NOW)
+        account_sharing_an_address(served.identity, "ada-admin", "ada@example.org")
 
         answered = served.client().post(_RESETS, json={"login": "ada@example.org"}, headers=served.page_headers)
 

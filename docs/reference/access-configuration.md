@@ -131,9 +131,10 @@ It creates the account or resets its password, and every system administrator is
 login that this was done, and by which operating-system user.
 
 An account signs in with its e-mail address or its login name. The first system administrator has
-no address until one is given to it, and signs in with the login name it was created with. An
-address that several accounts share, or that is another account's login name, signs none of them
-in; each still signs in with its login name.
+no address until one is given to it, and signs in with the login name it was created with. An address
+names one account: one that another account already has is refused when an account is created or
+changed, and an identity provider's first sign-in with such an address creates no account. An address
+that is another account's login name signs neither in; each still signs in with its login name.
 
 Passwords have at least 15 characters. No character classes are required.
 

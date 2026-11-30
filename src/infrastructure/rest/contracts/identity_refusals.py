@@ -8,6 +8,7 @@ from src.infrastructure.rest.contracts.errors import ApiError, DenialDetails, Fi
 #: The request field each refusal is about, where it is about one.
 _FIELDS: dict[RefusalCode, str] = {
     "login_taken": "login",
+    "email_taken": "email",
     "password_unacceptable": "password",
     "token_lifetime": "lifetime_days",
     "token_name": "name",
