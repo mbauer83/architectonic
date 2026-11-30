@@ -15,6 +15,7 @@ from dataclasses import dataclass
 
 from src.application.identity.accounts import record
 from src.application.identity.context import Identity, IdentityRefused
+from src.application.identity.ports import IdentityView
 from src.application.identity.records import TokenRecord, TokenSource
 from src.domain.identity.principal import Principal, PrincipalId, TokenCredential
 from src.domain.identity.token_scope import TokenScope
@@ -72,6 +73,12 @@ def mint_token(
     return MintedToken(token, text)
 
 
+def reaches_only_detached(view: IdentityView, token: TokenRecord) -> bool:
+    """A token scoped to detached engagements alone is deactivated until one of them is attached again."""
+    engagements = token.scope.engagements
+    return bool(engagements) and engagements <= view.detached_engagements()
+
+
 def principal_of_token(identity: Identity, text: str, *, source: str | None, now: int) -> Principal | None:
     """Who the presented token belongs to now, or None: not a token, unknown, expired, revoked, or its
     account no longer usable. A use is recorded with its address."""
@@ -79,7 +86,7 @@ def principal_of_token(identity: Identity, text: str, *, source: str | None, now
         return None
     with identity.store.reading() as view:
         token = view.token_by_hash(identity.keyed_digest(view.meta().epoch, text))
-        if token is None or not token.usable_at(now):
+        if token is None or not token.usable_at(now) or reaches_only_detached(view, token):
             return None
         account = view.account(token.principal_id)
         if account is None or not account.usable_at(now):

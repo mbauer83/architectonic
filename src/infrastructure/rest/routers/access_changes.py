@@ -12,11 +12,11 @@ itself. One that is refused refuses them all, and says which.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from src.application.access.decision_log import RecordedDecision
 from src.application.access.grants import Grant
@@ -25,16 +25,17 @@ from src.application.identity.accounts import disable_account, enable_account
 from src.application.identity.context import Identity, IdentityRefused
 from src.domain.clock import epoch_seconds
 from src.domain.identity.grant_scope import DEPLOYMENT_SCOPE, GrantScope
-from src.domain.identity.principal import Principal, PrincipalId
+from src.domain.identity.principal import Principal, PrincipalId, new_principal_id
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import ChangesMadeResponse
-from src.infrastructure.rest.contracts.errors import ApiError, DenialDetails
+from src.infrastructure.rest.contracts.errors import ApiError, DenialDetails, FieldError, ValidationErrorDetails
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
 from src.infrastructure.rest.contracts.wire_shape import Stated
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._access_authority import administers
 from src.infrastructure.rest.routers._identity_preview import PREVIEW, previewed
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS_ROLES, error_response
+from src.infrastructure.rest.routers.access_accounts import NewAccount, creating_an_account
 from src.infrastructure.rest.routers.access_groups import adding_a_member, removing_a_member
 from src.infrastructure.rest.routers.access_roles import engagement_scope, giving_a_role, taking_a_role
 
@@ -79,9 +80,18 @@ class SetAccountState(Stated):
     account_id: _Text
 
 
+class CreateAccount(NewAccount):
+    kind: Literal["create_account"]
+    #: How later changes of the list name the new account: `new:<ref>` as a `subject_id` or `account_id`.
+    ref: str = Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")
+
+
 Change = Annotated[
-    AssignRole | RemoveRole | AddMember | RemoveMember | SetAccountState, Field(discriminator="kind"),
+    AssignRole | RemoveRole | AddMember | RemoveMember | SetAccountState | CreateAccount,
+    Field(discriminator="kind"),
 ]
+#: How a change names an account an earlier change of the same list creates.
+_NEW = "new:"
 
 
 class IdentityChanges(Stated):
@@ -89,10 +99,33 @@ class IdentityChanges(Stated):
 
     changes: list[Change] = Field(min_length=1, max_length=200)
 
+    @model_validator(mode="after")
+    def _refs_are_one_each(self) -> IdentityChanges:
+        refs = [change.ref for change in self.changes if isinstance(change, CreateAccount)]
+        if len(refs) != len(set(refs)):
+            raise ValueError("Each account a list creates has a ref of its own.")
+        return self
+
+
+def _with_ids(change: Change, created: Mapping[str, str]) -> Change:
+    """`change` with each `new:<ref>` replaced by the id of the account an earlier change created."""
+    def resolved(value: str) -> str:
+        if not value.startswith(_NEW):
+            return value
+        if (found := created.get(value.removeprefix(_NEW))) is None:
+            message = f"No account {value} is created in this list."
+            details = ValidationErrorDetails(field_errors=[FieldError(field="changes", message=message)])
+            raise ApiError(422, "validation_error", message, details)
+        return found
+
+    fields = [field for field in ("subject_id", "account_id") if hasattr(change, field)]
+    named = {field: resolved(getattr(change, field)) for field in fields}
+    return change.model_copy(update=named)
+
 
 #: What one change is: the operation its own route is, the place that operation is decided for, and the
 #: making of it.
-_One = tuple[str, GrantScope, Callable[[Identity], None]]
+_One = tuple[str, GrantScope, Callable[[Identity], object]]
 
 
 def _of_an_account(change: SetAccountState) -> Callable[[Identity], None]:
@@ -106,9 +139,12 @@ def _of_an_account(change: SetAccountState) -> Callable[[Identity], None]:
     return set_state
 
 
-def _as_alone(access: AccessRuntime, caller: Principal, change: Change) -> _One:
+def _as_alone(access: AccessRuntime, caller: Principal, change: Change, created: Mapping[str, str]) -> _One:
     """`change` as the single route would make it, and what that route is decided as."""
     here = GrantScope(access.engagement or "")
+    if isinstance(change, CreateAccount):
+        creating = creating_an_account(access, caller.id, change, PrincipalId(created[change.ref]))
+        return "access_create_account", DEPLOYMENT_SCOPE, creating
     if isinstance(change, AssignRole | RemoveRole):
         giving = isinstance(change, AssignRole)
         on_the_deployment = change.on == "deployment"
@@ -147,8 +183,9 @@ def make_identity_changes(
     body: IdentityChanges, request: Request, preview: bool = PREVIEW,
     access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
-    """Give and take roles, put accounts into groups and take them out, disable and enable accounts — all
-    of the list, in its order, or none of it.
+    """Create accounts, give and take roles, put accounts into groups and take them out, disable and
+    enable accounts — all of the list, in its order, or none of it. A later change names an account an
+    earlier one creates as `new:<ref>`.
 
     Each change is decided as it would be at its own address: a list carries nothing its sender could
     not have done one by one. The first that is refused refuses them all and is named by its place in
@@ -156,7 +193,14 @@ def make_identity_changes(
     take from and give to whom.
     """
     caller = account_caller(request, access)
-    changes = [_as_alone(access, caller, change) for change in body.changes]
+    # Drawn now, so that a later change of the list can name an account an earlier one creates.
+    created = {change.ref: str(new_principal_id()) for change in body.changes if isinstance(change, CreateAccount)}
+    changes = []
+    for position, change in enumerate(body.changes, start=1):
+        try:
+            changes.append(_as_alone(access, caller, _with_ids(change, created), created))
+        except ApiError as refused:
+            raise _numbered(position, refused) from refused
 
     def make(identity: Identity) -> None:
         for position, (operation, place, one) in enumerate(changes, start=1):
@@ -172,10 +216,10 @@ def make_identity_changes(
 
     if preview:
         named = f"changes {body.model_dump_json()}"
-        return {"made": 0, "would_change": previewed(access, make, named=named)}
-    made_as_one(access.accounts, make)
+        return {"made": 0, "would_change": previewed(access, make, named=named), "batch": None, "created": {}}
+    batch = made_as_one(access.accounts, make)
     _record_each(access, caller, [operation for operation, _place, _one in changes])
-    return {"made": len(changes), "would_change": None}
+    return {"made": len(changes), "would_change": None, "batch": batch, "created": created}
 
 
 def _record_each(access: AccessRuntime, caller: Principal, operations: list[str]) -> None:

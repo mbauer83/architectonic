@@ -126,3 +126,17 @@ class TestAnAccountOfTheIdentityProvider:
 
         assert by_himself.status_code == by_her.status_code == 409, (by_himself.text, by_her.text)
         assert _stored(served, sam_id) == ("Sam", "sam@example.org")
+
+
+def test_an_address_another_account_has_is_refused_on_its_field(served: ServedAccounts) -> None:
+    olga, _ = _as(served, "olga", administrator=True, role=None)
+    account(served.identity, "ada")
+    _bo, bo_id = _as(served, "bo")
+
+    refused = olga.patch(
+        f"/admin/api/access/accounts/{bo_id}", json={"email": "ada@example.org"}, headers=served.page_headers,
+    )
+
+    assert refused.status_code == 422, refused.text
+    assert refused.json()["detail"]["details"]["field_errors"][0]["field"] == "email"
+    assert _stored(served, bo_id)[1] == "bo@example.org"

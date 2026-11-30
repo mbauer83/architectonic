@@ -7,7 +7,9 @@ repository cannot have a submodule or a redirect read the host's own files. Subm
 
 from __future__ import annotations
 
+import os
 import shutil
+import subprocess
 from pathlib import Path
 
 from src.domain.repository.engagement_inspection import GitSource
@@ -23,6 +25,15 @@ HARDENED_CLONE: tuple[str, ...] = (
 )
 
 
+def without_locations(message: str, *roots: Path) -> str:
+    """`message` with every location of `roots` replaced by what it is: where the deployment keeps a
+    repository is said to nobody."""
+    for root in roots:
+        for spelled in {str(root), str(root.resolve())}:
+            message = message.replace(spelled, "the engagement's folder")
+    return message
+
+
 class FetchFailed(RuntimeError):
     """The repository could not be fetched; the message is git's own, for the administrator."""
 
@@ -32,15 +43,20 @@ class HardenedGitFetcher:
 
     def clone(self, source: GitSource, into: Path) -> None:
         if into.exists():
-            raise FetchFailed(f"{into} exists already; nothing is cloned over it.")
+            raise FetchFailed("The engagement's folder exists already; nothing is cloned over it.")
         into.parent.mkdir(parents=True, exist_ok=True)
-        result = run_git([
-            *HARDENED_CLONE, "clone", "--no-recurse-submodules", "--branch", source.branch, "--",
-            source.url, str(into),
-        ])
+        try:
+            result = run_git([
+                *HARDENED_CLONE, "clone", "--no-recurse-submodules", "--branch", source.branch, "--",
+                source.url, str(into),
+            ], env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+        except subprocess.TimeoutExpired as late:
+            self.discard(into)
+            raise FetchFailed("The repository could not be fetched in time.") from late
         if result.returncode != 0:
             self.discard(into)
-            raise FetchFailed(result.stderr.strip() or f"git clone exited {result.returncode}")
+            said = result.stderr.strip() or f"git clone exited {result.returncode}"
+            raise FetchFailed(without_locations(said, into))
 
     def discard(self, root: Path) -> None:
         """Remove a fetched repository that is not attached, and whatever was opened on it."""

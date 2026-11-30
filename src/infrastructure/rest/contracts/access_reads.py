@@ -84,6 +84,9 @@ class DeploymentAccessResponse(Closed):
     token_default_days: int
     token_max_days: int
     password_login: Literal["everyone", "break_glass"]
+    #: Whether an account may be created with a first password its creator chose (`auth.initial_password:
+    #: allowed`); its holder must replace it at first login. Otherwise accounts are created without one.
+    initial_password_allowed: bool
     #: Whether invitations and password resets are sent by e-mail; false where links are handed over.
     mail_configured: bool
     #: Whether MCP clients obtain tokens by OAuth here: allowed by the settings, and served over HTTPS.
@@ -169,6 +172,9 @@ class IdentityChangeRecordResponse(Closed):
     space: str | None
     #: The end a role was given with.
     expires_at: int | None
+    #: The batch the change was made in: every change of one list of `POST /admin/api/access/changes`
+    #: shares it. Null for a change made alone.
+    batch: str | None
 
 
 class IdentityChangeRecordPageResponse(PageEnvelope):

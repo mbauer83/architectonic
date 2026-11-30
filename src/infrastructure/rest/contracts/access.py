@@ -498,6 +498,10 @@ class ChangesMadeResponse(Closed):
     made: int
     #: Null for changes that were made.
     would_change: IdentityChangePreviewResponse | None
+    #: The batch the changes were made in, as the change history names it; null in a preview.
+    batch: str | None
+    #: Each account the list created, by the `ref` it was given there, with its id; empty in a preview.
+    created: dict[str, str]
 
 
 class PolicyPreviewResponse(Closed):

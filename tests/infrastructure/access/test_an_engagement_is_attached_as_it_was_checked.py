@@ -199,7 +199,7 @@ class TestTheAdd:
         assert taken.json()["detail"]["details"]["field_errors"][0]["field"] == "name"
 
 
-    def test_refuses_one_this_product_cannot_open_and_serves_on(
+    def test_attaches_one_too_old_to_open_pending_its_upgrade_and_opens_it_once_accepted(
         self, served: ServedAccounts, tmp_path: Path,
     ) -> None:
         root = _repository(tmp_path, "ENG-B")
@@ -211,10 +211,36 @@ class TestTheAdd:
         checked = _check(olga, served, _folder("ENG-B")).json()
         assert checked["outcome"] == "upgradable"
 
-        refused = _add(olga, served, _folder("ENG-B"), checked["digest"])
+        added = _add(olga, served, _folder("ENG-B"), checked["digest"])
 
-        assert refused.status_code == 409 and "groups.yaml" in refused.json()["detail"]["message"]
-        assert "ENG-B" not in _names(olga) and olga.get(_ENGAGEMENTS).status_code == 200
+        assert added.status_code == 201, added.text
+        assert (added.json()["pending_upgrade"], added.json()["read_only"]) == (True, True)
+        assert _served.find("ENG-B") is None, "not opened, not indexed, not served"
+        assert _names(olga)["ENG-B"]["pending_upgrade"] is True
+        review = olga.get("/admin/api/engagements/ENG-B/upgrade").json()
+        assert "group-meta-ontology-archimate-4-rename" in {step["step_id"] for step in review["steps"]}
+
+        accepted = olga.post("/admin/api/engagements/ENG-B/upgrade", headers=served.page_headers,
+                             json={"decision": "accept", "expected_digest": review["digest"]})
+
+        assert accepted.status_code == 200, accepted.text
+        found = _served.find("ENG-B")
+        assert found is not None and not found.read_only
+        assert _names(olga)["ENG-B"]["pending_upgrade"] is False
+
+    def test_a_name_waiting_for_its_upgrade_is_taken(self, served: ServedAccounts, tmp_path: Path) -> None:
+        root = _repository(tmp_path, "ENG-B")
+        (root / ".arch-repo" / "groups.yaml").write_text(
+            "model-projects:\n- slug: core\n  id: GRP@1782219058.rSYVsT\n  name: Core\n"
+            "  meta_ontology: archimate-next\n",
+        )
+        olga = _olga(served)
+        _add(olga, served, _folder("ENG-B"), _check(olga, served, _folder("ENG-B")).json()["digest"])
+
+        again = _check(olga, served, _folder("ENG-B"))
+
+        assert again.status_code == 422
+        assert again.json()["detail"]["details"]["field_errors"][0]["field"] == "name", "the name, not only its folder"
 
 
 class TestDetaching:
@@ -227,9 +253,15 @@ class TestDetaching:
         return olga
 
     def test_is_previewed_and_needs_the_name_typed(self, attached: TestClient, served: ServedAccounts) -> None:
+        held = attached.post("/admin/api/spaces", json={
+            "name": "all-of-b", "members": [{"engagement": "ENG-B", "kind": None, "group": None}],
+        }, headers=served.page_headers)
+        assert held.status_code == 201, held.text
+
         preview = attached.delete(f"{_ENGAGEMENTS}/ENG-B?preview=true", headers=served.page_headers)
 
         assert preview.status_code == 200 and preview.json()["name"] == "ENG-B"
+        assert preview.json()["spaces"] == _names(attached)["ENG-B"]["spaces"] == ["all-of-b"]
         assert attached.delete(f"{_ENGAGEMENTS}/ENG-B", headers=served.page_headers).status_code == 422
         assert "ENG-B" in _names(attached)
 
@@ -263,3 +295,48 @@ def test_only_a_system_administrator_administers_engagements(served: ServedAccou
 
 def _refuse(message: str) -> Any:
     raise AssertionError(message)
+
+
+class TestWhatIsScopedToADetachedEngagement:
+    """Is deactivated, not deleted, and active again when the engagement is attached again; what also
+    names another engagement is untouched. [owner 2026-11-30 (3)]"""
+
+    def test_roles_and_tokens_of_it_alone_rest_until_it_is_attached_again(
+        self, served: ServedAccounts, tmp_path: Path,
+    ) -> None:
+        from src.application.access.grants import Grant, current_grants  # noqa: PLC0415
+        from src.application.identity.roles import assign_role  # noqa: PLC0415
+        from src.application.identity.tokens import mint_token, principal_of_token  # noqa: PLC0415
+        from src.domain.identity.grant_scope import GrantScope  # noqa: PLC0415
+        from src.domain.identity.token_scope import TokenScope  # noqa: PLC0415
+        from tests.support.identity_fixtures import NOW  # noqa: PLC0415
+
+        _repository(tmp_path, "ENG-B")
+        olga = _olga(served)
+        offer = _folder("ENG-B")
+        assert _add(olga, served, offer, _check(olga, served, offer).json()["digest"]).status_code == 201
+        ada = account(served.identity, "ada", role=READER)
+        assign_role(served.identity, Grant("account", ada.id, READER, GrantScope("ENG-B")), actor="t", now=NOW)
+        only_b = mint_token(served.identity, ada.id, name="b", scope=TokenScope(engagements=frozenset({"ENG-B"})),
+                            now=NOW).text
+        both = mint_token(served.identity, ada.id, name="ab",
+                          scope=TokenScope(engagements=frozenset({"ENG-B", ENGAGEMENT})), now=NOW).text
+
+        def engagements_held() -> set[str | None]:
+            with served.identity.store.reading() as view:
+                return {grant.scope.engagement for grant in current_grants(view, NOW) if grant.subject_id == ada.id}
+
+        def admitted(token: str) -> bool:
+            return principal_of_token(served.identity, token, source=None, now=NOW) is not None
+
+        preview = olga.delete(f"{_ENGAGEMENTS}/ENG-B?preview=true", headers=served.page_headers).json()
+        assert [role["engagement"] for role in preview["roles"]] == ["ENG-B"] and preview["tokens"] == 1
+        assert olga.delete(f"{_ENGAGEMENTS}/ENG-B?confirm=ENG-B", headers=served.page_headers).status_code == 204
+
+        assert engagements_held() == {ENGAGEMENT}
+        assert (admitted(only_b), admitted(both)) == (False, True)
+
+        again = _check(olga, served, offer).json()["digest"]
+        assert _add(olga, served, offer, again).status_code == 201
+        assert engagements_held() == {ENGAGEMENT, "ENG-B"}
+        assert admitted(only_b)

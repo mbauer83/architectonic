@@ -1,14 +1,19 @@
 """Attaching an engagement to the running deployment, and detaching it.
 
+A repository that needs an upgrade is attached read-only. One too old even to open (its group registry
+names a meta-ontology this product no longer reads, say) is attached *pending its upgrade*: it is not
+opened, indexed or served; its upgrade is reviewed and accepted from the administration, which opens it.
+
 The add is held to the digest of the check it follows: the repository is fetched (or looked at) again and
 attached only if it is still what the administrator was shown. A refused repository is never attached;
 an upgradable one is attached read-only. The attachment is deployment data in the access store, so the
 engagement is served again at every start until it is detached; it is written to the revocation journal,
 so the change history shows who attached and detached what.
 
-Detaching stops serving the engagement and forgets the attachment. Its repository stays where it is,
-and so does what the access store says about it — roles on it, its groups, tokens naming it — which
-grants nothing while it is not served and holds again if it is attached again under the same name.
+Detaching stops serving the engagement and forgets the attachment. Its repository stays where it is.
+What is scoped to it alone is deactivated, not deleted: roles on it or on a space of it give nothing,
+and tokens that reach it and no other engagement are refused, until it is attached again under the
+same name. Roles on other engagements and tokens that also reach another are untouched.
 """
 
 from __future__ import annotations
@@ -84,6 +89,15 @@ def _fetched(name: str, source: EngagementSource, attaching: Attaching) -> tuple
             return destination, True
 
 
+def _serve_unless_too_old(serving: EngagementServing, name: str, root: Path, *, read_only: bool) -> None:
+    """Serve the repository; one that needs an upgrade and is too old to open is left pending its upgrade."""
+    try:
+        serving.serve(name, root, read_only=read_only)
+    except AttachRefused as refused:
+        if refused.code != "not_servable" or not read_only:
+            raise
+
+
 def attach_engagement(
     identity: Identity, name: str, source: EngagementSource, *, expected_digest: str, attaching: Attaching,
     by: PrincipalId, now: int,
@@ -99,16 +113,17 @@ def attach_engagement(
             )
         if found.outcome == "refused":
             raise AttachRefused("refused", "This repository was refused by its check.", found)
-        attaching.serving.serve(name, root, read_only=found.read_only)
+        _serve_unless_too_old(attaching.serving, name, root, read_only=found.read_only)
     except BaseException:
         if cloned:
             attaching.fetcher.discard(root)
         raise
     folder = canonical(root).relative_to(canonical(attaching.directory.root)).as_posix()
-    attached = AttachedEngagement(name, source.stated, folder, found.read_only, found.digest, now, by)
+    attached = AttachedEngagement(name, source.shown, folder, found.read_only, found.digest, now, by)
     try:
         with identity.store.writing() as change:
             change.put_attached_engagement(attached)
+            change.unmark_detached(name)
             record(identity, change, now, "engagement-attached", {
                 "engagement": name, "by": by, "read_only": str(found.read_only).lower(),
             })
@@ -130,6 +145,7 @@ def detach_engagement(
                 f"{name} was not attached here: it is served by the backend's start configuration, or not at all.",
             )
         change.drop_attached_engagement(name)
+        change.mark_detached(name, now)
         record(identity, change, now, "engagement-detached", {"engagement": name, "by": by})
     serving.withdraw(name)
     return attached

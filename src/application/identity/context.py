@@ -15,6 +15,7 @@ from src.application.identity.ports import IdentityStore, PasswordHasher, Revoca
 
 RefusalCode = Literal[
     "login_taken",
+    "email_taken",
     "password_unacceptable",
     "reset_link_validity",
     "invitation_link_validity",
@@ -52,6 +53,25 @@ class IdentityRefused(Exception):
     def __init__(self, code: RefusalCode, message: str) -> None:
         self.code: RefusalCode = code
         super().__init__(message)
+
+
+@dataclass(frozen=True, slots=True)
+class HeldElsewhere:
+    """A content group a space was to hold, and the space that holds it already."""
+
+    engagement: str
+    kind: str
+    group: str
+    space: str
+
+
+class SpaceMemberPlaced(IdentityRefused):
+    """A space was to hold content groups another space holds already: which, and where."""
+
+    def __init__(self, held: tuple[HeldElsewhere, ...]) -> None:
+        self.held = held
+        named = ", ".join(f"{one.engagement}: {one.kind} group {one.group} (in {one.space})" for one in held)
+        super().__init__("space_member_placed", f"Already in another space: {named}.")
 
 
 @dataclass(frozen=True, slots=True)

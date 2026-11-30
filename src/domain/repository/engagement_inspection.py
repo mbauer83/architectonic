@@ -34,7 +34,7 @@ Outcome = Literal["current", "upgradable", "findings", "refused"]
 #: far above any seen, and low enough that a repository offered by mistake (or to fill the disk) is
 #: refused rather than served.
 MAX_TOTAL_BYTES = 2 * 1024**3
-MAX_FILES = 100_000
+MAX_FILES = 250_000
 MAX_FILE_BYTES = 64 * 1024**2
 
 #: Findings that refuse the repository; the others are reported and the repository is attached inert.
@@ -137,6 +137,11 @@ class GitSource:
     def stated(self) -> str:
         return f"git {self.url} {self.branch}"
 
+    @property
+    def shown(self) -> str:
+        """The source as a reader is shown it."""
+        return f"{self.url} ({self.branch})"
+
 
 @dataclass(frozen=True, slots=True)
 class FolderSource:
@@ -148,6 +153,11 @@ class FolderSource:
     @property
     def stated(self) -> str:
         return f"folder {self.path}"
+
+    @property
+    def shown(self) -> str:
+        """The source as a reader is shown it: where the deployment keeps a repository is said nowhere."""
+        return "a folder of the engagements directory"
 
 
 EngagementSource = GitSource | FolderSource

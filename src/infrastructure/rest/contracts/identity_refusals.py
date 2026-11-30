@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
-from src.application.identity.context import IdentityRefused, RefusalCode
-from src.infrastructure.rest.contracts.errors import ApiError, DenialDetails, FieldError, ValidationErrorDetails
+from src.application.identity.context import IdentityRefused, RefusalCode, SpaceMemberPlaced
+from src.infrastructure.rest.contracts.errors import (
+    ApiError,
+    DenialDetails,
+    FieldError,
+    HeldElsewhereResponse,
+    SpaceMemberPlacedDetails,
+    ValidationErrorDetails,
+)
 
 #: The request field each refusal is about, where it is about one.
 _FIELDS: dict[RefusalCode, str] = {
     "login_taken": "login",
+    "email_taken": "email",
     "password_unacceptable": "password",
     "token_lifetime": "lifetime_days",
     "token_name": "name",
@@ -30,6 +38,10 @@ _ABSENT: frozenset[RefusalCode] = frozenset({
 
 def identity_refusal(refused: IdentityRefused) -> ApiError:
     message = str(refused)
+    if isinstance(refused, SpaceMemberPlaced):
+        held = [HeldElsewhereResponse(engagement=one.engagement, kind=one.kind, group=one.group, space=one.space)
+                for one in refused.held]
+        return ApiError(409, "space_member_placed", message, SpaceMemberPlacedDetails(held=held))
     if refused.code in _ABSENT:
         return ApiError(404, "not_found", message)
     if refused.code in _NOT_THEIRS:

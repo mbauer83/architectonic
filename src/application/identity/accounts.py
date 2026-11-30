@@ -57,6 +57,19 @@ def local_account_named(view: IdentityView, typed: str) -> Account | None:
     return next(iter(local.values())) if len(local) == 1 else None
 
 
+def address_of_another(view: IdentityView, email: str | None, account_id: PrincipalId | None = None) -> bool:
+    """Whether `email` is the address of an account other than `account_id`, in any case."""
+    return bool(email and email.strip()) and any(
+        held.id != account_id for held in view.accounts_by_email((email or "").strip())
+    )
+
+
+def refuse_an_address_of_another(view: IdentityView, email: str | None, account_id: PrincipalId | None = None) -> None:
+    """An address names one account: it is what that account signs in with and where its password links go."""
+    if address_of_another(view, email, account_id):
+        raise IdentityRefused("email_taken", "That e-mail address is another account's.")
+
+
 def acceptable_password(password: str, login: str) -> None:
     if refusal := password_refusal(password, account_name=login):
         raise IdentityRefused("password_unacceptable", refusal)
@@ -72,25 +85,28 @@ def create_account(
     system_administrator: bool = False,
     expires_at: int | None = None,
     password_is_initial: bool = False,
+    account_id: PrincipalId | None = None,
     actor: str,
     now: int,
 ) -> Account:
     """A new account with a never-used id. `password=None` makes one that cannot log in with a password.
 
     `password_is_initial` says the password was chosen by whoever creates the account and not by its
-    holder: the holder's sessions then do nothing but replace it.
+    holder: the holder's sessions then do nothing but replace it. `account_id` is a never-used id drawn
+    beforehand, where later changes made with this one have to name the account before it exists.
     """
     name = login.strip()
     if password is not None:
         acceptable_password(password, name)
     account = Account(
-        id=new_principal_id(), login=name, display_name=display_name, email=email,
+        id=account_id or new_principal_id(), login=name, display_name=display_name, email=email,
         password_hash=identity.hasher.hash(password) if password is not None else None,
         state="active", created_at=now, expires_at=expires_at,
     )
     with identity.store.writing() as change:
         if not name or change.account_by_login(name) is not None:
             raise IdentityRefused("login_taken", "That login name is not available.")
+        refuse_an_address_of_another(change, email)
         change.insert_account(account)
         if password_is_initial and password is not None:
             change.mark_password_change_due(account.id, now)

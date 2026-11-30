@@ -169,8 +169,9 @@ export interface paths {
         put?: never;
         /**
          * Make several changes of identity as one
-         * @description Give and take roles, put accounts into groups and take them out, disable and enable accounts — all
-         *     of the list, in its order, or none of it.
+         * @description Create accounts, give and take roles, put accounts into groups and take them out, disable and
+         *     enable accounts — all of the list, in its order, or none of it. A later change names an account an
+         *     earlier one creates as `new:<ref>`.
          *
          *     Each change is decided as it would be at its own address: a list carries nothing its sender could
          *     not have done one by one. The first that is refused refuses them all and is named by its place in
@@ -8833,6 +8834,12 @@ export interface components {
          * @description Several changes of identity made as one — or, asked with `preview=true`, what they would do.
          */
         ChangesMadeResponse: {
+            /** Batch */
+            batch: string | null;
+            /** Created */
+            created: {
+                [key: string]: string;
+            };
             /** Made */
             made: number;
             would_change: components["schemas"]["IdentityChangePreviewResponse"] | null;
@@ -9433,6 +9440,31 @@ export interface components {
              * @description Perspectives no design stressor is written from, by id; empty while no stressor names a kind.
              */
             unwritten_perspectives: string[];
+        };
+        /** CreateAccount */
+        CreateAccount: {
+            /** Display Name */
+            display_name?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Expires At */
+            expires_at?: number | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "create_account";
+            /** Login */
+            login: string;
+            /** Password */
+            password?: string | null;
+            /** Ref */
+            ref: string;
+            /**
+             * System Administrator
+             * @default false
+             */
+            system_administrator: boolean;
         };
         /** CreateAnalysisBody */
         CreateAnalysisBody: {
@@ -10137,6 +10169,8 @@ export interface components {
             client_address_header: string;
             /** Client Networks */
             client_networks: string[];
+            /** Initial Password Allowed */
+            initial_password_allowed: boolean;
             /** Login Failure Limit */
             login_failure_limit: number;
             /** Login Lock Seconds */
@@ -12525,9 +12559,9 @@ export interface components {
         };
         /**
          * EngagementDetachPreviewResponse
-         * @description What detaching the engagement ends. Nothing here is deleted: the repository stays where it is,
-         *     and the roles, groups and tokens naming the engagement grant nothing while it is not served and hold
-         *     again if it is attached again under the same name.
+         * @description What detaching the engagement deactivates. Nothing is deleted: the repository stays where it is,
+         *     and what is listed here is active again when the engagement is attached again under the same name.
+         *     Roles on other engagements, and tokens that also reach another engagement, are not touched.
          */
         EngagementDetachPreviewResponse: {
             /** Groups */
@@ -12615,6 +12649,8 @@ export interface components {
              * @enum {string}
              */
             origin: "start" | "attached";
+            /** Pending Upgrade */
+            pending_upgrade: boolean;
             /** Read Only */
             read_only: boolean;
             /** Source */
@@ -13240,9 +13276,9 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "bad_request" | "forbidden" | "not_found" | "conflict" | "validation_error" | "write_rejected" | "internal_error" | "assurance_store_locked" | "signal_mutation_denied" | "invalid_vex_assessment" | "analysis_method_mismatch" | "analysis_not_empty" | "entity_in_use" | "provenance_immutable" | "provenance_required" | "invalid_participation" | "node_legacy_invalid" | "classification_ceiling_exceeded" | "duplicate_edge" | "illegal_connection_type" | "not_a_failure_mode" | "traversal_time_budget_exceeded" | "diagram_render_limit" | "binding_cardinality_violation" | "unknown_diagram_type" | "unknown_guidance_topic" | "classification_not_publishable" | "not_configured" | "viewpoint_referenced" | "request_too_large" | "git_credentials_required" | "unauthenticated" | "credential_in_content";
+            code: "bad_request" | "forbidden" | "not_found" | "conflict" | "validation_error" | "write_rejected" | "internal_error" | "assurance_store_locked" | "signal_mutation_denied" | "invalid_vex_assessment" | "analysis_method_mismatch" | "analysis_not_empty" | "entity_in_use" | "provenance_immutable" | "provenance_required" | "invalid_participation" | "node_legacy_invalid" | "classification_ceiling_exceeded" | "duplicate_edge" | "illegal_connection_type" | "not_a_failure_mode" | "traversal_time_budget_exceeded" | "diagram_render_limit" | "binding_cardinality_violation" | "unknown_diagram_type" | "unknown_guidance_topic" | "classification_not_publishable" | "not_configured" | "viewpoint_referenced" | "request_too_large" | "git_credentials_required" | "unauthenticated" | "credential_in_content" | "space_member_placed";
             /** Details */
-            details?: components["schemas"]["ValidationErrorDetails"] | components["schemas"]["DiagramRenderLimitDetails"] | components["schemas"]["BindingCardinalityDetails"] | components["schemas"]["DenialDetails"] | components["schemas"]["MethodMismatchDetails"] | components["schemas"]["AnalysisNotEmptyDetails"] | components["schemas"]["EntityInUseDetails"] | components["schemas"]["DuplicateEdgeDetails"] | components["schemas"]["IllegalConnectionTypeDetails"] | components["schemas"]["NotAFailureModeDetails"] | components["schemas"]["UnknownDiagramTypeDetails"] | components["schemas"]["UnknownGuidanceTopicDetails"] | components["schemas"]["ClassificationNotPublishableDetails"] | components["schemas"]["NotConfiguredDetails"] | components["schemas"]["ProvenanceImmutableDetails"] | components["schemas"]["InvalidParticipationDetails"] | components["schemas"]["LegacyInvalidDetails"] | components["schemas"]["ViewpointReferencedDetails"] | components["schemas"]["RequestTooLargeDetails"] | components["schemas"]["GitCredentialsRequiredDetails"] | null;
+            details?: components["schemas"]["ValidationErrorDetails"] | components["schemas"]["DiagramRenderLimitDetails"] | components["schemas"]["BindingCardinalityDetails"] | components["schemas"]["DenialDetails"] | components["schemas"]["MethodMismatchDetails"] | components["schemas"]["AnalysisNotEmptyDetails"] | components["schemas"]["EntityInUseDetails"] | components["schemas"]["DuplicateEdgeDetails"] | components["schemas"]["IllegalConnectionTypeDetails"] | components["schemas"]["NotAFailureModeDetails"] | components["schemas"]["UnknownDiagramTypeDetails"] | components["schemas"]["UnknownGuidanceTopicDetails"] | components["schemas"]["ClassificationNotPublishableDetails"] | components["schemas"]["NotConfiguredDetails"] | components["schemas"]["ProvenanceImmutableDetails"] | components["schemas"]["InvalidParticipationDetails"] | components["schemas"]["LegacyInvalidDetails"] | components["schemas"]["ViewpointReferencedDetails"] | components["schemas"]["RequestTooLargeDetails"] | components["schemas"]["GitCredentialsRequiredDetails"] | components["schemas"]["SpaceMemberPlacedDetails"] | null;
             /** Message */
             message: string;
             /** Request Id */
@@ -14448,6 +14484,20 @@ export interface components {
             /** Type */
             type: string;
         };
+        /**
+         * HeldElsewhereResponse
+         * @description A content group, and the space that holds it.
+         */
+        HeldElsewhereResponse: {
+            /** Engagement */
+            engagement: string;
+            /** Group */
+            group: string;
+            /** Kind */
+            kind: string;
+            /** Space */
+            space: string;
+        };
         /** HeldOut */
         HeldOut: {
             /**
@@ -14607,6 +14657,8 @@ export interface components {
         IdentityChangeRecordResponse: {
             /** At */
             at: number;
+            /** Batch */
+            batch: string | null;
             /** By */
             by: string | null;
             /** Engagement */
@@ -14630,7 +14682,7 @@ export interface components {
          */
         IdentityChanges: {
             /** Changes */
-            changes: (components["schemas"]["AssignRole"] | components["schemas"]["RemoveRole"] | components["schemas"]["AddMember"] | components["schemas"]["RemoveMember"] | components["schemas"]["SetAccountState"])[];
+            changes: (components["schemas"]["AssignRole"] | components["schemas"]["RemoveRole"] | components["schemas"]["AddMember"] | components["schemas"]["RemoveMember"] | components["schemas"]["SetAccountState"] | components["schemas"]["CreateAccount"])[];
         };
         /**
          * IllegalConnectionTypeDetails
@@ -18830,6 +18882,15 @@ export interface components {
             members?: components["schemas"]["Member"][] | null;
             /** Name */
             name?: string | null;
+        };
+        /**
+         * SpaceMemberPlacedDetails
+         * @description ``space_member_placed``: each content group asked for that another space holds already, and that
+         *     space.
+         */
+        SpaceMemberPlacedDetails: {
+            /** Held */
+            held: components["schemas"]["HeldElsewhereResponse"][];
         };
         /**
          * SpaceMemberResponse

@@ -32,6 +32,7 @@ def read_deployment_access(request: Request, access: AccessRuntime = Depends(acc
         "login_failure_limit": settings.login_failure_limit, "login_lock_seconds": settings.login_lock_seconds,
         "token_default_days": settings.token_default_days, "token_max_days": settings.token_max_days,
         "password_login": settings.password_login,
+        "initial_password_allowed": settings.initial_password_allowed,
         "mail_configured": access.mailer.sends,
         "mcp_oauth": access.oauth is not None,
         "sso": {

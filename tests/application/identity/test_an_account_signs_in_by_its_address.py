@@ -16,7 +16,14 @@ from src.application.identity.accounts import create_account
 from src.application.identity.context import Identity
 from src.application.identity.recovery import create_first_owner
 from src.application.identity.sessions import log_in
-from tests.support.identity_fixtures import NOW, PASSWORD, CountingHasher, account, identity_in
+from tests.support.identity_fixtures import (
+    NOW,
+    PASSWORD,
+    CountingHasher,
+    account,
+    account_sharing_an_address,
+    identity_in,
+)
 
 
 @pytest.fixture
@@ -50,8 +57,10 @@ def test_the_first_administrator_signs_in_with_the_name_it_was_made_with(identit
 
 
 def test_an_address_several_accounts_share_signs_in_none_of_them(identity: Identity) -> None:
+    """No account is given an address another has any more; a store that holds such a pair anyway signs
+    neither in by it."""
     ada = _local(identity, "ada", "team@example.org")
-    bo = _local(identity, "bo", "team@example.org")
+    bo = str(account_sharing_an_address(identity, "bo", "team@example.org").id)
 
     assert _signs_in(identity, "team@example.org") is None
     assert (_signs_in(identity, "ada"), _signs_in(identity, "bo")) == (ada, bo), "each still signs in by name"
@@ -73,7 +82,7 @@ def test_an_account_whose_login_is_its_own_address_is_one_account(identity: Iden
 
 def test_an_account_of_the_identity_provider_does_not_make_an_address_ambiguous(identity: Identity) -> None:
     ada = _local(identity, "ada", "ada@example.org")
-    provided = _local(identity, "ada-sso", "ada@example.org")
+    provided = str(account_sharing_an_address(identity, "ada-sso", "ada@example.org").id)
     with identity.store.writing() as change:
         change.link_external("https://idp.example", "sub-ada", provided, NOW)  # type: ignore[arg-type]
 
@@ -93,7 +102,7 @@ def test_where_passwords_are_for_break_glass_only_the_address_of_one_of_them_sig
 
 def test_an_unknown_and_an_ambiguous_address_fail_alike_and_cost_alike(identity: Identity) -> None:
     _local(identity, "ada", "team@example.org")
-    _local(identity, "bo", "team@example.org")
+    account_sharing_an_address(identity, "bo", "team@example.org")
     hasher = identity.hasher
     assert isinstance(hasher, CountingHasher)
     spent = hasher.verifications

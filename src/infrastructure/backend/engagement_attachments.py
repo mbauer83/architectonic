@@ -17,6 +17,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import NoReturn
 
+from src.application.artifacts.query import ArtifactRepository
 from src.application.engagements.attach import Attaching, AttachRefused
 from src.application.engagements.check import EngagementsDirectory
 from src.config.workspace_paths import configured_engagements, load_workspace_config
@@ -27,7 +28,7 @@ from src.infrastructure.backend.served_engagements import ServingConditions, sta
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.routers import _served
 from src.infrastructure.workspace.engagement_inspector import inspect_repository
-from src.infrastructure.workspace.engagement_sources import HardenedGitFetcher
+from src.infrastructure.workspace.engagement_sources import HardenedGitFetcher, without_locations
 
 logger = logging.getLogger(__name__)
 
@@ -61,7 +62,7 @@ class ProcessServing:
             ))
             validate_served_repository(repo)
         except RepositoryNotServable as refused:
-            raise AttachRefused("not_servable", str(refused)) from refused
+            raise AttachRefused("not_servable", without_locations(str(refused), root)) from refused
         start_serving(name, repo, root, conditions, read_only=read_only)
 
     def withdraw(self, name: str) -> None:
@@ -72,13 +73,30 @@ class ProcessServing:
             close_shared_indexes_under(withdrawn.root)
 
 
-def attaching(directory: EngagementsDirectory) -> Attaching:
+def attaching(directory: EngagementsDirectory, access: AccessRuntime) -> Attaching:
+    """What an attach is checked against: the names and folders in use — served, declared by the
+    workspace, or attached and waiting for an upgrade."""
     served = _served.served()
+    with access.accounts.store.reading() as view:
+        waiting = view.attached_engagements()
     return Attaching(
-        directory=directory, taken=frozenset({*declared_names(), *(engagement.name for engagement in served)}),
-        served_roots=tuple(engagement.root for engagement in served), fetcher=HardenedGitFetcher(),
-        inspect=inspect_repository, serving=ProcessServing(),
+        directory=directory,
+        taken=frozenset({
+            *declared_names(), *(engagement.name for engagement in served), *(held.name for held in waiting),
+        }),
+        served_roots=(*(engagement.root for engagement in served), *(directory.root / held.folder for held in waiting)),
+        fetcher=HardenedGitFetcher(), inspect=inspect_repository, serving=ProcessServing(),
     )
+
+
+def attachment_root(access: AccessRuntime, name: str) -> Path | None:
+    """Where the repository of an engagement attached here is; None for one that was not."""
+    directory = engagements_directory()
+    if access.identity is None or directory is None:
+        return None
+    with access.identity.store.reading() as view:
+        attached = next((held for held in view.attached_engagements() if held.name == name), None)
+    return directory.root / attached.folder if attached is not None else None
 
 
 def attached_engagements_to_serve(
@@ -103,3 +121,28 @@ def attached_engagements_to_serve(
             continue
         found.append((engagement.name, root, engagement.read_only))
     return found
+
+
+def opened_at_start(
+    serving: Mapping[str, Path], attached: list[tuple[str, Path, bool]], enterprise_root: Path | None,
+    args: Namespace,
+) -> list[tuple[str, ArtifactRepository, Path, bool]]:
+    """Open each engagement the start configuration names and each one attached here, as start-up serves
+    them: its name, repository, root and whether it is read-only.
+
+    An attached engagement that waits for its upgrade and cannot be opened is left out with a warning —
+    it is served for its upgrade's review and acceptance only — so the others are served. Any other
+    repository that cannot be opened refuses the start (`RepositoryNotServable`, naming it).
+    """
+    opened = []
+    for name, root, read_only in [*((name, root, False) for name, root in serving.items()), *attached]:
+        try:
+            repo = initialise_repo(root, enterprise_root, args)
+            validate_served_repository(repo)
+        except RepositoryNotServable as refused:
+            if read_only and name not in serving:
+                logger.warning("Attached engagement %s waits for its upgrade and is not opened: %s", name, refused)
+                continue
+            raise RepositoryNotServable(f"{name}: {refused}") from refused
+        opened.append((name, repo, root, read_only))
+    return opened
