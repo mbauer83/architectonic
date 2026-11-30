@@ -34,7 +34,7 @@ Outcome = Literal["current", "upgradable", "findings", "refused"]
 #: far above any seen, and low enough that a repository offered by mistake (or to fill the disk) is
 #: refused rather than served.
 MAX_TOTAL_BYTES = 2 * 1024**3
-MAX_FILES = 100_000
+MAX_FILES = 250_000
 MAX_FILE_BYTES = 64 * 1024**2
 
 #: Findings that refuse the repository; the others are reported and the repository is attached inert.
