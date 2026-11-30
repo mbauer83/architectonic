@@ -93,6 +93,9 @@ ErrorCode: TypeAlias = Literal[
     # A write whose content carries a personal access token. Nothing was stored. No details: the token
     # is not echoed back.
     "credential_in_content",
+    # A space was to hold content groups another space holds already. It names each and the space
+    # holding it, as data: the page shows where a group is before offering to move it.
+    "space_member_placed",
 ]
 
 
@@ -106,6 +109,23 @@ class FieldError(_Details):
 
     field: str
     message: str
+
+
+class HeldElsewhereResponse(Closed):
+    """A content group, and the space that holds it."""
+
+    engagement: str
+    #: The kind of artifact the group files: `entity`, `diagram` or `document`.
+    kind: str
+    group: str
+    space: str
+
+
+class SpaceMemberPlacedDetails(_Details):
+    """``space_member_placed``: each content group asked for that another space holds already, and that
+    space."""
+
+    held: list[HeldElsewhereResponse]
 
 
 class ValidationErrorDetails(_Details):
@@ -362,6 +382,7 @@ ERROR_DETAIL_TYPES: dict[str, type[_Details] | None] = {
     "viewpoint_referenced": ViewpointReferencedDetails,
     "request_too_large": RequestTooLargeDetails,
     "git_credentials_required": GitCredentialsRequiredDetails,
+    "space_member_placed": SpaceMemberPlacedDetails,
 }
 
 #: The union a code's ``details`` can be. Named and exported, because ``ApiError`` and the
@@ -387,6 +408,7 @@ ErrorDetails: TypeAlias = (
     | ViewpointReferencedDetails
     | RequestTooLargeDetails
     | GitCredentialsRequiredDetails
+    | SpaceMemberPlacedDetails
 )
 
 

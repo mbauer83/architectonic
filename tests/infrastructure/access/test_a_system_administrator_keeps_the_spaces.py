@@ -58,7 +58,11 @@ class TestMakingAndListing:
         refused = _create(owner, served, name="other", members=[_PAYMENTS])
 
         assert refused.status_code == 409
-        assert "payments" in refused.json()["detail"]["message"]
+        detail = refused.json()["detail"]
+        assert "payments" in detail["message"] and "money" in detail["message"], "the space holding it is named"
+        assert (detail["code"], detail["details"]) == ("space_member_placed", {
+            "held": [{"engagement": ENGAGEMENT, "kind": "entity", "group": "payments", "space": "money"}],
+        })
         assert owner.get(_SPACES).json()["total"] == 1
 
     @pytest.mark.parametrize("name", ["Money", "two words", "a/b"])

@@ -56,6 +56,25 @@ class IdentityRefused(Exception):
 
 
 @dataclass(frozen=True, slots=True)
+class HeldElsewhere:
+    """A content group a space was to hold, and the space that holds it already."""
+
+    engagement: str
+    kind: str
+    group: str
+    space: str
+
+
+class SpaceMemberPlaced(IdentityRefused):
+    """A space was to hold content groups another space holds already: which, and where."""
+
+    def __init__(self, held: tuple[HeldElsewhere, ...]) -> None:
+        self.held = held
+        named = ", ".join(f"{one.engagement}: {one.kind} group {one.group} (in {one.space})" for one in held)
+        super().__init__("space_member_placed", f"Already in another space: {named}.")
+
+
+@dataclass(frozen=True, slots=True)
 class IdentityPeriods:
     session_idle_seconds: int = 30 * 60
     session_absolute_seconds: int = 12 * 3600

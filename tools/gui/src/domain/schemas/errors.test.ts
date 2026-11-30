@@ -3,6 +3,7 @@ import { Schema } from 'effect'
 import {
   ErrorEnvelopeSchema,
   isRetryable,
+  spaceMemberPlacedDetails,
   viewpointReferencedDetails,
   type ErrorBody,
 } from './errors'
@@ -69,6 +70,19 @@ describe('viewpointReferencedDetails', () => {
         body({ code: 'viewpoint_referenced', details: { field_errors: [] } }),
       ),
     ).toBeNull()
+  })
+})
+
+describe('spaceMemberPlacedDetails', () => {
+  const held = [{ engagement: 'ENG-A', kind: 'entity', group: 'payments', space: 'money' }]
+
+  it('returns where each group is held when the refusal is that one', () => {
+    expect(spaceMemberPlacedDetails(body({ code: 'space_member_placed', details: { held } }))).toEqual({ held })
+  })
+
+  it('is null for another code or for details of another shape', () => {
+    expect(spaceMemberPlacedDetails(body({ code: 'conflict', details: { held } }))).toBeNull()
+    expect(spaceMemberPlacedDetails(body({ code: 'space_member_placed', details: null }))).toBeNull()
   })
 })
 
