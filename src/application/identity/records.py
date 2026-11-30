@@ -75,6 +75,35 @@ class PasswordLink:
 
 
 @dataclass(frozen=True, slots=True)
+class AttachedEngagement:
+    """An engagement a system administrator attached to the running deployment: served from the next
+    request on, and again at every start, until it is detached."""
+
+    name: str
+    #: The source as it was stated and checked: a git address with its branch, or a folder.
+    source: str
+    #: Where its repository is, relative to the engagements directory.
+    folder: str
+    #: Attached needing an upgrade: served, and written by nobody until the upgrade is accepted.
+    read_only: bool
+    #: The digest of the check the attachment was held to.
+    digest: str
+    attached_at: int
+    attached_by: PrincipalId
+
+
+@dataclass(frozen=True, slots=True)
+class LinkValidityChanged:
+    """How long links of one kind stay usable, as a system administrator stated it in place of the
+    deployment's setting."""
+
+    kind: LinkKind
+    seconds: int
+    changed_at: int
+    changed_by: PrincipalId
+
+
+@dataclass(frozen=True, slots=True)
 class Group:
     id: str
     name: str
@@ -121,6 +150,9 @@ class Membership:
     #: Who says the account is in the group: this deployment's administrators, or the identity provider's
     #: groups claim at the account's last login. Only the provider's own are replaced at a login.
     source: MembershipSource = "local"
+
+    def holds_at(self, now: int) -> bool:
+        return self.expires_at is None or now < self.expires_at
 
 
 @dataclass(frozen=True, slots=True)

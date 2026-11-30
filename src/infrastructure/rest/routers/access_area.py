@@ -18,6 +18,7 @@ from src.infrastructure.rest.routers.access_deployment import router as deployme
 from src.infrastructure.rest.routers.access_explanation import router as explanation
 from src.infrastructure.rest.routers.access_groups import router as groups
 from src.infrastructure.rest.routers.access_oauth import router as oauth
+from src.infrastructure.rest.routers.access_password_link_validity import router as password_link_validity
 from src.infrastructure.rest.routers.access_password_links import router as password_links
 from src.infrastructure.rest.routers.access_policies import router as policies
 from src.infrastructure.rest.routers.access_roles import router as roles
@@ -28,6 +29,6 @@ from src.infrastructure.rest.routers.access_tokens import router as tokens
 
 ACCESS_ROUTERS: tuple[APIRouter, ...] = (
     state_and_session, sessions, tokens, client_grants, accounts, account_names, roles, assignments, policies,
-    groups, single_sign_on, oauth, spaces, password_links, deployment, changes,
+    groups, single_sign_on, oauth, spaces, password_links, password_link_validity, deployment, changes,
     change_history, explanation,
 )

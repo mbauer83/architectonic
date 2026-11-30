@@ -20,6 +20,7 @@ import pytest
 
 from src.domain.artifact_id import stable_id
 from src.infrastructure.artifact_index import combined_artifact_index, shared_artifact_index
+from src.infrastructure.backend._not_servable import RepositoryNotServable
 
 from ._combined_fixtures import ENG_B, build_two_repo_fixture, write_entity
 
@@ -89,7 +90,7 @@ def test_startup_check_fails_closed_on_a_persistent_cross_repo_id_collision(tmp_
     combined = combined_artifact_index(engagement, enterprise)
     combined.refresh()
 
-    with pytest.raises(SystemExit):
+    with pytest.raises(RepositoryNotServable):
         assert_no_cross_repo_id_collisions(combined)
 
 

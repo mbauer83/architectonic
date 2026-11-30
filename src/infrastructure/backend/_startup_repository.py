@@ -15,11 +15,11 @@ from __future__ import annotations
 
 import argparse
 import logging
-import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from src.application.artifacts.visibility import UNRESTRICTED
+from src.infrastructure.backend._not_servable import RepositoryNotServable
 from src.infrastructure.backend._startup_id_checks import (
     assert_no_cross_repo_id_collisions,
     assert_no_duplicate_short_ids,
@@ -84,7 +84,8 @@ def initialise_repo(
     return repo
 
 
-def run_startup_validations(repo: "ArtifactRepository") -> None:
+def validate_served_repository(repo: "ArtifactRepository") -> None:
+    """What start-up checks of a repository before serving it; logs the warnings, raises what refuses it."""
     from src.application.startup_validation import (
         RepoCompatibilityError,
         SchemaPolicyError,
@@ -105,12 +106,9 @@ def run_startup_validations(repo: "ArtifactRepository") -> None:
         for warning in warnings:
             logger.warning("Repository compatibility: %s", warning)
     except RepoCompatibilityError as exc:
-        logger.error("Startup aborted — repository uses types not in the module registry:\n%s", exc)
-        sys.exit(1)
-
+        raise RepositoryNotServable(f"The repository uses types not in the module registry:\n{exc}") from exc
     try:
         for warning in validate_schema_policy(repo):
             logger.warning("Schema policy: %s", warning)
     except SchemaPolicyError as exc:
-        logger.error("Startup aborted — attribute-schema policy violations:\n%s", exc)
-        sys.exit(1)
+        raise RepositoryNotServable(f"Attribute-schema policy violations:\n{exc}") from exc

@@ -38,6 +38,14 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
     RouteRow("GET", "/admin/api/access/sso", "singleton", "access_read_single_sign_on", TYPED, response=ITEM),
     RouteRow("GET", "/admin/api/access/deployment", "singleton", "access_read_deployment", TYPED, response=ITEM),
     RouteRow(
+        "GET", "/admin/api/access/password-link-validity", "singleton", "access_read_password_link_validity",
+        TYPED, response=ITEM,
+    ),
+    RouteRow(
+        "PUT", "/admin/api/access/password-link-validity", "singleton", "access_replace_password_link_validity",
+        TYPED, mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
+    ),
+    RouteRow(
         "GET", "/api/access/oauth/authorizations/{request_id}", "detail", "access_read_oauth_authorization", TYPED,
         identity_parameters=("request_id",), response=ITEM,
     ),
@@ -129,6 +137,23 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
     RouteRow("GET", "/admin/api/access/roles", "collection", "access_list_roles", TYPED, response=PAGE),
     RouteRow("GET", "/admin/api/access/decisions", "collection", "access_list_decisions", TYPED, response=PAGE),
     RouteRow("GET", "/admin/api/access/read-counts", "collection", "access_list_read_counts", TYPED, response=PAGE),
+    RouteRow("GET", "/admin/api/engagements", "collection", "access_list_engagements", TYPED, response=PAGE),
+    RouteRow(
+        "POST", "/admin/api/engagements", "collection", "access_attach_engagement", TYPED,
+        mutation_domain="identity", max_body_bytes=_TOKEN_BODY_BYTES,
+    ),
+    RouteRow(
+        "DELETE", "/admin/api/engagements/{name}", "detail", "access_detach_engagement", BODYLESS,
+        identity_parameters=("name",), mutation_domain="identity",
+    ),
+    RouteRow(
+        "GET", "/admin/api/engagements/{name}/upgrade", "subresource", "access_review_engagement_upgrade", TYPED,
+        identity_parameters=("name",), response=ITEM,
+    ),
+    RouteRow(
+        "POST", "/admin/api/engagements/{name}/upgrade", "subresource", "access_upgrade_engagement", TYPED,
+        identity_parameters=("name",), mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
+    ),
     RouteRow("GET", "/admin/api/spaces", "collection", "access_list_spaces", TYPED, response=PAGE),
     RouteRow(
         "POST", "/admin/api/spaces", "collection", "access_create_space", TYPED,

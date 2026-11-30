@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import logging
-import sys
 from pathlib import Path
+
+from src.infrastructure.backend._not_servable import RepositoryNotServable
 
 logger = logging.getLogger(__name__)
 
@@ -27,8 +28,7 @@ def repair_group_registries(repo_root_path: Path, enterprise_root_path: Path | N
             ):
                 logger.info("Group registry repair: %s", msg)
         except (GroupRegistryError, OSError) as exc:
-            logger.error("Startup aborted — group registry error:\n%s\nFix .arch-repo/groups.yaml and restart.", exc)
-            sys.exit(1)
+            raise RepositoryNotServable(f"group registry error:\n{exc}\nFix .arch-repo/groups.yaml.") from exc
 
         if enterprise_root_path is not None:
             try:

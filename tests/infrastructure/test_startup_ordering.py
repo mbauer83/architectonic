@@ -17,6 +17,7 @@ from src.application.ports import Candidate
 from src.infrastructure.artifact_index._identity_resolver import _IdentityResolver
 from src.infrastructure.artifact_index._mem_store import _MemStore
 from src.infrastructure.artifact_index._rwlock import _RWLock
+from src.infrastructure.backend._not_servable import RepositoryNotServable
 
 # ── duplicate-scan detection (WS2 multimap) ─────────────────────────────────
 
@@ -146,7 +147,7 @@ def test_duplicate_scan_aborts_startup(monkeypatch: pytest.MonkeyPatch, tmp_path
     dup = {"APP@1.aa": [tmp_path / "a.md", tmp_path / "b.md"]}
     backend = _patch_initialise(monkeypatch, order, _FakeIndex(order, duplicates=dup))
 
-    with pytest.raises(SystemExit) as exc:
+    with pytest.raises(RepositoryNotServable) as exc:
         backend.initialise_repo(tmp_path, None, SimpleNamespace(admin_mode=False, read_only=False))
 
-    assert exc.value.code == 1
+    assert "APP@1.aa" in str(exc.value)

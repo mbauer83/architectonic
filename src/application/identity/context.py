@@ -16,6 +16,8 @@ from src.application.identity.ports import IdentityStore, PasswordHasher, Revoca
 RefusalCode = Literal[
     "login_taken",
     "password_unacceptable",
+    "reset_link_validity",
+    "invitation_link_validity",
     "unknown_account",
     "unknown_group",
     "unknown_token",

@@ -1,8 +1,9 @@
-"""What an account is called and where it is written to: its display name and its e-mail address.
+"""What an account is called and where it is written to: its display name and its e-mail address — and
+the profile its holder reads: those, where the account comes from, when it ends, and its groups.
 
-Both are the provider's to say for an account that logs in through the identity provider — they are
-taken from it again at every login — so neither is changed here for such an account: a change would be
-shown and then silently undone.
+The name and the address are the provider's to say for an account that logs in through the identity
+provider — they are taken from it again at every login — so neither is changed here for such an account:
+a change would be shown and then silently undone.
 
 The address is where a link that sets the account's password is sent. That makes changing it a way to
 take the account, and it is an administrator's to change, never the holder's own through this.
@@ -10,11 +11,13 @@ take the account, and it is an administrator's to change, never the holder's own
 
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import Final
 
 from src.application.identity.accounts import existing_account
 from src.application.identity.context import Identity, IdentityRefused
+from src.application.identity.ports import IdentityView
+from src.application.identity.records import MembershipSource
 from src.domain.identity.principal import PrincipalId
 
 #: Passed for a field that is to stay as it is.
@@ -65,3 +68,42 @@ def change_profile(
             changed = replace(changed, email=_address(email))
         if changed != account:
             change.replace_account(changed)
+
+
+@dataclass(frozen=True, slots=True)
+class GroupJoined:
+    """A group the account is in now, and who put it there."""
+
+    id: str
+    name: str
+    #: `provider`: the identity provider's groups claim put the account in it at its last login, and the
+    #: next login may take it out again. `local`: an administrator of this deployment did.
+    source: MembershipSource
+    expires_at: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class Profile:
+    """What an account's holder is shown about their own account."""
+
+    email: str | None
+    #: The issuer of the identity provider the account logs in through; None for a local account.
+    provider: str | None
+    expires_at: int | None
+    groups: tuple[GroupJoined, ...]
+
+
+def profile_of(view: IdentityView, principal_id: PrincipalId, now: int) -> Profile | None:
+    """The account's profile as `view` has it at `now`; None where there is no such account."""
+    account = view.account(principal_id)
+    if account is None:
+        return None
+    joined = (
+        (membership, group) for membership in view.memberships_of(principal_id)
+        if membership.holds_at(now) and (group := view.group(membership.group_id)) is not None
+    )
+    groups = sorted(
+        (GroupJoined(group.id, group.name, membership.source, membership.expires_at) for membership, group in joined),
+        key=lambda held: (held.name.casefold(), held.id),
+    )
+    return Profile(account.email, view.provider_of(principal_id), account.expires_at, tuple(groups))

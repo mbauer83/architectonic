@@ -7,6 +7,7 @@ import { loginRedirect } from '../accessRoutes'
  */
 
 const access = (over: Partial<AccessState>): AccessState => ({
+  password_rule: { minimum_length: 15, maximum_length: 128 },
   mode: 'required', transport: 'http', authenticated: false, principal: null, client_address: null, notices: [],
   mask: null,
   sso: null,
@@ -51,7 +52,7 @@ describe('a reader whose password somebody else chose', () => {
     authenticated: true,
     principal: {
       id: 'usr_1', login: 'ada', display_name: null, system_administrator: false, credential: 'session',
-      password_change_required: true,
+      password_change_required: true, profile: null,
     },
   })
 

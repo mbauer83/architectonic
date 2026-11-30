@@ -15,6 +15,7 @@ backend.
 - [Which addresses reach the backend](#which-addresses-reach-the-backend)
 - [Scenarios](#scenarios)
 - [Roles, groups and spaces](#roles-groups-and-spaces)
+- [Attaching an engagement](#attaching-an-engagement)
 - [Single sign-on](#single-sign-on)
 - [MCP clients](#mcp-clients)
 - [Commits and who made them](#commits-and-who-made-them)
@@ -129,6 +130,11 @@ arch-identity recover-administrator --login <name>
 It creates the account or resets its password, and every system administrator is shown at their next
 login that this was done, and by which operating-system user.
 
+An account signs in with its e-mail address or its login name. The first system administrator has
+no address until one is given to it, and signs in with the login name it was created with. An
+address that several accounts share, or that is another account's login name, signs none of them
+in; each still signs in with its login name.
+
 Passwords have at least 15 characters. No character classes are required.
 
 &nbsp;
@@ -164,8 +170,8 @@ Passwords have at least 15 characters. No character classes are required.
 | `auth.oidc_may_grant_system_administration` | `False` | Whether a mapped group that makes its members system administrators may be entered through the provider. |
 | `auth.oidc_leeway_seconds` | `120` | The clock difference tolerated when an ID token's validity is checked. At most 120. |
 | `auth.initial_password` | `refused` | `refused` or `allowed`. With `allowed`, an account can be created with a password chosen by its creator, for scripted set-ups and installations without mail. Its holder must replace that password at first login before doing anything else. |
-| `auth.invite_hours` | `72` | How long the link that lets a new account's holder set their first password stays usable. At most 168. |
-| `auth.reset_minutes` | `60` | How long a link that resets a password stays usable. At most 1440. |
+| `auth.invite_hours` | `72` | How long the link that lets a new account's holder set their first password stays usable: from 1 to 168 hours. A system administrator may state another value in the same range. |
+| `auth.reset_minutes` | `60` | How long a link that resets a password stays usable: from 5 to 720 minutes (12 hours). A system administrator may state another value in the same range. |
 | `auth.password_login` | `everyone` | `everyone` or `break_glass`. With `break_glass`, only the accounts in `auth.break_glass_logins` log in with a password. |
 | `auth.break_glass_logins` | `[]` | Login names of the system administrators who keep a password login when `auth.password_login` is `break_glass`. |
 | `auth.mcp_oauth` | `True` | Whether MCP clients may obtain a token by OAuth. It takes effect only with `auth.transport: https`. See [MCP clients](#mcp-clients). |
@@ -251,11 +257,15 @@ the file and the placeholder.
 **How a password is set.** No administrator sets another account's password. A system administrator
 asks for a link for the account: an invitation for an account that has no password yet, a reset for
 one that has. The link works once, for `auth.invite_hours` or `auth.reset_minutes`, and asking for a
-new one ends the one before. Using it sets the password and ends every session and token of the
+new one ends the one before. A system administrator may state other validities in place of those
+settings, in the same ranges, without a restart (`PUT /admin/api/access/password-link-validity`); a
+value outside a range is refused, and a link already issued keeps its end. A setting outside its range
+stops the backend at start. Using a link sets the password and ends every session and token of the
 account. A reset can also end the account's sessions and its present password at the moment it is
 asked for, for a password somebody else may know. Where the deployment sends mail, a person can ask
 for a reset from the login page by login name or e-mail address; an account is sent at most one such
-link in five minutes, and an address shared by several accounts is sent none.
+link in five minutes, and an address shared by several accounts, or that is another account's login
+name, is sent none.
 
 An account that was created by a login through the identity provider has no password here. It gets
 no link and no reset and cannot log in with a password; the account list shows it as coming from the
@@ -367,6 +377,49 @@ repository.** An engagement is one git repository, and anyone who can read that 
 git platform, or on the server's disk, reads all of it whatever role they hold here. Where two
 groups of people must not see each other's content at all, keep that content in separate
 engagements with separate repositories, or in separate deployments.
+
+&nbsp;
+
+## Attaching an engagement
+
+A system administrator attaches an engagement to a running deployment and detaches it again, without a
+restart. The repository comes from a git address (`https://` or `ssh://`), cloned with the
+deployment's machine account into `engagements/<name>/architecture-repository` of the workspace, or
+from a folder already inside the workspace's `engagements/` folder. Nothing outside that folder is
+read.
+
+Attaching is two steps. `POST /admin/api/engagements?check=true` looks at the repository and answers
+its format against the format contract this product writes, what it carries, and a digest; a remote
+repository is cloned for the check and removed again. `POST /admin/api/engagements` with that digest
+attaches it, and only if it is still what was checked.
+
+| Outcome | What happens |
+| --- | --- |
+| `current` | Attached. |
+| `upgradable` | Attached read-only: served and searchable, written by nobody. The check names the `arch-repair upgrade` steps it needs. |
+| `findings` | Attached, with what it carries left inert: access files in `.arch-repo/access/` grant nothing, and git configuration or hooks that name a program are never run. |
+| `refused` | Not attached: a repository that is not an architecture repository, one written by a newer product, one that links outside itself, or one beyond the size limits. |
+
+A repository this product cannot open as it stands, such as one whose `groups.yaml` names a
+meta-ontology it no longer knows, is refused at the add with the reason; the deployment serves on.
+
+An engagement attached read-only is upgraded from its page. `GET /admin/api/engagements/<name>/upgrade`
+runs the upgrade steps on a copy and shows each file they would change; nothing is written.
+`POST` with `{"decision": "accept", "expected_digest": …}` applies them as one commit by the
+deployment's machine account, with `Requested-by:` naming the administrator and `Upgraded-from:`
+naming the earlier format, and pushes it. Where the remote refuses a push to the branch, the commit is
+pushed to `arch-upgrade/format-<N>` instead and the engagement stays read-only until that branch is
+merged upstream; accepting again after that opens it for writing. `"reject"` leaves it read-only.
+Attaching, detaching and each decision appear in the access change history.
+
+Every git process runs with `core.fsmonitor=false` and `core.hooksPath=/dev/null`, and a clone also
+with git's file and `ext` transports refused and without submodules.
+
+An attached engagement is served at every start until it is detached. Detaching
+(`DELETE /admin/api/engagements/<name>?confirm=<name>`, previewed with `preview=true`) stops serving it
+and leaves its repository where it is. The roles, groups and tokens that name it stay in the access
+store and grant nothing while it is not served. An engagement the start configuration serves
+(`arch-backend --engagement`, or the workspace's active one) is not detached this way.
 
 &nbsp;
 
