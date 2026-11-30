@@ -83,6 +83,7 @@ describe('a single-user installation', () => {
     expect(loginRedirect(local, '/login', '/login')).toEqual({ path: '/' })
     expect(loginRedirect(local, '/account/tokens', '/account/tokens')).toEqual({ path: '/' })
     expect(loginRedirect(local, '/account/password', '/account/password')).toEqual({ path: '/' })
+    expect(loginRedirect(local, '/account', '/account')).toEqual({ path: '/' })
     expect(loginRedirect(local, '/access/set-password', '/access/set-password')).toEqual({ path: '/' })
   })
 })
