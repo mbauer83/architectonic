@@ -63,6 +63,8 @@ export const ERROR_CODES = [
   'unauthenticated',
   // A write whose content carries a personal access token. Nothing was stored; the token is not echoed.
   'credential_in_content',
+  // A space was to hold content groups another space holds; names each and the space holding it.
+  'space_member_placed',
 ] as const
 
 export const ErrorCodeSchema = Schema.Literal(...ERROR_CODES)
@@ -193,6 +195,16 @@ export const GitCredentialsRequiredDetailsSchema = Schema.Struct({
   rejected: Schema.Boolean,
 })
 
+/** `space_member_placed`: each content group asked for that another space holds already, and that space. */
+export const SpaceMemberPlacedDetailsSchema = Schema.Struct({
+  held: Schema.Array(Schema.Struct({
+    engagement: Schema.String,
+    kind: Schema.String,
+    group: Schema.String,
+    space: Schema.String,
+  })),
+})
+
 export const ErrorDetailsSchema = Schema.Union(
   ValidationErrorDetailsSchema,
   DiagramRenderLimitDetailsSchema,
@@ -214,6 +226,7 @@ export const ErrorDetailsSchema = Schema.Union(
   ViewpointReferencedDetailsSchema,
   RequestTooLargeDetailsSchema,
   GitCredentialsRequiredDetailsSchema,
+  SpaceMemberPlacedDetailsSchema,
 )
 
 export const ErrorBodySchema = Schema.Struct({
@@ -256,5 +269,14 @@ export type GitCredentialsRequiredDetails = typeof GitCredentialsRequiredDetails
 export const gitCredentialsRequiredDetails = (body: ErrorBody): GitCredentialsRequiredDetails | null =>
   body.code === 'git_credentials_required' && body.details != null && 'protocol' in body.details
     && 'rejected' in body.details
+    ? body.details
+    : null
+
+export type SpaceMemberPlacedDetails = typeof SpaceMemberPlacedDetailsSchema.Type
+
+/** Where the groups a `space_member_placed` refusal names are held, or null for any other failure.
+ *  Narrowed by code and shape together, for the reason `viewpointReferencedDetails` gives. */
+export const spaceMemberPlacedDetails = (body: ErrorBody): SpaceMemberPlacedDetails | null =>
+  body.code === 'space_member_placed' && body.details != null && 'held' in body.details
     ? body.details
     : null

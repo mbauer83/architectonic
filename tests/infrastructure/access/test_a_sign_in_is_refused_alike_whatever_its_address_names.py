@@ -8,7 +8,7 @@ from typing import Any
 
 from src.application.identity.accounts import create_account
 from tests.support.access_fixtures import ServedAccounts, serving_accounts
-from tests.support.identity_fixtures import NOW, PASSWORD, account
+from tests.support.identity_fixtures import NOW, PASSWORD, account, account_sharing_an_address
 
 
 def _refusal(served: ServedAccounts, login: str, password: str = PASSWORD) -> tuple[int, Any]:
@@ -20,8 +20,8 @@ def _refusal(served: ServedAccounts, login: str, password: str = PASSWORD) -> tu
 def test_an_unknown_a_shared_and_a_known_address_with_a_wrong_password_answer_alike(tmp_path: Path) -> None:
     served: ServedAccounts = serving_accounts(tmp_path)
     account(served.identity, "ada")
-    for login in ("bo", "cy"):
-        create_account(served.identity, login=login, password=PASSWORD, email="team@example.org", actor="t", now=NOW)
+    create_account(served.identity, login="bo", password=PASSWORD, email="team@example.org", actor="t", now=NOW)
+    account_sharing_an_address(served.identity, "cy", "team@example.org")
 
     answers = {
         _refusal(served, "nobody@example.org"),

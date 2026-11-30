@@ -140,11 +140,11 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
     RouteRow("GET", "/admin/api/engagements", "collection", "access_list_engagements", TYPED, response=PAGE),
     RouteRow(
         "POST", "/admin/api/engagements", "collection", "access_attach_engagement", TYPED,
-        mutation_domain="identity", max_body_bytes=_TOKEN_BODY_BYTES,
+        mutation_domain="deployment", max_body_bytes=_TOKEN_BODY_BYTES,
     ),
     RouteRow(
         "DELETE", "/admin/api/engagements/{name}", "detail", "access_detach_engagement", BODYLESS,
-        identity_parameters=("name",), mutation_domain="identity",
+        identity_parameters=("name",), mutation_domain="deployment",
     ),
     RouteRow(
         "GET", "/admin/api/engagements/{name}/upgrade", "subresource", "access_review_engagement_upgrade", TYPED,
@@ -152,7 +152,7 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
     ),
     RouteRow(
         "POST", "/admin/api/engagements/{name}/upgrade", "subresource", "access_upgrade_engagement", TYPED,
-        identity_parameters=("name",), mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
+        identity_parameters=("name",), mutation_domain="deployment", max_body_bytes=_LOGIN_BODY_BYTES,
     ),
     RouteRow("GET", "/admin/api/spaces", "collection", "access_list_spaces", TYPED, response=PAGE),
     RouteRow(

@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Final
 
-from src.application.identity.accounts import existing_account
+from src.application.identity.accounts import existing_account, refuse_an_address_of_another
 from src.application.identity.context import Identity, IdentityRefused
 from src.application.identity.ports import IdentityView
 from src.application.identity.records import MembershipSource
@@ -66,6 +66,7 @@ def change_profile(
             changed = replace(changed, display_name=_name(display_name))
         if email is not UNCHANGED:
             changed = replace(changed, email=_address(email))
+            refuse_an_address_of_another(change, changed.email, principal_id)
         if changed != account:
             change.replace_account(changed)
 

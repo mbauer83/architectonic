@@ -49,7 +49,7 @@ class EngagementsDirectory:
     def folder(self, source: FolderSource) -> Path:
         found = canonical(self.root / source.path)
         if not is_within(found, self.root) or is_root(found, self.root) or not found.is_dir():
-            raise SourceRefused(f"There is no folder {source.path} inside the engagements directory.")
+            raise SourceRefused("There is no such folder inside the engagements directory.")
         return found
 
     def staging(self) -> Path:
@@ -63,7 +63,7 @@ def folder_to_look_at(directory: EngagementsDirectory, source: FolderSource, ser
     """The folder `source` names, refused where it is served already under another name."""
     root = directory.folder(source)
     if any(is_root(root, served) for served in served_roots):
-        raise SourceRefused(f"The folder {source.path} is served already, under another name.")
+        raise SourceRefused("That folder is served already, under another name.")
     return root
 
 

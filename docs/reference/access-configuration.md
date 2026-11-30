@@ -131,9 +131,10 @@ It creates the account or resets its password, and every system administrator is
 login that this was done, and by which operating-system user.
 
 An account signs in with its e-mail address or its login name. The first system administrator has
-no address until one is given to it, and signs in with the login name it was created with. An
-address that several accounts share, or that is another account's login name, signs none of them
-in; each still signs in with its login name.
+no address until one is given to it, and signs in with the login name it was created with. An address
+names one account: one that another account already has is refused when an account is created or
+changed, and an identity provider's first sign-in with such an address creates no account. An address
+that is another account's login name signs neither in; each still signs in with its login name.
 
 Passwords have at least 15 characters. No character classes are required.
 
@@ -400,8 +401,11 @@ attaches it, and only if it is still what was checked.
 | `findings` | Attached, with what it carries left inert: access files in `.arch-repo/access/` grant nothing, and git configuration or hooks that name a program are never run. |
 | `refused` | Not attached: a repository that is not an architecture repository, one written by a newer product, one that links outside itself, or one beyond the size limits. |
 
-A repository this product cannot open as it stands, such as one whose `groups.yaml` names a
-meta-ontology it no longer knows, is refused at the add with the reason; the deployment serves on.
+A repository that needs an upgrade and is too old even to open, such as one whose `groups.yaml` names
+a meta-ontology this product no longer reads, is attached pending its upgrade: it is not opened,
+indexed or served at its address until its upgrade is accepted, and the engagements list says so. A
+repository that needs no upgrade and still cannot be opened is refused with the reason; the deployment
+serves on.
 
 An engagement attached read-only is upgraded from its page. `GET /admin/api/engagements/<name>/upgrade`
 runs the upgrade steps on a copy and shows each file they would change; nothing is written.

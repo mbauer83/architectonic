@@ -231,3 +231,11 @@ class TestTheHardenedClone:
         configured = {command[index + 1] for index, word in enumerate(command) if word == "-c"}
         assert {"core.fsmonitor=false", "core.hooksPath=/dev/null", "protocol.file.allow=never"} <= configured
         assert "--no-recurse-submodules" in command
+
+
+def test_a_repository_holds_up_to_a_quarter_of_a_million_files() -> None:
+    """Owner decision 2026-11-30 (7): 250,000 files; 2 GiB with history and 64 MiB a file stay."""
+    many = [(f"model/{index}.md", 1) for index in range(250_000)]
+
+    assert size_findings(many, total_bytes=250_000) == ()
+    assert [finding.path for finding in size_findings([*many, ("model/one-more.md", 1)], total_bytes=1)] == ["."]

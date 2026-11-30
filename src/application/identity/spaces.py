@@ -15,7 +15,7 @@ import secrets
 from collections.abc import Iterable, Mapping
 
 from src.application.access.grants import current_grants
-from src.application.identity.context import Identity, IdentityRefused
+from src.application.identity.context import HeldElsewhere, Identity, IdentityRefused, SpaceMemberPlaced
 from src.application.identity.ports import IdentityView
 from src.application.identity.records import Space, SpaceMember
 from src.application.identity.recovery import record
@@ -115,11 +115,12 @@ def _refuse_while_roles_name(view: IdentityView, space: Space, what: str) -> Non
 
 def _refuse_groups_held_elsewhere(view: IdentityView, space_id: str, members: tuple[SpaceMember, ...]) -> None:
     mine = {space.name for space in view.spaces() if space.id == space_id}
-    elsewhere = {member for name, member in view.space_content() if name not in mine}
-    taken = sorted(member for member in members if not member.is_the_whole_engagement and member in elsewhere)
+    holder = {member: name for name, member in view.space_content() if name not in mine}
+    taken = sorted(member for member in members if not member.is_the_whole_engagement and member in holder)
     if taken:
-        named = ", ".join(f"{member.engagement}: {member.kind} group {member.group}" for member in taken)
-        raise IdentityRefused("space_member_placed", f"Already in another space: {named}.")
+        raise SpaceMemberPlaced(tuple(
+            HeldElsewhere(member.engagement, member.kind, member.group, holder[member]) for member in taken
+        ))
 
 
 def content_of(view: IdentityView, engagement: str | None) -> Mapping[str, Mapping[str, Groups]]:

@@ -164,6 +164,14 @@ IDENTITY_REST_OPERATIONS: frozenset[str] = frozenset({
     "access_remove_group_member",
     "access_replace_oauth_authorization",
     "access_replace_password_link_validity",
+})
+
+#: Write-shaped operations that change which repositories the deployment serves: their route rows say
+#: `mutation_domain="deployment"`. An attach clones a repository into the engagements directory, an
+#: upgrade commits to an engagement's repository and pushes it, both as the machine account and outside
+#: the write queue — a repository attached for an upgrade is one nobody may write through it — and each
+#: also records the engagement in the access store. A system administrator's, from a session.
+DEPLOYMENT_REST_OPERATIONS: frozenset[str] = frozenset({
     "access_attach_engagement",
     "access_detach_engagement",
     "access_upgrade_engagement",

@@ -24,6 +24,7 @@ from src.application.mutation_authorization import (
 from src.infrastructure.rest.route_policy import ROUTE_POLICY
 from src.infrastructure.rest.routers.rest_mutation_manifest import (
     ASSURANCE_ROUTE_PREFIX,
+    DEPLOYMENT_REST_OPERATIONS,
     IDENTITY_REST_OPERATIONS,
     NON_MUTATING_REST_OPERATIONS,
     PROCESS_STATE_REST_OPERATIONS,
@@ -45,7 +46,7 @@ def _served_write_shaped_operations() -> set[str]:
 def _classified() -> set[str]:
     return (
         set(REST_MUTATION_MANIFEST) | NON_MUTATING_REST_OPERATIONS | PROCESS_STATE_REST_OPERATIONS
-        | IDENTITY_REST_OPERATIONS
+        | IDENTITY_REST_OPERATIONS | DEPLOYMENT_REST_OPERATIONS
     )
 
 
@@ -63,6 +64,16 @@ class TestRestRegistryManifestEquality:
 
         assert IDENTITY_REST_OPERATIONS == of_the_domain
         assert not IDENTITY_REST_OPERATIONS & set(REST_MUTATION_MANIFEST)
+
+    def test_the_deployment_operations_are_exactly_the_rows_of_that_domain(self) -> None:
+        """Attaching, detaching and upgrading an engagement write a repository outside the write queue, so
+        they are neither identity-only nor repository writes."""
+        of_the_domain = {row.operation_id for row in ROUTE_POLICY if row.mutation_domain == "deployment"}
+
+        assert DEPLOYMENT_REST_OPERATIONS == of_the_domain == {
+            "access_attach_engagement", "access_detach_engagement", "access_upgrade_engagement",
+        }
+        assert not DEPLOYMENT_REST_OPERATIONS & (IDENTITY_REST_OPERATIONS | set(REST_MUTATION_MANIFEST))
 
     def test_manifest_and_non_mutating_sets_are_disjoint(self) -> None:
         assert not set(REST_MUTATION_MANIFEST) & NON_MUTATING_REST_OPERATIONS

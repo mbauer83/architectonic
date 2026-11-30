@@ -70,3 +70,16 @@ def account(
     if role is not None:
         assign_role(identity, Grant("account", made.id, role, GrantScope(ENGAGEMENT)), actor="test", now=now)
     return made
+
+
+def account_sharing_an_address(identity: Identity, login: str, email: str, *, now: int = NOW) -> Account:
+    """An account whose address another account already has: written to the store directly, as no use
+    case writes one any more — for what reads an address to be tested against a store that holds such
+    a pair anyway."""
+    from dataclasses import replace  # noqa: PLC0415
+
+    made = create_account(identity, login=login, password=PASSWORD, actor="test", now=now)
+    shared = replace(made, email=email)
+    with identity.store.writing() as change:
+        change.replace_account(shared)
+    return shared

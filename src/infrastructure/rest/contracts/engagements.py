@@ -64,6 +64,9 @@ class EngagementResponse(Closed):
     source: str | None
     #: Nobody writes to it: the deployment runs read-only, or it was attached needing an upgrade.
     read_only: bool
+    #: Attached, and too old to open until its upgrade is accepted: it is not served at its address, and
+    #: its upgrade is reviewed and accepted from the administration.
+    pending_upgrade: bool
     #: The format contract its repository is stamped with; null where it carries no stamp.
     format_contract: str | None
     #: The spaces that hold it, or part of it, by name.
@@ -78,15 +81,16 @@ class EngagementPageResponse(PageEnvelope):
 
 
 class EngagementDetachPreviewResponse(Closed):
-    """What detaching the engagement ends. Nothing here is deleted: the repository stays where it is,
-    and the roles, groups and tokens naming the engagement grant nothing while it is not served and hold
-    again if it is attached again under the same name."""
+    """What detaching the engagement deactivates. Nothing is deleted: the repository stays where it is,
+    and what is listed here is active again when the engagement is attached again under the same name.
+    Roles on other engagements, and tokens that also reach another engagement, are not touched."""
 
     name: str
+    #: The roles given on the engagement or on a space of it.
     roles: list[GrantResponse]
-    #: The groups that belong to the engagement, by name.
+    #: The groups that belong to the engagement, by name: they hold nothing on it while it is detached.
     groups: list[str]
-    #: How many usable tokens name it.
+    #: How many usable tokens reach this engagement and no other.
     tokens: int
     spaces: list[str]
 

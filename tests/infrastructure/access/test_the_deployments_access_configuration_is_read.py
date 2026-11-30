@@ -42,6 +42,15 @@ def test_it_states_what_the_settings_state(tmp_path: Path) -> None:
     assert (stated["session_idle_seconds"], stated["session_absolute_seconds"]) == (900, 7200)
     assert stated["password_login"] == "everyone"
     assert stated["mail_configured"] is False and stated["sso"] is None
+    assert stated["initial_password_allowed"] is False
+
+
+def test_it_says_whether_a_new_account_may_be_given_a_first_password(tmp_path: Path) -> None:
+    """Owner decision 2026-11-30 (8): the new-account form offers a password only where it is allowed."""
+    served = serving_accounts(tmp_path, initial_password="allowed")
+    olga = _as(served, "olga", administrator=True, role=None)
+
+    assert olga.get(_DEPLOYMENT).json()["initial_password_allowed"] is True
 
 
 def test_it_names_the_identity_provider_and_none_of_its_secrets(tmp_path: Path) -> None:

@@ -24,7 +24,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from urllib.parse import urlsplit
 
-from src.application.identity.accounts import record
+from src.application.identity.accounts import address_of_another, record
 from src.application.identity.context import Identity, IdentityRefused
 from src.application.identity.ports import IdentityChange
 from src.application.identity.records import DEPLOYMENT, SYSTEM_ADMINISTRATOR, Account, Group, Membership
@@ -76,10 +76,18 @@ def _account(change: IdentityChange, who: ProviderIdentity, now: int) -> Account
         account = change.account(linked)
         if account is None or not account.usable_at(now):
             raise IdentityRefused("unknown_account", "This account cannot log in now.")
-        described = replace(account, display_name=who.name or account.display_name, email=who.email or account.email)
+        # An address the provider now says is another account's here is not taken over: it stays as it was.
+        email = who.email if who.email and not address_of_another(change, who.email, linked) else account.email
+        if who.email and email != who.email:
+            logger.warning("Single sign-on: %s's new address is another account's; the old one is kept.", account.login)
+        described = replace(account, display_name=who.name or account.display_name, email=email)
         if described != account:
             change.replace_account(described)
         return described
+    if address_of_another(change, who.email):
+        raise IdentityRefused(
+            "email_taken", "Your e-mail address is another account's here. Ask an administrator to sort it out.",
+        )
     account = Account(
         id=new_principal_id(), login=_free_login(change, who), display_name=who.name, email=who.email,
         password_hash=None, state="active", created_at=now,

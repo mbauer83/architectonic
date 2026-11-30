@@ -55,8 +55,9 @@ class TestTheAccount:
         """Otherwise whoever controls a name at the provider takes over the local account of that name."""
         identity = identity_in(tmp_path)
         local_owner = account(identity, "ada", administrator=True)
+        provided = ProviderIdentity(_ISSUER, "sub-ada", username="ada", email="ada@provider.example", name="Ada L.")
 
-        logged_in = sign_in(identity, _ada(), _NOBODY, now=NOW)
+        logged_in = sign_in(identity, provided, _NOBODY, now=NOW)
 
         assert logged_in.principal.id != local_owner.id
         with identity.store.reading() as view:

@@ -5,6 +5,7 @@ No route here sets another account's password: its holder does, through a link (
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -148,15 +149,10 @@ def _ending_by(now: int, days: int | None) -> int | None:
     return None if days is None else now + days * 86400
 
 
-@router.post("/admin/api/access/accounts", response_model=AccountResponse, status_code=201,
-             summary="Create an account")
-def create_an_account(
-    body: NewAccount, request: Request, access: AccessRuntime = Depends(access_dependency),
-) -> dict[str, Any]:
-    """A new account with an id never used before, and no password: ask for a password link next.
-    For system administrators."""
-    caller = account_caller(request, access)
-    now = epoch_seconds()
+def creating_an_account(
+    access: AccessRuntime, actor: PrincipalId, body: NewAccount, account_id: PrincipalId | None = None,
+) -> Callable[[Identity], Account]:
+    """The making of the account `body` describes, as its route and a list of changes both make it."""
     if body.password is not None and not access.settings.initial_password_allowed:
         message = (
             "An account is created without a password; its holder sets one through a link. "
@@ -166,16 +162,31 @@ def create_an_account(
             422, "validation_error", message,
             ValidationErrorDetails(field_errors=[FieldError(field="password", message=message)]),
         )
-    try:
-        account = create_account(
-            access.accounts, login=body.login, password=body.password, display_name=body.display_name,
-            email=body.email, system_administrator=body.system_administrator, expires_at=body.expires_at,
-            password_is_initial=True, actor=caller.id, now=now,
-        )
-    except IdentityRefused as refused:
-        raise identity_refusal(refused) from refused
+
+    def create(identity: Identity) -> Account:
+        try:
+            return create_account(
+                identity, login=body.login, password=body.password, display_name=body.display_name,
+                email=body.email, system_administrator=body.system_administrator, expires_at=body.expires_at,
+                password_is_initial=True, account_id=account_id, actor=actor, now=epoch_seconds(),
+            )
+        except IdentityRefused as refused:
+            raise identity_refusal(refused) from refused
+
+    return create
+
+
+@router.post("/admin/api/access/accounts", response_model=AccountResponse, status_code=201,
+             summary="Create an account")
+def create_an_account(
+    body: NewAccount, request: Request, access: AccessRuntime = Depends(access_dependency),
+) -> dict[str, Any]:
+    """A new account with an id never used before, and no password: ask for a password link next.
+    For system administrators."""
+    caller = account_caller(request, access)
+    account = creating_an_account(access, caller.id, body)(access.accounts)
     with access.accounts.store.reading() as view:
-        return _read(view, account.id, now)
+        return _read(view, account.id, epoch_seconds())
 
 
 @router.patch("/admin/api/access/accounts/{account_id}", response_model=AccountChangedResponse,

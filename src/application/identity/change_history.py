@@ -44,6 +44,8 @@ class ChangeRecord:
     place: GrantScope
     #: The end a role was given with.
     expires_at: int | None = None
+    #: The batch it was made in, shared by every change of one list made as one; None for one made alone.
+    batch: str | None = None
 
     @property
     def is_a_role(self) -> bool:
@@ -76,13 +78,14 @@ def _scope(text: str) -> GrantScope:
         return DEPLOYMENT_SCOPE
 
 
-def _role_change(row: AssignmentChange) -> ChangeRecord:
+def _role_change(row: AssignmentChange, batches: Mapping[int, str]) -> ChangeRecord:
     assignment = row.assignment
     return ChangeRecord(
         id=f"assignment:{row.sequence}", at=row.at, kind=ROLE_GIVEN if row.change == "assigned" else ROLE_TAKEN,
         by=row.actor,
         subject={"subject_kind": assignment.subject_kind, "subject_id": assignment.subject_id, "role": assignment.role},
         place=_scope(assignment.resource), expires_at=assignment.expires_at if row.change == "assigned" else None,
+        batch=batches.get(row.sequence),
     )
 
 
@@ -94,7 +97,8 @@ def _place_of(view: IdentityView, entry: JournalEntry) -> GrantScope:
 def _journalled(view: IdentityView, entry: JournalEntry) -> ChangeRecord:
     return ChangeRecord(
         id=f"journal:{entry.sequence}", at=entry.at, kind=entry.kind, by=entry.subject.get("by"),
-        subject=dict(entry.subject), place=_place_of(view, entry),
+        subject={key: value for key, value in entry.subject.items() if key != "batch"}, place=_place_of(view, entry),
+        batch=entry.subject.get("batch"),
     )
 
 
@@ -102,7 +106,8 @@ def identity_changes(identity: Identity, asked: ChangesAsked) -> tuple[ChangeRec
     """Every change asked for, oldest first."""
     entries = identity.journal.entries()
     with identity.store.reading() as view:
-        roles = [_role_change(row) for row in view.assignment_history()]
+        batches = view.assignment_batches()
+        roles = [_role_change(row, batches) for row in view.assignment_history()]
         others = [_journalled(view, entry) for entry in entries if entry.kind not in (ROLE_GIVEN, ROLE_TAKEN)]
     return tuple(sorted(
         (change for change in (*roles, *others) if asked.admits(change)), key=lambda change: change.at,

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import secrets
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
@@ -82,11 +83,12 @@ class _HeldJournal:
     """The journal of changes made as one: what is appended is held until all of them have been made."""
 
     def __init__(self) -> None:
-        self.held: list[dict[str, object]] = []
+        self.held: list[JournalEntry] = []
 
     def append(self, *, at: int, kind: str, subject: Mapping[str, str], generation: int, epoch: str) -> JournalEntry:
-        self.held.append({"at": at, "kind": kind, "subject": subject, "generation": generation, "epoch": epoch})
-        return JournalEntry(sequence=0, at=at, kind=kind, subject=subject, generation=generation, epoch=epoch)
+        entry = JournalEntry(sequence=0, at=at, kind=kind, subject=subject, generation=generation, epoch=epoch)
+        self.held.append(entry)
+        return entry
 
     def entries(self) -> tuple[JournalEntry, ...]:
         return ()
@@ -95,19 +97,28 @@ class _HeldJournal:
         return 0
 
 
-def made_as_one(identity: Identity, make: Callable[[Identity], object]) -> None:
-    """Make several identity changes as one: all of them, or — where `make` raises — none.
+def made_as_one(identity: Identity, make: Callable[[Identity], object]) -> str:
+    """Make several identity changes as one: all of them, or — where `make` raises — none. Answers the
+    batch's id, which every record of it carries.
 
     `make` is handed an identity whose transactions are a single one, as a preview is. What the use
     cases write to the revocation journal is held back until every one of them has gone through, and
     written just before the transaction commits: a batch that fails at its fifth change leaves neither
-    four changes in the store nor four entries in the journal.
+    four changes in the store nor four entries in the journal. Each journal entry names the batch, and
+    each row of the assignment history it wrote is filed under it.
     """
+    batch = f"chb_{secrets.token_hex(8)}"
     with identity.store.writing() as change:
+        before = max((row.sequence for row in change.assignment_history()), default=0)
         journal = _HeldJournal()
         make(replace(identity, store=_OpenTransaction(change), journal=journal))  # type: ignore[arg-type]
+        change.mark_batch(batch, tuple(row.sequence for row in change.assignment_history() if row.sequence > before))
         for entry in journal.held:
-            identity.journal.append(**entry)  # type: ignore[arg-type]
+            identity.journal.append(
+                at=entry.at, kind=entry.kind, subject={**entry.subject, "batch": batch}, generation=entry.generation,
+                epoch=entry.epoch,
+            )
+    return batch
 
 
 def digest_of(named: str, gained: Sequence[MaskChange], lost: Sequence[MaskChange]) -> str:
