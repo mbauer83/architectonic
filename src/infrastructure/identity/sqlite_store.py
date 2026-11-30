@@ -220,6 +220,12 @@ class _SqliteIdentityChange(SqliteIdentityView):
     def drop_attached_engagement(self, name: str) -> bool:
         return self._run("DELETE FROM attached_engagements WHERE name = ?", name) > 0
 
+    def mark_detached(self, name: str, at: int) -> None:
+        self._authority("INSERT OR REPLACE INTO detached_engagements (name, detached_at) VALUES (?, ?)", name, at)
+
+    def unmark_detached(self, name: str) -> None:
+        self._authority("DELETE FROM detached_engagements WHERE name = ?", name)
+
     def state_password_link_validity(self, validity: LinkValidityChanged) -> None:
         self._run(
             "INSERT OR REPLACE INTO password_link_validity (kind, seconds, changed_at, changed_by) VALUES (?, ?, ?, ?)",

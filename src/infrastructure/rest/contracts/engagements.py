@@ -78,15 +78,16 @@ class EngagementPageResponse(PageEnvelope):
 
 
 class EngagementDetachPreviewResponse(Closed):
-    """What detaching the engagement ends. Nothing here is deleted: the repository stays where it is,
-    and the roles, groups and tokens naming the engagement grant nothing while it is not served and hold
-    again if it is attached again under the same name."""
+    """What detaching the engagement deactivates. Nothing is deleted: the repository stays where it is,
+    and what is listed here is active again when the engagement is attached again under the same name.
+    Roles on other engagements, and tokens that also reach another engagement, are not touched."""
 
     name: str
+    #: The roles given on the engagement or on a space of it.
     roles: list[GrantResponse]
-    #: The groups that belong to the engagement, by name.
+    #: The groups that belong to the engagement, by name: they hold nothing on it while it is detached.
     groups: list[str]
-    #: How many usable tokens name it.
+    #: How many usable tokens reach this engagement and no other.
     tokens: int
     spaces: list[str]
 

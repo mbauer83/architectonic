@@ -12525,9 +12525,9 @@ export interface components {
         };
         /**
          * EngagementDetachPreviewResponse
-         * @description What detaching the engagement ends. Nothing here is deleted: the repository stays where it is,
-         *     and the roles, groups and tokens naming the engagement grant nothing while it is not served and hold
-         *     again if it is attached again under the same name.
+         * @description What detaching the engagement deactivates. Nothing is deleted: the repository stays where it is,
+         *     and what is listed here is active again when the engagement is attached again under the same name.
+         *     Roles on other engagements, and tokens that also reach another engagement, are not touched.
          */
         EngagementDetachPreviewResponse: {
             /** Groups */

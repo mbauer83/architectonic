@@ -263,3 +263,48 @@ def test_only_a_system_administrator_administers_engagements(served: ServedAccou
 
 def _refuse(message: str) -> Any:
     raise AssertionError(message)
+
+
+class TestWhatIsScopedToADetachedEngagement:
+    """Is deactivated, not deleted, and active again when the engagement is attached again; what also
+    names another engagement is untouched. [owner 2026-11-30 (3)]"""
+
+    def test_roles_and_tokens_of_it_alone_rest_until_it_is_attached_again(
+        self, served: ServedAccounts, tmp_path: Path,
+    ) -> None:
+        from src.application.access.grants import Grant, current_grants  # noqa: PLC0415
+        from src.application.identity.roles import assign_role  # noqa: PLC0415
+        from src.application.identity.tokens import mint_token, principal_of_token  # noqa: PLC0415
+        from src.domain.identity.grant_scope import GrantScope  # noqa: PLC0415
+        from src.domain.identity.token_scope import TokenScope  # noqa: PLC0415
+        from tests.support.identity_fixtures import NOW  # noqa: PLC0415
+
+        _repository(tmp_path, "ENG-B")
+        olga = _olga(served)
+        offer = _folder("ENG-B")
+        assert _add(olga, served, offer, _check(olga, served, offer).json()["digest"]).status_code == 201
+        ada = account(served.identity, "ada", role=READER)
+        assign_role(served.identity, Grant("account", ada.id, READER, GrantScope("ENG-B")), actor="t", now=NOW)
+        only_b = mint_token(served.identity, ada.id, name="b", scope=TokenScope(engagements=frozenset({"ENG-B"})),
+                            now=NOW).text
+        both = mint_token(served.identity, ada.id, name="ab",
+                          scope=TokenScope(engagements=frozenset({"ENG-B", ENGAGEMENT})), now=NOW).text
+
+        def engagements_held() -> set[str | None]:
+            with served.identity.store.reading() as view:
+                return {grant.scope.engagement for grant in current_grants(view, NOW) if grant.subject_id == ada.id}
+
+        def admitted(token: str) -> bool:
+            return principal_of_token(served.identity, token, source=None, now=NOW) is not None
+
+        preview = olga.delete(f"{_ENGAGEMENTS}/ENG-B?preview=true", headers=served.page_headers).json()
+        assert [role["engagement"] for role in preview["roles"]] == ["ENG-B"] and preview["tokens"] == 1
+        assert olga.delete(f"{_ENGAGEMENTS}/ENG-B?confirm=ENG-B", headers=served.page_headers).status_code == 204
+
+        assert engagements_held() == {ENGAGEMENT}
+        assert (admitted(only_b), admitted(both)) == (False, True)
+
+        again = _check(olga, served, offer).json()["digest"]
+        assert _add(olga, served, offer, again).status_code == 201
+        assert engagements_held() == {ENGAGEMENT, "ENG-B"}
+        assert admitted(only_b)

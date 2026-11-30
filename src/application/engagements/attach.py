@@ -6,9 +6,10 @@ an upgradable one is attached read-only. The attachment is deployment data in th
 engagement is served again at every start until it is detached; it is written to the revocation journal,
 so the change history shows who attached and detached what.
 
-Detaching stops serving the engagement and forgets the attachment. Its repository stays where it is,
-and so does what the access store says about it — roles on it, its groups, tokens naming it — which
-grants nothing while it is not served and holds again if it is attached again under the same name.
+Detaching stops serving the engagement and forgets the attachment. Its repository stays where it is.
+What is scoped to it alone is deactivated, not deleted: roles on it or on a space of it give nothing,
+and tokens that reach it and no other engagement are refused, until it is attached again under the
+same name. Roles on other engagements and tokens that also reach another are untouched.
 """
 
 from __future__ import annotations
@@ -109,6 +110,7 @@ def attach_engagement(
     try:
         with identity.store.writing() as change:
             change.put_attached_engagement(attached)
+            change.unmark_detached(name)
             record(identity, change, now, "engagement-attached", {
                 "engagement": name, "by": by, "read_only": str(found.read_only).lower(),
             })
@@ -130,6 +132,7 @@ def detach_engagement(
                 f"{name} was not attached here: it is served by the backend's start configuration, or not at all.",
             )
         change.drop_attached_engagement(name)
+        change.mark_detached(name, now)
         record(identity, change, now, "engagement-detached", {"engagement": name, "by": by})
     serving.withdraw(name)
     return attached

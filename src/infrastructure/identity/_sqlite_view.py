@@ -175,6 +175,9 @@ class SqliteIdentityView:
         )
         return tuple(_link(row) for row in rows)
 
+    def detached_engagements(self) -> frozenset[str]:
+        return frozenset(row["name"] for row in self._all("SELECT name FROM detached_engagements"))
+
     def attached_engagements(self) -> tuple[AttachedEngagement, ...]:
         rows = self._all(
             "SELECT name, source, folder, read_only, digest, attached_at, attached_by FROM attached_engagements"

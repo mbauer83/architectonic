@@ -22,6 +22,7 @@ from src.application.identity.accounts import existing_account, local_account_na
 from src.application.identity.context import Identity
 from src.application.identity.ports import IdentityChange
 from src.application.identity.records import Account, SessionRecord
+from src.application.identity.tokens import reaches_only_detached
 from src.domain.identity.principal import Principal, PrincipalId, SessionCredential, TokenCredential
 
 #: A session's last-seen time is rewritten at most this often, so reads do not each cost a write.
@@ -132,7 +133,7 @@ def still_admitted(identity: Identity, principal: Principal, *, now: int) -> boo
                 return session is not None and now - session.created_at < identity.periods.session_absolute_seconds
             case TokenCredential(token_id=token_id):
                 token = view.token(token_id)
-                return token is not None and token.usable_at(now)
+                return token is not None and token.usable_at(now) and not reaches_only_detached(view, token)
             case _:
                 return True
 

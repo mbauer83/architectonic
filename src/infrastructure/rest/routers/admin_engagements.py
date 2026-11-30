@@ -191,7 +191,7 @@ def _what_ends(access: AccessRuntime, name: str) -> dict[str, Any]:
     with access.accounts.store.reading() as view:
         roles = [grant_as_shown(grant) for grant in current_grants(view, now) if grant.scope.engagement == name]
         groups = sorted(group.name for group in view.groups() if group.engagement == name)
-        tokens = sum(1 for token in view.tokens() if token.usable_at(now) and name in token.scope.engagements)
+        tokens = sum(1 for token in view.tokens() if token.usable_at(now) and token.scope.engagements == {name})
     return {"name": name, "roles": roles, "groups": groups, "tokens": tokens, "spaces": _spaces_holding(access, name)}
 
 
