@@ -24,6 +24,10 @@ import type {
   ReadCountPageSchema,
   RolePageSchema,
 } from './accessAdministration'
+import type {
+  EngagementCheckSchema, EngagementDetachPreviewSchema, EngagementPageSchema, SpacePageSchema, UpgradeDecisionSchema,
+  UpgradeReviewSchema,
+} from './engagements'
 
 /**
  * Type-level contract assertions for the administration surface.
@@ -94,5 +98,18 @@ describe('the administration surface', () => {
   it('decodes how long password links stay usable', () => {
     expectTypeOf<SchemaType<typeof PasswordLinkValiditySchema>>()
       .toEqualTypeOf<Immutable<Schemas['PasswordLinkValidityResponse']>>()
+  })
+
+  it('decodes the engagements, a check, a detach preview, an upgrade review and its decision', () => {
+    expectTypeOf<SchemaType<typeof EngagementPageSchema>>().toEqualTypeOf<Immutable<Schemas['EngagementPageResponse']>>()
+    expectTypeOf<SchemaType<typeof EngagementCheckSchema>>().toEqualTypeOf<Immutable<Schemas['EngagementCheckResponse']>>()
+    expectTypeOf<SchemaType<typeof EngagementDetachPreviewSchema>>()
+      .toEqualTypeOf<Immutable<Schemas['EngagementDetachPreviewResponse']>>()
+    expectTypeOf<SchemaType<typeof UpgradeReviewSchema>>().toEqualTypeOf<Immutable<Schemas['UpgradeReviewResponse']>>()
+    expectTypeOf<SchemaType<typeof UpgradeDecisionSchema>>().toEqualTypeOf<Immutable<Schemas['UpgradeDecisionResponse']>>()
+  })
+
+  it('decodes the spaces and what each holds', () => {
+    expectTypeOf<SchemaType<typeof SpacePageSchema>>().toEqualTypeOf<Immutable<Schemas['SpacePageResponse']>>()
   })
 })

@@ -30,6 +30,8 @@ export const ADMINISTRATION_ADDRESSES = {
   systemAdministrators: '/administration/system-administrators',
   signIn: '/administration/sign-in',
   mail: '/administration/mail',
+  engagements: '/administration/engagements',
+  spaces: '/administration/spaces',
 } as const
 
 export type AdministrationSection = keyof typeof ADMINISTRATION_ADDRESSES

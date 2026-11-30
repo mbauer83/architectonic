@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { useAccess } from '../composables/useAccess'
 import { useDropdownMenu } from '../composables/useDropdownMenu'
 import { addressIn, offersAChoice, sectionOf } from '../router/engagementAddress'
+import { ADMINISTRATION_ADDRESSES } from '../router/accountAddresses'
 
 /**
  * Which engagement this page is in, after the brand, and the way to another.
@@ -11,7 +12,7 @@ import { addressIn, offersAChoice, sectionOf } from '../router/engagementAddress
  * Where the reader may open several it is a menu of only those; with one it is the name alone. A
  * single-user installation, which serves no accounts, shows nothing. Choosing opens the same section of
  * the other engagement — a new document, so nothing this page read of the first engagement is carried
- * into the second.
+ * into the second. A system administrator also finds *Manage engagements* at the foot of the menu.
  */
 const { state, servesAccounts } = useAccess()
 const route = useRoute()
@@ -22,6 +23,7 @@ const { open, onMenuKey, onToggleKey } = useDropdownMenu(root, toggle)
 const current = computed(() => state.value?.engagement ?? state.value?.engagements[0] ?? null)
 const several = computed(() => offersAChoice(state.value))
 const engagements = computed(() => state.value?.engagements ?? [])
+const manages = computed(() => state.value?.principal?.system_administrator === true)
 
 const choose = (name: string): void => {
   open.value = false
@@ -76,6 +78,15 @@ const choose = (name: string): void => {
             class="engagement__aside"
           >current</span>
         </button>
+        <RouterLink
+          v-if="manages"
+          role="menuitem"
+          class="engagement__item engagement__manage"
+          :to="ADMINISTRATION_ADDRESSES.engagements"
+          @click="open = false"
+        >
+          Manage engagements
+        </RouterLink>
       </div>
     </template>
   </div>
@@ -105,4 +116,5 @@ const choose = (name: string): void => {
 .engagement__item:hover, .engagement__item:focus-visible { background: var(--hover); }
 .engagement__item--current { box-shadow: inset 3px 0 0 var(--accent); }
 .engagement__aside { font-size: 12px; color: var(--muted); }
+.engagement__manage { border-top: 1px solid var(--hair); margin-top: 4px; color: var(--accent); text-decoration: none; }
 </style>
