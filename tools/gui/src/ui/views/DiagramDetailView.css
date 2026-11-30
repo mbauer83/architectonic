@@ -55,14 +55,9 @@
 .svg-wrap :deep(text.svg-subpart-selected) { fill: #2563eb !important; font-weight: 700; }
 .svg-wrap :deep(.svg-subpart-selected) ellipse { stroke: #2563eb !important; stroke-width: 2 !important; }
 .svg-wrap :deep([data-conn-id]) { cursor: pointer; }
-.svg-wrap :deep([data-conn-id]:hover) path,
-.svg-wrap :deep([data-conn-id]:hover) polygon,
-.svg-wrap :deep([data-conn-id]:hover) line,
-.svg-wrap :deep([data-conn-id]:hover) polyline { stroke: #2563eb !important; stroke-width: 2 !important; }
-.svg-wrap :deep(.svg-conn-selected) path,
-.svg-wrap :deep(.svg-conn-selected) polygon,
-.svg-wrap :deep(.svg-conn-selected) line,
-.svg-wrap :deep(.svg-conn-selected) polyline { stroke: #2563eb !important; stroke-width: 2.5 !important; }
+/* Highlight the drawn line. Its transparent pointer target must keep its full width on hover. */
+.svg-wrap :deep([data-conn-id]:hover) :is(path, polygon, line, polyline):not([data-stroke-overlay]) { stroke: #2563eb !important; stroke-width: 2 !important; }
+.svg-wrap :deep(.svg-conn-selected) :is(path, polygon, line, polyline):not([data-stroke-overlay]) { stroke: #2563eb !important; stroke-width: 2.5 !important; }
 
 /* The diagram reader (B97). Dimmed, never hidden: what the reading does not reach steps back but stays
    where it is and stays clickable, and the pointer lifts it part-way. A mapped group dims its own
@@ -72,7 +67,7 @@
 /* What a Reading panel row points at (05·5): ringed apart from the selection's blue, never dimmed. */
 .svg-wrap :deep(.reading-pointed) > :not(g):not(title) { opacity: 1 !important; }
 .svg-wrap :deep(.reading-pointed) { filter: drop-shadow(0 0 2px var(--paper-warn)) drop-shadow(0 0 4px var(--paper-warn)); }
-.svg-wrap :deep(.reading-pointed) :is(polygon, rect, path, ellipse) {
+.svg-wrap :deep(.reading-pointed) :is(polygon, rect, path, ellipse):not([data-stroke-overlay]) {
   stroke: var(--paper-warn) !important; stroke-width: 3 !important; stroke-dasharray: 6 3;
 }
 .svg-wrap :deep(.reading-dim.svg-hovered) > :not(g):not(title),
