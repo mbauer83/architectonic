@@ -169,8 +169,9 @@ export interface paths {
         put?: never;
         /**
          * Make several changes of identity as one
-         * @description Give and take roles, put accounts into groups and take them out, disable and enable accounts — all
-         *     of the list, in its order, or none of it.
+         * @description Create accounts, give and take roles, put accounts into groups and take them out, disable and
+         *     enable accounts — all of the list, in its order, or none of it. A later change names an account an
+         *     earlier one creates as `new:<ref>`.
          *
          *     Each change is decided as it would be at its own address: a list carries nothing its sender could
          *     not have done one by one. The first that is refused refuses them all and is named by its place in
@@ -8835,6 +8836,10 @@ export interface components {
         ChangesMadeResponse: {
             /** Batch */
             batch: string | null;
+            /** Created */
+            created: {
+                [key: string]: string;
+            };
             /** Made */
             made: number;
             would_change: components["schemas"]["IdentityChangePreviewResponse"] | null;
@@ -9435,6 +9440,31 @@ export interface components {
              * @description Perspectives no design stressor is written from, by id; empty while no stressor names a kind.
              */
             unwritten_perspectives: string[];
+        };
+        /** CreateAccount */
+        CreateAccount: {
+            /** Display Name */
+            display_name?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Expires At */
+            expires_at?: number | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "create_account";
+            /** Login */
+            login: string;
+            /** Password */
+            password?: string | null;
+            /** Ref */
+            ref: string;
+            /**
+             * System Administrator
+             * @default false
+             */
+            system_administrator: boolean;
         };
         /** CreateAnalysisBody */
         CreateAnalysisBody: {
@@ -14636,7 +14666,7 @@ export interface components {
          */
         IdentityChanges: {
             /** Changes */
-            changes: (components["schemas"]["AssignRole"] | components["schemas"]["RemoveRole"] | components["schemas"]["AddMember"] | components["schemas"]["RemoveMember"] | components["schemas"]["SetAccountState"])[];
+            changes: (components["schemas"]["AssignRole"] | components["schemas"]["RemoveRole"] | components["schemas"]["AddMember"] | components["schemas"]["RemoveMember"] | components["schemas"]["SetAccountState"] | components["schemas"]["CreateAccount"])[];
         };
         /**
          * IllegalConnectionTypeDetails

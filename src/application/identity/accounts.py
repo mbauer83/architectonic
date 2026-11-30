@@ -85,19 +85,21 @@ def create_account(
     system_administrator: bool = False,
     expires_at: int | None = None,
     password_is_initial: bool = False,
+    account_id: PrincipalId | None = None,
     actor: str,
     now: int,
 ) -> Account:
     """A new account with a never-used id. `password=None` makes one that cannot log in with a password.
 
     `password_is_initial` says the password was chosen by whoever creates the account and not by its
-    holder: the holder's sessions then do nothing but replace it.
+    holder: the holder's sessions then do nothing but replace it. `account_id` is a never-used id drawn
+    beforehand, where later changes made with this one have to name the account before it exists.
     """
     name = login.strip()
     if password is not None:
         acceptable_password(password, name)
     account = Account(
-        id=new_principal_id(), login=name, display_name=display_name, email=email,
+        id=account_id or new_principal_id(), login=name, display_name=display_name, email=email,
         password_hash=identity.hasher.hash(password) if password is not None else None,
         state="active", created_at=now, expires_at=expires_at,
     )
