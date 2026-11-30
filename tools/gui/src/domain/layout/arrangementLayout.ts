@@ -5,8 +5,9 @@
  *   stated size or the one PlantUML drew; each box at its stated extent. Positions a block does not
  *   state stay where PlantUML put them, as the composer leaves them.
  * - `layoutOf` writes an arrangement down, as a first layout is (`first_layout.py`): every element at
- *   its corner, sized only where resized; a box only where it is stated — read from the stored block or
- *   sized in the session — since every other box is fitted round its members (owner, 2026-11-29).
+ *   its corner — one holding its parts too — sized only where resized or stated; a grouping box only where
+ *   it is stated — read from the stored block or sized in the session — since every other one is fitted
+ *   round its members (owner, 2026-11-29).
  * - `layoutPatchBetween` is the patch that turns the stored block into another one, each entry
  *   checked against what was read, so a layout changed meanwhile is refused rather than overwritten.
  * - `arrangedUnits` counts what an edit arranged: a box moved with its contents is one change, not
@@ -113,9 +114,12 @@ export const layoutOf = (geometry: LayoutGeometry, arrangement: Arrangement): Ar
   }
   for (const box of geometry.boxes) {
     const now = placement.boxes.get(box.alias)
-    if (box.key !== undefined && now && arrangement.stated.has(box.alias)) {
-      (box.section === 'elements' ? elements : boxes)[box.key] = placedAt(now, true)
-    }
+    if (box.key === undefined || !now) continue
+    const sized = arrangement.stated.has(box.alias)
+    // An element holding its parts is an element: always placed, sized only where stated. A grouping box only
+    // where stated, since every other one is fitted round its members.
+    if (box.section === 'elements') elements[box.key] = placedAt(now, sized)
+    else if (sized) boxes[box.key] = placedAt(now, true)
   }
   const keys = new Map([...aliasesByKey(geometry)].map(([key, alias]) => [alias, key]))
   const z = Object.fromEntries([...arrangement.z ?? []].flatMap(([alias, value]): [string, number][] => {

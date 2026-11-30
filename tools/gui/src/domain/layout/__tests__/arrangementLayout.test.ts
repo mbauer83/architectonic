@@ -65,6 +65,17 @@ describe('a layout written down and read back', () => {
     expect(sized.boxes['g-1']).toEqual({ x: 10, y: 10, w: 310, h: 130 })
   })
 
+  it('places an element holding its parts as an element, sized only where it is stated', () => {
+    const holding: LayoutGeometry = {
+      ...geometry,
+      boxes: [{ ...geometry.boxes[0], kind: 'element', section: 'elements', key: 'CLS@9.g' }],
+    }
+    const plain = drawnArrangement(holding)
+    expect(layoutOf(holding, plain).elements['CLS@9.g']).toEqual({ x: 10, y: 10 })
+    expect(layoutOf(holding, resized(holding, plain, 'G', at(10, 10, 320, 140))).elements['CLS@9.g'])
+      .toEqual({ x: 10, y: 10, w: 310, h: 130 })
+  })
+
   it('keeps a box the stored block states', () => {
     const stored = { elements: {}, boxes: { 'g-1': { x: 10, y: 10, w: 300, h: 120 } } }
     expect(layoutOf(geometry, arrangedBy(geometry, stored)).boxes['g-1']).toEqual({ x: 10, y: 10, w: 300, h: 120 })

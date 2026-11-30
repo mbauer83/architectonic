@@ -5,11 +5,11 @@ A diagram takes a layout over from the picture the renderer drew of it, and keep
 to be made for the router before anything moves. Afterwards nothing moves that the layout's author did
 not move, and a channel too narrow for the lines routed along it is the verifier's to report (W384).
 
-Every element is placed at its corner, in whole pixels, and nothing is sized (owner, 2026-11-29): a size
-is stated only where someone sized a shape deliberately. No box is stated either — a grouping, a computed
-box, an element holding its parts — since a box the layout does not state is fitted round its members
-wherever they are, and writing down where PlantUML happened to draw one would freeze it there once its
-members moved. Relations are not stated.
+Every element is placed at its corner, in whole pixels — an element holding its parts too, whose parts
+have no place of their own to fit it round — and nothing is sized (owner, 2026-11-29): a size is stated
+only where someone sized a shape deliberately. No grouping box is stated either, a grouping or a computed
+box: one the layout does not state is fitted round its members wherever they are, and writing down where
+PlantUML happened to draw one would freeze it there once its members moved. Relations are not stated.
 """
 
 from __future__ import annotations
@@ -24,12 +24,12 @@ from src.infrastructure.rendering.layout.arrangement import routing_input
 
 
 def _written(diagram: LaidOutDiagram, scene: RoutingScene) -> Layout:
-    """*scene*'s elements as a takeover writes them: each at its corner, in whole pixels, by the identity
-    the diagram uses; no box and no size."""
+    """*scene*'s elements as a takeover writes them — those holding their parts, drawn as boxes, too — each
+    at its corner, in whole pixels, by the identity the diagram uses; no grouping box and no size."""
     instance_of = diagram.instance_by_alias
     return Layout(elements={
         instance_of[alias]: Placed(round(extent.left), round(extent.top))
-        for alias, extent in scene.elements.items() if alias in instance_of
+        for alias, extent in {**scene.elements, **scene.boxes}.items() if alias in instance_of
     })
 
 
