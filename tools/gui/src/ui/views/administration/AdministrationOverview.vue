@@ -7,8 +7,9 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
-  listAccountNames, listAccounts, listAllTokens, listGroups, readDeployment, readPolicySet,
+  listAccountNames, listAccounts, listAllTokens, listGroups, readDeployment,
 } from '../../../adapters/http/adminAccessClient'
+import { readPolicySet } from '../../../adapters/http/policyClient'
 import type { Account, DeploymentAccess, OwnedToken, PolicySet } from '../../../domain/schemas/accessAdministration'
 import { administrationScope } from '../../../domain/accessRoles'
 import { needsAttention, type AttentionItem, type AttentionSources } from '../../../domain/administrationAttention'

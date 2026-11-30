@@ -14,6 +14,9 @@ import type {
   IdentityChangePreviewSchema,
   IdentityChangeRecordPageSchema,
   PasswordLinkIssuedSchema,
+  PolicyActivationPageSchema,
+  PolicyActivationTextSchema,
+  PolicyPreviewSchema,
   PolicySetSchema,
   RolePageSchema,
 } from './accessAdministration'
@@ -64,5 +67,13 @@ describe('the administration surface', () => {
     expectTypeOf<SchemaType<typeof DeploymentAccessSchema>>().toEqualTypeOf<Immutable<Schemas['DeploymentAccessResponse']>>()
     expectTypeOf<SchemaType<typeof AllTokensSchema>>().toEqualTypeOf<Immutable<Schemas['AllTokensResponse']>>()
     expectTypeOf<SchemaType<typeof PolicySetSchema>>().toEqualTypeOf<Immutable<Schemas['PolicySetResponse']>>()
+  })
+
+  it('decodes a policy preview, the activations and one activation with its text', () => {
+    expectTypeOf<SchemaType<typeof PolicyPreviewSchema>>().toEqualTypeOf<Immutable<Schemas['PolicyPreviewResponse']>>()
+    expectTypeOf<SchemaType<typeof PolicyActivationPageSchema>>()
+      .toEqualTypeOf<Immutable<Schemas['PolicyActivationPageResponse']>>()
+    expectTypeOf<SchemaType<typeof PolicyActivationTextSchema>>()
+      .toEqualTypeOf<Immutable<Schemas['PolicyActivationTextResponse']>>()
   })
 })

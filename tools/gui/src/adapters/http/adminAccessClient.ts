@@ -1,11 +1,11 @@
 import {
   AccountChangedSchema, AccountGrantsSchema, AccountSchema, AssignmentSchema, ChangesMadeSchema,
   DeploymentAccessSchema, GroupSchema, IdentityChangePreviewSchema, IdentityChangeRecordSchema, OwnedTokenSchema,
-  PasswordLinkIssuedSchema, PolicySetSchema, RoleSchema,
+  PasswordLinkIssuedSchema, RoleSchema,
 } from '../../domain/schemas/accessAdministration'
 import type {
   Account, AccountGrants, Assignment, ChangesMade, DeploymentAccess, Group, IdentityChangePreview,
-  IdentityChangeRecord, OwnedToken, PasswordLinkIssued, PolicySet, Role,
+  IdentityChangeRecord, OwnedToken, PasswordLinkIssued, Role,
 } from '../../domain/schemas/accessAdministration'
 import { AccountNameSchema, type AccountName } from '../../domain/schemas/access'
 import type { components } from '../../domain/schemas/openapi.generated'
@@ -111,8 +111,5 @@ export const listAllTokens = (): Promise<readonly OwnedToken[]> => everyItem(adm
 export const revokeAnyToken = async (id: string): Promise<void> => {
   await request(admin(`/tokens/${segment(id)}`), 'DELETE')
 }
-
-export const readPolicySet = async (): Promise<PolicySet> =>
-  decoded(await request(admin('/policy-set'), 'GET'), PolicySetSchema)
 
 export type { Account, AccountGrants, Group, IdentityChangePreview, IdentityChangeRecord, Role }

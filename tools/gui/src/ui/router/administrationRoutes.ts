@@ -31,6 +31,8 @@ export const SECTIONS: readonly SectionEntry[] = [
     page: () => import('../views/administration/GroupsPage.vue') },
   { section: 'roles', label: 'Roles', group: 'Access', reach: 'any',
     page: () => import('../views/administration/RolesPage.vue') },
+  { section: 'policies', label: 'Policies', group: 'Access', reach: 'deployment',
+    page: () => import('../views/administration/PoliciesPage.vue') },
   { section: 'changes', label: 'Changes', group: 'Records', reach: 'any',
     page: () => import('../views/administration/ChangesPage.vue') },
 ]

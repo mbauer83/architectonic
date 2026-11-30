@@ -190,3 +190,25 @@ export const PolicySetSchema = Schema.Struct({
 })
 export type PolicySet = typeof PolicySetSchema.Type
 
+
+/** What a policy text would change against the one in force, and every reason it could not be activated. */
+export const PolicyPreviewSchema = Schema.Struct({
+  ...IdentityChangePreviewSchema.fields,
+  problems: Schema.Array(Schema.String),
+})
+export type PolicyPreview = typeof PolicyPreviewSchema.Type
+
+export const PolicyActivationSchema = Schema.Struct({
+  id: Schema.String,
+  at: Schema.Number,
+  by: Schema.String,
+  engine_version: Schema.String,
+  policy_digest: Schema.String,
+  held_back: Schema.Number,
+  in_force: Schema.Boolean,
+})
+export type PolicyActivation = typeof PolicyActivationSchema.Type
+export const PolicyActivationPageSchema = page(PolicyActivationSchema)
+
+export const PolicyActivationTextSchema = Schema.Struct({ ...PolicyActivationSchema.fields, policies: Schema.String })
+export type PolicyActivationText = typeof PolicyActivationTextSchema.Type
