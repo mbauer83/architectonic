@@ -1,10 +1,12 @@
 import {
+  PasswordLinkValiditySchema,
   AnyClientGrantSchema,
   AccountChangedSchema, AccountGrantsSchema, AccountSchema, AssignmentSchema, ChangesMadeSchema,
   DeploymentAccessSchema, GroupSchema, IdentityChangePreviewSchema, IdentityChangeRecordSchema, OwnedTokenSchema,
   PasswordLinkIssuedSchema, RoleSchema,
 } from '../../domain/schemas/accessAdministration'
 import type {
+  PasswordLinkValidity,
   AnyClientGrant,
   Account, AccountGrants, Assignment, ChangesMade, DeploymentAccess, Group, IdentityChangePreview,
   IdentityChangeRecord, OwnedToken, PasswordLinkIssued, Role,
@@ -122,5 +124,14 @@ export const listAllClientGrants = (): Promise<readonly AnyClientGrant[]> =>
 export const endAnyClientGrant = async (id: string): Promise<void> => {
   await request(admin(`/oauth/grants/${segment(id)}`), 'DELETE')
 }
+
+export const readLinkValidity = async (): Promise<PasswordLinkValidity> =>
+  decoded(await request(admin('/password-link-validity'), 'GET'), PasswordLinkValiditySchema)
+
+/** State both validities; null goes back to the deployment's setting. Refused whole outside a range. */
+export const replaceLinkValidity = async (
+  change: { readonly reset_minutes: number | null, readonly invitation_hours: number | null },
+): Promise<PasswordLinkValidity> =>
+  decoded(await request(admin('/password-link-validity'), 'PUT', change), PasswordLinkValiditySchema)
 
 export type { Account, AccountGrants, Group, IdentityChangePreview, IdentityChangeRecord, Role }

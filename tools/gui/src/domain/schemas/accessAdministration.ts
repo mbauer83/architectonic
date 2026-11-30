@@ -8,7 +8,8 @@ import { GrantSchema, TokenAddressSchema, TokenScopeSchema } from './access'
  * Held against the generated OpenAPI types in `openapi.contract.accessAdministration.test-d.ts`.
  */
 
-const page = <A, I>(item: Schema.Schema<A, I>) => Schema.Struct({
+/** A page of a collection, as every list read answers. */
+export const page = <A, I>(item: Schema.Schema<A, I>) => Schema.Struct({
   items: Schema.Array(item),
   next_cursor: Schema.NullOr(Schema.String),
   total: Schema.Number,
@@ -254,3 +255,18 @@ export const AnyClientGrantSchema = Schema.Struct({
 })
 export type AnyClientGrant = typeof AnyClientGrantSchema.Type
 export const AnyClientGrantListSchema = page(AnyClientGrantSchema)
+
+/** How long one kind of password link stays usable, the range it is held to, and who stated it. */
+export const LinkValiditySchema = Schema.Struct({
+  value: Schema.Number,
+  unit: Schema.Literal('minutes', 'hours'),
+  minimum: Schema.Number,
+  maximum: Schema.Number,
+  setting: Schema.Number,
+  changed_at: Schema.NullOr(Schema.Number),
+  changed_by: Schema.NullOr(Schema.String),
+})
+export type LinkValidity = typeof LinkValiditySchema.Type
+
+export const PasswordLinkValiditySchema = Schema.Struct({ reset: LinkValiditySchema, invitation: LinkValiditySchema })
+export type PasswordLinkValidity = typeof PasswordLinkValiditySchema.Type

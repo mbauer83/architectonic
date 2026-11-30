@@ -16,6 +16,7 @@ import type {
   IdentityChangePreviewSchema,
   IdentityChangeRecordPageSchema,
   PasswordLinkIssuedSchema,
+  PasswordLinkValiditySchema,
   PolicyActivationPageSchema,
   PolicyActivationTextSchema,
   PolicyPreviewSchema,
@@ -88,5 +89,10 @@ describe('the administration surface', () => {
   it("decodes every account's connected apps", () => {
     expectTypeOf<SchemaType<typeof AnyClientGrantListSchema>>()
       .toEqualTypeOf<Immutable<Schemas['AnyClientGrantListResponse']>>()
+  })
+
+  it('decodes how long password links stay usable', () => {
+    expectTypeOf<SchemaType<typeof PasswordLinkValiditySchema>>()
+      .toEqualTypeOf<Immutable<Schemas['PasswordLinkValidityResponse']>>()
   })
 })

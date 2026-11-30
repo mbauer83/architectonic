@@ -48,3 +48,21 @@ test('sign-in and network name each setting that decides them', async ({ page })
   await expect(settings.getByRole('row', { name: /E-mail/ })).toContainText('shown to the administrator')
   await shot(page, '09-s-http')
 })
+
+test('link validity is edited within its range; outside it the field names the range', async ({ page }) => {
+  await signedIn(page)
+  await section(page, 'E-mail')
+  await expect(page.getByTestId('mail-state')).toContainText('No mail is sent')
+  const form = page.getByTestId('link-validity')
+
+  await form.getByLabel('A reset link, in minutes').fill('99999')
+  await form.getByRole('button', { name: 'Save' }).click()
+  await expect(form.getByRole('alert')).toContainText(/\d+/)
+  await shot(page, '09-m-validity-refused')
+
+  await form.getByLabel('A reset link, in minutes').fill('30')
+  await form.getByRole('button', { name: 'Save' }).click()
+  await expect(form.getByRole('status')).toContainText('Saved')
+  await form.getByRole('button', { name: 'Use the settings file' }).click()
+  await expect(form).toContainText('as the settings file says')
+})
