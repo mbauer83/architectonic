@@ -9,7 +9,10 @@ from collections.abc import Mapping
 from src.application.identity.records import (
     Account,
     AssignmentChange,
+    AttachedEngagement,
     Group,
+    LinkKind,
+    LinkValidityChanged,
     LoginFailures,
     Membership,
     Notice,
@@ -171,6 +174,27 @@ class SqliteIdentityView:
             f"SELECT {_LINK} FROM password_links WHERE principal_id = ? ORDER BY created_at, id", principal_id,
         )
         return tuple(_link(row) for row in rows)
+
+    def attached_engagements(self) -> tuple[AttachedEngagement, ...]:
+        rows = self._all(
+            "SELECT name, source, folder, read_only, digest, attached_at, attached_by FROM attached_engagements"
+            " ORDER BY name",
+        )
+        return tuple(
+            AttachedEngagement(
+                row["name"], row["source"], row["folder"], bool(row["read_only"]), row["digest"],
+                row["attached_at"], PrincipalId(row["attached_by"]),
+            )
+            for row in rows
+        )
+
+    def password_link_validity(self, kind: LinkKind) -> LinkValidityChanged | None:
+        row = self._one(
+            "SELECT kind, seconds, changed_at, changed_by FROM password_link_validity WHERE kind = ?", kind,
+        )
+        return LinkValidityChanged(
+            row["kind"], row["seconds"], row["changed_at"], PrincipalId(row["changed_by"]),
+        ) if row else None
 
     def account_of_external(self, issuer: str, subject: str) -> PrincipalId | None:
         row = self._one(

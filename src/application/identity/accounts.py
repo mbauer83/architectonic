@@ -37,6 +37,26 @@ def existing_account(change: IdentityChange, principal_id: PrincipalId) -> Accou
     return account
 
 
+def local_account_named(view: IdentityView, typed: str) -> Account | None:
+    """The one local account a typed login name or e-mail address names, or None.
+
+    A login name and an address are both read, and an account counts once however it is named. Where the
+    text names more than one account — an address several accounts share, or one account's login that is
+    another's address — it names none of them: a sign-in or a reset is never given to whichever account a
+    lookup order happened to put first. An account that comes through the identity provider is no reading
+    of it at all: it has no password here, so a provider account that shares a colleague's address does
+    not stop the colleague signing in with it.
+    """
+    text = typed.strip()
+    named = view.account_by_login(text) if text else None
+    addressed = view.accounts_by_email(text) if "@" in text else ()
+    local = {
+        account.id: account for account in (named, *addressed)
+        if account is not None and view.provider_of(account.id) is None
+    }
+    return next(iter(local.values())) if len(local) == 1 else None
+
+
 def acceptable_password(password: str, login: str) -> None:
     if refusal := password_refusal(password, account_name=login):
         raise IdentityRefused("password_unacceptable", refusal)

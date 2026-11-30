@@ -18,11 +18,12 @@ const settle = async () => {
 }
 
 const stateOf = (required: boolean) => ({
+  password_rule: { minimum_length: 15, maximum_length: 128 },
   mode: 'required', transport: 'https', authenticated: true, client_address: null, notices: [], mask: null,
   sso: null, engagements: [], grants: null, engagement: null,
   principal: {
     id: 'usr_1', login: 'ada', display_name: 'Ada', system_administrator: false, credential: 'session',
-    password_change_required: required,
+    password_change_required: required, profile: null,
   },
 })
 
@@ -98,10 +99,10 @@ describe('changing a password', () => {
     expect(host.querySelector('[role="alert"]')?.textContent).toContain('not the same')
   })
 
-  it("shows the server's words when the current password is not right, and stays", async () => {
+  it("shows the server's words when the current password is incorrect, and stays", async () => {
     const refused = new Response(JSON.stringify({
       detail: {
-        code: 'validation_error', message: 'The current password is not right.', request_id: 'req_1',
+        code: 'validation_error', message: 'The current password is incorrect.', request_id: 'req_1',
         details: null,
       },
     }), { status: 422 })
@@ -112,6 +113,6 @@ describe('changing a password', () => {
 
     await submit()
 
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain('current password is not right')
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain('current password is incorrect')
   })
 })

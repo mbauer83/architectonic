@@ -209,3 +209,28 @@ class AccessExplanationResponse(Closed):
     grants: list[GrantResponse]
     #: Who may give roles in the place: whom to ask.
     administered_by: list[AdministratorResponse]
+
+
+class LinkValidityResponse(Closed):
+    """How long one kind of password link stays usable from when it is issued, in `unit`."""
+
+    unit: Literal["minutes", "hours"]
+    #: In force: what a link issued now is given.
+    value: int
+    #: The deployment's setting: what holds where no system administrator stated another.
+    setting: int
+    #: The range a value is held to, here and in the settings.
+    minimum: int
+    maximum: int
+    #: When, and by which account, the value in force was stated in place of the setting; null where it is
+    #: the setting.
+    changed_at: int | None
+    changed_by: str | None
+
+
+class PasswordLinkValidityResponse(Closed):
+    """How long the links that set a password stay usable: one that resets a password, and one that
+    invites a new account's holder to choose their first."""
+
+    reset: LinkValidityResponse
+    invitation: LinkValidityResponse

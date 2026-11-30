@@ -35,6 +35,30 @@ PNG_BACKGROUND = "#FFFFFF"
 _SVG_DPI = 96
 
 
+#: What a picture of a laid-out diagram is told last, overriding whatever line routing came before.
+_UNROUTED = "skinparam linetype polyline\n"
+
+#: What a caller is told when a diagram that states a layout was drawn by the fallback.
+DRAWN_WITHOUT_ORTHO = (
+    "GraphViz could not route this diagram's lines at right angles, so it was drawn without them: "
+    "the lines its layout does not state are squared from unrouted ones"
+)
+
+
+def without_ortho(prepared: str) -> str:
+    """*prepared*, PlantUML told last to draw its lines unrouted: the fallback for a diagram drawn for a layout.
+
+    GraphViz's orthogonal router crashes on nested clusters, shape-dependently, and PlantUML then draws
+    its stack trace in place of the diagram, exiting 0. A diagram that states a layout needs PlantUML's
+    picture for where its boxes are and how large each is, and the layout's own routes for its lines, so
+    where the orthogonal draw crashes it is drawn again without ortho rather than not drawn at all. Only
+    then: a line nothing moved keeps the course PlantUML drew (`routing.kept`), and an orthogonal course
+    is the one worth keeping.
+    """
+    end = prepared.rfind("@enduml")
+    return prepared + _UNROUTED if end < 0 else prepared[:end] + _UNROUTED + prepared[end:]
+
+
 class NoCanvasSizeError(ValueError):
     """An SVG that states no size to rasterise it at."""
 

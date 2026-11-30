@@ -6,6 +6,29 @@ import { Schema } from 'effect'
  * Held against the generated OpenAPI types in `openapi.contract.access.test-d.ts`.
  */
 
+/** A group the caller is in now; `provider` where a rule of the identity provider put them there. */
+export const ProfileGroupSchema = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  source: Schema.Literal('local', 'provider'),
+  expires_at: Schema.NullOr(Schema.Number),
+})
+export type ProfileGroup = typeof ProfileGroupSchema.Type
+
+/**
+ * The caller's own account. `origin: 'provider'` signs in through the identity provider, which keeps its
+ * name, address and password: they are shown read-only.
+ */
+export const AccessProfileSchema = Schema.Struct({
+  email: Schema.NullOr(Schema.String),
+  origin: Schema.Literal('local', 'provider'),
+  provider: Schema.NullOr(Schema.String),
+  provider_label: Schema.NullOr(Schema.String),
+  expires_at: Schema.NullOr(Schema.Number),
+  groups: Schema.Array(ProfileGroupSchema),
+})
+export type AccessProfile = typeof AccessProfileSchema.Type
+
 export const AccessPrincipalSchema = Schema.Struct({
   id: Schema.String,
   login: Schema.NullOr(Schema.String),
@@ -13,6 +36,8 @@ export const AccessPrincipalSchema = Schema.Struct({
   system_administrator: Schema.Boolean,
   credential: Schema.Literal('session', 'token', 'implicit'),
   password_change_required: Schema.Boolean,
+  /** Null for the single local user, who has no account. */
+  profile: Schema.NullOr(AccessProfileSchema),
 })
 
 export const AccessNoticeSchema = Schema.Struct({
@@ -48,6 +73,12 @@ export const GrantSchema = Schema.Struct({
 })
 export type Grant = typeof GrantSchema.Type
 
+export const PasswordRuleSchema = Schema.Struct({
+  minimum_length: Schema.Number,
+  maximum_length: Schema.Number,
+})
+export type PasswordRule = typeof PasswordRuleSchema.Type
+
 export const AccessStateSchema = Schema.Struct({
   mode: Schema.Literal('none', 'required'),
   transport: Schema.Literal('http', 'https'),
@@ -67,6 +98,8 @@ export const AccessStateSchema = Schema.Struct({
     through_groups: Schema.Array(GrantSchema),
   })),
   engagement: Schema.NullOr(Schema.String),
+  /** What every new password is held to, as the server checks it: said under the field before typing. */
+  password_rule: PasswordRuleSchema,
 })
 export type AccessState = typeof AccessStateSchema.Type
 export type AccessNotice = typeof AccessNoticeSchema.Type

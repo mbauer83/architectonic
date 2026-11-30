@@ -9,6 +9,7 @@ exists to prevent going wrong twice.
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from pathlib import Path
 
 from src.application.write_journal import carried_by, still_pending
@@ -99,7 +100,7 @@ def commit_engagement_work(
     return commit
 
 
-def commit_format_upgrade(repo_root: Path, message: str) -> str:
+def commit_format_upgrade(repo_root: Path, message: str, *, trailers: Sequence[str] = ()) -> str:
     """Commit what a persisted-format upgrade wrote, as one recognisable commit. Returns its hash.
 
     The caller has established that the tree was clean before the upgrade wrote, so everything staged
@@ -110,7 +111,7 @@ def commit_format_upgrade(repo_root: Path, message: str) -> str:
     rc, _, stderr = run_repo_git(repo_root, *STAGE_ALL_BUT_RUNTIME_STATE)
     if rc != 0:
         raise RuntimeError(f"Failed to stage the format upgrade: {stderr}")
-    rc, _, stderr = commit_with_identity(repo_root, message)
+    rc, _, stderr = commit_with_identity(repo_root, message, trailers)
     if rc != 0:
         raise RuntimeError(f"Failed to commit the format upgrade: {stderr}")
     commit = current_commit(repo_root) or ""

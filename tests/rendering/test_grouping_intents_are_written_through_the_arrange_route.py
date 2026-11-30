@@ -56,10 +56,15 @@ def test_a_created_grouping_is_placed_and_a_deleted_one_is_dropped(model: Render
     path = Path(model.scenes["groupings"].path)
     artifact_id = path.stem
     orders, billing = stable_id(model.ids["orders"]), stable_id(model.ids["billing"])
-    # Taken over first, so the diagram has a layout for the groupings to be kept matching.
+    # Taken over first, so the diagram has a layout for the groupings to be kept matching. The takeover
+    # states no box (owner, 2026-11-29); the one resized here is stated because it was sized deliberately.
     _arrange(client, artifact_id, [{"intent": "align", "keys": [orders, billing], "edge": "top"}], dry_run=False)
+    desk = next(g for g in _frontmatter(path)["authored-groupings"][0]["groups"])["id"]  # type: ignore[index]
+    assert desk not in (_frontmatter(path)["layout"].get("boxes") or {})  # type: ignore[union-attr]
+    sized = {"boxes": {desk: {"value": {"x": 0, "y": 0, "w": 900, "h": 400}, "based_on": None}}}
+    answer = client.patch(f"/api/diagrams/{artifact_id}/layout", json={"patch": sized, "dry_run": False})
+    assert answer.status_code == 200, answer.text
     before = _frontmatter(path)
-    desk = next(g for g in before["authored-groupings"][0]["groups"])["id"]  # type: ignore[index]
     assert desk in before["layout"]["boxes"]  # type: ignore[index]
 
     create = [{"intent": "create_grouping", "label": "Applications", "keys": [orders, billing]}]

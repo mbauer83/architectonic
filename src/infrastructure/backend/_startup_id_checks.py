@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import logging
-import sys
 from typing import TYPE_CHECKING
+
+from src.infrastructure.backend._not_servable import RepositoryNotServable
 
 if TYPE_CHECKING:
     from src.application.ports import ReadableArtifactStore
@@ -17,12 +18,10 @@ def assert_no_duplicate_short_ids(index: "ReadableArtifactStore") -> None:
     duplicates = index.scan_duplicate_short_ids()
     if duplicates:
         detail = "\n".join(f"  {short}: {[str(p) for p in paths]}" for short, paths in sorted(duplicates.items()))
-        logger.error(
-            "Startup aborted — stable id(s) map to multiple files in one mount "
-            "(rename/shadowing hazard); resolve the duplicates and restart:\n%s",
-            detail,
+        raise RepositoryNotServable(
+            "stable id(s) map to multiple files in one mount (rename/shadowing hazard); resolve the "
+            f"duplicates:\n{detail}",
         )
-        sys.exit(1)
 
 
 def assert_no_cross_repo_id_collisions(index: "ReadableArtifactStore") -> None:
@@ -40,9 +39,7 @@ def assert_no_cross_repo_id_collisions(index: "ReadableArtifactStore") -> None:
     collisions = index.cross_repo_duplicate_ids()
     if collisions:
         detail = "\n".join(f"  {aid}" for aid in sorted(collisions))
-        logger.error(
-            "Startup aborted — artifact id(s) exist in both the engagement and enterprise "
-            "repos outside a promotion in progress; resolve the collision and restart:\n%s",
-            detail,
+        raise RepositoryNotServable(
+            "artifact id(s) exist in both the engagement and enterprise repos outside a promotion in "
+            f"progress; resolve the collision:\n{detail}",
         )
-        sys.exit(1)

@@ -12,8 +12,9 @@ quarantined at the write boundary (WU-Q2/Q3).
 from __future__ import annotations
 
 import logging
-import sys
 from pathlib import Path
+
+from src.infrastructure.backend._not_servable import RepositoryNotServable
 
 logger = logging.getLogger(__name__)
 
@@ -58,12 +59,10 @@ def validate_profile_registries(repo_root_path: Path, enterprise_root_path: Path
     findings = _class_a_findings(repo_root_path)
     if findings:
         joined = "\n".join(findings)
-        logger.error(
-            "Startup aborted — attribute profile registry error(s):\n%s\n"
-            "Fix .arch-repo/profiles.yaml (or the offending specialization binding) and restart.",
-            joined,
+        raise RepositoryNotServable(
+            f"attribute profile registry error(s):\n{joined}\n"
+            "Fix .arch-repo/profiles.yaml (or the offending specialization binding).",
         )
-        sys.exit(1)
 
     if enterprise_root_path is not None:
         enterprise_findings = _class_a_findings(enterprise_root_path)

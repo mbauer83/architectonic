@@ -15,8 +15,6 @@ from fastapi import APIRouter, Depends, Query, Request
 
 from src.application.access.explanation import decided_cell, grants_about
 from src.application.access.scope_mask import MASK_ACTIONS, Cell, ScopeMask, cell_key
-from src.application.identity.system_administrators import system_administrators
-from src.domain.clock import epoch_seconds
 from src.domain.identity.grant_scope import GrantScope, GrantScopeInvalid
 from src.domain.identity.principal import Principal, PrincipalId, SessionCredential
 from src.domain.repository.artifact_location import ArtifactKindName
@@ -24,7 +22,7 @@ from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access_reads import AccessExplanationResponse
 from src.infrastructure.rest.contracts.errors import ApiError, DenialDetails
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
-from src.infrastructure.rest.routers._access_authority import administers
+from src.infrastructure.rest.routers._access_authority import administers, administrators_of
 from src.infrastructure.rest.routers._grant_rows import grant_as_shown
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS_ROLES, error_response
 
@@ -66,19 +64,6 @@ def _named(access: AccessRuntime, principal_id: PrincipalId) -> dict[str, Any]:
         "id": principal_id, "login": account.login if account else str(principal_id),
         "display_name": account.display_name if account else None,
     }
-
-
-def _administrators(access: AccessRuntime, place: GrantScope) -> list[dict[str, Any]]:
-    now = epoch_seconds()
-    with access.accounts.store.reading() as view:
-        owners = system_administrators(view, now)
-        return [
-            {"id": account.id, "login": account.login, "display_name": account.display_name,
-             "system_administrator": account.id in owners}
-            for account in view.accounts()
-            if account.login is not None and account.usable_at(now)
-            and administers(access, Principal(account.id, SessionCredential("")), _GIVES_ROLES)(view, place)
-        ]
 
 
 def _grid(mask: ScopeMask, cells: tuple[Cell, ...], place: GrantScope) -> list[dict[str, Any]]:
@@ -125,5 +110,5 @@ def read_access_explanation(  # noqa: PLR0913 - one parameter for each part of t
         ],
         "cells": _grid(access.mask_of(principal), access.grid(), place) if kind is None else [],
         "grants": [grant_as_shown(grant) for grant in grants_about(facts, place)],
-        "administered_by": _administrators(access, place),
+        "administered_by": administrators_of(access, place),
     }

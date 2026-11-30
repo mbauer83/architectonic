@@ -19,6 +19,7 @@ const settle = async () => {
 }
 
 const stateOf = (sso: unknown) => ({
+  password_rule: { minimum_length: 15, maximum_length: 128 },
   mode: 'required', transport: 'https', authenticated: false, principal: null, client_address: null, notices: [],
   mask: null, sso, engagements: [], grants: null, engagement: null,
 })

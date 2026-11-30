@@ -9,12 +9,13 @@ from pydantic import Field
 
 from src.application.access.scope_mask import cell_key
 from src.application.identity.context import IdentityRefused
-from src.application.identity.profile import change_profile
+from src.application.identity.profile import Profile, change_profile, profile_of
 from src.application.identity.records import Notice
 from src.application.identity.roles import grants_held_by
 from src.application.identity.sessions import log_in, log_out
 from src.application.identity.system_administrators import is_system_administrator
 from src.domain.clock import epoch_seconds
+from src.domain.identity.password_rule import MAXIMUM_LENGTH, MINIMUM_LENGTH
 from src.domain.identity.principal import Principal, SessionCredential, TokenCredential
 from src.infrastructure.backend._access_startup import readable_engagements
 from src.infrastructure.backend.session_cookie import clear_session_cookie, session_id_in, set_session_cookie
@@ -30,11 +31,13 @@ from src.infrastructure.rest.routers._openapi import TAG_ACCESS_SIGN_IN, error_r
 
 router = APIRouter(tags=[TAG_ACCESS_SIGN_IN])
 
-_LOGIN_REFUSED = "The name or password is not right, or the account cannot log in now."
+_LOGIN_REFUSED = "The e-mail address, name or password is not right, or the account cannot sign in now."
 
 
 class LoginBody(Stated):
     # Bounded here as well as by the body limit: a password is hashed, and hashing megabytes is the cost.
+    #: The account's e-mail address or its login name. An address several accounts share, or one that is
+    #: another account's login name, signs in none of them: the account's login name still does.
     login: str = Field(min_length=1, max_length=256)
     password: str = Field(min_length=1, max_length=1024)
 
@@ -49,14 +52,32 @@ def _credential(principal: Principal) -> str:
             return "implicit"
 
 
+def _profile(access: AccessRuntime, profile: Profile | None) -> dict[str, Any] | None:
+    if profile is None:
+        return None
+    sso = access.sso
+    return {
+        "email": profile.email, "origin": "local" if profile.provider is None else "provider",
+        "provider": profile.provider,
+        "provider_label": sso.label if sso is not None and profile.provider == sso.issuer else None,
+        "expires_at": profile.expires_at,
+        "groups": [
+            {"id": group.id, "name": group.name, "source": group.source, "expires_at": group.expires_at}
+            for group in profile.groups
+        ],
+    }
+
+
 def _principal(access: AccessRuntime, principal: Principal, now: int) -> dict[str, Any]:
     if access.identity is None:
         local = {"login": None, "display_name": None, "system_administrator": True, "credential": "implicit"}
-        return {"id": principal.id, "password_change_required": False, **local}
+        return {"id": principal.id, "password_change_required": False, "profile": None, **local}
     with access.identity.store.reading() as view:
         account = view.account(principal.id)
         administers = is_system_administrator(view, principal.id, now)
+        profile = profile_of(view, principal.id, now)
     return {
+        "profile": _profile(access, profile),
         "id": principal.id,
         "login": account.login if account else None,
         "display_name": account.display_name if account else None,
@@ -86,6 +107,7 @@ def _state(
         "engagements": readable_engagements(access, principal) if principal is not None else [],
         "grants": _own_grants(access, principal),
         "engagement": engagement.name if (engagement := _served.current()) is not None else None,
+        "password_rule": {"minimum_length": MINIMUM_LENGTH, "maximum_length": MAXIMUM_LENGTH},
     }
 
 
@@ -161,7 +183,8 @@ def change_own_profile(
 def log_in_to_a_session(
     body: LoginBody, request: Request, response: Response, access: AccessRuntime = Depends(access_dependency),
 ) -> dict[str, Any]:
-    """Start a browser session. Any session the browser already held is ended, whether this login succeeds or not."""
+    """Start a browser session, signed in by e-mail address or login name. Any session the browser already
+    held is ended, whether this sign-in succeeds or not. A refusal says the same whatever went wrong."""
     if access.identity is None:
         raise ApiError(409, "conflict", "This backend runs without accounts; there is nothing to log in to.")
     transport, now = access.settings.transport, epoch_seconds()

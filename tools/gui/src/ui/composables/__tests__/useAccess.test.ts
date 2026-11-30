@@ -8,6 +8,7 @@ import { can, loadAccess, mustLogIn, resetAccessForTest, useAccess, useCan } fro
  */
 
 const stateOf = (over: Record<string, unknown>) => ({
+  password_rule: { minimum_length: 15, maximum_length: 128 },
   mode: 'required', transport: 'http', authenticated: false, principal: null, client_address: null, notices: [],
   mask: null,
   sso: null,
@@ -80,7 +81,7 @@ describe('who must log in', () => {
 })
 
 describe('logging in and out', () => {
-  const principal = { id: 'usr_1', login: 'owner', display_name: null, system_administrator: true, credential: 'session', password_change_required: false }
+  const principal = { id: 'usr_1', login: 'owner', display_name: null, system_administrator: true, credential: 'session', password_change_required: false, profile: null }
 
   it('holds the principal and shows an owner what happened since their last login', async () => {
     const notice = { at: 5, kind: 'administrator-recovered', detail: 'A system administrator was reset by OS user root.' }
