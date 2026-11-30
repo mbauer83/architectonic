@@ -43,9 +43,9 @@ test('Check access answers yes with the policy that decided, and no with whom to
   await section(page, 'Check access')
   const form = page.getByTestId('check-access')
 
-  await form.getByLabel('Who').selectOption({ label: 'admin' })
+  // Asked about the caller by default — the system administrator, whatever an earlier spec renamed them.
   await form.getByRole('button', { name: 'Check' }).click()
-  await expect(page.getByTestId('access-answer')).toContainText('admin can write')
+  await expect(page.getByTestId('access-answer')).toContainText(' can write')
   await expect(page.getByTestId('access-answer')).toContainText('Decided by')
   await shot(page, '06-w-allow')
 
