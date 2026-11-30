@@ -121,6 +121,10 @@ _GIT_SCHEMES = ("https://", "ssh://")
 class SourceRefused(ValueError):
     """A name or a source that no repository is fetched for: said before anything is cloned or read."""
 
+    def __init__(self, message: str, *, about: Literal["name", "source"] = "source") -> None:
+        self.about: Literal["name", "source"] = about
+        super().__init__(message)
+
 
 @dataclass(frozen=True, slots=True)
 class GitSource:
@@ -154,7 +158,7 @@ def acceptable_name(name: str) -> str:
     if not _NAME.fullmatch(name) or name in (".", ".."):
         raise SourceRefused(
             "An engagement's name is 1 to 64 letters, digits, dots, hyphens or underscores, starting with a "
-            "letter or digit; it is part of its address.",
+            "letter or digit; it is part of its address.", about="name",
         )
     return name
 

@@ -123,6 +123,16 @@ CREATE TABLE IF NOT EXISTS password_links (
 ) STRICT;
 CREATE INDEX IF NOT EXISTS password_links_by_principal ON password_links (principal_id);
 
+CREATE TABLE IF NOT EXISTS attached_engagements (
+    name TEXT PRIMARY KEY,
+    source TEXT NOT NULL,
+    folder TEXT NOT NULL,
+    read_only INTEGER NOT NULL CHECK (read_only IN (0, 1)),
+    digest TEXT NOT NULL,
+    attached_at INTEGER NOT NULL,
+    attached_by TEXT NOT NULL
+) STRICT;
+
 CREATE TABLE IF NOT EXISTS password_link_validity (
     kind TEXT PRIMARY KEY CHECK (kind IN ('invite', 'reset')),
     seconds INTEGER NOT NULL CHECK (seconds > 0),

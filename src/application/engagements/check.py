@@ -59,6 +59,14 @@ class EngagementsDirectory:
         return self.root / name / REPOSITORY_FOLDER
 
 
+def folder_to_look_at(directory: EngagementsDirectory, source: FolderSource, served_roots: Collection[Path]) -> Path:
+    """The folder `source` names, refused where it is served already under another name."""
+    root = directory.folder(source)
+    if any(is_root(root, served) for served in served_roots):
+        raise SourceRefused(f"The folder {source.path} is served already, under another name.")
+    return root
+
+
 def check_engagement(
     name: str, source: EngagementSource, *, directory: EngagementsDirectory, taken: Collection[str],
     served_roots: Collection[Path], fetcher: RepositoryFetcher, inspect: RepositoryInspector,
@@ -66,13 +74,10 @@ def check_engagement(
     """What the repository is found to be, offered as `name`; nothing is attached and nothing is kept.
     Refused before anything is fetched for a name in use or a folder already served."""
     if acceptable_name(name) in taken:
-        raise SourceRefused(f"An engagement called {name} is served already.")
+        raise SourceRefused(f"An engagement called {name} is served already.", about="name")
     match source:
         case FolderSource():
-            root = directory.folder(source)
-            if any(is_root(root, served) for served in served_roots):
-                raise SourceRefused(f"The folder {source.path} is served already, under another name.")
-            return inspect(root, name=name, source=source.stated)
+            return inspect(folder_to_look_at(directory, source, served_roots), name=name, source=source.stated)
         case GitSource():
             staging = directory.staging()
             try:

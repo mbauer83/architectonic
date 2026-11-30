@@ -53,6 +53,12 @@ def serve(engagement: ServedEngagement, *, beside_the_others: bool = False) -> N
         _engagements[engagement.name] = engagement
 
 
+def withdraw(name: str) -> ServedEngagement | None:
+    """Stop serving the engagement called `name`; the one withdrawn, or None where none was served."""
+    with _lock:
+        return _engagements.pop(name, None)
+
+
 def serve_none() -> None:
     with _lock:
         _engagements.clear()

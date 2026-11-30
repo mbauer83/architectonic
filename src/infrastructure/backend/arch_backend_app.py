@@ -263,6 +263,8 @@ def _build_app(  # type: ignore[no-untyped-def]
     from src.infrastructure.rest.routers._openapi import APP_RESPONSES
     from src.infrastructure.rest.routers.access_area import ACCESS_ROUTERS
     from src.infrastructure.rest.routers.admin import router as admin_router
+    from src.infrastructure.rest.routers.admin_engagement_upgrade import router as engagement_upgrade_router
+    from src.infrastructure.rest.routers.admin_engagements import router as engagements_router
     from src.infrastructure.rest.routers.assurance.router import router as assurance_router
     from src.infrastructure.rest.routers.authoring_guidance import router as authoring_guidance_router
     from src.infrastructure.rest.routers.candidate_picture import router as candidate_picture_router
@@ -400,7 +402,8 @@ def _build_app(  # type: ignore[no-untyped-def]
         modules_router, promote_router,
         candidates_router, candidate_target_state_router, candidate_picture_router, stress_evaluation_router,
         exchange_router,
-        scratchpads_router, icons_router, sync_router, admin_router, events_router, assurance_router,
+        scratchpads_router, icons_router, sync_router, admin_router, engagements_router, events_router,
+        assurance_router, engagement_upgrade_router,
         authoring_guidance_router,
         viewpoints_router, viewpoint_authoring_router,
         *ACCESS_ROUTERS,

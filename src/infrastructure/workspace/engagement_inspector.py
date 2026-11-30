@@ -37,7 +37,8 @@ _GIT = ".git"
 _RUNS_A_PROGRAM = ("fsmonitor", "hookspath", "sshcommand", "askpass", "editor", "pager")
 
 
-def _version() -> str:
+def software_version() -> str:
+    """The version of this product, as an upgrade report records it."""
     from importlib.metadata import PackageNotFoundError, version  # noqa: PLC0415
 
     try:
@@ -66,7 +67,7 @@ def _format(root: Path) -> FormatReading:
         return FormatReading("too_new", recorded, reason=reason)
     try:
         report = evaluate_repository(
-            FilesystemRepoUpgradeView(root), registry=build_registry(), software_version=_version(),
+            FilesystemRepoUpgradeView(root), registry=build_registry(), software_version=software_version(),
         )
     finally:
         close_shared_indexes_under(root)

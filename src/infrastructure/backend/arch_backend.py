@@ -26,8 +26,9 @@ from src.infrastructure.backend._lifecycle_cli import (
     _run_stop,
     _stop_for_restart,
 )
+from src.infrastructure.backend._not_servable import RepositoryNotServable
 from src.infrastructure.backend._settings_at_start import under_readable_settings
-from src.infrastructure.backend._startup_repository import initialise_repo, run_startup_validations
+from src.infrastructure.backend._startup_repository import initialise_repo, validate_served_repository
 from src.infrastructure.backend.arch_backend_app import _build_app
 from src.infrastructure.backend.backend_probe import (
     await_backend_startup,
@@ -43,6 +44,7 @@ from src.infrastructure.backend.backend_state import (
     write_backend_state,
 )
 from src.infrastructure.backend.bind_policy import REMOTE_OPT_IN_FLAG, bind_refusal, is_loopback
+from src.infrastructure.backend.engagement_attachments import attached_engagements_to_serve
 from src.infrastructure.backend.log_rotation import (
     keep_bounded,
     point_output_at,
@@ -371,11 +373,16 @@ def _run_foreground(args: argparse.Namespace, parser: argparse.ArgumentParser, r
     access = open_configured_access(parser.error, repo_root_path)
     serving = {served_engagement_name(repo_root_path, start=Path.cwd()): repo_root_path}
     serving |= engagements_also_served(args.also_serve, serving, parser.error)
+    attached = attached_engagements_to_serve(access, serving, parser.error)
     opened = []
-    for name, root in serving.items():
-        repo = initialise_repo(root, enterprise_root_path, args)
-        run_startup_validations(repo)
-        opened.append((name, repo, root))
+    for name, root, read_only in [*((name, root, False) for name, root in serving.items()), *attached]:
+        try:
+            repo = initialise_repo(root, enterprise_root_path, args)
+            validate_served_repository(repo)
+        except RepositoryNotServable as refused:
+            logger.error("Startup aborted — %s: %s\nFix it and restart.", name, refused)
+            sys.exit(1)
+        opened.append((name, repo, root, read_only))
     _configure_server_state(opened, enterprise_root_path, args, access)
 
     # Started here rather than from the application's lifespan: rotation re-points *this process's*
@@ -397,44 +404,30 @@ def _run_foreground(args: argparse.Namespace, parser: argparse.ArgumentParser, r
         logger.info("Removing this process's backend state file")
         remove_own_backend_state()
 def _configure_server_state(
-    opened: "list[tuple[str, ArtifactRepository, Path]]", enterprise_root_path: Path | None,
+    opened: "list[tuple[str, ArtifactRepository, Path, bool]]", enterprise_root_path: Path | None,
     args: argparse.Namespace, access: "AccessRuntime",
 ) -> None:
-    """Serve every opened engagement, and install the one write executor that authorizes each change
-    against the engagement it is addressed to."""
-    from src.application.artifacts.document_schema import load_document_schemata
+    """Serve every opened engagement — each read-only where `args` says so for all, or its attachment
+    does for it — and install the one write executor that authorizes each change against the engagement
+    it is addressed to."""
+    from src.infrastructure.backend.served_engagements import (
+        ServingConditions,
+        of_the_addressed_engagement,
+        start_serving,
+        stop_serving_everything,
+    )
     from src.infrastructure.mcp.artifact_mcp.mutation_registration import install_mutation_executor
-    from src.infrastructure.rest.routers import _served
-    from src.infrastructure.workspace.mutation_gate import get_workspace_gate
     from src.infrastructure.write.authorized_mutation_executor import build_workspace_mutation_executor
-    from src.infrastructure.write.workspace_authorization import (
-        ServedAuthorizationSnapshots,
-        WorkspaceAuthorizationSnapshots,
-        persisted_sync_health,
-    )
+    from src.infrastructure.write.workspace_authorization import ServedAuthorizationSnapshots
 
-    health_kwargs = (
-        {"sync_health": persisted_sync_health(enterprise_root_path)} if enterprise_root_path is not None else {}
-    )
-    snapshots = {}
-    _served.serve_none()
-    for name, repo, root in opened:
-        _served.serve(
-            _served.ServedEngagement(name, repo, root, enterprise_root_path, args.admin_mode, args.read_only),
-            beside_the_others=True,
-        )
-        load_document_schemata(root)
-        snapshots[name] = WorkspaceAuthorizationSnapshots(
-            engagement_root=root, enterprise_root=enterprise_root_path, admin_mode=args.admin_mode,
-            read_only=args.read_only, gate=get_workspace_gate(), **health_kwargs,
-        )
+    conditions = ServingConditions(enterprise_root_path, args.admin_mode)
+    stop_serving_everything()
+    for name, repo, root, read_only in opened:
+        # The lifespan starts a watcher for each engagement served at start.
+        start_serving(name, repo, root, conditions, read_only=args.read_only or read_only, watched=False)
         if args.read_only:
             from src.infrastructure.workspace.write_block_manager import block_repo
             block_repo(root, reason="read_only")
-
-    def of_the_addressed_engagement() -> WorkspaceAuthorizationSnapshots | None:
-        served = _served.current()
-        return snapshots.get(served.name) if served is not None else None
 
     install_mutation_executor(
         build_workspace_mutation_executor(

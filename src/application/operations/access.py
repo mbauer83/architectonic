@@ -73,6 +73,13 @@ OPERATIONS = (
     Operation("access_list_roles", "administer", r.repository()),
     Operation("access_list_decisions", "administer", r.deployment),
     Operation("access_list_read_counts", "administer", r.deployment),
+    # The engagements the deployment serves: a system administrator's to attach and detach, from a
+    # session — an attach clones with the deployment's machine account.
+    Operation("access_list_engagements", "administer", r.deployment),
+    Operation("access_attach_engagement", "administer", r.deployment, session_only=True),
+    Operation("access_detach_engagement", "administer", r.deployment, session_only=True),
+    Operation("access_review_engagement_upgrade", "administer", r.deployment),
+    Operation("access_upgrade_engagement", "administer", r.deployment, session_only=True),
     Operation("access_list_spaces", "administer", r.deployment),
     Operation("access_create_space", "administer", r.deployment),
     Operation("access_update_space", "administer", r.deployment),

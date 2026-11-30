@@ -687,6 +687,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/api/engagements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The engagements this deployment serves
+         * @description Each engagement served, by name: its address, whether it was attached here and from what, whether
+         *     it is read-only, its format, the spaces that hold it and who administers it.
+         */
+        get: operations["access_list_engagements"];
+        put?: never;
+        /**
+         * Check or attach an engagement
+         * @description Check a repository offered as an engagement, or attach it. The add fetches or looks at it again and
+         *     attaches it only where it is still what was checked (`expected_digest`). An upgradable repository is
+         *     attached read-only; a refused one is not attached.
+         */
+        post: operations["access_attach_engagement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api/engagements/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Detach an engagement
+         * @description Stop serving an engagement attached here. Its repository stays where it is, and so do the roles,
+         *     groups and tokens that name it: they grant nothing while it is not served.
+         */
+        delete: operations["access_detach_engagement"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api/engagements/{name}/upgrade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Review the upgrade of an engagement
+         * @description What upgrading the repository of an engagement attached read-only would change, step by step and
+         *     file by file, worked out on a copy of it. Nothing is written.
+         */
+        get: operations["access_review_engagement_upgrade"];
+        put?: never;
+        /**
+         * Accept or reject the upgrade of an engagement
+         * @description `accept` applies the steps as one commit (`Requested-by:` the administrator, `Upgraded-from:
+         *     format N`) and pushes it, or — where the remote refuses — pushes it to `arch-upgrade/format-<N>` and
+         *     keeps the engagement read-only until that is merged and pulled. `reject` keeps it attached read-only.
+         */
+        post: operations["access_upgrade_engagement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/api/entities": {
         parameters: {
             query?: never;
@@ -12423,6 +12498,131 @@ export interface components {
             upper_at_most: number;
         };
         /**
+         * EngagementCheckResponse
+         * @description A repository offered as an engagement, looked at; nothing was attached and nothing kept.
+         *
+         *     `outcome`: `current` is attached as it is; `upgradable` is attached read-only until its upgrade is
+         *     accepted; `findings` is attached with the findings left inert; `refused` is not attached. The add is
+         *     held to `digest`: it attaches only what was checked.
+         */
+        EngagementCheckResponse: {
+            /** Digest */
+            digest: string;
+            /** Findings */
+            findings: components["schemas"]["EngagementFindingResponse"][];
+            format: components["schemas"]["EngagementFormatResponse"];
+            /** Name */
+            name: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "current" | "upgradable" | "findings" | "refused";
+            /** Read Only */
+            read_only: boolean;
+            /** Source */
+            source: string;
+        };
+        /**
+         * EngagementDetachPreviewResponse
+         * @description What detaching the engagement ends. Nothing here is deleted: the repository stays where it is,
+         *     and the roles, groups and tokens naming the engagement grant nothing while it is not served and hold
+         *     again if it is attached again under the same name.
+         */
+        EngagementDetachPreviewResponse: {
+            /** Groups */
+            groups: string[];
+            /** Name */
+            name: string;
+            /** Roles */
+            roles: components["schemas"]["GrantResponse"][];
+            /** Spaces */
+            spaces: string[];
+            /** Tokens */
+            tokens: number;
+        };
+        /**
+         * EngagementFindingResponse
+         * @description Something the repository carries. `refuses`: it is not attached for this; otherwise it is reported
+         *     and attached inert.
+         */
+        EngagementFindingResponse: {
+            /** Detail */
+            detail: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "symlink_outside" | "too_large" | "access_files" | "git_configuration_inert";
+            /** Path */
+            path: string;
+            /** Refuses */
+            refuses: boolean;
+        };
+        /** EngagementFormatResponse */
+        EngagementFormatResponse: {
+            /** Product */
+            product: string;
+            /** Reason */
+            reason: string | null;
+            /** Recorded */
+            recorded: string | null;
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "current" | "upgradable" | "too_new" | "invalid";
+            /** Upgrade Steps */
+            upgrade_steps: string[];
+        };
+        /** EngagementOffer */
+        EngagementOffer: {
+            /** Expected Digest */
+            expected_digest?: string | null;
+            /** Name */
+            name: string;
+            /** Source */
+            source: components["schemas"]["GitSourceBody"] | components["schemas"]["FolderSourceBody"];
+        };
+        /** EngagementPageResponse */
+        EngagementPageResponse: {
+            /** Items */
+            items: components["schemas"]["EngagementResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /**
+         * EngagementResponse
+         * @description An engagement this deployment serves.
+         */
+        EngagementResponse: {
+            /** Address */
+            address: string;
+            /** Administrators */
+            administrators: components["schemas"]["AdministratorResponse"][];
+            /** Attached At */
+            attached_at: number | null;
+            /** Attached By */
+            attached_by: string | null;
+            /** Format Contract */
+            format_contract: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "start" | "attached";
+            /** Read Only */
+            read_only: boolean;
+            /** Source */
+            source: string | null;
+            /** Spaces */
+            spaces: string[];
+        };
+        /**
          * EngagementSaveResponse
          * @description A commit on the engagement repository, optionally pushed.
          *
@@ -13508,6 +13708,16 @@ export interface components {
             /** Worst Action Priority */
             worst_action_priority: ("high" | "medium" | "low" | "indeterminate") | null;
         };
+        /** FolderSourceBody */
+        FolderSourceBody: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "folder";
+            /** Path */
+            path: string;
+        };
         /**
          * ForkLineageSpec
          * @description Where a forked definition came from, stamped server-side at fork time.
@@ -13671,6 +13881,21 @@ export interface components {
             rejected: boolean;
             /** Remote */
             remote: string;
+        };
+        /** GitSourceBody */
+        GitSourceBody: {
+            /**
+             * Branch
+             * @default main
+             */
+            branch: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "git";
+            /** Url */
+            url: string;
         };
         /**
          * GrantResponse
@@ -19646,6 +19871,64 @@ export interface components {
             /** Tags */
             tags?: string[] | null;
         };
+        /** UpgradeDecision */
+        UpgradeDecision: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "accept" | "reject";
+            /** Expected Digest */
+            expected_digest?: string | null;
+        };
+        /** UpgradeDecisionResponse */
+        UpgradeDecisionResponse: {
+            /** Branch */
+            branch: string | null;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "accept" | "reject";
+            /** Published */
+            published: ("pushed" | "branch" | "local" | "nothing") | null;
+            /** Read Only */
+            read_only: boolean;
+        };
+        /** UpgradeFileResponse */
+        UpgradeFileResponse: {
+            /** Diff */
+            diff: string;
+            /** Path */
+            path: string;
+        };
+        /**
+         * UpgradeReviewResponse
+         * @description What upgrading the engagement's repository would change, step by step, worked out on a copy;
+         *     nothing was written. Accepting is held to `digest`. No steps: the repository is current, and
+         *     accepting opens the engagement for writing once its upstream holds what it holds.
+         */
+        UpgradeReviewResponse: {
+            /** Digest */
+            digest: string;
+            /** From Format */
+            from_format: string | null;
+            /** Name */
+            name: string;
+            /** Steps */
+            steps: components["schemas"]["UpgradeStepResponse"][];
+            /** To Format */
+            to_format: string;
+        };
+        /** UpgradeStepResponse */
+        UpgradeStepResponse: {
+            /** Description */
+            description: string;
+            /** Files */
+            files: components["schemas"]["UpgradeFileResponse"][];
+            /** Step Id */
+            step_id: string;
+        };
         /**
          * UpsertPatchWire
          * @description The patches to apply, per collection.
@@ -22602,6 +22885,302 @@ export interface operations {
             };
             /** @description Write temporarily rejected by the workspace gate (retryable) */
             423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_list_engagements: {
+        parameters: {
+            query?: {
+                /** @description The `next_cursor` of the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementPageResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_attach_engagement: {
+        parameters: {
+            query?: {
+                /** @description Look at the repository and answer what was found; attach nothing */
+                check?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EngagementOffer"];
+            };
+        };
+        responses: {
+            /** @description The check; nothing was attached or kept */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementCheckResponse"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementResponse"];
+                };
+            };
+            /** @description The repository could not be fetched, changed since its check, or was refused */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The name or the source is not acceptable, or the add names no check */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_detach_engagement: {
+        parameters: {
+            query?: {
+                /** @description The engagement's name, typed */
+                confirm?: string | null;
+                /** @description Answer what detaching would end, and change nothing */
+                preview?: boolean;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What detaching would end; nothing changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementDetachPreviewResponse"];
+                };
+            };
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No engagement of that name is served */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The engagement was not attached here: its start configuration serves it */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The name was not typed to confirm */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_review_engagement_upgrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpgradeReviewResponse"];
+                };
+            };
+            /** @description No engagement of that name is served */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description It was not attached for an upgrade, or the upgrade changed since its review */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_upgrade_engagement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpgradeDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpgradeDecisionResponse"];
+                };
+            };
+            /** @description No engagement of that name is served */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description It was not attached for an upgrade, or the upgrade changed since its review */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description An accept names no review */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

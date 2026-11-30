@@ -75,6 +75,24 @@ class PasswordLink:
 
 
 @dataclass(frozen=True, slots=True)
+class AttachedEngagement:
+    """An engagement a system administrator attached to the running deployment: served from the next
+    request on, and again at every start, until it is detached."""
+
+    name: str
+    #: The source as it was stated and checked: a git address with its branch, or a folder.
+    source: str
+    #: Where its repository is, relative to the engagements directory.
+    folder: str
+    #: Attached needing an upgrade: served, and written by nobody until the upgrade is accepted.
+    read_only: bool
+    #: The digest of the check the attachment was held to.
+    digest: str
+    attached_at: int
+    attached_by: PrincipalId
+
+
+@dataclass(frozen=True, slots=True)
 class LinkValidityChanged:
     """How long links of one kind stay usable, as a system administrator stated it in place of the
     deployment's setting."""

@@ -15,6 +15,7 @@ backend.
 - [Which addresses reach the backend](#which-addresses-reach-the-backend)
 - [Scenarios](#scenarios)
 - [Roles, groups and spaces](#roles-groups-and-spaces)
+- [Attaching an engagement](#attaching-an-engagement)
 - [Single sign-on](#single-sign-on)
 - [MCP clients](#mcp-clients)
 - [Commits and who made them](#commits-and-who-made-them)
@@ -376,6 +377,49 @@ repository.** An engagement is one git repository, and anyone who can read that 
 git platform, or on the server's disk, reads all of it whatever role they hold here. Where two
 groups of people must not see each other's content at all, keep that content in separate
 engagements with separate repositories, or in separate deployments.
+
+&nbsp;
+
+## Attaching an engagement
+
+A system administrator attaches an engagement to a running deployment and detaches it again, without a
+restart. The repository comes from a git address (`https://` or `ssh://`), cloned with the
+deployment's machine account into `engagements/<name>/architecture-repository` of the workspace, or
+from a folder already inside the workspace's `engagements/` folder. Nothing outside that folder is
+read.
+
+Attaching is two steps. `POST /admin/api/engagements?check=true` looks at the repository and answers
+its format against the format contract this product writes, what it carries, and a digest; a remote
+repository is cloned for the check and removed again. `POST /admin/api/engagements` with that digest
+attaches it, and only if it is still what was checked.
+
+| Outcome | What happens |
+| --- | --- |
+| `current` | Attached. |
+| `upgradable` | Attached read-only: served and searchable, written by nobody. The check names the `arch-repair upgrade` steps it needs. |
+| `findings` | Attached, with what it carries left inert: access files in `.arch-repo/access/` grant nothing, and git configuration or hooks that name a program are never run. |
+| `refused` | Not attached: a repository that is not an architecture repository, one written by a newer product, one that links outside itself, or one beyond the size limits. |
+
+A repository this product cannot open as it stands, such as one whose `groups.yaml` names a
+meta-ontology it no longer knows, is refused at the add with the reason; the deployment serves on.
+
+An engagement attached read-only is upgraded from its page. `GET /admin/api/engagements/<name>/upgrade`
+runs the upgrade steps on a copy and shows each file they would change; nothing is written.
+`POST` with `{"decision": "accept", "expected_digest": …}` applies them as one commit by the
+deployment's machine account, with `Requested-by:` naming the administrator and `Upgraded-from:`
+naming the earlier format, and pushes it. Where the remote refuses a push to the branch, the commit is
+pushed to `arch-upgrade/format-<N>` instead and the engagement stays read-only until that branch is
+merged upstream; accepting again after that opens it for writing. `"reject"` leaves it read-only.
+Attaching, detaching and each decision appear in the access change history.
+
+Every git process runs with `core.fsmonitor=false` and `core.hooksPath=/dev/null`, and a clone also
+with git's file and `ext` transports refused and without submodules.
+
+An attached engagement is served at every start until it is detached. Detaching
+(`DELETE /admin/api/engagements/<name>?confirm=<name>`, previewed with `preview=true`) stops serving it
+and leaves its repository where it is. The roles, groups and tokens that name it stay in the access
+store and grant nothing while it is not served. An engagement the start configuration serves
+(`arch-backend --engagement`, or the workspace's active one) is not detached this way.
 
 &nbsp;
 

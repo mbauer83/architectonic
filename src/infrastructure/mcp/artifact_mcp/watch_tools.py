@@ -182,3 +182,19 @@ def auto_start_default_watcher(
         enterprise_root=enterprise_root,
     )
     return _start_watcher(roots, interval_s=interval_s, periodic_refresh_s=periodic_refresh_s)
+
+
+def stop_default_watcher(
+    *, repo_root: str, enterprise_root: str | None = None, repo_scope: RepoScope = "both",
+) -> bool:
+    """Stop the watcher `auto_start_default_watcher` started over these roots; False where none runs."""
+    roots = resolve_repo_roots(
+        repo_scope=repo_scope, repo_root=repo_root, repo_preset=None, enterprise_root=enterprise_root,
+    )
+    repo_key = _roots_key(roots)
+    with _watch_lock:
+        stop = _watch_stop.pop(repo_key, None)
+        _watch_threads.pop(repo_key, None)
+    if stop is not None:
+        stop.set()
+    return stop is not None
