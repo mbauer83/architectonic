@@ -1,14 +1,15 @@
 <script setup lang="ts">
 /**
  * Adding content to a space: an engagement, then one of its content groups — or the whole engagement.
- * A group already in another space is refused by the server, which names the space that holds it, and
- * nothing changes.
+ * A group already in another space is refused, and nothing changes; the refusal says which space holds
+ * it, from the server's `space_member_placed` details.
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import { AccessRefused } from '../../../adapters/http/accessClient'
 import { contentGroupsOf, replaceSpaceMembers, type ContentGroup } from '../../../adapters/http/spacesClient'
 import type { Space, SpaceMember } from '../../../domain/schemas/engagements'
 import { kindName } from '../../../domain/accessGrid'
+import { spaceMemberPlacedDetails, type SpaceMemberPlacedDetails } from '../../../domain/schemas/errors'
 import ConfirmDialog from '../ConfirmDialog.vue'
 
 const props = defineProps<{ space: Space, engagements: readonly string[] }>()
@@ -40,6 +41,11 @@ const member = computed<SpaceMember>(() => {
     : { engagement: engagement.value, kind: group.kind, group: group.group }
 })
 
+/** Each group the server says another space holds, and that space, in one sentence. */
+const heldWords = (details: SpaceMemberPlacedDetails): string => details.held
+  .map((held) => `${held.group} (${kindName(held.kind).toLowerCase()} of ${held.engagement}) is already in the space ${held.space}.`)
+  .join(' ')
+
 const add = async (): Promise<void> => {
   busy.value = true
   failure.value = null
@@ -47,7 +53,9 @@ const add = async (): Promise<void> => {
     await replaceSpaceMembers(props.space.id, [...props.space.members, member.value])
     emit('added')
   } catch (error) {
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    const placed = error instanceof AccessRefused && error.body !== null ? spaceMemberPlacedDetails(error.body) : null
+    if (placed !== null) failure.value = heldWords(placed)
+    else failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
   } finally {
     busy.value = false
   }

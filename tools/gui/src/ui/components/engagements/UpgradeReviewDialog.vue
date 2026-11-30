@@ -4,6 +4,8 @@
  * on a copy, with the change to each file. Nothing is written until *Accept*, which applies the steps as
  * one commit and publishes it as the deployment's push setting allows; *Reject* keeps the engagement
  * attached read-only. Either is the review's: if the repository moved since, the server refuses.
+ *
+ * An engagement waiting for its upgrade, not served at all until it is accepted, is offered no *Reject*.
  */
 import { onMounted, ref } from 'vue'
 import { AccessRefused } from '../../../adapters/http/accessClient'
@@ -11,7 +13,7 @@ import { decideUpgrade, reviewUpgrade } from '../../../adapters/http/engagements
 import type { UpgradeDecisionMade, UpgradeReview } from '../../../domain/schemas/engagements'
 import ConfirmDialog from '../ConfirmDialog.vue'
 
-const props = defineProps<{ name: string }>()
+const props = withDefaults(defineProps<{ name: string, rejectable?: boolean }>(), { rejectable: true })
 const emit = defineEmits<{ decided: [message: string], cancel: [] }>()
 
 const review = ref<UpgradeReview | null>(null)
@@ -88,6 +90,7 @@ const decide = async (decision: 'accept' | 'reject'): Promise<void> => {
         </div>
       </details>
       <button
+        v-if="rejectable"
         type="button"
         class="btn btn--small"
         :disabled="busy"

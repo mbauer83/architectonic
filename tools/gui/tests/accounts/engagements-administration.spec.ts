@@ -34,7 +34,7 @@ test('the engagements served are listed by address; a folder that is not there i
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Attach' })).toHaveCount(0)
 })
 
-test('a space is made and filled; the same content group in a second space is refused (4.1)', async ({ page }) => {
+test('a space is made and filled; the same content group in a second space is refused, naming the first (4.1)', async ({ page }) => {
   await signedIn(page)
   await section(page, 'Spaces')
 
@@ -51,8 +51,7 @@ test('a space is made and filled; the same content group in a second space is re
     await page.getByRole('dialog').getByRole('button', { name: 'Add' }).click()
   }
 
-  // The server refuses the overlap; naming the space that holds the group is the server's message to add.
-  await expect(page.getByTestId('space-refused')).toContainText('Already in another space')
+  await expect(page.getByTestId('space-refused')).toContainText('is already in the space storefront')
   await shot(page, '07-s-overlap')
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
   await expect(page.getByTestId('spaces')).toContainText(engagement())

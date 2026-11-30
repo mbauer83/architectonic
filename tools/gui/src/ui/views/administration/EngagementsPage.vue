@@ -2,7 +2,9 @@
 /**
  * Deployment › Engagements: each engagement served, with its address, where it comes from, its format,
  * its spaces and administrators. *Add engagement* checks a repository before attaching it; one attached
- * read-only, in an older format, offers *Review upgrade*; one attached here can be detached.
+ * read-only, in an older format, offers *Review upgrade*; one attached here can be detached. One waiting
+ * for its upgrade is not served until it is accepted: it offers only *Review upgrade*, and its review only
+ * *Accept*.
  */
 import { inject, onMounted, ref } from 'vue'
 import { AccessRefused } from '../../../adapters/http/accessClient'
@@ -19,7 +21,7 @@ const toast = inject(toastKey, () => undefined)
 const names = useAdministrationNames()
 const engagements = ref<readonly Engagement[]>([])
 const failure = ref<string | null>(null)
-type Act = { kind: 'attach' } | { kind: 'upgrade' | 'detach', name: string } | null
+type Act = { kind: 'attach' } | { kind: 'detach', name: string } | { kind: 'upgrade', name: string, rejectable: boolean } | null
 const act = ref<Act>(null)
 
 const load = async (): Promise<void> => {
@@ -72,11 +74,18 @@ onMounted(async () => { await Promise.all([names.load(), load()]) })
       >
         <div class="engagements__main">
           <strong>{{ engagement.name }}</strong>
-          <a :href="engagement.address">{{ engagement.address }}</a>
           <span
-            v-if="engagement.read_only"
+            v-if="engagement.pending_upgrade"
             class="chip chip--quiet"
-          >read only</span>
+            data-testid="pending-upgrade"
+          >waiting for its upgrade; not served</span>
+          <template v-else>
+            <a :href="engagement.address">{{ engagement.address }}</a>
+            <span
+              v-if="engagement.read_only"
+              class="chip chip--quiet"
+            >read only</span>
+          </template>
           <span class="engagements__facts muted">
             {{ engagement.origin === 'start' ? 'served from the start' : `attached ${shownDay(engagement.attached_at)}${
               engagement.attached_by ? ` by ${names.nameOf(engagement.attached_by)}` : ''}` }}
@@ -88,15 +97,15 @@ onMounted(async () => { await Promise.all([names.load(), load()]) })
         </div>
         <div class="actions">
           <button
-            v-if="engagement.read_only && engagement.origin === 'attached'"
+            v-if="engagement.pending_upgrade || (engagement.read_only && engagement.origin === 'attached')"
             type="button"
             class="btn btn--small"
-            @click="act = { kind: 'upgrade', name: engagement.name }"
+            @click="act = { kind: 'upgrade', name: engagement.name, rejectable: !engagement.pending_upgrade }"
           >
             Review upgrade
           </button>
           <button
-            v-if="engagement.origin === 'attached'"
+            v-if="engagement.origin === 'attached' && !engagement.pending_upgrade"
             type="button"
             class="btn btn--small btn--danger"
             @click="act = { kind: 'detach', name: engagement.name }"
@@ -114,6 +123,7 @@ onMounted(async () => { await Promise.all([names.load(), load()]) })
     <UpgradeReviewDialog
       v-if="act?.kind === 'upgrade'"
       :name="act.name"
+      :rejectable="act.rejectable"
       @cancel="act = null"
       @decided="done"
     />
