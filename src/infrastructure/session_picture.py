@@ -105,8 +105,11 @@ def drawn_with_layout(
     source, layout = reconciled_source_and_layout(
         stored, statements, source, change, repo_root=repo_root, ontology=ontology,
     )
-    svg, warnings = render_puml_svg(source, repo_root, diagram_type)
     stated = read_layout(layout)
+    svg, warnings = render_puml_svg(
+        source, repo_root, diagram_type,
+        for_a_layout=not stated.states_nothing(),
+    )
     records = {alias: record for record, alias in own_shapes_of(statements, ontology).items()}
     joined = joined_to_its_picture(statements, stated, ontology)
     if svg is None or stated.states_nothing():

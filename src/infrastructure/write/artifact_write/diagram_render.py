@@ -11,12 +11,14 @@ from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
 from src.domain.icons.resolved_icon import IconSource
 from src.domain.ontology_representation.renderer_capabilities import IconPresentingRenderer
 from src.infrastructure.rendering import plantuml_runner
-from src.infrastructure.rendering.drawn_crash import is_error_picture, is_error_render
+from src.infrastructure.rendering.drawn_crash import drew_a_crash, is_error_picture, is_error_render
 from src.infrastructure.rendering.laid_out_rendering import (
+    DRAWN_WITHOUT_ORTHO,
     NoCanvasSizeError,
     drawn_from_layout,
     png_like_plantuml,
     stored_layout,
+    without_ortho,
 )
 from src.infrastructure.rendering.native_svg import render_native_svg
 from src.infrastructure.rendering.puml_runtime import plantuml_picture_key
@@ -266,9 +268,10 @@ def _render_diagram_svg(
         case Drawn(refusals=(first, *_)) as drawn:
             _fail(warnings, failures, f"SVG render failed: {first.message} {drawn.diagnostics[:200]}".rstrip())
             return None
-        case Drawn(picture=bytes() as picture, diagnostics=said) if is_error_render(said) or is_error_picture(
-            picture.decode("utf-8", errors="replace")
-        ):
+        case Drawn(picture=bytes() as picture, diagnostics=said) if drew_a_crash(picture, said, "svg"):
+            if _laid_out(puml_path) is not None and (fallback := _drawn_without_ortho(puml_body_for_render)):
+                warnings.append(DRAWN_WITHOUT_ORTHO)
+                return _write_composed(fallback, puml_path, rendered_dir, warnings)
             _fail(
                 warnings,
                 failures,
@@ -282,6 +285,17 @@ def _render_diagram_svg(
         case Drawn():
             warnings.append("SVG render produced no output")
             return None
+
+
+def _drawn_without_ortho(render_body: str) -> bytes | None:
+    """PlantUML's picture of a laid-out diagram's prepared *render_body* drawn without ortho, where GraphViz
+    could not route it orthogonally (`without_ortho`); None where it cannot lay it out either way."""
+    unrouted = without_ortho(render_body)
+    match _drawn(unrouted, "svg"):
+        case Drawn(refusals=(), picture=bytes() as picture, diagnostics=said) if not drew_a_crash(picture, said, "svg"):
+            DRAWN.keep(plantuml_picture_key(unrouted, "svg"), picture)
+            return picture
+    return None
 
 
 def _write_composed(picture: bytes, puml_path: Path, rendered_dir: Path, warnings: list[str]) -> Path:

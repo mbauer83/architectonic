@@ -15,6 +15,7 @@ from src.application.puml_relation_parsing import without_layout_links
 from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.layout.layout_block import Layout
 from src.domain.diagrams.layout.rendered_picture import NotReadable
+from src.infrastructure.rendering.drawn_crash import LAYOUT_FAILURE
 from src.infrastructure.rendering.layout.first_layout import first_layout
 from src.infrastructure.rendering.layout.membership_placement import with_new_members
 from src.infrastructure.rendering.layout.plantuml_svg_reader import RenderedDrawing, read_rendered_drawing
@@ -33,9 +34,11 @@ class RendererUnavailable(RuntimeError):
 
 def plantuml_svg(
     puml_body: str, repo_root: Path, diagram_type: str, restyle_prepared: Callable[[str], str] | None = None,
+    *, for_a_layout: bool = False,
 ) -> str:
-    """PlantUML's own SVG of *puml_body*, its prepared body restyled where *restyle_prepared* says. Raises
-    `NotDrawn` with PlantUML's warnings when there is none, `RendererUnavailable` when PlantUML is absent."""
+    """PlantUML's own SVG of *puml_body*, its prepared body restyled where *restyle_prepared* says, and drawn
+    as a picture a layout is drawn from is where *for_a_layout* (`render_puml_bytes`). Raises `NotDrawn`
+    with PlantUML's warnings when there is none, `RendererUnavailable` when PlantUML is absent."""
     from src.application.verification.artifact_verifier_syntax import find_plantuml_jar  # noqa: PLC0415
     from src.infrastructure.rendering.puml_runtime import render_puml_svg  # noqa: PLC0415 - starts the renderer
 
@@ -44,7 +47,9 @@ def plantuml_svg(
             "PlantUML is not installed for this server (plantuml.jar not found), so no diagram can be drawn "
             "or arranged here. Install it (`get-plantuml`) and retry."
         )
-    svg, warnings = render_puml_svg(puml_body, repo_root, diagram_type, restyle_prepared=restyle_prepared)
+    svg, warnings = render_puml_svg(
+        puml_body, repo_root, diagram_type, restyle_prepared=restyle_prepared, for_a_layout=for_a_layout,
+    )
     if svg is None:
         raise NotDrawn(f"PlantUML could not draw the diagram: {'; '.join(warnings)}")
     return svg
@@ -55,19 +60,23 @@ def measure_composition(
 ) -> tuple[str, str]:
     """Return the generated source and the SVG it actually drew, including any necessary rank relaxation.
 
-    Graphviz can crash on nested clusters and return its stack trace as a successful SVG.
-    Only that diagnostic retries, without hidden positioning constraints. Save draws the recovered source.
+    Drawn for a layout, so without ortho where GraphViz cannot route it orthogonally. Where GraphViz
+    cannot lay it out even so, the one retry is without the hidden positioning constraints. Save draws
+    the recovered source.
     """
-    svg = plantuml_svg(body, repo_root, diagram_type, restyle_prepared)
-    if 'data-diagram-type="DESCRIPTION"' not in svg and "An error has occurred" in svg and "plantuml.dot." in svg:
-        body = without_layout_links(body)
-        svg = plantuml_svg(body, repo_root, diagram_type, restyle_prepared)
-    return body, svg
+    try:
+        return body, plantuml_svg(body, repo_root, diagram_type, restyle_prepared, for_a_layout=True)
+    except NotDrawn as refusal:
+        if LAYOUT_FAILURE not in str(refusal):
+            raise
+    body = without_layout_links(body)
+    return body, plantuml_svg(body, repo_root, diagram_type, restyle_prepared, for_a_layout=True)
 
 
 def plantuml_drawing(puml_body: str, repo_root: Path, diagram_type: str) -> RenderedDrawing:
-    """PlantUML's picture of *puml_body*, read. Raises `NotDrawn` where it is not drawn or not readable."""
-    drawing = read_rendered_drawing(plantuml_svg(puml_body, repo_root, diagram_type))
+    """PlantUML's picture of *puml_body*, read to be taken over by a layout, so drawn for one
+    (`render_puml_bytes`). Raises `NotDrawn` where it is not drawn or not readable."""
+    drawing = read_rendered_drawing(plantuml_svg(puml_body, repo_root, diagram_type, for_a_layout=True))
     if isinstance(drawing, NotReadable):
         raise NotDrawn(f"The diagram's picture cannot be read: {drawing.met}")
     return drawing
