@@ -212,3 +212,30 @@ export const PolicyActivationPageSchema = page(PolicyActivationSchema)
 
 export const PolicyActivationTextSchema = Schema.Struct({ ...PolicyActivationSchema.fields, policies: Schema.String })
 export type PolicyActivationText = typeof PolicyActivationTextSchema.Type
+
+/** One decision of the log: who was allowed or refused which operation on what, and what decided it. */
+export const DecisionSchema = Schema.Struct({
+  at: Schema.Number,
+  principal_id: Schema.String,
+  principal_login: Schema.NullOr(Schema.String),
+  token_id: Schema.NullOr(Schema.String),
+  token_name: Schema.NullOr(Schema.String),
+  operation_id: Schema.String,
+  action: Schema.String,
+  resource: Schema.String,
+  outcome: Schema.Literal('allow', 'deny'),
+  reason: Schema.NullOr(Schema.String),
+  determining: Schema.Array(Schema.String),
+})
+export type Decision = typeof DecisionSchema.Type
+export const DecisionPageSchema = page(DecisionSchema)
+
+/** How often one account read one place on one day. */
+export const ReadCountSchema = Schema.Struct({
+  day: Schema.Number,
+  principal_id: Schema.String,
+  resource: Schema.String,
+  count: Schema.Number,
+})
+export type ReadCount = typeof ReadCountSchema.Type
+export const ReadCountPageSchema = page(ReadCountSchema)

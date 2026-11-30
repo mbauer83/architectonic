@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accessGrid, cellWords, placeName } from './accessGrid'
+import { accessGrid, cellWords, orderedKinds, placeName, refusalWords } from './accessGrid'
 
 const cell = (repository: string, space: string | null, kind: string, read: boolean, write: boolean, type = '') =>
   ({ repository, space, kind, type, read, write })
@@ -24,5 +24,13 @@ describe('the access grid', () => {
       return cellWords(place === undefined ? undefined : grid.at(place, 'entity'))
     }
     expect([words(0), words(1), words(2)]).toEqual(['read', '—', 'read · write'])
+  })
+})
+
+describe('kinds and refusals in words', () => {
+  it('orders kinds as the grid does and names a refusal', () => {
+    expect(orderedKinds(['scratchpad', 'entity', 'entity', 'zeta'])).toEqual(['entity', 'scratchpad', 'zeta'])
+    expect(refusalWords('not_permitted')).toBe('No role here gives it.')
+    expect(refusalWords('something_new')).toBe('something new')
   })
 })

@@ -83,6 +83,8 @@ export const QUERY_PARAMETER_ROLES: Readonly<Record<string, QueryParameterRole>>
   'ui/views/LoginView.vue#sso': 'operation-input',
   // Why the sign-in page is shown — signed out, or the session ended. Told once, on arrival.
   'ui/views/LoginView.vue#reason': 'presentation',
+  // Whom Check access asks about first, when the decision log opens it for an entry's account.
+  'ui/views/administration/CheckAccessPage.vue#subject': 'operation-input',
   // The client's request the reader is asked to answer: an operand of answering it, named by the server.
   'ui/views/OAuthConsentView.vue#request': 'operation-input',
   'ui/views/PromoteView.vue#*': 'operation-input',

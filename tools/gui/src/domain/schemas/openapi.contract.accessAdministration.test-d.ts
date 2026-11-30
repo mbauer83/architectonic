@@ -8,6 +8,7 @@ import type {
   AllTokensSchema,
   AssignmentPageSchema,
   ChangesMadeSchema,
+  DecisionPageSchema,
   DeploymentAccessSchema,
   GroupPageSchema,
   GroupSchema,
@@ -18,6 +19,7 @@ import type {
   PolicyActivationTextSchema,
   PolicyPreviewSchema,
   PolicySetSchema,
+  ReadCountPageSchema,
   RolePageSchema,
 } from './accessAdministration'
 
@@ -75,5 +77,10 @@ describe('the administration surface', () => {
       .toEqualTypeOf<Immutable<Schemas['PolicyActivationPageResponse']>>()
     expectTypeOf<SchemaType<typeof PolicyActivationTextSchema>>()
       .toEqualTypeOf<Immutable<Schemas['PolicyActivationTextResponse']>>()
+  })
+
+  it('decodes the decision log and the read counts', () => {
+    expectTypeOf<SchemaType<typeof DecisionPageSchema>>().toEqualTypeOf<Immutable<Schemas['DecisionPageResponse']>>()
+    expectTypeOf<SchemaType<typeof ReadCountPageSchema>>().toEqualTypeOf<Immutable<Schemas['ReadCountPageResponse']>>()
   })
 })

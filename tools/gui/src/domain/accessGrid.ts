@@ -77,3 +77,16 @@ export const cellWords = (cell: MaskCell | undefined): string => {
   if (cell === undefined || !cell.read) return '—'
   return cell.write ? 'read · write' : 'read'
 }
+
+/** Kinds of artifact in the order the grid shows them. */
+export const orderedKinds = (kinds: Iterable<string>): string[] =>
+  [...new Set(kinds)].sort((a, b) => kindRank(a) - kindRank(b) || a.localeCompare(b))
+
+/** Why an action is refused, as the explanation names it (`application/access/explanation.py`), in words. */
+const REFUSALS: Readonly<Record<string, string>> = {
+  not_permitted: 'No role here gives it.',
+  policy_error: 'A policy failed to evaluate, and a failure refuses.',
+  token_scope: 'It is beyond what the token may do.',
+}
+export const refusalWords = (reason: string | null): string =>
+  reason === null ? 'No role here gives it.' : (REFUSALS[reason] ?? reason.replaceAll('_', ' '))

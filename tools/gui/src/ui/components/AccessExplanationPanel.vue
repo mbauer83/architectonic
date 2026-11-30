@@ -6,6 +6,7 @@
 import { computed } from 'vue'
 import type { AccessExplanation, Administrator, CellDecision } from '../../domain/schemas/access'
 import GrantLine from './GrantLine.vue'
+import { refusalWords } from '../../domain/accessGrid'
 
 const props = defineProps<{
   heading: string
@@ -57,7 +58,7 @@ const verb = (decision: CellDecision): string => (decision.action === 'read' ? '
           </p>
         </template>
         <p v-else>
-          {{ verb(decision) }} is not allowed{{ decision.reason ? `: ${decision.reason}` : '.' }}
+          {{ verb(decision) }} is not allowed. {{ refusalWords(decision.reason) }}
           <template v-if="askWhom">
             Ask {{ askWhom }}.
           </template>
