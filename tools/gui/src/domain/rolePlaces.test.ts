@@ -4,10 +4,10 @@ import { assignmentOf, removalOf, rolePlaces } from './rolePlaces'
 
 const state = (systemAdministrator: boolean, roles: string[]): AccessState => ({
   mode: 'required', transport: 'http', authenticated: true, client_address: null, notices: [], sso: null,
-  engagements: ['ENG'], engagement: 'ENG',
+  engagements: ['ENG'], engagement: 'ENG', password_rule: { minimum_length: 15, maximum_length: 1024 },
   principal: {
     id: 'usr_1', login: 'ada', display_name: null, system_administrator: systemAdministrator, credential: 'session',
-    password_change_required: false,
+    password_change_required: false, profile: null,
   },
   grants: { direct: roles.map((role) => ({ subject_kind: 'account' as const, subject_id: 'usr_1', role, engagement: 'ENG', space: null, expires_at: null })), through_groups: [] },
   mask: {

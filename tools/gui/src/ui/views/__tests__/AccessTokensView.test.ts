@@ -30,8 +30,9 @@ const state = {
   sso: null, engagements: ['ENG-A'], grants: null, engagement: 'ENG-A',
   principal: {
     id: 'usr_1', login: 'ada', display_name: 'Ada', system_administrator: false, credential: 'session',
-    password_change_required: false,
+    password_change_required: false, profile: null,
   },
+  password_rule: { minimum_length: 15, maximum_length: 1024 },
 }
 
 /** The page, its server answering the access state and then `answers` in order. */

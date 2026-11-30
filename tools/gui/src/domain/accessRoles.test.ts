@@ -11,9 +11,10 @@ const state = (over: Partial<AccessState> & { direct?: Grant[], viaGroups?: Gran
   engagements: ['ENG-A', 'ENG-B'], engagement: 'ENG-A',
   principal: {
     id: 'acc_1', login: 'ada@example.org', display_name: 'Ada Brandt', system_administrator: over.sysadmin ?? false,
-    credential: 'session', password_change_required: false,
+    credential: 'session', password_change_required: false, profile: null,
   },
   grants: { direct: over.direct ?? [], through_groups: over.viaGroups ?? [] },
+  password_rule: { minimum_length: 15, maximum_length: 1024 },
   ...over,
 })
 
