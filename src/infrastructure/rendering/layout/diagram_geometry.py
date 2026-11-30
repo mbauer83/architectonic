@@ -15,7 +15,11 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from src.application.modeling.diagram_layout_statement import DeclaresElementKinds, joined_to_its_picture
+from src.application.modeling.diagram_layout_statement import (
+    DeclaresElementKinds,
+    joined_to_its_picture,
+    stated_layout,
+)
 from src.domain.diagrams.authored_groupings import GroupingRule
 from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.layout.arrange_intents import ArrangeIntent, arranges, read_intents
@@ -200,7 +204,9 @@ def geometry_response(
     try:
         svg = (
             measure_composition(puml, root, diagram_type, restyle_prepared)[1] if generated
-            else plantuml_svg(puml, root, diagram_type, restyle_prepared)
+            else plantuml_svg(
+                puml, root, diagram_type, restyle_prepared, for_a_layout=stated_layout(frontmatter) is not None,
+            )
         )
     except NotDrawn as refusal:
         raise ValueError(str(refusal)) from refusal

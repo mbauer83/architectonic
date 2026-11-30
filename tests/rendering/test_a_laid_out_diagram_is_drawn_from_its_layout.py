@@ -170,14 +170,21 @@ def test_only_the_lines_touching_what_moved_are_routed(model: RenderedModel) -> 
 
 
 @pytest.mark.parametrize("scene", _SCENES)
-def test_a_first_layout_writes_every_shape_down_as_drawn(model: RenderedModel, scene: str) -> None:
+def test_a_first_layout_places_every_element_as_drawn_and_states_no_grouping_box_or_size(
+    model: RenderedModel, scene: str,
+) -> None:
+    """Owner, 2026-11-29: a takeover states element positions only — an element holding its parts too —
+    with no grouping box, and a size only where someone sized a shape deliberately."""
     frontmatter, picture = _frontmatter(model, scene), _picture(model.scenes[scene].svg)
     diagram = _laid_out(_harvested(model, scene))
     layout = first_layout(picture, diagram)
     after = _composed(model, scene, {**frontmatter, "layout": layout_as_written(layout)})
 
+    instance_of = diagram.instance_by_alias
     drawn = {*picture.elements, *picture.boxes}
-    assert set(layout.elements) == {instance for alias, instance in diagram.instance_by_alias.items() if alias in drawn}
+    assert set(layout.elements) == {instance for alias, instance in instance_of.items() if alias in drawn}
+    assert not layout.boxes
+    assert all(placed.w is None and placed.h is None for placed in layout.elements.values())
     for alias, element in picture.elements.items():
         assert _near(after.elements[alias].extent, element.extent, 1), alias
     assert len(after.relations) == len(picture.relations)

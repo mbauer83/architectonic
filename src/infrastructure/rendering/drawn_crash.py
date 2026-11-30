@@ -4,8 +4,9 @@ PlantUML exits 0 when GraphViz cannot lay a diagram out and draws the failure in
 A stack trace on stderr is one signal; an `EmptySvgException` out of dot's orthogonal router prints
 nothing and is stated only in the picture, where SVG carries it as text. So a crash can be recognised
 in an SVG from either signal, and in a PNG only from stderr. The write path reads it here to keep the
-previous picture, and the preview to answer no picture with a warning — it once answered the crash
-picture with none.
+previous picture, and every on-demand render to answer no picture with a warning — the preview once
+answered the crash picture with none, and the layout routes measured one. A picture drawn for a layout
+is then drawn again without ortho (`laid_out_rendering.without_ortho`).
 """
 
 from __future__ import annotations
