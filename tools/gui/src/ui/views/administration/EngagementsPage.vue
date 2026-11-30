@@ -7,7 +7,7 @@
  * *Accept*.
  */
 import { inject, onMounted, ref } from 'vue'
-import { AccessRefused } from '../../../adapters/http/accessClient'
+import { refusalMessage } from '../../../adapters/http/accessClient'
 import { listEngagements } from '../../../adapters/http/engagementsClient'
 import type { Engagement } from '../../../domain/schemas/engagements'
 import { shownDay } from '../../../domain/posixTime'
@@ -21,14 +21,18 @@ const toast = inject(toastKey, () => undefined)
 const names = useAdministrationNames()
 const engagements = ref<readonly Engagement[]>([])
 const failure = ref<string | null>(null)
-type Act = { kind: 'attach' } | { kind: 'detach', name: string } | { kind: 'upgrade', name: string, rejectable: boolean } | null
+type Act =
+  | { kind: 'attach' }
+  | { kind: 'detach', name: string }
+  | { kind: 'upgrade', name: string, rejectable: boolean }
+  | null
 const act = ref<Act>(null)
 
 const load = async (): Promise<void> => {
   try {
     engagements.value = await listEngagements()
   } catch (error) {
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    failure.value = refusalMessage(error)
   }
 }
 const done = async (message: string): Promise<void> => {
@@ -37,7 +41,8 @@ const done = async (message: string): Promise<void> => {
   await load()
 }
 const administrators = (engagement: Engagement): string =>
-  engagement.administrators.filter((who) => !who.system_administrator).map((who) => who.display_name ?? who.login).join(', ')
+  engagement.administrators.filter((who) => !who.system_administrator)
+    .map((who) => who.display_name ?? who.login).join(', ')
   || 'system administrators only'
 
 onMounted(async () => { await Promise.all([names.load(), load()]) })

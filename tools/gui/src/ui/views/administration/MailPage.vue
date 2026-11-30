@@ -30,7 +30,8 @@ const said = (error: unknown) => (error instanceof AccessRefused
 const errorOn = (field: string): string | null => (failure.value?.field === field ? failure.value.message : null)
 const stated = (link: LinkValidity): string => (link.changed_at === null
   ? 'as the settings file says'
-  : `set ${shownWhen(link.changed_at)} by ${names.nameOf(link.changed_by ?? '')}; the settings file says ${link.setting}`)
+  : `set ${shownWhen(link.changed_at)} by ${names.nameOf(link.changed_by ?? '')};`
+    + ` the settings file says ${link.setting}`)
 
 const save = async (back = false): Promise<void> => {
   failure.value = null

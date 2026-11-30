@@ -38,6 +38,10 @@ export class AccessRefused extends Error {
   }
 }
 
+/** What a page says when a request of the access surface fails: the server's words, or that it could not be reached. */
+export const refusalMessage = (error: unknown): string =>
+  error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+
 export interface TokenRequest {
   readonly name: string
   /** The engagements it reaches; null reaches every engagement its owner reaches. */

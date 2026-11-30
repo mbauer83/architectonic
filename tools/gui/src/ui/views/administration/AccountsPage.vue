@@ -5,7 +5,7 @@
  * account's panel beside the list.
  */
 import { computed, inject, onMounted, ref, watch } from 'vue'
-import { AccessRefused } from '../../../adapters/http/accessClient'
+import { refusalMessage } from '../../../adapters/http/accessClient'
 import {
   listAccounts, listRoles, readDeployment, type AccountFilter, type IdentityChange,
 } from '../../../adapters/http/adminAccessClient'
@@ -43,10 +43,14 @@ const act = ref<Act>(null)
 
 const here = computed(() => (state.value === null ? null : engagementOf(state.value)))
 const places = computed(() => rolePlaces(state.value))
-const shown = computed(() => accounts.value.filter((account) => who.value !== 'administrators' || account.system_administrator))
+const shown = computed(() =>
+  accounts.value.filter((account) => who.value !== 'administrators' || account.system_administrator))
 const opened = computed(() => accounts.value.find((account) => account.id === openId.value) ?? null)
 const chosenIds = computed(() => [...chosen.value])
-const COLUMNS = [{ key: 'choose', label: '', minWidth: '28px' }, { key: 'name', label: 'Name' }, { key: 'origin', label: 'Account' }, { key: 'state', label: 'State' }]
+const COLUMNS = [
+  { key: 'choose', label: '', minWidth: '28px' }, { key: 'name', label: 'Name' },
+  { key: 'origin', label: 'Account' }, { key: 'state', label: 'State' },
+]
 
 const filter = (): AccountFilter => ({
   q: q.value.trim() || undefined, state: stateFilter.value || undefined, sign_in: origin.value || undefined,
@@ -56,7 +60,7 @@ const load = async (): Promise<void> => {
   try {
     accounts.value = await listAccounts(filter())
   } catch (error) {
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    failure.value = refusalMessage(error)
   }
 }
 const later = createDebouncer(250)
@@ -275,7 +279,8 @@ onMounted(async () => {
     />
     <PreviewedChangeDialog
       v-if="act === 'disable' || act === 'enable'"
-      :title="`${act === 'disable' ? 'Disable' : 'Enable'} ${chosen.size} ${chosen.size === 1 ? 'account' : 'accounts'}?`"
+      :title="`${act === 'disable' ? 'Disable' : 'Enable'} ${chosen.size}`
+        + ` ${chosen.size === 1 ? 'account' : 'accounts'}?`"
       :confirm-label="act === 'disable' ? 'Disable' : 'Enable'"
       :destructive="act === 'disable'"
       :changes="stateChanges(act === 'disable' ? 'disable_account' : 'enable_account')"
@@ -291,8 +296,12 @@ onMounted(async () => {
 .accounts__head { justify-content: space-between; }
 .accounts__filters { margin: 8px 0 12px; }
 .accounts__search { min-width: 260px; }
-.accounts__bulk { padding: 8px 12px; margin-bottom: 8px; background: var(--accent-soft); border-radius: 6px; font-size: 13px; }
-.accounts__body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); gap: 16px; align-items: start; }
+.accounts__bulk {
+  padding: 8px 12px; margin-bottom: 8px; background: var(--accent-soft); border-radius: 6px; font-size: 13px;
+}
+.accounts__body {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); gap: 16px; align-items: start;
+}
 .accounts__table { padding: 0; overflow: hidden; }
 .accounts__who { display: flex; gap: 8px; align-items: center; }
 .accounts__avatar {

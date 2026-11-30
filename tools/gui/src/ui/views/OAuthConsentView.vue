@@ -11,7 +11,7 @@
  */
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { AccessRefused, answerOAuthAuthorization, readOAuthAuthorization } from '../../adapters/http/accessClient'
+import { answerOAuthAuthorization, readOAuthAuthorization, refusalMessage } from '../../adapters/http/accessClient'
 import type { OAuthAuthorization } from '../../domain/schemas/access'
 import { useAccess } from '../composables/useAccess'
 
@@ -36,8 +36,6 @@ const rank = (scope: string): number => (ORDER.includes(scope) ? ORDER.indexOf(s
 const allowed = computed(() => [...(asked.value?.scopes ?? [])]
   .sort((a, b) => rank(a) - rank(b)).map((scope) => MEANING[scope] ?? scope))
 
-const said = (error: unknown): string =>
-  error instanceof AccessRefused ? error.message : 'The server could not be reached.'
 
 onMounted(async () => {
   try {
@@ -45,7 +43,7 @@ onMounted(async () => {
     await nextTick()
     refuseButton.value?.focus()
   } catch (error) {
-    failure.value = said(error)
+    failure.value = refusalMessage(error)
   }
 })
 
@@ -54,7 +52,7 @@ const answer = async (approved: boolean) => {
   try {
     window.location.assign(await answerOAuthAuthorization(requestId.value, approved))
   } catch (error) {
-    failure.value = said(error)
+    failure.value = refusalMessage(error)
     busy.value = false
   }
 }

@@ -5,7 +5,7 @@
  * it, from the server's `space_member_placed` details.
  */
 import { computed, onMounted, ref, watch } from 'vue'
-import { AccessRefused } from '../../../adapters/http/accessClient'
+import { AccessRefused, refusalMessage } from '../../../adapters/http/accessClient'
 import { contentGroupsOf, replaceSpaceMembers, type ContentGroup } from '../../../adapters/http/spacesClient'
 import type { Space, SpaceMember } from '../../../domain/schemas/engagements'
 import { kindName } from '../../../domain/accessGrid'
@@ -28,7 +28,7 @@ const load = async (): Promise<void> => {
   try {
     groups.value = await contentGroupsOf(engagement.value)
   } catch (error) {
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    failure.value = refusalMessage(error)
   }
 }
 watch(engagement, load)
@@ -43,7 +43,8 @@ const member = computed<SpaceMember>(() => {
 
 /** Each group the server says another space holds, and that space, in one sentence. */
 const heldWords = (details: SpaceMemberPlacedDetails): string => details.held
-  .map((held) => `${held.group} (${kindName(held.kind).toLowerCase()} of ${held.engagement}) is already in the space ${held.space}.`)
+  .map((held) => `${held.group} (${kindName(held.kind).toLowerCase()} of ${held.engagement})`
+    + ` is already in the space ${held.space}.`)
   .join(' ')
 
 const add = async (): Promise<void> => {
@@ -55,7 +56,7 @@ const add = async (): Promise<void> => {
   } catch (error) {
     const placed = error instanceof AccessRefused && error.body !== null ? spaceMemberPlacedDetails(error.body) : null
     if (placed !== null) failure.value = heldWords(placed)
-    else failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    else failure.value = refusalMessage(error)
   } finally {
     busy.value = false
   }

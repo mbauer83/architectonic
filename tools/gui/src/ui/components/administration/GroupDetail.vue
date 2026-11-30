@@ -5,7 +5,7 @@
  * caller does not administer is read only, and says who chooses its members.
  */
 import { inject, ref } from 'vue'
-import { AccessRefused } from '../../../adapters/http/accessClient'
+import { refusalMessage } from '../../../adapters/http/accessClient'
 import { deleteGroup, makeChanges, renameGroup } from '../../../adapters/http/adminAccessClient'
 import type { AccountName } from '../../../domain/schemas/access'
 import type { Group, IdentityChangePreview } from '../../../domain/schemas/accessAdministration'
@@ -24,14 +24,13 @@ const failure = ref<string | null>(null)
 const adding = ref(false)
 const deleting = ref<IdentityChangePreview | null>(null)
 const place = (group: Group): string => (group.scope === 'deployment' ? 'the deployment' : group.engagement ?? '')
-const said = (error: unknown): string => (error instanceof AccessRefused ? error.message : 'The server could not be reached.')
 
 const attempt = async (act: () => Promise<void>): Promise<void> => {
   failure.value = null
   try {
     await act()
   } catch (error) {
-    failure.value = said(error)
+    failure.value = refusalMessage(error)
   }
 }
 
@@ -55,7 +54,8 @@ const remove = (accountId: string, expiresAt: number | null) => attempt(async ()
 })
 
 const askDelete = () => attempt(async () => {
-  deleting.value = (await deleteGroup(props.group.id, true)) ?? { digest: '', gained: [], gained_total: 0, lost: [], lost_total: 0 }
+  deleting.value = (await deleteGroup(props.group.id, true))
+    ?? { digest: '', gained: [], gained_total: 0, lost: [], lost_total: 0 }
 })
 const confirmDelete = () => attempt(async () => {
   deleting.value = null

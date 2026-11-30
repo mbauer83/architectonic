@@ -4,7 +4,7 @@
  * everywhere* ends them all, this one too, and leaves your access tokens working.
  */
 import { computed, onMounted, ref } from 'vue'
-import { AccessRefused, endOtherSessions, endSession, listSessions } from '../../../adapters/http/accessClient'
+import { endOtherSessions, endSession, listSessions, refusalMessage } from '../../../adapters/http/accessClient'
 import type { Session } from '../../../domain/schemas/access'
 import { shownWhen } from '../../../domain/posixTime'
 import { useAccess } from '../../composables/useAccess'
@@ -23,7 +23,7 @@ const attempt = async (act: () => Promise<void>): Promise<void> => {
   try {
     await act()
   } catch (error) {
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    failure.value = refusalMessage(error)
   }
 }
 

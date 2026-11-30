@@ -28,7 +28,9 @@ export const rolePlaces = (state: AccessState | null): readonly RolePlace[] => {
     .map((cell) => cell.space ?? ''))].sort()
   return [
     { key: 'engagement', label: `All of ${engagement}`, on: 'engagement', space: null },
-    ...spaces.map((space) => ({ key: `space:${space}`, label: `${space} in ${engagement}`, on: 'engagement' as const, space })),
+    ...spaces.map((space) => ({
+      key: `space:${space}`, label: `${space} in ${engagement}`, on: 'engagement' as const, space,
+    })),
     ...(scope.kind === 'deployment'
       ? [{ key: 'deployment', label: 'Whole deployment', on: 'deployment' as const, space: null }]
       : []),

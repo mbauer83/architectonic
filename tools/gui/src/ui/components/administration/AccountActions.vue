@@ -6,7 +6,7 @@
  * is sent. *Disable…* previews what ends and is refused for the last active system administrator.
  */
 import { inject, ref } from 'vue'
-import { AccessRefused } from '../../../adapters/http/accessClient'
+import { refusalMessage } from '../../../adapters/http/accessClient'
 import { issuePasswordLink, updateAccount } from '../../../adapters/http/adminAccessClient'
 import type { Account, PasswordLinkIssued } from '../../../domain/schemas/accessAdministration'
 import type { NameOf } from '../../../domain/identityChangeRecords'
@@ -24,7 +24,6 @@ const asking = ref<Asking>(null)
 const issued = ref<PasswordLinkIssued | null>(null)
 const failure = ref<string | null>(null)
 
-const said = (error: unknown): string => (error instanceof AccessRefused ? error.message : 'The server could not be reached.')
 
 const sendLink = async (signOut: boolean): Promise<void> => {
   asking.value = null
@@ -35,7 +34,7 @@ const sendLink = async (signOut: boolean): Promise<void> => {
     else issued.value = link
     emit('changed')
   } catch (error) {
-    failure.value = said(error)
+    failure.value = refusalMessage(error)
   }
 }
 
@@ -45,7 +44,7 @@ const endSessions = async (): Promise<void> => {
     await updateAccount(props.account.id, { end_sessions: true })
     toast(`${props.nameOf(props.account.id)} is signed out everywhere.`)
   } catch (error) {
-    failure.value = said(error)
+    failure.value = refusalMessage(error)
   }
 }
 

@@ -8,7 +8,7 @@
  * the deployment allows it (`auth.initial_password`), is typed here by the administrator.
  */
 import { computed, inject, ref } from 'vue'
-import { AccessRefused } from '../../../adapters/http/accessClient'
+import { refusalMessage } from '../../../adapters/http/accessClient'
 import { issuePasswordLink, type IdentityChange } from '../../../adapters/http/adminAccessClient'
 import type { ChangesMade, Group, PasswordLinkIssued, Role } from '../../../domain/schemas/accessAdministration'
 import type { NameOf } from '../../../domain/identityChangeRecords'
@@ -45,7 +45,8 @@ const stage = ref<'form' | 'preview' | 'made'>('form')
 const failure = ref<string | null>(null)
 const invitation = ref<PasswordLinkIssued | null>(null)
 
-const typedPassword = computed(() => (props.initialPasswordAllowed && signIn.value === 'password' ? password.value : null))
+const typedPassword = computed(() =>
+  (props.initialPasswordAllowed && signIn.value === 'password' ? password.value : null))
 const changes = computed<IdentityChange[]>(() => {
   const subject = { kind: 'account' as const, id: NEW_ACCOUNT }
   return [
@@ -86,7 +87,7 @@ const made = async (_count: number, answer: ChangesMade): Promise<void> => {
     invitation.value = link
     stage.value = 'made'
   } catch (error) {
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    failure.value = refusalMessage(error)
     stage.value = 'made'
   }
 }
@@ -199,7 +200,8 @@ const made = async (_count: number, answer: ChangesMade): Promise<void> => {
   >
     <p>
       One account{{ rows.length > 0 ? `, ${rows.length} ${rows.length === 1 ? 'role' : 'roles'}` : '' }}{{
-        groupIds.length > 0 ? `, ${groupIds.length} ${groupIds.length === 1 ? 'group' : 'groups'}` : '' }}, made together.
+        groupIds.length > 0 ? `, ${groupIds.length} ${groupIds.length === 1 ? 'group' : 'groups'}` : ''
+      }}, made together.
     </p>
   </PreviewedChangeDialog>
   <ConfirmDialog
@@ -227,7 +229,8 @@ const made = async (_count: number, answer: ChangesMade): Promise<void> => {
       v-else
       role="alert"
     >
-      {{ failure ?? invitation?.reason ?? 'The invitation could not be issued; send a password link from the account.' }}
+      {{ failure ?? invitation?.reason
+        ?? 'The invitation could not be issued; send a password link from the account.' }}
     </p>
   </ConfirmDialog>
 </template>

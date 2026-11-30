@@ -8,7 +8,7 @@
  */
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { AccessRefused } from '../../../adapters/http/accessClient'
+import { AccessRefused, refusalMessage } from '../../../adapters/http/accessClient'
 import { activatePolicySet, previewPolicySet } from '../../../adapters/http/policyClient'
 import type { PolicyPreview } from '../../../domain/schemas/accessAdministration'
 import type { NameOf } from '../../../domain/identityChangeRecords'
@@ -30,7 +30,6 @@ const busy = ref(false)
 // A preview is of the text as it was: typing makes it stale, so activating needs a new one.
 watch(text, () => { preview.value = null })
 const activatable = computed(() => preview.value !== null && preview.value.problems.length === 0)
-const said = (error: unknown): string => (error instanceof AccessRefused ? error.message : 'The server could not be reached.')
 
 const askPreview = async (): Promise<void> => {
   busy.value = true
@@ -39,7 +38,7 @@ const askPreview = async (): Promise<void> => {
   try {
     preview.value = await previewPolicySet(text.value)
   } catch (error) {
-    failure.value = said(error)
+    failure.value = refusalMessage(error)
   } finally {
     busy.value = false
   }
@@ -56,7 +55,7 @@ const activate = async (): Promise<void> => {
   } catch (error) {
     preview.value = null
     if (error instanceof AccessRefused && error.status === 409) stale.value = true
-    else failure.value = said(error)
+    else failure.value = refusalMessage(error)
   }
 }
 </script>
@@ -128,7 +127,10 @@ const activate = async (): Promise<void> => {
       data-testid="policy-preview"
     >
       <template v-if="preview.problems.length > 0">
-        <h3>{{ preview.problems.length }} {{ preview.problems.length === 1 ? 'problem' : 'problems' }}; nothing can be activated</h3>
+        <h3>
+          {{ preview.problems.length }} {{ preview.problems.length === 1 ? 'problem' : 'problems' }};
+          nothing can be activated
+        </h3>
         <ul class="editor__problems">
           <li
             v-for="problem in preview.problems"

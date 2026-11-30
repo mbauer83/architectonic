@@ -4,7 +4,7 @@
  * line, and *Use this text* loads it into the editor for a new preview — never straight back into force.
  */
 import { computed, onMounted, ref } from 'vue'
-import { AccessRefused } from '../../../adapters/http/accessClient'
+import { refusalMessage } from '../../../adapters/http/accessClient'
 import { listPolicyActivations, readPolicyActivation } from '../../../adapters/http/policyClient'
 import type { PolicyActivation, PolicyActivationText } from '../../../domain/schemas/accessAdministration'
 import type { NameOf } from '../../../domain/identityChangeRecords'
@@ -20,19 +20,18 @@ const failure = ref<string | null>(null)
 const changes = computed(() => (compared.value === null ? [] : lineDiff(compared.value.policies, props.inForce)))
 const differs = computed(() => changes.value.some((change) => change.kind !== 'same'))
 
-const said = (error: unknown): string => (error instanceof AccessRefused ? error.message : 'The server could not be reached.')
 onMounted(async () => {
   try {
     activations.value = [...await listPolicyActivations()].sort((a, b) => b.at - a.at)
   } catch (error) {
-    failure.value = said(error)
+    failure.value = refusalMessage(error)
   }
 })
 const compare = async (activation: PolicyActivation): Promise<void> => {
   try {
     compared.value = await readPolicyActivation(activation.id)
   } catch (error) {
-    failure.value = said(error)
+    failure.value = refusalMessage(error)
   }
 }
 </script>
@@ -53,7 +52,8 @@ const compare = async (activation: PolicyActivation): Promise<void> => {
       >
         <span>
           {{ shownWhen(activation.at) }} by {{ nameOf(activation.by) }}
-          <span class="muted">· engine {{ activation.engine_version }} · <code>{{ activation.policy_digest.slice(0, 12) }}</code>
+          <span class="muted">· engine {{ activation.engine_version }} ·
+            <code>{{ activation.policy_digest.slice(0, 12) }}</code>
             <template v-if="activation.held_back > 0"> · {{ activation.held_back }} held back</template></span>
           <span
             v-if="activation.in_force"

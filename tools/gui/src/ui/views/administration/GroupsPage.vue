@@ -5,7 +5,7 @@
  * engagement.
  */
 import { computed, onMounted, ref } from 'vue'
-import { AccessRefused } from '../../../adapters/http/accessClient'
+import { refusalMessage } from '../../../adapters/http/accessClient'
 import { createGroup } from '../../../adapters/http/adminAccessClient'
 import type { Group } from '../../../domain/schemas/accessAdministration'
 import { administrationScope, engagementOf } from '../../../domain/accessRoles'
@@ -24,13 +24,17 @@ const making = ref(false)
 const newName = ref('')
 const newPlace = ref<Group['scope']>('engagement')
 const failure = ref<string | null>(null)
-const COLUMNS = [{ key: 'name', label: 'Name' }, { key: 'place', label: 'Belongs to' }, { key: 'members', label: 'Members', align: 'right' as const }]
+const COLUMNS = [
+  { key: 'name', label: 'Name' }, { key: 'place', label: 'Belongs to' },
+  { key: 'members', label: 'Members', align: 'right' as const },
+]
 
 const opened = computed(() => names.groups.value.find((group) => group.id === openId.value) ?? null)
 const placeOf = (group: Group): string => (group.scope === 'deployment' ? 'the deployment' : group.engagement ?? '')
 /** Only the administrators of the place a group belongs to change its members. */
 const mayChange = (group: Group): boolean =>
-  scope.value?.kind === 'deployment' || (group.scope === 'engagement' && group.engagement === here.value && scope.value !== null)
+  scope.value?.kind === 'deployment'
+  || (group.scope === 'engagement' && group.engagement === here.value && scope.value !== null)
 
 const make = async (): Promise<void> => {
   failure.value = null
@@ -41,7 +45,7 @@ const make = async (): Promise<void> => {
     await names.load()
     openId.value = made.id
   } catch (error) {
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    failure.value = refusalMessage(error)
   }
 }
 const deleted = async (): Promise<void> => {
@@ -132,7 +136,9 @@ onMounted(names.load)
 <style scoped src="../../styles/accessPages.css"></style>
 <style scoped>
 .groups__head { justify-content: space-between; margin-bottom: 12px; }
-.groups__body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 16px; align-items: start; }
+.groups__body {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 16px; align-items: start;
+}
 .groups__table { padding: 0; overflow: hidden; }
 @media (max-width: 1100px) { .groups__body { grid-template-columns: 1fr; } }
 </style>

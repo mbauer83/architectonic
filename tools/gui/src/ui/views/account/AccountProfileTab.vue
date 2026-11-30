@@ -6,7 +6,7 @@
  */
 import { computed, nextTick, ref } from 'vue'
 import { useAccess, adoptAccessState } from '../../composables/useAccess'
-import { AccessRefused, renameSelf } from '../../../adapters/http/accessClient'
+import { refusalMessage, renameSelf } from '../../../adapters/http/accessClient'
 import { rolesHere } from '../../../domain/accessRoles'
 import { shownDay } from '../../../domain/posixTime'
 
@@ -35,7 +35,7 @@ const save = async (): Promise<void> => {
     adoptAccessState(await renameSelf(name === '' ? null : name))
     editing.value = false
   } catch (error) {
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    failure.value = refusalMessage(error)
   }
 }
 </script>

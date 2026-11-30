@@ -8,7 +8,7 @@
  * An engagement waiting for its upgrade, not served at all until it is accepted, is offered no *Reject*.
  */
 import { onMounted, ref } from 'vue'
-import { AccessRefused } from '../../../adapters/http/accessClient'
+import { refusalMessage } from '../../../adapters/http/accessClient'
 import { decideUpgrade, reviewUpgrade } from '../../../adapters/http/engagementsClient'
 import type { UpgradeDecisionMade, UpgradeReview } from '../../../domain/schemas/engagements'
 import ConfirmDialog from '../ConfirmDialog.vue'
@@ -19,13 +19,12 @@ const emit = defineEmits<{ decided: [message: string], cancel: [] }>()
 const review = ref<UpgradeReview | null>(null)
 const failure = ref<string | null>(null)
 const busy = ref(false)
-const said = (error: unknown): string => (error instanceof AccessRefused ? error.message : 'The server could not be reached.')
 
 onMounted(async () => {
   try {
     review.value = await reviewUpgrade(props.name)
   } catch (error) {
-    failure.value = said(error)
+    failure.value = refusalMessage(error)
   }
 })
 
@@ -47,7 +46,7 @@ const decide = async (decision: 'accept' | 'reject'): Promise<void> => {
   try {
     emit('decided', outcome(await decideUpgrade(props.name, decision, review.value.digest)))
   } catch (error) {
-    failure.value = said(error)
+    failure.value = refusalMessage(error)
   } finally {
     busy.value = false
   }

@@ -41,7 +41,8 @@ type Schemas = components['schemas']
 describe('the administration surface', () => {
   it('decodes the account list and a changed account with its preview', () => {
     expectTypeOf<SchemaType<typeof AccountListSchema>>().toEqualTypeOf<Immutable<Schemas['AccountListResponse']>>()
-    expectTypeOf<SchemaType<typeof AccountChangedSchema>>().toEqualTypeOf<Immutable<Schemas['AccountChangedResponse']>>()
+    expectTypeOf<SchemaType<typeof AccountChangedSchema>>()
+      .toEqualTypeOf<Immutable<Schemas['AccountChangedResponse']>>()
   })
 
   it('decodes what an account reaches anything through', () => {
@@ -63,7 +64,8 @@ describe('the administration surface', () => {
     expectTypeOf<SchemaType<typeof GroupSchema>>().toEqualTypeOf<Immutable<Schemas['GroupResponse']>>()
     expectTypeOf<SchemaType<typeof GroupPageSchema>>().toEqualTypeOf<Immutable<Schemas['GroupPageResponse']>>()
     expectTypeOf<SchemaType<typeof RolePageSchema>>().toEqualTypeOf<Immutable<Schemas['RolePageResponse']>>()
-    expectTypeOf<SchemaType<typeof AssignmentPageSchema>>().toEqualTypeOf<Immutable<Schemas['AssignmentPageResponse']>>()
+    expectTypeOf<SchemaType<typeof AssignmentPageSchema>>()
+      .toEqualTypeOf<Immutable<Schemas['AssignmentPageResponse']>>()
   })
 
   it('decodes the history of administrative changes', () => {
@@ -72,7 +74,8 @@ describe('the administration surface', () => {
   })
 
   it("decodes the deployment's settings, every token and the policy set", () => {
-    expectTypeOf<SchemaType<typeof DeploymentAccessSchema>>().toEqualTypeOf<Immutable<Schemas['DeploymentAccessResponse']>>()
+    expectTypeOf<SchemaType<typeof DeploymentAccessSchema>>()
+      .toEqualTypeOf<Immutable<Schemas['DeploymentAccessResponse']>>()
     expectTypeOf<SchemaType<typeof AllTokensSchema>>().toEqualTypeOf<Immutable<Schemas['AllTokensResponse']>>()
     expectTypeOf<SchemaType<typeof PolicySetSchema>>().toEqualTypeOf<Immutable<Schemas['PolicySetResponse']>>()
   })
@@ -101,12 +104,15 @@ describe('the administration surface', () => {
   })
 
   it('decodes the engagements, a check, a detach preview, an upgrade review and its decision', () => {
-    expectTypeOf<SchemaType<typeof EngagementPageSchema>>().toEqualTypeOf<Immutable<Schemas['EngagementPageResponse']>>()
-    expectTypeOf<SchemaType<typeof EngagementCheckSchema>>().toEqualTypeOf<Immutable<Schemas['EngagementCheckResponse']>>()
+    expectTypeOf<SchemaType<typeof EngagementPageSchema>>()
+      .toEqualTypeOf<Immutable<Schemas['EngagementPageResponse']>>()
+    expectTypeOf<SchemaType<typeof EngagementCheckSchema>>()
+      .toEqualTypeOf<Immutable<Schemas['EngagementCheckResponse']>>()
     expectTypeOf<SchemaType<typeof EngagementDetachPreviewSchema>>()
       .toEqualTypeOf<Immutable<Schemas['EngagementDetachPreviewResponse']>>()
     expectTypeOf<SchemaType<typeof UpgradeReviewSchema>>().toEqualTypeOf<Immutable<Schemas['UpgradeReviewResponse']>>()
-    expectTypeOf<SchemaType<typeof UpgradeDecisionSchema>>().toEqualTypeOf<Immutable<Schemas['UpgradeDecisionResponse']>>()
+    expectTypeOf<SchemaType<typeof UpgradeDecisionSchema>>()
+      .toEqualTypeOf<Immutable<Schemas['UpgradeDecisionResponse']>>()
   })
 
   it('decodes the spaces and what each holds', () => {

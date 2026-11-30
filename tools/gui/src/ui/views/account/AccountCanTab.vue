@@ -5,7 +5,7 @@
  * roles the account holds.
  */
 import { computed, ref } from 'vue'
-import { AccessRefused, explainAccess } from '../../../adapters/http/accessClient'
+import { explainAccess, refusalMessage } from '../../../adapters/http/accessClient'
 import type { AccessExplanation } from '../../../domain/schemas/access'
 import { kindName, placeName, type GridPlace } from '../../../domain/accessGrid'
 import { grantsHere } from '../../../domain/accessRoles'
@@ -32,7 +32,7 @@ const open = async (place: GridPlace, kind: string): Promise<void> => {
   try {
     explanation.value = await explainAccess({ kind, space: place.space })
   } catch (error) {
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    failure.value = refusalMessage(error)
   }
 }
 </script>

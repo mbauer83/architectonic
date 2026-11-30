@@ -7,7 +7,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { apiUrl } from '../../../adapters/http/apiAddress'
-import { AccessRefused, listTokens, readClientConfiguration } from '../../../adapters/http/accessClient'
+import { listTokens, readClientConfiguration, refusalMessage } from '../../../adapters/http/accessClient'
 import type { ClientSnippet, Token } from '../../../domain/schemas/access'
 import { tokenReach, tokenState } from '../../../domain/accessTokens'
 import { nowInSeconds, shownDay } from '../../../domain/posixTime'
@@ -37,7 +37,7 @@ onMounted(async () => {
     tokens.value = (await listTokens()).filter((token) => tokenState(token, now) === 'active')
     chosen.value = tokens.value[0]?.id ?? ''
   } catch (error) {
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    failure.value = refusalMessage(error)
   }
 })
 watch(chosen, async (id) => {

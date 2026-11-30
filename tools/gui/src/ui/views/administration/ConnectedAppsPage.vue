@@ -4,7 +4,7 @@
  * everyone* ends what every one of them allowed it; to be used again, it must be allowed again.
  */
 import { computed, inject, onMounted, ref } from 'vue'
-import { AccessRefused } from '../../../adapters/http/accessClient'
+import { refusalMessage } from '../../../adapters/http/accessClient'
 import { endAnyClientGrant, listAllClientGrants } from '../../../adapters/http/adminAccessClient'
 import type { AnyClientGrant } from '../../../domain/schemas/accessAdministration'
 import { shownDay } from '../../../domain/posixTime'
@@ -25,8 +25,11 @@ const disconnecting = ref<App | null>(null)
 
 const apps = computed<readonly App[]>(() => {
   const byClient = new Map<string, AnyClientGrant[]>()
-  for (const grant of grants.value ?? []) byClient.set(grant.client_id, [...(byClient.get(grant.client_id) ?? []), grant])
-  return [...byClient.entries()].map(([clientId, held]) => ({ clientId, name: held[0]?.client_name ?? clientId, grants: held }))
+  for (const grant of grants.value ?? []) {
+    byClient.set(grant.client_id, [...(byClient.get(grant.client_id) ?? []), grant])
+  }
+  return [...byClient.entries()]
+    .map(([clientId, held]) => ({ clientId, name: held[0]?.client_name ?? clientId, grants: held }))
 })
 const who = (app: App): string => app.grants.map((grant) => grant.account_login ?? 'a removed account').join(', ')
 
@@ -34,7 +37,7 @@ const load = async (): Promise<void> => {
   try {
     grants.value = await listAllClientGrants()
   } catch (error) {
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    failure.value = refusalMessage(error)
   }
 }
 const disconnect = async (): Promise<void> => {

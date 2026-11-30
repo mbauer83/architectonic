@@ -7,7 +7,7 @@
  */
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { AccessRefused, explainAccess } from '../../../adapters/http/accessClient'
+import { explainAccess, refusalMessage } from '../../../adapters/http/accessClient'
 import { listRoles } from '../../../adapters/http/adminAccessClient'
 import type { AccessExplanation, Administrator } from '../../../domain/schemas/access'
 import type { Role } from '../../../domain/schemas/accessAdministration'
@@ -40,7 +40,8 @@ const sentence = computed(() => {
   if (answer.value === null || decision.value === null) return ''
   const who = names.nameOf(answer.value.subject.id)
   const verb = decision.value.permitted ? 'can' : 'cannot'
-  return `${who} ${verb} ${action.value} ${kindName(answer.value.kind ?? '').toLowerCase()} in ${chosenPlace.value?.label ?? ''}.`
+  const what = kindName(answer.value.kind ?? '').toLowerCase()
+  return `${who} ${verb} ${action.value} ${what} in ${chosenPlace.value?.label ?? ''}.`
 })
 const nameOf = (who: Administrator): string => who.display_name ?? who.login
 
@@ -53,7 +54,7 @@ const ask = async (): Promise<void> => {
     })
   } catch (error) {
     answer.value = null
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    failure.value = refusalMessage(error)
   }
 }
 

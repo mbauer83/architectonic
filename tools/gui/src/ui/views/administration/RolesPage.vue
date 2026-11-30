@@ -6,7 +6,7 @@
  * to its roles. System administrators reach everything and are named above, not listed.
  */
 import { computed, onMounted, ref } from 'vue'
-import { AccessRefused, explainAccess } from '../../../adapters/http/accessClient'
+import { explainAccess, refusalMessage } from '../../../adapters/http/accessClient'
 import { listAssignments, listRoles } from '../../../adapters/http/adminAccessClient'
 import type { Administrator } from '../../../domain/schemas/access'
 import type { Assignment, Role } from '../../../domain/schemas/accessAdministration'
@@ -37,14 +37,16 @@ const giving = ref<Giving>(null)
 
 const here = computed(() => (state.value === null ? '' : engagementOf(state.value) ?? ''))
 const places = computed(() => rolePlaces(state.value))
-const spaces = computed(() => places.value.filter((candidate) => candidate.space !== null).map((candidate) => candidate.space ?? ''))
+const spaces = computed(() => places.value
+  .filter((candidate) => candidate.space !== null).map((candidate) => candidate.space ?? ''))
 const matrix = computed(() => roleMatrix(assignments.value, spaces.value, here.value, {
   text: text.value.trim() || undefined, role: role.value || undefined,
   space: place.value === '' ? undefined : (place.value === 'engagement' ? null : place.value),
   endingWithin: ending.value ? { now: nowInSeconds(), days: ATTENTION_DAYS } : undefined,
 }, names.nameOf))
 const systemAdministrators = computed(() => {
-  const named = administrators.value.filter((who) => who.system_administrator).map((who) => who.display_name ?? who.login)
+  const named = administrators.value.filter((who) => who.system_administrator)
+    .map((who) => who.display_name ?? who.login)
   if (named.length === 0) return ''
   return named.length === 1
     ? `System administrator ${named[0]} reaches everything.`
@@ -58,14 +60,15 @@ const placeKey = (column: MatrixColumn): string => (column.space === null ? 'eng
 const subjectLine = (row: MatrixRow): string => {
   if (row.subjectKind === 'account') return ''
   const group = names.groups.value.find((candidate) => candidate.id === row.subjectId)
-  return group === undefined ? 'group' : `group of ${group.scope === 'deployment' ? 'the deployment' : group.engagement} · ${group.members.length}`
+  if (group === undefined) return 'group'
+  return `group of ${group.scope === 'deployment' ? 'the deployment' : group.engagement} · ${group.members.length}`
 }
 
 const load = async (): Promise<void> => {
   try {
     assignments.value = await listAssignments()
   } catch (error) {
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    failure.value = refusalMessage(error)
   }
 }
 const changed = async (): Promise<void> => {
@@ -74,7 +77,8 @@ const changed = async (): Promise<void> => {
 }
 const addHere = (): void => {
   const cell = opened.value
-  if (cell !== null) giving.value = { subject: { kind: cell.row.subjectKind, id: cell.row.subjectId }, startAt: placeKey(cell.column) }
+  if (cell === null) return
+  giving.value = { subject: { kind: cell.row.subjectKind, id: cell.row.subjectId }, startAt: placeKey(cell.column) }
 }
 
 onMounted(async () => {
@@ -206,7 +210,9 @@ onMounted(async () => {
                     :key="held.assignment.id"
                     class="chip"
                     :class="{ 'chip--quiet': held.breadth !== 'here' }"
-                  >{{ roleName(held.assignment.role) }}<template v-if="held.breadth !== 'here'"> · {{ held.breadth }}</template></span>
+                  >{{ roleName(held.assignment.role) }}<template
+                    v-if="held.breadth !== 'here'"
+                  > · {{ held.breadth }}</template></span>
                   <span
                     v-if="matrix.cell(row, column).length === 0"
                     class="matrix__empty"
@@ -263,10 +269,14 @@ onMounted(async () => {
 <style scoped>
 .roles__head { justify-content: space-between; }
 .roles__filters { margin: 8px 0 12px; }
-.roles__body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); gap: 16px; align-items: start; }
+.roles__body {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); gap: 16px; align-items: start;
+}
 .roles__table { padding: 0; overflow-x: auto; }
 .matrix { width: 100%; border-collapse: collapse; font-size: 13px; }
-.matrix th, .matrix td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--hair); vertical-align: top; }
+.matrix th, .matrix td {
+  padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--hair); vertical-align: top;
+}
 .matrix thead th {
   font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted);
   background: var(--hover); white-space: nowrap;

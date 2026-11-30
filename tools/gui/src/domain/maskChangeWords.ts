@@ -28,7 +28,9 @@ export const maskChangeWords = (changes: readonly MaskChange[]): readonly Subjec
     subject,
     phrases: [...places.entries()].flatMap(([place, kinds]) => {
       const byVerb = new Map<string, string[]>()
-      for (const [kind, actions] of kinds) byVerb.set(verbs(actions), [...(byVerb.get(verbs(actions)) ?? []), kindName(kind)])
+      for (const [kind, actions] of kinds) {
+        byVerb.set(verbs(actions), [...(byVerb.get(verbs(actions)) ?? []), kindName(kind)])
+      }
       return [...byVerb.entries()].map(([verb, names]) => `${verb} ${names.join(', ')} in ${place}`)
     }),
   }))

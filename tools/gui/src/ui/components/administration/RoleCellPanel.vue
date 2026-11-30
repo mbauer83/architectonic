@@ -5,7 +5,7 @@
  * role asks first and names who still administers the place.
  */
 import { computed, inject, ref } from 'vue'
-import { AccessRefused } from '../../../adapters/http/accessClient'
+import { refusalMessage } from '../../../adapters/http/accessClient'
 import { makeChanges } from '../../../adapters/http/adminAccessClient'
 import type { Assignment } from '../../../domain/schemas/accessAdministration'
 import type { HeldRole } from '../../../domain/roleMatrix'
@@ -39,16 +39,18 @@ const remove = async (assignment: Assignment): Promise<void> => {
   try {
     await makeChanges([removal])
     toast(`Removed ${roleName(assignment.role)} from ${props.nameOf(assignment.subject_id)}.`, 'info', 8000, {
-      label: 'Undo', run: () => { void makeChanges([restorationOf(removal, assignment.expires_at)]).then(() => emit('changed')) },
+      label: 'Undo',
+      run: () => { void makeChanges([restorationOf(removal, assignment.expires_at)]).then(() => emit('changed')) },
     })
     emit('changed')
   } catch (error) {
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    failure.value = refusalMessage(error)
   }
 }
 
 const ask = (assignment: Assignment): void => {
-  const mine = assignment.subject_kind === 'account' && assignment.subject_id === props.me && assignment.role === ADMIN_ROLE
+  const mine = assignment.subject_kind === 'account' && assignment.subject_id === props.me
+    && assignment.role === ADMIN_ROLE
   if (mine) ownAdmin.value = assignment
   else void remove(assignment)
 }
@@ -82,7 +84,8 @@ const confirmOwn = (): void => {
     >
       <span>
         <strong>{{ roleName(role.assignment.role) }}</strong>
-        <span class="muted"> · {{ role.assignment.expires_at === null ? 'no end' : `until ${shownDay(role.assignment.expires_at)}` }}
+        <span class="muted"> · {{ role.assignment.expires_at === null
+          ? 'no end' : `until ${shownDay(role.assignment.expires_at)}` }}
           {{ role.breadth === 'here' ? '' : ` · ${role.breadth}` }}</span>
       </span>
       <button

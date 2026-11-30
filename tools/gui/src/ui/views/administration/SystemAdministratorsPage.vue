@@ -6,7 +6,7 @@
  * button is disabled and one line says why.
  */
 import { computed, inject, onMounted, ref } from 'vue'
-import { AccessRefused } from '../../../adapters/http/accessClient'
+import { refusalMessage } from '../../../adapters/http/accessClient'
 import { listAccounts } from '../../../adapters/http/adminAccessClient'
 import type { Account } from '../../../domain/schemas/accessAdministration'
 import { activeAdministrator } from '../../../domain/accessRoles'
@@ -30,14 +30,15 @@ const now = nowInSeconds()
 const administrators = computed(() => accounts.value.filter((account) => account.system_administrator))
 const others = computed(() => administrators.value.filter((account) => account.id !== principal.value?.id))
 const anotherActive = computed(() => others.value.some((account) => activeAdministrator(account, now)))
-const candidates = computed(() => accounts.value.filter((account) => !account.system_administrator && account.state === 'active'))
+const candidates = computed(() =>
+  accounts.value.filter((account) => !account.system_administrator && account.state === 'active'))
 const label = (account: Account): string => account.display_name ?? account.login ?? account.id
 
 const load = async (): Promise<void> => {
   try {
     accounts.value = await listAccounts()
   } catch (error) {
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    failure.value = refusalMessage(error)
   }
 }
 const give = (): void => {
@@ -48,7 +49,8 @@ const give = (): void => {
 const done = async (): Promise<void> => {
   const what = changing.value
   changing.value = null
-  toast(what?.change === 'give' ? `${label(what.account)} is a system administrator.` : 'System administrator role removed.')
+  toast(what?.change === 'give'
+    ? `${label(what.account)} is a system administrator.` : 'System administrator role removed.')
   await load()
 }
 
@@ -90,7 +92,8 @@ onMounted(async () => { await Promise.all([names.load(), load()]) })
         <span>
           <strong>{{ label(account) }}</strong>
           <span class="muted"> · {{ account.email ?? account.login }}
-            {{ activeAdministrator(account, now) ? '' : ` · ${account.state === 'active' ? 'ended' : account.state}` }}</span>
+            {{ activeAdministrator(account, now)
+              ? '' : ` · ${account.state === 'active' ? 'ended' : account.state}` }}</span>
         </span>
         <span class="admins__act">
           <button
@@ -99,7 +102,8 @@ onMounted(async () => { await Promise.all([names.load(), load()]) })
             :disabled="account.id === principal?.id && !anotherActive"
             @click="changing = { account, change: 'take' }"
           >
-            {{ account.id === principal?.id ? 'Remove my system administrator role' : 'Remove system administrator role' }}
+            {{ account.id === principal?.id
+              ? 'Remove my system administrator role' : 'Remove system administrator role' }}
           </button>
           <span
             v-if="account.id === principal?.id && !anotherActive"

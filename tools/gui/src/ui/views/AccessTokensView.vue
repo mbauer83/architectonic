@@ -10,7 +10,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import {
-  AccessRefused, listTokens, markTokenAddressesSeen, readClientConfiguration, revokeToken, type TokenRequest,
+  listTokens, markTokenAddressesSeen, readClientConfiguration, refusalMessage, revokeToken, type TokenRequest,
 } from '../../adapters/http/accessClient'
 import type { ClientSnippet, MintedToken, Token } from '../../domain/schemas/access'
 import { stillListed } from '../../domain/accessTokens'
@@ -43,7 +43,7 @@ const attempt = async (act: () => Promise<void>): Promise<void> => {
   try {
     await act()
   } catch (error) {
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    failure.value = refusalMessage(error)
   }
 }
 

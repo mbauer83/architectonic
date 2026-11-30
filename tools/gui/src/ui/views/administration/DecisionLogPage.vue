@@ -6,7 +6,7 @@
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { AccessRefused } from '../../../adapters/http/accessClient'
+import { refusalMessage } from '../../../adapters/http/accessClient'
 import { decisionPage, readCountPage, type DecisionFilter } from '../../../adapters/http/decisionLogClient'
 import type { Decision, ReadCount } from '../../../domain/schemas/accessAdministration'
 import { decisionSentence, resourceWords } from '../../../domain/decisionWords'
@@ -32,7 +32,6 @@ const filter = computed<DecisionFilter>(() => ({
   outcome: outcome.value || undefined, principal: person.value || undefined,
   from: from.value === '' ? undefined : (dayToSeconds(from.value) ?? undefined),
 }))
-const said = (error: unknown): string => (error instanceof AccessRefused ? error.message : 'The server could not be reached.')
 
 const load = async (more = false): Promise<void> => {
   failure.value = null
@@ -49,7 +48,7 @@ const load = async (more = false): Promise<void> => {
       total.value = page.total
     }
   } catch (error) {
-    failure.value = said(error)
+    failure.value = refusalMessage(error)
   }
 }
 watch([tab, outcome, person, from, days], () => { opened.value = null; void load() })
@@ -238,7 +237,9 @@ onMounted(async () => { await Promise.all([names.load(), load()]) })
 <style scoped src="../../styles/accessPages.css"></style>
 <style scoped>
 .log { max-width: 1000px; display: flex; flex-direction: column; gap: 10px; }
-.log__tabs .btn[aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.log__tabs .btn[aria-selected="true"] {
+  background: var(--accent-soft); border-color: var(--accent); color: var(--accent);
+}
 .log__list { list-style: none; margin: 0; padding: 0; }
 .log__list li { border-bottom: 1px solid var(--hair); font-size: 13px; }
 .log__list li:last-child { border-bottom: 0; }
@@ -252,6 +253,8 @@ onMounted(async () => { await Promise.all([names.load(), load()]) })
 .log__open { padding: 4px 16px 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .log__reads { width: 100%; border-collapse: collapse; font-size: 13px; padding: 0; }
 .log__reads th, .log__reads td { text-align: left; padding: 8px 14px; border-bottom: 1px solid var(--hair); }
-.log__reads th { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: var(--hover); }
+.log__reads th {
+  font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: var(--hover);
+}
 .log__more { justify-content: space-between; font-size: 13px; }
 </style>

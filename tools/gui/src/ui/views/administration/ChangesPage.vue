@@ -7,7 +7,7 @@
  */
 import { computed, inject, onMounted, ref } from 'vue'
 import { listChanges, type IdentityChange } from '../../../adapters/http/adminAccessClient'
-import { AccessRefused } from '../../../adapters/http/accessClient'
+import { refusalMessage } from '../../../adapters/http/accessClient'
 import type { IdentityChangeRecord } from '../../../domain/schemas/accessAdministration'
 import {
   batchSentence, changeRows, changeSentence, inverseLabel, inversesOf, type ChangeRow,
@@ -30,12 +30,14 @@ const reverting = ref<{ row: ChangeRow, inverse: IdentityChange[] } | null>(null
 const opened = ref<string | null>(null)
 
 const here = computed(() => (state.value === null ? null : engagementOf(state.value)))
-const kinds = computed(() => new Map([['kind', [...new Set((changes.value ?? []).map((change) => change.kind))].sort()]]))
+const kinds = computed(() =>
+  new Map([['kind', [...new Set((changes.value ?? []).map((change) => change.kind))].sort()]]))
 const shown = computed(() => changeRows((changes.value ?? [])
   .filter((change) => !filters.value.kind || change.kind === filters.value.kind)))
 /** A row in words: the change itself, or the batch and its count. */
 const sentence = (row: ChangeRow): string =>
-  (row.records.length === 1 && row.records[0] !== undefined ? changeSentence(row.records[0], nameOf) : batchSentence(row, nameOf))
+  (row.records.length === 1 && row.records[0] !== undefined
+    ? changeSentence(row.records[0], nameOf) : batchSentence(row, nameOf))
 /** How taking a row back is offered: *Enable* for a lone disable, *Revert…* otherwise. */
 const label = (row: ChangeRow): string =>
   (row.records.length === 1 && row.records[0] !== undefined ? inverseLabel(row.records[0]) : 'Revert…')
@@ -44,7 +46,7 @@ const load = async (): Promise<void> => {
   try {
     changes.value = await listChanges()
   } catch (error) {
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    failure.value = refusalMessage(error)
   }
 }
 

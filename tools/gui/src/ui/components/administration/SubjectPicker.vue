@@ -70,7 +70,8 @@ const choose = (): void => {
           :value="`group:${group.id}`"
         >
         <span>
-          <strong>{{ group.name }}</strong> <span class="muted">group of {{ placeOf(group) }} · {{ group.members.length }}</span>
+          <strong>{{ group.name }}</strong>
+          <span class="muted">group of {{ placeOf(group) }} · {{ group.members.length }}</span>
           <span
             v-if="elsewhere(group)"
             class="pick__note"

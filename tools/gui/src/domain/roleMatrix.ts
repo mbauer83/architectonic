@@ -69,7 +69,8 @@ export const roleMatrix = (
 ): RoleMatrix => {
   const relevant = reaching(assignments, here)
     .filter((assignment) => kept(assignment, filter))
-    .filter((assignment) => !filter.text || nameOf(assignment.subject_id).toLowerCase().includes(filter.text.toLowerCase()))
+    .filter((assignment) =>
+      !filter.text || nameOf(assignment.subject_id).toLowerCase().includes(filter.text.toLowerCase()))
   const columns: MatrixColumn[] = [null, ...spaces].map((space) => ({ key: columnKey(space), space }))
   const rows = new Map<string, MatrixRow>()
   for (const assignment of relevant) {

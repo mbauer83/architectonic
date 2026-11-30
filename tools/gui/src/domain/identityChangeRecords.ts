@@ -25,9 +25,11 @@ const until = (record: IdentityChangeRecord): string =>
 
 const SENTENCES: Readonly<Record<string, (record: IdentityChangeRecord, name: NameOf, who: string) => string>> = {
   'assignment-added': (record, name, who) =>
-    `${who} gave ${name(record.subject.subject_id ?? '')} ${roleName(record.subject.role ?? '')} on ${place(record)}${until(record)}.`,
+    `${who} gave ${name(record.subject.subject_id ?? '')} ${roleName(record.subject.role ?? '')}`
+    + ` on ${place(record)}${until(record)}.`,
   'assignment-removed': (record, name, who) =>
-    `${who} took ${roleName(record.subject.role ?? '')} on ${place(record)} from ${name(record.subject.subject_id ?? '')}.`,
+    `${who} took ${roleName(record.subject.role ?? '')} on ${place(record)}`
+    + ` from ${name(record.subject.subject_id ?? '')}.`,
   'membership-added': (record, name, who) =>
     `${who} added ${name(record.subject.account ?? '')} to ${name(record.subject.group ?? '')}${until(record)}.`,
   'membership-removed': (record, name, who) =>
@@ -36,7 +38,8 @@ const SENTENCES: Readonly<Record<string, (record: IdentityChangeRecord, name: Na
   'account-enabled': (record, name, who) => `${who} enabled ${name(record.subject.account ?? '')}.`,
   'account-purged': (_record, _name, who) => `${who} removed an account for good.`,
   'token-revoked': (_record, _name, who) => `${who} revoked a token.`,
-  'password-link-issued': (record, name, who) => `${who} issued a password link for ${name(record.subject.account ?? '')}.`,
+  'password-link-issued': (record, name, who) =>
+    `${who} issued a password link for ${name(record.subject.account ?? '')}.`,
   'password-link-redeemed': (record, name) => `${name(record.subject.account ?? '')} set a password by link.`,
   'administrator-recovered': (_record, _name, who) => `${who} created or reset a system administrator on the server.`,
 }

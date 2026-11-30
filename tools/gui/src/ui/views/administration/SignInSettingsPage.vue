@@ -5,7 +5,7 @@
  * each row naming the setting that decides it. Read only: these are the server's configuration.
  */
 import { computed, onMounted, ref } from 'vue'
-import { AccessRefused } from '../../../adapters/http/accessClient'
+import { refusalMessage } from '../../../adapters/http/accessClient'
 import { readDeployment } from '../../../adapters/http/adminAccessClient'
 import type { DeploymentAccess } from '../../../domain/schemas/accessAdministration'
 import { deploymentFacts } from '../../../domain/deploymentFacts'
@@ -14,13 +14,14 @@ import { useAccess } from '../../composables/useAccess'
 const { state } = useAccess()
 const settings = ref<DeploymentAccess | null>(null)
 const failure = ref<string | null>(null)
-const facts = computed(() => (settings.value === null ? [] : deploymentFacts(settings.value, state.value?.client_address ?? null)))
+const facts = computed(() =>
+  (settings.value === null ? [] : deploymentFacts(settings.value, state.value?.client_address ?? null)))
 
 onMounted(async () => {
   try {
     settings.value = await readDeployment()
   } catch (error) {
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    failure.value = refusalMessage(error)
   }
 })
 </script>

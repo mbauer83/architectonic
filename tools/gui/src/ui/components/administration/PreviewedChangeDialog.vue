@@ -6,7 +6,7 @@
  * the dialog and nothing is made.
  */
 import { onMounted, ref } from 'vue'
-import { AccessRefused } from '../../../adapters/http/accessClient'
+import { refusalMessage } from '../../../adapters/http/accessClient'
 import { makeChanges, type IdentityChange } from '../../../adapters/http/adminAccessClient'
 import type { ChangesMade, IdentityChangePreview } from '../../../domain/schemas/accessAdministration'
 import type { NameOf } from '../../../domain/identityChangeRecords'
@@ -29,7 +29,7 @@ const refusal = ref<string | null>(null)
 const busy = ref(false)
 
 const refused = (error: unknown): string =>
-  error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+  refusalMessage(error)
 
 onMounted(async () => {
   try {

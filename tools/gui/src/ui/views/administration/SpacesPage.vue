@@ -5,7 +5,7 @@
  * hold; a content group is in one space at most.
  */
 import { computed, inject, onMounted, ref } from 'vue'
-import { AccessRefused } from '../../../adapters/http/accessClient'
+import { refusalMessage } from '../../../adapters/http/accessClient'
 import { listEngagements } from '../../../adapters/http/engagementsClient'
 import { createSpace, deleteSpace, listSpaces, replaceSpaceMembers } from '../../../adapters/http/spacesClient'
 import type { Space, SpaceMember } from '../../../domain/schemas/engagements'
@@ -27,14 +27,15 @@ const newFailure = ref<string | null>(null)
 
 const opened = computed(() => spaces.value.find((space) => space.id === openId.value) ?? null)
 const memberWords = (member: SpaceMember): string =>
-  (member.group === null ? `all of ${member.engagement}` : `${member.group} · ${kindName(member.kind ?? '')} · ${member.engagement}`)
-const said = (error: unknown): string => (error instanceof AccessRefused ? error.message : 'The server could not be reached.')
+  (member.group === null
+    ? `all of ${member.engagement}`
+    : `${member.group} · ${kindName(member.kind ?? '')} · ${member.engagement}`)
 
 const load = async (): Promise<void> => {
   try {
     spaces.value = await listSpaces()
   } catch (error) {
-    failure.value = said(error)
+    failure.value = refusalMessage(error)
   }
 }
 const attempt = async (work: () => Promise<void>): Promise<void> => {
@@ -42,7 +43,7 @@ const attempt = async (work: () => Promise<void>): Promise<void> => {
   try {
     await work()
   } catch (error) {
-    failure.value = said(error)
+    failure.value = refusalMessage(error)
   }
   await load()
 }
@@ -57,7 +58,7 @@ const make = async (): Promise<void> => {
     openId.value = made.id
     await load()
   } catch (error) {
-    newFailure.value = said(error)
+    newFailure.value = refusalMessage(error)
   }
 }
 const removeMember = (space: Space, index: number) => attempt(async () => {
@@ -209,7 +210,9 @@ onMounted(async () => {
 <style scoped>
 .spaces { display: flex; flex-direction: column; gap: 10px; }
 .spaces__head { justify-content: space-between; }
-.spaces__body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: 16px; align-items: start; }
+.spaces__body {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: 16px; align-items: start;
+}
 .spaces__list { list-style: none; margin: 0; padding: 0; }
 .spaces__list > li { border-bottom: 1px solid var(--hair); font-size: 13px; }
 .spaces__list > li:last-child { border-bottom: 0; }

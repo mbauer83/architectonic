@@ -6,7 +6,7 @@
  * refusal is shown here.
  */
 import { computed, onMounted, ref } from 'vue'
-import { AccessRefused } from '../../../adapters/http/accessClient'
+import { refusalMessage } from '../../../adapters/http/accessClient'
 import { updateAccount } from '../../../adapters/http/adminAccessClient'
 import type { Account, IdentityChangePreview } from '../../../domain/schemas/accessAdministration'
 import type { NameOf } from '../../../domain/identityChangeRecords'
@@ -28,18 +28,21 @@ const refusal = ref<string | null>(null)
 const busy = ref(false)
 const giving = computed(() => props.change === 'give')
 const name = computed(() => props.account.display_name ?? props.account.login ?? props.account.id)
+const confirmLabel = computed(() => {
+  if (giving.value) return 'Make system administrator'
+  return props.own ? 'Remove my system administrator role' : 'Remove system administrator role'
+})
 const title = computed(() => {
   if (giving.value) return `Make ${name.value} a system administrator?`
   return props.own ? 'Remove your system administrator role?' : `Remove ${name.value}'s system administrator role?`
 })
-const said = (error: unknown): string => (error instanceof AccessRefused ? error.message : 'The server could not be reached.')
 
 onMounted(async () => {
   try {
     preview.value = await updateAccount(props.account.id, { system_administrator: giving.value }, true)
       ?? { digest: '', gained: [], gained_total: 0, lost: [], lost_total: 0 }
   } catch (error) {
-    refusal.value = said(error)
+    refusal.value = refusalMessage(error)
   }
 })
 const confirm = async (): Promise<void> => {
@@ -48,7 +51,7 @@ const confirm = async (): Promise<void> => {
     await updateAccount(props.account.id, { system_administrator: giving.value })
     emit('done')
   } catch (error) {
-    refusal.value = said(error)
+    refusal.value = refusalMessage(error)
   } finally {
     busy.value = false
   }
@@ -58,7 +61,7 @@ const confirm = async (): Promise<void> => {
 <template>
   <ConfirmDialog
     :title="title"
-    :confirm-label="giving ? 'Make system administrator' : (own ? 'Remove my system administrator role' : 'Remove system administrator role')"
+    :confirm-label="confirmLabel"
     :destructive="!giving"
     :blocked="refusal !== null || preview === null"
     :busy="busy"

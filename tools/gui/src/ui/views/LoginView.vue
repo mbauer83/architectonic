@@ -21,7 +21,7 @@ import { apiUrl, engagementBase } from '../../adapters/http/apiAddress'
  */
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { AccessRefused, requestPasswordReset } from '../../adapters/http/accessClient'
+import { refusalMessage, requestPasswordReset } from '../../adapters/http/accessClient'
 import { useAccess } from '../composables/useAccess'
 import { returnPathAfterLogin } from '../lib/returnPath'
 
@@ -37,7 +37,10 @@ const singleSignOnAddress = computed(() => {
 })
 const providerRefused = computed(() => route.query.sso === 'refused')
 /** Why the page is shown, in one line: the reader signed out, their session ended, or they arrived. */
-const WHY: Readonly<Record<string, string>> = { 'signed-out': 'Signed out.', ended: 'Your session ended. Sign in again.' }
+const WHY: Readonly<Record<string, string>> = {
+  'signed-out': 'Signed out.',
+  ended: 'Your session ended. Sign in again.',
+}
 const why = computed(() => {
   const reason = route.query.reason
   return typeof reason === 'string' ? (WHY[reason] ?? null) : null
@@ -75,7 +78,7 @@ const submit = async () => {
     password.value = ''
     await router.replace(returnPathAfterLogin(route.query.next))
   } catch (error) {
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    failure.value = refusalMessage(error)
   } finally {
     busy.value = false
   }

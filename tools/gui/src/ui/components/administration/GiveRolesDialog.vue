@@ -22,7 +22,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ done: [made: number], cancel: [] }>()
 
-const rows = ref<RoleRow[]>([{ ...emptyRoleRow(props.places), place: props.startAt ?? emptyRoleRow(props.places).place }])
+const first = emptyRoleRow(props.places)
+const rows = ref<RoleRow[]>([{ ...first, place: props.startAt ?? first.place }])
 const previewing = ref(false)
 const changes = computed<IdentityChange[]>(() => props.subjects.flatMap((subject) => rows.value
   .map((row) => assignmentOf(subject, row, props.places))

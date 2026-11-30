@@ -19,7 +19,9 @@ const minutes = (seconds: number): string => {
 }
 const list = (values: readonly string[], none: string): string => (values.length === 0 ? none : values.join(', '))
 
-export const deploymentFacts = (settings: DeploymentAccess, observedAddress: string | null): readonly DeploymentFact[] => [
+export const deploymentFacts = (
+  settings: DeploymentAccess, observedAddress: string | null,
+): readonly DeploymentFact[] => [
   { label: 'Transport', setting: 'auth.transport',
     value: settings.transport === 'http' ? 'Not encrypted (HTTP)' : 'Encrypted (HTTPS)' },
   { label: 'Public origin', setting: 'auth.public_origin', value: settings.public_origin ?? 'not set' },
@@ -30,7 +32,8 @@ export const deploymentFacts = (settings: DeploymentAccess, observedAddress: str
   { label: 'Trusted proxies', setting: 'auth.trusted_proxies', value: list(settings.trusted_proxies, 'none') },
   { label: 'Client networks', setting: 'auth.client_networks', value: list(settings.client_networks, 'any address') },
   { label: 'Session', setting: 'auth.session_idle_minutes, auth.session_absolute_hours',
-    value: `ends after ${minutes(settings.session_idle_seconds)} idle, ${minutes(settings.session_absolute_seconds)} at most` },
+    value: `ends after ${minutes(settings.session_idle_seconds)} idle, `
+      + `${minutes(settings.session_absolute_seconds)} at most` },
   { label: 'Failed sign-ins', setting: 'auth.login_failure_limit, auth.login_lock_minutes',
     value: `${settings.login_failure_limit} in a row lock the account for ${minutes(settings.login_lock_seconds)}` },
   { label: 'Password sign-in', setting: 'auth.password_login',

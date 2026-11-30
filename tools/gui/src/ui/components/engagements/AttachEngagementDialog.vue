@@ -30,7 +30,8 @@ const offer = computed<EngagementOffer>(() => ({
 }))
 // What was checked is what is attached: any change to the offer asks for a new check.
 watch(offer, () => { check.value = null }, { deep: true })
-const ready = computed(() => offer.value.name !== '' && (kind.value === 'git' ? url.value.trim() : folder.value.trim()) !== '')
+const ready = computed(() =>
+  offer.value.name !== '' && (kind.value === 'git' ? url.value.trim() : folder.value.trim()) !== '')
 const said = (error: unknown) => (error instanceof AccessRefused
   ? { field: error.field, message: error.message } : { field: null, message: 'The server could not be reached.' })
 const OUTCOMES: Readonly<Record<EngagementCheck['outcome'], string>> = {
@@ -140,7 +141,8 @@ const act = async (): Promise<void> => {
         data-testid="engagement-check"
       >
         <strong>{{ OUTCOMES[check.outcome] }}</strong>
-        <span class="muted">Format {{ check.format.recorded ?? 'not recorded' }}; this product writes {{ check.format.product }}.
+        <span class="muted">Format {{ check.format.recorded ?? 'not recorded' }};
+          this product writes {{ check.format.product }}.
           {{ check.format.reason ?? '' }}</span>
         <ul
           v-if="check.format.upgrade_steps.length > 0"

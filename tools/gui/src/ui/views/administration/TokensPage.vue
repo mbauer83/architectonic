@@ -5,7 +5,7 @@
  * once. Nobody makes a token for someone else: a token is made by its owner, in their own session.
  */
 import { computed, inject, onMounted, ref } from 'vue'
-import { AccessRefused } from '../../../adapters/http/accessClient'
+import { refusalMessage } from '../../../adapters/http/accessClient'
 import { listAllTokens, revokeAnyToken } from '../../../adapters/http/adminAccessClient'
 import type { OwnedToken } from '../../../domain/schemas/accessAdministration'
 import { stillListed, tokenState } from '../../../domain/accessTokens'
@@ -34,7 +34,7 @@ const load = async (): Promise<void> => {
     tokens.value = await listAllTokens()
     now.value = nowInSeconds()
   } catch (error) {
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    failure.value = refusalMessage(error)
   }
 }
 const choose = (id: string, on: boolean): void => {
@@ -119,7 +119,10 @@ onMounted(load)
       @cancel="revoking = null"
       @confirm="revoke"
     >
-      <p>Anything using {{ revoking.length === 1 ? 'it' : 'them' }} is refused from now on. Their owners can make new ones.</p>
+      <p>
+        Anything using {{ revoking.length === 1 ? 'it' : 'them' }} is refused from now on.
+        Their owners can make new ones.
+      </p>
     </ConfirmDialog>
   </div>
 </template>

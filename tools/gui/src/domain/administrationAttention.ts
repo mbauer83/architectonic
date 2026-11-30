@@ -37,10 +37,12 @@ const nameIn = (names: readonly AccountName[] | undefined, id: string): string =
 }
 
 const heldBack = (policySet: PolicySet | undefined): AttentionItem[] => {
-  const places = new Set((policySet?.awaiting_reactivation ?? []).map((cell) => `${cell.repository}|${cell.space ?? ''}`))
+  const places = new Set((policySet?.awaiting_reactivation ?? [])
+    .map((cell) => `${cell.repository}|${cell.space ?? ''}`))
   return places.size === 0 ? [] : [{
     key: 'held-back', target: 'policies', linkLabel: 'Policies',
-    text: `${places.size} ${places.size === 1 ? 'place' : 'places'} closed since the upgrade. Activate again to open them.`,
+    text: `${places.size} ${places.size === 1 ? 'place' : 'places'} closed since the upgrade.`
+      + ' Activate again to open them.',
   }]
 }
 

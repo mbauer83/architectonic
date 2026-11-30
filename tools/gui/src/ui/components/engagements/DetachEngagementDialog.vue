@@ -4,7 +4,7 @@
  * roles given on it, the tokens that reach it — and then its name, typed, before anything is done.
  */
 import { computed, onMounted, ref } from 'vue'
-import { AccessRefused } from '../../../adapters/http/accessClient'
+import { refusalMessage } from '../../../adapters/http/accessClient'
 import { detachEngagement, previewDetach } from '../../../adapters/http/engagementsClient'
 import type { EngagementDetachPreview } from '../../../domain/schemas/engagements'
 import type { NameOf } from '../../../domain/identityChangeRecords'
@@ -19,13 +19,12 @@ const typed = ref('')
 const failure = ref<string | null>(null)
 const busy = ref(false)
 const matches = computed(() => typed.value === props.name)
-const said = (error: unknown): string => (error instanceof AccessRefused ? error.message : 'The server could not be reached.')
 
 onMounted(async () => {
   try {
     preview.value = await previewDetach(props.name)
   } catch (error) {
-    failure.value = said(error)
+    failure.value = refusalMessage(error)
   }
 })
 const detach = async (): Promise<void> => {
@@ -34,7 +33,7 @@ const detach = async (): Promise<void> => {
     await detachEngagement(props.name, typed.value)
     emit('detached')
   } catch (error) {
-    failure.value = said(error)
+    failure.value = refusalMessage(error)
   } finally {
     busy.value = false
   }
@@ -65,9 +64,13 @@ const detach = async (): Promise<void> => {
     >
       <p>It is no longer served here. Its repository is left as it is. What ends with it:</p>
       <ul>
-        <li>{{ preview.spaces.length === 0 ? 'No space holds its content.' : `Its content in ${preview.spaces.join(', ')}.` }}</li>
         <li>
-          {{ preview.groups.length === 0 ? 'No group belongs to it.' : `The groups ${preview.groups.map(nameOf).join(', ')}.` }}
+          {{ preview.spaces.length === 0
+            ? 'No space holds its content.' : `Its content in ${preview.spaces.join(', ')}.` }}
+        </li>
+        <li>
+          {{ preview.groups.length === 0
+            ? 'No group belongs to it.' : `The groups ${preview.groups.map(nameOf).join(', ')}.` }}
         </li>
         <li>{{ preview.roles.length }} {{ preview.roles.length === 1 ? 'role' : 'roles' }} given on it:</li>
         <li

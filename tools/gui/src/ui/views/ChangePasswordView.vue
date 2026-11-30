@@ -13,7 +13,7 @@
  * no password here, and the page says where it is managed instead.
  */
 import { computed, ref } from 'vue'
-import { AccessRefused, replaceOwnPassword } from '../../adapters/http/accessClient'
+import { AccessRefused, refusalMessage, replaceOwnPassword } from '../../adapters/http/accessClient'
 import { engagementBase } from '../../adapters/http/apiAddress'
 import { LOGIN_PATH, mustReplacePassword, useAccess } from '../composables/useAccess'
 import { repeatedPasswordProblem } from '../lib/passwordForm'
@@ -42,7 +42,7 @@ const submit = async () => {
     await replaceOwnPassword(current.value, password.value)
     window.location.assign(`${engagementBase()}${LOGIN_PATH}?reason=signed-out`)
   } catch (error) {
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    failure.value = refusalMessage(error)
     refusedField.value = error instanceof AccessRefused ? (error.field === 'current' ? 'current' : 'new') : null
   } finally {
     busy.value = false

@@ -10,7 +10,7 @@
  * Setting the password logs nobody in. The reader goes on to the login page and uses what they chose.
  */
 import { computed, onMounted, ref } from 'vue'
-import { AccessRefused, readPasswordLink, setPasswordByLink } from '../../adapters/http/accessClient'
+import { AccessRefused, readPasswordLink, refusalMessage, setPasswordByLink } from '../../adapters/http/accessClient'
 import type { PasswordLink } from '../../domain/schemas/access'
 import { LOGIN_PATH, useAccess } from '../composables/useAccess'
 import { repeatedPasswordProblem } from '../lib/passwordForm'
@@ -56,7 +56,7 @@ const submit = async () => {
     stage.value = 'done'
   } catch (error) {
     if (error instanceof AccessRefused && error.status === 404) stage.value = 'unusable'
-    else failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    else failure.value = refusalMessage(error)
   } finally {
     busy.value = false
   }

@@ -4,7 +4,7 @@
  * it on the consent page, and it is listed here until you disconnect it.
  */
 import { onMounted, ref } from 'vue'
-import { AccessRefused, endClientGrant, listClientGrants } from '../../../adapters/http/accessClient'
+import { endClientGrant, listClientGrants, refusalMessage } from '../../../adapters/http/accessClient'
 import type { ClientGrant } from '../../../domain/schemas/access'
 import { shownDay } from '../../../domain/posixTime'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
@@ -18,7 +18,7 @@ const load = async (): Promise<void> => {
   try {
     grants.value = await listClientGrants()
   } catch (error) {
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    failure.value = refusalMessage(error)
   }
 }
 
@@ -29,7 +29,7 @@ const disconnect = async (): Promise<void> => {
   try {
     await endClientGrant(grant.id)
   } catch (error) {
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    failure.value = refusalMessage(error)
   }
   await load()
 }

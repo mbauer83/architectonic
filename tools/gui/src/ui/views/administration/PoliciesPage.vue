@@ -6,7 +6,7 @@
  * can be compared and their text used again.
  */
 import { computed, onMounted, ref } from 'vue'
-import { AccessRefused } from '../../../adapters/http/accessClient'
+import { refusalMessage } from '../../../adapters/http/accessClient'
 import { readPolicySet } from '../../../adapters/http/policyClient'
 import type { PolicySet } from '../../../domain/schemas/accessAdministration'
 import { roleName } from '../../../domain/accessRoles'
@@ -28,7 +28,7 @@ const load = async (): Promise<void> => {
   try {
     policySet.value = await readPolicySet()
   } catch (error) {
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    failure.value = refusalMessage(error)
   }
 }
 const edit = (text: string): void => {
@@ -71,7 +71,8 @@ onMounted(async () => {
       class="notice notice--warn"
       data-testid="held-back"
     >
-      {{ heldPlaces }} {{ heldPlaces === 1 ? 'place' : 'places' }} closed since the upgrade. Activate again to open them.
+      {{ heldPlaces }} {{ heldPlaces === 1 ? 'place' : 'places' }} closed since the upgrade.
+      Activate again to open them.
       <button
         type="button"
         class="btn btn--small"

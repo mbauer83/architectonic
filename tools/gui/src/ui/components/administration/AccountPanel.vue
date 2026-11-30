@@ -5,7 +5,7 @@
  * account's) and its end date edited in place. A removal applies at once and offers *Undo*.
  */
 import { computed, inject, ref, watch } from 'vue'
-import { AccessRefused } from '../../../adapters/http/accessClient'
+import { refusalMessage } from '../../../adapters/http/accessClient'
 import { makeChanges, readAccountGrants, updateAccount } from '../../../adapters/http/adminAccessClient'
 import type { Account, AccountGrants, Group, Role } from '../../../domain/schemas/accessAdministration'
 import type { Grant } from '../../../domain/schemas/access'
@@ -35,13 +35,12 @@ const grants = ref<AccountGrants | null>(null)
 const failure = ref<string | null>(null)
 const adding = ref<'role' | 'group' | null>(null)
 const name = computed(() => props.account.display_name ?? props.account.login ?? props.account.id)
-const said = (error: unknown): string => (error instanceof AccessRefused ? error.message : 'The server could not be reached.')
 
 const load = async (): Promise<void> => {
   try {
     grants.value = await readAccountGrants(props.account.id)
   } catch (error) {
-    failure.value = said(error)
+    failure.value = refusalMessage(error)
   }
 }
 watch(() => props.account.id, load, { immediate: true })
@@ -62,7 +61,7 @@ const removeRole = async (grant: Grant): Promise<void> => {
     })
     await changed()
   } catch (error) {
-    failure.value = said(error)
+    failure.value = refusalMessage(error)
   }
 }
 
@@ -71,11 +70,13 @@ const removeFromGroup = async (groupId: string): Promise<void> => {
     await makeChanges([{ kind: 'remove_member', group_id: groupId, account_id: props.account.id }])
     toast(`Removed ${name.value} from ${props.nameOf(groupId)}.`, 'info', 8000, {
       label: 'Undo',
-      run: () => { void makeChanges([{ kind: 'add_member', group_id: groupId, account_id: props.account.id }]).then(changed) },
+      run: () => {
+        void makeChanges([{ kind: 'add_member', group_id: groupId, account_id: props.account.id }]).then(changed)
+      },
     })
     await changed()
   } catch (error) {
-    failure.value = said(error)
+    failure.value = refusalMessage(error)
   }
 }
 
@@ -83,10 +84,12 @@ const removeFromGroup = async (groupId: string): Promise<void> => {
 const edit = async (change: { display_name?: string | null, expires_at?: number | null }, undo: typeof change) => {
   try {
     await updateAccount(props.account.id, change)
-    toast('Saved.', 'info', 8000, { label: 'Undo', run: () => { void updateAccount(props.account.id, undo).then(changed) } })
+    toast('Saved.', 'info', 8000, {
+      label: 'Undo', run: () => { void updateAccount(props.account.id, undo).then(changed) },
+    })
     emit('changed')
   } catch (error) {
-    failure.value = said(error)
+    failure.value = refusalMessage(error)
   }
 }
 const onEndDate = (event: Event): void => {
@@ -111,7 +114,8 @@ const onName = (event: Event): void => {
       <span class="panel__who">
         <strong>{{ name }}</strong>
         <span class="muted">{{ account.email ?? account.login }} ·
-          {{ account.origin === 'local' ? 'local account' : `from ${account.provider ?? 'the identity provider'}` }}</span>
+          {{ account.origin === 'local'
+            ? 'local account' : `from ${account.provider ?? 'the identity provider'}` }}</span>
       </span>
       <button
         type="button"

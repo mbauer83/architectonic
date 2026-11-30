@@ -164,7 +164,9 @@ watch(open, (isOpen) => {
   display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
   background: var(--nav-active); color: var(--nav-text); font-size: 10px; font-weight: 700;
 }
-.account__avatar--large { width: 36px; height: 36px; font-size: 13px; background: var(--accent); color: var(--on-accent); }
+.account__avatar--large {
+  width: 36px; height: 36px; font-size: 13px; background: var(--accent); color: var(--on-accent);
+}
 .account__menu {
   position: absolute; top: calc(100% + 6px); right: 0; z-index: 100; min-width: 280px; padding: 4px;
   display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border-strong);
