@@ -42,9 +42,12 @@ _IDENTITY_FREE_KINDS = frozenset({"collection", "singleton", "catalog", "stream"
 #: ``REST_MUTATION_MANIFEST`` + ``authorized_write``; ``assurance`` writes are gated by the
 #: confidential store's own unlock/capability checks; ``process`` writes change what the running
 #: process may do (a held credential) and nothing a repository holds; ``identity`` writes change the
-#: identity store (a session, a token, an account); ``none`` covers reads *and* the
-#: write-shaped operations (previews, plans, query execution) that mutate nothing.
-MutationDomain = Literal["repository", "assurance", "process", "identity", "none"]
+#: identity store (a session, a token, an account) and no repository; ``deployment`` writes change which
+#: repositories the deployment serves — attaching, detaching and upgrading an engagement — writing a
+#: repository's files and history as the machine account outside the write queue, beside the access
+#: store's record of it; ``none`` covers reads *and* the write-shaped operations (previews, plans, query
+#: execution) that mutate nothing.
+MutationDomain = Literal["repository", "assurance", "process", "identity", "deployment", "none"]
 
 #: Who may make the request at all, before any other policy. `none`: whoever the backend admits — the
 #: local user in a single-user backend, an authenticated principal where accounts are served.
