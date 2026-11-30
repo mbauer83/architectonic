@@ -16,7 +16,7 @@ test('the decision log reads as sentences; an entry opens to its fields and to C
   await section(page, 'Decision log')
 
   const first = page.getByTestId('decisions').locator('li').first()
-  await expect(first).toContainText(/was (allowed to|refused)/)
+  await expect(first).toContainText(/was (allowed|refused): /)
   await shot(page, '06-l-list')
   await first.getByRole('button').first().click()
   await expect(first).toContainText('operation_id')
