@@ -220,6 +220,10 @@ class _SqliteIdentityChange(SqliteIdentityView):
     def drop_attached_engagement(self, name: str) -> bool:
         return self._run("DELETE FROM attached_engagements WHERE name = ?", name) > 0
 
+    def mark_batch(self, batch: str, sequences: tuple[int, ...]) -> None:
+        for sequence in sequences:
+            self._run("INSERT INTO assignment_batches (sequence, batch) VALUES (?, ?)", sequence, batch)
+
     def mark_detached(self, name: str, at: int) -> None:
         self._authority("INSERT OR REPLACE INTO detached_engagements (name, detached_at) VALUES (?, ?)", name, at)
 

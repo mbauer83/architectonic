@@ -63,7 +63,7 @@ def test_a_list_is_made_in_its_order_and_all_of_it(served: ServedAccounts) -> No
         {"kind": "add_member", "group_id": team, "account_id": ben.id},
     ])
 
-    assert made.status_code == 200 and made.json() == {"made": 4, "would_change": None}, made.text
+    assert made.status_code == 200 and made.json()["made"] == 4 and made.json()["would_change"] is None, made.text
     with served.identity.store.reading() as view:
         held = {(grant.subject_id, grant.role) for grant in current_grants(view, NOW)}
         assert {(ada.id, READER), (ben.id, READER)} <= held and (ada.id, WRITER) not in held
@@ -156,3 +156,28 @@ def test_what_is_not_a_list_of_changes_is_refused(served: ServedAccounts, change
 
     assert _sent(erin, served, changes).status_code == 422
     assert ENGAGEMENT
+
+
+def test_every_change_of_one_list_shares_its_batch_in_the_history(served: ServedAccounts) -> None:
+    """Owner decision 2026-11-30 (5): the change history says which changes were made together."""
+    erin = _as(served, "erin", role=ADMIN)
+    ada = account(served.identity, "ada", role=WRITER)
+    team = erin.post(
+        "/admin/api/access/groups", json={"name": "team", "scope": "engagement"}, headers=served.page_headers,
+    ).json()["id"]
+    alone = erin.put(
+        f"/admin/api/access/groups/{team}/members/{ada.id}", headers=served.page_headers,
+    )
+    assert alone.status_code == 204, alone.text
+
+    made = _sent(erin, served, [
+        _role("assign_role", ada.id, READER), {"kind": "remove_member", "group_id": team, "account_id": ada.id},
+    ]).json()
+
+    rows = erin.get("/admin/api/access/changes").json()["items"]
+    batched = [(row["kind"], row["batch"]) for row in rows if row["batch"] is not None]
+    assert made["batch"] and sorted(batched) == [
+        ("assignment-added", made["batch"]), ("membership-removed", made["batch"]),
+    ]
+    assert any(row["kind"] == "membership-added" and row["batch"] is None for row in rows), "made alone"
+    assert all("batch" not in row["subject"] for row in rows)

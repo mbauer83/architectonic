@@ -8833,6 +8833,8 @@ export interface components {
          * @description Several changes of identity made as one — or, asked with `preview=true`, what they would do.
          */
         ChangesMadeResponse: {
+            /** Batch */
+            batch: string | null;
             /** Made */
             made: number;
             would_change: components["schemas"]["IdentityChangePreviewResponse"] | null;
@@ -14609,6 +14611,8 @@ export interface components {
         IdentityChangeRecordResponse: {
             /** At */
             at: number;
+            /** Batch */
+            batch: string | null;
             /** By */
             by: string | null;
             /** Engagement */

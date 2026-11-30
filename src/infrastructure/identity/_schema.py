@@ -133,6 +133,11 @@ CREATE TABLE IF NOT EXISTS attached_engagements (
     attached_by TEXT NOT NULL
 ) STRICT;
 
+CREATE TABLE IF NOT EXISTS assignment_batches (
+    sequence INTEGER PRIMARY KEY,
+    batch TEXT NOT NULL
+) STRICT;
+
 CREATE TABLE IF NOT EXISTS detached_engagements (
     name TEXT PRIMARY KEY,
     detached_at INTEGER NOT NULL

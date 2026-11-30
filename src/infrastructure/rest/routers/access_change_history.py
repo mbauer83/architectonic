@@ -29,7 +29,7 @@ def _row(change: ChangeRecord) -> dict[str, Any]:
     return {
         "id": change.id, "at": change.at, "kind": change.kind, "by": change.by, "subject": dict(change.subject),
         "engagement": change.place.engagement if role else None, "space": change.place.space if role else None,
-        "expires_at": change.expires_at,
+        "expires_at": change.expires_at, "batch": change.batch,
     }
 
 

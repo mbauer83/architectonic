@@ -175,6 +175,9 @@ class SqliteIdentityView:
         )
         return tuple(_link(row) for row in rows)
 
+    def assignment_batches(self) -> Mapping[int, str]:
+        return {row["sequence"]: row["batch"] for row in self._all("SELECT sequence, batch FROM assignment_batches")}
+
     def detached_engagements(self) -> frozenset[str]:
         return frozenset(row["name"] for row in self._all("SELECT name FROM detached_engagements"))
 

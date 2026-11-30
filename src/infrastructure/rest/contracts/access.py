@@ -498,6 +498,8 @@ class ChangesMadeResponse(Closed):
     made: int
     #: Null for changes that were made.
     would_change: IdentityChangePreviewResponse | None
+    #: The batch the changes were made in, as the change history names it; null in a preview.
+    batch: str | None
 
 
 class PolicyPreviewResponse(Closed):

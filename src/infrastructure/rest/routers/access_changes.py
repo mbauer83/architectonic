@@ -172,10 +172,10 @@ def make_identity_changes(
 
     if preview:
         named = f"changes {body.model_dump_json()}"
-        return {"made": 0, "would_change": previewed(access, make, named=named)}
-    made_as_one(access.accounts, make)
+        return {"made": 0, "would_change": previewed(access, make, named=named), "batch": None}
+    batch = made_as_one(access.accounts, make)
     _record_each(access, caller, [operation for operation, _place, _one in changes])
-    return {"made": len(changes), "would_change": None}
+    return {"made": len(changes), "would_change": None, "batch": batch}
 
 
 def _record_each(access: AccessRuntime, caller: Principal, operations: list[str]) -> None:

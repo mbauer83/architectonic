@@ -169,6 +169,9 @@ class IdentityChangeRecordResponse(Closed):
     space: str | None
     #: The end a role was given with.
     expires_at: int | None
+    #: The batch the change was made in: every change of one list of `POST /admin/api/access/changes`
+    #: shares it. Null for a change made alone.
+    batch: str | None
 
 
 class IdentityChangeRecordPageResponse(PageEnvelope):
