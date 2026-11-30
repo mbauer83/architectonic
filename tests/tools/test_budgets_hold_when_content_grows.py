@@ -32,7 +32,6 @@ pytestmark = pytest.mark.slow_walk
 
 #: Reads over their class budget today, each with the stage that answers it. Shrink-only.
 OVER_BUDGET_YET: dict[str, str] = {
-    "artifact_query_viewpoint": "the viewpoint catalogue (71 KB); stage 4 answers summaries",
 }
 
 #: How much an `item` or `catalog` answer may gain when the model grows fourfold (R.8).

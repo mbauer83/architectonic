@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from types import MappingProxyType
 
-from src.application.response_contract import CATALOG, EXPORT, ITEM, PAGE, ResponseContract
+from src.application.response_contract import CATALOG, EXPORT, ITEM, PAGE, BudgetOverride, ResponseContract
 from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, effective_limit
 
 #: How every page-class tool's description says it is continued, in one sentence.
@@ -41,6 +41,15 @@ FMEA_MATRIX_PAGE_SIZE = 15
 #: answered before it paged, and a reader who wants the eleventh follows the cursor.
 SEARCH_PAGE_SIZE = 10
 
+#: Authoring guidance asked about nothing answers the type index, a few kilobytes. Asked about a
+#: domain or several types, it answers each type's creation guidance, its composed context and the
+#: connection-type guidance, which is ontology-sized rather than model-sized: the largest shipped
+#: domain (`common`, eleven types) is about 53 KB as sent. A narrower filter answers less.
+AUTHORING_GUIDANCE = ResponseContract("catalog", BudgetOverride(
+    64 * 1024,
+    "a filter naming a domain or several types answers each one's guidance; the largest shipped domain is ~53 KB",
+))
+
 READ_TOOL_RESPONSES: Mapping[str, ResponseContract] = MappingProxyType({
     # ── architecture repository ─────────────────────────────────────────────
     "artifact_query_stats": CATALOG,
@@ -60,7 +69,7 @@ READ_TOOL_RESPONSES: Mapping[str, ResponseContract] = MappingProxyType({
     "artifact_verify": PAGE,
     "artifact_list_changes": PAGE,
     "artifact_help": CATALOG,
-    "artifact_authoring_guidance": CATALOG,
+    "artifact_authoring_guidance": AUTHORING_GUIDANCE,
     "artifact_get_operation": ITEM,
     "scratchpad_list": PAGE,
     "scratchpad_read": ITEM,

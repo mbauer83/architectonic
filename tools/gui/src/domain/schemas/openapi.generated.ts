@@ -7884,7 +7884,8 @@ export interface components {
          *     ``entity_types``/``total``/``connection_types`` arrive together and describe the type
          *     vocabulary; ``domains`` names the filter when the request selected by domain rather than by
          *     type; ``diagram_type_guidance`` answers ``diagram_type=``; ``pair_guidance`` answers
-         *     ``target=``. A request that names none of them gets the whole type vocabulary.
+         *     ``target=``. A request that names none of them gets ``type_index``: the types there are to ask
+         *     about, not the guidance for all of them, which was close to 400 KB.
          */
         AuthoringGuidanceResponse: {
             /** Connection Types */
@@ -7904,6 +7905,19 @@ export interface components {
             pair_guidance?: components["schemas"]["PairGuidance"];
             /** Total */
             total?: number;
+            type_index?: components["schemas"]["AuthoringTypeIndex"];
+        };
+        /**
+         * AuthoringTypeIndex
+         * @description What can be asked about: every authorable entity type, and the connection and diagram types by name.
+         */
+        AuthoringTypeIndex: {
+            /** Connection Types */
+            connection_types: string[];
+            /** Diagram Types */
+            diagram_types: string[];
+            /** Entity Types */
+            entity_types: components["schemas"]["EntityTypeIndexEntry"][];
         };
         /**
          * AuthoritativePatternResultResponse
@@ -13228,6 +13242,8 @@ export interface components {
          *
          *     ``domain`` is present when the request selected types rather than domains — a domain-filtered
          *     answer already states the domain once, at the top, and repeating it per row would be noise.
+         *     ``permitted_connections`` likewise: the matrix is the type's, answered when the request names
+         *     the type; a domain answers which types it holds and when to create each.
          */
         EntityTypeGuidance: {
             /** Classes */
@@ -13242,11 +13258,25 @@ export interface components {
             name: string;
             /** Never Create When */
             never_create_when: string;
-            permitted_connections: components["schemas"]["PermittedConnectionsByPeer"];
+            permitted_connections?: components["schemas"]["PermittedConnectionsByPeer"];
             /** Prefix */
             prefix: string;
             /** Specializations */
             specializations: components["schemas"]["SpecializationGuidance"][];
+        };
+        /**
+         * EntityTypeIndexEntry
+         * @description One authorable entity type, as the index names it: enough to ask for its guidance.
+         */
+        EntityTypeIndexEntry: {
+            /** Classes */
+            classes: string[];
+            /** Domain */
+            domain: string;
+            /** Name */
+            name: string;
+            /** Prefix */
+            prefix: string;
         };
         /** EntryStructure */
         EntryStructure: {

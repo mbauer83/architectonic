@@ -57,7 +57,9 @@ def _install_catalog(monkeypatch: pytest.MonkeyPatch, catalogs, catalog: Viewpoi
 
 
 class TestListAction:
-    def test_returns_entries_sorted_by_slug_with_summaries(self, monkeypatch, catalogs) -> None:
+    def test_returns_entries_sorted_by_slug_naming_each(self, monkeypatch, catalogs) -> None:
+        """A row names a viewpoint; its summaries are the definition's, read with action='read'.
+        Listed whole, the catalogue was ~80 KB as sent."""
         definition_b = ViewpointDefinition(
             slug="b-viewpoint", version=1, name="B", query=ExecutableViewpointQuery()
         )
@@ -69,15 +71,31 @@ class TestListAction:
         assert slugs == ["a-viewpoint", "b-viewpoint"]
 
         b_entry = next(e for e in result["viewpoints"] if e["slug"] == "b-viewpoint")
-        assert b_entry["version"] == 1
+        assert (b_entry["version"], b_entry["name"]) == (1, "B")
+        assert not {"query_summary", "scope_summary", "description"} & set(b_entry)
+
+    def test_read_answers_one_viewpoint_with_its_summaries(self, monkeypatch, catalogs) -> None:
+        definition_b = ViewpointDefinition(
+            slug="b-viewpoint", version=1, name="B", query=ExecutableViewpointQuery()
+        )
+        definition_a = ViewpointDefinition(slug="a-viewpoint", version=2, name="A")
+        _install_catalog(monkeypatch, catalogs, _catalog_with(definition_b, definition_a))
+
+        b_entry = _fn()(action="read", slug="b-viewpoint")["viewpoint"]
         assert b_entry["scope_summary"] == {"unrestricted": True}
         assert b_entry["query_summary"] is not None
 
-        # A query-less definition's listing describes its ACTIVE selection — the
-        # scope-derived query — never a blank.
-        a_entry = next(e for e in result["viewpoints"] if e["slug"] == "a-viewpoint")
+        # A query-less definition describes its ACTIVE selection — the scope-derived query —
+        # never a blank.
+        a_entry = _fn()(action="read", slug="a-viewpoint")["viewpoint"]
         assert a_entry["query_summary"] is not None
         assert "any entity" in a_entry["query_summary"]
+
+    def test_read_of_a_slug_not_in_the_catalog_is_refused(self, monkeypatch, catalogs) -> None:
+        _install_catalog(monkeypatch, catalogs, _catalog_with(ViewpointDefinition(slug="a", version=1, name="A")))
+
+        with pytest.raises(ValueError, match="slug"):
+            _fn()(action="read", slug="missing")
 
     def test_pinned_flag_reflects_the_engagement_repo_local_pins_file(self, monkeypatch, catalogs, repo: Path) -> None:
         definition_a = ViewpointDefinition(slug="a-viewpoint", version=1, name="A")

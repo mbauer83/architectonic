@@ -7,6 +7,7 @@ from typing import Literal
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
+from src.application.response_shaping import project
 from src.application.viewpoints.evaluate_viewpoint import (
     UnknownViewpointSlugError,
     ViewpointExecutionRequest,
@@ -47,11 +48,16 @@ from src.infrastructure.viewpoint_declarations import load_effective_viewpoint_c
 from src.infrastructure.viewpoints_snapshot import configured_registry_snapshot
 from src.infrastructure.write.artifact_write.viewpoint_type_guidance import summarize_scope
 
+#: What a listing row names a viewpoint by: enough to choose one and to know what executing it takes.
+#: The rest — its description, the plain-language query summary, scope, stakeholders and concerns — is
+#: the definition's, read with action='read'. Listed whole, the catalogue was ~80 KB as sent.
+_LISTED = ("slug", "version", "name", "purpose", "parameters", "pinned", "forked_from", "fork_status")
 
-def _list_entry(
+
+def _viewpoint_entry(
     definition: ViewpointDefinition, *, pinned_slugs: frozenset[str], merged: ViewpointCatalog
 ) -> dict[str, object]:
-    # The listing must describe the ACTIVE selection: a scope-mode definition's
+    # The entry must describe the ACTIVE selection: a scope-mode definition's
     # (possibly divergent) inactive query never appears as its summary.
     active_query = definition_with_scope_query(definition)[0].query
     return {
@@ -97,10 +103,12 @@ def register_query_viewpoint_tools(mcp: MCPServer) -> None:
         name="artifact_query_viewpoint",
         title="Artifact Query: Viewpoints",
         description=(
-            "action='list': browse the effective merged viewpoint catalog — slug/version/name/"
-            "purpose/content/stakeholders/concerns, a scope summary, a plain-language "
-            "query_summary so you see what a viewpoint means, not just that it exists, and "
-            "whether it is pinned (engagement-repo-local quick access). "
+            "action='list': browse the effective merged viewpoint catalog — per viewpoint its "
+            "slug, version, name, purpose, parameters, whether it is pinned (engagement-repo-local "
+            "quick access) and, for a fork, its origin and whether it is stale. "
+            "action='read' (slug=...): one viewpoint whole — description, content, stakeholders, "
+            "concerns, representation types, a scope summary and a plain-language query_summary, "
+            "so you see what it means before executing it. "
             "action='execute': run a definition's query (slug=...) or an ad-hoc query "
             "(query=..., in the viewpoint-definition schema — see artifact_help's 'viewpoints' "
             "topic for the grammar); returns sorted entity/connection ids with fixed summaries, four counts, "
@@ -114,7 +122,7 @@ def register_query_viewpoint_tools(mcp: MCPServer) -> None:
         structured_output=True,
     )
     def artifact_query_viewpoint(
-        action: Literal["list", "execute"],
+        action: Literal["list", "read", "execute"],
         slug: str | None = None,
         query: dict[str, object] | None = None,
         limit: int | None = None,
@@ -125,12 +133,17 @@ def register_query_viewpoint_tools(mcp: MCPServer) -> None:
         roots = resolve_repo_roots(repo_scope=repo_scope, repo_root=repo_root, repo_preset=None, enterprise_root=None)
         merged_catalog = load_effective_viewpoint_catalog(roots)
 
-        if action == "list":
+        if action in ("list", "read"):
             engagement_root = resolve_repo_root(repo_root=repo_root, repo_preset=None)
             known_slugs = frozenset(d.slug for d in merged_catalog.entries)
             pinned_slugs = frozenset(load_pinned_slugs(engagement_root, known_slugs=known_slugs).slugs)
+            if action == "read":
+                definition = merged_catalog.get(slug) if slug is not None else None
+                if definition is None:
+                    raise ValueError(f"action='read' takes the slug of a viewpoint in the catalog, not {slug!r}")
+                return {"viewpoint": _viewpoint_entry(definition, pinned_slugs=pinned_slugs, merged=merged_catalog)}
             entries = [
-                _list_entry(d, pinned_slugs=pinned_slugs, merged=merged_catalog)
+                project(_viewpoint_entry(d, pinned_slugs=pinned_slugs, merged=merged_catalog), _LISTED)
                 for d in sorted(merged_catalog.entries, key=lambda d: d.slug)
             ]
             return {"viewpoints": entries}
