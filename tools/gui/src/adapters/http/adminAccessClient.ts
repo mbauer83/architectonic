@@ -1,9 +1,11 @@
 import {
+  AnyClientGrantSchema,
   AccountChangedSchema, AccountGrantsSchema, AccountSchema, AssignmentSchema, ChangesMadeSchema,
   DeploymentAccessSchema, GroupSchema, IdentityChangePreviewSchema, IdentityChangeRecordSchema, OwnedTokenSchema,
   PasswordLinkIssuedSchema, RoleSchema,
 } from '../../domain/schemas/accessAdministration'
 import type {
+  AnyClientGrant,
   Account, AccountGrants, Assignment, ChangesMade, DeploymentAccess, Group, IdentityChangePreview,
   IdentityChangeRecord, OwnedToken, PasswordLinkIssued, Role,
 } from '../../domain/schemas/accessAdministration'
@@ -110,6 +112,15 @@ export const listAllTokens = (): Promise<readonly OwnedToken[]> => everyItem(adm
 
 export const revokeAnyToken = async (id: string): Promise<void> => {
   await request(admin(`/tokens/${segment(id)}`), 'DELETE')
+}
+
+/** Every app any account allowed, with whose allowing it is. */
+export const listAllClientGrants = (): Promise<readonly AnyClientGrant[]> =>
+  everyItem(admin('/oauth/grants'), AnyClientGrantSchema)
+
+/** Disconnect an app for one account: what that account allowed it ends now. */
+export const endAnyClientGrant = async (id: string): Promise<void> => {
+  await request(admin(`/oauth/grants/${segment(id)}`), 'DELETE')
 }
 
 export type { Account, AccountGrants, Group, IdentityChangePreview, IdentityChangeRecord, Role }

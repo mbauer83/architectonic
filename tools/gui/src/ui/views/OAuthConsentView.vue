@@ -9,15 +9,19 @@
  *
  * The answer leaves the application: the server says where the browser goes next, and the browser goes.
  */
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { AccessRefused, answerOAuthAuthorization, readOAuthAuthorization } from '../../adapters/http/accessClient'
 import type { OAuthAuthorization } from '../../domain/schemas/access'
+import { useAccess } from '../composables/useAccess'
 
 const route = useRoute()
 const requestId = computed(() => (typeof route.query.request === 'string' ? route.query.request : ''))
 
+const { principal } = useAccess()
 const asked = ref<OAuthAuthorization | null>(null)
+/** *Refuse* has the focus: a request nobody expected is answered no by pressing Enter. */
+const refuseButton = ref<HTMLButtonElement | null>(null)
 const failure = ref<string | null>(null)
 const busy = ref(false)
 
@@ -26,7 +30,11 @@ const MEANING: Readonly<Record<string, string>> = {
   'arch:write': 'Change what you can change',
   'arch:assurance': 'Use the assurance store as you can',
 }
-const allowed = computed(() => (asked.value?.scopes ?? []).map((scope) => MEANING[scope] ?? scope))
+/** What it could do, the widest first: writing before reading. */
+const ORDER: readonly string[] = ['arch:write', 'arch:assurance', 'arch:read']
+const rank = (scope: string): number => (ORDER.includes(scope) ? ORDER.indexOf(scope) : ORDER.length)
+const allowed = computed(() => [...(asked.value?.scopes ?? [])]
+  .sort((a, b) => rank(a) - rank(b)).map((scope) => MEANING[scope] ?? scope))
 
 const said = (error: unknown): string =>
   error instanceof AccessRefused ? error.message : 'The server could not be reached.'
@@ -34,6 +42,8 @@ const said = (error: unknown): string =>
 onMounted(async () => {
   try {
     asked.value = await readOAuthAuthorization(requestId.value)
+    await nextTick()
+    refuseButton.value?.focus()
   } catch (error) {
     failure.value = said(error)
   }
@@ -64,8 +74,12 @@ const answer = async (approved: boolean) => {
     </p>
     <template v-if="asked">
       <p>
-        <strong data-testid="consent-client">{{ asked.client_name }}</strong> asks to act for you at
+        <strong data-testid="consent-client">{{ asked.client_name }}</strong> asks to act for
+        <strong>{{ principal?.display_name ?? principal?.login }}</strong> at
         <code data-testid="consent-resource">{{ asked.resource }}</code>.
+      </p>
+      <p class="consent-id">
+        Client id <code data-testid="consent-client-id">{{ asked.client_id }}</code>
       </p>
       <ul data-testid="consent-scopes">
         <li
@@ -98,6 +112,7 @@ const answer = async (approved: boolean) => {
           Allow
         </button>
         <button
+          ref="refuseButton"
           type="button"
           :disabled="busy"
           data-testid="consent-refuse"
@@ -115,4 +130,5 @@ const answer = async (approved: boolean) => {
 .consent-title { font-size: 1.4rem; margin-bottom: 16px; }
 .consent-failure { color: var(--color-danger, #b00020); }
 .consent-actions { display: flex; gap: 12px; margin-top: 20px; }
+.consent-id { font-size: 12px; color: var(--muted); }
 </style>

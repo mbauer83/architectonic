@@ -239,3 +239,18 @@ export const ReadCountSchema = Schema.Struct({
 })
 export type ReadCount = typeof ReadCountSchema.Type
 export const ReadCountPageSchema = page(ReadCountSchema)
+
+/** An app some account allowed, as the deployment's list shows it. */
+export const AnyClientGrantSchema = Schema.Struct({
+  id: Schema.String,
+  account_id: Schema.String,
+  account_login: Schema.NullOr(Schema.String),
+  client_id: Schema.String,
+  client_name: Schema.String,
+  resource: Schema.String,
+  scopes: Schema.Array(Schema.String),
+  approved_at: Schema.Number,
+  usable_until: Schema.Number,
+})
+export type AnyClientGrant = typeof AnyClientGrantSchema.Type
+export const AnyClientGrantListSchema = page(AnyClientGrantSchema)

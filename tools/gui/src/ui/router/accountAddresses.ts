@@ -26,6 +26,7 @@ export const ADMINISTRATION_ADDRESSES = {
   checkAccess: '/administration/check-access',
   changes: '/administration/changes',
   tokens: '/administration/tokens',
+  apps: '/administration/connected-apps',
   systemAdministrators: '/administration/system-administrators',
   signIn: '/administration/sign-in',
 } as const

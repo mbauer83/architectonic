@@ -6,6 +6,7 @@ import type {
   AccountGrantsSchema,
   AccountListSchema,
   AllTokensSchema,
+  AnyClientGrantListSchema,
   AssignmentPageSchema,
   ChangesMadeSchema,
   DecisionPageSchema,
@@ -82,5 +83,10 @@ describe('the administration surface', () => {
   it('decodes the decision log and the read counts', () => {
     expectTypeOf<SchemaType<typeof DecisionPageSchema>>().toEqualTypeOf<Immutable<Schemas['DecisionPageResponse']>>()
     expectTypeOf<SchemaType<typeof ReadCountPageSchema>>().toEqualTypeOf<Immutable<Schemas['ReadCountPageResponse']>>()
+  })
+
+  it("decodes every account's connected apps", () => {
+    expectTypeOf<SchemaType<typeof AnyClientGrantListSchema>>()
+      .toEqualTypeOf<Immutable<Schemas['AnyClientGrantListResponse']>>()
   })
 })

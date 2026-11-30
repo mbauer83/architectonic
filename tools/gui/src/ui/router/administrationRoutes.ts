@@ -39,6 +39,10 @@ export const SECTIONS: readonly SectionEntry[] = [
     page: () => import('../views/administration/DecisionLogPage.vue') },
   { section: 'changes', label: 'Changes', group: 'Records', reach: 'any',
     page: () => import('../views/administration/ChangesPage.vue') },
+  { section: 'tokens', label: 'Tokens', group: 'Credentials', reach: 'deployment',
+    page: () => import('../views/administration/TokensPage.vue') },
+  { section: 'apps', label: 'Connected apps', group: 'Credentials', reach: 'deployment',
+    page: () => import('../views/administration/ConnectedAppsPage.vue') },
 ]
 
 /** Whether a caller who administers `scope` may open a section of `reach`. */
