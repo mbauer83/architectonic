@@ -60,7 +60,7 @@ describe('a deployment with one', () => {
     const page = await shown(everyone, '/login?next=/entities%3Fdomain%3Dapplication')
 
     const link = page.querySelector<HTMLAnchorElement>('[data-testid="sso-login"]')
-    expect(link?.textContent).toContain('Log in with Example ID')
+    expect(link?.textContent).toContain('Sign in with Example ID')
     expect(link?.getAttribute('href')).toBe(
       `/api/access/sso/login?next=${encodeURIComponent('/entities?domain=application')}`,
     )
@@ -116,7 +116,7 @@ describe('a reader who has forgotten their password', () => {
 
     expect(fetched.mock.calls[0]?.[0]).toContain('/api/access/password-resets')
     expect(fetched.mock.calls[0]?.[1]).toMatchObject({ method: 'POST', body: JSON.stringify({ login: 'ada' }) })
-    expect(page.querySelector('[data-testid="reset-asked"]')?.textContent).toContain('If there is an account')
+    expect(page.querySelector('[data-testid="reset-asked"]')?.textContent).toContain('If that address has an account')
   })
 
   it('is told to ask an administrator where the deployment sends no such mail', async () => {
@@ -125,11 +125,11 @@ describe('a reader who has forgotten their password', () => {
     expect(page.querySelector('[data-testid="reset-asked"]')?.textContent).toContain('Ask an administrator')
   })
 
-  it('is asked for the name first, and the server is not asked without one', async () => {
+  it('is asked for the address first, and the server is not asked without one', async () => {
     const { page, fetched } = await asked('mail', '  ')
 
     expect(fetched).not.toHaveBeenCalled()
     expect(page.querySelector('[data-testid="reset-asked"]')).toBeNull()
-    expect(page.querySelector('[role="alert"]')?.textContent).toContain('Type your name or e-mail address first')
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain('Type your e-mail address first')
   })
 })

@@ -7,7 +7,7 @@
  */
 import type { Page } from '@playwright/test'
 
-import { expect, getFromThePage, logIn, test } from '../accounts/deployment'
+import { chooseInAccountMenu, expect, getFromThePage, logIn, test } from '../accounts/deployment'
 
 const ONLY_IN_THE_SECOND = 'Only In The Second Engagement'
 
@@ -26,7 +26,7 @@ test('an address that names no engagement leads to the first one the reader may 
   await page.goto('/entities')
 
   await expect(page).toHaveURL(new RegExp(`/e/${first}/entities`))
-  await expect(page.getByTestId('engagement-switcher').getByRole('combobox')).toHaveValue(first)
+  await expect(page.getByTestId('engagement-switcher').getByRole('button')).toContainText(first)
 })
 
 test('each engagement lists its own content at its own address', async ({ page }) => {
@@ -37,7 +37,7 @@ test('each engagement lists its own content at its own address', async ({ page }
   await expect(page.getByText(ONLY_IN_THE_SECOND).first()).toBeVisible()
 
   await page.goto(`/e/${first}/entities`)
-  await expect(page.getByTestId('engagement-switcher').getByRole('combobox')).toHaveValue(first)
+  await expect(page.getByTestId('engagement-switcher').getByRole('button')).toContainText(first)
   await expect(page.getByText(ONLY_IN_THE_SECOND)).toHaveCount(0)
 })
 
@@ -51,7 +51,8 @@ test('choosing another engagement opens it, and every request the page then make
     if (path.includes('/api/')) asked.push(path)
   })
 
-  await page.getByTestId('engagement-switcher').getByRole('combobox').selectOption(second)
+  await page.getByTestId('engagement-switcher').getByRole('button').click()
+  await page.getByRole('menuitem', { name: second }).click()
 
   await expect(page).toHaveURL(new RegExp(`/e/${second}/`))
   await page.goto(`/e/${second}/entities`)
@@ -66,12 +67,12 @@ test('a link within an engagement stays in it, and so does a reload', async ({ p
   await loggedIn(page)
   await page.goto(`/e/${second}/entities`)
 
-  await page.getByRole('link', { name: 'Access tokens' }).click()
-  await expect(page).toHaveURL(new RegExp(`/e/${second}/access/tokens`))
+  await chooseInAccountMenu(page, /Access tokens/)
+  await expect(page).toHaveURL(new RegExp(`/e/${second}/account/tokens`))
 
   await page.reload()
-  await expect(page).toHaveURL(new RegExp(`/e/${second}/access/tokens`))
-  await expect(page.getByTestId('engagement-switcher').getByRole('combobox')).toHaveValue(second)
+  await expect(page).toHaveURL(new RegExp(`/e/${second}/account/tokens`))
+  await expect(page.getByTestId('engagement-switcher').getByRole('button')).toContainText(second)
 })
 
 test('an engagement that is not served is not found, and the plain content address is not either', async ({ page }) => {

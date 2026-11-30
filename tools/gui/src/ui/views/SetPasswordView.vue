@@ -10,12 +10,13 @@
  * Setting the password logs nobody in. The reader goes on to the login page and uses what they chose.
  */
 import { computed, onMounted, ref } from 'vue'
-import { AccessRefused, readPasswordLink, setPasswordByLink } from '../../adapters/http/accessClient'
+import { AccessRefused, readPasswordLink, refusalMessage, setPasswordByLink } from '../../adapters/http/accessClient'
 import type { PasswordLink } from '../../domain/schemas/access'
 import { LOGIN_PATH, useAccess } from '../composables/useAccess'
 import { repeatedPasswordProblem } from '../lib/passwordForm'
 
-const { unencrypted } = useAccess()
+const { unencrypted, state } = useAccess()
+const rule = computed(() => state.value?.password_rule ?? null)
 
 const secret = ref('')
 const link = ref<PasswordLink | null>(null)
@@ -55,7 +56,7 @@ const submit = async () => {
     stage.value = 'done'
   } catch (error) {
     if (error instanceof AccessRefused && error.status === 404) stage.value = 'unusable'
-    else failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    else failure.value = refusalMessage(error)
   } finally {
     busy.value = false
   }
@@ -99,7 +100,7 @@ const submit = async () => {
     >
       <p>Your password is set. Every earlier session and token of the account has ended.</p>
       <RouterLink :to="LOGIN_PATH">
-        Log in
+        Sign in
       </RouterLink>
     </div>
     <form
@@ -131,6 +132,11 @@ const submit = async () => {
           required
           autofocus
         >
+        <span
+          v-if="rule"
+          class="set-password-rule"
+          data-testid="password-rule"
+        >Between {{ rule.minimum_length }} and {{ rule.maximum_length }} characters.</span>
       </label>
       <label class="set-password-field">
         <span>The same again</span>
@@ -182,4 +188,5 @@ const submit = async () => {
   border: 0; border-radius: 4px; cursor: pointer;
 }
 .set-password-submit:disabled { opacity: 0.6; cursor: default; }
+.set-password-rule { font-size: 12px; color: var(--muted); }
 </style>

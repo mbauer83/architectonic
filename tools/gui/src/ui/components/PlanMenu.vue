@@ -7,14 +7,16 @@
  * Each entry is a kind of artifact a reader can hold, like every other primary entry; workflow state
  * such as proposed changes stays in the Changes menu of the status cluster.
  */
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import { useDropdownMenu } from '../composables/useDropdownMenu'
 import { candidateListRoute, scratchpadListRoute } from '../router/artifactRoutes'
 import { documentsOfTypeRoute, STRESS_ANALYSIS_DOC_TYPE } from '../lib/documentListLinks'
 
 const route = useRoute()
-const open = ref(false)
 const root = ref<HTMLElement | null>(null)
+const toggle = ref<HTMLElement | null>(null)
+const { open, onMenuKey, onToggleKey } = useDropdownMenu(root, toggle)
 
 const ENTRIES = [
   { label: 'Scratchpads', to: scratchpadListRoute(), title: 'Notes and links on a canvas, before they are modelled' },
@@ -28,24 +30,6 @@ const ENTRIES = [
 const current = computed(() =>
   route.path.startsWith(scratchpadListRoute()) || route.path.startsWith(candidateListRoute())
   || route.path.endsWith('/workspace') || route.query.doc_type === STRESS_ANALYSIS_DOC_TYPE)
-
-const onPointerDown = (event: PointerEvent) => {
-  if (root.value && !root.value.contains(event.target as Node)) open.value = false
-}
-const onKeyDown = (event: KeyboardEvent) => {
-  if (event.key === 'Escape') open.value = false
-}
-watch(open, (isOpen) => {
-  if (isOpen) {
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
-  } else {
-    document.removeEventListener('pointerdown', onPointerDown)
-    document.removeEventListener('keydown', onKeyDown)
-  }
-})
-watch(() => route.fullPath, () => { open.value = false })
-onBeforeUnmount(() => { open.value = false })
 </script>
 
 <template>
@@ -54,12 +38,14 @@ onBeforeUnmount(() => { open.value = false })
     class="plan"
   >
     <button
+      ref="toggle"
       type="button"
       class="plan__toggle"
       :class="{ 'plan__toggle--current': current }"
       aria-haspopup="menu"
       :aria-expanded="open"
       @click="open = !open"
+      @keydown="onToggleKey"
     >
       Plan ▾
     </button>
@@ -68,6 +54,7 @@ onBeforeUnmount(() => { open.value = false })
       class="plan__menu"
       role="menu"
       aria-label="Plan"
+      @keydown="onMenuKey"
     >
       <RouterLink
         v-for="entry in ENTRIES"

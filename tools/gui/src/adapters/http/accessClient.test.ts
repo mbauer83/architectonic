@@ -106,11 +106,13 @@ describe("the caller's tokens", () => {
   it('makes one and hands back its text', async () => {
     const fetched = answer(201, { token: 'arch_pat_x', record: token })
 
-    const made = await createToken({ name: 'agent', write: true, assurance: false, destructive: false, lifetime_days: 30 })
+    const made = await createToken({
+      name: 'agent', engagements: null, write: true, assurance: false, destructive: false, lifetime_days: 30,
+    })
 
     expect(made.token).toBe('arch_pat_x')
     expect(JSON.parse(fetched.mock.calls[0]?.[1]?.body as string)).toEqual({
-      name: 'agent', write: true, assurance: false, destructive: false, lifetime_days: 30,
+      name: 'agent', engagements: null, write: true, assurance: false, destructive: false, lifetime_days: 30,
     })
   })
 
@@ -123,7 +125,7 @@ describe("the caller's tokens", () => {
     })
 
     const refused = await createToken({
-      name: 'agent', write: false, assurance: false, destructive: false, lifetime_days: 91,
+      name: 'agent', engagements: null, write: false, assurance: false, destructive: false, lifetime_days: 91,
     }).catch((error: unknown) => error)
 
     expect(refused).toBeInstanceOf(AccessRefused)

@@ -5,7 +5,7 @@
  * page after; a wrong password says nothing about which half was wrong; logging out leaves nothing
  * of the application reachable.
  */
-import { administrator, expect, getFromThePage, logIn, test } from './deployment'
+import { accountControl, administrator, chooseInAccountMenu, expect, getFromThePage, logIn, signOut, test } from './deployment'
 
 test('the page is outside a secure context, as an intranet host over HTTP is', async ({ page }) => {
   await page.goto('/login')
@@ -17,8 +17,8 @@ test('nobody logged in is taken to the login page and told the connection is not
   await page.goto('/entities')
 
   await expect(page).toHaveURL(/\/login\?next=/)
-  await expect(page.getByTestId('unencrypted-warning')).toContainText('This connection is not encrypted')
-  await expect(page.getByRole('button', { name: 'Log out' })).toHaveCount(0)
+  await expect(page.getByTestId('unencrypted-warning')).toContainText('Not encrypted')
+  await expect(accountControl(page)).toHaveCount(0)
 })
 
 test('a wrong password and an unknown name are refused in the same words', async ({ page }) => {
@@ -36,23 +36,24 @@ test('a wrong password and an unknown name are refused in the same words', async
 test('the administrator logs in, is taken where they were going, and is still told on every page', async ({ page }) => {
   await page.goto('/entities')
   await expect(page).toHaveURL(/\/login\?next=/)
-  await page.getByLabel('Name').fill(administrator().login)
+  await page.getByLabel('E-mail').fill(administrator().login)
   await page.getByLabel('Password').fill(administrator().password)
-  await page.getByRole('button', { name: 'Log in' }).click()
+  await page.getByRole('button', { name: 'Sign in' }).click()
 
   await expect(page).toHaveURL(/\/entities/)
   await expect(page.getByTestId('transport-state')).toContainText('Not encrypted (HTTP)')
-  await page.getByRole('link', { name: 'Access tokens' }).click()
+  await chooseInAccountMenu(page, /Access tokens/)
   await expect(page.getByTestId('transport-state')).toBeVisible()
 })
 
 test('logging out leaves the login page and nothing else', async ({ page }) => {
   await logIn(page)
-  await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible()
+  await expect(accountControl(page)).toBeVisible()
 
-  await page.getByRole('button', { name: 'Log out' }).click()
+  await signOut(page)
 
   await expect(page).toHaveURL(/\/login/)
+  await expect(page.getByTestId('sign-in-reason')).toHaveText('Signed out.')
   await page.goto('/entities')
   await expect(page).toHaveURL(/\/login\?next=/)
   expect((await getFromThePage(page, '/api/entities')).status).toBe(401)

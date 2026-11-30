@@ -9,12 +9,25 @@ import type { AccessState } from '../../domain/schemas/access'
 import {
   CHANGE_PASSWORD_PATH, LOGIN_PATH, SET_PASSWORD_PATH, mustLogIn, mustReplacePassword,
 } from '../composables/useAccess'
+import { ACCOUNT_ADDRESSES } from './accountAddresses'
 
 export const accessRoutes: RouteRecordRaw[] = [
   { path: LOGIN_PATH, component: () => import('../views/LoginView.vue') },
   { path: SET_PASSWORD_PATH, component: () => import('../views/SetPasswordView.vue') },
-  { path: CHANGE_PASSWORD_PATH, component: () => import('../views/ChangePasswordView.vue') },
-  { path: '/access/tokens', component: () => import('../views/AccessTokensView.vue') },
+  {
+    // One tab per need, each its own address (acceptance SS.1); the children name absolute addresses.
+    path: ACCOUNT_ADDRESSES.profile,
+    component: () => import('../views/account/AccountView.vue'),
+    children: [
+      { path: '', component: () => import('../views/account/AccountProfileTab.vue') },
+      { path: CHANGE_PASSWORD_PATH, component: () => import('../views/ChangePasswordView.vue') },
+      { path: ACCOUNT_ADDRESSES.sessions, component: () => import('../views/account/AccountSessionsTab.vue') },
+      { path: ACCOUNT_ADDRESSES.tokens, component: () => import('../views/AccessTokensView.vue') },
+      { path: ACCOUNT_ADDRESSES.apps, component: () => import('../views/account/AccountAppsTab.vue') },
+      { path: ACCOUNT_ADDRESSES.agent, component: () => import('../views/account/AccountAgentTab.vue') },
+      { path: ACCOUNT_ADDRESSES.can, component: () => import('../views/account/AccountCanTab.vue') },
+    ],
+  },
   { path: '/oauth/consent', component: () => import('../views/OAuthConsentView.vue') },
 ]
 
@@ -42,5 +55,6 @@ export const loginRedirect = (
   }
   if (mustReplacePassword(access)) return OPEN_BEFORE_REPLACING.includes(path) ? true : { path: CHANGE_PASSWORD_PATH }
   const ofThisArea = accessRoutes.some((route) => route.path === path)
+    || path.startsWith(`${ACCOUNT_ADDRESSES.profile}/`) || path === ACCOUNT_ADDRESSES.profile
   return path === LOGIN_PATH || (access.mode === 'none' && ofThisArea) ? { path: '/' } : true
 }

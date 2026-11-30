@@ -17,19 +17,24 @@ const settle = async () => {
   }
 }
 
-const stateOf = (required: boolean) => ({
+const PROVIDER_PROFILE = {
+  email: 'ada@example.org', origin: 'provider', provider: 'https://id.example', provider_label: 'Example ID',
+  expires_at: null, groups: [],
+}
+
+const stateOf = (required: boolean, profile: unknown = null) => ({
   password_rule: { minimum_length: 15, maximum_length: 128 },
   mode: 'required', transport: 'https', authenticated: true, client_address: null, notices: [], mask: null,
   sso: null, engagements: [], grants: null, engagement: null,
   principal: {
     id: 'usr_1', login: 'ada', display_name: 'Ada', system_administrator: false, credential: 'session',
-    password_change_required: required, profile: null,
+    password_change_required: required, profile,
   },
 })
 
-const shown = async (required: boolean, answers: Response[]) => {
+const shown = async (required: boolean, answers: Response[], profile: unknown = null) => {
   const fetched = vi.fn<(address: string, init?: RequestInit) => Promise<Response>>()
-  fetched.mockResolvedValueOnce(new Response(JSON.stringify(stateOf(required)), { status: 200 }))
+  fetched.mockResolvedValueOnce(new Response(JSON.stringify(stateOf(required, profile)), { status: 200 }))
   for (const answer of answers) fetched.mockResolvedValueOnce(answer)
   vi.stubGlobal('fetch', fetched)
   await loadAccess()
@@ -57,6 +62,19 @@ beforeEach(() => resetAccessForTest())
 afterEach(() => { app?.unmount(); app = null; host.remove(); vi.unstubAllGlobals() })
 
 describe('changing a password', () => {
+  it('states the rule under the new password, as the server checks it', async () => {
+    await shown(false, [])
+
+    expect(host.querySelector('[data-testid="password-rule"]')?.textContent).toBe('Between 15 and 128 characters.')
+  })
+
+  it('tells an account from the identity provider where its password is managed, and offers no form', async () => {
+    await shown(false, [], PROVIDER_PROFILE)
+
+    expect(host.querySelector('[data-testid="password-elsewhere"]')?.textContent).toContain('managed by Example ID')
+    expect(host.querySelector('form')).toBeNull()
+  })
+
   it('says why where somebody else chose the one the reader has, and offers to log out', async () => {
     await shown(true, [])
 
@@ -84,7 +102,7 @@ describe('changing a password', () => {
     expect(fetched.mock.calls[1]?.[1]).toMatchObject({
       method: 'PUT', body: JSON.stringify({ current: 'four tin whistles', new: 'nine amber lanterns' }),
     })
-    expect(assign).toHaveBeenCalledWith('/login')
+    expect(assign).toHaveBeenCalledWith('/login?reason=signed-out')
   })
 
   it('asks the server nothing while the two entries differ', async () => {

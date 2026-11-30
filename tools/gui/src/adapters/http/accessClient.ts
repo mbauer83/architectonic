@@ -1,20 +1,25 @@
 import { Schema } from 'effect'
 import {
+  AccessExplanationSchema,
   AccessStateSchema,
   ClientConfigurationSchema,
+  ClientGrantSchema,
   MintedTokenSchema,
   OAuthAnswerSchema,
   OAuthAuthorizationSchema,
   PasswordLinkSchema,
   PasswordResetRequestedSchema,
-  TokenListSchema,
+  SessionSchema,
+  TokenSchema,
 } from '../../domain/schemas/access'
 import type {
-  AccessState, ClientSnippet, MintedToken, OAuthAuthorization, PasswordLink, PasswordResetDelivery, Token,
+  AccessExplanation, AccessState, ClientGrant, ClientSnippet, MintedToken, OAuthAuthorization, PasswordLink,
+  PasswordResetDelivery, Session, Token,
 } from '../../domain/schemas/access'
-import { ErrorEnvelopeSchema } from '../../domain/schemas/errors'
+import { ErrorEnvelopeSchema, type ErrorBody } from '../../domain/schemas/errors'
 import { encodeIdentitySegment } from '../../domain/identitySegments'
 import { buildUrl, fetchWithTimeout } from './httpTransport'
+import { walkEveryPage } from './pageWalk'
 
 /**
  * The access surface over HTTP: the session, the caller's state and the caller's tokens.
@@ -24,13 +29,23 @@ import { buildUrl, fetchWithTimeout } from './httpTransport'
  */
 
 export class AccessRefused extends Error {
-  constructor(readonly status: number, readonly code: string, message: string, readonly field: string | null) {
+  constructor(
+    readonly status: number, readonly code: string, message: string, readonly field: string | null,
+    /** The refusal as the server answered it, for a page that reads its details (`domain/schemas/errors`). */
+    readonly body: ErrorBody | null = null,
+  ) {
     super(message)
   }
 }
 
+/** What a page says when a request of the access surface fails: the server's words, or that it could not be reached. */
+export const refusalMessage = (error: unknown): string =>
+  error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+
 export interface TokenRequest {
   readonly name: string
+  /** The engagements it reaches; null reaches every engagement its owner reaches. */
+  readonly engagements: readonly string[] | null
   readonly write: boolean
   readonly assurance: boolean
   readonly destructive: boolean
@@ -43,14 +58,14 @@ const refusal = async (response: Response): Promise<AccessRefused> => {
   if (decoded._tag === 'None') return new AccessRefused(response.status, 'internal_error', response.statusText, null)
   const { code, message, details } = decoded.value.detail
   const field = details && 'field_errors' in details ? (details.field_errors[0]?.field ?? null) : null
-  return new AccessRefused(response.status, code, message, field)
+  return new AccessRefused(response.status, code, message, field, decoded.value.detail)
 }
 
-/** `path` is below the API prefix, which `buildUrl` owns. */
-const send = async (
-  path: string, method: string, body?: unknown, headers: Readonly<Record<string, string>> = {},
+/** A request to `address`, made by `buildUrl`; a refusal is thrown as `AccessRefused`. */
+export const request = async (
+  address: string, method: string, body?: unknown, headers: Readonly<Record<string, string>> = {},
 ): Promise<Response> => {
-  const response = await fetchWithTimeout(buildUrl(path), {
+  const response = await fetchWithTimeout(address, {
     method,
     headers: body === undefined ? headers : { 'Content-Type': 'application/json', ...headers },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -59,8 +74,27 @@ const send = async (
   return response
 }
 
-const decoded = async <A, I>(response: Response, schema: Schema.Schema<A, I>): Promise<A> =>
+/** `path` is below the API prefix, which `buildUrl` owns. */
+const send = (
+  path: string, method: string, body?: unknown, headers: Readonly<Record<string, string>> = {},
+): Promise<Response> => request(buildUrl(path), method, body, headers)
+
+export const decoded = async <A, I>(response: Response, schema: Schema.Schema<A, I>): Promise<A> =>
   Schema.decodeUnknownPromise(schema)(await response.json())
+
+/**
+ * Every item of the paged collection at `address`, decoded as `item`. A page the server refuses stops
+ * the walk and is thrown as the server's refusal, so a list that cannot be read never reads as empty.
+ */
+export const everyItem = async <A, I>(address: string, item: Schema.Schema<A, I>): Promise<readonly A[]> => {
+  const walked = await walkEveryPage<unknown>(address, async (page) => {
+    const response = await fetchWithTimeout(page)
+    if (!response.ok) throw await refusal(response)
+    return response
+  })
+  if (!walked.ok) throw new AccessRefused(walked.status, 'internal_error', 'The list could not be read.', null)
+  return Schema.decodeUnknownPromise(Schema.Array(item))(walked.items)
+}
 
 export const readAccessState = async (): Promise<AccessState> =>
   decoded(await send('/access/me', 'GET'), AccessStateSchema)
@@ -95,18 +129,8 @@ export const setPasswordByLink = async (secret: string, password: string): Promi
   await send('/access/password-link', 'PUT', { link: secret, password })
 }
 
-/** Every token of the caller: the list is a page, so every page is read, following its cursor. */
-export const listTokens = async (): Promise<readonly Token[]> => {
-  const tokens: Token[] = []
-  let cursor: string | null = null
-  do {
-    const query: string = cursor === null ? '?limit=200' : `?limit=200&cursor=${encodeURIComponent(cursor)}`
-    const page = await decoded(await send(`/access/tokens${query}`, 'GET'), TokenListSchema)
-    tokens.push(...page.items)
-    cursor = page.next_cursor
-  } while (cursor !== null)
-  return tokens
-}
+/** Every token of the caller. */
+export const listTokens = (): Promise<readonly Token[]> => everyItem(buildUrl('/access/tokens'), TokenSchema)
 
 export const createToken = async (request: TokenRequest): Promise<MintedToken> =>
   decoded(await send('/access/tokens', 'POST', request), MintedTokenSchema)
@@ -134,3 +158,41 @@ export const readOAuthAuthorization = async (requestId: string): Promise<OAuthAu
 /** The user's answer to a client's request; resolves to where the browser goes with it. */
 export const answerOAuthAuthorization = async (requestId: string, approved: boolean): Promise<string> =>
   (await decoded(await send(oauthAuthorization(requestId), 'PUT', { approved }), OAuthAnswerSchema)).redirect_to
+
+/** Change the caller's own name; the answer is the access state as it now reads. */
+export const renameSelf = async (displayName: string | null): Promise<AccessState> =>
+  decoded(await send('/access/me', 'PATCH', { display_name: displayName }), AccessStateSchema)
+
+export const listSessions = (): Promise<readonly Session[]> => everyItem(buildUrl('/access/sessions'), SessionSchema)
+
+export const endSession = async (id: string): Promise<void> => {
+  await send(`/access/sessions/${encodeIdentitySegment(id)}`, 'DELETE')
+}
+
+/** End every session of the caller but this one. Tokens keep working. */
+export const endOtherSessions = async (): Promise<void> => {
+  await send('/access/sessions', 'DELETE')
+}
+
+export const listClientGrants = (): Promise<readonly ClientGrant[]> =>
+  everyItem(buildUrl('/access/oauth/grants'), ClientGrantSchema)
+
+/** Disconnect an app: what the caller allowed it ends now. */
+export const endClientGrant = async (id: string): Promise<void> => {
+  await send(`/access/oauth/grants/${encodeIdentitySegment(id)}`, 'DELETE')
+}
+
+/** Where `explainAccess` asks about: a kind of artifact in a space or in the engagement as a whole. */
+export interface AccessQuestion {
+  readonly kind?: string
+  readonly space?: string | null
+  readonly action?: 'read' | 'write'
+  /** Another account, by id; the caller when omitted. */
+  readonly subject?: string
+}
+
+/** What an account may do at a place here, the roles and policies that decided it, and who administers it. */
+export const explainAccess = async (question: AccessQuestion): Promise<AccessExplanation> =>
+  decoded(await request(buildUrl('/access/explanation', {
+    kind: question.kind, space: question.space ?? undefined, action: question.action, subject: question.subject,
+  }), 'GET'), AccessExplanationSchema)

@@ -21,7 +21,7 @@ import { apiUrl, engagementBase } from '../../adapters/http/apiAddress'
  */
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { AccessRefused, requestPasswordReset } from '../../adapters/http/accessClient'
+import { refusalMessage, requestPasswordReset } from '../../adapters/http/accessClient'
 import { useAccess } from '../composables/useAccess'
 import { returnPathAfterLogin } from '../lib/returnPath'
 
@@ -36,6 +36,15 @@ const singleSignOnAddress = computed(() => {
   return apiUrl(`/api/access/sso/login?next=${encodeURIComponent(engagementBase() + onward)}`)
 })
 const providerRefused = computed(() => route.query.sso === 'refused')
+/** Why the page is shown, in one line: the reader signed out, their session ended, or they arrived. */
+const WHY: Readonly<Record<string, string>> = {
+  'signed-out': 'Signed out.',
+  ended: 'Your session ended. Sign in again.',
+}
+const why = computed(() => {
+  const reason = route.query.reason
+  return typeof reason === 'string' ? (WHY[reason] ?? null) : null
+})
 const askedForPassword = ref(false)
 const passwordOffered = computed(() =>
   provider.value === null || provider.value.password_login_for_everyone || askedForPassword.value)
@@ -49,7 +58,7 @@ const resetAsked = ref<'no' | 'asking' | 'mail' | 'none' | 'unreachable'>('no')
 const askForReset = async () => {
   if (!login.value.trim()) {
     resetAsked.value = 'no'
-    failure.value = 'Type your name or e-mail address first; the reset is for that account.'
+    failure.value = 'Type your e-mail address first; the link is for that account.'
     return
   }
   failure.value = null
@@ -69,7 +78,7 @@ const submit = async () => {
     password.value = ''
     await router.replace(returnPathAfterLogin(route.query.next))
   } catch (error) {
-    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    failure.value = refusalMessage(error)
   } finally {
     busy.value = false
   }
@@ -79,16 +88,23 @@ const submit = async () => {
 <template>
   <div class="login">
     <h1 class="login-title">
-      Log in
+      Sign in
     </h1>
+    <p
+      v-if="why"
+      class="login-why"
+      data-testid="sign-in-reason"
+    >
+      {{ why }}
+    </p>
 
     <output
       v-if="unencrypted"
       class="login-warning"
       data-testid="unencrypted-warning"
     >
-      <strong>This connection is not encrypted.</strong>
-      What you type here crosses the network as it is. Use a password you use nowhere else.
+      <strong>Not encrypted.</strong>
+      Use a password you use nowhere else.
     </output>
 
     <p
@@ -105,7 +121,7 @@ const submit = async () => {
       data-testid="sso-login"
       :href="singleSignOnAddress"
     >
-      Log in with {{ provider.label }}
+      Sign in with {{ provider.label }}
     </a>
     <button
       v-if="provider && !passwordOffered"
@@ -113,7 +129,7 @@ const submit = async () => {
       class="login-local"
       @click="askedForPassword = true"
     >
-      Log in with a password instead
+      Sign in with a password instead
     </button>
 
     <form
@@ -122,7 +138,7 @@ const submit = async () => {
       @submit.prevent="submit"
     >
       <label class="login-field">
-        <span>Name</span>
+        <span>E-mail</span>
         <input
           v-model="login"
           name="login"
@@ -153,7 +169,7 @@ const submit = async () => {
         class="login-submit"
         :disabled="busy"
       >
-        {{ busy ? 'Logging in…' : 'Log in' }}
+        {{ busy ? 'Signing in…' : 'Sign in' }}
       </button>
       <button
         type="button"
@@ -169,15 +185,14 @@ const submit = async () => {
         class="login-reset"
         data-testid="reset-asked"
       >
-        If there is an account with that name or address, a link to set a new password has been sent to its address.
-        It works once and for a limited time.
+        If that address has an account, a link is on its way. It works once, for a limited time.
       </output>
       <output
         v-else-if="resetAsked === 'none'"
         class="login-reset"
         data-testid="reset-asked"
       >
-        This deployment sends no reset links by e-mail. Ask an administrator for one.
+        Ask an administrator for a password link.
       </output>
       <output
         v-else-if="resetAsked === 'unreachable'"
@@ -202,6 +217,10 @@ const submit = async () => {
 .login-reset { display: block; font-size: 13px; line-height: 1.5; color: var(--text-2); }
 .login { max-width: 360px; margin: 64px auto; }
 .login-title { font-size: 20px; font-weight: 700; margin: 0 0 16px; }
+.login-why {
+  margin: 0 0 16px; padding: 8px 12px; font-size: 13px; background: var(--soft); border: 1px solid var(--border);
+  border-radius: 4px;
+}
 .login-warning {
   display: block; margin: 0 0 16px; padding: 10px 12px; font-size: 13px; line-height: 1.5;
   background: #7c2d12; color: #fed7aa; border-left: 3px solid #ea580c; border-radius: 4px;
