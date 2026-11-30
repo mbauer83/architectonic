@@ -15,7 +15,8 @@ import type { PasswordLink } from '../../domain/schemas/access'
 import { LOGIN_PATH, useAccess } from '../composables/useAccess'
 import { repeatedPasswordProblem } from '../lib/passwordForm'
 
-const { unencrypted } = useAccess()
+const { unencrypted, state } = useAccess()
+const rule = computed(() => state.value?.password_rule ?? null)
 
 const secret = ref('')
 const link = ref<PasswordLink | null>(null)
@@ -131,6 +132,11 @@ const submit = async () => {
           required
           autofocus
         >
+        <span
+          v-if="rule"
+          class="set-password-rule"
+          data-testid="password-rule"
+        >Between {{ rule.minimum_length }} and {{ rule.maximum_length }} characters.</span>
       </label>
       <label class="set-password-field">
         <span>The same again</span>
@@ -182,4 +188,5 @@ const submit = async () => {
   border: 0; border-radius: 4px; cursor: pointer;
 }
 .set-password-submit:disabled { opacity: 0.6; cursor: default; }
+.set-password-rule { font-size: 12px; color: var(--muted); }
 </style>

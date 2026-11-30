@@ -15,6 +15,7 @@ test('each tab is its own address, and the profile edits the name in place', asy
   await page.getByRole('button', { name: 'Save' }).click()
 
   await expect(accountControl(page)).toContainText('Ada Brandt')
+  await expect(page.getByTestId('profile-origin')).toContainText('local, with a password')
   await shot(page, '01-acct-profile')
   await page.goto('/account/sessions')
   await expect(page.getByRole('link', { name: 'Sessions' })).toHaveClass(/tab--current/)
@@ -23,6 +24,7 @@ test('each tab is its own address, and the profile edits the name in place', asy
 test('a wrong current password is refused on its field', async ({ page }) => {
   await signedIn(page)
   await page.goto('/account/password')
+  await expect(page.getByTestId('password-rule')).toHaveText(/^Between \d+ and \d+ characters\.$/)
 
   await page.getByLabel('Current password').fill('not the current password')
   await page.getByLabel('New password').fill('a long enough new password')

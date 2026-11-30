@@ -8,8 +8,9 @@
  * Replacing the password ends every session of the account, this one included, so the page leaves for
  * the sign-in page as a new document — nothing the application held in memory stays behind.
  *
- * A refusal is shown under the field it is about: the server names the field, and says what makes a
- * password acceptable in its own words.
+ * The rule the server checks is shown under the new password before anything is typed, as the server
+ * states it; a refusal is shown under the field it is about. An account from the identity provider has
+ * no password here, and the page says where it is managed instead.
  */
 import { computed, ref } from 'vue'
 import { AccessRefused, replaceOwnPassword } from '../../adapters/http/accessClient'
@@ -19,6 +20,10 @@ import { repeatedPasswordProblem } from '../lib/passwordForm'
 
 const { state, principal, unencrypted, signOut } = useAccess()
 const required = computed(() => state.value !== null && mustReplacePassword(state.value))
+const rule = computed(() => state.value?.password_rule ?? null)
+const elsewhere = computed(() => (principal.value?.profile?.origin === 'provider'
+  ? (principal.value.profile.provider_label ?? principal.value.profile.provider ?? 'your identity provider')
+  : null))
 
 const current = ref('')
 const password = ref('')
@@ -67,7 +72,15 @@ const submit = async () => {
       Use a password you use nowhere else.
     </output>
 
+    <p
+      v-if="elsewhere"
+      class="change-password-note"
+      data-testid="password-elsewhere"
+    >
+      Your password is managed by {{ elsewhere }}. Change it there.
+    </p>
     <form
+      v-else
       class="change-password-form"
       @submit.prevent="submit"
     >
@@ -107,6 +120,11 @@ const submit = async () => {
           required
           :aria-invalid="refusedField === 'new'"
         >
+        <span
+          v-if="rule"
+          class="change-password-rule"
+          data-testid="password-rule"
+        >Between {{ rule.minimum_length }} and {{ rule.maximum_length }} characters.</span>
         <span
           v-if="failure && refusedField === 'new'"
           class="change-password-failure"
@@ -169,6 +187,7 @@ const submit = async () => {
 }
 .change-password-failure { font-size: 13px; color: #dc2626; margin: 0; }
 .change-password-note { font-size: 13px; color: var(--text-2); margin: 0; }
+.change-password-rule { font-size: 12px; color: var(--muted); }
 .change-password-submit {
   padding: 8px 12px; font-size: 14px; font-weight: 600; color: #fff; background: var(--accent);
   border: 0; border-radius: 4px; cursor: pointer;
