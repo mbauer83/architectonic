@@ -1,14 +1,17 @@
 <script setup lang="ts">
 /**
  * Changes: every administrative change in the places the caller administers, newest first, each as a
- * sentence. A change whose inverse the batch can make offers *Revert…* — a disable offers *Enable* — which
- * previews the inverse and makes it as a new change of its own.
+ * sentence — the changes one act made in one batch as one row with its count, which opens to them. A row
+ * whose changes the batch can take back offers *Revert…* — a disable offers *Enable* — which previews the
+ * inverse and makes it as a new batch of its own.
  */
 import { computed, inject, onMounted, ref } from 'vue'
 import { listChanges, type IdentityChange } from '../../../adapters/http/adminAccessClient'
 import { AccessRefused } from '../../../adapters/http/accessClient'
 import type { IdentityChangeRecord } from '../../../domain/schemas/accessAdministration'
-import { changeSentence, inverseLabel, inverseOf } from '../../../domain/identityChangeRecords'
+import {
+  batchSentence, changeRows, changeSentence, inverseLabel, inversesOf, type ChangeRow,
+} from '../../../domain/identityChangeRecords'
 import { engagementOf } from '../../../domain/accessRoles'
 import { shownWhen } from '../../../domain/posixTime'
 import { useAccess } from '../../composables/useAccess'
@@ -23,11 +26,19 @@ const { load: loadNames, nameOf } = useAdministrationNames()
 const changes = ref<readonly IdentityChangeRecord[] | null>(null)
 const failure = ref<string | null>(null)
 const filters = ref<Record<string, string>>({ kind: '' })
-const reverting = ref<{ record: IdentityChangeRecord, inverse: IdentityChange } | null>(null)
+const reverting = ref<{ row: ChangeRow, inverse: IdentityChange[] } | null>(null)
+const opened = ref<string | null>(null)
 
 const here = computed(() => (state.value === null ? null : engagementOf(state.value)))
 const kinds = computed(() => new Map([['kind', [...new Set((changes.value ?? []).map((change) => change.kind))].sort()]]))
-const shown = computed(() => (changes.value ?? []).filter((change) => !filters.value.kind || change.kind === filters.value.kind))
+const shown = computed(() => changeRows((changes.value ?? [])
+  .filter((change) => !filters.value.kind || change.kind === filters.value.kind)))
+/** A row in words: the change itself, or the batch and its count. */
+const sentence = (row: ChangeRow): string =>
+  (row.records.length === 1 && row.records[0] !== undefined ? changeSentence(row.records[0], nameOf) : batchSentence(row, nameOf))
+/** How taking a row back is offered: *Enable* for a lone disable, *Revert…* otherwise. */
+const label = (row: ChangeRow): string =>
+  (row.records.length === 1 && row.records[0] !== undefined ? inverseLabel(row.records[0]) : 'Revert…')
 
 const load = async (): Promise<void> => {
   try {
@@ -37,9 +48,9 @@ const load = async (): Promise<void> => {
   }
 }
 
-const revert = (record: IdentityChangeRecord): void => {
-  const inverse = inverseOf(record, here.value)
-  if (inverse !== null) reverting.value = { record, inverse }
+const revert = (row: ChangeRow): void => {
+  const inverse = inversesOf(row, here.value)
+  if (inverse.length > 0) reverting.value = { row, inverse }
 }
 const reverted = async (): Promise<void> => {
   reverting.value = null
@@ -82,29 +93,50 @@ onMounted(async () => {
           Nothing yet.
         </li>
         <li
-          v-for="record in shown"
-          :key="record.id"
+          v-for="row in shown"
+          :key="row.key"
+          class="changes__row"
         >
-          <span>
-            {{ changeSentence(record, nameOf) }}
-            <span class="muted"> · {{ shownWhen(record.at) }}</span>
-          </span>
-          <button
-            v-if="inverseOf(record, here)"
-            type="button"
-            class="btn btn--small"
-            @click="revert(record)"
+          <div class="changes__line">
+            <button
+              v-if="row.records.length > 1"
+              type="button"
+              class="btn btn--link changes__batch"
+              :aria-expanded="opened === row.key"
+              @click="opened = opened === row.key ? null : row.key"
+            >
+              {{ sentence(row) }}
+            </button>
+            <span v-else>{{ sentence(row) }}</span>
+            <span class="muted"> · {{ shownWhen(row.records[0]?.at ?? 0) }}</span>
+            <button
+              v-if="inversesOf(row, here).length > 0"
+              type="button"
+              class="btn btn--small changes__revert"
+              @click="revert(row)"
+            >
+              {{ label(row) }}
+            </button>
+          </div>
+          <ul
+            v-if="opened === row.key"
+            class="changes__members"
           >
-            {{ inverseLabel(record) }}
-          </button>
+            <li
+              v-for="record in row.records"
+              :key="record.id"
+            >
+              {{ changeSentence(record, nameOf) }}
+            </li>
+          </ul>
         </li>
       </ul>
     </div>
     <PreviewedChangeDialog
       v-if="reverting"
-      :title="`${inverseLabel(reverting.record).replace('…', '')}: ${changeSentence(reverting.record, nameOf)}`"
-      :confirm-label="inverseLabel(reverting.record).replace('…', '')"
-      :changes="[reverting.inverse]"
+      :title="`${label(reverting.row).replace('…', '')}: ${sentence(reverting.row)}`"
+      :confirm-label="label(reverting.row).replace('…', '')"
+      :changes="reverting.inverse"
       :name-of="nameOf"
       @cancel="reverting = null"
       @done="reverted"
@@ -117,9 +149,10 @@ onMounted(async () => {
 .changes { max-width: 980px; }
 .changes__card { padding: 0; overflow: hidden; }
 .changes__list { list-style: none; margin: 0; padding: 0; }
-.changes__list li {
-  display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 16px;
-  font-size: 13px; border-bottom: 1px solid var(--hair);
-}
-.changes__list li:last-child { border-bottom: 0; }
+.changes__list > li { padding: 10px 16px; font-size: 13px; border-bottom: 1px solid var(--hair); }
+.changes__list > li:last-child { border-bottom: 0; }
+.changes__line { display: flex; align-items: center; gap: 6px; }
+.changes__batch { font-size: 13px; }
+.changes__revert { margin-left: auto; }
+.changes__members { margin: 6px 0 0; padding-left: 18px; color: var(--text-2); }
 </style>

@@ -39,7 +39,7 @@ test.describe.serial('administration', () => {
     await shot(page, '02-h-sysadmin')
   })
 
-  test('a new account is made with a role, and its invitation is shown once', async ({ page }) => {
+  test('a new account is made with a role in one previewed batch, and its invitation is shown once', async ({ page }) => {
     await signedIn(page)
     await openAdministration(page, 'Accounts')
 
@@ -48,8 +48,12 @@ test.describe.serial('administration', () => {
     await form.getByLabel('Name').fill('Tom Becker')
     await form.getByLabel('E-mail').fill('tom@example.org')
     await form.getByRole('button', { name: '+ another role' }).click()
+    // The fixture's deployment gives no first password: the invitation is the only way in.
+    await expect(page.getByTestId('first-password')).toHaveCount(0)
     await shot(page, '03-a-new')
-    await page.getByRole('button', { name: 'Make account' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Preview' }).click()
+    await expect(page.getByTestId('change-preview')).toContainText('Tom Becker gains')
+    await page.getByRole('dialog').getByRole('button', { name: 'Make account' }).click()
 
     await expect(page.getByTestId('invitation-link')).toContainText('/access/set-password#')
     await shot(page, '03-a-made')
@@ -226,5 +230,12 @@ test.describe.serial('administration', () => {
     await page.getByRole('button', { name: 'Give roles' }).last().click()
 
     await expect(page.getByTestId('role-matrix').getByRole('row', { name: /Eva Admin/ })).toContainText('whole deployment')
+
+    // Two roles given in one act are one row of Changes, with its count, which opens to both (AH.3).
+    await page.getByTestId('administration-nav').getByRole('link', { name: 'Changes', exact: true }).click()
+    const batch = page.getByTestId('changes').locator('li', { hasText: 'made 2 changes at once' }).first()
+    await batch.getByRole('button', { name: /made 2 changes at once/ }).click()
+    await expect(batch).toContainText('gave Eva Admin Reader on the whole deployment')
+    await shot(page, '02-c-batch')
   })
 })

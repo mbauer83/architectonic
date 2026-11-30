@@ -17,6 +17,8 @@ export const EngagementSchema = Schema.Struct({
   origin: Schema.Literal('start', 'attached'),
   source: Schema.NullOr(Schema.String),
   read_only: Schema.Boolean,
+  /** Attached in an older format and not served until its upgrade is accepted. */
+  pending_upgrade: Schema.Boolean,
   format_contract: Schema.NullOr(Schema.String),
   spaces: Schema.Array(Schema.String),
   administrators: Schema.Array(AdministratorSchema),

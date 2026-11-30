@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { changeSentence, inverseLabel, inverseOf } from './identityChangeRecords'
+import { batchSentence, changeRows, changeSentence, inverseLabel, inverseOf, inversesOf } from './identityChangeRecords'
 
 const record = (kind: string, subject: Record<string, string>, over: Record<string, unknown> = {}) => ({
-  id: 'chg_1', at: 0, kind, by: 'usr_ada', subject, engagement: 'ENG', space: null, expires_at: null, ...over,
+  id: 'chg_1', at: 0, kind, by: 'usr_ada', subject, engagement: 'ENG', space: null, expires_at: null, batch: null,
+  ...over,
 })
 const NAMES: Record<string, string> = { usr_ada: 'Ada', usr_tom: 'Tom', grp_arch: 'Architects' }
 const nameOf = (id: string) => NAMES[id] ?? id
@@ -38,5 +39,19 @@ describe('a recorded change', () => {
     expect(inverseLabel(disabled)).toBe('Enable')
     expect(inverseOf(record('token-revoked', { token: 'tok_1' }), 'ENG')).toBeNull()
     expect(inverseOf(record('password-link-issued', { account: 'usr_tom' }), 'ENG')).toBeNull()
+  })
+})
+
+describe('the history as rows', () => {
+  it('puts the changes of one batch in one row, in the place of its newest, and a lone change in its own', () => {
+    const rows = changeRows([
+      record('assignment-added', { subject_kind: 'account', subject_id: 'usr_tom', role: 'reader' }, { id: 'c3', batch: 'b1' }),
+      record('account-disabled', { account: 'usr_tom' }, { id: 'c2' }),
+      record('membership-added', { group: 'grp_arch', account: 'usr_tom' }, { id: 'c1', batch: 'b1' }),
+    ])
+
+    expect(rows.map((row) => [row.key, row.records.map((each) => each.id)])).toEqual([['b1', ['c3', 'c1']], ['c2', ['c2']]])
+    expect(rows[0] === undefined ? '' : batchSentence(rows[0], nameOf)).toBe('Ada made 2 changes at once.')
+    expect(rows[0] === undefined ? [] : inversesOf(rows[0], 'ENG').map((change) => change.kind)).toEqual(['remove_member', 'remove_role'])
   })
 })

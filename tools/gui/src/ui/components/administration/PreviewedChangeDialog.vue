@@ -8,7 +8,7 @@
 import { onMounted, ref } from 'vue'
 import { AccessRefused } from '../../../adapters/http/accessClient'
 import { makeChanges, type IdentityChange } from '../../../adapters/http/adminAccessClient'
-import type { IdentityChangePreview } from '../../../domain/schemas/accessAdministration'
+import type { ChangesMade, IdentityChangePreview } from '../../../domain/schemas/accessAdministration'
 import type { NameOf } from '../../../domain/identityChangeRecords'
 import ConfirmDialog from '../ConfirmDialog.vue'
 import ChangePreview from './ChangePreview.vue'
@@ -20,7 +20,8 @@ const props = withDefaults(defineProps<{
   nameOf: NameOf
   destructive?: boolean
 }>(), { destructive: false })
-const emit = defineEmits<{ done: [made: number], cancel: [] }>()
+/** `done` carries the count and the whole answer: its batch, and the id of each account it made by its ref. */
+const emit = defineEmits<{ done: [made: number, answer: ChangesMade], cancel: [] }>()
 
 const NOTHING: IdentityChangePreview = { digest: '', gained: [], gained_total: 0, lost: [], lost_total: 0 }
 const preview = ref<IdentityChangePreview | null>(null)
@@ -41,7 +42,8 @@ onMounted(async () => {
 const confirm = async (): Promise<void> => {
   busy.value = true
   try {
-    emit('done', (await makeChanges(props.changes)).made)
+    const answer = await makeChanges(props.changes)
+    emit('done', answer.made, answer)
   } catch (error) {
     refusal.value = refused(error)
   } finally {

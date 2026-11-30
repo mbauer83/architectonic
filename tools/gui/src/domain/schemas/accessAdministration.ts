@@ -56,8 +56,11 @@ export const AccountChangedSchema = Schema.Struct({
   would_change: Schema.NullOr(IdentityChangePreviewSchema),
 })
 
+/** A batch made or previewed: how many changes, the batch's id, and the id each new account was given by its ref. */
 export const ChangesMadeSchema = Schema.Struct({
   made: Schema.Number,
+  batch: Schema.NullOr(Schema.String),
+  created: Schema.Record({ key: Schema.String, value: Schema.String }),
   would_change: Schema.NullOr(IdentityChangePreviewSchema),
 })
 export type ChangesMade = typeof ChangesMadeSchema.Type
@@ -126,6 +129,8 @@ export const IdentityChangeRecordSchema = Schema.Struct({
   kind: Schema.String,
   by: Schema.NullOr(Schema.String),
   subject: Schema.Record({ key: Schema.String, value: Schema.String }),
+  /** The batch it was made in; changes of one batch share it. */
+  batch: Schema.NullOr(Schema.String),
   engagement: Schema.NullOr(Schema.String),
   space: Schema.NullOr(Schema.String),
   expires_at: Schema.NullOr(Schema.Number),
@@ -148,6 +153,8 @@ export const DeploymentAccessSchema = Schema.Struct({
   token_default_days: Schema.Number,
   token_max_days: Schema.Number,
   mail_configured: Schema.Boolean,
+  /** Whether an administrator may give a new local account its first password (`auth.initial_password`). */
+  initial_password_allowed: Schema.Boolean,
   mcp_oauth: Schema.Boolean,
   sso: Schema.NullOr(Schema.Struct({ issuer: Schema.String, label: Schema.String, leeway_seconds: Schema.Number })),
 })

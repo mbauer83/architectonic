@@ -16,7 +16,7 @@ import type {
   AccessExplanation, AccessState, ClientGrant, ClientSnippet, MintedToken, OAuthAuthorization, PasswordLink,
   PasswordResetDelivery, Session, Token,
 } from '../../domain/schemas/access'
-import { ErrorEnvelopeSchema } from '../../domain/schemas/errors'
+import { ErrorEnvelopeSchema, type ErrorBody } from '../../domain/schemas/errors'
 import { encodeIdentitySegment } from '../../domain/identitySegments'
 import { buildUrl, fetchWithTimeout } from './httpTransport'
 import { walkEveryPage } from './pageWalk'
@@ -29,7 +29,11 @@ import { walkEveryPage } from './pageWalk'
  */
 
 export class AccessRefused extends Error {
-  constructor(readonly status: number, readonly code: string, message: string, readonly field: string | null) {
+  constructor(
+    readonly status: number, readonly code: string, message: string, readonly field: string | null,
+    /** The refusal as the server answered it, for a page that reads its details (`domain/schemas/errors`). */
+    readonly body: ErrorBody | null = null,
+  ) {
     super(message)
   }
 }
@@ -50,7 +54,7 @@ const refusal = async (response: Response): Promise<AccessRefused> => {
   if (decoded._tag === 'None') return new AccessRefused(response.status, 'internal_error', response.statusText, null)
   const { code, message, details } = decoded.value.detail
   const field = details && 'field_errors' in details ? (details.field_errors[0]?.field ?? null) : null
-  return new AccessRefused(response.status, code, message, field)
+  return new AccessRefused(response.status, code, message, field, decoded.value.detail)
 }
 
 /** A request to `address`, made by `buildUrl`; a refusal is thrown as `AccessRefused`. */

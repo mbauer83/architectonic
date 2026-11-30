@@ -5,7 +5,7 @@ const SETTINGS = {
   mode: 'required' as const, transport: 'http' as const, public_origin: 'http://arch.example:8000',
   client_address_header: 'X-Forwarded-For', client_networks: [], trusted_proxies: ['10.0.0.1'],
   session_idle_seconds: 1800, session_absolute_seconds: 43200, login_failure_limit: 10, login_lock_seconds: 900,
-  password_login: 'everyone' as const, token_default_days: 30, token_max_days: 90, mail_configured: false,
+  password_login: 'everyone' as const, initial_password_allowed: false, token_default_days: 30, token_max_days: 90, mail_configured: false,
   mcp_oauth: true, sso: null,
 }
 

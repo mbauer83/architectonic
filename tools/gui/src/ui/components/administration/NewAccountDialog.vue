@@ -1,88 +1,110 @@
 <script setup lang="ts">
 /**
  * A new account: its name and e-mail address — which it signs in with — its roles and groups, an end,
- * and an invitation link to set its own password. Without mail the invitation is shown once, to be passed
- * on; with mail it is sent. A refusal is shown on the field it is about.
+ * and how it gets its first password. All of it is one batch, previewed before it is made: the account is
+ * made by `create_account`, and its roles and memberships name it as `new:<ref>` until it has an id.
  *
- * The account is made first and its roles and groups then, as one batch: the batch has no change that
- * makes an account (Q30), so the roles of an account not yet made cannot be previewed.
+ * The first password comes by an invitation link — shown once without mail, sent with mail — or, where
+ * the deployment allows it (`auth.initial_password`), is typed here by the administrator.
  */
 import { computed, inject, ref } from 'vue'
 import { AccessRefused } from '../../../adapters/http/accessClient'
-import { createAccount, issuePasswordLink, makeChanges, type IdentityChange } from '../../../adapters/http/adminAccessClient'
-import type { Group, PasswordLinkIssued, Role } from '../../../domain/schemas/accessAdministration'
+import { issuePasswordLink, type IdentityChange } from '../../../adapters/http/adminAccessClient'
+import type { ChangesMade, Group, PasswordLinkIssued, Role } from '../../../domain/schemas/accessAdministration'
+import type { NameOf } from '../../../domain/identityChangeRecords'
 import { assignmentOf, type RolePlace, type RoleRow } from '../../../domain/rolePlaces'
 import { dayToSeconds } from '../../../domain/posixTime'
 import { copyText } from '../../lib/clipboard'
 import { toastKey } from '../../keys'
 import ConfirmDialog from '../ConfirmDialog.vue'
+import PreviewedChangeDialog from './PreviewedChangeDialog.vue'
 import RoleRowsEditor from './RoleRowsEditor.vue'
 
-const props = defineProps<{ roles: readonly Role[], places: readonly RolePlace[], groups: readonly Group[] }>()
+const props = defineProps<{
+  roles: readonly Role[]
+  places: readonly RolePlace[]
+  groups: readonly Group[]
+  initialPasswordAllowed: boolean
+  nameOf: NameOf
+}>()
 const emit = defineEmits<{ made: [], close: [] }>()
 const toast = inject(toastKey, () => undefined)
+
+/** How the batch names the account it makes, before it has an id. */
+const REF = 'account'
+const NEW_ACCOUNT = `new:${REF}`
 
 const name = ref('')
 const email = ref('')
 const rows = ref<RoleRow[]>([])
 const groupIds = ref<string[]>([])
 const ends = ref('')
-const failure = ref<{ field: string | null, message: string } | null>(null)
-const busy = ref(false)
+const signIn = ref<'invitation' | 'password'>('invitation')
+const password = ref('')
+const stage = ref<'form' | 'preview' | 'made'>('form')
+const failure = ref<string | null>(null)
 const invitation = ref<PasswordLinkIssued | null>(null)
 
-const errorOn = (fields: readonly string[]): string | null =>
-  (failure.value !== null && fields.includes(failure.value.field ?? '') ? failure.value.message : null)
-const elsewhere = computed(() => (failure.value !== null && errorOn(['login', 'email', 'display_name']) === null
-  ? failure.value.message : null))
+const typedPassword = computed(() => (props.initialPasswordAllowed && signIn.value === 'password' ? password.value : null))
+const changes = computed<IdentityChange[]>(() => {
+  const subject = { kind: 'account' as const, id: NEW_ACCOUNT }
+  return [
+    {
+      kind: 'create_account', ref: REF, login: email.value.trim(), email: email.value.trim(),
+      display_name: name.value.trim() || null, expires_at: ends.value === '' ? null : dayToSeconds(ends.value),
+      system_administrator: false, password: typedPassword.value,
+    },
+    ...rows.value.map((row) => assignmentOf(subject, row, props.places))
+      .filter((change): change is NonNullable<typeof change> => change !== null),
+    ...groupIds.value.map((groupId) => ({ kind: 'add_member' as const, group_id: groupId, account_id: NEW_ACCOUNT })),
+  ]
+})
+/**
+ * The account being made is named as it was typed: by its ref in the batch, and — in the preview, which
+ * names it by the id it would get — as the one account nobody can name yet. This batch makes exactly one.
+ */
+const named: NameOf = (id) => {
+  const known = id === NEW_ACCOUNT ? id : props.nameOf(id)
+  return known === id ? (name.value.trim() || email.value.trim()) : known
+}
 
-const make = async (): Promise<void> => {
-  busy.value = true
-  failure.value = null
+const made = async (_count: number, answer: ChangesMade): Promise<void> => {
+  emit('made')
+  const id = answer.created[REF]
+  if (typedPassword.value !== null || id === undefined) {
+    toast(`${named(NEW_ACCOUNT)} can sign in with the password you gave.`)
+    emit('close')
+    return
+  }
   try {
-    const account = await createAccount({
-      login: email.value.trim(), email: email.value.trim(), display_name: name.value.trim() || null,
-      expires_at: ends.value === '' ? null : dayToSeconds(ends.value), system_administrator: false,
-    })
-    const subject = { kind: 'account' as const, id: account.id }
-    const changes: IdentityChange[] = [
-      ...rows.value.map((row) => assignmentOf(subject, row, props.places))
-        .filter((change): change is NonNullable<typeof change> => change !== null),
-      ...groupIds.value.map((groupId) => ({ kind: 'add_member' as const, group_id: groupId, account_id: account.id })),
-    ]
-    if (changes.length > 0) await makeChanges(changes)
-    const link = await issuePasswordLink(account.id, false)
-    emit('made')
+    const link = await issuePasswordLink(id, false)
     if (link.delivery === 'sent') {
       toast(`Invitation sent to ${email.value.trim()}.`)
       emit('close')
-    } else {
-      invitation.value = link
+      return
     }
+    invitation.value = link
+    stage.value = 'made'
   } catch (error) {
-    failure.value = error instanceof AccessRefused
-      ? { field: error.field, message: error.message }
-      : { field: null, message: 'The server could not be reached.' }
-  } finally {
-    busy.value = false
+    failure.value = error instanceof AccessRefused ? error.message : 'The server could not be reached.'
+    stage.value = 'made'
   }
 }
 </script>
 
 <template>
   <ConfirmDialog
-    v-if="invitation === null"
+    v-if="stage === 'form'"
     title="New account"
-    confirm-label="Make account"
-    :blocked="email.trim() === ''"
-    :busy="busy"
+    confirm-label="Preview"
+    :blocked="email.trim() === '' || (signIn === 'password' && password === '')"
     @cancel="emit('close')"
-    @confirm="make"
+    @confirm="stage = 'preview'"
   >
     <form
       class="form"
       data-testid="new-account"
-      @submit.prevent="make"
+      @submit.prevent="stage = 'preview'"
     >
       <label class="field">
         <span>Name</span>
@@ -97,14 +119,8 @@ const make = async (): Promise<void> => {
           v-model="email"
           type="email"
           required
-          :aria-invalid="errorOn(['login', 'email']) !== null"
         >
         <span class="field-hint">They sign in with it.</span>
-        <span
-          v-if="errorOn(['login', 'email'])"
-          class="field-error"
-          role="alert"
-        >{{ errorOn(['login', 'email']) }}</span>
       </label>
       <div class="field">
         <span>Roles</span>
@@ -116,7 +132,7 @@ const make = async (): Promise<void> => {
       </div>
       <fieldset
         v-if="groups.length > 0"
-        class="field new-account__groups"
+        class="field new-account__set"
       >
         <legend>Groups</legend>
         <label
@@ -139,18 +155,53 @@ const make = async (): Promise<void> => {
           type="date"
         >
       </label>
-      <p class="field-hint">
-        Signs in with a password they set through an invitation link.
-      </p>
-      <p
-        v-if="elsewhere"
-        class="field-error"
-        role="alert"
+      <fieldset
+        v-if="initialPasswordAllowed"
+        class="field new-account__set"
+        data-testid="first-password"
       >
-        {{ elsewhere }}
+        <legend>First password</legend>
+        <label class="check"><input
+          v-model="signIn"
+          type="radio"
+          value="invitation"
+        > An invitation link; they choose it</label>
+        <label class="check"><input
+          v-model="signIn"
+          type="radio"
+          value="password"
+        > I give it to them</label>
+        <input
+          v-if="signIn === 'password'"
+          v-model="password"
+          class="input"
+          type="password"
+          autocomplete="new-password"
+          aria-label="First password"
+        >
+      </fieldset>
+      <p
+        v-else
+        class="field-hint"
+      >
+        They choose their password through an invitation link.
       </p>
     </form>
   </ConfirmDialog>
+  <PreviewedChangeDialog
+    v-else-if="stage === 'preview'"
+    :title="`Make ${named(NEW_ACCOUNT)}'s account`"
+    confirm-label="Make account"
+    :changes="changes"
+    :name-of="named"
+    @cancel="stage = 'form'"
+    @done="made"
+  >
+    <p>
+      One account{{ rows.length > 0 ? `, ${rows.length} ${rows.length === 1 ? 'role' : 'roles'}` : '' }}{{
+        groupIds.length > 0 ? `, ${groupIds.length} ${groupIds.length === 1 ? 'group' : 'groups'}` : '' }}, made together.
+    </p>
+  </PreviewedChangeDialog>
   <ConfirmDialog
     v-else
     title="Account made"
@@ -158,23 +209,31 @@ const make = async (): Promise<void> => {
     @cancel="emit('close')"
     @confirm="emit('close')"
   >
-    <p>Pass this invitation on. It is shown once and works once.</p>
-    <code
-      class="new-account__link"
-      data-testid="invitation-link"
-    >{{ invitation.link }}</code>
-    <button
-      type="button"
-      class="btn btn--small"
-      @click="copyText(invitation.link ?? '')"
+    <template v-if="invitation?.link">
+      <p>Pass this invitation on. It is shown once and works once.</p>
+      <code
+        class="new-account__link"
+        data-testid="invitation-link"
+      >{{ invitation.link }}</code>
+      <button
+        type="button"
+        class="btn btn--small"
+        @click="copyText(invitation.link ?? '')"
+      >
+        Copy
+      </button>
+    </template>
+    <p
+      v-else
+      role="alert"
     >
-      Copy
-    </button>
+      {{ failure ?? invitation?.reason ?? 'The invitation could not be issued; send a password link from the account.' }}
+    </p>
   </ConfirmDialog>
 </template>
 
 <style scoped src="../../styles/accessPages.css"></style>
 <style scoped>
-.new-account__groups { border: 0; padding: 0; margin: 0; }
+.new-account__set { border: 0; padding: 0; margin: 0; }
 .new-account__link { word-break: break-all; font-size: 12px; }
 </style>

@@ -39,10 +39,10 @@ describe('a previewed change', () => {
   it('is previewed first, then made as one batch on confirmation', async () => {
     const done = vi.fn()
     const fetched = await shown([
-      json(200, { made: 0, would_change: { digest: 'd', gained: [], gained_total: 0, lost: [
+      json(200, { made: 0, batch: null, created: {}, would_change: { digest: 'd', gained: [], gained_total: 0, lost: [
         { subject: 'usr_tom', repository: 'ENG', space: null, kind: 'entity', type: '', action: 'read' },
       ], lost_total: 1 } }),
-      json(200, { made: 1, would_change: null }),
+      json(200, { made: 1, batch: 'bat_1', created: {}, would_change: null }),
     ], done)
     expect(fetched.mock.calls[0]?.[0]).toContain('preview=true')
     expect(host.querySelector('[data-testid="change-preview"]')?.textContent).toContain('usr_tom loses read Entities in ENG')
@@ -52,7 +52,7 @@ describe('a previewed change', () => {
 
     expect(fetched.mock.calls[1]?.[0]).toContain('preview=false')
     expect(JSON.parse(fetched.mock.calls[1]?.[1]?.body as string)).toEqual({ changes: [CHANGE] })
-    expect(done).toHaveBeenCalledWith(1)
+    expect(done).toHaveBeenCalledWith(1, expect.objectContaining({ batch: 'bat_1', made: 1 }))
   })
 
   it('shows a refusal and offers nothing to confirm', async () => {

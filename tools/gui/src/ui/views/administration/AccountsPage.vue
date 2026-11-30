@@ -6,7 +6,9 @@
  */
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { AccessRefused } from '../../../adapters/http/accessClient'
-import { listAccounts, listRoles, type AccountFilter, type IdentityChange } from '../../../adapters/http/adminAccessClient'
+import {
+  listAccounts, listRoles, readDeployment, type AccountFilter, type IdentityChange,
+} from '../../../adapters/http/adminAccessClient'
 import type { Account, Role } from '../../../domain/schemas/accessAdministration'
 import { engagementOf, initialsOf } from '../../../domain/accessRoles'
 import { rolePlaces } from '../../../domain/rolePlaces'
@@ -27,6 +29,8 @@ const toast = inject(toastKey, () => undefined)
 const names = useAdministrationNames()
 const accounts = ref<readonly Account[]>([])
 const roles = ref<readonly Role[]>([])
+/** Whether the deployment lets an administrator give a new account its first password. */
+const initialPasswordAllowed = ref(false)
 const failure = ref<string | null>(null)
 const q = ref('')
 const stateFilter = ref<'' | 'active' | 'disabled'>('')
@@ -77,8 +81,11 @@ const label = (account: Account): string =>
   account.state === 'purged' ? 'Removed account' : (account.display_name ?? account.login ?? account.id)
 
 onMounted(async () => {
-  const [, everyRole] = await Promise.all([names.load(), listRoles().catch(() => []), load()])
+  const [, everyRole, settings] = await Promise.all([
+    names.load(), listRoles().catch(() => []), readDeployment().catch(() => null), load(),
+  ])
   roles.value = everyRole
+  initialPasswordAllowed.value = settings?.initial_password_allowed ?? false
 })
 </script>
 
@@ -244,6 +251,8 @@ onMounted(async () => {
       :roles="roles"
       :places="places"
       :groups="names.groups.value"
+      :initial-password-allowed="initialPasswordAllowed"
+      :name-of="names.nameOf"
       @made="load"
       @close="act = null"
     />

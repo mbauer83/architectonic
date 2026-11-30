@@ -92,3 +92,40 @@ export const inverseOf = (record: IdentityChangeRecord, here: string | null): Id
 /** The label of the act that takes a change back: a disable offers *Enable*. */
 export const inverseLabel = (record: IdentityChangeRecord): string =>
   record.kind === 'account-disabled' ? 'Enable' : 'Revert…'
+
+/** One row of the change history: a change made alone, or every change one batch made. */
+export interface ChangeRow {
+  readonly key: string
+  readonly records: readonly IdentityChangeRecord[]
+}
+
+/** The history as rows, newest first: the changes of one batch together, in the place of its newest. */
+export const changeRows = (records: readonly IdentityChangeRecord[]): readonly ChangeRow[] => {
+  const rows: { key: string, records: IdentityChangeRecord[] }[] = []
+  const byBatch = new Map<string, { key: string, records: IdentityChangeRecord[] }>()
+  for (const record of records) {
+    const batch = record.batch
+    const row = batch === null ? undefined : byBatch.get(batch)
+    if (row !== undefined) {
+      row.records.push(record)
+      continue
+    }
+    const made = { key: batch ?? record.id, records: [record] }
+    if (batch !== null) byBatch.set(batch, made)
+    rows.push(made)
+  }
+  return rows
+}
+
+/** A batch in one sentence: who made how many changes at once. */
+export const batchSentence = (row: ChangeRow, name: NameOf): string => {
+  const [first] = row.records
+  if (first === undefined) return ''
+  return `${actor(first, name)} made ${row.records.length} changes at once.`
+}
+
+/** What takes a whole row back: the inverse of each of its changes that has one, newest last. */
+export const inversesOf = (row: ChangeRow, here: string | null): IdentityChange[] =>
+  [...row.records].reverse()
+    .map((record) => inverseOf(record, here))
+    .filter((change): change is IdentityChange => change !== null)
