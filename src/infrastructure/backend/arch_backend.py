@@ -28,7 +28,6 @@ from src.infrastructure.backend._lifecycle_cli import (
 )
 from src.infrastructure.backend._not_servable import RepositoryNotServable
 from src.infrastructure.backend._settings_at_start import under_readable_settings
-from src.infrastructure.backend._startup_repository import initialise_repo, validate_served_repository
 from src.infrastructure.backend.arch_backend_app import _build_app
 from src.infrastructure.backend.backend_probe import (
     await_backend_startup,
@@ -44,7 +43,7 @@ from src.infrastructure.backend.backend_state import (
     write_backend_state,
 )
 from src.infrastructure.backend.bind_policy import REMOTE_OPT_IN_FLAG, bind_refusal, is_loopback
-from src.infrastructure.backend.engagement_attachments import attached_engagements_to_serve
+from src.infrastructure.backend.engagement_attachments import attached_engagements_to_serve, opened_at_start
 from src.infrastructure.backend.log_rotation import (
     keep_bounded,
     point_output_at,
@@ -374,18 +373,11 @@ def _run_foreground(args: argparse.Namespace, parser: argparse.ArgumentParser, r
     serving = {served_engagement_name(repo_root_path, start=Path.cwd()): repo_root_path}
     serving |= engagements_also_served(args.also_serve, serving, parser.error)
     attached = attached_engagements_to_serve(access, serving, parser.error)
-    opened = []
-    for name, root, read_only in [*((name, root, False) for name, root in serving.items()), *attached]:
-        try:
-            repo = initialise_repo(root, enterprise_root_path, args)
-            validate_served_repository(repo)
-        except RepositoryNotServable as refused:
-            if read_only and name not in serving:
-                logger.warning("Attached engagement %s waits for its upgrade and is not opened: %s", name, refused)
-                continue
-            logger.error("Startup aborted — %s: %s\nFix it and restart.", name, refused)
-            sys.exit(1)
-        opened.append((name, repo, root, read_only))
+    try:
+        opened = opened_at_start(serving, attached, enterprise_root_path, args)
+    except RepositoryNotServable as refused:
+        logger.error("Startup aborted — %s\nFix it and restart.", refused)
+        sys.exit(1)
     _configure_server_state(opened, enterprise_root_path, args, access)
 
     # Started here rather than from the application's lifespan: rotation re-points *this process's*

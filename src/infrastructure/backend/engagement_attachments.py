@@ -17,6 +17,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import NoReturn
 
+from src.application.artifacts.query import ArtifactRepository
 from src.application.engagements.attach import Attaching, AttachRefused
 from src.application.engagements.check import EngagementsDirectory
 from src.config.workspace_paths import configured_engagements, load_workspace_config
@@ -120,3 +121,28 @@ def attached_engagements_to_serve(
             continue
         found.append((engagement.name, root, engagement.read_only))
     return found
+
+
+def opened_at_start(
+    serving: Mapping[str, Path], attached: list[tuple[str, Path, bool]], enterprise_root: Path | None,
+    args: Namespace,
+) -> list[tuple[str, ArtifactRepository, Path, bool]]:
+    """Open each engagement the start configuration names and each one attached here, as start-up serves
+    them: its name, repository, root and whether it is read-only.
+
+    An attached engagement that waits for its upgrade and cannot be opened is left out with a warning —
+    it is served for its upgrade's review and acceptance only — so the others are served. Any other
+    repository that cannot be opened refuses the start (`RepositoryNotServable`, naming it).
+    """
+    opened = []
+    for name, root, read_only in [*((name, root, False) for name, root in serving.items()), *attached]:
+        try:
+            repo = initialise_repo(root, enterprise_root, args)
+            validate_served_repository(repo)
+        except RepositoryNotServable as refused:
+            if read_only and name not in serving:
+                logger.warning("Attached engagement %s waits for its upgrade and is not opened: %s", name, refused)
+                continue
+            raise RepositoryNotServable(f"{name}: {refused}") from refused
+        opened.append((name, repo, root, read_only))
+    return opened
