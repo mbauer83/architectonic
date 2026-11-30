@@ -109,8 +109,7 @@ def _check_shown(found: Inspection, source: EngagementSource) -> dict[str, Any]:
 
 def _spaces_holding(access: AccessRuntime, name: str) -> list[str]:
     with access.accounts.store.reading() as view:
-        held = {space_id for space_id, member in view.space_content() if member.engagement == name}
-        return sorted(space.name for space in view.spaces() if space.id in held)
+        return sorted({space for space, member in view.space_content() if member.engagement == name})
 
 
 def _engagement(access: AccessRuntime, name: str) -> dict[str, Any]:

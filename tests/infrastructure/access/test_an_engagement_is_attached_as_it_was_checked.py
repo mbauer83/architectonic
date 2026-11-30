@@ -253,9 +253,15 @@ class TestDetaching:
         return olga
 
     def test_is_previewed_and_needs_the_name_typed(self, attached: TestClient, served: ServedAccounts) -> None:
+        held = attached.post("/admin/api/spaces", json={
+            "name": "all-of-b", "members": [{"engagement": "ENG-B", "kind": None, "group": None}],
+        }, headers=served.page_headers)
+        assert held.status_code == 201, held.text
+
         preview = attached.delete(f"{_ENGAGEMENTS}/ENG-B?preview=true", headers=served.page_headers)
 
         assert preview.status_code == 200 and preview.json()["name"] == "ENG-B"
+        assert preview.json()["spaces"] == _names(attached)["ENG-B"]["spaces"] == ["all-of-b"]
         assert attached.delete(f"{_ENGAGEMENTS}/ENG-B", headers=served.page_headers).status_code == 422
         assert "ENG-B" in _names(attached)
 
