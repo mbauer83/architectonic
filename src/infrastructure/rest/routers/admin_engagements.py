@@ -86,10 +86,10 @@ def _source(body: EngagementOffer) -> EngagementSource:
     return git_source(stated.url, stated.branch) if isinstance(stated, GitSourceBody) else folder_source(stated.path)
 
 
-def _check_shown(found: Inspection) -> dict[str, Any]:
+def _check_shown(found: Inspection, source: EngagementSource) -> dict[str, Any]:
     reading = found.format
     return {
-        "name": found.name, "source": found.source, "outcome": found.outcome, "read_only": found.read_only,
+        "name": found.name, "source": source.shown, "outcome": found.outcome, "read_only": found.read_only,
         "format": {
             "standing": reading.standing, "recorded": reading.recorded, "product": FORMAT_CONTRACT_VERSION,
             "upgrade_steps": list(reading.upgrade_steps), "reason": reading.reason,
@@ -174,7 +174,7 @@ def add_engagement(
                     body.name, source, directory=how.directory, taken=how.taken, served_roots=how.served_roots,
                     fetcher=how.fetcher, inspect=how.inspect,
                 )
-                return JSONResponse(_check_shown(found))
+                return JSONResponse(_check_shown(found, source))
             attach_engagement(
                 access.accounts, body.name, source, expected_digest=body.expected_digest or "", attaching=how,
                 by=caller.id, now=epoch_seconds(),

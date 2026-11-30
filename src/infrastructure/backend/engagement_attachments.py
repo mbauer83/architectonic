@@ -27,7 +27,7 @@ from src.infrastructure.backend.served_engagements import ServingConditions, sta
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.routers import _served
 from src.infrastructure.workspace.engagement_inspector import inspect_repository
-from src.infrastructure.workspace.engagement_sources import HardenedGitFetcher
+from src.infrastructure.workspace.engagement_sources import HardenedGitFetcher, without_locations
 
 logger = logging.getLogger(__name__)
 
@@ -61,7 +61,7 @@ class ProcessServing:
             ))
             validate_served_repository(repo)
         except RepositoryNotServable as refused:
-            raise AttachRefused("not_servable", str(refused)) from refused
+            raise AttachRefused("not_servable", without_locations(str(refused), root)) from refused
         start_serving(name, repo, root, conditions, read_only=read_only)
 
     def withdraw(self, name: str) -> None:

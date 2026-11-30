@@ -105,7 +105,7 @@ def attach_engagement(
             attaching.fetcher.discard(root)
         raise
     folder = canonical(root).relative_to(canonical(attaching.directory.root)).as_posix()
-    attached = AttachedEngagement(name, source.stated, folder, found.read_only, found.digest, now, by)
+    attached = AttachedEngagement(name, source.shown, folder, found.read_only, found.digest, now, by)
     try:
         with identity.store.writing() as change:
             change.put_attached_engagement(attached)

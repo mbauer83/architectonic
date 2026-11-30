@@ -137,6 +137,11 @@ class GitSource:
     def stated(self) -> str:
         return f"git {self.url} {self.branch}"
 
+    @property
+    def shown(self) -> str:
+        """The source as a reader is shown it."""
+        return f"{self.url} ({self.branch})"
+
 
 @dataclass(frozen=True, slots=True)
 class FolderSource:
@@ -148,6 +153,11 @@ class FolderSource:
     @property
     def stated(self) -> str:
         return f"folder {self.path}"
+
+    @property
+    def shown(self) -> str:
+        """The source as a reader is shown it: where the deployment keeps a repository is said nowhere."""
+        return "a folder of the engagements directory"
 
 
 EngagementSource = GitSource | FolderSource
