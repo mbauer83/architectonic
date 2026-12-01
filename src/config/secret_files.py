@@ -49,3 +49,21 @@ def read_secret_file(variable: str) -> str | None:
 def secret_from_environment(name: str) -> str | None:
     """The secret *name*: its inline value, else the content of the file `NAME_FILE` names."""
     return os.environ.get(name) or read_secret_file(secret_file_variable(name))
+
+
+def secret_given_once(name: str) -> str | None:
+    """The secret *name*, from its file where `NAME_FILE` names one — and then never also inline.
+
+    For a secret a deployment is meant to keep out of the environment. Where the file form is named, an
+    inline value beside it is refused rather than preferred: a mounted secret and an inline one disagreeing
+    is a misconfiguration, and taking the inline one would quietly put the secret back where `docker
+    inspect` and every child process read it. Where no file is named, the inline value still serves a
+    workstation or CI that has no file to mount.
+    """
+    variable = secret_file_variable(name)
+    if os.environ.get(variable, "").strip() and os.environ.get(name):
+        raise SecretFileUnreadable(
+            f"{name} is set in the environment as well as {variable}. Unset {name}: the secret is read "
+            f"from the file {variable} names, and only from there."
+        )
+    return secret_from_environment(name)
