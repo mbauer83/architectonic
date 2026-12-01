@@ -74,6 +74,9 @@ class IdentityView(Protocol):
         """The batch each row of the assignment history was made in, by its sequence; a row made alone
         has none."""
         ...
+    def engagements_detached_since(self) -> Mapping[str, int]:
+        """`detached_engagements`, each with when it was detached."""
+        ...
     def detached_engagements(self) -> frozenset[str]:
         """The engagements a system administrator detached and has not attached again: what is scoped to
         them alone is deactivated."""

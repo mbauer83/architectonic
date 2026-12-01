@@ -28,7 +28,7 @@ describe('what needs attention', () => {
       },
       accounts: [account('mei', NOW + 3 * DAY), account('far', NOW + 30 * DAY), account('off', NOW + DAY, 'disabled')],
       groups: [{
-        id: 'grp', name: 'Architects', scope: 'engagement', engagement: 'ENG', holds_roles_on: [],
+        id: 'grp', name: 'Architects', scope: 'engagement', engagement: 'ENG', holds_roles_on: [], deactivated: null,
         members: [{ account_id: 'mei', expires_at: NOW + 2 * DAY }, { account_id: 'far', expires_at: null }],
       }],
       names: [{ id: 'mei', login: 'mei@example.org', display_name: 'Mei Chen' }],

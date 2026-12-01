@@ -375,6 +375,13 @@ class PolicySetResponse(Closed):
     roles: list[str]
 
 
+class DeactivatedResponse(Closed):
+    """Deactivated because the engagement it is scoped to was detached; active again when it is attached."""
+
+    engagement: str
+    since: int
+
+
 class GroupMemberResponse(Closed):
     account_id: str
     #: When the membership ends by itself; null where it has no end.
@@ -392,6 +399,8 @@ class GroupResponse(Closed):
     members: list[GroupMemberResponse]
     #: Every scope the group holds a role on: `deployment`, `engagement:<name>` or `space:<name>/<space>`.
     holds_roles_on: list[str]
+    #: Null while the group's engagement is attached.
+    deactivated: DeactivatedResponse | None
 
 
 class GroupPageResponse(Closed):

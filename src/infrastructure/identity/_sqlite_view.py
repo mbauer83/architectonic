@@ -182,6 +182,10 @@ class SqliteIdentityView:
     def assignment_batches(self) -> Mapping[int, str]:
         return {row["sequence"]: row["batch"] for row in self._all("SELECT sequence, batch FROM assignment_batches")}
 
+    def engagements_detached_since(self) -> Mapping[str, int]:
+        rows = self._all("SELECT name, detached_at FROM detached_engagements")
+        return {row["name"]: row["detached_at"] for row in rows}
+
     def detached_engagements(self) -> frozenset[str]:
         return frozenset(row["name"] for row in self._all("SELECT name FROM detached_engagements"))
 

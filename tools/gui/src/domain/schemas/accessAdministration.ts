@@ -97,6 +97,10 @@ export const PasswordLinkIssuedSchema = Schema.Struct({
 })
 export type PasswordLinkIssued = typeof PasswordLinkIssuedSchema.Type
 
+/** Deactivated because the engagement it is scoped to was detached, and since when. */
+export const DeactivatedSchema = Schema.Struct({ engagement: Schema.String, since: Schema.Number })
+export type Deactivated = typeof DeactivatedSchema.Type
+
 export const GroupMemberSchema = Schema.Struct({ account_id: Schema.String, expires_at: Schema.NullOr(Schema.Number) })
 export type GroupMember = typeof GroupMemberSchema.Type
 
@@ -108,6 +112,7 @@ export const GroupSchema = Schema.Struct({
   engagement: Schema.NullOr(Schema.String),
   members: Schema.Array(GroupMemberSchema),
   holds_roles_on: Schema.Array(Schema.String),
+  deactivated: Schema.NullOr(DeactivatedSchema),
 })
 export type Group = typeof GroupSchema.Type
 export const GroupPageSchema = page(GroupSchema)
@@ -124,6 +129,7 @@ export const AssignmentSchema = Schema.Struct({
   engagement: Schema.NullOr(Schema.String),
   space: Schema.NullOr(Schema.String),
   expires_at: Schema.NullOr(Schema.Number),
+  deactivated: Schema.NullOr(DeactivatedSchema),
 })
 export type Assignment = typeof AssignmentSchema.Type
 export const AssignmentPageSchema = page(AssignmentSchema)

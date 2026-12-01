@@ -6435,6 +6435,7 @@ export interface components {
          * @description A role assignment in a list of them. `id` names the row and nothing else.
          */
         AssignmentResponse: {
+            deactivated: components["schemas"]["DeactivatedResponse"] | null;
             /** Engagement */
             engagement: string | null;
             /** Expires At */
@@ -10080,6 +10081,16 @@ export interface components {
             total: number;
             /** Type Id */
             type_id: string;
+        };
+        /**
+         * DeactivatedResponse
+         * @description Deactivated because the engagement it is scoped to was detached; active again when it is attached.
+         */
+        DeactivatedResponse: {
+            /** Engagement */
+            engagement: string;
+            /** Since */
+            since: number;
         };
         /**
          * DecisionPageResponse
@@ -14123,6 +14134,7 @@ export interface components {
          * @description A group: a subject roles are given to, and the accounts that hold them through it.
          */
         GroupResponse: {
+            deactivated: components["schemas"]["DeactivatedResponse"] | null;
             /** Engagement */
             engagement: string | null;
             /** Holds Roles On */

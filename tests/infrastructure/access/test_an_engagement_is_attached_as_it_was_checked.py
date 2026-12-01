@@ -340,3 +340,37 @@ class TestWhatIsScopedToADetachedEngagement:
         assert _add(olga, served, offer, again).status_code == 201
         assert engagements_held() == {ENGAGEMENT, "ENG-B"}
         assert admitted(only_b)
+
+
+def test_the_groups_and_assignment_reads_mark_what_a_detached_engagement_deactivated(
+    served: ServedAccounts, tmp_path: Path,
+) -> None:
+    """Owner answer 2026-12-01 (Q2): with the engagement and since when, for the GUI's marker."""
+    from src.application.access.grants import Grant  # noqa: PLC0415
+    from src.application.identity.accounts import create_group  # noqa: PLC0415
+    from src.application.identity.roles import assign_role  # noqa: PLC0415
+    from src.domain.identity.grant_scope import GrantScope  # noqa: PLC0415
+    from tests.support.identity_fixtures import NOW  # noqa: PLC0415
+
+    _repository(tmp_path, "ENG-B")
+    olga = _olga(served)
+    offer = _folder("ENG-B")
+    assert _add(olga, served, offer, _check(olga, served, offer).json()["digest"]).status_code == 201
+    team = create_group(served.identity, name="b-team", scope="engagement", engagement="ENG-B")
+    assign_role(served.identity, Grant("group", team.id, READER, GrantScope("ENG-B")), actor="t", now=NOW)
+
+    def marks() -> tuple[object, object]:
+        groups = {row["name"]: row for row in olga.get("/admin/api/access/groups").json()["items"]}
+        rows = olga.get("/admin/api/access/assignments").json()["items"]
+        on_b = [row for row in rows if row["engagement"] == "ENG-B"]
+        assert len(on_b) == 1, rows
+        return groups["b-team"]["deactivated"], on_b[0]["deactivated"]
+
+    assert marks() == (None, None)
+    assert olga.delete(f"{_ENGAGEMENTS}/ENG-B?confirm=ENG-B", headers=served.page_headers).status_code == 204
+
+    group_mark, role_mark = marks()
+    assert group_mark == role_mark and group_mark["engagement"] == "ENG-B" and group_mark["since"] > 0  # type: ignore[index]
+
+    assert _add(olga, served, offer, _check(olga, served, offer).json()["digest"]).status_code == 201
+    assert marks() == (None, None)

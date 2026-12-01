@@ -3,7 +3,7 @@ import { roleMatrix } from './roleMatrix'
 
 const assignment = (subject_id: string, role: string, engagement: string | null, space: string | null = null,
   subject_kind: 'account' | 'group' = 'account', expires_at: number | null = null) =>
-  ({ id: `${subject_id}-${role}-${space ?? ''}`, subject_kind, subject_id, role, engagement, space, expires_at })
+  ({ id: `${subject_id}-${role}-${space ?? ''}`, subject_kind, subject_id, role, engagement, space, expires_at, deactivated: null })
 
 describe('the role matrix of an engagement', () => {
   const assignments = [

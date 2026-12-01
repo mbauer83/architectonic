@@ -27,13 +27,18 @@ class Grant:
         return f"grant:{self.subject_kind}:{self.subject_id}:{self.role}:{self.scope.text}"
 
 
-def current_grants(view: IdentityView, now: int) -> tuple[Grant, ...]:
-    """Every role assignment that holds at `now`. The system administrator role is not a template role: it is
-    a group. A role on a detached engagement, or on a space of it, is deactivated until it is attached again."""
-    detached = view.detached_engagements()
-    held = (
+def assigned_grants(view: IdentityView, now: int) -> tuple[Grant, ...]:
+    """Every role assignment that holds at `now`, those a detached engagement deactivated included. The
+    system administrator role is not a template role: it is a group."""
+    return tuple(
         Grant(row.subject_kind, row.subject_id, row.role, GrantScope.from_text(row.resource), row.expires_at)
         for row in view.assignments()
         if row.role != SYSTEM_ADMINISTRATOR and row.holds_at(now)
     )
-    return tuple(grant for grant in held if grant.scope.engagement not in detached)
+
+
+def current_grants(view: IdentityView, now: int) -> tuple[Grant, ...]:
+    """The role assignments that grant at `now`: a role on a detached engagement, or on a space of it, is
+    deactivated until the engagement is attached again."""
+    detached = view.detached_engagements()
+    return tuple(grant for grant in assigned_grants(view, now) if grant.scope.engagement not in detached)
