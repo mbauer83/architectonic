@@ -19,7 +19,6 @@ from src.infrastructure.write.operation_registry import operation_registry
 from .common import (
     KNOWN_OPS,
     normalize_staged_result,
-    normalize_staged_verification,
     resolve_root,
     stage_batch_verification,
     unexecuted_batch_verification,
@@ -107,7 +106,7 @@ def write_batch(
             operation_id=operation.operation_id,
             dry_run=dry_run,
             committed=False,
-            batch_verification=unexecuted_batch_verification(live_root),
+            batch_verification=unexecuted_batch_verification(),
         )
         operation_registry.complete(operation.operation_id, payload)
         return shape_payload(payload, detail)
@@ -228,7 +227,7 @@ def _execute_staged(
 
     # Verification reads the staged repository as the batch left it, so a batch an item stopped has
     # nothing to verify: it says so rather than answering with a verdict about a partial staging.
-    committed, verification = False, unexecuted_batch_verification(live_root)
+    committed, verification = False, unexecuted_batch_verification()
     if not skipped:
         committed, verification = _sync_verify_and_commit(
             indexed=indexed,
@@ -309,14 +308,10 @@ def _sync_verify_and_commit(
         )
 
     operation_registry.set_phase(operation_id, "verify")
-    verification = normalize_staged_verification(
-        stage_batch_verification(
-            staged_root,
-            changed_paths=changed_paths,
-            directly_changed_paths=changed_paths,
-            live_root=live_root,
-        ),
-        staged_root=staged_root,
+    verification = stage_batch_verification(
+        staged_root,
+        changed_paths=changed_paths,
+        directly_changed_paths=changed_paths,
         live_root=live_root,
     )
     if not verification["valid"]:

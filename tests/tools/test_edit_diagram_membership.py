@@ -65,7 +65,7 @@ def _diagram_of(repo: Path, entity_ids: list[str]) -> tuple[str, Path]:
         dry_run=False, repo_root=str(repo),
     )
     assert created["wrote"], created
-    return diagram_id, Path(str(created["path"]))
+    return diagram_id, repo / str(created["path"])
 
 
 class TestStatingTheMembership:

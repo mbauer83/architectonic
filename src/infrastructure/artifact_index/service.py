@@ -22,6 +22,7 @@ from src.application.artifacts._query_helpers import (
     to_set,
 )
 from src.application.ports import Candidate
+from src.application.repository_confinement import repository_path
 from src.domain.ontology_representation.artifact_types import (
     ALL_SEARCHABLE_KINDS,
     ArtifactSummary,
@@ -361,10 +362,13 @@ class ArtifactIndex(_ReverseReferenceQueries, _ScratchpadNoteQueries, _IconQueri
         with self._lock.reading():
             artifact_id = self._mem.canonical_id(artifact_id)
             return (
-                read_entity(ent, mode=mode) if (ent := self._mem.entities.get(artifact_id)) is not None
-                else read_connection(conn, mode=mode) if (conn := self._mem.connections.get(artifact_id)) is not None
-                else read_diagram(diag, mode=mode) if (diag := self._mem.diagrams.get(artifact_id)) is not None
-                else read_document(doc, mode=mode, section=section)
+                read_entity(ent, mode=mode, roots=self.repo_roots)
+                if (ent := self._mem.entities.get(artifact_id)) is not None
+                else read_connection(conn, mode=mode, roots=self.repo_roots)
+                if (conn := self._mem.connections.get(artifact_id)) is not None
+                else read_diagram(diag, mode=mode, roots=self.repo_roots)
+                if (diag := self._mem.diagrams.get(artifact_id)) is not None
+                else read_document(doc, mode=mode, roots=self.repo_roots, section=section)
                 if (doc := self._mem.documents.get(artifact_id)) is not None
                 else None
             )
@@ -407,7 +411,7 @@ class ArtifactIndex(_ReverseReferenceQueries, _ScratchpadNoteQueries, _IconQueri
                 "group": entity.group,
                 "last_updated": entity.last_updated,
                 "record_type": "entity",
-                "path": str(entity.path),
+                "path": repository_path(entity.path, self.repo_roots),
                 "content_snippet": entity.content_text[:240],
                 "keywords": list(entity.keywords),
                 "specializations": list(entity.specializations),
@@ -416,7 +420,7 @@ class ArtifactIndex(_ReverseReferenceQueries, _ScratchpadNoteQueries, _IconQueri
                 "extra": entity.extra,
             }
             with self._db.reader() as conn:
-                return _q.entity_context(conn, artifact_id, entity_data, self._generation, self._etag)
+                return _q.entity_context(conn, artifact_id, entity_data, self._generation, self._etag, self.repo_roots)
 
     def stats(self) -> dict[str, object]:
         self._ensure_loaded()
@@ -615,7 +619,7 @@ class ArtifactIndex(_ReverseReferenceQueries, _ScratchpadNoteQueries, _IconQueri
         with self._lock.reading():
             with self._db.reader() as conn:
                 rows = _q.connections_for_entity_set(conn, frozenset(entity_ids))
-        return [_q.entity_context_connection(row) for row in rows]
+        return [_q.entity_context_connection(row, self.repo_roots) for row in rows]
 
     # ── Internal helpers ──────────────────────────────────────────────────────
 

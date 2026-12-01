@@ -7,13 +7,15 @@ from pathlib import Path
 from typing import Literal
 
 from src.application.modeling import edit_field_catalogue as catalogue
+from src.application.repository_confinement import repository_path
+from src.application.verification._issue_serialization import as_verification_result_dict, diagnostic_text
 from src.application.verification.artifact_verifier import ArtifactRegistry
+from src.application.verification.artifact_verifier_types import VerificationResult
 from src.domain.provisional_reference import alias_of
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.mcp.artifact_mcp.edit_tools import _require_registry, _resolve
 from src.infrastructure.verification.verifier_factory import build_artifact_verifier
-from src.infrastructure.write.artifact_write.batch_transaction import location_in_live, path_in_live
 
 from .staged_inventory import CandidateInventoryPort
 from .staged_state import staged_registry
@@ -111,8 +113,8 @@ def normalize_staged_result(
     committed: bool,
 ) -> dict[str, object]:
     out = dict(result)
-    if "path" in out:
-        out["path"] = path_in_live(out["path"], staged_root=staged_root, live_root=live_root)
+    if isinstance(error := out.get("error"), str):
+        out["error"] = diagnostic_text(error, (staged_root, live_root))
     if dry_run or not committed:
         out["wrote"] = False
     out.pop("dry_run", None)
@@ -123,41 +125,7 @@ def normalize_staged_result(
     return out
 
 
-def normalize_staged_verification(
-    verification: dict[str, object],
-    *,
-    staged_root: Path,
-    live_root: Path,
-) -> dict[str, object]:
-    """A staged verification, addressed to the repository the caller knows.
-
-    The staging copy is removed before the answer is read, so every place a finding names — the file
-    it is about and the location of each issue in it — is restated against the live repository.
-    """
-    out = dict(verification)
-    out["repo_root"] = str(live_root)
-    raw_results = out.get("results", [])
-    results = raw_results if isinstance(raw_results, list) else []
-    out["results"] = [
-        {
-            **result,
-            "path": path_in_live(
-                result.get("path"),
-                staged_root=staged_root,
-                live_root=live_root,
-            ),
-            "issues": [
-                {**issue, "location": location_in_live(issue.get("location"), staged_root, live_root)}
-                for issue in result.get("issues", [])
-            ],
-        }
-        for result in results
-        if isinstance(result, dict)
-    ]
-    return out
-
-
-def unexecuted_batch_verification(live_root: Path) -> dict[str, object]:
+def unexecuted_batch_verification() -> dict[str, object]:
     """What a batch that was stopped before verification answers in its place.
 
     Not valid, because nothing established that it is; not executed, so a caller can tell "refused by
@@ -166,17 +134,17 @@ def unexecuted_batch_verification(live_root: Path) -> dict[str, object]:
     return {
         "valid": False,
         "executed": False,
+        "repo_root": ".",
         "counts": {"files": 0, "valid_files": 0, "invalid_files": 0, "errors": 0, "warnings": 0, "advice": 0},
         "results": [],
-        "repo_root": str(live_root),
     }
 
 
 def _verification_payload(
     *,
-    repo_root: Path,
+    roots: tuple[Path, ...],
     registry: ArtifactRegistry,
-    results: list,
+    results: list[VerificationResult],
     executed: bool,
     preexisting_invalid_paths: set[Path] | None = None,
 ) -> dict[str, object]:
@@ -204,24 +172,8 @@ def _verification_payload(
             # Never blocking: a batch is refused for an invalid file, and advice never makes one.
             "advice": sum(len(result.advice) for result in results),
         },
-        "results": [
-            {
-                "path": str(result.path),
-                "file_type": result.file_type,
-                "valid": result.valid,
-                "issues": [
-                    {
-                        "severity": issue.severity,
-                        "code": issue.code,
-                        "message": issue.message,
-                        "location": issue.location,
-                    }
-                    for issue in result.issues
-                ],
-            }
-            for result in reported
-        ],
-        "repo_root": str(repo_root),
+        "results": [as_verification_result_dict(result, roots=roots) for result in reported],
+        "repo_root": repository_path(roots[0], roots),
         "registry_entities": len(registry.entity_ids()),
     }
 
@@ -349,7 +301,7 @@ def stage_batch_verification(
         )
 
     return _verification_payload(
-        repo_root=repo_root,
+        roots=(repo_root,) if live_root is None else (repo_root, live_root),
         registry=registry,
         results=results,
         executed=True,
@@ -385,7 +337,7 @@ def batch_verification(
     else:
         results = verifier.verify_all(root, include_diagrams=True)
     return _verification_payload(
-        repo_root=root,
+        roots=(root,),
         registry=registry,
         results=results,
         executed=True,

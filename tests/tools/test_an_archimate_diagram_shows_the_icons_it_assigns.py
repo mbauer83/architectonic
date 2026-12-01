@@ -44,7 +44,7 @@ def test_a_type_assignment_draws_the_icon_on_every_element_of_that_type(repo: Pa
 
     result = _create(repo, [first, second], {"type_icons": {"technology-node": AKS}})
 
-    body = Path(str(result["path"])).read_text(encoding="utf-8")
+    body = (repo / str(result["path"])).read_text(encoding="utf-8")
     key = icon_key(render_digest(PICTURE))
     assert body.count(f"<img:${key}{{scale=") == 2
     assert BLOCK_BEGIN in body and body.count(f"!${key} =") == 1
@@ -57,7 +57,7 @@ def test_an_instance_assignment_draws_only_on_that_instance(repo: Path) -> None:
 
     result = _create(repo, [first, second], {"display_icons": {first: AKS}})
 
-    body = Path(str(result["path"])).read_text(encoding="utf-8")
+    body = (repo / str(result["path"])).read_text(encoding="utf-8")
     shows_icon = {
         name: "<img:$" in line
         for line in body.splitlines()
@@ -73,12 +73,12 @@ def test_an_icon_for_another_type_leaves_the_glyph(repo: Path) -> None:
 
     result = _create(repo, [node], {"display_icons": {node: "ICO@1790000001.svc001"}})
 
-    body = Path(str(result["path"])).read_text(encoding="utf-8")
+    body = (repo / str(result["path"])).read_text(encoding="utf-8")
     assert "<img:$" not in body and BLOCK_BEGIN not in body and "<$archimate_" in body
 
 
-def _body_of(result: dict) -> str:
-    return Path(str(result["path"])).read_text(encoding="utf-8").split("\n---\n", 1)[1]
+def _body_of(repo: Path, result: dict) -> str:
+    return (repo / str(result["path"])).read_text(encoding="utf-8").split("\n---\n", 1)[1]
 
 
 @pytest.mark.parametrize("manual_layout", [False, True], ids=["kept", "manual-layout"])
@@ -88,6 +88,7 @@ def test_a_kept_body_gains_and_loses_an_icon_touching_only_that_declaration(repo
     diagram_id = str(created["artifact_id"])
     # The body as an edit leaves it: the first edit states the refreshed header (backlog B72).
     original = _body_of(
+        repo,
         mcp.artifact_edit_diagram(artifact_id=diagram_id, name="Cluster view", dry_run=False, repo_root=str(repo))
     )
 
@@ -95,7 +96,7 @@ def test_a_kept_body_gains_and_loses_an_icon_touching_only_that_declaration(repo
         artifact_id=diagram_id, diagram_entities={"display_icons": {first: AKS}},
         manual_layout=manual_layout or None, dry_run=False, repo_root=str(repo),
     )
-    with_icon = _body_of(gained)
+    with_icon = _body_of(repo, gained)
     changed = [line for line in with_icon.splitlines() if line not in original.splitlines()]
     assert gained["verification"]["valid"] is True, gained["verification"]
     assert any("Cluster A" in line and "<img:$" in line for line in changed)
@@ -104,7 +105,7 @@ def test_a_kept_body_gains_and_loses_an_icon_touching_only_that_declaration(repo
     lost = mcp.artifact_edit_diagram(
         artifact_id=diagram_id, diagram_entities={}, dry_run=False, repo_root=str(repo),
     )
-    assert _body_of(lost) == original
+    assert _body_of(repo, lost) == original
 
 
 FIGURE_OF_A_NODE = {"type_icons": {"technology-node": {"icon": AKS, "style": "figure"}}}
@@ -115,7 +116,7 @@ def test_a_figure_draws_the_icon_as_the_element_with_its_name_beneath(repo: Path
 
     result = _create(repo, [node], FIGURE_OF_A_NODE)
 
-    body = _body_of(result)
+    body = _body_of(repo, result)
     declaration = next(line for line in body.splitlines() if "Cluster A" in line and " as " in line)
     assert declaration.lstrip().startswith('label "<img:$') and "\\nCluster A" in declaration
     assert result["verification"]["valid"] is True, result["verification"]
@@ -125,6 +126,7 @@ def test_a_kept_body_becomes_a_figure_and_back_byte_identical(repo: Path) -> Non
     first, second = _node(repo, "Cluster A"), _node(repo, "Cluster B")
     diagram_id = str(_create(repo, [first, second], {})["artifact_id"])
     original = _body_of(
+        repo,
         mcp.artifact_edit_diagram(artifact_id=diagram_id, name="Cluster view", dry_run=False, repo_root=str(repo))
     )
 
@@ -132,12 +134,12 @@ def test_a_kept_body_becomes_a_figure_and_back_byte_identical(repo: Path) -> Non
         artifact_id=diagram_id, diagram_entities={"display_icons": {first: {"icon": AKS, "style": "figure"}}},
         dry_run=False, repo_root=str(repo),
     )
-    lines = _body_of(figured).splitlines()
+    lines = _body_of(repo, figured).splitlines()
     assert any(line.lstrip().startswith('label "<img:$') and "Cluster A" in line for line in lines)
     assert figured["verification"]["valid"] is True, figured["verification"]
 
     restored = mcp.artifact_edit_diagram(
         artifact_id=diagram_id, diagram_entities={}, dry_run=False, repo_root=str(repo)
     )
-    assert _body_of(restored) == original
+    assert _body_of(repo, restored) == original
 

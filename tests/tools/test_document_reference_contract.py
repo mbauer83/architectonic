@@ -36,9 +36,9 @@ _DOCUMENT_ID = "ADR@1712870400.DocRef2.the-citing-decision"
 def test_the_dto_declares_exactly_the_fields_the_producer_emits() -> None:
     """The contract is a projection of the use-case output; a name it invents is a 500 in waiting."""
     produced = DocumentEntityReference(
-        document_id=_DOCUMENT_ID, title="t", doc_type="adr", path="/p",
+        document_id=_DOCUMENT_ID, title="t", doc_type="adr", path=Path("/p"),
         section="Decision", label="l", href="./x.md",
-    ).to_dict()
+    ).to_dict(())
     assert set(DocumentReference.model_fields) == set(produced)
     # And the produced dict validates, so the *types* agree too and not only the names.
     assert DocumentReference.model_validate(produced).document_id == _DOCUMENT_ID
@@ -49,9 +49,9 @@ def test_a_reference_with_an_empty_section_still_validates() -> None:
     therefore always present and never null, which is why it carries no default: a default would
     publish it as omittable and let a client treat "no section" as "field missing"."""
     produced = DocumentEntityReference(
-        document_id=_DOCUMENT_ID, title="t", doc_type="adr", path="/p",
+        document_id=_DOCUMENT_ID, title="t", doc_type="adr", path=Path("/p"),
         section="", label="l", href="./x.md",
-    ).to_dict()
+    ).to_dict(())
     assert DocumentReference.model_validate(produced).section == ""
 
 

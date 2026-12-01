@@ -43,12 +43,12 @@ def test_references_to_entity_reports_document_section(tmp_path: Path) -> None:
 
     refs = references_to_entity(documents=[doc], entity=entity)
 
-    assert [ref.to_dict() for ref in refs] == [
+    assert [ref.to_dict((tmp_path,)) for ref in refs] == [
         {
             "document_id": "ADR@1.b.decision",
             "title": "Decision",
             "doc_type": "adr",
-            "path": str(doc_path),
+            "path": doc_path.relative_to(tmp_path).as_posix(),
             "section": "Context",
             "label": "target",
             "href": "../../model/motivation/requirement/REQ@1.a.target.md",

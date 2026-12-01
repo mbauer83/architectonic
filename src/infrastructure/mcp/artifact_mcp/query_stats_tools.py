@@ -64,12 +64,10 @@ def register_query_stats_tools(mcp: MCPServer) -> None:
             if not include_documents and group_by == "artifact_type":
                 counts.pop("document", None)
             return {
-                "repo_roots": [str(p) for p in roots],
                 "repo_scope": repo_scope,
                 "group_by": group_by,
                 "counts": counts,
             }
         stats = repo.stats()
-        stats["repo_roots"] = [str(p) for p in roots]
         stats["repo_scope"] = repo_scope
         return stats

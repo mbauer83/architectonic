@@ -83,7 +83,7 @@ def apply_create_entities(
                 last_updated=None,
                 dry_run=False,
             )
-            out = strip_content(_out(result, dry_run=False))
+            out = strip_content(_out(result, roots=(staged_root,), dry_run=False))
             out["op"] = "create_entity"
             results[index] = out
             if ref:
@@ -135,7 +135,7 @@ def apply_add_connections(
                 last_updated=None,
                 dry_run=False,
             )
-            out = strip_content(_out(result, dry_run=False))
+            out = strip_content(_out(result, roots=(staged_root,), dry_run=False))
             out["op"] = "add_connection"
             results[index] = out
             skipped = skipped or not result.wrote
@@ -173,7 +173,7 @@ def apply_edits(
                 clear_repo_caches=clear_repo_caches,
                 staged_root=staged_root,
             )
-            out = strip_content(_out(result, dry_run=False))
+            out = strip_content(_out(result, roots=(staged_root,), dry_run=False))
             out["op"] = op
             results[index] = out
             skipped = skipped or not result.wrote
@@ -292,7 +292,7 @@ def apply_create_documents(
                 group=item.get("group") or UNCATEGORIZED,
                 references=references,
             )
-            out = strip_content(_out(result, dry_run=False))
+            out = strip_content(_out(result, roots=(staged_root,), dry_run=False))
             out["op"] = "create_document"
             results[index] = out
             if ref:

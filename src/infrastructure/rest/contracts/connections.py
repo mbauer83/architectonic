@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from pydantic import Field
+
 from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
@@ -55,7 +57,7 @@ class BrokenReferenceAction(Closed):
     """One remedial action the cleanup would take, or took."""
 
     action: str
-    path: str
+    path: str = Field(description="POSIX path relative to the repository that contains the artifact.")
     artifact_id: str | None = None
     detail: str | None = None
 

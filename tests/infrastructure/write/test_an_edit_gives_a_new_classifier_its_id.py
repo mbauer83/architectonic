@@ -55,7 +55,7 @@ def _created(repo: Path) -> tuple[str, Path, dict[str, Any]]:
         dry_run=False, repo_root=str(repo),
     )
     assert created["wrote"], created
-    path = Path(created["path"])
+    path = repo / created["path"]
     return created["artifact_id"], path, parse_frontmatter(path.read_text(encoding="utf-8"))
 
 
@@ -167,7 +167,7 @@ def test_a_created_composition_draws_its_classifier_under_the_allocated_id(repo:
 
     assert created.status_code == 201, created.text
     assert created.json()["wrote"], created.json()["verification"]
-    path = Path(created.json()["path"])
+    path = repo / created.json()["path"]
     assert _stored_classifiers(path)[0]["id"].startswith("CLF@")
     _assert_nothing_stored_names_the_temporary_id(path)
 

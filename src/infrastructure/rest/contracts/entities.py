@@ -91,7 +91,7 @@ class DocumentReference(NullsOmitted):
     document_id: str
     title: str
     doc_type: str
-    path: str
+    path: str = Field(description="POSIX path relative to the repository that contains the artifact.")
     section: str
     label: str
     href: str
@@ -116,7 +116,7 @@ class EntityRecordFields(NullsOmitted):
     status: str
     domain: str
     subdomain: str
-    path: str
+    path: str = Field(description="POSIX path relative to the repository that contains the artifact.")
     keywords: list[str] = []
     specializations: list[str] = []
     content_snippet: str | None = None
@@ -218,7 +218,7 @@ class ContextConnection(Closed):
     conn_type: str
     version: str
     status: str
-    path: str
+    path: str = Field(description="POSIX path relative to the repository that contains the artifact.")
     content_text: str
     associated_entities: list[str]
     src_multiplicity: str

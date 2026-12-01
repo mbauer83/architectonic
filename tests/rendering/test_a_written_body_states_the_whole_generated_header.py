@@ -32,8 +32,8 @@ def _goal(repo: Path, name: str) -> str:
     return str(result["artifact_id"])
 
 
-def _body(path: str) -> str:
-    return Path(path).read_text(encoding="utf-8").split("---", 2)[2]
+def _body(path: Path) -> str:
+    return path.read_text(encoding="utf-8").split("---", 2)[2]
 
 
 def _refreshed(body: str, repo: Path) -> str:
@@ -50,7 +50,7 @@ def test_a_created_body_is_already_what_its_first_refresh_makes_it(repo: Path) -
         dry_run=False, repo_root=str(repo),
     )
     assert created["wrote"], created
-    body = _body(created["path"])
+    body = _body(repo / str(created["path"]))
 
     assert "skinparam defaultTextAlignment center" in body
     assert _refreshed(body, repo) == body
@@ -76,6 +76,6 @@ def test_an_explicit_body_is_completed_with_the_width_bound(repo: Path) -> None:
     )
 
     assert edited["wrote"], edited
-    body = _body(edited["path"])
+    body = _body(repo / str(edited["path"]))
     assert "skinparam wrapWidth" in body and "skinparam maxMessageSize" in body
     assert _refreshed(body, repo) == body

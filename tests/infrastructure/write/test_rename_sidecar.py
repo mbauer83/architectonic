@@ -207,7 +207,7 @@ def test_rename_without_sidecar_via_mcp(mcp_repo: Path) -> None:
     )
 
     assert result["wrote"] is True
-    new_path = Path(str(result["path"]))
+    new_path = mcp_repo / str(result["path"])
     assert new_path.exists()
     assert not entity_file.exists()
     assert _no_transactions(mcp_repo), "sidecar-less rename must not leave a transaction dir"

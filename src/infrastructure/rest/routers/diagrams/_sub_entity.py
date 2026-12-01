@@ -70,7 +70,7 @@ def get_diagram_entity(
     )
     if record is None:
         raise HTTPException(404, f"Not found on {artifact_id!r}: {entity_type}/{local_id}")
-    detail = serialize_entity(record, mode="full")
+    detail = serialize_entity(record, mode="full", roots=repo.repo_roots)
     parsed = parse_entity_content_sections(record.content_text)
     detail["summary"] = parsed["summary"]
     detail["properties"] = parsed["properties"]

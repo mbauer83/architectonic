@@ -67,10 +67,10 @@ def test_a_property_mapped_to_null_is_removed_and_its_neighbour_kept(rest_client
         properties={"Rationale": "kept", "Retries": None}, attribute_types={"Retries": None},
     )
 
-    written = Path(str(result["path"])).read_text(encoding="utf-8")
+    written = (repo / str(result["path"])).read_text(encoding="utf-8")
     assert "Retries" not in written
     assert "Rationale" in written and "kept" in written
-    assert "Retries" not in (_frontmatter(Path(str(result["path"]))).get("attribute-types") or {})
+    assert "Retries" not in (_frontmatter(repo / str(result["path"])).get("attribute-types") or {})
 
 
 def test_an_attribute_type_mapped_to_null_is_accepted_and_removed(rest_client) -> None:
@@ -80,8 +80,8 @@ def test_an_attribute_type_mapped_to_null_is_accepted_and_removed(rest_client) -
 
     result = _edit(client, artifact_id, attribute_types={"Retries": None})
 
-    assert "Retries" not in (_frontmatter(Path(str(result["path"]))).get("attribute-types") or {})
-    assert "Retries" in Path(str(result["path"])).read_text(encoding="utf-8"), (
+    assert "Retries" not in (_frontmatter(repo / str(result["path"])).get("attribute-types") or {})
+    assert "Retries" in (repo / str(result["path"])).read_text(encoding="utf-8"), (
         "removing a type must not remove the attribute it typed"
     )
 
@@ -93,5 +93,5 @@ def test_omitting_a_property_still_keeps_it(rest_client) -> None:
 
     result = _edit(client, artifact_id, properties={"Rationale": "changed"})
 
-    written = Path(str(result["path"])).read_text(encoding="utf-8")
+    written = (repo / str(result["path"])).read_text(encoding="utf-8")
     assert "changed" in written and "Retries" in written

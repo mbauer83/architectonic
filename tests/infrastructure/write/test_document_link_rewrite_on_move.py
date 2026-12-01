@@ -85,7 +85,7 @@ def test_no_docs_root_is_a_noop(tmp_path: Path) -> None:
 def test_entity_group_move_rewrites_document_link(repo: Path) -> None:
     r = mcp.artifact_create_entity(artifact_type="requirement", name="Probe", dry_run=False, repo_root=str(repo))
     eid = r["artifact_id"]
-    old_path = Path(r["path"])
+    old_path = repo / r["path"]
 
     doc = repo / "docs" / "standard" / "STD@1.a.probe.md"
     rel = "../../" + old_path.relative_to(repo).as_posix()
@@ -94,7 +94,7 @@ def test_entity_group_move_rewrites_document_link(repo: Path) -> None:
     result = mcp.artifact_edit_entity(artifact_id=eid, group="my-group", dry_run=False, repo_root=str(repo))
     assert result["wrote"], result
 
-    new_path = Path(result["path"])
+    new_path = repo / result["path"]
     new_rel = "../../" + new_path.relative_to(repo).as_posix()
     assert new_rel in doc.read_text()
     assert rel not in doc.read_text()

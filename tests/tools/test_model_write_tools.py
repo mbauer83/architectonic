@@ -217,7 +217,7 @@ def diagram_inferred_ids(
     repo_root, e1_id, e2_id = repo_with_entities_and_connection
 
     # Verify the created file.
-    p = Path(diagram_result["path"])
+    p = repo_root / diagram_result["path"]
     verifier = build_artifact_verifier(ArtifactRegistry(shared_artifact_index(repo_root)), catalogs=_catalogs())
     res = verifier.verify_diagram_file(p)
     assert res.valid is True, res.issues

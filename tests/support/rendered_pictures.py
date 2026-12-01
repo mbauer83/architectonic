@@ -97,7 +97,7 @@ def _scene(repo: Path, name: str, entity_ids: list[str], **statements: object) -
         **statements,
     )
     assert created["wrote"], created
-    path = Path(str(created["path"]))
+    path = repo / str(created["path"])
     body = parse_diagram_file(path).puml_body
     svg, warnings = render_puml_svg(body, repo, DIAGRAM_TYPE)
     assert svg is not None, f"{name}: render produced nothing — {warnings}"

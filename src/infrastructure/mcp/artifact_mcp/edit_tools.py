@@ -27,10 +27,6 @@ from src.infrastructure.write.artifact_write.boundary import assert_engagement_w
 PUML_AUTO_SYNC: Final[Literal["auto-sync"]] = "auto-sync"
 
 
-def _result_dict(dry_run: bool, result: artifact_write_ops.WriteResult) -> dict[str, object]:
-    return _out(result, dry_run=dry_run)
-
-
 def _roots_for(repo_root: str | None) -> list[Path]:
     return resolve_repo_roots(
         repo_scope="engagement",
@@ -72,7 +68,7 @@ def _finalize_authoritative_write(
 ) -> dict[str, object]:
     if result.wrote and not dry_run:
         mutation_context.finalize()
-    return _result_dict(dry_run, result)
+    return _out(result, roots=mutation_context.repo_roots, dry_run=dry_run)
 
 
 def artifact_edit_entity(

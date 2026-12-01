@@ -269,7 +269,7 @@ class TestReachingItThroughTheTools:
         )
 
         assert created["wrote"], created
-        path = Path(str(created["path"]))
+        path = repo / str(created["path"])
         assert _frontmatter(path)["authored-groupings"][0]["label"] == "The Goals"
         assert '"The Goals"' in _body(path)
 
@@ -283,7 +283,7 @@ class TestReachingItThroughTheTools:
             dry_run=False, repo_root=str(repo),
         )
 
-        assert '<<MotivationGrouping>>' in _body(Path(str(created["path"])))
+        assert '<<MotivationGrouping>>' in _body(repo / str(created["path"]))
 
     def test_edit_adds_a_grouping_to_an_existing_diagram(self, repo: Path) -> None:
         first = _make_entity(repo, "goal", "First Goal")
@@ -292,7 +292,7 @@ class TestReachingItThroughTheTools:
             diagram_type="archimate-motivation", name="Later Grouped", artifact_id=diagram_id,
             entity_ids=[first], dry_run=False, repo_root=str(repo),
         )
-        path = Path(str(created["path"]))
+        path = repo / str(created["path"])
         assert "authored-groupings" not in _frontmatter(path)
 
         result = mcp.artifact_edit_diagram(
@@ -313,7 +313,7 @@ class TestReachingItThroughTheTools:
             entity_ids=[first], authored_groupings=[{"label": "Original", "entity-ids": [first]}],
             dry_run=False, repo_root=str(repo),
         )
-        path = Path(str(created["path"]))
+        path = repo / str(created["path"])
 
         mcp.artifact_edit_diagram(
             artifact_id=diagram_id,
@@ -341,7 +341,7 @@ class TestReachingItThroughTheTools:
         )
 
         assert created["wrote"], created
-        body = _body(Path(str(created["path"])))
+        body = _body(repo / str(created["path"]))
         assert '"Outer"' in body
         assert '"Inner"' in body
         assert body.index('"Outer"') < body.index('"Inner"')
@@ -384,7 +384,7 @@ class TestADomainLeftEmptyIsNotDrawn:
         )
 
         assert created["wrote"], created
-        body = _body(Path(str(created["path"])))
+        body = _body(repo / str(created["path"]))
         assert self._empty_boxes(body) == []
         assert '"Both Of Them"' in body
 
@@ -402,7 +402,7 @@ class TestADomainLeftEmptyIsNotDrawn:
         )
 
         assert created["wrote"], created
-        body = _body(Path(str(created["path"])))
+        body = _body(repo / str(created["path"]))
         assert self._empty_boxes(body) == []
         assert "Unclaimed Goal" in body
         assert "DOM_motivation" in body, "the domain still holding a member must keep its box"

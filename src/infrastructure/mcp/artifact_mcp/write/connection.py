@@ -120,7 +120,7 @@ def _add_connection_impl(
         dry_run=dry_run,
         extra_known_ids=provisional_ids,
     )
-    out = _out(result, dry_run=dry_run)
+    out = _out(result, roots=both_roots, dry_run=dry_run)
     if gar_source_id:
         out["gar_source_id"] = gar_source_id
         out["original_source"] = source_entity

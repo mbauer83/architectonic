@@ -8,7 +8,6 @@ checker can see it and where it builds its hrefs from the route builders.
 
 from __future__ import annotations
 
-import json
 import subprocess
 from pathlib import Path
 
@@ -31,8 +30,8 @@ def test_build_reference_markdown_uses_relative_path_for_existing_document() -> 
         """
         import { buildReferenceMarkdown } from './tools/gui/src/ui/lib/referenceLinks.js'
         const value = buildReferenceMarkdown({
-          currentPath: '/tmp/ws/engagements/ENG/architecture-repository/documents/adr/ADR@1.a.current.md',
-          targetPath: '/tmp/ws/engagements/ENG/architecture-repository/model/application/components/APP@2.b.target.md',
+          currentPath: 'docs/adr/ADR@1.a.current.md',
+          targetPath: 'model/application/components/APP@2.b.target.md',
           title: 'Target Component',
         })
         console.log(value)
@@ -47,7 +46,7 @@ def test_build_reference_markdown_uses_relative_path_for_new_document_draft() ->
         import { buildReferenceMarkdown, draftDocumentPath } from './tools/gui/src/ui/lib/referenceLinks.js'
         const value = buildReferenceMarkdown({
           currentPath: draftDocumentPath('adr', 'decisions/adr'),
-          targetPath: '/tmp/ws/engagements/ENG/architecture-repository/documents/spec/SPE@2.b.target.md',
+          targetPath: 'docs/spec/SPE@2.b.target.md',
           title: 'Target Spec',
           section: 'Decision',
         })
@@ -64,22 +63,17 @@ def test_draft_document_path_uses_configured_subdirectory() -> None:
         console.log(draftDocumentPath('adr', 'decisions/adr'))
         """,
     )
-    assert output == "documents/decisions/adr/__draft__.md"
+    assert output == "docs/decisions/adr/__draft__.md"
 
 
-def test_repo_relative_normalization_strips_absolute_prefix() -> None:
+def test_an_entity_in_a_project_can_link_to_a_diagram() -> None:
     output = _run_node(
         """
-        import { toRepoRelativePath } from './tools/gui/src/ui/lib/referenceLinks.js'
-        console.log(JSON.stringify([
-          toRepoRelativePath('/tmp/ws/engagements/ENG/architecture-repository/documents/adr/a.md'),
-          toRepoRelativePath('/tmp/ws/engagements/ENG/architecture-repository/diagram-catalog/diagrams/d.puml'),
-          toRepoRelativePath('/tmp/ws/engagements/ENG/architecture-repository/model/technology/nodes/n.md'),
-        ]))
+        import { relativePathBetweenArtifacts } from './tools/gui/src/ui/lib/referenceLinks.js'
+        console.log(relativePathBetweenArtifacts(
+          'projects/platform/model/technology/nodes/n.md',
+          'diagram-catalog/diagrams/d.puml',
+        ))
         """,
     )
-    assert json.loads(output) == [
-        "documents/adr/a.md",
-        "diagram-catalog/diagrams/d.puml",
-        "model/technology/nodes/n.md",
-    ]
+    assert output == "../../../../../diagram-catalog/diagrams/d.puml"

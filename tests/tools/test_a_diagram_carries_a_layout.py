@@ -62,7 +62,7 @@ class _View:
             **statements,  # type: ignore[arg-type]
         )
         assert created["wrote"], created
-        self.path = Path(str(created["path"]))
+        self.path = repo / str(created["path"])
 
     @property
     def frontmatter(self) -> dict:
@@ -134,7 +134,7 @@ class TestStoringOne:
         )
 
         assert created["wrote"], created
-        stored = parse_frontmatter(Path(str(created["path"])).read_text(encoding="utf-8"))["layout"]
+        stored = parse_frontmatter((repo / str(created["path"])).read_text(encoding="utf-8"))["layout"]
         assert stored == {"elements": {stable_id(portal): {"x": 10, "y": 20}}}
 
     def test_an_edit_that_says_nothing_of_the_layout_keeps_it(self, repo: Path) -> None:

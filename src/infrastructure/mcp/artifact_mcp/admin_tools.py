@@ -5,6 +5,7 @@ from typing import Literal
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
+from src.application.repository_confinement import repository_path
 from src.domain.artifact_id import parse_entity_id
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.mcp.artifact_mcp.context import resolve_repo_root, sync_refresh_for_roots
@@ -38,7 +39,7 @@ def _reindex_locked(
         if short_id is not None:
             raise ValueError("short_id is only valid when scope='entity'")
         sync_refresh_for_roots(root)
-        return {"status": "reindexed", "scope": scope, "repo_root": str(root)}
+        return {"status": "reindexed", "scope": scope, "repo_root": repository_path(root, (root,))}
     if scope != "entity":
         raise ValueError("scope must be 'full' or 'entity'")
     if short_id is None:
@@ -52,11 +53,11 @@ def _reindex_locked(
         "status": "reindexed",
         "scope": scope,
         "short_id": canonical_short,
-        "repo_root": str(root),
+        "repo_root": repository_path(root, (root,)),
         "candidates": [
             {
                 "artifact_id": candidate.artifact_id,
-                "path": str(candidate.path),
+                "path": repository_path(candidate.path, (root,)),
                 "scope": candidate.scope,
             }
             for candidate in candidates

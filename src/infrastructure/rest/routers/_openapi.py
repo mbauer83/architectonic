@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from src.infrastructure.rest.contracts.error_responses import GIT_CREDENTIALS_REQUIRED_STATUS
 from src.infrastructure.rest.contracts.errors import ErrorEnvelope
@@ -121,7 +121,7 @@ class WriteResultResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     wrote: bool
-    path: str
+    path: str = Field(description="POSIX path relative to the repository that contains the artifact.")
     artifact_id: str
     content: str | None
     warnings: list[str]

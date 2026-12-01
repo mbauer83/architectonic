@@ -65,7 +65,7 @@ def artifact_create_document(
     )
     if result.wrote and not dry_run:
         mutation_context.finalize()
-    return _out(result, dry_run=dry_run)
+    return _out(result, roots=roots, dry_run=dry_run)
 
 
 _ROW_EDITS: TypeAdapter[list[RowEditBody]] = TypeAdapter(list[RowEditBody])
@@ -125,7 +125,7 @@ def artifact_edit_document(
     )
     if result.wrote and not dry_run:
         mutation_context.finalize()
-    return _out(result, dry_run=dry_run)
+    return _out(result, roots=roots, dry_run=dry_run)
 
 
 def artifact_edit_document_table(
@@ -166,7 +166,7 @@ def artifact_edit_document_table(
     )
     if result.wrote and not dry_run:
         mutation_context.finalize()
-    return _out(result, dry_run=dry_run) | {"added_row_ids": list(getattr(result, "added_row_ids", []))}
+    return _out(result, roots=roots, dry_run=dry_run) | {"added_row_ids": list(getattr(result, "added_row_ids", []))}
 
 
 def artifact_delete_document(
@@ -190,7 +190,7 @@ def artifact_delete_document(
     )
     if result.wrote and not dry_run:
         mutation_context.finalize()
-    return _out(result, dry_run=dry_run)
+    return _out(result, roots=roots, dry_run=dry_run)
 
 
 def register(mcp: MCPServer) -> None:

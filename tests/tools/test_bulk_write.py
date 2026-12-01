@@ -133,7 +133,7 @@ class TestBulkCreate:
         assert len(results) == 1
         assert results[0]["wrote"] is True
         assert results[0]["op"] == "create_entity"
-        assert Path(str(results[0]["path"])).exists()
+        assert (repo / str(results[0]["path"])).exists()
         registry = ArtifactRegistry(shared_artifact_index(repo))
         assert str(results[0]["artifact_id"]) in registry.entity_ids()
 
@@ -147,7 +147,7 @@ class TestBulkCreate:
             ],
         )
         assert all(r["wrote"] is True for r in results)
-        assert all(Path(str(r["path"])).exists() for r in results)
+        assert all((repo / str(r["path"])).exists() for r in results)
         registry = ArtifactRegistry(shared_artifact_index(repo))
         for result in results:
             assert str(result["artifact_id"]) in registry.entity_ids()
@@ -161,7 +161,7 @@ class TestBulkCreate:
             dry_run=True,
         )
         assert results[0]["wrote"] is False
-        assert not Path(str(results[0]["path"])).exists()
+        assert not (repo / str(results[0]["path"])).exists()
 
     def test_dry_run_still_assigns_artifact_id(self, repo: Path) -> None:
         results = _bulk(
@@ -204,7 +204,7 @@ class TestBulkFieldPropagation:
         )
         path = str(results[0]["path"])
         assert "/projects/" not in path, path
-        assert "/model/motivation/requirement/" in path, path
+        assert path.startswith("model/motivation/requirement/"), path
 
     def test_create_specialization_is_persisted(self, repo: Path) -> None:
         results = _bulk(
@@ -219,7 +219,7 @@ class TestBulkFieldPropagation:
             ],
         )
         assert results[0]["wrote"] is True, results[0]
-        assert "specialization: constraint" in Path(str(results[0]["path"])).read_text()
+        assert "specialization: constraint" in (repo / str(results[0]["path"])).read_text()
 
     def test_edit_applies_specialization(self, repo: Path) -> None:
         eid = _make(repo, "requirement", "To Specialize")
@@ -230,7 +230,7 @@ class TestBulkFieldPropagation:
             ],
         )
         assert results[0]["wrote"] is True, results[0]
-        assert "specialization: constraint" in Path(str(results[0]["path"])).read_text()
+        assert "specialization: constraint" in (repo / str(results[0]["path"])).read_text()
 
 
 # ---------------------------------------------------------------------------
@@ -493,7 +493,7 @@ class TestBulkEdits:
             ],
         )
         assert results[0]["wrote"] is True
-        assert "Updated via bulk" in Path(str(results[0]["path"])).read_text()
+        assert "Updated via bulk" in (repo / str(results[0]["path"])).read_text()
 
     def test_remove_connection(self, repo: Path) -> None:
         src = _make(repo, "goal", "RemSrc")
@@ -523,14 +523,15 @@ class TestBulkEdits:
             dry_run=True,
         )
         assert results[0]["wrote"] is False
-        assert "Not written" not in Path(str(results[0]["path"])).read_text()
+        assert "Not written" not in (repo / str(results[0]["path"])).read_text()
 
     def test_edit_entity_group_relocates_file(self, repo: Path) -> None:
         """Regression: the bulk edit_entity op previously dropped `group`, so
         a batch group re-home (as WU-C3's mass re-grouping relies on) silently
         no-opped despite reporting wrote=True."""
         eid = _make(repo, "requirement", "Group Me")
-        old_path = Path(str(mcp.artifact_edit_entity(artifact_id=eid, dry_run=True, repo_root=str(repo))["path"]))
+        preview = mcp.artifact_edit_entity(artifact_id=eid, dry_run=True, repo_root=str(repo))
+        old_path = repo / str(preview["path"])
         assert old_path.exists()
 
         results = _bulk(
@@ -541,7 +542,7 @@ class TestBulkEdits:
         )
 
         assert results[0]["wrote"] is True
-        new_path = Path(str(results[0]["path"]))
+        new_path = repo / str(results[0]["path"])
         assert "my-collection" in new_path.parts
         assert new_path.exists()
         assert not old_path.exists()
@@ -583,7 +584,7 @@ class TestConflictsAndDependencies:
         assert "error" in results[1]
         assert "already exists" in results[1]["error"]
 
-        outgoing = Path(str(results[0]["path"]))
+        outgoing = repo / str(results[0]["path"])
         if outgoing.exists():
             assert "archimate-realization" not in outgoing.read_text(encoding="utf-8")
 
@@ -851,7 +852,7 @@ Alice -> Bob
             repo_root=str(repo),
         )
         assert created["wrote"], created
-        diagram_path = Path(str(created["path"]))
+        diagram_path = repo / str(created["path"])
 
         results = _bulk(
             repo,

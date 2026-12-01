@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, Request
 
 from src.application.entity_type_predicates import is_assurance_entity_type, is_internal_entity_type
 from src.application.modeling.proposal_standing import standing_subject
+from src.application.repository_confinement import repository_path
 from src.application.response_shaping import page_body
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.baseline_standing import BASELINE_STANDING
@@ -148,6 +149,7 @@ def search_reference_artifacts(
     hits: list[dict[str, Any]] = []
 
     standing_of = s.baseline_standing_reader()
+    roots = repo.repo_roots
     if kind in (None, "entity"):
         for entity in repo.list_entities():
             if not entity_filter.matches(entity, ontology=catalogs.ontology):
@@ -159,7 +161,7 @@ def search_reference_artifacts(
                 "record_type": "entity",
                 "name": entity.name,
                 "status": entity.status,
-                "path": s.repository_path(entity.path),
+                "path": repository_path(entity.path, roots),
                 "domain": entity.domain,
                 "artifact_type": entity.artifact_type,
                 "is_global": s.is_global(entity.path),
@@ -178,7 +180,7 @@ def search_reference_artifacts(
                 "record_type": "diagram",
                 "name": diagram.name,
                 "status": diagram.status,
-                "path": s.repository_path(diagram.path),
+                "path": repository_path(diagram.path, roots),
                 "diagram_type": diagram.diagram_type,
                 "domain": domain,
                 BASELINE_STANDING: standing_of(standing_subject(diagram)).to_mapping(),
@@ -195,7 +197,7 @@ def search_reference_artifacts(
                 "record_type": "document",
                 "name": document.title,
                 "status": document.status,
-                "path": s.repository_path(document.path),
+                "path": repository_path(document.path, roots),
                 "doc_type": document.doc_type,
                 "sections": list(document.sections),
                 BASELINE_STANDING: standing_of(standing_subject(document)).to_mapping(),

@@ -47,13 +47,14 @@ from __future__ import annotations
 import os.path
 import posixpath
 import re
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
 import yaml
 
+from src.application.repository_confinement import repository_path
 from src.domain.artifact_id import is_entity_id
 from src.domain.diagrams.diagram_type_field import stated_diagram_type
 from src.domain.icons.icon_file import ICON_ARTIFACT_TYPE
@@ -84,17 +85,17 @@ class DocumentEntityReference:
     document_id: str
     title: str
     doc_type: str
-    path: str
+    path: Path
     section: str
     label: str
     href: str
 
-    def to_dict(self) -> dict[str, str]:
+    def to_dict(self, roots: Iterable[Path]) -> dict[str, str]:
         return {
             "document_id": self.document_id,
             "title": self.title,
             "doc_type": self.doc_type,
-            "path": self.path,
+            "path": repository_path(self.path, roots),
             "section": self.section,
             "label": self.label,
             "href": self.href,
@@ -380,7 +381,7 @@ def references_to_entity(
             document_id=doc.artifact_id,
             title=doc.title,
             doc_type=doc.doc_type,
-            path=str(doc.path),
+            path=doc.path,
             section=section_at_offset(doc.content_text, reference.start),
             label=reference.label,
             href=reference.href,
@@ -395,5 +396,6 @@ def reference_dicts_for_entity(
     *,
     documents: Iterable[DocumentRecord],
     entity: EntityRecord,
+    roots: Sequence[Path],
 ) -> list[dict[str, str]]:
-    return [ref.to_dict() for ref in references_to_entity(documents=list(documents), entity=entity)]
+    return [ref.to_dict(roots) for ref in references_to_entity(documents=list(documents), entity=entity)]

@@ -52,7 +52,7 @@ def _diagram_showing(repo: Path, icon: str) -> tuple[str, Path]:
         diagram_entities={"display_icons": {node_id: {"icon": icon, "style": "badge"}}},
         dry_run=False, repo_root=str(repo),
     )
-    return node_id, Path(str(diagram["path"]))
+    return node_id, repo / str(diagram["path"])
 
 
 # ── edit ────────────────────────────────────────────────────────────────────────────────────────

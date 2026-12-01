@@ -59,7 +59,7 @@ def test_a_diagram_draws_the_and_junction_filled_and_the_or_junction_hollow(repo
     )
     assert created["wrote"], created
 
-    body = Path(created["path"]).read_text(encoding="utf-8")
+    body = (repo / created["path"]).read_text(encoding="utf-8")
     declarations = {line.strip() for line in body.splitlines() if line.strip().startswith("circle ")}
 
     assert f'circle " " as {_alias(both)} #1F1F1F' in declarations, declarations

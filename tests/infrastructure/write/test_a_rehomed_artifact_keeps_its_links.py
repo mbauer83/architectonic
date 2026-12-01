@@ -58,7 +58,7 @@ def _adr(repo: Path, artifact_id: str, context: str, group: str | None = None) -
         artifact_id=artifact_id, group=group, dry_run=False, repo_root=str(repo),
     )
     assert result["wrote"], result
-    return Path(result["path"])
+    return repo / result["path"]
 
 
 def _codes(verification: dict[str, object]) -> list[str]:
@@ -135,7 +135,7 @@ class TestADocumentMovedToAnotherCollection:
         )
 
         assert result["wrote"], result
-        new_path = Path(result["path"])
+        new_path = repo / result["path"]
         assert new_path.parent == old_path.parent / "decisions"
         assert _unresolved(new_path) == []
         assert "W155" not in _codes(result["verification"])
@@ -166,7 +166,7 @@ class TestADocumentMovedToAnotherCollection:
         )
 
         assert result["wrote"], result
-        assert _unresolved(Path(result["path"])) == []
+        assert _unresolved(repo / result["path"]) == []
 
     def test_moving_back_out_of_a_collection_shortens_them_again(self, repo: Path) -> None:
         entity = _entity(repo, "REQ@1779100031.dddd.scenery")
@@ -178,7 +178,7 @@ class TestADocumentMovedToAnotherCollection:
         )
 
         assert result["wrote"], result
-        assert _unresolved(Path(result["path"])) == []
+        assert _unresolved(repo / result["path"]) == []
 
     def test_a_document_citing_it_still_resolves(self, repo: Path) -> None:
         moving = _adr(repo, "ADR@1779100041.eeee.moving", "Nothing.")
@@ -224,7 +224,7 @@ class TestAMatrixLinksByPathToo:
         created = mcp.artifact_create_entity(
             artifact_type="requirement", name="Probe", dry_run=False, repo_root=str(repo),
         )
-        entity_path = Path(created["path"])
+        entity_path = repo / created["path"]
         matrix = _matrix(repo, "MAT@1779100051.ffff.citing", f"../../{entity_path.relative_to(repo).as_posix()}")
         assert _unresolved(matrix) == []
 
@@ -243,7 +243,7 @@ def _matrix(repo: Path, artifact_id: str, href: str) -> Path:
         dry_run=False, repo_root=str(repo),
     )
     assert result["wrote"], result
-    return Path(result["path"])
+    return repo / result["path"]
 
 
 # ---------------------------------------------------------------------------
@@ -262,7 +262,7 @@ class TestADiagramMovedToAnotherCollection:
         )
 
         assert result["wrote"], result
-        new_path = Path(result["path"])
+        new_path = repo / result["path"]
         assert new_path.parent == matrix.parent / "landing-zone"
         assert _unresolved(new_path) == []
 

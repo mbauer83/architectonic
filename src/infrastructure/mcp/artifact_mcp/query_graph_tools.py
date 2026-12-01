@@ -162,7 +162,6 @@ def register_query_graph_tools(mcp: MCPServer) -> None:
 
         ab = _allowed_bindings_for(diagram_type)
         result: dict[str, object] = {
-            "repo_roots": [str(p) for p in roots],
             "repo_scope": repo_scope,
             "entity_id": entity_id,
             "max_hops": max_hops,

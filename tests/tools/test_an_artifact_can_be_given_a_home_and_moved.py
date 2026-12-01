@@ -53,26 +53,26 @@ def _created(response: Any) -> tuple[str, str]:
 
 class TestAnEntity:
     def test_it_is_created_in_the_home_that_was_chosen(self, client) -> None:  # noqa: ANN001
-        api, root = client
+        api, _root = client
 
         _id, path = _created(api.post("/api/entities", json={
             "artifact_type": "requirement", "name": "Filed Requirement",
             "group": "platform-core", "dry_run": False,
         }))
 
-        assert Path(path).is_relative_to(root / "projects" / "platform-core")
+        assert Path(path).is_relative_to("projects/platform-core")
 
     def test_no_home_chosen_leaves_it_outside_every_collection(self, client) -> None:  # noqa: ANN001
-        api, root = client
+        api, _root = client
 
         _id, path = _created(api.post("/api/entities", json={
             "artifact_type": "requirement", "name": "Unfiled Requirement", "dry_run": False,
         }))
 
-        assert not Path(path).is_relative_to(root / "projects")
+        assert Path(path).is_relative_to("model")
 
     def test_it_is_moved_by_naming_another_home(self, client) -> None:  # noqa: ANN001
-        api, root = client
+        api, _root = client
         artifact_id, _path = _created(api.post("/api/entities", json={
             "artifact_type": "requirement", "name": "Movable Requirement",
             "group": "platform-core", "dry_run": False,
@@ -82,11 +82,11 @@ class TestAnEntity:
             f"/api/entities/{artifact_id}", json={"group": "engineering-quality", "dry_run": False},
         ))
 
-        assert Path(moved).is_relative_to(root / "projects" / "engineering-quality")
+        assert Path(moved).is_relative_to("projects/engineering-quality")
 
     def test_an_edit_that_says_nothing_about_its_home_does_not_move_it(self, client) -> None:  # noqa: ANN001
         """The case that makes the others mean something."""
-        api, root = client
+        api, _root = client
         artifact_id, _path = _created(api.post("/api/entities", json={
             "artifact_type": "requirement", "name": "Staying Put",
             "group": "platform-core", "dry_run": False,
@@ -96,22 +96,22 @@ class TestAnEntity:
             f"/api/entities/{artifact_id}", json={"status": "active", "dry_run": False},
         ))
 
-        assert Path(after).is_relative_to(root / "projects" / "platform-core")
+        assert Path(after).is_relative_to("projects/platform-core")
 
 
 class TestADocument:
     def test_it_is_created_in_the_home_that_was_chosen(self, client) -> None:  # noqa: ANN001
-        api, root = client
+        api, _root = client
 
         _id, path = _created(api.post("/api/documents", json={
             "doc_type": "adr", "title": "A Filed Decision",
             "group": "platform-core", "dry_run": False,
         }))
 
-        assert Path(path).is_relative_to(root / "docs" / "adr" / "platform-core")
+        assert Path(path).is_relative_to("docs/adr/platform-core")
 
     def test_it_is_moved_by_naming_another_home(self, client) -> None:  # noqa: ANN001
-        api, root = client
+        api, _root = client
         artifact_id, _path = _created(api.post("/api/documents", json={
             "doc_type": "adr", "title": "A Movable Decision",
             "group": "platform-core", "dry_run": False,
@@ -121,4 +121,4 @@ class TestADocument:
             f"/api/documents/{artifact_id}", json={"group": "engineering-quality", "dry_run": False},
         ))
 
-        assert Path(moved).is_relative_to(root / "docs" / "adr" / "engineering-quality")
+        assert Path(moved).is_relative_to("docs/adr/engineering-quality")

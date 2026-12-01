@@ -178,7 +178,7 @@ def read_entity(
                 None,
             )
             if entity_rec is not None:
-                result = serialize_entity(entity_rec, mode="full")
+                result = serialize_entity(entity_rec, mode="full", roots=repo.repo_roots)
     if result is None or entity_rec is None:
         # `read_artifact` answers for an artifact of any kind; this address serves entities only.
         raise HTTPException(404, f"Not found: {id!r}")
@@ -194,7 +194,7 @@ def read_entity(
         result["is_global"] = s.is_global(entity_rec.path)
         subject = standing_subject(entity_rec)
         result[BASELINE_STANDING] = s.baseline_standing_reader()(subject).to_mapping()
-        result["advice"] = element_advice(entity_rec, repo, catalogs).as_payload()
+        result["advice"] = element_advice(entity_rec, repo, catalogs).as_payload(roots=repo.repo_roots)
         # The author's own pending change, laid over the baseline they cannot write. Without this a
         # read returns the enterprise values while the badge names fields that differ — so the next
         # edit is written over work the author cannot see, and accepting both in order undoes the
@@ -242,7 +242,7 @@ def read_entity_context(
         context["entity"]["addressed_by_diagrams"] = diagram_reference_dicts(
             diagrams_addressing(entity_rec.artifact_id, repo.list_diagrams(), catalogs.viewpoints)
         )
-        context["entity"]["advice"] = element_advice(entity_rec, repo, catalogs).as_payload()
+        context["entity"]["advice"] = element_advice(entity_rec, repo, catalogs).as_payload(roots=repo.repo_roots)
     return context
 
 

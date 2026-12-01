@@ -580,7 +580,7 @@ class TestAStaleSlugIsCorrectedByASync:
             name="Hand laid", diagram_type="archimate-application", entity_ids=made,
             dry_run=False, repo_root=str(repo),
         )
-        diagram_id, path = str(created["artifact_id"]), Path(str(created["path"]))
+        diagram_id, path = str(created["artifact_id"]), repo / str(created["path"])
         body = "@startuml" + path.read_text(encoding="utf-8").split("@startuml", 1)[1]
         mcp.artifact_edit_diagram(artifact_id=diagram_id, puml=body, manual_layout=True,
                                  dry_run=False, repo_root=str(repo))
@@ -634,7 +634,7 @@ class TestAStatedReferenceSetBesideASync:
         created = mcp.artifact_create_diagram(
             name="Narrow", diagram_type="archimate-application", entity_ids=made,
             dry_run=False, repo_root=str(repo))
-        diagram_id, path = str(created["artifact_id"]), Path(str(created["path"]))
+        diagram_id, path = str(created["artifact_id"]), repo / str(created["path"])
         lines = ("@startuml" + path.read_text(encoding="utf-8").split("@startuml", 1)[1]).splitlines()
         gamma = next(
             d.alias for line in lines

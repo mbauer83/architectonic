@@ -67,7 +67,7 @@ class DocumentDetailResponse(Closed):
     doc_type: str
     title: str
     status: str
-    path: str
+    path: str = Field(description="POSIX path relative to the repository that contains the artifact.")
     keywords: list[str]
     sections: list[str]
     content_snippet: str

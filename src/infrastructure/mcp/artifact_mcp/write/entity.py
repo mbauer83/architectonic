@@ -124,7 +124,7 @@ def artifact_create_entity(
     )
     if result.wrote and not dry_run:
         mutation_context.finalize()
-    return _out(result, dry_run=dry_run)
+    return _out(result, roots=roots, dry_run=dry_run)
 
 
 def register(mcp: MCPServer) -> None:

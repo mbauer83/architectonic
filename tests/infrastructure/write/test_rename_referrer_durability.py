@@ -194,7 +194,7 @@ class TestDiagramSourcesAreReferrersToo:
             repo_root=str(repo),
         )
         assert diagram["wrote"], diagram
-        diagram_path = Path(str(diagram["path"]))
+        diagram_path = repo / str(diagram["path"])
 
         # A name that is not an extension of the old one, so "the old id is gone" is checkable:
         # renaming to "… Renamed" leaves the old id present as a prefix of the new one.

@@ -120,7 +120,7 @@ def test_an_accepted_engagement_version_of_a_diagram_takes_its_icons_along(roots
         diagram_type="archimate-technology", name="Clusters", entity_ids=[other], dry_run=False, repo_root=str(eng),
     )
     assert earlier["wrote"] is True, earlier
-    earlier_path = Path(str(earlier["path"]))
+    earlier_path = eng / str(earlier["path"])
     enterprise_copy = ent / earlier_path.relative_to(eng)
     enterprise_copy.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(earlier_path, enterprise_copy)

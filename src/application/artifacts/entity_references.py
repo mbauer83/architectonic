@@ -18,6 +18,7 @@ half would be slower and no truer.
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
+from pathlib import Path
 from typing import Protocol
 
 from src.application.document_links import reference_dicts_for_entity
@@ -38,6 +39,9 @@ class ReferenceSource(Protocol):
     implementations, which take named keyword-only filters, did not satisfy the port they were
     passed to. A port states what the caller needs; anything wider is a claim nobody checked.
     """
+
+    @property
+    def repo_roots(self) -> Sequence[Path]: ...
 
     def list_documents(self) -> list[DocumentRecord]: ...
 
@@ -97,7 +101,7 @@ def references_to(entity: EntityRecord, source: ReferenceSource) -> dict[str, Se
     """Every kind, keyed as the entity contract names them."""
     return {
         "referenced_in_documents": reference_dicts_for_entity(
-            documents=source.list_documents(), entity=entity
+            documents=source.list_documents(), entity=entity, roots=source.repo_roots
         ),
         "referenced_in_diagrams": diagram_reference_dicts(
             source.diagrams_referencing_artifact(entity.artifact_id)

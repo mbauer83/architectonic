@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
+from src.application.repository_confinement import repository_path
 from src.domain.ontology_representation.artifact_types import (
     ArtifactSummary,
     ConnectionRecord,
@@ -164,7 +167,7 @@ def summary_group_key(
 # ---------------------------------------------------------------------------
 
 
-def read_entity(rec: EntityRecord, *, mode: Literal["summary", "full"]) -> dict[str, object]:
+def read_entity(rec: EntityRecord, *, mode: Literal["summary", "full"], roots: Sequence[Path]) -> dict[str, object]:
     data: dict[str, object] = {
         "artifact_id": rec.artifact_id,
         "artifact_type": rec.artifact_type,
@@ -174,7 +177,7 @@ def read_entity(rec: EntityRecord, *, mode: Literal["summary", "full"]) -> dict[
         "domain": rec.domain,
         "subdomain": rec.subdomain,
         "record_type": "entity",
-        "path": str(rec.path),
+        "path": repository_path(rec.path, roots),
         "content_snippet": rec.content_text[:400] + ("…" if len(rec.content_text) > 400 else ""),
         "keywords": list(rec.keywords),
         "group": rec.group,
@@ -191,7 +194,9 @@ def read_entity(rec: EntityRecord, *, mode: Literal["summary", "full"]) -> dict[
     return data
 
 
-def read_connection(rec: ConnectionRecord, *, mode: Literal["summary", "full"]) -> dict[str, object]:
+def read_connection(
+    rec: ConnectionRecord, *, mode: Literal["summary", "full"], roots: Sequence[Path],
+) -> dict[str, object]:
     data: dict[str, object] = {
         "artifact_id": rec.artifact_id,
         "source": rec.source,
@@ -200,7 +205,7 @@ def read_connection(rec: ConnectionRecord, *, mode: Literal["summary", "full"]) 
         "version": rec.version,
         "status": rec.status,
         "record_type": "connection",
-        "path": str(rec.path),
+        "path": repository_path(rec.path, roots),
         "content_snippet": rec.content_text[:400] + ("…" if len(rec.content_text) > 400 else ""),
         "group": rec.group,
         "specializations": list(rec.specializations),
@@ -213,7 +218,7 @@ def read_connection(rec: ConnectionRecord, *, mode: Literal["summary", "full"]) 
     return data
 
 
-def read_diagram(rec: DiagramRecord, *, mode: Literal["summary", "full"]) -> dict[str, object]:
+def read_diagram(rec: DiagramRecord, *, mode: Literal["summary", "full"], roots: Sequence[Path]) -> dict[str, object]:
     data: dict[str, object] = {
         "artifact_id": rec.artifact_id,
         "artifact_type": rec.artifact_type,
@@ -222,7 +227,7 @@ def read_diagram(rec: DiagramRecord, *, mode: Literal["summary", "full"]) -> dic
         "version": rec.version,
         "status": rec.status,
         "record_type": "diagram",
-        "path": str(rec.path),
+        "path": repository_path(rec.path, roots),
         "content_snippet": "",
         "group": rec.group,
         "last_updated": rec.last_updated,
@@ -240,6 +245,7 @@ def read_document(
     rec: DocumentRecord,
     *,
     mode: Literal["summary", "full"],
+    roots: Sequence[Path],
     section: str | None = None,
 ) -> dict[str, object]:
     data: dict[str, object] = {
@@ -249,7 +255,7 @@ def read_document(
         "title": rec.title,
         "status": rec.status,
         "record_type": "document",
-        "path": str(rec.path),
+        "path": repository_path(rec.path, roots),
         "keywords": list(rec.keywords),
         "sections": list(rec.sections),
         "content_snippet": rec.content_text[:400] + ("…" if len(rec.content_text) > 400 else ""),

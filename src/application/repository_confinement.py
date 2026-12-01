@@ -58,6 +58,21 @@ def is_within(path: Path, root: Path) -> bool:
     return canonical(path).is_relative_to(canonical(root))
 
 
+def holding_root(path: Path, roots: Iterable[Path]) -> Path | None:
+    """The most specific configured root that holds this path."""
+    resolved = canonical(path)
+    candidates = (root for root in map(canonical, roots) if resolved.is_relative_to(root))
+    return max(candidates, key=lambda root: len(root.parts), default=None)
+
+
+def repository_path(path: Path, roots: Iterable[Path]) -> str:
+    """POSIX path within its repository, or just the filename when no root holds it."""
+    if not path.is_absolute():
+        return path.as_posix()
+    holder = holding_root(path, roots)
+    return canonical(path).relative_to(holder).as_posix() if holder is not None else path.name
+
+
 def _named(roots: Iterable[Path]) -> str:
     listed = ", ".join(str(root) for root in roots)
     return listed or "none"

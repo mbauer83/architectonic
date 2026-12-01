@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING, Any
 
 from src.application.modeling.enterprise_reference import enterprise_target
 from src.application.modeling.proposal_standing import PendingProposal, pending_reader, standing_reader
-from src.application.repository_confinement import is_within
+from src.application.repository_confinement import is_within, repository_path
+from src.application.verification._issue_serialization import diagnostic_text, served_write_verification
 from src.domain.baseline_standing import BASELINE_STANDING, BaselineStanding
 
 if TYPE_CHECKING:
@@ -107,16 +108,6 @@ def maybe_enterprise_root() -> Path | None:
 
 def configured_roots() -> list[Path]:
     return [root.resolve() for root in (maybe_engagement_root(), maybe_enterprise_root()) if root is not None]
-
-
-def repository_path(path: Path) -> str:
-    """`path` relative to the configured repository that holds it, in POSIX form.
-
-    What a document's relative link between two artifacts is computed from; a row never carries the
-    machine-local absolute path. A path no configured root holds keeps its file name only.
-    """
-    holder = next((root for root in configured_roots() if is_within(path.resolve(), root)), None)
-    return path.resolve().relative_to(holder).as_posix() if holder is not None else path.name
 
 
 def is_global(path: Path) -> bool:
@@ -413,13 +404,14 @@ async def authorized_write_async(operation_id: str, fn: Any, /, *args: Any, **kw
 
 
 def write_result_to_dict(result: Any) -> dict[str, Any]:
+    roots = configured_roots()
     return {
         "wrote": bool(result.wrote),
-        "path": str(result.path),
+        "path": repository_path(result.path, roots),
         "artifact_id": result.artifact_id,
         "content": result.content,
-        "warnings": result.warnings,
-        "verification": result.verification,
+        "warnings": [diagnostic_text(warning, roots) for warning in result.warnings],
+        "verification": served_write_verification(result.verification, roots),
     }
 
 

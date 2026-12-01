@@ -47,7 +47,7 @@ def test_an_icon_is_stored_normalised_indexed_and_says_what_it_removed(repo: Pat
     result = _create(repo)
 
     assert result["wrote"] is True, result
-    stored = read_icon_file(Path(str(result["path"])).read_text(encoding="utf-8"))
+    stored = read_icon_file((repo / str(result["path"])).read_text(encoding="utf-8"))
     assert isinstance(stored, IconFile) and stored.metadata.name == "Azure Kubernetes Service"
     assert stored.svg_source is not None and "script" not in stored.svg_source
     assert any("<script> removed" in w for w in result["warnings"])
@@ -66,13 +66,13 @@ def test_a_new_icon_can_be_drawn_at_once(repo: Path) -> None:
         diagram_entities={"type_icons": {"technology-node": icon_id}}, dry_run=False, repo_root=str(repo),
     )
 
-    assert "<img:$ARCH_ICON_" in Path(str(diagram["path"])).read_text(encoding="utf-8")
+    assert "<img:$ARCH_ICON_" in (repo / str(diagram["path"])).read_text(encoding="utf-8")
 
 
 def test_a_dry_run_writes_nothing(repo: Path) -> None:
     result = _create(repo, dry_run=True)
 
-    assert result["wrote"] is False and not Path(str(result["path"])).exists()
+    assert result["wrote"] is False and not (repo / str(result["path"])).exists()
 
 
 @pytest.mark.parametrize(

@@ -8222,7 +8222,10 @@ export interface components {
             artifact_id?: string | null;
             /** Detail */
             detail?: string | null;
-            /** Path */
+            /**
+             * Path
+             * @description POSIX path relative to the repository that contains the artifact.
+             */
             path: string;
         };
         /**
@@ -9463,7 +9466,10 @@ export interface components {
             direction: "outbound" | "inbound" | "symmetric";
             /** Other Entity Id */
             other_entity_id: string;
-            /** Path */
+            /**
+             * Path
+             * @description POSIX path relative to the repository that contains the artifact.
+             */
             path: string;
             /** Source */
             source: string;
@@ -10718,7 +10724,10 @@ export interface components {
             layout?: components["schemas"]["DiagramLayoutContract"];
             /** Name */
             name: string;
-            /** Path */
+            /**
+             * Path
+             * @description POSIX path relative to the repository that contains the artifact.
+             */
             path: string;
             /** Puml Source */
             puml_source: string;
@@ -11751,7 +11760,10 @@ export interface components {
             keywords: string[];
             /** Last Updated */
             last_updated?: string | null;
-            /** Path */
+            /**
+             * Path
+             * @description POSIX path relative to the repository that contains the artifact.
+             */
             path: string;
             /**
              * Record Type
@@ -11823,7 +11835,10 @@ export interface components {
             href: string;
             /** Label */
             label: string;
-            /** Path */
+            /**
+             * Path
+             * @description POSIX path relative to the repository that contains the artifact.
+             */
             path: string;
             /** Section */
             section: string;
@@ -12041,7 +12056,10 @@ export interface components {
             artifact_id: string;
             /** Content */
             content: string | null;
-            /** Path */
+            /**
+             * Path
+             * @description POSIX path relative to the repository that contains the artifact.
+             */
             path: string;
             verification: components["schemas"]["WriteVerificationResponse"] | null;
             /** Warnings */
@@ -13045,7 +13063,10 @@ export interface components {
             name: string;
             /** Notes */
             notes?: string;
-            /** Path */
+            /**
+             * Path
+             * @description POSIX path relative to the repository that contains the artifact.
+             */
             path: string;
             /**
              * Properties
@@ -17780,7 +17801,10 @@ export interface components {
             is_global?: boolean | null;
             /** Name */
             name: string;
-            /** Path */
+            /**
+             * Path
+             * @description POSIX path relative to the repository that contains the artifact.
+             */
             path: string;
             /**
              * Record Type
@@ -19467,7 +19491,10 @@ export interface components {
             content: string | null;
             /** Deleted Diagram */
             deleted_diagram: boolean;
-            /** Path */
+            /**
+             * Path
+             * @description POSIX path relative to the repository that contains the artifact.
+             */
             path: string;
             /** Removed Connection Ids */
             removed_connection_ids: string[];
@@ -20827,7 +20854,10 @@ export interface components {
             artifact_id: string;
             /** Content */
             content: string | null;
-            /** Path */
+            /**
+             * Path
+             * @description POSIX path relative to the repository that contains the artifact.
+             */
             path: string;
             verification: components["schemas"]["WriteVerificationResponse"] | null;
             /** Warnings */

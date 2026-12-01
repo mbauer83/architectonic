@@ -40,14 +40,14 @@ def _create(repo: Path, extra: dict) -> dict:
     )
 
 
-def _body(result: dict) -> str:
-    return Path(str(result["path"])).read_text(encoding="utf-8")
+def _body(repo: Path, result: dict) -> str:
+    return (repo / str(result["path"])).read_text(encoding="utf-8")
 
 
 def test_an_instance_icon_is_the_macro_s_sprite(repo: Path) -> None:
     result = _create(repo, {"display_icons": {"db": POSTGRES}})
 
-    body = _body(result)
+    body = _body(repo, result)
     db_line = next(line for line in body.splitlines() if '"Orders DB"' in line)
     api_line = next(line for line in body.splitlines() if '"Orders API"' in line)
     assert f'$sprite="img:${KEY}{{scale=' in db_line and "$sprite" not in api_line
@@ -56,7 +56,7 @@ def test_an_instance_icon_is_the_macro_s_sprite(repo: Path) -> None:
 
 
 def test_a_type_icon_reaches_every_container_and_not_the_system(repo: Path) -> None:
-    body = _body(_create(repo, {"type_icons": {"container": POSTGRES}}))
+    body = _body(repo, _create(repo, {"type_icons": {"container": POSTGRES}}))
 
     assert body.count(f"img:${KEY}") == 2
 
@@ -64,7 +64,7 @@ def test_a_type_icon_reaches_every_container_and_not_the_system(repo: Path) -> N
 def test_an_icon_restricted_to_another_type_is_not_drawn(repo: Path) -> None:
     write_icon(repo, icon_file("ICO@1790000003.per001.person", applies_to=("person",)))
 
-    body = _body(_create(repo, {"display_icons": {"db": "ICO@1790000003.per001"}}))
+    body = _body(repo, _create(repo, {"display_icons": {"db": "ICO@1790000003.per001"}}))
 
     assert "$sprite" not in body and BLOCK_BEGIN not in body
 

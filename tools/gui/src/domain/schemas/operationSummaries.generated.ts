@@ -123,6 +123,7 @@ export const OPERATION_SUMMARIES: Readonly<Record<string, string>> = {
   "assurance_read_guidance": "Get Guidance",
   "assurance_read_node": "Read Assurance Node",
   "assurance_read_node_neighbors": "Assurance Neighbors",
+  "assurance_read_node_records": "Read Assurance Node Records",
   "assurance_read_risk_register": "Assurance Risk Register",
   "assurance_read_security_component": "One security component by its internal id",
   "assurance_read_security_metrics": "Security posture for one anchor",
