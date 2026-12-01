@@ -262,3 +262,19 @@ class TestAWriteIsKeptToOneEngagement:
 
         assert refused.status_code == 422, refused.text
         assert store.list_arch_refs(assurance_node_id=there) == []
+
+
+def test_the_local_user_joins_an_item_with_no_engagement_to_one_made_now() -> None:
+    """Single-user work reads every item; one made before engagements were recorded counts as the engagement
+    addressed, so an edge from it to a node made now is not refused (the MCP write walk found this)."""
+    from src.application.access.clearance import EngagementReach, reach
+    from src.application.assurance.reader_reach import reaching_with
+    from src.application.assurance.write_clearance import edge_engagement
+
+    local = reach(
+        deployment_ceiling="TLP:RED", clearance="TLP:RED", transport_cap=None,
+        engagements=EngagementReach.unrestricted(ENGAGEMENT),
+    )
+    with reaching_with(lambda: local):
+        assert edge_engagement({"engagement": None}, {"engagement": ENGAGEMENT}) == (True, ENGAGEMENT)
+        assert edge_engagement({"engagement": OTHER}, {"engagement": ENGAGEMENT})[0] is False

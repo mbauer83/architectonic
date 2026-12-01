@@ -104,7 +104,9 @@ class EngagementReach:
 
     @classmethod
     def unrestricted(cls, engagement: str | None) -> EngagementReach:
-        return cls(engagement, None, ())
+        """Every item, whatever its engagement: the local user's and the system's own work. An item with no
+        engagement counts as the one addressed, so it can be joined to what is made there."""
+        return cls(engagement, None, (engagement,) if engagement is not None else ())
 
 
 def reach(
