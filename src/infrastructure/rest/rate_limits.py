@@ -206,6 +206,12 @@ def rate_limits_for(access: AccessRuntime) -> RateLimits | None:
     return RateLimits(limits_settings()) if access.settings.required else None
 
 
+def install_rate_limiting(app: Any, access: AccessRuntime) -> None:
+    """Hold `app` to the limits a backend with `access` has, and declare their refusal in its document."""
+    install_rate_limits(app, rate_limits_for(access))
+    install_rate_limit_responses(app)
+
+
 def install_rate_limits(app: Any, limits: RateLimits | None) -> None:
     setattr(app.state, _STATE_KEY, limits)
 
