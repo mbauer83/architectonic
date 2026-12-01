@@ -6,6 +6,7 @@ const DAY = 86_400
 
 const account = (id: string, expires_at: number | null, state: 'active' | 'disabled' = 'active') => ({
   id, login: `${id}@example.org`, display_name: id.toUpperCase(), email: null, origin: 'local' as const, provider: null,
+  address_conflict: null,
   state, system_administrator: false, created_at: 0, disabled_at: null, expires_at,
 })
 

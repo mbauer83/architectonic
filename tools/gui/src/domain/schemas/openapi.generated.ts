@@ -5396,6 +5396,7 @@ export interface components {
          *     would have done.
          */
         AccountChangedResponse: {
+            address_conflict: components["schemas"]["AddressConflictResponse"] | null;
             /** Created At */
             created_at: number;
             /** Disabled At */
@@ -5477,6 +5478,7 @@ export interface components {
          * @description An account as a system administrator sees it. `login`, `display_name` and `email` are null once purged.
          */
         AccountResponse: {
+            address_conflict: components["schemas"]["AddressConflictResponse"] | null;
             /** Created At */
             created_at: number;
             /** Disabled At */
@@ -5603,6 +5605,19 @@ export interface components {
              * @enum {string}
              */
             kind: "add_member";
+        };
+        /**
+         * AddressConflictResponse
+         * @description The identity provider gives the account an address another account here has. It keeps `kept`, and
+         *     mail to it is held, until the two no longer collide.
+         */
+        AddressConflictResponse: {
+            /** Kept */
+            kept: string | null;
+            /** Provider */
+            provider: string;
+            /** Since */
+            since: number;
         };
         /** AddRowBody */
         AddRowBody: {

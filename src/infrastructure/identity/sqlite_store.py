@@ -220,6 +220,16 @@ class _SqliteIdentityChange(SqliteIdentityView):
     def drop_attached_engagement(self, name: str) -> bool:
         return self._run("DELETE FROM attached_engagements WHERE name = ?", name) > 0
 
+    def open_address_conflict(self, principal_id: PrincipalId, provider_address: str, since: int) -> None:
+        self._run(
+            "INSERT INTO address_conflicts (principal_id, provider_address, since) VALUES (?, ?, ?) "
+            "ON CONFLICT (principal_id) DO UPDATE SET provider_address = excluded.provider_address",
+            principal_id, provider_address, since,
+        )
+
+    def close_address_conflict(self, principal_id: PrincipalId) -> bool:
+        return self._run("DELETE FROM address_conflicts WHERE principal_id = ?", principal_id) > 0
+
     def mark_batch(self, batch: str, sequences: tuple[int, ...]) -> None:
         for sequence in sequences:
             self._run("INSERT INTO assignment_batches (sequence, batch) VALUES (?, ?)", sequence, batch)

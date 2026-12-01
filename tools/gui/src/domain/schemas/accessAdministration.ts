@@ -22,6 +22,12 @@ export const AccountSchema = Schema.Struct({
   email: Schema.NullOr(Schema.String),
   origin: Schema.Literal('local', 'provider'),
   provider: Schema.NullOr(Schema.String),
+  /** The provider's address for the account is another account's: it keeps `kept`, and mail is held. */
+  address_conflict: Schema.NullOr(Schema.Struct({
+    kept: Schema.NullOr(Schema.String),
+    provider: Schema.String,
+    since: Schema.Number,
+  })),
   state: Schema.Literal('active', 'disabled', 'purged'),
   system_administrator: Schema.Boolean,
   created_at: Schema.Number,

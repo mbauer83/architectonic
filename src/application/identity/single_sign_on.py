@@ -25,6 +25,7 @@ from dataclasses import dataclass, replace
 from urllib.parse import urlsplit
 
 from src.application.identity.accounts import address_of_another, record
+from src.application.identity.address_conflicts import follow_the_providers_address
 from src.application.identity.context import Identity, IdentityRefused
 from src.application.identity.ports import IdentityChange
 from src.application.identity.records import DEPLOYMENT, SYSTEM_ADMINISTRATOR, Account, Group, Membership
@@ -69,17 +70,16 @@ def _free_login(change: IdentityChange, who: ProviderIdentity) -> str:
     return f"{qualified}#{hashlib.sha256(who.subject.encode()).hexdigest()[:8]}"
 
 
-def _account(change: IdentityChange, who: ProviderIdentity, now: int) -> Account:
+def _account(identity: Identity, change: IdentityChange, who: ProviderIdentity, now: int) -> Account:
     """The local account of the provider's subject: the linked one, or a new one linked now."""
     linked = change.account_of_external(who.issuer, who.subject)
     if linked is not None:
         account = change.account(linked)
         if account is None or not account.usable_at(now):
             raise IdentityRefused("unknown_account", "This account cannot log in now.")
-        # An address the provider now says is another account's here is not taken over: it stays as it was.
-        email = who.email if who.email and not address_of_another(change, who.email, linked) else account.email
-        if who.email and email != who.email:
-            logger.warning("Single sign-on: %s's new address is another account's; the old one is kept.", account.login)
+        # An address the provider now says is another account's here is not taken over: it stays as it was,
+        # and the conflict is made visible (`address_conflicts`).
+        email = follow_the_providers_address(identity, change, account, who.email, now)
         described = replace(account, display_name=who.name or account.display_name, email=email)
         if described != account:
             change.replace_account(described)
@@ -161,6 +161,6 @@ def _follow_the_claim(
 def sign_in(identity: Identity, who: ProviderIdentity, mapping: GroupMapping, *, now: int) -> LoggedIn:
     """A session for the local account of `who`. Raises `IdentityRefused` where that account may not log in."""
     with identity.store.writing() as change:
-        account = _account(change, who, now)
+        account = _account(identity, change, who, now)
         _follow_the_claim(identity, change, account.id, _wanted_groups(change, who, mapping), now)
         return open_session(identity, change, account.id, now)

@@ -175,6 +175,10 @@ class SqliteIdentityView:
         )
         return tuple(_link(row) for row in rows)
 
+    def address_conflicts(self) -> Mapping[PrincipalId, tuple[str, int]]:
+        rows = self._all("SELECT principal_id, provider_address, since FROM address_conflicts")
+        return {PrincipalId(row["principal_id"]): (row["provider_address"], row["since"]) for row in rows}
+
     def assignment_batches(self) -> Mapping[int, str]:
         return {row["sequence"]: row["batch"] for row in self._all("SELECT sequence, batch FROM assignment_batches")}
 

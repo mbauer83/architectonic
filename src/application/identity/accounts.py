@@ -247,8 +247,9 @@ def purge(change: IdentityChange, account: Account) -> None:
         replace(account, login=None, display_name=None, email=None, password_hash=None, state="purged")
     )
     change.clear_login_failures(account.id)
-    # The provider's subject identifies the person too.
+    # The provider's subject identifies the person too, and so does an address it gave that conflicted.
     change.unlink_externals_of(account.id)
+    change.close_address_conflict(account.id)
 
 
 def purge_deactivated(identity: Identity, *, now: int) -> tuple[PrincipalId, ...]:

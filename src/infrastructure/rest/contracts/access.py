@@ -190,6 +190,15 @@ class AllTokensResponse(PageEnvelope):
     items: list[OwnedTokenResponse]
 
 
+class AddressConflictResponse(Closed):
+    """The identity provider gives the account an address another account here has. It keeps `kept`, and
+    mail to it is held, until the two no longer collide."""
+
+    kept: str | None
+    provider: str
+    since: int
+
+
 class AccountResponse(Closed):
     """An account as a system administrator sees it. `login`, `display_name` and `email` are null once purged."""
 
@@ -203,6 +212,8 @@ class AccountResponse(Closed):
     origin: Literal["local", "provider"]
     #: The issuer of that identity provider; null for a local account.
     provider: str | None
+    #: Null unless the provider's address for the account is another account's here.
+    address_conflict: AddressConflictResponse | None
     system_administrator: bool
     created_at: int
     disabled_at: int | None

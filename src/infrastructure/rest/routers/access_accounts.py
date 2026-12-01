@@ -20,6 +20,7 @@ from src.application.identity.accounts import (
     make_system_administrator,
     set_account_expiry,
 )
+from src.application.identity.address_conflicts import conflict_of
 from src.application.identity.context import Identity, IdentityRefused
 from src.application.identity.ports import IdentityView
 from src.application.identity.profile import change_profile
@@ -83,8 +84,12 @@ class OwnPasswordChange(Stated):
     new: str = _PASSWORD
 
 
-def _account(account: Account, administrators: frozenset[PrincipalId], provider: str | None) -> dict[str, Any]:
+def _account(view: IdentityView, account: Account, administrators: frozenset[PrincipalId], provider: str | None,
+             ) -> dict[str, Any]:
+    conflict = conflict_of(view, account)
     return {
+        "address_conflict": {"kept": conflict.kept, "provider": conflict.provider, "since": conflict.since}
+        if conflict is not None else None,
         "origin": "local" if provider is None else "provider", "provider": provider,
         "id": account.id, "login": account.login, "display_name": account.display_name, "email": account.email,
         "state": account.state, "system_administrator": account.id in administrators, "created_at": account.created_at,
@@ -96,7 +101,7 @@ def _read(view: IdentityView, account_id: str, now: int) -> dict[str, Any]:
     account = view.account(PrincipalId(account_id))
     if account is None:
         raise ApiError(404, "not_found", "There is no such account.")
-    return _account(account, system_administrators(view, now), view.provider_of(account.id))
+    return _account(view, account, system_administrators(view, now), view.provider_of(account.id))
 
 
 @router.put("/api/access/password", status_code=204, summary="Change the caller's own password",
@@ -140,7 +145,7 @@ def list_accounts(  # noqa: PLR0913 - one parameter for each thing the list is n
     with access.accounts.store.reading() as view:
         administrators = system_administrators(view, now)
         providers = view.providers()
-        rows = [_account(account, administrators, providers.get(account.id)) for account in view.accounts()]
+        rows = [_account(view, account, administrators, providers.get(account.id)) for account in view.accounts()]
     asked = AccountsAsked(q=q, state=state, sign_in=sign_in, ending_by=_ending_by(now, ending_within_days))
     return page_body(page_in_order([row for row in rows if asked.admits(row)], key=ORDERS[sort], request=page))
 

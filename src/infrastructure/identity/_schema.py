@@ -133,6 +133,12 @@ CREATE TABLE IF NOT EXISTS attached_engagements (
     attached_by TEXT NOT NULL
 ) STRICT;
 
+CREATE TABLE IF NOT EXISTS address_conflicts (
+    principal_id TEXT PRIMARY KEY REFERENCES accounts (id),
+    provider_address TEXT NOT NULL,
+    since INTEGER NOT NULL
+) STRICT;
+
 CREATE TABLE IF NOT EXISTS assignment_batches (
     sequence INTEGER PRIMARY KEY,
     batch TEXT NOT NULL
