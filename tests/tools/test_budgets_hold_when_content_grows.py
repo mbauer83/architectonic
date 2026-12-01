@@ -3,7 +3,14 @@
 The base fixture holds one of everything; the grown one adds four units of the content that made
 answers grow in the evaluation that set the budgets (`tools.quality.fixture_growth`): a hub serving
 forty components, data objects, decisions, and an FMEA analysis of twenty rows bound to the
-components. Every read the size report reaches is measured on both, over both MCP halves.
+components — and the selection shapes: each component serving the hub back, a viewpoint deriving a
+relationship between every pair of components through it, and a diagram of the hub and half of them.
+Every read the size report reaches is measured on both, over both MCP halves; the grown viewpoint's
+execution and projection (~430 and ~570 KB) are what fails this gate at the 256 KB item budget, and
+holds it under the override their rows state.
+
+The backend refuses an answer over its budget, so an over-budget read reaches this gate as a failure
+(`response_too_large`), not as a size.
 
 * **Budgets hold** on both fixtures: no answer above its class budget, but for the reads the
   shrink-only register below names; and the base report reached every read the walks call.

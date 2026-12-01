@@ -1,8 +1,9 @@
-"""Each answer is measured against its operation's budget where every answer already passes — observed, never refused.
+"""Each answer is measured against its operation's budget where every answer already passes.
 
-REST: `ResponseSizeObserver`, keyed by the route-policy row. MCP: the shared `tools/call` handler,
+REST: `ResponseBudget`, keyed by the route-policy row. MCP: the shared `tools/call` handler,
 over both halves of a tool result. Both log every measurement at DEBUG and an over-budget one at
-WARNING; neither changes the answer beyond the `X-Response-Bytes` header.
+WARNING. An answer within its budget is unchanged but for the `X-Response-Bytes` header; one over it
+is refused, and `test_response_budget_refusal.py` holds how.
 
 The placement constraints are tested rather than trusted: a refusal is not measured (so the layer
 never acts on a request no one admitted), an event stream is never held, and the layer is the
@@ -26,7 +27,7 @@ from starlette.testclient import TestClient
 
 from src.application.response_contract import CATALOG, BudgetOverride, ResponseContract
 from src.infrastructure.backend import response_size
-from src.infrastructure.backend.response_size import RESPONSE_BYTES_HEADER, ResponseSizeObserver
+from src.infrastructure.backend.response_size import RESPONSE_BYTES_HEADER, ResponseBudget
 from src.infrastructure.mcp.call_tool_normalizer import install_call_tool_normalizer
 from src.infrastructure.rest.route_policy import BY_OPERATION, RouteRow
 
@@ -37,7 +38,7 @@ _STATS = BY_OPERATION["taxonomy_read_repository_stats"]
 
 def _app(*routes: Route) -> TestClient:
     application = Starlette(routes=list(routes))
-    application.add_middleware(ResponseSizeObserver)
+    application.add_middleware(ResponseBudget)
     return TestClient(application)
 
 
@@ -62,9 +63,11 @@ class TestARestAnswer:
         )
         assert measured.size == len(answered.content)
 
-    def test_over_budget_is_a_warning_and_the_answer_is_unchanged(
+    def test_over_budget_is_a_warning_and_the_answer_is_refused(
         self, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
+        """Measured first, so an operator sees it; then refused, so no caller receives it
+        (`test_response_budget_refusal.py` holds the refusal's shape)."""
         tight = ResponseContract("catalog", BudgetOverride(4, "a budget no answer fits, to observe one over it"))
         row = RouteRow(
             "GET", _STATS.template, "catalog", "taxonomy_read_repository_stats", "typed", response=tight,
@@ -73,7 +76,8 @@ class TestARestAnswer:
         with caplog.at_level(logging.DEBUG, logger=_LOGGER):
             answered = _app(Route(_STATS.template, _stats)).get(_STATS.template)
 
-        assert answered.json() == {"entities": 3, "connections": 1}
+        assert answered.status_code == 422
+        assert answered.json()["detail"]["code"] == "response_too_large"
         assert [record.levelno for record in caplog.records if record.name == _LOGGER] == [logging.WARNING]
 
     def test_a_refusal_is_answered_as_decided_and_not_measured(self, caplog: pytest.LogCaptureFixture) -> None:
@@ -127,7 +131,7 @@ class TestAnEventStream:
         async def nothing() -> dict[str, Any]:
             return {"type": "http.disconnect"}
 
-        observer = ResponseSizeObserver(stream)
+        observer = ResponseBudget(stream)
         scope = {"type": "http", "method": "GET", "path": _STATS.template, "headers": []}
         asyncio.run(asyncio.wait_for(observer(scope, nothing, outer_send), timeout=5))
 
@@ -154,8 +158,8 @@ class TestThePlacement:
 
         stack = [entry.cls for entry in _build_app().user_middleware]
 
-        assert stack[-1] is ResponseSizeObserver, [getattr(cls, "__name__", repr(cls)) for cls in stack]
-        assert stack.count(ResponseSizeObserver) == 1
+        assert stack[-1] is ResponseBudget, [getattr(cls, "__name__", repr(cls)) for cls in stack]
+        assert stack.count(ResponseBudget) == 1
 
 
 class TestAnMcpAnswer:
