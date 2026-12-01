@@ -520,7 +520,9 @@ class ChangesMadeResponse(Closed):
     would_change: IdentityChangePreviewResponse | None
     #: The batch the changes were made in, as the change history names it; null in a preview.
     batch: str | None
-    #: Each account the list created, by the `ref` it was given there, with its id; empty in a preview.
+    #: Each account the list created, by the `ref` it was given there, with its id. In a preview, the id
+    #: the preview made it under: its `would_change` names the account by that id. A list made after the
+    #: preview gives the account another.
     created: dict[str, str]
 
 
