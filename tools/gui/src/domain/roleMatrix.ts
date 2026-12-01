@@ -42,10 +42,11 @@ const breadthOf = (assignment: Assignment): Breadth => {
 
 const columnKey = (space: string | null): string => (space === null ? 'engagement' : `space:${space}`)
 
-/** The assignments that reach `here`: given on it, on one of its spaces, on a whole space, or everywhere —
+/** The active assignments that reach `here`: given on it, on one of its spaces, on a whole space, or everywhere —
  *  but not a system administrator's standing, which is named above the matrix and managed on Deployment. */
 const reaching = (assignments: readonly Assignment[], here: string): readonly Assignment[] =>
-  assignments.filter((assignment) => (assignment.engagement === null || assignment.engagement === here)
+  assignments.filter((assignment) => assignment.deactivated === null
+    && (assignment.engagement === null || assignment.engagement === here)
     && assignment.role !== SYSTEM_ADMINISTRATOR_ROLE)
 
 export interface MatrixFilter {

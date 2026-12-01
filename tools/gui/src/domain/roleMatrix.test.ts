@@ -38,6 +38,20 @@ describe('the role matrix of an engagement', () => {
     expect(cell('jonas', storefront)).toEqual([['admin', 'all engagements']])
   })
 
+  it('excludes deactivated assignments from held roles and subject rows', () => {
+    const active = assignment('tom', 'reader', 'ENG')
+    const deactivated = { engagement: 'ENG', since: 500 }
+    const matrix = roleMatrix([
+      active,
+      { ...assignment('tom', 'writer', 'ENG'), deactivated },
+      { ...assignment('arch', 'writer', 'ENG', null, 'group'), deactivated },
+    ], [], 'ENG')
+
+    expect(matrix.rows.map((row) => row.subjectId)).toEqual(['tom'])
+    expect(matrix.rows.flatMap((row) => matrix.columns.flatMap((column) => matrix.cell(row, column))))
+      .toEqual([{ assignment: active, breadth: 'here' }])
+  })
+
   it('narrows to a role, a place, a name, or what ends within the window', () => {
     expect(roleMatrix(assignments, ['storefront'], 'ENG', { role: 'admin' }).rows.map((row) => row.subjectId)).toEqual(['jonas'])
     expect(roleMatrix(assignments, ['storefront'], 'ENG', { endingWithin: { now: 0, days: 1 } }).rows.map((row) => row.subjectId)).toEqual(['tom'])
