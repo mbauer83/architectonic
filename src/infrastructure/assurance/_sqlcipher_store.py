@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Collection
 from pathlib import Path
 from typing import Any
 
@@ -43,8 +44,11 @@ from ._sql_arch_refs import SqlArchRefMixin
 
 logger = logging.getLogger(__name__)
 
-#: The tables whose rows record the engagement they were made in.
-_ENGAGEMENT_TABLES = ("assurance_analyses", "assurance_nodes", "assurance_edges")
+#: The tables whose rows record the engagement they were made in, each with the column its id is in.
+_ENGAGEMENT_KEYS = (
+    ("assurance_analyses", "analysis_id"), ("assurance_nodes", "node_id"), ("assurance_edges", "edge_id"),
+)
+_ENGAGEMENT_TABLES = tuple(table for table, _key in _ENGAGEMENT_KEYS)
 
 
 def _assign_unassigned(conn: Any, engagement: str) -> int:
@@ -173,9 +177,20 @@ class SQLCipherAssuranceStore(SqlFmeaAssessmentMixin, SqlArchRefMixin):
             engagement=engagement,
         )
 
-    def assign_unassigned(self, engagement: str) -> int:
+    def assign_unassigned(self, engagement: str, *, only: Collection[str] | None = None) -> int:
         conn = self._require_unlocked()
-        assigned = _assign_unassigned(conn, engagement)
+        if only is None:
+            assigned = _assign_unassigned(conn, engagement)
+        else:
+            ids = sorted(only)
+            marks = ",".join("?" * len(ids))
+            assigned = sum(
+                conn.execute(
+                    f"UPDATE {table} SET engagement = ? WHERE engagement IS NULL AND {key} IN ({marks})",
+                    (engagement, *ids),
+                ).rowcount
+                for table, key in _ENGAGEMENT_KEYS
+            ) if ids else 0
         conn.commit()
         return assigned
 

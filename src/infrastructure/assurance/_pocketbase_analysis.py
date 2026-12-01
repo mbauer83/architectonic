@@ -6,7 +6,7 @@ delegates its analysis CRUD here to stay focused and within the size budget.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from typing import TYPE_CHECKING, Any
 
 from src.infrastructure.assurance._analysis_records import (
@@ -123,19 +123,25 @@ class RestAnalysisStoreMixin:
     def _edge_url(self) -> str:
         raise NotImplementedError
 
-    def assign_unassigned(self, engagement: str) -> int:
+    def assign_unassigned(self, engagement: str, *, only: Collection[str] | None = None) -> int:
         client = self._require_unlocked()
         assigned = 0
-        for url in (self._analysis_url(), self._node_url(), self._edge_url()):
-            while True:
-                resp = client.get(url, params={**self._filter(engagement=""), "perPage": 500})
+        for url, key in ((self._analysis_url(), "analysis_id"), (self._node_url(), "node_id"),
+                         (self._edge_url(), "edge_id")):
+            unassigned: list[dict[str, object]] = []
+            page = 1
+            while True:  # read every page first: patching moves a record out of the filter being paged
+                resp = client.get(url, params={**self._filter(engagement=""), "perPage": 500, "page": page})
                 resp.raise_for_status()
                 items: list[dict[str, object]] = resp.json().get("items", [])
                 if not items:
                     break
-                for item in items:
+                unassigned.extend(items)
+                page += 1
+            for item in unassigned:
+                if only is None or str(item.get(key)) in only:
                     client.patch(f"{url}/{item['id']}", json={"engagement": engagement}).raise_for_status()
-                assigned += len(items)
+                    assigned += 1
         return assigned
 
     def _filter(self, **bindings: str) -> dict[str, str]:

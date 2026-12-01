@@ -434,7 +434,11 @@ the store opened, such as by a command-line tool. On a server that serves severa
 such items are shown only to readers of every engagement served until a system administrator gives them
 to one with
 `POST /api/assurance/assign-engagement` (`{"engagement": "<name>"}`). Only items with no
-engagement are changed; the answer says how many were.
+engagement are changed, and only those the administrator may read: an administrator is held to their own
+clearance and to the plain-HTTP cap like anyone else. The edges with no engagement between two items of
+that engagement within view are given it in the same act. The answer says how many items and edges were
+assigned and how many unassigned items are above the administrator's view, without naming them; where
+none was within view it says so.
 
 &nbsp;
 

@@ -26,7 +26,7 @@ from starlette.requests import Request
 from src.application.access.default_policies import READER
 from src.application.access.grants import Grant
 from src.application.identity.roles import assign_role
-from src.domain.assurance.classification import TLP_AMBER
+from src.domain.assurance.classification import TLP_AMBER, TLP_GREEN
 from src.domain.identity.grant_scope import GrantScope
 from src.domain.identity.principal import Principal, SessionCredential
 from src.infrastructure.backend.authentication import PRINCIPAL_KEY
@@ -185,17 +185,65 @@ class TestAnItemWithNoEngagement:
         old = store.create_node("hazard", "Made before engagements were recorded", tlp=TLP_AMBER)
         kept = store.create_node("hazard", "Already of the other engagement", tlp=TLP_AMBER, engagement=OTHER)
         cleared(served.identity, account(served.identity, "bo", role=READER), TLP_AMBER)
-        account(served.identity, "olga", administrator=True, role=None)
+        cleared(served.identity, account(served.identity, "olga", administrator=True, role=None), TLP_AMBER)
 
-        answer = _browser(served, "olga").post(
-            "/api/assurance/assign-engagement", json={"engagement": ENGAGEMENT}, headers=served.page_headers,
-        )
+        answer = _assigned_by(served, "olga")
 
-        assert answer.status_code == 200, answer.text
-        assert answer.json() == {"engagement": ENGAGEMENT, "assigned": 1}
+        assert answer.json()["assigned"] == 1
         assert store.get_node(old)["engagement"] == ENGAGEMENT
         assert store.get_node(kept)["engagement"] == OTHER, "a recorded engagement is never moved"
         assert _listed(_browser(served, "bo")) == {old}
+
+    def test_an_administrator_limited_to_green_assigns_the_green_item_and_leaves_the_amber_one(
+        self, served: ServedAccounts, store: Any,
+    ) -> None:
+        green = store.create_node("hazard", "A GREEN hazard", tlp=TLP_GREEN)
+        amber = store.create_node("hazard", "An AMBER hazard", tlp=TLP_AMBER)
+        cleared(served.identity, account(served.identity, "olga", administrator=True, role=None), TLP_GREEN)
+
+        answer = _assigned_by(served, "olga").json()
+
+        assert (answer["assigned"], answer["outside_view"]) == (1, 1)
+        assert store.get_node(green)["engagement"] == ENGAGEMENT
+        assert store.get_node(amber)["engagement"] is None
+        assert "AMBER" not in answer["message"] and amber not in answer["message"], "what is outside is not named"
+
+    def test_a_cleared_administrator_assigns_both_and_the_edge_between_them(
+        self, served: ServedAccounts, store: Any,
+    ) -> None:
+        green = store.create_node("hazard", "A GREEN hazard", tlp=TLP_GREEN)
+        amber = store.create_node("loss", "An AMBER loss", tlp=TLP_AMBER)
+        store.add_edge(green, amber, "leads-to")
+        cleared(served.identity, account(served.identity, "olga", administrator=True, role=None), TLP_AMBER)
+
+        answer = _assigned_by(served, "olga").json()
+
+        assert (answer["assigned"], answer["edges_assigned"], answer["outside_view"]) == (2, 1, 0)
+        assert {store.get_node(node)["engagement"] for node in (green, amber)} == {ENGAGEMENT}
+        assert [edge["engagement"] for edge in store.list_edges()] == [ENGAGEMENT]
+
+    def test_an_edge_to_an_item_outside_view_stays_unassigned(self, served: ServedAccounts, store: Any) -> None:
+        green = store.create_node("hazard", "A GREEN hazard", tlp=TLP_GREEN)
+        amber = store.create_node("loss", "An AMBER loss", tlp=TLP_AMBER)
+        store.add_edge(green, amber, "leads-to")
+        cleared(served.identity, account(served.identity, "olga", administrator=True, role=None), TLP_GREEN)
+
+        answer = _assigned_by(served, "olga").json()
+
+        assert (answer["assigned"], answer["edges_assigned"]) == (1, 0)
+        assert [edge["engagement"] for edge in store.list_edges()] == [None]
+
+    def test_with_nothing_within_view_it_says_so_rather_than_refusing(
+        self, served: ServedAccounts, store: Any,
+    ) -> None:
+        amber = store.create_node("hazard", "An AMBER hazard", tlp=TLP_AMBER)
+        account(served.identity, "olga", administrator=True, role=None)
+
+        answer = _assigned_by(served, "olga").json()
+
+        assert (answer["assigned"], answer["outside_view"]) == (0, 1)
+        assert answer["message"].startswith("No unassigned item is within your view")
+        assert store.get_node(amber)["engagement"] is None
 
     def test_only_a_system_administrator_assigns(self, served: ServedAccounts, store: Any) -> None:
         old = store.create_node("hazard", "Made before engagements were recorded", tlp=TLP_AMBER)
@@ -217,6 +265,14 @@ class TestAnItemWithNoEngagement:
         )
 
         assert answer.status_code == 422, answer.text
+
+
+def _assigned_by(served: ServedAccounts, login: str) -> Any:
+    answer = _browser(served, login).post(
+        "/api/assurance/assign-engagement", json={"engagement": ENGAGEMENT}, headers=served.page_headers,
+    )
+    assert answer.status_code == 200, answer.text
+    return answer
 
 
 class TestAWriteIsKeptToOneEngagement:

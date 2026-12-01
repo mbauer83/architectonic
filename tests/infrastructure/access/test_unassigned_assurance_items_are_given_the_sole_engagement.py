@@ -123,6 +123,20 @@ class TestOnOpen:
         assert upgraded.get_node(node)["engagement"] == ENGAGEMENT  # type: ignore[index]
 
 
+def test_a_file_store_assigns_only_the_items_it_is_given() -> None:
+    from tempfile import TemporaryDirectory
+
+    with TemporaryDirectory() as directory:
+        store = PrivateGitAssuranceStore(Path(directory))
+        store.unlock()
+        chosen = store.create_node("hazard", "Chosen", tlp=TLP_AMBER)
+        passed_over = store.create_node("hazard", "Passed over", tlp=TLP_AMBER)
+
+        assert store.assign_unassigned(ENGAGEMENT, only={chosen}) == 1
+        assert store.get_node(chosen)["engagement"] == ENGAGEMENT  # type: ignore[index]
+        assert store.get_node(passed_over)["engagement"] is None  # type: ignore[index]
+
+
 class TestASecondEngagement:
     def test_items_assigned_while_one_was_served_stay_visible_once_another_is_attached(
         self, db: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,

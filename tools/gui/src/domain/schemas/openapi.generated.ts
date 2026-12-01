@@ -1850,10 +1850,12 @@ export interface paths {
         put?: never;
         /**
          * Give the assurance items no engagement was recorded for to one engagement
-         * @description Every analysis, node and edge that records no engagement is given `engagement`, which must be one
-         *     this server serves; an item that records one keeps it. For a system administrator only. Until this is
-         *     done on a server serving several engagements, such items are read only by a principal who reads every
-         *     engagement served.
+         * @description The analyses and nodes that record no engagement and that the caller may read — at their level, under
+         *     the caller's own clearance and the transport's cap — are given `engagement`, which must be one this server
+         *     serves, and so are the edges with none between two of its items within view. An item that records an
+         *     engagement keeps it; one above the caller's view is left unassigned and counted, not named. For a system
+         *     administrator only. Until this is done on a server serving several engagements, such items are read only
+         *     by a principal who reads every engagement served.
          */
         post: operations["assurance_assign_engagement"];
         delete?: never;
@@ -12733,13 +12735,19 @@ export interface components {
         };
         /**
          * EngagementAssignmentResponse
-         * @description How many analyses, nodes and edges with no engagement were given `engagement`.
+         * @description What the assignment did, within the caller's own view of the store.
          */
         EngagementAssignmentResponse: {
             /** Assigned */
             assigned: number;
+            /** Edges Assigned */
+            edges_assigned: number;
             /** Engagement */
             engagement: string;
+            /** Message */
+            message: string;
+            /** Outside View */
+            outside_view: number;
         };
         /**
          * EngagementCheckResponse

@@ -13,7 +13,7 @@ vocabulary constants and the record builder but persist via their own backends.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -246,14 +246,19 @@ class FileAnalysisStoreMixin:
     def _analyses_dir(self) -> Path:
         return self._repo / ANALYSES_DIR
 
-    def assign_unassigned(self, engagement: str) -> int:
-        """Every analysis, node and edge file that records no engagement, given `engagement`."""
+    def assign_unassigned(self, engagement: str, *, only: Collection[str] | None = None) -> int:
+        """Every analysis, node and edge file that records no engagement — only those whose id is in `only`,
+        where it is given — given `engagement`."""
         self._require_unlocked()
         assigned = 0
-        for directory in (self._analyses_dir(), self._repo / "nodes", self._repo / "edges"):
+        for directory, key in (
+            (self._analyses_dir(), "analysis_id"), (self._repo / "nodes", "node_id"), (self._repo / "edges", "edge_id"),
+        ):
             for path in sorted(directory.glob(f"*.{self._ANALYSIS_EXT}")):
                 record = self._read(path)
-                if record is not None and not record.get("engagement"):
+                if record is None or (only is not None and str(record.get(key)) not in only):
+                    continue
+                if not record.get("engagement"):
                     self._write(path, {**record, "engagement": engagement})
                     assigned += 1
         return assigned
