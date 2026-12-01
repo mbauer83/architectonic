@@ -160,8 +160,9 @@ class ResponseTooLargeDetails(_Details):
 class RateLimitedDetails(_Details):
     """``rate_limited``: which limit the request met, and how many seconds to wait before asking again."""
 
-    #: `heavy_in_flight`, `heavy_per_minute` or `writes_per_minute`, as the `limits:` settings name them.
-    limit: Literal["heavy_in_flight", "heavy_per_minute", "writes_per_minute"]
+    #: `heavy_in_flight`, `heavy_per_minute`, `writes_per_minute` or `account_writes_per_minute`, as the
+    #: `limits:` settings name them.
+    limit: Literal["heavy_in_flight", "heavy_per_minute", "writes_per_minute", "account_writes_per_minute"]
     retry_after_seconds: int
 
 

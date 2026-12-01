@@ -26,15 +26,18 @@ const engagement = (name: string, pendingUpgrade = false) => ({
   awaiting_merge: null, format_contract: '3', spaces: [], administrators: [], attached_at: 1, attached_by: null,
 })
 
-const mount = async (unassigned: { analyses: unknown[], nodes: number, limited?: boolean }) => {
+const mount = async (unassigned: { analyses: unknown[], nodes: number, limited?: boolean, outside?: number }) => {
   const posted: unknown[] = []
   let left = unassigned
   vi.stubGlobal('fetch', vi.fn((input: string, init?: RequestInit) => {
     if (input.includes('/assurance/assign-engagement')) {
-      posted.push(JSON.parse(init?.body as string))
+      const body = JSON.parse(init?.body as string) as { engagement: string }
+      posted.push(body)
       const assigned = left.analyses.length + left.nodes
       left = { analyses: [], nodes: 0 }
-      return Promise.resolve(Response.json({ engagement: 'ENG-B', assigned }))
+      return Promise.resolve(Response.json({
+        engagement: body.engagement, assigned, edges_assigned: 1, outside_view: unassigned.outside ?? 0, message: 'unused',
+      }))
     }
     if (input.includes('/assurance/analyses')) {
       expect(input).toContain('unassigned=true')
@@ -86,8 +89,19 @@ describe('the assurance items with no engagement', () => {
     dialogButton('Give them to ENG-B')?.click()
     await settle()
     expect(posted).toEqual([{ engagement: 'ENG-B' }])
-    expect(host.querySelector('[role="status"]')?.textContent).toContain('Gave 3 items to ENG-B.')
+    expect(host.querySelector('[role="status"]')?.textContent).toContain('Gave 3 items and 1 edge to ENG-B.')
     expect(host.querySelector('[data-testid="unassigned-none"]')).not.toBeNull()
+  })
+
+  it('says how many items above the administrator’s view were left unassigned', async () => {
+    await mount({ analyses: [analysis('ana_1', 'Old hazard analysis')], nodes: 0, limited: true, outside: 2 })
+    host.querySelector<HTMLButtonElement>('.actions button')?.click()
+    await settle()
+    dialogButton('Give them to ENG-A')?.click()
+    await settle()
+
+    expect(host.querySelector('[role="status"]')?.textContent)
+      .toContain('Gave 1 item and 1 edge to ENG-A. 2 items above what you may read were left as they were.')
   })
 
   it('says so when every item records its engagement', async () => {
@@ -101,7 +115,7 @@ describe('the assurance items with no engagement', () => {
   it('says that items the reader may not see are not counted', async () => {
     await mount({ analyses: [], nodes: 0, limited: true })
 
-    expect(host.querySelector('[data-testid="unassigned-limited"]')?.textContent).toContain('are not counted here')
+    expect(host.querySelector('[data-testid="unassigned-limited"]')?.textContent).toContain('leaves those as they are')
   })
 
   it('shows the server’s refusal when the store cannot be read', async () => {

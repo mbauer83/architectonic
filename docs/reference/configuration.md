@@ -250,6 +250,7 @@ limits:
   heavy_in_flight: 2      # heavy operations one principal may have running at once
   heavy_per_minute: 30    # heavy operations one principal may start in a minute
   writes_per_minute: 120  # writes one token, or one browser session, may make in a minute
+  account_writes_per_minute: 300  # writes one account may make in a minute, over all its tokens and sessions
 ```
 
 | Setting | Default | Meaning |
@@ -257,16 +258,27 @@ limits:
 | `limits.heavy_in_flight` | `2` | Heavy operations one principal may have running at once. |
 | `limits.heavy_per_minute` | `30` | Heavy operations one principal may start in a minute. |
 | `limits.writes_per_minute` | `120` | Writes one personal access token, or one browser session, may make in a minute. |
+| `limits.account_writes_per_minute` | `300` | Writes one account may make in a minute, over all its tokens and sessions together. |
 
-A *heavy* operation is one that derives from the model: graph traversal, viewpoint execution, diagram
-rendering and layout, comparisons and imports — the operations the client gives its long `derived-graph`
-timeout. A *write* is any operation that changes a repository, the assurance store, the identity store or
+A *heavy* operation is one that derives from the model or the assurance store: graph traversal, viewpoint
+execution and queries, diagram rendering and layout, comparisons, imports and bulk writes, verification and
+the assurance completeness checks. Every operation states whether it is heavy, so an MCP tool is held to the
+same limit as the REST operation that does the same work; over REST these are the operations the client gives
+its long `derived-graph` timeout. A *write* is any operation that changes a repository, the assurance store, the identity store or
 the deployment. Each value is a whole number of at least 1.
+
+Writes are counted per credential and per account. The account's ceiling keeps several tokens or sessions from
+multiplying what one account may write. Its default of 300 lets one person work in a browser session and run
+two agents on tokens of their own, each near the per-credential limit, while a third credential adds nothing.
 
 A request over a limit is refused with `429 rate_limited`. `Retry-After` gives the seconds to wait, and the
 details name the limit and carry the same wait as `retry_after_seconds`. MCP tools are held to the same
-limits and refuse in band with the same code. The counts are kept in the backend process and start empty
-when it restarts.
+limits and refuse in band with the same code.
+
+The counts are kept per backend process and start empty when it restarts. A deployment runs one backend
+process, so these are the deployment's limits. The limiter keeps its counts behind one interface, which is
+where a shared counter store would plug in for a deployment that ran several processes behind one address;
+none is provided.
 
 &nbsp;
 

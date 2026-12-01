@@ -181,6 +181,12 @@ Signals live in the confidential assurance store and inherit its gating: the sto
 must be unlocked, and every mutation lands an audit record in the same transaction
 that writes it. See [Storage and confidentiality](storage-and-confidentiality.md).
 
+A snapshot and a VEX assessment belong to the engagement they were made in, and are
+read only by readers of that engagement who are cleared for their level. An ingest
+over another engagement's active snapshot of the same anchor, an assessment of it,
+and its deletion are refused. See
+[The assurance store and clearance](../reference/access-configuration.md#the-assurance-store-and-clearance).
+
 In the default co-located backend the signals share a database file with the
 STPA/CAST/GRC model. Repairs scoped to signals must therefore name the signal
 tables — deleting the database file would destroy authored assurance content that

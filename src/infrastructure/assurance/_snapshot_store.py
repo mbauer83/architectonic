@@ -95,6 +95,7 @@ class SQLCipherSnapshotStore:
         generator_metadata: Mapping[str, object] | None = None,
         source_metadata: Mapping[str, object] | None = None,
         diagnostics: Mapping[str, object] | None = None,
+        engagement: str | None = None,
     ) -> None:
         lifecycle.create_staging_snapshot(
             self._connection,
@@ -108,6 +109,7 @@ class SQLCipherSnapshotStore:
             generator_metadata=generator_metadata,
             source_metadata=source_metadata,
             diagnostics=diagnostics,
+            engagement=engagement,
         )
 
     def populate_snapshot(

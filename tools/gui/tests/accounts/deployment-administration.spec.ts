@@ -119,7 +119,7 @@ test('the assurance items with no engagement are listed and given to one after a
     const dialog = page.getByRole('dialog')
     await expect(dialog).toContainText('cannot be taken back')
     await dialog.getByRole('button', { name: /^Give them to / }).click()
-    await expect(card.getByRole('status')).toContainText(/Gave \d+ items? to /)
+    await expect(card.getByRole('status')).toContainText(/Gave \d+ items?( and \d+ edges?)? to /)
     await expect(card.getByTestId('unassigned-none')).toBeVisible()
   } finally {
     await asThePage('PUT', '/admin/api/access/assurance-transport', { level: null })

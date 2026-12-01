@@ -25,6 +25,7 @@ from typing import Any
 from src.application.assurance.ports import AssuranceArchive, ConfidentialAssuranceStore
 from src.config import storage_settings
 from src.domain.clock import epoch_seconds
+from src.infrastructure.assurance.served_engagement_upgrade import sole_served_engagement
 
 #: Backends whose unlock is a key read from the OS credential store, and which therefore
 #: participate in auto-unlock. PocketBase is omitted — its auth is session-based.
@@ -184,6 +185,12 @@ def _retry_auto_unlock_if_due(key: str, bundle: "_AssuranceBundle") -> None:
     try_auto_unlock(bundle.store, bundle.store_backend, bundle.store_scope)
 
 
+def cached_stores() -> list[ConfidentialAssuranceStore]:
+    """The store of every bundle this process has built."""
+    with _lock:
+        return [bundle.store for bundle in _instances.values()]
+
+
 def clear_factory_cache() -> None:
     """Evict all cached bundles. Use in tests or after backend config changes."""
     with _lock:
@@ -257,7 +264,7 @@ def _build_store(
     if store_backend == "sqlcipher":
         from src.infrastructure.assurance._sqlcipher_store import SQLCipherAssuranceStore
 
-        return SQLCipherAssuranceStore(db_path or assurance_dir / "store.db")
+        return SQLCipherAssuranceStore(db_path or assurance_dir / "store.db", sole_engagement=sole_served_engagement)
 
     if store_backend == "pocketbase":
         return _build_pocketbase_store()
@@ -268,7 +275,7 @@ def _build_store(
             EncryptedPrivateGitAssuranceStore,
         )
 
-        return EncryptedPrivateGitAssuranceStore(repo_path)
+        return EncryptedPrivateGitAssuranceStore(repo_path, sole_engagement=sole_served_engagement)
 
     raise ValueError(  # fail-closed — checked by settings loader, but defensive repeat
         f"Unsupported store_backend: {store_backend!r}"
@@ -437,7 +444,7 @@ def _build_pocketbase_store() -> ConfidentialAssuranceStore:
             "store_backend 'pocketbase' requires ARCH_POCKETBASE_URL env var. "
             "Set it to the PocketBase instance URL (e.g. http://localhost:8090)."
         )
-    return PocketBaseAssuranceStore(base_url, admin_email, admin_password)
+    return PocketBaseAssuranceStore(base_url, admin_email, admin_password, sole_engagement=sole_served_engagement)
 
 
 def _dict_row(cursor: Any, row: Any) -> dict[str, object]:

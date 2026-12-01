@@ -322,8 +322,12 @@ class _SqliteIdentityChange(SqliteIdentityView):
     def clear_login_failures(self, principal_id: PrincipalId) -> None:
         self._run("DELETE FROM login_failures WHERE principal_id = ?", principal_id)
 
-    def add_notice(self, *, at: int, kind: str, detail: str) -> None:
-        self._run("INSERT INTO notices (at, kind, detail) VALUES (?, ?, ?)", at, kind, detail)
+    def add_notice(self, *, at: int, kind: str, detail: str, seen_by: PrincipalId | None = None) -> None:
+        notice = self._db.execute("INSERT INTO notices (at, kind, detail) VALUES (?, ?, ?)", (at, kind, detail))
+        if seen_by is not None:
+            self._run(
+                "INSERT INTO notices_seen (notice_id, principal_id) VALUES (?, ?)", notice.lastrowid, seen_by,
+            )
 
     def mark_notices_seen(self, principal_id: PrincipalId) -> None:
         self._run(

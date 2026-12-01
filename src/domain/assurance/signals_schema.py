@@ -161,12 +161,26 @@ _VEX_STATUS_RENAME_DDL = """
 ALTER TABLE vex_assessments RENAME COLUMN disposition TO vex_status;
 """
 
+#: Separate the security records by engagement (0.13.0). A snapshot records the engagement it was ingested in;
+#: its components and findings are its own and are read through it. A VEX assessment is keyed by its anchor
+#: rather than by a snapshot and outlives any one scan, so it records its engagement itself. The canonical
+#: vulnerabilities and their aliases are public identifiers and stay shared. Nullable: a record made before
+#: this has none until the store's upgrade on open, or a system administrator, gives it one.
+_ENGAGEMENT_DDL = """
+ALTER TABLE security_signal_snapshots ADD COLUMN engagement TEXT;
+ALTER TABLE vex_assessments ADD COLUMN engagement TEXT;
+"""
+
 SIGNALS_MIGRATIONS: list[tuple[int, str]] = [
     (2, _SNAPSHOT_DDL),
     (3, _VEX_STATUS_RENAME_DDL),
+    (4, _ENGAGEMENT_DDL),
 ]
 
-SIGNALS_SCHEMA_VERSION = 3
+SIGNALS_SCHEMA_VERSION = 4
+
+#: The signals tables whose rows record their engagement; every other signal row is read through one of them.
+SIGNALS_ENGAGEMENT_TABLES = ("security_signal_snapshots", "vex_assessments")
 
 #: The version that introduced the signal-snapshot tables. A store stamped at or beyond this must
 #: carry them, which is what makes a store stamped here but holding the pre-rename tables

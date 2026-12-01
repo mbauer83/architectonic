@@ -13,7 +13,7 @@ Outcome types (sealed):
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -141,7 +141,7 @@ class AssuranceExposurePolicy:
             e for e in edges
             if str(e.get("source_id", "")) in visible_node_ids
             and str(e.get("target_id", "")) in visible_node_ids
-            and self._engagement_read(e)
+            and self.reads_engagement_of(e)
         ]
 
     def filter_security_records(
@@ -192,15 +192,16 @@ class AssuranceExposurePolicy:
             return NotFound()
         return Visible(value=record, scope=self.scope())
 
-    def _withheld(self, record: dict[str, Any]) -> bool:
-        return not self.admits(record_tlp(record)) or not self._engagement_read(record)
+    def _withheld(self, record: Mapping[str, Any]) -> bool:
+        return not self.admits(record_tlp(record)) or not self.reads_engagement_of(record)
 
-    def _engagement_read(self, record: dict[str, Any]) -> bool:
-        """Whether the reader reads the engagement `record` was made in; a record that carries no
-        engagement field at all — a security record, which is not separated by engagement — is read."""
-        if self._reads_engagement is None or "engagement" not in record:
+    def reads_engagement_of(self, record: Mapping[str, Any]) -> bool:
+        """Whether the reader reads the engagement `record` was made in. A record that states none is one made
+        before engagements were recorded, and is read as such (`access.clearance.AssuranceReach.reads`). A
+        security component or finding states its snapshot's (`signals_schema`)."""
+        if self._reads_engagement is None:
             return True
-        return self._reads_engagement(record["engagement"])
+        return self._reads_engagement(record.get("engagement"))
 
     # ── Aggregate redaction ───────────────────────────────────────────────────
 

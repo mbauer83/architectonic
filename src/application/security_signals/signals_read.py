@@ -24,8 +24,21 @@ class SnapshotReadStore(Protocol):
     def list_snapshots(self, *, anchor_entity_id: str | None = None) -> list[dict[str, Any]]: ...
 
 
-def _active_snapshot_id(anchor_entity_id: str, snapshot_store: SnapshotReadStore) -> str | None:
+def active_snapshot_read(
+    anchor_entity_id: str, snapshot_store: SnapshotReadStore, policy: AssuranceExposurePolicy,
+) -> Mapping[str, Any] | None:
+    """The anchor's active snapshot as this reader may know it: None where there is none, or where it is another
+    engagement's — whose components, findings and their number are that engagement's to read."""
     snapshot = snapshot_store.get_active_snapshot(anchor_entity_id)
+    if snapshot is None or not policy.reads_engagement_of(snapshot):
+        return None
+    return snapshot
+
+
+def _active_snapshot_id(
+    anchor_entity_id: str, snapshot_store: SnapshotReadStore, policy: AssuranceExposurePolicy,
+) -> str | None:
+    snapshot = active_snapshot_read(anchor_entity_id, snapshot_store, policy)
     return str(snapshot["snapshot_id"]) if snapshot is not None else None
 
 
@@ -33,7 +46,7 @@ def list_active_components(
     anchor_entity_id: str, *, snapshot_store: SnapshotReadStore, policy: AssuranceExposurePolicy,
 ) -> tuple[list[dict[str, Any]], int]:
     """Visible components of the anchor's active snapshot + the withheld count."""
-    snapshot_id = _active_snapshot_id(anchor_entity_id, snapshot_store)
+    snapshot_id = _active_snapshot_id(anchor_entity_id, snapshot_store, policy)
     if snapshot_id is None:
         return [], 0
     visible, withheld = policy.filter_security_records(snapshot_store.list_snapshot_components(snapshot_id))
@@ -51,7 +64,7 @@ def list_active_findings(
     """Visible findings of the anchor's active snapshot (optionally scoped to one component
     by ``component_id`` or ``purl``), each enriched with its component name/purl. A
     finding is withheld when its component is hidden, so the two stay consistent."""
-    snapshot = snapshot_store.get_active_snapshot(anchor_entity_id)
+    snapshot = active_snapshot_read(anchor_entity_id, snapshot_store, policy)
     if snapshot is None:
         return [], 0
     snapshot_id = str(snapshot["snapshot_id"])
@@ -85,12 +98,16 @@ def list_active_findings(
     return out, withheld
 
 
-def _active_assessed_entity_ids(snapshot_store: SnapshotReadStore) -> list[str]:
-    """The architecture entities with an active security-signal snapshot (the assessed
-    entities), sorted for deterministic output."""
-    return sorted(
-        {str(r["anchor_entity_id"]) for r in snapshot_store.list_snapshots() if str(r["status"]) == "active"}
-    )
+def _active_assessed_entity_ids(snapshot_store: SnapshotReadStore, policy: AssuranceExposurePolicy) -> list[str]:
+    """The architecture entities with an active security-signal snapshot of an engagement the reader reads (the
+    assessed entities), sorted for deterministic output."""
+    readable = _readable_snapshots(snapshot_store, policy)
+    return sorted({str(r["anchor_entity_id"]) for r in readable if str(r["status"]) == "active"})
+
+
+def _readable_snapshots(snapshot_store: SnapshotReadStore, policy: AssuranceExposurePolicy) -> list[dict[str, Any]]:
+    """Every snapshot of an engagement the reader reads."""
+    return [snapshot for snapshot in snapshot_store.list_snapshots() if policy.reads_engagement_of(snapshot)]
 
 
 def list_all_active_findings(
@@ -106,7 +123,7 @@ def list_all_active_findings(
     single-entity path."""
     out: list[dict[str, Any]] = []
     withheld = 0
-    for entity_id in _active_assessed_entity_ids(snapshot_store):
+    for entity_id in _active_assessed_entity_ids(snapshot_store, policy):
         findings, w = list_active_findings(
             entity_id, snapshot_store=snapshot_store, policy=policy, purl=purl, component_id=component_id,
         )
@@ -115,14 +132,14 @@ def list_all_active_findings(
     return out, withheld
 
 
-def signals_stats(*, snapshot_store: SnapshotReadStore) -> dict[str, Any]:
-    """Operational aggregate over the signal-snapshot model (privileged, unfiltered — the
-    tool is unlock-gated). Counts snapshots and the SBOM components / findings of the active
-    snapshots, and enumerates the ASSESSED ENTITIES (the architecture entities that have an
-    active security-signal snapshot) so callers need no out-of-band lookup to learn which
-    entities carry signals. ``bom_component_count`` names the SBOM package count explicitly, to
-    keep it distinct from the architecture *component* the snapshot is attached to."""
-    snapshots = snapshot_store.list_snapshots()
+def signals_stats(*, snapshot_store: SnapshotReadStore, policy: AssuranceExposurePolicy) -> dict[str, Any]:
+    """Operational aggregate over the signal snapshots of the engagements the reader reads (not filtered by
+    classification — the tool is unlock-gated — but another engagement's snapshots are not counted). Counts
+    snapshots and the SBOM components / findings of the active snapshots, and enumerates the ASSESSED
+    ENTITIES (the architecture entities that have an active security-signal snapshot) so callers need no
+    out-of-band lookup to learn which entities carry signals. ``bom_component_count`` names the SBOM package
+    count explicitly, to keep it distinct from the architecture *component* the snapshot is attached to."""
+    snapshots = _readable_snapshots(snapshot_store, policy)
     active = [r for r in snapshots if str(r["status"]) == "active"]
     assessed_entities: list[dict[str, Any]] = []
     components = 0

@@ -59,6 +59,7 @@ def create_staging_snapshot(
     generator_metadata: Mapping[str, object] | None = None,
     source_metadata: Mapping[str, object] | None = None,
     diagnostics: Mapping[str, object] | None = None,
+    engagement: str | None = None,
 ) -> None:
     conn = connection.open()
     connection.begin(conn)
@@ -67,11 +68,11 @@ def create_staging_snapshot(
             "INSERT INTO security_signal_snapshots "
             "(snapshot_id, anchor_entity_id, request_id, request_payload_digest, bom_digest, "
             "bom_serial, bom_version, generator_metadata, source_metadata, diagnostics, "
-            "status, started_at) VALUES (?,?,?,?,?,?,?,?,?,?,'staging',?)",
+            "status, started_at, engagement) VALUES (?,?,?,?,?,?,?,?,?,?,'staging',?,?)",
             (snapshot_id, anchor_key(anchor_entity_id), request_id, request_payload_digest, bom_digest,
              bom_serial, bom_version, json.dumps(dict(generator_metadata or {})),
              json.dumps(dict(source_metadata or {})), json.dumps(dict(diagnostics or {})),
-             _now_iso()),
+             _now_iso(), engagement),
         )
         append_audit_row(conn, "SIGNAL_SNAPSHOT_STARTED", payload={
             "snapshot_id": snapshot_id, "anchor_entity_id": anchor_key(anchor_entity_id),

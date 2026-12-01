@@ -48,8 +48,10 @@ code.
 ## Request rates
 
 Where accounts are served, each principal may run two heavy operations at once and start 30 in a minute,
-and each token or browser session may make 120 writes a minute. A heavy operation is one of the
-`derived-graph` timeout class; a write is any operation that changes something. A request over a limit is
+and each token or browser session may make 120 writes a minute, up to 300 for one account over all its
+tokens and sessions. A heavy operation is one that derives
+from the model or the assurance store, which over REST are the operations of the `derived-graph` timeout
+class; a write is any operation that changes something. A request over a limit is
 refused with `429 rate_limited`, which every limited operation declares. `Retry-After` gives the seconds to
 wait; the details carry the limit met and `retry_after_seconds`. The MCP tools refuse in band with the same
 code. The limits are set in the [`limits:` settings](configuration.md#limits--request-rates-where-accounts-are-served).

@@ -19,9 +19,11 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Collection
 from pathlib import Path
 from typing import Any
 
+from src.application.assurance.engagement_assignment import SoleEngagement, no_engagement
 from src.application.assurance.node_sorting import resolve_node_sort
 from src.domain.assurance.assurance_node_types import NODE_UPDATABLE
 from src.infrastructure.assurance import _credential_accounts as accounts
@@ -32,6 +34,7 @@ from src.infrastructure.assurance._id_utils import make_edge_id, make_node_id
 from src.infrastructure.assurance._node_records import as_node_record, as_node_records
 from src.infrastructure.assurance._schema import ASSURANCE_SCHEMA_MIGRATIONS, ASSURANCE_SCHEMA_SQL, SCHEMA_VERSION
 from src.infrastructure.assurance._sqlcipher_connection import ThreadLocalConnectionManager
+from src.infrastructure.assurance._sqlcipher_engagements import assign_unassigned
 from src.infrastructure.assurance._sqlcipher_util import now_iso as _now_iso
 from src.infrastructure.assurance._sqlcipher_util import suppress_c_stderr as _suppress_c_stderr
 from src.infrastructure.assurance._sqlcipher_util import where as _where
@@ -39,7 +42,6 @@ from src.infrastructure.assurance._sqlcipher_util import where as _where
 from ._sql_arch_refs import SqlArchRefMixin
 
 logger = logging.getLogger(__name__)
-
 
 class SQLCipherAssuranceStore(SqlFmeaAssessmentMixin, SqlArchRefMixin):
     """Adapter implementing ConfidentialAssuranceStore using SQLCipher.
@@ -50,8 +52,10 @@ class SQLCipherAssuranceStore(SqlFmeaAssessmentMixin, SqlArchRefMixin):
     (never written to disk).
     """
 
-    def __init__(self, db_path: Path) -> None:
+    def __init__(self, db_path: Path, *, sole_engagement: SoleEngagement = no_engagement) -> None:
         self._db_path = db_path
+        #: Asked on open: the engagement the items that record none are given, if any (`engagement_assignment`).
+        self._sole_engagement = sole_engagement
         self._conns = ThreadLocalConnectionManager(db_path, bootstrap=self._bootstrap_schema)
 
     # ── Lifecycle ─────────────────────────────────────────────────────────────
@@ -84,9 +88,9 @@ class SQLCipherAssuranceStore(SqlFmeaAssessmentMixin, SqlArchRefMixin):
         self._conns.close()
         logger.info("Assurance store locked")
 
-    @staticmethod
-    def _bootstrap_schema(conn: Any) -> None:
-        """Apply schema + migrations on the first connection; key mismatch → RuntimeError."""
+    def _bootstrap_schema(self, conn: Any) -> None:
+        """Apply schema + migrations on the first connection; key mismatch → RuntimeError. Then, while one
+        engagement is served, give it the items that record none (`engagement_assignment`)."""
         # Suppress C-library 'ERROR CORE ...' output on key mismatch; the
         # RuntimeError below carries the actionable message instead.
         try:
@@ -109,6 +113,9 @@ class SQLCipherAssuranceStore(SqlFmeaAssessmentMixin, SqlArchRefMixin):
             "INSERT OR REPLACE INTO schema_meta(key, value) VALUES (?, ?)",
             ("schema_version", SCHEMA_VERSION),
         )
+        engagement = self._sole_engagement()
+        if engagement is not None:
+            assign_unassigned(conn, engagement)
         conn.commit()
 
     def _thread_conn_or_none(self) -> Any:
@@ -143,12 +150,9 @@ class SQLCipherAssuranceStore(SqlFmeaAssessmentMixin, SqlArchRefMixin):
             engagement=engagement,
         )
 
-    def assign_unassigned(self, engagement: str) -> int:
+    def assign_unassigned(self, engagement: str, *, only: Collection[str] | None = None) -> int:
         conn = self._require_unlocked()
-        assigned = sum(
-            conn.execute(f"UPDATE {table} SET engagement = ? WHERE engagement IS NULL", (engagement,)).rowcount
-            for table in ("assurance_analyses", "assurance_nodes", "assurance_edges")
-        )
+        assigned = assign_unassigned(conn, engagement, only=only)
         conn.commit()
         return assigned
 

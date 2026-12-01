@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The assurance items that record no engagement — made before items recorded one — and the act that
- * gives them all to one engagement. Until then, where several engagements are served, only people who
+ * gives the ones the administrator may read to one engagement. Until then, where several engagements are served, only people who
  * read every engagement see them. The act cannot be taken back: a recorded engagement is never moved,
  * so it is confirmed first.
  */
@@ -11,7 +11,7 @@ import {
   assignUnassigned, countUnassignedNodes, listUnassignedAnalyses,
 } from '../../../adapters/http/assuranceEngagementClient'
 import { listEngagements } from '../../../adapters/http/engagementsClient'
-import type { AssuranceAnalysisRecord } from '../../../domain/schemas/assurance-analyses'
+import type { AssuranceAnalysisRecord, EngagementAssignment } from '../../../domain/schemas/assurance-analyses'
 import ConfirmDialog from '../ConfirmDialog.vue'
 
 const analyses = ref<readonly AssuranceAnalysisRecord[] | null>(null)
@@ -31,6 +31,18 @@ const summary = computed(() => (analyses.value === null
   ? ''
   : `${counted(analyses.value.length, 'analysis', 'analyses')} and ${counted(nodes.value, 'node', 'nodes')}`
     + ' record no engagement.'))
+
+/** What the assignment did, including what it left because it lies above the administrator's own view. */
+const assignedSaying = (made: EngagementAssignment): string => {
+  const edges = made.edges_assigned > 0 ? ` and ${counted(made.edges_assigned, 'edge', 'edges')}` : ''
+  const given = made.assigned + made.edges_assigned > 0
+    ? `Gave ${counted(made.assigned, 'item', 'items')}${edges} to ${made.engagement}.`
+    : `No item with no engagement is within your view, so nothing was given to ${made.engagement}.`
+  const left = made.outside_view > 0
+    ? ` ${counted(made.outside_view, 'item', 'items')} above what you may read ${made.outside_view === 1 ? 'was' : 'were'} left as ${made.outside_view === 1 ? 'it was' : 'they were'}.`
+    : ''
+  return given + left
+}
 
 const load = async (): Promise<void> => {
   const [listed, counting, served] = await Promise.allSettled([
@@ -57,7 +69,7 @@ const assign = async (): Promise<void> => {
   busy.value = true
   try {
     const made = await assignUnassigned(chosen.value)
-    done.value = `Gave ${counted(made.assigned, 'item', 'items')} to ${made.engagement}.`
+    done.value = assignedSaying(made)
     await load()
   } catch (error) {
     failure.value = refusalMessage(error)
@@ -136,8 +148,8 @@ onMounted(load)
       class="field-hint"
       data-testid="unassigned-limited"
     >
-      Items above your clearance, or above the level served over this connection, are not counted here. Giving
-      the items to an engagement gives those as well.
+      Items above your clearance, or above the level served over this connection, are not counted here, and
+      giving the items to an engagement leaves those as they are.
     </p>
     <p
       v-if="failure"

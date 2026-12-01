@@ -25,6 +25,9 @@ export const countUnassignedNodes = async (): Promise<{ readonly total: number, 
   return { total: page.total, limited: page.visibility_limited }
 }
 
-/** Give every analysis, node and edge that records no engagement to `engagement`. */
+/**
+ * Give `engagement` to the analyses and nodes with no engagement that the caller may read, and to the edges with
+ * none between two of its items; those above the caller's view are left as they are and only counted.
+ */
 export const assignUnassigned = async (engagement: string): Promise<EngagementAssignment> =>
   decoded(await request(buildUrl('/assurance/assign-engagement'), 'POST', { engagement }), EngagementAssignmentSchema)

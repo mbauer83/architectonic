@@ -137,12 +137,12 @@ def test_registration_refuses_missing_ambiguous_and_incomplete_rows() -> None:
     with pytest.raises(KeyError, match="unclassified"):
         server.add_tool(lambda: None, name="unclassified")
     with pytest.raises(ValueError, match="resolver"):
-        Operation("invalid", "write", None)  # type: ignore[arg-type]
-    op = Operation("one", "read", deployment, "a_tool")
+        Operation("invalid", "write", None, cost="light")  # type: ignore[arg-type]
+    op = Operation("one", "read", deployment, "a_tool", cost="light")
     with pytest.raises(ValueError, match="Duplicate operation"):
         OperationCatalog((op, op))
     with pytest.raises(ValueError, match="Duplicate tool"):
-        OperationCatalog((op, Operation("two", "write", deployment, "a_tool")))
+        OperationCatalog((op, Operation("two", "write", deployment, "a_tool", cost="light")))
 
 
 def test_explicit_operation_id_cannot_bypass_catalog_registration() -> None:

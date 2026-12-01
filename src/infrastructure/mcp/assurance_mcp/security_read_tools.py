@@ -151,7 +151,7 @@ def register_security_read_tools(server: MCPServer) -> None:
         snapshot_store = ctx.snapshot_store
         if snapshot_store is None:
             return {"reason": "no co-located signals store"}
-        return dict(signals_stats(snapshot_store=snapshot_store))
+        return dict(signals_stats(snapshot_store=snapshot_store, policy=_policy()))
 
     @server.tool(
         name="assurance_security_metrics",

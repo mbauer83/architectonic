@@ -54,11 +54,23 @@ def list_snapshots(
     ).fetchall()
 
 
+#: A component or finding is its snapshot's, so it is read with its snapshot's engagement beside it: the
+#: exposure policy decides on that, as on a snapshot's own (`exposure`). It has no column of its own.
+_COMPONENTS = (
+    "SELECT c.*, s.engagement AS engagement FROM snapshot_components c "
+    "JOIN security_signal_snapshots s ON s.snapshot_id = c.snapshot_id"
+)
+_FINDINGS = (
+    "SELECT f.*, s.engagement AS engagement FROM snapshot_vulnerability_findings f "
+    "JOIN security_signal_snapshots s ON s.snapshot_id = f.snapshot_id"
+)
+
+
 def list_snapshot_components(
     connection: SnapshotConnection, snapshot_id: str,
 ) -> list[dict[str, Any]]:
     return connection.open().execute(
-        "SELECT * FROM snapshot_components WHERE snapshot_id=? ORDER BY component_id",
+        f"{_COMPONENTS} WHERE c.snapshot_id=? ORDER BY c.component_id",
         (snapshot_id,),
     ).fetchall()
 
@@ -73,7 +85,7 @@ def get_component(
     different ones across feeds. They stay on the row as data, and as collection filters.
     """
     return connection.open().execute(
-        "SELECT * FROM snapshot_components WHERE component_id=?",
+        f"{_COMPONENTS} WHERE c.component_id=?",
         (component_id,),
     ).fetchone()
 
@@ -82,6 +94,6 @@ def list_snapshot_findings(
     connection: SnapshotConnection, snapshot_id: str,
 ) -> list[dict[str, Any]]:
     return connection.open().execute(
-        "SELECT * FROM snapshot_vulnerability_findings WHERE snapshot_id=? ORDER BY finding_id",
+        f"{_FINDINGS} WHERE f.snapshot_id=? ORDER BY f.finding_id",
         (snapshot_id,),
     ).fetchall()

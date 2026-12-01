@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import asyncio
 import threading
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +19,7 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 
+from src.application.access.request_counters import AtOnce, Claim, Rate, Refused
 from src.application.identity.tokens import mint_token
 from src.config import settings
 from src.config.limits_settings import LimitsSettings, LimitsSettingsInvalid, limits_settings, limits_settings_from
@@ -34,13 +36,14 @@ from src.infrastructure.rest.rate_limits import (
     install_rate_limits,
     rate_limits_of,
 )
+from src.infrastructure.rest.request_counters import InProcessCounters
 from src.infrastructure.rest.route_policy import ROUTE_POLICY
 from src.infrastructure.rest.routers.connections import neighbor_routes
 from tests.infrastructure.test_every_operation_is_decided_for_its_principal import _context, _principal_of
 from tests.support.access_fixtures import ENGAGEMENT, ServedAccounts, serving_accounts
 from tests.support.identity_fixtures import NOW, account
 
-DEFAULTS = LimitsSettings(heavy_in_flight=2, heavy_per_minute=30, writes_per_minute=120)
+DEFAULTS = LimitsSettings(heavy_in_flight=2, heavy_per_minute=30, writes_per_minute=120, account_writes_per_minute=300)
 _HEAVY = Demand(heavy=True, write=False)
 _WRITE = Demand(heavy=False, write=True)
 _NEIGHBOURS = "/api/entities/x/neighbors"
@@ -65,7 +68,7 @@ def _token_principal(name: str, token_id: str) -> Principal:
 
 def _limited(served: ServedAccounts) -> tuple[RateLimits, Clock]:
     clock = Clock()
-    limits = RateLimits(DEFAULTS, clock=clock)
+    limits = RateLimits(DEFAULTS, InProcessCounters(clock))
     install_rate_limits(served.app, limits)
     return limits, clock
 
@@ -114,7 +117,7 @@ def _fields(limits: LimitsSettings) -> list[tuple[str, int]]:
 
 class TestTheLimiter:
     def test_a_third_heavy_operation_at_once_is_refused_and_another_principal_is_served(self) -> None:
-        limits = RateLimits(DEFAULTS, clock=Clock())
+        limits = RateLimits(DEFAULTS, InProcessCounters(Clock()))
         ada, grace = _principal("ada"), _principal("grace")
 
         first, second = limits.admit(ada, _HEAVY), limits.admit(ada, _HEAVY)
@@ -127,7 +130,7 @@ class TestTheLimiter:
         assert isinstance(limits.admit(ada, _HEAVY), Held)
 
     def test_a_hold_is_released_once(self) -> None:
-        limits = RateLimits(DEFAULTS, clock=Clock())
+        limits = RateLimits(DEFAULTS, InProcessCounters(Clock()))
         ada = _principal("ada")
         held = limits.admit(ada, _HEAVY)
         assert isinstance(held, Held)
@@ -141,7 +144,7 @@ class TestTheLimiter:
 
     def test_thirty_heavy_operations_a_minute_and_then_a_wait(self) -> None:
         clock = Clock()
-        limits = RateLimits(DEFAULTS, clock=clock)
+        limits = RateLimits(DEFAULTS, InProcessCounters(clock))
         ada = _principal("ada")
 
         for _ in range(30):
@@ -155,7 +158,7 @@ class TestTheLimiter:
 
     def test_the_121st_write_of_a_minute_is_refused_and_another_token_is_served(self) -> None:
         clock = Clock()
-        limits = RateLimits(DEFAULTS, clock=clock)
+        limits = RateLimits(DEFAULTS, InProcessCounters(clock))
         first, second = _token_principal("ada", "tok-1"), _token_principal("ada", "tok-2")
 
         admitted = [limits.admit(first, _WRITE) for _ in range(120)]
@@ -166,15 +169,25 @@ class TestTheLimiter:
         clock.now += 60
         assert isinstance(limits.admit(first, _WRITE), Held)
 
+    def test_an_account_is_held_to_its_ceiling_over_all_its_credentials(self) -> None:
+        limits = RateLimits(LimitsSettings(2, 30, 2, 3), InProcessCounters(Clock()))
+        first, second = _token_principal("ada", "t1"), _token_principal("ada", "t2")
+
+        assert all(isinstance(limits.admit(who, _WRITE), Held) for who in (first, first, second))
+        assert limits.admit(second, _WRITE) == RateLimited("account_writes_per_minute", 20)
+        assert isinstance(limits.admit(_token_principal("grace", "t3"), _WRITE), Held)
+
     def test_writes_are_counted_per_session_for_a_browser(self) -> None:
-        limits = RateLimits(LimitsSettings(2, 30, 1), clock=Clock())
+        limits = RateLimits(LimitsSettings(2, 30, 1, 300), InProcessCounters(Clock()))
 
         assert isinstance(limits.admit(_principal("ada", SessionCredential("one")), _WRITE), Held)
         assert isinstance(limits.admit(_principal("ada", SessionCredential("one")), _WRITE), RateLimited)
         assert isinstance(limits.admit(_principal("ada", SessionCredential("two")), _WRITE), Held)
 
     def test_a_refused_request_takes_nothing(self) -> None:
-        limits = RateLimits(LimitsSettings(heavy_in_flight=2, heavy_per_minute=30, writes_per_minute=1), clock=Clock())
+        limits = RateLimits(
+            LimitsSettings(2, 30, writes_per_minute=1, account_writes_per_minute=300), InProcessCounters(Clock()),
+        )
         ada = _principal("ada")
         assert isinstance(limits.admit(ada, _WRITE), Held)
 
@@ -185,17 +198,17 @@ class TestTheLimiter:
         assert all(isinstance(hold, Held) for hold in held), "the refused heavy writes held no place"
 
     def test_an_operation_that_is_neither_is_never_limited(self) -> None:
-        limits = RateLimits(LimitsSettings(1, 1, 1), clock=Clock())
+        limits = RateLimits(LimitsSettings(1, 1, 1, 1), InProcessCounters(Clock()))
 
         assert all(isinstance(limits.admit(LOCAL_USER, Demand(False, False)), Held) for _ in range(10))
 
-    def test_what_counts_is_read_from_the_row(self) -> None:
+    def test_what_counts_is_read_from_the_row_and_the_catalog(self) -> None:
         heavy = {row.operation_id for row in ROUTE_POLICY if rate_limits.demand_of_row(row).heavy}
         writes = {row.operation_id for row in ROUTE_POLICY if rate_limits.demand_of_row(row).write}
 
         assert "connections_read_entity_neighbors" in heavy and "entities_create_entity" not in heavy
         assert "entities_create_entity" in writes and "entities_list_entities" not in writes
-        assert heavy == {row.operation_id for row in ROUTE_POLICY if row.timeout_class == "derived-graph"}
+        assert heavy == {row.operation_id for row in ROUTE_POLICY if row.operation.cost == "heavy"}
         assert "access_open_session" not in writes, "logging in is public, and bounded by its own failure limit"
 
 
@@ -223,6 +236,59 @@ def _log_in(served: ServedAccounts, login: str) -> dict[str, str]:
     browser = served.client()
     assert served.log_in(browser, login).status_code == 200
     return {"Cookie": "; ".join(f"{name}={value}" for name, value in browser.cookies.items())}
+
+
+@dataclass
+class _FakeCounters:
+    """A counter store that is not this process's: it records what it is asked and answers as told."""
+
+    refuse: Refused | None = None
+    taken: list[list[Claim]] = field(default_factory=list)
+    released: list[AtOnce] = field(default_factory=list)
+
+    def take(self, claims: Sequence[Claim]) -> Refused | None:
+        self.taken.append(list(claims))
+        return self.refuse
+
+    def release(self, claim: AtOnce) -> None:
+        self.released.append(claim)
+
+
+class TestThroughThePort:
+    """The limiter keeps no counts of its own: what it decides reaches whichever counters are plugged in."""
+
+    def test_a_heavy_write_claims_its_places_and_rates_and_gives_back_its_place_when_it_ends(self) -> None:
+        counters = _FakeCounters()
+        limits = RateLimits(DEFAULTS, counters)
+        ada = _token_principal("ada", "t1")
+
+        held = limits.admit(ada, Demand(heavy=True, write=True))
+
+        assert isinstance(held, Held)
+        assert counters.taken == [[
+            AtOnce("heavy_in_flight", "in-flight:ada", 2),
+            Rate("heavy_per_minute", "heavy:ada", 30),
+            Rate("writes_per_minute", "token:t1", 120),
+            Rate("account_writes_per_minute", "account:ada", 300),
+        ]]
+        assert counters.released == []
+        held.release()
+        held.release()
+        assert counters.released == [AtOnce("heavy_in_flight", "in-flight:ada", 2)]
+
+    def test_the_claim_the_counters_refuse_is_the_limit_the_caller_is_told_of(self) -> None:
+        counters = _FakeCounters(refuse=Refused(Rate("writes_per_minute", "token:t1", 120), 7))
+
+        refused = RateLimits(DEFAULTS, counters).admit(_token_principal("ada", "t1"), _WRITE)
+
+        assert refused == RateLimited("writes_per_minute", 7)
+        assert counters.released == []
+
+    def test_a_request_that_asks_nothing_does_not_reach_the_counters(self) -> None:
+        counters = _FakeCounters()
+
+        assert isinstance(RateLimits(DEFAULTS, counters).admit(LOCAL_USER, Demand(False, False)), Held)
+        assert counters.taken == []
 
 
 class TestOverRest:
@@ -272,6 +338,29 @@ class TestOverRest:
         assert int(refused.headers["Retry-After"]) >= 1
         assert client.post("/api/entities", json={}, headers=second).status_code != 429
 
+    def test_an_account_writing_through_several_tokens_meets_its_own_ceiling(self, tmp_path: Path) -> None:
+        served = serving_accounts(tmp_path)
+        install_rate_limits(served.app, RateLimits(
+            LimitsSettings(2, 30, writes_per_minute=2, account_writes_per_minute=3), InProcessCounters(Clock()),
+        ))
+        ada = account(served.identity, "ada")
+        first, second = (
+            {"Authorization": f"Bearer {mint_token(served.identity, ada.id, name=name, scope=_WRITING, now=NOW).text}"}
+            for name in ("agent", "second agent")
+        )
+        other = _bearer(served, "grace")
+        client = served.client()
+
+        statuses = [client.post("/api/entities", json={}, headers=token).status_code
+                    for token in (first, first, second)]
+        refused = client.post("/api/entities", json={}, headers=second)
+
+        assert 429 not in statuses and 403 not in statuses
+        assert refused.status_code == 429, refused.text
+        assert refused.json()["detail"]["details"]["limit"] == "account_writes_per_minute"
+        assert int(refused.headers["Retry-After"]) >= 1
+        assert client.post("/api/entities", json={}, headers=other).status_code != 429
+
     def test_a_backend_without_accounts_installs_no_limits(self) -> None:
         app = _build_app()
 
@@ -286,7 +375,7 @@ class TestOverRest:
 
     def test_under_auth_none_neither_limit_applies(self, monkeypatch: pytest.MonkeyPatch) -> None:
         # The tightest limits there are, were they installed.
-        monkeypatch.setattr(rate_limits, "limits_settings", lambda: LimitsSettings(1, 1, 1))
+        monkeypatch.setattr(rate_limits, "limits_settings", lambda: LimitsSettings(1, 1, 1, 1))
         monkeypatch.setattr(neighbor_routes, "_neighbourhood", _Neighbourhood(held=0))
         client = TestClient(_build_app(), base_url="http://localhost:8000")
         heavy = [client.get(_NEIGHBOURS).status_code for _ in range(5)]
@@ -311,14 +400,19 @@ def _refusal(result: Any) -> dict[str, Any] | None:
 
 
 class TestOverMcp:
+    #: A tool carried over REST too, and one served only on MCP, which is heavy because the catalog says so.
+    @pytest.mark.parametrize(("tool", "arguments"), [
+        ("artifact_query_find_neighbors", {"entity_id": "x"}),
+        ("artifact_verify", {}),
+    ])
     def test_a_third_heavy_call_at_once_is_refused_in_band_and_another_principal_is_served(
-        self, tmp_path: Path,
+        self, tmp_path: Path, tool: str, arguments: dict[str, Any],
     ) -> None:
         served = serving_accounts(tmp_path)
         _limited(served)
         ada = _principal_of(served, _bearer(served, "ada"))
         grace = _principal_of(served, _bearer(served, "grace"))
-        params = {"name": "artifact_query_find_neighbors", "arguments": {"entity_id": "x"}}
+        params = {"name": tool, "arguments": arguments}
 
         async def scenario() -> list[Any]:
             release = asyncio.Event()
@@ -372,5 +466,12 @@ class TestOverMcp:
     def test_a_tool_served_only_on_mcp_is_a_write_by_its_catalog_action(self) -> None:
         from src.application.operations import CATALOG
 
-        assert rate_limits.demand_of_operation(CATALOG.by_tool["artifact_bulk_write"]) == _WRITE
-        assert rate_limits.demand_of_operation(CATALOG.by_tool["artifact_query_viewpoint"]) == Demand(False, False)
+        assert rate_limits.demand_of_operation(CATALOG.by_tool["artifact_group"]) == _WRITE
+        assert rate_limits.demand_of_operation(CATALOG.by_tool["artifact_get_operation"]) == Demand(False, False)
+
+    def test_a_tool_served_only_on_mcp_is_heavy_as_the_catalog_declares_it(self) -> None:
+        from src.application.operations import CATALOG
+
+        assert rate_limits.demand_of_operation(CATALOG.by_tool["artifact_query_viewpoint"]) == Demand(True, False)
+        assert rate_limits.demand_of_operation(CATALOG.by_tool["artifact_bulk_write"]) == Demand(True, True)
+        assert rate_limits.demand_of_operation(CATALOG.by_tool["assurance_stpa_complete"]) == Demand(True, False)

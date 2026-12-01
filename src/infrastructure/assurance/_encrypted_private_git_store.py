@@ -21,6 +21,7 @@ import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from src.application.assurance.engagement_assignment import SoleEngagement, no_engagement
 from src.application.assurance.node_sorting import sorted_node_dicts
 from src.domain.assurance.arch_ref_identity import refs_to_retarget
 from src.domain.assurance.assurance_node_types import NODE_UPDATABLE
@@ -68,8 +69,10 @@ class EncryptedPrivateGitAssuranceStore(
     # at rest by the same path as the nodes it rates.
     _ASSESSMENT_SUFFIX = ".enc"
 
-    def __init__(self, repo_path: Path) -> None:
+    def __init__(self, repo_path: Path, *, sole_engagement: SoleEngagement = no_engagement) -> None:
         self._repo = repo_path
+        #: Asked on open: the engagement the items that record none are given, if any (`engagement_assignment`).
+        self._sole_engagement = sole_engagement
         self._fernet: Fernet | None = None
         self._unlocked = False
 
@@ -98,6 +101,8 @@ class EncryptedPrivateGitAssuranceStore(
             (self._repo / subdir).mkdir(exist_ok=True)
         self._unlocked = True
         logger.info("Encrypted private-git store unlocked at %s", self._repo)
+        if (engagement := self._sole_engagement()) is not None:
+            self.assign_unassigned(engagement)
 
     def lock(self) -> None:
         self._fernet = None

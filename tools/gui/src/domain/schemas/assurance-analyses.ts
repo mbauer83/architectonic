@@ -45,6 +45,9 @@ export type AssuranceAnalysisList = typeof AssuranceAnalysisListSchema.Type
 export const EngagementAssignmentSchema = Schema.Struct({
   engagement: Schema.String,
   assigned: Schema.Number,
+  edges_assigned: Schema.Number,
+  outside_view: Schema.Number,
+  message: Schema.String,
 })
 export type EngagementAssignment = typeof EngagementAssignmentSchema.Type
 

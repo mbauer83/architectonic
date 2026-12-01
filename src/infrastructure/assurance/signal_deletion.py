@@ -30,11 +30,23 @@ DELETE_STATUS_CODES: Mapping[str, int] = {
 class SnapshotDeletionStore(Protocol):
     """The deletion slice of the snapshot store."""
 
-    def delete_snapshot(self, snapshot_id: str) -> Mapping[str, Any] | None: ...
+    def get_snapshot(self, snapshot_id: str) -> Mapping[str, Any] | None: ...
 
     # Sequence, not list: list is invariant, so a list[dict] implementation would
     # not satisfy a list[Mapping] protocol.
-    def delete_anchor_snapshots(self, anchor_entity_id: str) -> Sequence[Mapping[str, Any]]: ...
+    def list_snapshots(self, *, anchor_entity_id: str | None = None) -> Sequence[Mapping[str, Any]]: ...
+
+    def delete_snapshot(self, snapshot_id: str) -> Mapping[str, Any] | None: ...
+
+
+def _delete_within_reach(snapshot_store: SnapshotDeletionStore, snapshot_id: str) -> Mapping[str, Any] | None:
+    """Delete one snapshot the writer reaches — of an engagement they read, at a level they are cleared for
+    (`write_clearance.within_reach`) — or nothing: another engagement's snapshot is not there for them."""
+    from src.application.assurance.write_clearance import within_reach  # noqa: PLC0415
+
+    if not within_reach(snapshot_store.get_snapshot(snapshot_id)):
+        return None
+    return snapshot_store.delete_snapshot(snapshot_id)
 
 
 def delete_snapshot(
@@ -43,7 +55,7 @@ def delete_snapshot(
     """Delete one snapshot by id, on the serialised assurance writer."""
     from src.infrastructure.assurance.write_serialization import run_write  # noqa: PLC0415
 
-    removed = run_write(lambda: snapshot_store.delete_snapshot(snapshot_id))
+    removed = run_write(lambda: _delete_within_reach(snapshot_store, snapshot_id))
     if removed is None:
         return {
             "status": "not_found",
@@ -56,10 +68,16 @@ def delete_snapshot(
 def delete_anchor_snapshots(
     anchor_entity_id: str, *, snapshot_store: SnapshotDeletionStore,
 ) -> dict[str, object]:
-    """Delete every snapshot for one anchor — the anchor-cleanup path."""
+    """Delete every snapshot for one anchor that the writer reaches — the anchor-cleanup path. Each is its own
+    audited transaction, as the store deletes them; another engagement's are left as they are."""
     from src.infrastructure.assurance.write_serialization import run_write  # noqa: PLC0415
 
-    removed = run_write(lambda: snapshot_store.delete_anchor_snapshots(anchor_entity_id))
+    def delete() -> list[Mapping[str, Any]]:
+        snapshots = snapshot_store.list_snapshots(anchor_entity_id=anchor_entity_id)
+        outcomes = [_delete_within_reach(snapshot_store, str(snapshot["snapshot_id"])) for snapshot in snapshots]
+        return [outcome for outcome in outcomes if outcome is not None]
+
+    removed = run_write(delete)
     if not removed:
         return {
             "status": "nothing_to_delete",

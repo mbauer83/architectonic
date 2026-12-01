@@ -1,11 +1,13 @@
 """How much one caller may ask at once and in a minute, where accounts are served.
 
-What is limited is read from the operation's route-policy row, and from nothing else:
+What is limited is read from the operation catalog and the operation's route-policy row:
 
-* a **heavy** operation is one whose row has the `derived-graph` timeout class. Per principal, at most
-  `limits.heavy_in_flight` run at once and `limits.heavy_per_minute` start in a minute;
-* a **write** is one whose row names a mutation domain. Per credential — a token, or the session of a browser
-  login — at most `limits.writes_per_minute` are made in a minute.
+* a **heavy** operation is one the catalog declares `heavy` (`operations.entry.Cost`), on REST and MCP alike.
+  Per principal, at most `limits.heavy_in_flight` run at once and `limits.heavy_per_minute` start in a minute;
+* a **write** is one whose row names a mutation domain, or, for an operation served only on MCP, one the
+  catalog does not call a read. Per credential — a token, or the session of a browser login — at most
+  `limits.writes_per_minute` are made in a minute, and per account, over all its credentials together, at most
+  `limits.account_writes_per_minute`, so that several credentials do not multiply one account's writes.
 
 An operation that is both counts against both, and is refused without spending either when one of them refuses
 it. A refusal is `429 rate_limited` with `Retry-After` on REST, and the same code in band on MCP.
@@ -13,36 +15,34 @@ it. A refusal is `429 rate_limited` with `Retry-After` on REST, and the same cod
 A backend that serves no accounts installs no limits: the one local user is never refused. System
 administrators are limited like everyone else.
 
-The counts are kept in this process, in a token bucket per key that refills evenly over the minute and an
-in-flight count per principal. The clock is injectable, so a test states the time rather than waiting for it.
+The counts are kept behind a port (`access.request_counters.RequestCounters`). The adapter wired in keeps them
+in this process (`rest.request_counters.InProcessCounters`, whose clock is injectable): a backend counts its own
+requests, and a shared counter store would plug in at the port without this module's callers changing.
 """
 
 from __future__ import annotations
 
-import math
-import threading
-import time
 from collections.abc import AsyncIterator, Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from types import TracebackType
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
 from fastapi import Request
 
+from src.application.access.request_counters import AtOnce, Claim, Rate, RequestCounters
 from src.application.operations.entry import Operation
 from src.config.limits_settings import LimitsSettings, limits_settings
 from src.domain.identity.principal import Principal, SessionCredential, TokenCredential
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.errors import ApiError, RateLimitedDetails
 from src.infrastructure.rest.dependencies import principal_of
+from src.infrastructure.rest.request_counters import InProcessCounters
 from src.infrastructure.rest.route_policy import BY_KEY, BY_OPERATION, RouteRow
 
-LimitName = Literal["heavy_in_flight", "heavy_per_minute", "writes_per_minute"]
+LimitName = Literal["heavy_in_flight", "heavy_per_minute", "writes_per_minute", "account_writes_per_minute"]
+_LIMITS: dict[str, LimitName] = {name: name for name in get_args(LimitName)}
 
 _STATE_KEY = "rate_limits"
-#: Above this many keys, the ones that would be full again and hold nothing in flight are forgotten.
-_KEYS_KEPT = 4096
-_MINUTE = 60.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,16 +61,16 @@ def demand_of_row(row: RouteRow) -> Demand:
     nothing: it is bounded by its own failure limit, and has no principal to count against."""
     if row.gate == "public":
         return NOTHING
-    return Demand(heavy=row.timeout_class == "derived-graph", write=row.mutation_domain != "none")
+    return Demand(heavy=row.operation.cost == "heavy", write=row.mutation_domain != "none")
 
 
 def demand_of_operation(operation: Operation) -> Demand:
     """What a call of `operation` asks: its route-policy row's demand. An operation served only on MCP has no
-    row; it is a write when the catalog says it changes something, and never heavy."""
+    row; it is heavy as the catalog declares it, and a write when the catalog says it changes something."""
     row = BY_OPERATION.get(operation.operation_id)
     if row is not None:
         return demand_of_row(row)
-    return Demand(heavy=False, write=operation.action != "read")
+    return Demand(heavy=operation.cost == "heavy", write=operation.action != "read")
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,15 +88,6 @@ class RateLimited:
         details = RateLimitedDetails(limit=self.limit, retry_after_seconds=self.retry_after_seconds)
         headers = {"Retry-After": str(self.retry_after_seconds)}
         return ApiError(429, "rate_limited", self.message, details, headers=headers)
-
-
-@dataclass(slots=True)
-class _Bucket:
-    tokens: float
-    at: float
-
-    def refilled(self, now: float, per_minute: int) -> float:
-        return min(float(per_minute), self.tokens + (now - self.at) * per_minute / _MINUTE)
 
 
 @dataclass
@@ -121,56 +112,42 @@ class Held:
 
 @dataclass
 class RateLimits:
+    """The limits, decided here and counted in `counters` (`access.request_counters`): this limiter says what a
+    request claims, and the counters take all of it or none."""
+
     settings: LimitsSettings
-    clock: Callable[[], float] = time.monotonic
-    _lock: threading.Lock = field(default_factory=threading.Lock)
-    _in_flight: dict[str, int] = field(default_factory=dict)
-    _heavy: dict[str, _Bucket] = field(default_factory=dict)
-    _writes: dict[str, _Bucket] = field(default_factory=dict)
+    counters: RequestCounters
 
     def admit(self, principal: Principal, demand: Demand) -> Held | RateLimited:
         """Admit a request of `principal` asking `demand`, holding what it takes until the hold is released;
         or the limit it meets, having taken nothing."""
-        if not (demand.heavy or demand.write):
+        claims = self._claims(principal, demand)
+        if not claims:
             return Held()
-        heavy_key, write_key = str(principal.id), _credential_key(principal)
-        settings = self.settings
-        with self._lock:
-            now = self.clock()
-            if demand.heavy:
-                if self._in_flight.get(heavy_key, 0) >= settings.heavy_in_flight:
-                    return RateLimited("heavy_in_flight", 1)
-                if (wait := _wait(self._heavy.get(heavy_key), now, settings.heavy_per_minute)) is not None:
-                    return RateLimited("heavy_per_minute", wait)
-            if demand.write:
-                if (wait := _wait(self._writes.get(write_key), now, settings.writes_per_minute)) is not None:
-                    return RateLimited("writes_per_minute", wait)
-            self._forget_the_idle(now)
-            if demand.write:
-                _take(self._writes, write_key, now, settings.writes_per_minute)
-            if not demand.heavy:
-                return Held()
-            _take(self._heavy, heavy_key, now, settings.heavy_per_minute)
-            self._in_flight[heavy_key] = self._in_flight.get(heavy_key, 0) + 1
-        return Held(lambda: self._done(heavy_key))
+        refused = self.counters.take(claims)
+        if refused is not None:
+            return RateLimited(_LIMITS[refused.claim.limit], refused.wait_seconds)
+        held = [claim for claim in claims if isinstance(claim, AtOnce)]
+        if not held:
+            return Held()
 
-    def _done(self, key: str) -> None:
-        with self._lock:
-            left = self._in_flight.get(key, 0) - 1
-            if left > 0:
-                self._in_flight[key] = left
-            else:
-                self._in_flight.pop(key, None)
+        def release() -> None:
+            for claim in held:
+                self.counters.release(claim)
 
-    def _forget_the_idle(self, now: float) -> None:
-        """Keep the tables bounded: a bucket that would be full again remembers nothing worth keeping."""
-        for table, per_minute in ((self._heavy, self.settings.heavy_per_minute),
-                                  (self._writes, self.settings.writes_per_minute)):
-            if len(table) <= _KEYS_KEPT:
-                continue
-            for key in [key for key, bucket in table.items()
-                        if bucket.refilled(now, per_minute) >= per_minute and key not in self._in_flight]:
-                del table[key]
+        return Held(release)
+
+    def _claims(self, principal: Principal, demand: Demand) -> list[Claim]:
+        settings, claims = self.settings, list[Claim]()
+        if demand.heavy:
+            claims.append(AtOnce("heavy_in_flight", f"in-flight:{principal.id}", settings.heavy_in_flight))
+            claims.append(Rate("heavy_per_minute", f"heavy:{principal.id}", settings.heavy_per_minute))
+        if demand.write:
+            claims.append(Rate("writes_per_minute", _credential_key(principal), settings.writes_per_minute))
+            claims.append(Rate(
+                "account_writes_per_minute", f"account:{principal.id}", settings.account_writes_per_minute,
+            ))
+        return claims
 
 
 def _credential_key(principal: Principal) -> str:
@@ -184,26 +161,10 @@ def _credential_key(principal: Principal) -> str:
             return f"principal:{principal.id}"
 
 
-def _wait(bucket: _Bucket | None, now: float, per_minute: int) -> int | None:
-    """Whole seconds until `bucket` holds one request again; None where it holds one now."""
-    if bucket is None:
-        return None
-    tokens = bucket.refilled(now, per_minute)
-    if tokens >= 1:
-        return None
-    return max(1, math.ceil((1 - tokens) * _MINUTE / per_minute))
-
-
-def _take(table: dict[str, _Bucket], key: str, now: float, per_minute: int) -> None:
-    bucket = table.get(key)
-    tokens = float(per_minute) if bucket is None else bucket.refilled(now, per_minute)
-    table[key] = _Bucket(tokens - 1, now)
-
-
 def rate_limits_for(access: AccessRuntime) -> RateLimits | None:
     """The limits a backend with `access` holds requests to: the configured ones where accounts are served,
     none where they are not."""
-    return RateLimits(limits_settings()) if access.settings.required else None
+    return RateLimits(limits_settings(), InProcessCounters()) if access.settings.required else None
 
 
 def install_rate_limiting(app: Any, access: AccessRuntime) -> None:

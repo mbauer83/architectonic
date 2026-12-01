@@ -51,6 +51,9 @@ CLEARANCE_LEVELS: Final = TLP_ORDER[1:]
 #: engagements' items a holder reads comes from their ordinary roles (7.5).
 DEPLOYMENT_ONLY_ROLES: Final = frozenset({ASSURANCE_WRITER, *(clearance_role(level) for level in CLEARANCE_LEVELS)})
 
+#: The level each clearance role reads the store up to: `clearance-amber` → `TLP:AMBER`.
+CLEARANCE_ROLE_LEVELS: Final = {clearance_role(level): level for level in CLEARANCE_LEVELS}
+
 #: Every role the product ships.
 ROLES: Final = (READER, WRITER, ADMIN, ASSURANCE_WRITER, *(clearance_role(level) for level in CLEARANCE_LEVELS))
 
