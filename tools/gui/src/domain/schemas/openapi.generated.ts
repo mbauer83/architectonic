@@ -7443,8 +7443,6 @@ export interface components {
             conn_out: number;
             /** Disposition */
             disposition: string | null;
-            /** Engagement */
-            engagement: string | null;
             /** Failure Type */
             failure_type: string | null;
             /** Mode */
