@@ -8,7 +8,7 @@ recorded engagement is never moved.
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 
 from src.application.assurance.ports import ConfidentialAssuranceStore
@@ -40,3 +40,8 @@ def assign_unassigned(
     if engagement not in served:
         return NotServed(engagement)
     return Assigned(engagement, store.assign_unassigned(engagement))
+
+
+def records_no_engagement(record: Mapping[str, object]) -> bool:
+    """Whether `record` — an analysis, node or edge — is one `assign_unassigned` would give an engagement."""
+    return not record.get("engagement")

@@ -1,12 +1,12 @@
 import type { Assignment } from './schemas/accessAdministration'
 import { endsWithin } from './posixTime'
-import { SYSTEM_ADMINISTRATOR_ROLE } from './accessRoles'
+import { EVERY_ENGAGEMENT, SYSTEM_ADMINISTRATOR_ROLE } from './accessRoles'
 
 /**
  * Who holds which roles where in one engagement, as a matrix: one row per account or group holding a
  * role here, one column for the engagement as a whole and one per space, and in each cell every role the
- * row's subject holds there. A role given on the whole deployment shows in the engagement's column; one
- * given on a whole space, for every engagement, shows in that space's column. Each is marked so.
+ * row's subject holds there. A role given in every engagement shows in the engagement's column; one
+ * given on a whole space, in every engagement, shows in that space's column. Each is marked so.
  */
 
 export interface MatrixColumn {
@@ -23,8 +23,11 @@ export interface MatrixRow {
   readonly subjectId: string
 }
 
-/** How wide a held role reaches beyond the cell it is drawn in. */
-export type Breadth = 'here' | 'whole deployment' | 'all engagements'
+/** How wide a held role reaches beyond the cell it is drawn in: here only, or the same in every engagement. */
+export type Breadth = 'here' | 'every-engagement'
+
+/** A breadth as a cell says it beside the role; nothing for a role held here only. */
+export const breadthWords = (breadth: Breadth): string => (breadth === 'here' ? '' : EVERY_ENGAGEMENT)
 
 export interface MatrixRole {
   readonly assignment: Assignment
@@ -38,8 +41,7 @@ export interface RoleMatrix {
 }
 
 const breadthOf = (assignment: Assignment): Breadth => {
-  if (assignment.engagement !== null) return 'here'
-  return assignment.space === null ? 'whole deployment' : 'all engagements'
+  return assignment.engagement === null ? 'every-engagement' : 'here'
 }
 
 const columnKey = (space: string | null): string => (space === null ? 'engagement' : `space:${space}`)

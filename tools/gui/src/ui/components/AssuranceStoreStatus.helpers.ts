@@ -58,7 +58,7 @@ const LOCKED: AssuranceStatusBanner = {
 const NOT_CLEARED: AssuranceStatusBanner = {
   state: 'not_cleared',
   title: 'You are not cleared for the assurance store',
-  hint: 'Ask a system administrator for clearance. Clearance is given on the whole deployment; which '
+  hint: 'Ask a system administrator for clearance. Clearance is given in every engagement at once; which '
     + "engagements' assurance work you then read follows from your roles on them.",
   command: null,
   showGettingStarted: false,

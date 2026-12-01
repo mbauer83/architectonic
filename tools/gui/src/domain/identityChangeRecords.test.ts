@@ -13,6 +13,16 @@ describe('a recorded change', () => {
     expect(changeSentence(record('assignment-added', {
       subject_kind: 'account', subject_id: 'usr_tom', role: 'writer', resource: 'Engagement::"ENG"',
     }, { space: 'storefront' }), nameOf)).toBe('Ada gave Tom Writer on the space storefront in ENG.')
+    expect(changeSentence(record('assignment-added', {
+      subject_kind: 'account', subject_id: 'usr_tom', role: 'reader',
+    }, { engagement: null }), nameOf)).toBe('Ada gave Tom Reader in every engagement.')
+    expect(changeSentence(record('assignment-removed', {
+      subject_kind: 'account', subject_id: 'usr_tom', role: 'reader',
+    }, { engagement: null, space: 'storefront' }), nameOf))
+      .toBe('Ada took Reader on the space storefront in every engagement from Tom.')
+    expect(changeSentence(record('assignment-added', {
+      subject_kind: 'account', subject_id: 'usr_tom', role: 'reader',
+    }), nameOf)).toBe('Ada gave Tom Reader on ENG.')
     expect(changeSentence(record('membership-removed', { group: 'grp_arch', account: 'usr_tom' }), nameOf))
       .toBe('Ada removed Tom from Architects.')
     expect(changeSentence(record('account-disabled', { account: 'usr_tom' }, { by: 'os:root' }), nameOf))

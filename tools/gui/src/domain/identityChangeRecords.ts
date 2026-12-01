@@ -1,6 +1,6 @@
 import type { IdentityChangeRecord } from './schemas/accessAdministration'
 import type { components } from './schemas/openapi.generated'
-import { roleName } from './accessRoles'
+import { placePhrase, roleName } from './accessRoles'
 import { shownDay } from './posixTime'
 
 /**
@@ -16,19 +16,16 @@ type IdentityChange = components['schemas']['IdentityChanges']['changes'][number
 /** Names for ids: accounts and groups as the page could read them. */
 export type NameOf = (id: string) => string
 
-const place = (record: IdentityChangeRecord): string => {
-  if (record.engagement === null) return 'the whole deployment'
-  return record.space === null ? record.engagement : `the space ${record.space} in ${record.engagement}`
-}
+const place = (record: IdentityChangeRecord): string => placePhrase(record.engagement, record.space)
 const until = (record: IdentityChangeRecord): string =>
   record.expires_at === null ? '' : ` until ${shownDay(record.expires_at)}`
 
 const SENTENCES: Readonly<Record<string, (record: IdentityChangeRecord, name: NameOf, who: string) => string>> = {
   'assignment-added': (record, name, who) =>
     `${who} gave ${name(record.subject.subject_id ?? '')} ${roleName(record.subject.role ?? '')}`
-    + ` on ${place(record)}${until(record)}.`,
+    + ` ${place(record)}${until(record)}.`,
   'assignment-removed': (record, name, who) =>
-    `${who} took ${roleName(record.subject.role ?? '')} on ${place(record)}`
+    `${who} took ${roleName(record.subject.role ?? '')} ${place(record)}`
     + ` from ${name(record.subject.subject_id ?? '')}.`,
   'membership-added': (record, name, who) =>
     `${who} added ${name(record.subject.account ?? '')} to ${name(record.subject.group ?? '')}${until(record)}.`,

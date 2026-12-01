@@ -25,7 +25,7 @@ describe('the places a role is given on', () => {
     expect(rolePlaces(state(false, ['admin'])).map((place) => place.label)).toEqual(['All of ENG', 'storefront in ENG'])
   })
 
-  it('add the whole deployment for a system administrator', () => {
+  it('add every engagement for a system administrator', () => {
     expect(rolePlaces(state(true, [])).map((place) => place.key)).toEqual(['engagement', 'space:storefront', 'deployment'])
   })
 

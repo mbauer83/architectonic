@@ -62,7 +62,7 @@ export const ScopeMaskSchema = Schema.Struct({
 })
 export type ScopeMask = typeof ScopeMaskSchema.Type
 
-/** One role held on one scope. `engagement` and `space` both null is the whole deployment. */
+/** One role held on one scope. `engagement` null is every engagement, those added later included. */
 export const GrantSchema = Schema.Struct({
   subject_kind: Schema.Literal('account', 'group'),
   subject_id: Schema.String,

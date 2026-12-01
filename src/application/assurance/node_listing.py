@@ -18,6 +18,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from src.application.assurance.engagement_assignment import records_no_engagement
 from src.application.assurance.exposure import AssuranceExposurePolicy, Visible
 from src.application.assurance.node_sorting import SortOrder, resolve_node_sort
 from src.application.assurance.ports import ConfidentialAssuranceStore
@@ -38,6 +39,9 @@ class NodeFilter:
     tlp: str | None = None
     binding_status: str | None = None
     analysis_id: str | None = None
+    #: Only nodes that record no engagement: made before items recorded one, and given to an
+    #: engagement by a system administrator (`assign_unassigned`).
+    unassigned: bool = False
 
 
 @dataclass(frozen=True)
@@ -88,6 +92,7 @@ def list_visible_nodes(
             analysis_id=narrowed_by.analysis_id,
         )
         if narrowed_by.binding_status is None or str(node.get("binding_status") or "") == narrowed_by.binding_status
+        if not narrowed_by.unassigned or records_no_engagement(node)
     ]
     visible, withheld = policy.filter_nodes(matched)
     key = _node_key(column)

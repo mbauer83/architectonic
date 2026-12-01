@@ -5,16 +5,12 @@
  */
 import { computed } from 'vue'
 import type { Grant } from '../../domain/schemas/access'
-import { roleName } from '../../domain/accessRoles'
+import { placePhrase, roleName } from '../../domain/accessRoles'
 import { shownDay } from '../../domain/posixTime'
 
 const props = defineProps<{ grant: Grant, throughGroup?: boolean }>()
 
-const place = computed(() => {
-  const { engagement, space } = props.grant
-  if (engagement === null) return space === null ? 'the whole deployment' : `the space ${space}, all engagements`
-  return space === null ? engagement : `the space ${space} in ${engagement}`
-})
+const place = computed(() => placePhrase(props.grant.engagement, props.grant.space))
 const how = computed(() => [
   props.throughGroup === true ? 'through a group' : 'directly',
   props.grant.expires_at === null ? 'no end' : `until ${shownDay(props.grant.expires_at)}`,
@@ -23,7 +19,7 @@ const how = computed(() => [
 
 <template>
   <span class="grant-line">
-    <span><strong>{{ roleName(grant.role) }}</strong> on <strong>{{ place }}</strong></span>
+    <span><strong>{{ roleName(grant.role) }}</strong> {{ place }}</span>
     <span class="grant-line__how">{{ how }}</span>
   </span>
 </template>

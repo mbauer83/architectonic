@@ -23,6 +23,7 @@ from pathlib import Path
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.access.acting import acting_principal
+from src.application.assurance.analysis_listing import AnalysisFilter, list_visible_analyses
 from src.application.assurance.exposure import exposure_policy_of
 from src.application.assurance.reader_reach import is_cleared
 from src.application.response_shaping import project_page, records_page
@@ -296,7 +297,8 @@ def register_read_tools(server: MCPServer) -> None:
         name="assurance_list_analyses",
         description=(
             "List assurance analyses — the aggregate roots for units of STPA/CAST/GRC work. "
-            "Filter by method (STPA/CAST/GRC) or status. Pass analysis_id to fetch one analysis. "
+            "Filter by method (STPA/CAST/GRC) or status; unassigned=true keeps only analyses that record no "
+            "engagement. Pass analysis_id to fetch one analysis. "
             "Above-ceiling analyses are omitted; an absent or above-ceiling id returns not_found. "
             "The list is one page of analyses, by id. " + PAGE_HINT + FIELDS_HINT
         ),
@@ -306,6 +308,7 @@ def register_read_tools(server: MCPServer) -> None:
         method: str | None = None,
         status: str | None = None,
         analysis_id: str | None = None,
+        unassigned: bool = False,
         limit: int | None = None,
         cursor: str | None = None,
         fields: list[str] | None = None,
@@ -320,7 +323,9 @@ def register_read_tools(server: MCPServer) -> None:
             if isinstance(outcome, Visible):
                 return {"analysis": outcome.value}
             return ctx.not_found_response(analysis_id)
-        exposed, _ = policy.filter_analyses(ctx.store.list_analyses(method=method, status=status))
+        exposed, _ = list_visible_analyses(
+            ctx.store, policy, AnalysisFilter(method=method, status=status, unassigned=unassigned),
+        )
         return project_page(records_page(
             exposed, PageRequest(limit=page_size("assurance_list_analyses", limit), cursor=cursor),
             by=("analysis_id",),

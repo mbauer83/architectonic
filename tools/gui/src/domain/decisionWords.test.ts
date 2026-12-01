@@ -18,7 +18,8 @@ describe('a decision in words', () => {
     expect(decisionSentence(decision({
       operation_id: 'access_replace_policy_set', resource: 'Deployment::"deployment"',
       determining: ['mask-diff:abc', 'gained:3', 'lost:1'],
-    }))).toMatch(/^ada@example\.org was allowed: .+, on the deployment \(3 gained, 1 lost\)\.$/)
+    }))).toMatch(/^ada@example\.org was allowed: .+, in every engagement \(3 gained, 1 lost\)\.$/)
+    expect(resourceWords('Deployment::"deployment"')).toBe('every engagement')
   })
 
   it('reads a resource it does not know as it is, and an operation without a summary as its id in words', () => {

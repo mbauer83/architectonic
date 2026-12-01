@@ -1,4 +1,5 @@
 import {
+  AssuranceTransportSchema,
   PasswordLinkValiditySchema,
   AnyClientGrantSchema,
   AccountChangedSchema, AccountGrantsSchema, AccountSchema, AssignmentSchema, ChangesMadeSchema,
@@ -6,6 +7,7 @@ import {
   PasswordLinkIssuedSchema, RoleSchema,
 } from '../../domain/schemas/accessAdministration'
 import type {
+  AssuranceTransport,
   PasswordLinkValidity,
   AnyClientGrant,
   Account, AccountGrants, Assignment, ChangesMade, DeploymentAccess, Group, IdentityChangePreview,
@@ -133,5 +135,12 @@ export const replaceLinkValidity = async (
   change: { readonly reset_minutes: number | null, readonly invitation_hours: number | null },
 ): Promise<PasswordLinkValidity> =>
   decoded(await request(admin('/password-link-validity'), 'PUT', change), PasswordLinkValiditySchema)
+
+export const readAssuranceTransport = async (): Promise<AssuranceTransport> =>
+  decoded(await request(admin('/assurance-transport'), 'GET'), AssuranceTransportSchema)
+
+/** State the most sensitive level served over plain HTTP; null goes back to the default, TLP:GREEN. */
+export const replaceAssuranceTransport = async (level: string | null): Promise<AssuranceTransport> =>
+  decoded(await request(admin('/assurance-transport'), 'PUT', { level }), AssuranceTransportSchema)
 
 export type { Account, AccountGrants, Group, IdentityChangePreview, IdentityChangeRecord, Role }

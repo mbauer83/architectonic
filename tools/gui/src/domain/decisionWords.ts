@@ -1,5 +1,6 @@
 import type { Decision } from './schemas/accessAdministration'
 import { OPERATION_SUMMARIES } from './schemas/operationSummaries.generated'
+import { EVERY_ENGAGEMENT } from './accessRoles'
 
 /**
  * A decision of the log as a sentence: who was allowed or refused what, on which place, and — for an
@@ -15,12 +16,18 @@ const AREA_PREFIX = /^[a-z]+_/
 export const operationWords = (operationId: string): string =>
   OPERATION_SUMMARIES[operationId] ?? operationId.replace(AREA_PREFIX, '').replaceAll('_', ' ')
 
-/** A policy resource (`Repository::"ENG"`) as a place: its id, or the deployment. */
+const DEPLOYMENT_RESOURCE = /^(?:[A-Za-z]+::)*Deployment::"[^"]*"$/
+
+/** A policy resource (`Repository::"ENG"`) as a place: its id, or every engagement for the deployment's. */
 export const resourceWords = (resource: string): string => {
+  if (DEPLOYMENT_RESOURCE.test(resource)) return 'every engagement'
   const named = /^(?:[A-Za-z]+::)*([A-Za-z]+)::"([^"]*)"$/.exec(resource)
-  if (named === null) return resource
-  return named[1] === 'Deployment' ? 'the deployment' : named[2] ?? resource
+  return named === null ? resource : named[2] ?? resource
 }
+
+/** The resource as the sentence places it: *in every engagement*, *on ENG*. */
+const resourcePhrase = (resource: string): string =>
+  (DEPLOYMENT_RESOURCE.test(resource) ? EVERY_ENGAGEMENT : `on ${resourceWords(resource)}`)
 
 /** What an activation recorded beside its decision: `gained:N` and `lost:N`. */
 const activationCounts = (decision: Decision): string | null => {
@@ -36,6 +43,6 @@ export const decisionSentence = (decision: Decision): string => {
   const via = decision.token_name === null ? '' : ` with the token ${decision.token_name}`
   const verdict = decision.outcome === 'allow' ? 'was allowed' : 'was refused'
   const counts = activationCounts(decision)
-  return `${who}${via} ${verdict}: ${operationWords(decision.operation_id)}, on ${resourceWords(decision.resource)}`
+  return `${who}${via} ${verdict}: ${operationWords(decision.operation_id)}, ${resourcePhrase(decision.resource)}`
     + `${counts === null ? '' : ` (${counts})`}.`
 }

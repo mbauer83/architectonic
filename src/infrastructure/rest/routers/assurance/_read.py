@@ -134,10 +134,12 @@ def list_assurance_nodes(
     tlp: str | None = None,
     binding_status: str | None = None,
     analysis_id: str | None = None,
+    unassigned: bool = False,
     sort: str = MOST_RECENTLY_UPDATED_FIRST[0],
     order: str = MOST_RECENTLY_UPDATED_FIRST[1],
 ) -> JSONResponse:
-    """One page of the assurance nodes this reader may see, filtered, in the requested order."""
+    """One page of the assurance nodes this reader may see, filtered, in the requested order. `unassigned`
+    keeps only those that record no engagement, which `POST /api/assurance/assign-engagement` gives to one."""
     ctx, pol = _policy()
     if pol.check_locked():
         raise _locked_response()
@@ -145,7 +147,7 @@ def list_assurance_nodes(
         ctx.store, pol,
         NodeFilter(
             node_type=node_type, status=status, concern_class=concern_class, tlp=tlp,
-            binding_status=binding_status or None, analysis_id=analysis_id,
+            binding_status=binding_status or None, analysis_id=analysis_id, unassigned=unassigned,
         ),
         sort=sort, order=order, page=page,
     )

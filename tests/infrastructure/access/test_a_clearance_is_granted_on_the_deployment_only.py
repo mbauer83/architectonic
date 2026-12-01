@@ -1,8 +1,8 @@
 """A clearance, and the assurance writer's role, is granted on the deployment only (owner, 2026-12-01).
 
 The assurance store belongs to the deployment. A clearance role given on an engagement or a space would read
-as access and reach nothing, so it is refused (422 on `role`), saying that clearance is granted on the
-deployment and that which engagements' assurance work its holder reads comes from their ordinary roles.
+as access and reach nothing, so it is refused (422 on `role`), saying that clearance is given in every
+engagement at once and that which engagements' assurance work its holder reads comes from their ordinary roles.
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ def test_an_assurance_role_off_the_deployment_is_refused(tmp_path: Path, role: s
         assign_role(served.identity, Grant("account", ada.id, role, scope), actor="test", now=NOW)
 
     assert refused.value.code == "deployment_only_role"
-    assert "deployment" in str(refused.value) and "ordinary roles" in str(refused.value)
+    assert "in every engagement" in str(refused.value) and "ordinary roles" in str(refused.value)
 
 
 def test_on_the_deployment_it_is_given(tmp_path: Path) -> None:

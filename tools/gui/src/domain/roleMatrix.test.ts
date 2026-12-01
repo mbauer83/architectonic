@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assignmentMatrix, roleMatrix } from './roleMatrix'
+import { assignmentMatrix, breadthWords, roleMatrix } from './roleMatrix'
 
 const assignment = (subject_id: string, role: string, engagement: string | null, space: string | null = null,
   subject_kind: 'account' | 'group' = 'account', expires_at: number | null = null) =>
@@ -34,8 +34,10 @@ describe('the role matrix of an engagement', () => {
     }
 
     expect(cell('tom', storefront)).toEqual([['writer', 'here'], ['reviewer', 'here']])
-    expect(cell('aud', whole)).toEqual([['reader', 'whole deployment']])
-    expect(cell('jonas', storefront)).toEqual([['admin', 'all engagements']])
+    expect(cell('aud', whole)).toEqual([['reader', 'every-engagement']])
+    expect(cell('jonas', storefront)).toEqual([['admin', 'every-engagement']])
+    expect(breadthWords('every-engagement')).toBe('in every engagement')
+    expect(breadthWords('here')).toBe('')
   })
 
   it('excludes deactivated assignments from held roles and subject rows', () => {

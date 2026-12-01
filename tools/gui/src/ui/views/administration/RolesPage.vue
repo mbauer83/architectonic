@@ -12,7 +12,7 @@ import type { Administrator } from '../../../domain/schemas/access'
 import type { Assignment, Role } from '../../../domain/schemas/accessAdministration'
 import { engagementOf, roleName } from '../../../domain/accessRoles'
 import { rolePlaces } from '../../../domain/rolePlaces'
-import { assignmentMatrix, type MatrixColumn, type MatrixRow } from '../../../domain/roleMatrix'
+import { assignmentMatrix, breadthWords, type MatrixColumn, type MatrixRow } from '../../../domain/roleMatrix'
 import { ATTENTION_DAYS } from '../../../domain/administrationAttention'
 import { nowInSeconds } from '../../../domain/posixTime'
 import { useAccess } from '../../composables/useAccess'
@@ -219,7 +219,7 @@ onMounted(async () => {
                     :class="{ 'chip--quiet': breadth !== 'here' || assignment.deactivated }"
                   >{{ roleName(assignment.role) }}<template
                     v-if="breadth !== 'here'"
-                  > · {{ breadth }}</template>
+                  > · {{ breadthWords(breadth) }}</template>
                     <DeactivatedMarker
                       v-if="assignment.deactivated"
                       :deactivated="assignment.deactivated"
