@@ -9,6 +9,7 @@ from collections.abc import Mapping
 from src.application.identity.records import (
     Account,
     AssignmentChange,
+    AssuranceTransportCapStated,
     AttachedEngagement,
     Group,
     LinkKind,
@@ -212,6 +213,12 @@ class SqliteIdentityView:
         )
         return LinkValidityChanged(
             row["kind"], row["seconds"], row["changed_at"], PrincipalId(row["changed_by"]),
+        ) if row else None
+
+    def assurance_transport_cap(self) -> AssuranceTransportCapStated | None:
+        row = self._one("SELECT level, changed_at, changed_by FROM assurance_transport_cap WHERE id = 1")
+        return AssuranceTransportCapStated(
+            row["level"], row["changed_at"], PrincipalId(row["changed_by"]),
         ) if row else None
 
     def account_of_external(self, issuer: str, subject: str) -> PrincipalId | None:

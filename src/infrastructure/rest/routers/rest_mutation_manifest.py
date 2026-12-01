@@ -164,6 +164,7 @@ IDENTITY_REST_OPERATIONS: frozenset[str] = frozenset({
     "access_remove_group_member",
     "access_replace_oauth_authorization",
     "access_replace_password_link_validity",
+    "access_replace_assurance_transport",
 })
 
 #: Write-shaped operations that change which repositories the deployment serves: their route rows say

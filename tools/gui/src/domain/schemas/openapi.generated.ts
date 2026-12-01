@@ -151,6 +151,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/api/access/assurance-transport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How far the assurance store is read over plain HTTP
+         * @description The most sensitive level the assurance store serves where accounts are served over plain HTTP, the
+         *     default it replaces, whether it applies to this deployment, and who stated it where it is not the
+         *     default.
+         */
+        get: operations["access_read_assurance_transport"];
+        /**
+         * State how far the assurance store is read over plain HTTP
+         * @description State the most sensitive level served over plain HTTP; null goes back to TLP:GREEN. It holds from the
+         *     next request. Each reader is still held to their clearance and the deployment's `max_classification`.
+         */
+        put: operations["access_replace_assurance_transport"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/api/access/changes": {
         parameters: {
             query?: never;
@@ -807,7 +834,8 @@ export interface paths {
         };
         /**
          * Server Info
-         * @description Return server configuration including admin-mode and read-only status.
+         * @description Return server configuration including admin-mode and read-only status. Where the repositories are
+         *     on the server's disk is said to system administrators only; anyone else is answered null.
          */
         get: operations["admin_read_server_info"];
         put?: never;
@@ -7611,6 +7639,27 @@ export interface components {
             status: "unlocked" | "locked" | "not_initialised";
             /** Unlocked */
             unlocked: boolean;
+        };
+        /** AssuranceTransportChange */
+        AssuranceTransportChange: {
+            /** Level */
+            level: string | null;
+        };
+        /**
+         * AssuranceTransportResponse
+         * @description How far the assurance store is read where accounts are served over plain HTTP.
+         */
+        AssuranceTransportResponse: {
+            /** Applies */
+            applies: boolean;
+            /** Changed At */
+            changed_at: number | null;
+            /** Changed By */
+            changed_by: string | null;
+            /** Default */
+            default: string;
+            /** Level */
+            level: string;
         };
         /**
          * AssuranceVerificationFinding
@@ -21128,6 +21177,86 @@ export interface operations {
                 };
             };
             /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_read_assurance_transport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssuranceTransportResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_replace_assurance_transport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssuranceTransportChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssuranceTransportResponse"];
+                };
+            };
+            /** @description The level is not one of the TLP order's */
             422: {
                 headers: {
                     [name: string]: unknown;

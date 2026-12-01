@@ -397,6 +397,13 @@ What a reader is shown is the lowest of three levels: their clearance, the deplo
 `storage.assurance.max_classification`, and, where accounts are served over plain HTTP, the
 transport's cap.
 
+The transport's cap is TLP:GREEN. Running over plain HTTP does not lift it. A system administrator
+lifts it by stating another level with `PUT /admin/api/access/assurance-transport`
+(`{"level": "TLP:AMBER"}`), and goes back to TLP:GREEN by stating `null`. The statement is kept in
+the access store with the account that made it and when, and `GET` on the same address answers both.
+It holds from the next request. Each reader is still held to their clearance and to
+`max_classification`.
+
 Unlocking and locking the store are for system administrators only. A policy text that gives
 another account a role over the store does not change that.
 

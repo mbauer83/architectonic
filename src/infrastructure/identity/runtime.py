@@ -47,6 +47,7 @@ from src.application.access.scope_mask import (
     grid_cells,
 )
 from src.application.artifacts.visibility import NOTHING, VisibilityScope
+from src.application.identity.assurance_transport import http_cap
 from src.application.identity.context import Identity
 from src.application.identity.password_link_mail import LinkTemplates
 from src.application.identity.ports import IdentityView
@@ -302,9 +303,20 @@ class AccessRuntime:
             transport_cap=self._transport_cap(),
         )
 
+    @property
+    def serves_accounts_over_http(self) -> bool:
+        """Whether accounts are served over plain HTTP: where the assurance store's transport cap applies."""
+        return self.settings.required and self.settings.transport == "http"
+
     def _transport_cap(self) -> str | None:
-        """What plain HTTP lets the store serve to accounts; None where nothing about the transport caps it."""
-        return HTTP_DEFAULT_CAP if self.settings.required and self.settings.transport == "http" else None
+        """What plain HTTP lets the store serve to accounts: TLP:GREEN unless a system administrator stated
+        another level (`identity.assurance_transport`); None where nothing about the transport caps it."""
+        if not self.serves_accounts_over_http:
+            return None
+        if self.identity is None:
+            return HTTP_DEFAULT_CAP
+        with self.identity.store.reading() as view:
+            return http_cap(view)
 
     def would_permit(
         self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],

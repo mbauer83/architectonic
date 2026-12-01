@@ -108,3 +108,27 @@ def unlocked_store_at(db_path: Path) -> Iterator[Any]:
         yield store
     finally:
         store.lock()
+
+
+class _NoArchive:
+    def append(self, *_args: object, **_kwargs: object) -> None:
+        return None
+
+
+@contextmanager
+def serving_the_store_at(db_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Any]:
+    """An empty store at *db_path*, unlocked, as the store every assurance read and write of this process
+    opens — over REST and MCP alike — on a deployment whose own ceiling is TLP:RED."""
+    from types import SimpleNamespace
+
+    from src.domain.assurance.classification import TLP_RED
+    from src.infrastructure.mcp.assurance_mcp.context import AssuranceContext
+
+    with unlocked_store_at(db_path) as opened:
+        bundle = SimpleNamespace(
+            store=opened, archive=_NoArchive(), snapshot_store=None, vex_store=None,
+            store_backend="sqlcipher", signals_backend="sqlcipher", archive_backend="standard",
+        )
+        monkeypatch.setattr(AssuranceContext, "_bundle", lambda _self: bundle)
+        monkeypatch.setattr(AssuranceContext, "max_classification", property(lambda _self: TLP_RED))
+        yield opened

@@ -35,12 +35,11 @@ from src.domain.identity.grant_scope import GrantScope
 from src.domain.identity.principal import Principal, SessionCredential
 from src.infrastructure.backend.authentication import PRINCIPAL_KEY
 from src.infrastructure.mcp import mcp_assurance_server
-from src.infrastructure.mcp.assurance_mcp.context import AssuranceContext
 from src.infrastructure.mcp.operation_server import enforce_tool_access
 from src.infrastructure.rest.routers.diagrams import _serving
 from src.infrastructure.rest.routers.viewpoints._freshness import fresh_viewpoints_runtime_catalogs_dependency
 from tests.support.access_fixtures import ServedAccounts, serving_accounts
-from tests.support.assurance_store_template import unlocked_store_at
+from tests.support.assurance_store_template import serving_the_store_at
 from tests.support.identity_fixtures import NOW, account, cleared
 
 pytest.importorskip("sqlcipher3", reason="sqlcipher3 not installed")
@@ -49,21 +48,10 @@ HTTPS = "https://localhost:8000"
 _CONTROL_STRUCTURE = "CSD@1.aaaaaa.amber-control-structure"
 
 
-class _Archive:
-    def append(self, *_args: object, **_kwargs: object) -> None:
-        return None
-
-
 @pytest.fixture()
 def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Any]:
     """A scratch store, unlocked, as the store every assurance read of this process opens."""
-    with unlocked_store_at(tmp_path / "assurance" / "store.db") as opened:
-        bundle = SimpleNamespace(
-            store=opened, archive=_Archive(), snapshot_store=None, vex_store=None,
-            store_backend="sqlcipher", signals_backend="sqlcipher", archive_backend="standard",
-        )
-        monkeypatch.setattr(AssuranceContext, "_bundle", lambda _self: bundle)
-        monkeypatch.setattr(AssuranceContext, "max_classification", property(lambda _self: TLP_RED))
+    with serving_the_store_at(tmp_path / "assurance" / "store.db", monkeypatch) as opened:
         yield opened
 
 

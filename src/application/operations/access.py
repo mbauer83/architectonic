@@ -51,6 +51,9 @@ OPERATIONS = (
     # How long those links stay usable: the deployment's, so a system administrator's.
     Operation("access_read_password_link_validity", "administer", r.deployment),
     Operation("access_replace_password_link_validity", "administer", r.deployment),
+    # How far the assurance store is read over plain HTTP: the deployment's, so a system administrator's.
+    Operation("access_read_assurance_transport", "administer", r.deployment),
+    Operation("access_replace_assurance_transport", "administer", r.deployment),
     # Public, and open to someone logged in as well, as logging in is.
     Operation("access_create_password_reset", "write", r.deployment, self_service=True),
     Operation("access_read_password_link", "read", r.deployment, self_service=True),

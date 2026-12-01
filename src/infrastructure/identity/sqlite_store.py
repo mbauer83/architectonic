@@ -20,6 +20,7 @@ from pathlib import Path
 
 from src.application.identity.records import (
     Account,
+    AssuranceTransportCapStated,
     AttachedEngagement,
     Group,
     LinkKind,
@@ -257,6 +258,16 @@ class _SqliteIdentityChange(SqliteIdentityView):
 
     def drop_password_link_validity(self, kind: LinkKind) -> None:
         self._run("DELETE FROM password_link_validity WHERE kind = ?", kind)
+
+    def state_assurance_transport_cap(self, cap: AssuranceTransportCapStated) -> None:
+        # Who may see how much: it moves the generation, as a grant does.
+        self._authority(
+            "INSERT OR REPLACE INTO assurance_transport_cap (id, level, changed_at, changed_by) VALUES (1, ?, ?, ?)",
+            cap.level, cap.changed_at, cap.changed_by,
+        )
+
+    def drop_assurance_transport_cap(self) -> None:
+        self._authority("DELETE FROM assurance_transport_cap WHERE id = 1")
 
     def insert_password_link(self, link: PasswordLink, secret_hash: str) -> None:
         self._run(

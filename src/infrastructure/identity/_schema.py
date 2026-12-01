@@ -163,6 +163,13 @@ CREATE TABLE IF NOT EXISTS password_link_validity (
     changed_by TEXT NOT NULL
 ) STRICT;
 
+CREATE TABLE IF NOT EXISTS assurance_transport_cap (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    level TEXT NOT NULL,
+    changed_at INTEGER NOT NULL,
+    changed_by TEXT NOT NULL
+) STRICT;
+
 CREATE TABLE IF NOT EXISTS tokens (
     id TEXT PRIMARY KEY,
     secret_hash TEXT NOT NULL UNIQUE,

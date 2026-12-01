@@ -46,6 +46,14 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
         TYPED, mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
     ),
     RouteRow(
+        "GET", "/admin/api/access/assurance-transport", "singleton", "access_read_assurance_transport",
+        TYPED, response=ITEM,
+    ),
+    RouteRow(
+        "PUT", "/admin/api/access/assurance-transport", "singleton", "access_replace_assurance_transport",
+        TYPED, mutation_domain="identity", max_body_bytes=_LOGIN_BODY_BYTES,
+    ),
+    RouteRow(
         "GET", "/api/access/oauth/authorizations/{request_id}", "detail", "access_read_oauth_authorization", TYPED,
         identity_parameters=("request_id",), response=ITEM,
     ),
