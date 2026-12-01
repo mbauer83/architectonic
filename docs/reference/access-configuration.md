@@ -336,7 +336,9 @@ The proxy must set `X-Forwarded-For`. Moving an intranet deployment from HTTP to
 
 An account reads and changes an engagement through a **role**: reader, writer or admin. A role is
 given on the whole engagement or on a **space**, to an account or to a group of accounts.
-A system administrator can give a role on the whole deployment, which covers every engagement.
+A system administrator can give a role in every engagement: the same role in each engagement served,
+including engagements attached later. It is an ordinary role and does not make its holder a system
+administrator.
 
 A group is a set of accounts that roles are given to; its members hold every role the group holds.
 A group belongs to one place, the deployment or one engagement, and the administrators of that
@@ -383,7 +385,7 @@ engagements with separate repositories, or in separate deployments.
 
 No role above reaches the confidential assurance store, and being a system administrator does not
 either. The store is read through a **clearance**: `clearance-green`, `clearance-amber`,
-`clearance-amber-strict` or `clearance-red`, given on the whole deployment to an account or a group.
+`clearance-amber-strict` or `clearance-red`, given in every engagement to an account or a group.
 A clearance reads the store up to its level of the TLP 2.0 order (TLP:CLEAR, TLP:GREEN, TLP:AMBER,
 TLP:AMBER+STRICT, TLP:RED; `TLP:WHITE` is accepted as the older name of TLP:CLEAR), and a reader is
 shown nothing above it: a node, an analysis or an assurance diagram above the reader's clearance is
@@ -393,8 +395,8 @@ An account with no clearance is refused the store's content. It can still read
 caller is cleared, and nothing about what the store holds; the GUI then asks the reader to request
 clearance and does not offer the assurance pages.
 
-Writing the store takes the role `assurance-writer` as well, given on the whole deployment. Both
-kinds of role are given on the deployment only; giving one on an engagement or a space is refused,
+Writing the store takes the role `assurance-writer` as well, given in every engagement. Both
+kinds of role are given in every engagement only; giving one on an engagement or a space is refused,
 because which engagements' assurance work a holder reads comes from their ordinary roles there. A writer
 cannot classify a record above their own clearance, and a record above it cannot be edited or deleted
 by them.

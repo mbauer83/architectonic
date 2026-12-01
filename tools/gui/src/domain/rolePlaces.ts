@@ -6,7 +6,7 @@ import { dayToSeconds } from './posixTime'
 
 /**
  * Where an administrator may give a role from this page: the engagement as a whole, each of its spaces,
- * and — for a system administrator — the whole deployment. The spaces are those the caller's scope mask
+ * and — for a system administrator — every engagement. The spaces are those the caller's scope mask
  * names for this engagement. The server decides each assignment again; this offers only what it names.
  */
 
@@ -32,7 +32,7 @@ export const rolePlaces = (state: AccessState | null): readonly RolePlace[] => {
       key: `space:${space}`, label: `${space} in ${engagement}`, on: 'engagement' as const, space,
     })),
     ...(scope.kind === 'deployment'
-      ? [{ key: 'deployment', label: 'Whole deployment', on: 'deployment' as const, space: null }]
+      ? [{ key: 'deployment', label: 'Every engagement', on: 'deployment' as const, space: null }]
       : []),
   ]
 }

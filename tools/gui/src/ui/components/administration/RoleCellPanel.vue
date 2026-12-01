@@ -8,7 +8,7 @@ import { computed, inject, ref } from 'vue'
 import { refusalMessage } from '../../../adapters/http/accessClient'
 import { makeChanges } from '../../../adapters/http/adminAccessClient'
 import type { Assignment } from '../../../domain/schemas/accessAdministration'
-import type { MatrixRole } from '../../../domain/roleMatrix'
+import { breadthWords, type MatrixRole } from '../../../domain/roleMatrix'
 import type { NameOf } from '../../../domain/identityChangeRecords'
 import { ADMIN_ROLE, roleName } from '../../../domain/accessRoles'
 import { removalOf, restorationOf } from '../../../domain/rolePlaces'
@@ -92,7 +92,7 @@ const confirmOwn = (): void => {
         />
         <span class="muted"> · {{ role.assignment.expires_at === null
           ? 'no end' : `until ${shownDay(role.assignment.expires_at)}` }}
-          {{ role.breadth === 'here' ? '' : ` · ${role.breadth}` }}</span>
+          {{ role.breadth === 'here' ? '' : ` · ${breadthWords(role.breadth)}` }}</span>
       </span>
       <button
         v-if="!role.assignment.deactivated && removalOf(role.assignment, here)"

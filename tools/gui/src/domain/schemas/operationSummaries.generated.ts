@@ -7,7 +7,7 @@
 export const OPERATION_SUMMARIES: Readonly<Record<string, string>> = {
   "access_acknowledge_token_addresses": "Mark a token's new addresses as seen",
   "access_add_group_member": "Put an account into a group",
-  "access_assign_deployment_role": "Give a role on the whole deployment",
+  "access_assign_deployment_role": "Give a role in every engagement",
   "access_assign_engagement_role": "Give a role on this engagement, or on one of its spaces",
   "access_attach_engagement": "Check or attach an engagement",
   "access_close_session": "Log out",
@@ -57,7 +57,7 @@ export const OPERATION_SUMMARIES: Readonly<Record<string, string>> = {
   "access_read_single_sign_on": "The identity provider in use, and how far this server's clock is from its own",
   "access_read_state": "How the deployment is reached, and who asks",
   "access_read_token_client_configuration": "Ready-made client configuration for a token",
-  "access_remove_deployment_role": "Take a role on the whole deployment away",
+  "access_remove_deployment_role": "Take a role in every engagement away",
   "access_remove_engagement_role": "Take a role on this engagement away",
   "access_remove_group_member": "Take an account out of a group",
   "access_replace_assurance_transport": "State how far the assurance store is read over plain HTTP",

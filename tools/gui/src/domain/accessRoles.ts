@@ -24,7 +24,7 @@ export const engagementOf = (state: AccessState): string | null =>
   state.engagement ?? (state.engagements.length === 1 ? (state.engagements[0] ?? null) : null)
 
 /** Every role the caller holds that reaches the page's engagement: given on it, on one of its spaces,
- *  or on the whole deployment. */
+ *  or in every engagement. */
 export const grantsHere = (state: AccessState): readonly Grant[] => {
   const here = engagementOf(state)
   const held = [...(state.grants?.direct ?? []), ...(state.grants?.through_groups ?? [])]
@@ -38,8 +38,20 @@ export const roleName = (role: string): string => capitalised(role.replace(/[-_]
 
 /** Where a role holds, in words, or null where it is the page's whole engagement. */
 export const grantPlace = (grant: Grant): string | null => {
-  if (grant.engagement === null) return 'whole deployment'
+  if (grant.engagement === null) return grant.space === null ? EVERY_ENGAGEMENT : `${grant.space} ${EVERY_ENGAGEMENT}`
   return grant.space
+}
+
+/**
+ * The scope a role given with no engagement holds on, as a person reads it: the same role in every
+ * engagement, those added later included. It is not system administration.
+ */
+export const EVERY_ENGAGEMENT = 'in every engagement'
+
+/** Where a role holds, with its preposition: *in every engagement*, *on ENG*, *on the space S in ENG*. */
+export const placePhrase = (engagement: string | null, space: string | null): string => {
+  if (engagement === null) return space === null ? EVERY_ENGAGEMENT : `on the space ${space} ${EVERY_ENGAGEMENT}`
+  return space === null ? `on ${engagement}` : `on the space ${space} in ${engagement}`
 }
 
 /** One role the account control lists: its name and, where it is narrower or wider, its place. */
@@ -67,7 +79,7 @@ export const rolesHere = (state: AccessState): readonly RoleHere[] => {
 
 /**
  * What the caller administers. A system administrator administers the deployment; an `admin` role on
- * the page's engagement as a whole, or on the deployment, administers that engagement. An `admin` role
+ * the page's engagement as a whole, or in every engagement, administers that engagement. An `admin` role
  * on one space alone administers only that space, which no page of the administration area addresses
  * by itself, so it opens none of them.
  */

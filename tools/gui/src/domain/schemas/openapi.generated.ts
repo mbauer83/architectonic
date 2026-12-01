@@ -267,13 +267,13 @@ export interface paths {
         };
         get?: never;
         /**
-         * Give a role on the whole deployment
+         * Give a role in every engagement
          * @description Give an account or a group a role on every engagement of the deployment. For system administrators.
          */
         put: operations["access_assign_deployment_role"];
         post?: never;
         /**
-         * Take a role on the whole deployment away
+         * Take a role in every engagement away
          * @description Take the role away. For system administrators.
          */
         delete: operations["access_remove_deployment_role"];
@@ -14165,7 +14165,7 @@ export interface components {
         };
         /**
          * GrantResponse
-         * @description One role held on one scope. `engagement` and `space` both null is the whole deployment.
+         * @description One role held on one scope. `engagement` null is every engagement, those added later included.
          */
         GrantResponse: {
             /** Engagement */

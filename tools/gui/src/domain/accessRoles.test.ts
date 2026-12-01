@@ -26,7 +26,7 @@ describe('the roles a caller holds here', () => {
     }))
 
     expect(roles.map((held) => [held.role, held.place])).toEqual([
-      ['Reader', null], ['Writer', 'storefront'], ['Reader', 'whole deployment'],
+      ['Reader', null], ['Writer', 'storefront'], ['Reader', 'in every engagement'],
     ])
   })
 

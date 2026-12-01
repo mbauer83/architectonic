@@ -118,7 +118,7 @@ def remove_engagement_role(  # noqa: PLR0913 - the subject, the role and where, 
 
 
 @router.put("/admin/api/access/deployment-roles/{subject_kind}/{subject_id}/{role}", status_code=204,
-            responses={**_REFUSALS, **PREVIEWED}, summary="Give a role on the whole deployment")
+            responses={**_REFUSALS, **PREVIEWED}, summary="Give a role in every engagement")
 def assign_deployment_role(  # noqa: PLR0913 - the subject and the role, each in the address
     subject_kind: SubjectKind, subject_id: str, role: str, request: Request, expires_at: int | None = _ENDS,
     preview: bool = PREVIEW, access: AccessRuntime = Depends(access_dependency),
@@ -132,7 +132,7 @@ def assign_deployment_role(  # noqa: PLR0913 - the subject and the role, each in
 
 @router.delete("/admin/api/access/deployment-roles/{subject_kind}/{subject_id}/{role}", status_code=204,
                responses={404: error_response("The subject does not hold that role there"), **PREVIEWED},
-               summary="Take a role on the whole deployment away")
+               summary="Take a role in every engagement away")
 def remove_deployment_role(
     subject_kind: SubjectKind, subject_id: str, role: str, request: Request, preview: bool = PREVIEW,
     access: AccessRuntime = Depends(access_dependency),

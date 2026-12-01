@@ -57,9 +57,9 @@ def assign_role(
     if grant.role in DEPLOYMENT_ONLY_ROLES and grant.scope != DEPLOYMENT_SCOPE:
         raise IdentityRefused(
             "deployment_only_role",
-            f"{grant.role} is granted on the deployment only. Clearance reads the assurance store, which "
-            "belongs to the deployment; which engagements' assurance work its holder reads comes from their "
-            "ordinary roles on those engagements.",
+            f"{grant.role} is given in every engagement at once, never on one engagement or space. Clearance "
+            "reads the assurance store, which serves every engagement; which engagements' assurance work its "
+            "holder reads comes from their ordinary roles on those engagements.",
         )
     with identity.store.writing() as change:
         if not _known(change, grant.subject_kind, grant.subject_id):

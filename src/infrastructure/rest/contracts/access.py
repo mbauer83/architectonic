@@ -268,7 +268,7 @@ class ClientConfigurationResponse(Closed):
 
 
 class GrantResponse(Closed):
-    """One role held on one scope. `engagement` and `space` both null is the whole deployment."""
+    """One role held on one scope. `engagement` null is every engagement, those added later included."""
 
     subject_kind: Literal["account", "group"]
     subject_id: str
