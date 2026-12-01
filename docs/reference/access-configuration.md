@@ -426,9 +426,13 @@ its items out of view until it is attached again.
 
 Items made before 0.13.0 record no engagement. On a server that serves one engagement they count as
 that engagement's. On a server that serves several, they are shown only to readers of every engagement
-served until a system administrator gives them to one with
-`POST /api/assurance/assign-engagement` (`{"engagement": "<name>"}`). Only items with no
-engagement are changed; the answer says how many were.
+served until a system administrator gives them to one, under **Administration › Assurance store**
+or with `POST /api/assurance/assign-engagement` (`{"engagement": "<name>"}`). Only items with no
+engagement are changed; the answer says how many were. `GET /api/assurance/analyses?unassigned=true`
+and `GET /api/assurance/nodes?unassigned=true` list the items that record none, as do
+`assurance_list_analyses` and `assurance_list_nodes` with `unassigned: true`. A reader is shown only
+the items their clearance and the transport's cap allow, so the lists can be shorter than what the
+assignment changes.
 
 &nbsp;
 

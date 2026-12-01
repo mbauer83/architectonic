@@ -84,22 +84,26 @@ def _listed(browser: Any) -> set[str]:
     return {item["node_id"] for item in answer.json()["items"]}
 
 
-def _over_mcp(served: ServedAccounts, holder: Any) -> set[str]:
+def _over_mcp(
+    served: ServedAccounts, holder: Any, tool: str = "assurance_list_nodes", arguments: dict[str, Any] | None = None,
+    key: str = "node_id",
+) -> set[str]:
     principal = Principal(holder.id, SessionCredential("ses_mcp"))
     request = Request({"type": "http", "app": served.app, "state": {PRINCIPAL_KEY: principal}, "headers": []})
+    asked = arguments or {}
     context = ServerRequestContext(
         session=None, lifespan_context=None, protocol_version=None,  # type: ignore[arg-type]
-        method="tools/call", params={"name": "assurance_list_nodes", "arguments": {}}, request_id=1,
+        method="tools/call", params={"name": tool, "arguments": asked}, request_id=1,
         request=request,
     )
     entry = mcp_assurance_server.mcp_assurance_read._lowlevel_server.get_request_handler("tools/call")  # noqa: SLF001
 
     async def the_tool(ctx: Any) -> Any:
-        return await entry.handler(ctx, CallToolRequestParams(name="assurance_list_nodes", arguments={}))
+        return await entry.handler(ctx, CallToolRequestParams(name=tool, arguments=asked))
 
     answer = asyncio.run(enforce_tool_access(context, the_tool))
     wire = answer.model_dump(by_alias=True, mode="json") if hasattr(answer, "model_dump") else dict(answer)
-    return {item["node_id"] for item in (wire.get("structuredContent") or {}).get("items", [])}
+    return {item[key] for item in (wire.get("structuredContent") or {}).get("items", [])}
 
 
 def _amber_in_each(store: Any) -> dict[str, str]:
@@ -196,6 +200,38 @@ class TestAnItemWithNoEngagement:
         assert store.get_node(old)["engagement"] == ENGAGEMENT
         assert store.get_node(kept)["engagement"] == OTHER, "a recorded engagement is never moved"
         assert _listed(_browser(served, "bo")) == {old}
+
+    def test_the_listings_keep_only_the_items_with_no_engagement_on_rest_and_mcp(
+        self, served: ServedAccounts, store: Any,
+    ) -> None:
+        """What `assign-engagement` would give an engagement is listed, filtered the same over both transports."""
+        old_analysis = store.create_analysis("Made before engagements were recorded", "STPA", tlp=TLP_AMBER)
+        old_node = store.create_node("hazard", "Made before engagements were recorded", tlp=TLP_AMBER)
+        _made(store, "hazard", "Recorded with its engagement", ENGAGEMENT)
+        cy = cleared(served.identity, account(served.identity, "cy", role=READER), TLP_AMBER)
+        _reads(served, cy, OTHER)
+        browser = _browser(served, "cy")
+
+        nodes = browser.get("/api/assurance/nodes", params={"unassigned": "true"})
+        analyses = browser.get("/api/assurance/analyses", params={"unassigned": "true"})
+
+        assert nodes.status_code == 200, nodes.text
+        assert [item["node_id"] for item in nodes.json()["items"]] == [old_node]
+        assert nodes.json()["total"] == 1
+        assert [item["analysis_id"] for item in analyses.json()["items"]] == [old_analysis]
+        assert len(_listed(browser)) == 2, "without the filter every visible node is listed"
+        assert _over_mcp(served, cy, "assurance_list_nodes", {"unassigned": True}) == {old_node}
+        assert _over_mcp(served, cy, "assurance_list_analyses", {"unassigned": True}, "analysis_id") == {old_analysis}
+
+    def test_the_filter_lists_only_what_the_reader_may_see(self, served: ServedAccounts, store: Any) -> None:
+        """A reader of one of several engagements is not shown the unassigned items, filtered or not."""
+        store.create_node("hazard", "Made before engagements were recorded", tlp=TLP_AMBER)
+        cleared(served.identity, account(served.identity, "bo", role=READER), TLP_AMBER)
+
+        answer = _browser(served, "bo").get("/api/assurance/nodes", params={"unassigned": "true"})
+
+        assert answer.status_code == 200, answer.text
+        assert answer.json()["items"] == []
 
     def test_only_a_system_administrator_assigns(self, served: ServedAccounts, store: Any) -> None:
         old = store.create_node("hazard", "Made before engagements were recorded", tlp=TLP_AMBER)

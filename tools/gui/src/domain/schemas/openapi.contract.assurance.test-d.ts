@@ -8,6 +8,7 @@ import type {
   AnalysisStatus,
   AssuranceAnalysisDetailSchema,
   AssuranceAnalysisListSchema,
+  EngagementAssignmentSchema,
   AssuranceAnalysisRecordSchema,
   AssuranceAnalysisSummarySchema,
   AssuranceGroupListSchema,
@@ -82,6 +83,9 @@ describe('assurance analyses', () => {
     >()
     expectTypeOf<SchemaType<typeof AssuranceAnalysisRecordSchema>>().toEqualTypeOf<
       Immutable<components['schemas']['AssuranceAnalysisRecord']>
+    >()
+    expectTypeOf<SchemaType<typeof EngagementAssignmentSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['EngagementAssignmentResponse']>
     >()
   })
 

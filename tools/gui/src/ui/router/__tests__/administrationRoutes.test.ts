@@ -29,7 +29,7 @@ describe('the administration area', () => {
     expect(opens(null, 'any')).toBe(false)
   })
 
-  it('offers the assurance store settings to a system administrator only, never to an engagement admin or a reader', () => {
+  it('offers the assurance store section — the plain-HTTP cap and the items with no engagement — to a system administrator only, never to an engagement admin or a reader', () => {
     const sections = (scope: Parameters<typeof sectionsFor>[0]) => sectionsFor(scope).map((entry) => entry.section)
     const assurance = SECTIONS.find((entry) => entry.section === 'assurance')
 

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
  * Deployment › Assurance store: the store's settings that hold in every engagement, for system
- * administrators. How far it is read over plain HTTP.
+ * administrators. How far it is read over plain HTTP, and the items that record no engagement.
  */
 import AssuranceTransportCard from '../../components/administration/AssuranceTransportCard.vue'
+import UnassignedAssuranceCard from '../../components/administration/UnassignedAssuranceCard.vue'
 </script>
 
 <template>
@@ -15,6 +16,7 @@ import AssuranceTransportCard from '../../components/administration/AssuranceTra
       One assurance store serves every engagement on this server. What is set here holds for all of them.
     </p>
     <AssuranceTransportCard />
+    <UnassignedAssuranceCard />
   </div>
 </template>
 

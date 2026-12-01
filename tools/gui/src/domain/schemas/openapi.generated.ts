@@ -1395,7 +1395,8 @@ export interface paths {
         };
         /**
          * List Analyses
-         * @description One page of the analyses this reader may see, by id.
+         * @description One page of the analyses this reader may see, by id. `unassigned` keeps only those that record no
+         *     engagement, which `POST /api/assurance/assign-engagement` gives to one.
          */
         get: operations["assurance_list_analyses"];
         put?: never;
@@ -2096,7 +2097,8 @@ export interface paths {
         };
         /**
          * List Assurance Nodes
-         * @description One page of the assurance nodes this reader may see, filtered, in the requested order.
+         * @description One page of the assurance nodes this reader may see, filtered, in the requested order. `unassigned`
+         *     keeps only those that record no engagement, which `POST /api/assurance/assign-engagement` gives to one.
          */
         get: operations["assurance_list_nodes"];
         put?: never;
@@ -25949,6 +25951,7 @@ export interface operations {
                 limit?: number | null;
                 method?: string | null;
                 status?: string | null;
+                unassigned?: boolean;
             };
             header?: never;
             path?: never;
@@ -27971,6 +27974,7 @@ export interface operations {
                 sort?: string;
                 status?: string | null;
                 tlp?: string | null;
+                unassigned?: boolean;
             };
             header?: never;
             path?: never;

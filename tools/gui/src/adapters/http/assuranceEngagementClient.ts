@@ -1,0 +1,30 @@
+import { AssuranceNodeListSchema } from '../../domain/schemas/assurance'
+import {
+  AssuranceAnalysisRecordSchema, EngagementAssignmentSchema,
+  type AssuranceAnalysisRecord, type EngagementAssignment,
+} from '../../domain/schemas/assurance-analyses'
+import { decoded, everyItem, request } from './accessClient'
+import { buildUrl } from './httpTransport'
+
+/**
+ * The assurance items that record no engagement, over HTTP: those made before items recorded one, and
+ * the act that gives them all to one engagement. The listings are the store's own, narrowed by
+ * `unassigned`; giving them is a system administrator's (`POST /api/assurance/assign-engagement`).
+ * A refusal — the store locked, the reader not cleared — is thrown as `AccessRefused`.
+ */
+
+/** Every analysis the reader may see that records no engagement. */
+export const listUnassignedAnalyses = (): Promise<readonly AssuranceAnalysisRecord[]> =>
+  everyItem(buildUrl('/assurance/analyses', { unassigned: true }), AssuranceAnalysisRecordSchema)
+
+/** How many nodes the reader may see record no engagement, and whether the reader sees only part of the store. */
+export const countUnassignedNodes = async (): Promise<{ readonly total: number, readonly limited: boolean }> => {
+  const page = await decoded(
+    await request(buildUrl('/assurance/nodes', { unassigned: true, limit: 1 }), 'GET'), AssuranceNodeListSchema,
+  )
+  return { total: page.total, limited: page.visibility_limited }
+}
+
+/** Give every analysis, node and edge that records no engagement to `engagement`. */
+export const assignUnassigned = async (engagement: string): Promise<EngagementAssignment> =>
+  decoded(await request(buildUrl('/assurance/assign-engagement'), 'POST', { engagement }), EngagementAssignmentSchema)

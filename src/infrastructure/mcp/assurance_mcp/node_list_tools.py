@@ -33,7 +33,8 @@ def register_node_list_tools(server: MCPServer) -> None:
         name="assurance_list_nodes",
         description=(
             "List assurance entities (losses, hazards, UCAs, constraints, etc.), one page at a time. "
-            "Filter by node_type, status, concern_class, tlp, binding_status or analysis_id. "
+            "Filter by node_type, status, concern_class, tlp, binding_status or analysis_id; unassigned=true keeps "
+            "only nodes that record no engagement. "
             "sort: updated_at (default) | created_at | name | node_type; order: desc (default) | asc. "
             f"limit per answer (default {DEFAULT_LIMIT}, at most {MAX_LIMIT}); total counts every "
             "matching node you may see, and next_cursor, when not null, is passed back as cursor for "
@@ -48,6 +49,7 @@ def register_node_list_tools(server: MCPServer) -> None:
         tlp: str | None = None,
         binding_status: str | None = None,
         analysis_id: str | None = None,
+        unassigned: bool = False,
         sort: str = MOST_RECENTLY_UPDATED_FIRST[0],
         order: str = MOST_RECENTLY_UPDATED_FIRST[1],
         limit: int | None = None,
@@ -61,7 +63,7 @@ def register_node_list_tools(server: MCPServer) -> None:
             ctx.store, policy,
             NodeFilter(
                 node_type=node_type, status=status, concern_class=concern_class, tlp=tlp,
-                binding_status=binding_status or None, analysis_id=analysis_id,
+                binding_status=binding_status or None, analysis_id=analysis_id, unassigned=unassigned,
             ),
             sort=sort, order=order,
             page=PageRequest(limit=page_size("assurance_list_nodes", limit), cursor=cursor),

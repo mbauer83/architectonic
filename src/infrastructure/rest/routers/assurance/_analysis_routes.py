@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from src.application.assurance import analysis as uc
+from src.application.assurance.analysis_listing import AnalysisFilter, list_visible_analyses
 from src.application.assurance.exposure import NotFound, Visible
 from src.application.assurance.guidance import lookup as guidance_lookup
 from src.application.assurance.legacy_invalid import LegacyInvalidNode
@@ -101,13 +102,17 @@ def _visible_gsn_graph(
 
 
 @analysis_router.get("/api/assurance/analyses", response_model=AssuranceAnalysisListResponse)
-def list_analyses(page: PageQuery, method: str | None = None, status: str | None = None) -> JSONResponse:
-    """One page of the analyses this reader may see, by id."""
+def list_analyses(
+    page: PageQuery, method: str | None = None, status: str | None = None, unassigned: bool = False,
+) -> JSONResponse:
+    """One page of the analyses this reader may see, by id. `unassigned` keeps only those that record no
+    engagement, which `POST /api/assurance/assign-engagement` gives to one."""
     ctx, pol = build_policy()
     if pol.check_locked():
         raise locked_response()
-    analyses = ctx.store.list_analyses(method=method, status=status)
-    visible, _withheld = pol.filter_analyses(analyses)
+    visible, _withheld = list_visible_analyses(
+        ctx.store, pol, AnalysisFilter(method=method, status=status, unassigned=unassigned),
+    )
     scope = pol.scope()
     return ok({
         **records_page(visible, page, by=("analysis_id",)),

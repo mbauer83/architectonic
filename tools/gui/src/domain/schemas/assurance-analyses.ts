@@ -41,6 +41,13 @@ export const AssuranceAnalysisListSchema = Schema.Struct({
 })
 export type AssuranceAnalysisList = typeof AssuranceAnalysisListSchema.Type
 
+/** How many analyses, nodes and edges that recorded no engagement were given `engagement`. */
+export const EngagementAssignmentSchema = Schema.Struct({
+  engagement: Schema.String,
+  assigned: Schema.Number,
+})
+export type EngagementAssignment = typeof EngagementAssignmentSchema.Type
+
 /** One analysis with the size of its authored contents, exposure-filtered like everything here. */
 export const AssuranceAnalysisDetailSchema = Schema.Struct({
   analysis: AssuranceAnalysisRecordSchema,
