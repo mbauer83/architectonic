@@ -45,6 +45,7 @@ const stage = ref<'form' | 'preview' | 'made'>('form')
 const failure = ref<string | null>(null)
 const invitation = ref<PasswordLinkIssued | null>(null)
 
+const accountName = computed(() => name.value.trim() || email.value.trim())
 const typedPassword = computed(() =>
   (props.initialPasswordAllowed && signIn.value === 'password' ? password.value : null))
 const changes = computed<IdentityChange[]>(() => {
@@ -60,20 +61,15 @@ const changes = computed<IdentityChange[]>(() => {
     ...groupIds.value.map((groupId) => ({ kind: 'add_member' as const, group_id: groupId, account_id: NEW_ACCOUNT })),
   ]
 })
-/**
- * The account being made is named as it was typed: by its ref in the batch, and — in the preview, which
- * names it by the id it would get — as the one account nobody can name yet. This batch makes exactly one.
- */
-const named: NameOf = (id) => {
-  const known = id === NEW_ACCOUNT ? id : props.nameOf(id)
-  return known === id ? (name.value.trim() || email.value.trim()) : known
-}
+/** The preview names the new account by the id it returned for this batch's ref. */
+const named = (id: string, created: ChangesMade['created']): string =>
+  id === created[REF] ? accountName.value : props.nameOf(id)
 
 const made = async (_count: number, answer: ChangesMade): Promise<void> => {
   emit('made')
   const id = answer.created[REF]
   if (typedPassword.value !== null || id === undefined) {
-    toast(`${named(NEW_ACCOUNT)} can sign in with the password you gave.`)
+    toast(`${accountName.value} can sign in with the password you gave.`)
     emit('close')
     return
   }
@@ -191,7 +187,7 @@ const made = async (_count: number, answer: ChangesMade): Promise<void> => {
   </ConfirmDialog>
   <PreviewedChangeDialog
     v-else-if="stage === 'preview'"
-    :title="`Make ${named(NEW_ACCOUNT)}'s account`"
+    :title="`Make ${accountName}'s account`"
     confirm-label="Make account"
     :changes="changes"
     :name-of="named"
