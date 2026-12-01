@@ -17,6 +17,7 @@ import type {
   IdentityChangeRecordPageSchema,
   PasswordLinkIssuedSchema,
   PasswordLinkValiditySchema,
+  AssuranceTransportSchema,
   PolicyActivationPageSchema,
   PolicyActivationTextSchema,
   PolicyPreviewSchema,
@@ -101,6 +102,11 @@ describe('the administration surface', () => {
   it('decodes how long password links stay usable', () => {
     expectTypeOf<SchemaType<typeof PasswordLinkValiditySchema>>()
       .toEqualTypeOf<Immutable<Schemas['PasswordLinkValidityResponse']>>()
+  })
+
+  it('decodes how far the assurance store is read over plain HTTP', () => {
+    expectTypeOf<SchemaType<typeof AssuranceTransportSchema>>()
+      .toEqualTypeOf<Immutable<Schemas['AssuranceTransportResponse']>>()
   })
 
   it('decodes the engagements, a check, a detach preview, an upgrade review and its decision', () => {

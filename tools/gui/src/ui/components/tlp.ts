@@ -14,6 +14,10 @@ export const canonicalTlp = (tlp: string): string => (tlp.trim().toUpperCase() =
 export const withCanonicalTlp = <T extends { tlp?: string }>(fields: T | undefined): T | undefined =>
   fields?.tlp ? { ...fields, tlp: canonicalTlp(fields.tlp) } : fields
 
+/** Where a level stands in the order, least sensitive first; -1 for a name that is not a level. */
+export const tlpRank = (tlp: string): number =>
+  (TLP_LEVELS as readonly string[]).indexOf(canonicalTlp(tlp).trim().toUpperCase())
+
 /** Whether content at `tlp` is unrestricted, so a tag for it says nothing worth showing. */
 export const isUnrestricted = (tlp: string | null | undefined): boolean =>
   tlp == null || canonicalTlp(tlp) === 'TLP:CLEAR'

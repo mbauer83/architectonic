@@ -406,8 +406,9 @@ What a reader is shown is the lowest of three levels: their clearance, the deplo
 transport's cap.
 
 The transport's cap is TLP:GREEN. Running over plain HTTP does not lift it. A system administrator
-lifts it by stating another level with `PUT /admin/api/access/assurance-transport`
-(`{"level": "TLP:AMBER"}`), and goes back to TLP:GREEN by stating `null`. The statement is kept in
+lifts it under **Administration › Assurance store**, which asks for a confirmation before raising
+it, or by stating another level with `PUT /admin/api/access/assurance-transport`
+(`{"level": "TLP:AMBER"}`), and goes back to TLP:GREEN with *Use the default* or by stating `null`. The statement is kept in
 the access store with the account that made it and when, and `GET` on the same address answers both.
 It holds from the next request. Each reader is still held to their clearance and to
 `max_classification`.

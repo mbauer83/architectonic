@@ -66,3 +66,26 @@ test('link validity is edited within its range; outside it the field names the r
   await form.getByRole('button', { name: 'Use the settings file' }).click()
   await expect(form).toContainText('as the settings file says')
 })
+
+test('the plain-HTTP cap of the assurance store is raised after a confirmation and set back to the default', async ({ page }) => {
+  await signedIn(page)
+  await section(page, 'Assurance store')
+  const card = page.getByTestId('assurance-transport')
+
+  await expect(card.getByTestId('transport-level')).toHaveText('TLP:GREEN')
+  await expect(card).toContainText('whatever a person’s clearance')
+  await expect(card).toContainText('The default, TLP:GREEN.')
+
+  await card.getByLabel('Most sensitive level served over plain HTTP').selectOption('TLP:AMBER')
+  await card.getByRole('button', { name: 'Save' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('cross the network in cleartext')
+  await shot(page, '09-a-transport-raise')
+  await dialog.getByRole('button', { name: 'Raise to TLP:AMBER' }).click()
+  await expect(card.getByTestId('transport-level')).toHaveText('TLP:AMBER')
+  await expect(card).toContainText(/Set .+ by .+; the default is TLP:GREEN\./)
+
+  await card.getByRole('button', { name: 'Use the default' }).click()
+  await expect(card.getByTestId('transport-level')).toHaveText('TLP:GREEN')
+  await expect(card).toContainText('The default, TLP:GREEN.')
+})

@@ -289,3 +289,14 @@ export type LinkValidity = typeof LinkValiditySchema.Type
 
 export const PasswordLinkValiditySchema = Schema.Struct({ reset: LinkValiditySchema, invitation: LinkValiditySchema })
 export type PasswordLinkValidity = typeof PasswordLinkValiditySchema.Type
+
+/** The most sensitive level the assurance store serves over plain HTTP, the default, and who stated it. */
+export const AssuranceTransportSchema = Schema.Struct({
+  /** Whether accounts are served over plain HTTP now, so the level holds. */
+  applies: Schema.Boolean,
+  level: Schema.String,
+  default: Schema.String,
+  changed_at: Schema.NullOr(Schema.Number),
+  changed_by: Schema.NullOr(Schema.String),
+})
+export type AssuranceTransport = typeof AssuranceTransportSchema.Type

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { TLP_LEVELS, canonicalTlp, isUnrestricted, tlpColor } from '../tlp'
+import { TLP_LEVELS, canonicalTlp, isUnrestricted, tlpColor, tlpRank } from '../tlp'
 
 describe('tlpColor', () => {
   it('maps each TLP level to a distinct colour (not a single red)', () => {
@@ -41,5 +41,14 @@ describe('the TLP 2.0 levels', () => {
     expect(isUnrestricted('TLP:CLEAR')).toBe(true)
     expect(isUnrestricted(null)).toBe(true)
     expect(isUnrestricted('TLP:GREEN')).toBe(false)
+  })
+})
+
+describe('a level’s rank', () => {
+  it('orders the levels least sensitive first, reads TLP:WHITE as TLP:CLEAR, and knows no other name', () => {
+    expect(tlpRank('TLP:GREEN')).toBeLessThan(tlpRank('TLP:AMBER'))
+    expect(tlpRank('TLP:WHITE')).toBe(tlpRank('TLP:CLEAR'))
+    expect(tlpRank('tlp:red')).toBe(TLP_LEVELS.length - 1)
+    expect(tlpRank('bogus')).toBe(-1)
   })
 })

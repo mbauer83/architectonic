@@ -219,10 +219,14 @@ test.describe.serial('administration', () => {
     await expect(nav.getByRole('link', { name: 'Groups', exact: true })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Changes', exact: true })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Accounts', exact: true })).toHaveCount(0)
+    await expect(nav.getByRole('link', { name: 'Assurance store', exact: true })).toHaveCount(0)
     await expect(nav.getByRole('link', { name: 'Roles', exact: true })).toBeVisible()
     await shot(page, '02-h-eadmin')
     await page.goto('/administration/accounts')
     await expect(page).toHaveURL(/\/administration$/)
+    await page.goto('/administration/assurance-store')
+    await expect(page).toHaveURL(/\/administration$/)
+    await expect(page.getByTestId('assurance-transport')).toHaveCount(0)
 
     // 5.6: an engagement admin is offered only their engagement (and its spaces), never the deployment.
     await nav.getByRole('link', { name: 'Roles', exact: true }).click()

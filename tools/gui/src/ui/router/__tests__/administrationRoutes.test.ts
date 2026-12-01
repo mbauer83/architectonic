@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AccessState } from '../../../domain/schemas/access'
-import { administrationRedirect, administrationRoutes, opens, sectionsFor } from '../administrationRoutes'
+import { administrationScope } from '../../../domain/accessRoles'
+import { SECTIONS, administrationRedirect, administrationRoutes, opens, sectionsFor } from '../administrationRoutes'
 
 /** Administration opens only what the caller administers, and leads everyone else elsewhere (AH.1, X.1). */
 
@@ -26,6 +27,18 @@ describe('the administration area', () => {
     expect(engagement).toEqual(['overview', 'groups', 'roles', 'checkAccess', 'changes'])
     expect(sectionsFor(null)).toEqual([])
     expect(opens(null, 'any')).toBe(false)
+  })
+
+  it('offers the assurance store settings to a system administrator only, never to an engagement admin or a reader', () => {
+    const sections = (scope: Parameters<typeof sectionsFor>[0]) => sectionsFor(scope).map((entry) => entry.section)
+    const assurance = SECTIONS.find((entry) => entry.section === 'assurance')
+
+    expect(assurance?.group).toBe('Deployment')
+    expect(sections({ kind: 'deployment' })).toContain('assurance')
+    expect(sections(administrationScope(state(false, ['admin'])))).not.toContain('assurance')
+    expect(sections(administrationScope(state(false, ['reader'])))).toEqual([])
+    expect(administrationRedirect(state(false, ['admin']), assurance?.reach ?? 'any')).toEqual({ path: '/administration' })
+    expect(administrationRedirect(state(false, ['reader']), assurance?.reach ?? 'any')).toEqual({ path: '/' })
   })
 
   it('lets through what the caller may open, sends a section they may not to the overview, and anyone else home', () => {
