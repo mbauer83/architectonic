@@ -27,8 +27,10 @@ const confirming = ref(false)
 
 const counted = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`
 const nothing = computed(() => analyses.value !== null && analyses.value.length === 0 && nodes.value === 0)
-const summary = computed(() => (analyses.value === null ? '' : `${counted(analyses.value.length, 'analysis', 'analyses')}`
-  + ` and ${counted(nodes.value, 'node', 'nodes')} record no engagement.`))
+const summary = computed(() => (analyses.value === null
+  ? ''
+  : `${counted(analyses.value.length, 'analysis', 'analyses')} and ${counted(nodes.value, 'node', 'nodes')}`
+    + ' record no engagement.'))
 
 const load = async (): Promise<void> => {
   const [listed, counting, served] = await Promise.allSettled([
@@ -42,7 +44,9 @@ const load = async (): Promise<void> => {
   nodes.value = counting.status === 'fulfilled' ? counting.value.total : 0
   limited.value = counting.status === 'fulfilled' && counting.value.limited
   if (served.status === 'fulfilled') {
-    engagements.value = served.value.filter((engagement) => !engagement.pending_upgrade).map((engagement) => engagement.name)
+    engagements.value = served.value
+      .filter((engagement) => !engagement.pending_upgrade)
+      .map((engagement) => engagement.name)
     if (!engagements.value.includes(chosen.value)) chosen.value = engagements.value[0] ?? ''
   }
 }

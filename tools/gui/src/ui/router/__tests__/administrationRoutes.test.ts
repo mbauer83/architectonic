@@ -29,7 +29,8 @@ describe('the administration area', () => {
     expect(opens(null, 'any')).toBe(false)
   })
 
-  it('offers the assurance store section — the plain-HTTP cap and the items with no engagement — to a system administrator only, never to an engagement admin or a reader', () => {
+  // The section holds the plain-HTTP cap and the items with no engagement.
+  it('offers the assurance store to a system administrator only, never to an engagement admin or a reader', () => {
     const sections = (scope: Parameters<typeof sectionsFor>[0]) => sectionsFor(scope).map((entry) => entry.section)
     const assurance = SECTIONS.find((entry) => entry.section === 'assurance')
 
@@ -37,7 +38,8 @@ describe('the administration area', () => {
     expect(sections({ kind: 'deployment' })).toContain('assurance')
     expect(sections(administrationScope(state(false, ['admin'])))).not.toContain('assurance')
     expect(sections(administrationScope(state(false, ['reader'])))).toEqual([])
-    expect(administrationRedirect(state(false, ['admin']), assurance?.reach ?? 'any')).toEqual({ path: '/administration' })
+    expect(administrationRedirect(state(false, ['admin']), assurance?.reach ?? 'any'))
+      .toEqual({ path: '/administration' })
     expect(administrationRedirect(state(false, ['reader']), assurance?.reach ?? 'any')).toEqual({ path: '/' })
   })
 

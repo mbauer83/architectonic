@@ -56,7 +56,7 @@ const button = (label: string) =>
 const dialog = () => document.querySelector('[role="dialog"]')
 
 describe('the plain-HTTP cap of the assurance store', () => {
-  it('shows the level in force, that content above it is not served whatever the clearance, and who set it', async () => {
+  it('shows the level in force, that nothing above it is served whatever the clearance, and who set it', async () => {
     await mount(cap('TLP:AMBER', { changed_at: 1_700_000_000, changed_by: 'usr_ada' }))
 
     const card = host.querySelector('[data-testid="assurance-transport"]')
