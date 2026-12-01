@@ -18,12 +18,16 @@ Dashboard/case tools are in dashboard_tools.py (registered via register_dashboar
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
+from src.application.access.acting import acting_principal
 from src.application.assurance.exposure import exposure_policy_of
 from src.application.assurance.reader_reach import is_cleared
 from src.application.response_shaping import project_page, records_page
 from src.application.verification.completeness_page import completeness_page
+from src.domain.identity.principal import LOCAL_USER
 from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, PageRequest
 from src.infrastructure.assurance.architecture_basis import current_architecture_basis
 from src.infrastructure.mcp.assurance_mcp.context import (
@@ -78,8 +82,7 @@ def register_read_tools(server: MCPServer) -> None:
             "store_backend": bundle.store_backend,
             "signals_backend": bundle.signals_backend,
             "max_classification": ctx.max_classification,
-            # Where the store is, for a caller cleared to read it; a path is not everyone's to know.
-            "db_path": str(db_path) if cleared else None,
+            "db_path": store_location_for_caller(db_path),
             "cleared": cleared,
             "db_exists": db_path.exists(),
             "unlocked": unlocked,
@@ -322,3 +325,13 @@ def register_read_tools(server: MCPServer) -> None:
             exposed, PageRequest(limit=page_size("assurance_list_analyses", limit), cursor=cursor),
             by=("analysis_id",),
         ), fields)
+
+
+def store_location_for_caller(db_path: Path) -> str | None:
+    """Where the store is on disk, told only to the single local user of a backend without accounts.
+
+    Row 9.1: a non-administrator sees no absolute path. Over MCP a caller never administers the
+    deployment (a token cannot carry `administer`), so under accounts nobody is told; clearance to read
+    the store's content is not a reason to know where its file lives.
+    """
+    return str(db_path) if acting_principal() == LOCAL_USER else None
