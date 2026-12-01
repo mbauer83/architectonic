@@ -32,7 +32,10 @@ class ScopedVisibility:
         tier = self._inner.scope_for_path(record.path)
         if tier == "unknown":
             return False
-        return self._scope.admits(tier, kind, getattr(record, "group", None) or UNCATEGORIZED)
+        return self._scope.admits(
+            tier, kind, getattr(record, "group", None) or UNCATEGORIZED,
+            record.artifact_type if isinstance(record, EntityRecord) else None,
+        )
 
     @cached_property
     def _all_entities(self) -> dict[str, EntityRecord]:

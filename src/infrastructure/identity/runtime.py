@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import functools
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from urllib.parse import urlsplit
 
@@ -116,6 +116,9 @@ class AccessRuntime:
     #: Another source for what each space holds of the engagement than the access store — which is where
     #: spaces are kept, and what is read where this is None. For a test that states the content directly.
     spaces: Callable[[], SpaceContent] | None = None
+    #: The entity types present in an engagement's repository and the baseline it is read over, by the
+    #: engagement's name: what the grid is drawn over by type. None: the grid has no type axis.
+    entity_types: Callable[[str | None], Iterable[str]] | None = None
     #: Every engagement this process serves, with the reader of its spaces; None where it serves the one
     #: this runtime is for. A policy set is one for the deployment, so it is verified over all of them.
     served: Callable[[], Sequence[tuple[str, Callable[[], SpaceContent] | None]]] | None = None
@@ -157,6 +160,7 @@ class AccessRuntime:
         key = MaskKey(
             self.engagement, principal.id, credential_ceiling(principal), self.authorizer.activation_id,
             epoch, generation, frozenset(cell.space for cell in cells if cell.space is not None),
+            frozenset(cell.artifact_type for cell in cells if cell.artifact_type),
         )
         if (held := self.masks.get(key, now)) is not None:
             return held
@@ -219,7 +223,8 @@ class AccessRuntime:
                     grant.scope.space for grant in current_grants(view, epoch_seconds())
                     if grant.scope.space is not None
                 }
-        return grid_cells(self.engagement, spaces, ARTIFACT_KIND_NAMES)
+        types = self.entity_types(self.engagement) if self.entity_types is not None else ()
+        return grid_cells(self.engagement, spaces, ARTIFACT_KIND_NAMES, types)
 
     def subjects(self) -> tuple[Subject, ...]:
         """Whom a policy set is evaluated for: the kinds of subject every deployment has, and its accounts."""

@@ -6,7 +6,7 @@ from a settings document handed in directly. The password hasher is the fixture'
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
@@ -90,7 +90,8 @@ def serving_accounts(
     directory: Path, *, periods: IdentityPeriods = IdentityPeriods(), deployment_policies: str = "",
     provider: TestProvider | None = None, client_documents: Mapping[str, bytes] | None = None,
     spaces: Callable[[], SpaceContent] | None = None, mailer: Mailer | None = None,
-    activations: PolicyActivations | None = None, **auth: object,
+    activations: PolicyActivations | None = None, entity_types: Callable[[str | None], Iterable[str]] | None = None,
+    **auth: object,
 ) -> ServedAccounts:
     """An application under `auth.mode: required`, with `auth` overriding the section's other values.
 
@@ -111,6 +112,7 @@ def serving_accounts(
         ),
         oauth=_authorization_server(settings, identity, client_documents),
         spaces=spaces,
+        entity_types=entity_types,
         mailer=mailer or NoMailer(),
         settings=settings,
         networks=ClientNetworks.of(accepted=settings.client_networks, proxies=settings.trusted_proxies),

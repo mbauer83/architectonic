@@ -40,6 +40,8 @@ MASK_ACTIONS: tuple[MaskAction, ...] = ("read", "write")
 
 #: The enterprise repository's name as a cell names it; an engagement is named by its own.
 ENTERPRISE = m.ENTERPRISE
+#: The kind whose cells are drawn per type as well.
+ENTITY = "entity"
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -58,13 +60,20 @@ def cell_key(cell: Cell) -> tuple[str, str, str, str]:
     return (cell.repository, cell.space or "", cell.kind, cell.artifact_type)
 
 
-def grid_cells(engagement: str | None, spaces: Iterable[str], kinds: Sequence[str]) -> tuple[Cell, ...]:
+def grid_cells(
+    engagement: str | None, spaces: Iterable[str], kinds: Sequence[str], entity_types: Iterable[str] = (),
+) -> tuple[Cell, ...]:
     """Every cell of the grid a backend serving `engagement` decides over: the enterprise baseline, the
-    engagement as a whole, and each of its spaces, by kind."""
+    engagement as a whole, and each of its spaces, by kind — and for entities, by each type present too,
+    so that who may read or write entities of a type is part of the mask (4.8)."""
     wholes = [ENTERPRISE] if engagement is None else [ENTERPRISE, engagement]
-    cells = [Cell(repository, None, kind) for repository in wholes for kind in kinds]
+    places: list[tuple[str, str | None]] = [(repository, None) for repository in wholes]
     if engagement is not None:
-        cells += [Cell(engagement, space, kind) for space in sorted(set(spaces)) for kind in kinds]
+        places += [(engagement, space) for space in sorted(set(spaces))]
+    types = sorted(set(entity_types) - {""})
+    cells = [Cell(repository, space, kind) for repository, space in places for kind in kinds]
+    if ENTITY in kinds:
+        cells += [Cell(repository, space, ENTITY, of_type) for repository, space in places for of_type in types]
     return tuple(cells)
 
 
@@ -89,13 +98,15 @@ class MaskKey:
     #: The spaces the grid was drawn over. A space declared or removed in the repository changes what
     #: there is to decide, with no write to the identity store to announce it.
     spaces: frozenset[str] = frozenset()
+    #: The entity types the grid was drawn over: those present. A type that appears is decided anew.
+    types: frozenset[str] = frozenset()
 
     @property
     def version(self) -> str:
         """The key as one opaque text: what a client's cached answer is bound to."""
         text = json.dumps([
             self.engagement, self.principal_id, self.credential, self.activation_id, self.epoch, self.generation,
-            sorted(self.spaces),
+            sorted(self.spaces), sorted(self.types),
         ])
         return hashlib.sha256(text.encode()).hexdigest()[:24]
 
@@ -123,6 +134,16 @@ class ScopeMask:
 
     def permits(self, action: MaskAction, cell: Cell) -> bool:
         return cell in (self.readable if action == "read" else self.writable)
+
+    def types_withheld(self, action: MaskAction, repository: str, space: str | None) -> frozenset[str]:
+        """The entity types of one place a policy keeps from `action` although the kind is permitted
+        there: entities of them are not read, or not written, where the rest of the kind is."""
+        if not self.permits(action, Cell(repository, space, ENTITY)):
+            return frozenset()
+        return frozenset(
+            of_type for of_type in self.key.types
+            if not self.permits(action, Cell(repository, space, ENTITY, of_type))
+        )
 
     def valid_at(self, now: int) -> bool:
         return self.valid_until is None or now < self.valid_until
@@ -168,6 +189,7 @@ def compute_mask(
         key=MaskKey(
             engagement, principal.id, credential_ceiling(principal), authorizer.activation_id,
             facts.epoch, facts.generation, frozenset(cell.space for cell in cells if cell.space is not None),
+            frozenset(cell.artifact_type for cell in cells if cell.artifact_type),
         ),
         readable=frozenset(permitted["read"]),
         writable=frozenset(permitted["write"]),

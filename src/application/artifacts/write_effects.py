@@ -25,6 +25,7 @@ from pathlib import Path, PurePosixPath
 from src.application.artifacts.visibility import VisibilityScope, writer_scope
 from src.application.repo_path_helpers import group_fn
 from src.domain.repository.artifact_location import artifact_kind_at, owner_of_generated_path
+from src.domain.repository.frontmatter import parse_frontmatter
 
 OUTSIDE_YOUR_SCOPE = "outside_your_scope"
 
@@ -60,6 +61,16 @@ class LeavesHiddenContentInconsistent(OutsideYourScope):
         self.count = 0
 
 
+def _type_stated_at(path: Path) -> str | None:
+    """The type an artifact file states, as it will be published; None for one the change removes, whose
+    type a write cannot be held to — refused where a type of its kind is withheld from the writer."""
+    try:
+        stated = parse_frontmatter(path.read_text(encoding="utf-8")).get("artifact-type")
+    except (OSError, UnicodeDecodeError):
+        return None
+    return stated if isinstance(stated, str) else None
+
+
 def outside(scope: VisibilityScope, tier: str, repo_root: Path, relative_paths: Iterable[str]) -> list[str]:
     """The paths among `relative_paths` that `scope` does not admit a write to. A root of a tier this
     process cannot name is admitted nothing."""
@@ -67,7 +78,9 @@ def outside(scope: VisibilityScope, tier: str, repo_root: Path, relative_paths: 
     for relative in relative_paths:
         kind = artifact_kind_at(PurePosixPath(relative))
         if kind is not None:
-            if not scope.admits(tier, kind, group_fn(repo_root / relative, repo_root)):
+            # The type it states: what an entity's withheld types are held to, and ignored for any other kind.
+            stated_type = _type_stated_at(repo_root / relative)
+            if not scope.admits(tier, kind, group_fn(repo_root / relative, repo_root), stated_type):
                 refused.append(relative)
             continue
         generated = owner_of_generated_path(PurePosixPath(relative))
