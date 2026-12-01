@@ -34,6 +34,16 @@ describe('a recorded change', () => {
     expect(changeSentence(record('token-revoked', {}, { by: null }), nameOf)).toBe('Someone revoked a token.')
   })
 
+  it('describes the sign-ins that opened and cleared a provider address conflict', () => {
+    const subject = { account: 'usr_tom' }
+    const author = { by: 'usr_tom' }
+    expect(changeSentence(record('address-conflict-opened', subject, author), nameOf))
+      .toBe('Tom signed in with a conflicting provider address.')
+    expect(changeSentence(record('address-conflict-cleared', subject, author), nameOf))
+      .toBe('Tom signed in and the provider address conflict cleared.')
+    expect(inverseOf(record('address-conflict-cleared', subject, author), 'ENG')).toBeNull()
+  })
+
   it('is taken back by its inverse, made from the engagement it was made in', () => {
     const removal = record('assignment-added', { subject_kind: 'group', subject_id: 'grp_arch', role: 'reader' })
 

@@ -37,6 +37,8 @@ const SENTENCES: Readonly<Record<string, (record: IdentityChangeRecord, name: Na
   'account-disabled': (record, name, who) => `${who} disabled ${name(record.subject.account ?? '')}.`,
   'account-enabled': (record, name, who) => `${who} enabled ${name(record.subject.account ?? '')}.`,
   'account-purged': (_record, _name, who) => `${who} removed an account for good.`,
+  'address-conflict-opened': (_record, _name, who) => `${who} signed in with a conflicting provider address.`,
+  'address-conflict-cleared': (_record, _name, who) => `${who} signed in and the provider address conflict cleared.`,
   'token-revoked': (_record, _name, who) => `${who} revoked a token.`,
   'password-link-issued': (record, name, who) =>
     `${who} issued a password link for ${name(record.subject.account ?? '')}.`,

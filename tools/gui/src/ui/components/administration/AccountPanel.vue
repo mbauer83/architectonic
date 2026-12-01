@@ -19,6 +19,7 @@ import { dayToSeconds, secondsToDay, shownDay } from '../../../domain/posixTime'
 import { toastKey } from '../../keys'
 import GrantLine from '../GrantLine.vue'
 import AccountActions from './AccountActions.vue'
+import AddressConflictMarker from './AddressConflictMarker.vue'
 import GiveRolesDialog from './GiveRolesDialog.vue'
 import AddToGroupDialog from './AddToGroupDialog.vue'
 import DeactivatedMarker from './DeactivatedMarker.vue'
@@ -145,6 +146,10 @@ const onName = (event: Event): void => {
         ×
       </button>
     </header>
+    <AddressConflictMarker
+      v-if="account.address_conflict"
+      :conflict="account.address_conflict"
+    />
     <AccountActions
       :account="account"
       :name-of="nameOf"

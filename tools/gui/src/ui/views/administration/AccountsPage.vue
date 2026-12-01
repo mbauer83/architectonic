@@ -19,6 +19,7 @@ import { createDebouncer } from '../../lib/debounce'
 import { toastKey } from '../../keys'
 import DataTable from '../../components/DataTable.vue'
 import AccountPanel from '../../components/administration/AccountPanel.vue'
+import AddressConflictMarker from '../../components/administration/AddressConflictMarker.vue'
 import NewAccountDialog from '../../components/administration/NewAccountDialog.vue'
 import GiveRolesDialog from '../../components/administration/GiveRolesDialog.vue'
 import AddToGroupDialog from '../../components/administration/AddToGroupDialog.vue'
@@ -226,7 +227,13 @@ onMounted(async () => {
           <template #name="{ row }">
             <span class="accounts__who">
               <span class="accounts__avatar">{{ initialsOf(label(row)) }}</span>
-              <span>{{ label(row) }}<span class="accounts__mail">{{ row.email ?? row.login }}</span></span>
+              <span>
+                {{ label(row) }}<span class="accounts__mail">{{ row.email ?? row.login }}</span>
+                <AddressConflictMarker
+                  v-if="row.address_conflict"
+                  :conflict="row.address_conflict"
+                />
+              </span>
             </span>
           </template>
           <template #origin="{ row }">
