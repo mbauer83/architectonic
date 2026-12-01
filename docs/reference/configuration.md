@@ -267,8 +267,12 @@ the deployment. Each value is a whole number of at least 1.
 
 A request over a limit is refused with `429 rate_limited`. `Retry-After` gives the seconds to wait, and the
 details name the limit and carry the same wait as `retry_after_seconds`. MCP tools are held to the same
-limits and refuse in band with the same code. The counts are kept in the backend process and start empty
-when it restarts.
+limits and refuse in band with the same code.
+
+The counts are kept per backend process and start empty when it restarts. A deployment runs one backend
+process, so these are the deployment's limits. The limiter keeps its counts behind one interface, which is
+where a shared counter store would plug in for a deployment that ran several processes behind one address;
+none is provided.
 
 &nbsp;
 

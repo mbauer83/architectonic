@@ -29,6 +29,7 @@ from src.infrastructure.identity.mcp_oauth import ClientDocumentRefused, McpAuth
 from src.infrastructure.identity.oidc_client import SingleSignOn
 from src.infrastructure.identity.runtime import AccessRuntime, cedar_engine
 from src.infrastructure.rest.rate_limits import RateLimits, install_rate_limits
+from src.infrastructure.rest.request_counters import InProcessCounters
 from tests.support.identity_fixtures import ENGAGEMENT, PASSWORD, identity_in
 from tests.support.identity_provider import CLIENT_ID, CLIENT_SECRET, TestProvider
 
@@ -134,5 +135,7 @@ def out_of_the_way_of_the_limits(served: ServedAccounts) -> ServedAccounts:
     """`served`, with request limits no test drives into by accident: for a module whose one principal walks
     every operation of the manifest within a minute and asks about something else. What the limits do is
     asked by `test_a_burst_is_throttled_per_principal`."""
-    install_rate_limits(served.app, RateLimits(LimitsSettings(2, heavy_per_minute=10_000, writes_per_minute=10_000)))
+    install_rate_limits(served.app, RateLimits(
+        LimitsSettings(2, heavy_per_minute=10_000, writes_per_minute=10_000), InProcessCounters(),
+    ))
     return served
