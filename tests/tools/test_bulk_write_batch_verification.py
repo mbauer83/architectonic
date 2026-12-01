@@ -134,7 +134,7 @@ def test_a_refused_write_reports_the_same_findings_and_commits_nothing(repo: Pat
 def test_the_findings_are_stated_once_and_each_item_points_at_them(repo: Path) -> None:
     payload = artifact_bulk_write(
         items=_rename_a_diagram_cannot_follow(repo), dry_run=True, repo_root=str(repo),
-        return_mode="full",
+        detail="full",
     )
 
     items = cast(list[dict[str, Any]], payload["items"])
@@ -147,7 +147,7 @@ def test_findings_name_the_repository_rather_than_the_staging_copy(repo: Path) -
     """The staging directory is gone by the time the caller reads the answer."""
     payload = artifact_bulk_write(
         items=_rename_a_diagram_cannot_follow(repo), dry_run=True, repo_root=str(repo),
-        return_mode="full",
+        detail="full",
     )
 
     assert ".arch-repo/transactions" not in str(_verification(payload))
@@ -209,11 +209,11 @@ def test_a_batch_stopped_before_verification_says_it_was_not_verified(
 # ── Every way of reading the answer ───────────────────────────────────────────
 
 
-@pytest.mark.parametrize("return_mode", ["summary", "full", "ids"])
-def test_the_findings_survive_every_return_mode(repo: Path, return_mode: str) -> None:
+@pytest.mark.parametrize("detail", ["summary", "full", "ids"])
+def test_the_findings_survive_every_detail(repo: Path, detail: str) -> None:
     payload = artifact_bulk_write(
         items=_rename_a_diagram_cannot_follow(repo), dry_run=True, repo_root=str(repo),
-        return_mode=cast(Any, return_mode),
+        detail=cast(Any, detail),
     )
 
     verification = _verification(payload)
@@ -227,7 +227,7 @@ def test_the_compact_modes_carry_the_findings_and_not_the_bookkeeping(repo: Path
     items = _rename_a_diagram_cannot_follow(repo)
     answers = {
         mode: artifact_bulk_write(
-            items=items, dry_run=True, repo_root=str(repo), return_mode=cast(Any, mode)
+            items=items, dry_run=True, repo_root=str(repo), detail=cast(Any, mode)
         )
         for mode in ("summary", "full", "ids")
     }
@@ -242,10 +242,10 @@ def test_a_replayed_batch_answers_with_the_findings_it_was_refused_for(repo: Pat
     items = _rename_a_diagram_cannot_follow(repo)
     key = "batch-verification-replay"
     first = artifact_bulk_write(
-        items=items, dry_run=False, repo_root=str(repo), idempotency_key=key, return_mode="ids"
+        items=items, dry_run=False, repo_root=str(repo), idempotency_key=key, detail="ids"
     )
     replayed = artifact_bulk_write(
-        items=items, dry_run=False, repo_root=str(repo), idempotency_key=key, return_mode="full"
+        items=items, dry_run=False, repo_root=str(repo), idempotency_key=key, detail="full"
     )
 
     assert replayed["operation_id"] == first["operation_id"]

@@ -106,6 +106,13 @@ READ_CALLS: tuple[ToolCall, ...] = (
     ),
     ToolCall("artifact_query_datatype_types"),
     ToolCall("artifact_query_viewpoint", lambda _s: {"action": "list"}),
+    # A chain is read for a derived connection an execution answered; asked of an entity with no
+    # witnesses, it answers the unavailable chain, which is the shape a deleted witness leaves.
+    ToolCall(
+        "artifact_query_witness_chain",
+        lambda s: {"source": s.entity_id, "target": s.entity_id, "via_connection_ids": []},
+        ("entity_id",),
+    ),
     ToolCall("artifact_aibom_export"),
     ToolCall("artifact_aibom_coverage"),
     ToolCall("artifact_verify"),

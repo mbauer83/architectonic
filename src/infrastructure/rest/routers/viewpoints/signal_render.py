@@ -15,6 +15,7 @@ from src.application.viewpoints.evaluate_viewpoint import (
     evaluate_viewpoint,
 )
 from src.config.viewpoints_settings import (
+    viewpoints_execution_max_connections,
     viewpoints_execution_max_entities,
     viewpoints_execution_timeout_seconds,
     viewpoints_legibility_budget,
@@ -99,6 +100,7 @@ def export_viewpoint_render(
         max_entities=viewpoints_execution_max_entities(),
         default_limit=viewpoints_execution_max_entities(),
         timeout_seconds=viewpoints_execution_timeout_seconds(),
+        max_connections=viewpoints_execution_max_connections(),
         default_legibility_budget=viewpoints_legibility_budget(),
         signal_capability=composed_signal_attribute_capability(),
     )

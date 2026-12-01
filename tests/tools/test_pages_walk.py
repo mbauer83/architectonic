@@ -234,3 +234,63 @@ def test_rows_name_not_describe(mcp_pages: dict[str, list[dict[str, Any]]]) -> N
 
     assert nulls == {}, nulls
     assert paths == {}, paths
+
+
+async def _projected_first_pages(url: str, keys: dict[str, str]) -> dict[str, dict[str, Any]]:
+    """The first page of each tool in `keys`, asked for that one key of each row."""
+    from mcp import ClientSession
+    from mcp.client.streamable_http import streamable_http_client
+
+    from tools.mcp import conformance
+
+    calls = {call.tool: call for call in conformance.READ_CALLS}
+    answers: dict[str, dict[str, Any]] = {}
+    seed = None
+    for mount in conformance.READ_MOUNTS:
+        async with streamable_http_client(f"{url}/mcp/{mount}") as (reader, writer):
+            async with ClientSession(reader, writer) as session:
+                await session.initialize()
+                seed = await (
+                    conformance._discover_seed(session) if seed is None  # noqa: SLF001
+                    else conformance._discover_assurance_seed(session, seed)  # noqa: SLF001
+                )
+                for tool in (await session.list_tools()).tools:
+                    if tool.name not in keys:
+                        continue
+                    arguments = {**calls[tool.name].arguments(seed), "limit": 2, "fields": [keys[tool.name]]}
+                    result = await session.call_tool(tool.name, arguments)
+                    decoded = result.structured_content or conformance._decoded(  # noqa: SLF001
+                        conformance._text_of(result),  # noqa: SLF001
+                    )
+                    answers[tool.name] = decoded if isinstance(decoded, dict) else {}
+    return answers
+
+
+def test_every_mcp_page_answers_only_the_fields_asked_for(
+    backend: FixtureBackend, mcp_pages: dict[str, list[dict[str, Any]]],
+) -> None:
+    """A9 — `fields=` on every page-class tool, through the tool as a client calls it."""
+    keys = {
+        tool: next(iter(row))
+        for tool, pages in mcp_pages.items()
+        if pages and (rows := _items_of(tool, pages[0])) and isinstance(row := rows[0], Mapping) and row
+    }
+    answers: dict[str, dict[str, Any]] = {}
+
+    async def walk() -> None:
+        answers.update(await _projected_first_pages(backend.base_url, keys))
+
+    anyio.run(walk)
+    wider = {
+        tool: sorted(extra)
+        for tool, page in answers.items()
+        if (extra := {key for row in _items_of(tool, page) if isinstance(row, Mapping) for key in row} - {keys[tool]})
+    }
+
+    # A tool that refused the argument answered a sentence, not a page: no rows at all.
+    unanswered = sorted(tool for tool, page in answers.items() if not _items_of(tool, page))
+
+    assert keys, "no page-class tool had a row to project — the check asserts nothing"
+    assert set(answers) == set(keys), sorted(set(keys) - set(answers))
+    assert unanswered == [], unanswered
+    assert wider == {}, wider

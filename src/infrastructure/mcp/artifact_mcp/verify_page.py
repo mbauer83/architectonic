@@ -14,9 +14,10 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 from src.application.repository_confinement import canonical
+from src.application.response_contract import Detail
 from src.application.response_shaping import page_body, state_once, text_keys
 from src.application.verification.artifact_verifier_types import VerificationResult
 from src.domain.paging import PageRequest, SortKey, page_in_order
@@ -42,11 +43,11 @@ def _located(path: Path, roots: Sequence[Path], repo_scope: str) -> tuple[str, s
     return ("elsewhere", path.name)
 
 
-def _row(result: VerificationResult, where: tuple[str, str], return_mode: Literal["summary", "full"]) -> dict[str, Any]:
+def _row(result: VerificationResult, where: tuple[str, str], detail: Detail) -> dict[str, Any]:
     repository, path = where
-    detail = (
+    record = (
         dict(as_verification_result_dict(result), outcome=result.outcome)
-        if return_mode == "full"
+        if detail == "full"
         else {
             "file_type": result.file_type,
             "valid": result.valid,
@@ -54,7 +55,7 @@ def _row(result: VerificationResult, where: tuple[str, str], return_mode: Litera
             "issues": [as_issue_dict(issue) for issue in result.issues],
         }
     )
-    return {**detail, "repository": repository, "path": path}
+    return {**record, "repository": repository, "path": path}
 
 
 def results_page(
@@ -62,7 +63,7 @@ def results_page(
     *,
     roots: Sequence[Path],
     repo_scope: str,
-    return_mode: Literal["summary", "full"],
+    detail: Detail,
     request: PageRequest,
 ) -> dict[str, Any]:
     """The page `request` asks for of the files with something to say, and the messages they repeat."""
@@ -76,7 +77,7 @@ def results_page(
     keys = text_keys(
         (issue.code, issue.message) for result, _where in sorted(located, key=position) for issue in result.issues
     )
-    rows = [_row(result, where, return_mode) for result, where in cut.items]
+    rows = [_row(result, where, detail) for result, where in cut.items]
     issues = [issue for row in rows for issue in row.get("issues", [])]
     messages, slimmed = state_once(issues, family="code", field="message", keys=keys)
     remaining = iter(slimmed)

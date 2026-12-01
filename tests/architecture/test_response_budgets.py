@@ -139,3 +139,29 @@ class TestEveryPageTakesALimitAndACursor:
         mcp = set(NOT_PAGED_YET_MCP) - self._mcp_pages_without()
 
         assert (sorted(rest), sorted(mcp)) == ([], []), f"paged now; remove from the register: {rest | mcp}"
+
+
+class TestEveryMcpPageTakesAProjection:
+    """A9's argument: every MCP page-class tool takes `fields=`, read by the one projector.
+
+    MCP-bound, by decision (2026-11-30): projection trims what an agent reads into its context, and a
+    REST row is a typed contract the generated client decodes — a projected row would contradict the
+    route's own OpenAPI schema. So no REST route takes `fields`; budgets and refusals hold on both.
+    """
+
+    def test_every_page_class_tool_takes_fields(self) -> None:
+        without = sorted(
+            name for name, tool in _registered_tools().items()
+            if (contract := READ_TOOL_RESPONSES.get(name)) is not None and contract.response_class == "page"
+            and "fields" not in set((tool.parameters or {}).get("properties") or {})
+        )
+
+        assert without == [], f"a page-class tool takes `fields` (response_shaping.project_page): {without}"
+
+    def test_no_rest_route_takes_fields(self, document: dict[str, Any]) -> None:
+        projected = sorted(
+            row.operation_id for row, operation in _served(document)
+            if any(parameter["name"] == "fields" for parameter in operation.get("parameters", []))
+        )
+
+        assert projected == [], f"projection is MCP-bound; a REST row is its typed contract: {projected}"

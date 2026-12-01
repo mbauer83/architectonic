@@ -117,9 +117,21 @@ class ViewpointProjectionResponse(Closed):
 
     ``index_generation`` is the same provenance contract ``/execute`` publishes, so a caller
     correlating a result with its styling can verify both came from one model snapshot.
+
+    ``items`` are the occurrences of what an execution with the same ``limit`` returns — the same
+    entities and connections, under the same ``entity_limit`` and ``connection_limit`` — not the
+    whole population, which grows with the repository; the counts say how large the population was
+    and ``truncated`` whether the answer was cut, as ``/execute`` states them.
     """
 
     applied: Literal[True]
+    total_entity_count: int
+    total_connection_count: int
+    returned_entity_count: int
+    returned_connection_count: int
+    truncated: bool
+    entity_limit: int
+    connection_limit: int
     index_generation: int | None
     target: Literal["repository"]
     items: list[ProjectedOccurrenceResponse]

@@ -1,4 +1,5 @@
 import type { AuthoringGuidance, EntityTypeGuidance } from '../../domain'
+import type { PermittedConnectionsByPeer } from '../lib/wizardSuggestions'
 
 /**
  * Every wizard-created entity carries this tag so an abandoned session's leftovers stay
@@ -40,4 +41,22 @@ export function splitVisibleEntityTypes(
   }
   const ordered = [...entityTypes].sort((a, b) => rank(a) - rank(b))
   return { visible: ordered.slice(0, maxVisible), rest: ordered.slice(maxVisible) }
+}
+
+/**
+ * One entity type's connection matrix. A domain's guidance names its types without one — the matrix
+ * is the type's, answered when the request names the type — so it is read for the type on demand,
+ * through `readType`, unless the guidance already loaded carries it.
+ */
+export async function permittedConnectionsFor(
+  guidance: AuthoringGuidance | null,
+  domain: string,
+  entityType: string,
+  readType: (entityType: string) => Promise<AuthoringGuidance>,
+): Promise<PermittedConnectionsByPeer | undefined> {
+  const loaded = entityTypesForDomain(guidance, domain).find((t) => t.name === entityType)
+    ?? guidance?.entity_types?.find((t) => t.name === entityType)
+  if (loaded?.permitted_connections) return loaded.permitted_connections
+  const named = await readType(entityType)
+  return named.entity_types?.find((t) => t.name === entityType)?.permitted_connections
 }

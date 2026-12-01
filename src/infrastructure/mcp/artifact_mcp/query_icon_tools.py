@@ -15,7 +15,8 @@ from src.domain.baseline_standing import BASELINE_STANDING
 from src.domain.paging import PageRequest, page_in_order
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.mcp.artifact_mcp.context import RepoScope, repo_cached, resolve_repo_roots, roots_key
-from src.infrastructure.mcp.read_tool_responses import page_size
+from src.infrastructure.mcp.artifact_mcp.record_projection import project_artifact_record
+from src.infrastructure.mcp.read_tool_responses import FIELDS_HINT, page_size
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
 
 
@@ -29,6 +30,7 @@ def artifact_query_icons(
     repo_scope: RepoScope = "both",
     limit: int | None = None,
     cursor: str | None = None,
+    fields: list[str] | None = None,
 ) -> dict[str, object]:
     roots = resolve_repo_roots(repo_scope=repo_scope, repo_root=repo_root, repo_preset=None, enterprise_root=None)
     repo = repo_cached(roots_key(roots))
@@ -43,16 +45,16 @@ def artifact_query_icons(
         offered, key=by_artifact_id, request=PageRequest(page_size("artifact_query_icons", limit), cursor),
     )
     rows = [
-        {
+        project_artifact_record({
             **icon_fields(icon),
             **usage_fields(usage.users_of(icon.artifact_id)),
             "shown_for_element": stable_id(icon.artifact_id) in shown_for,
             "scope": repo.scope_for_path(icon.path),
             BASELINE_STANDING: standing_of(standing_subject(icon)).to_mapping(),
-        }
+        }, fields)
         for icon in cut.items
     ]
-    return hoisted_page_body(cut, rows, keep=frozenset({"artifact_id"}))
+    return hoisted_page_body(cut, rows, keep=frozenset({"artifact_id", *(fields or ())}))
 
 
 def register_query_icon_tools(mcp: MCPServer) -> None:
@@ -73,7 +75,7 @@ def register_query_icon_tools(mcp: MCPServer) -> None:
             "name); add one with artifact_create_icon. repo_scope defaults to both tiers; where both "
             "hold an icon, the engagement's copy stands for it. One page at a time, by artifact_id: limit "
             "per answer (default 50, at most 200); next_cursor, when not null, is passed back as cursor. "
-            "A field every row on the page has alike is stated once in every_row."
+            "A field every row on the page has alike is stated once in every_row. " + FIELDS_HINT
         ),
         annotations=READ_ONLY,
         structured_output=True,

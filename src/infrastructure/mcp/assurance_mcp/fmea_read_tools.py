@@ -24,8 +24,6 @@ failure modes no cell held.
 
 from __future__ import annotations
 
-from typing import Literal
-
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.assurance.exposure import AssuranceExposurePolicy
@@ -42,15 +40,16 @@ from src.application.assurance.fmea_matrix import (
     matrix_of_analysis,
     summary_rows,
 )
+from src.application.response_contract import Detail
+from src.application.response_shaping import project_page
 from src.domain.artifact_id import canonical_entity_key
 from src.domain.paging import MAX_LIMIT
 from src.infrastructure.assurance.architecture_basis import current_architecture_basis
 from src.infrastructure.mcp.assurance_mcp import _refusals
 from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context
-from src.infrastructure.mcp.read_tool_responses import FMEA_MATRIX_PAGE_SIZE, page_size
+from src.infrastructure.mcp.read_tool_responses import FIELDS_HINT, FMEA_MATRIX_PAGE_SIZE, page_size
+from src.infrastructure.mcp.retired_argument_names import still_accepted
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
-
-MatrixMode = Literal["summary", "full"]
 
 
 def register_fmea_read_tools(server: MCPServer) -> None:
@@ -68,29 +67,32 @@ def register_fmea_read_tools(server: MCPServer) -> None:
             "mode written against its (element, guideword). Rows come in element-id order, at most "
             f"limit per answer (default {FMEA_MATRIX_PAGE_SIZE}, at most {MAX_LIMIT}); total counts every "
             "row, and next_cursor, when not null, is passed back as cursor for the next page. "
-            "mode='summary' (default): each cell reports its state — recorded, not-credible, or "
+            + FIELDS_HINT +
+            "detail='summary' (default): each cell reports its state — recorded, not-credible, or "
             "untouched — and, where it has failure modes, their node_ids, its action priority and "
             "whether an occurrence is being asked for at all; next_action_key names the single "
             "next action that would advance it, stated once in next_actions. Read one failure "
             "mode's factors and the basis_digest to record a judgement "
-            "against with assurance_fmea_factors. mode='full': each cell carries each failure "
+            "against with assurance_fmea_factors. detail='full': each cell carries each failure "
             "mode's factors with their basis and basis_digest, who dismissed a not-credible one and "
             "why, and an evidence_key into the answer's evidence table, which states the drafted "
             "occurrence rationale once per (element, concern class). element_id returns only that "
-            "element's row, in either mode. Use this to find what is left to analyse: "
+            "element's row, at either detail. Use this to find what is left to analyse: "
             "assurance_verify reports an element with no failure modes at all, but says nothing "
             "about an element examined against one guideword out of five. Only the failure modes "
             "the analysis produced are placed into the grid; the candidate set is every element a "
-            "control structure names."
+            "control structure names. "
+            + still_accepted("mode")
         ),
         annotations=READ_ONLY,
     )
     def assurance_fmea_matrix(
         analysis_id: str,
-        mode: MatrixMode = "summary",
+        detail: Detail = "summary",
         element_id: str | None = None,
         limit: int | None = None,
         cursor: str | None = None,
+        fields: list[str] | None = None,
     ) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
@@ -113,7 +115,7 @@ def register_fmea_read_tools(server: MCPServer) -> None:
             case MatrixMethodMismatch(actual_method=actual_method):
                 return _refusals.not_an_fmea_analysis(analysis_id, actual_method)
             case AnalysisMatrix() as matrix:
-                return _rendered(matrix, mode)
+                return project_page(_rendered(matrix, detail), fields, rows="rows")
 
     @server.tool(
         name="assurance_fmea_factors",
@@ -147,12 +149,12 @@ def register_fmea_read_tools(server: MCPServer) -> None:
                 return factors.payload()
 
 
-def _rendered(matrix: AnalysisMatrix, mode: MatrixMode) -> dict[str, object]:
+def _rendered(matrix: AnalysisMatrix, detail: Detail) -> dict[str, object]:
     """One page, in the rendering asked for. The summary cites no evidence, so it carries no table."""
-    full = mode == "full"
+    full = detail == "full"
     return {
         "analysis_id": matrix.analysis_id,
-        "mode": mode,
+        "detail": detail,
         "rows": list(matrix.rows) if full else summary_rows(matrix.rows),
         "total": matrix.total,
         "next_cursor": matrix.next_cursor,

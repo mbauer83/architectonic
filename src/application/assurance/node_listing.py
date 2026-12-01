@@ -18,7 +18,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from src.application.assurance.exposure import AssuranceExposurePolicy
+from src.application.assurance.exposure import AssuranceExposurePolicy, Visible
 from src.application.assurance.node_sorting import SortOrder, resolve_node_sort
 from src.application.assurance.ports import ConfidentialAssuranceStore
 from src.domain.paging import Direction, Page, PageRequest, SortKey, page_after
@@ -149,3 +149,38 @@ def edge_row(edge: Record) -> Record:
     row = {field: edge[field] for field in EDGE_ROW_FIELDS if field in edge}
     attributes = str(edge.get("attributes_json") or "{}")
     return row if attributes.strip() in ("", "{}") else {**row, "attributes_json": attributes}
+
+
+#: How many records one batched read names at most. A wizard needing more reads in batches of this:
+#: the answer is an `item` — what was asked for — and a bound on the ids is what keeps it one.
+RECORDS_PER_READ = 50
+
+
+@dataclass(frozen=True)
+class NodeRecords:
+    """The whole records of the nodes asked for that the reader may see, in the order asked."""
+
+    records: list[Record]
+    #: Asked for and not answered: absent and above the ceiling alike, as a direct read says 404 to both.
+    not_found: list[str]
+
+
+def visible_records(
+    store: ConfidentialAssuranceStore, policy: AssuranceExposurePolicy, node_ids: list[str],
+) -> NodeRecords:
+    """Each named node's whole record — its attributes and text as well as what a row names.
+
+    A listing row names a node; a reader that needs what describes several nodes at once (the GRC
+    wizard reads each risk's treatment out of its attributes) asks for them here by id, in one
+    request, rather than reading each node or widening every row of the listing.
+    """
+    records: list[Record] = []
+    not_found: list[str] = []
+    for node_id in dict.fromkeys(node_ids):
+        outcome = policy.apply_node(store.get_node(node_id))
+        match outcome:
+            case Visible(value=record):
+                records.append(record)
+            case _:
+                not_found.append(node_id)
+    return NodeRecords(records, not_found)

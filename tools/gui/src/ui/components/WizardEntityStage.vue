@@ -7,7 +7,7 @@ import { useSuggestionCommit } from '../composables/useSuggestionCommit'
 import type { AuthoringGuidance, EntityDisplayInfo } from '../../domain'
 import WizardEntityForm from './WizardEntityForm.vue'
 import WizardConnectionSuggestions from './WizardConnectionSuggestions.vue'
-import { entityTypesForDomain } from './WizardDomainStage.helpers'
+import { permittedConnectionsFor } from './WizardDomainStage.helpers'
 import {
   legalConnectionPairs, buildWizardSuggestions, buildChainSuggestions, type ChainAnchor,
 } from '../lib/wizardSuggestions'
@@ -108,14 +108,16 @@ async function resolveChainAnchors(excludeId: string): Promise<ChainAnchor[]> {
 }
 
 async function loadSuggestionsFor(entity: ActiveEntity) {
-  const typeGuidance = entityTypesForDomain(props.guidance, props.domain).find((t) => t.name === entity.type)
-    ?? props.guidance?.entity_types?.find((t) => t.name === entity.type)
-  if (!typeGuidance) return
   suggestionsLoading.value = true
   suggestionsError.value = null
   try {
+    const permitted = await permittedConnectionsFor(
+      props.guidance, props.domain, entity.type,
+      (entityType) => Effect.runPromise(svc.getAuthoringGuidance({ entityTypes: [entityType] })),
+    )
+    if (!permitted) return
     const source = { id: entity.id, name: entity.name, domain: props.domain }
-    const pairs = legalConnectionPairs(typeGuidance.permitted_connections)
+    const pairs = legalConnectionPairs(permitted)
     const anchors = await resolveChainAnchors(entity.id)
 
     // Chain first: the session's own spine outranks anything similarity-scored (WU-B4.2).

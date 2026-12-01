@@ -9,7 +9,7 @@ const entity = (id: string): EntityItemSummary => ({
 })
 
 const connection = (id: string, source: string, target: string, certainty: 'certain' | 'potential' | null = null): ConnectionItemSummary => ({
-  id, type: 'archimate-serving', source, target, certainty, hops: null, via_connection_ids: [], witness_steps: [],
+  id, type: 'archimate-serving', source, target, certainty, hops: null, via_connection_ids: [],
 })
 
 const aggregation: AggregationSummary = {
@@ -20,7 +20,7 @@ const aggregation: AggregationSummary = {
     { id: 'agg:group=edge:application-component', dimension: 'group', dimension_value: 'edge', entity_type: 'application-component', member_count: 2, member_ids: ['E3', 'E9'] },
   ],
   edges: [
-    { id: 'aggedge:1', source_aggregate_id: 'agg:group=core:application-component', target_aggregate_id: 'agg:group=edge:application-component', connection_type: 'archimate-serving', provenance: 'modeled', member_count: 3, member_connection_ids: ['C1', 'C2', 'C3'] },
+    { id: 'aggedge:1', source_aggregate_id: 'agg:group=core:application-component', target_aggregate_id: 'agg:group=edge:application-component', connection_type: 'archimate-serving', provenance: 'modeled', member_count: 3 },
   ],
 }
 

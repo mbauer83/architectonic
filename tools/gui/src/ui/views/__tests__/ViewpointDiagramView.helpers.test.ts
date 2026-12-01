@@ -44,7 +44,7 @@ describe('toDiagramContextEntityStub', () => {
 
 describe('toDiagramConnectionStub', () => {
   const conn: ConnectionItemSummary = {
-    id: 'c1', type: 'serving', source: 'a', target: 'b', certainty: null, hops: null, via_connection_ids: [], witness_steps: [],
+    id: 'c1', type: 'serving', source: 'a', target: 'b', certainty: null, hops: null, via_connection_ids: [],
   }
 
   it('falls back to the raw source/target artifact ids when no alias lookup is given', () => {
@@ -74,7 +74,7 @@ describe('toDiagramConnectionStub', () => {
   it('carries certainty/hops/via_connection_ids straight through for a derived connection', () => {
     const derived: ConnectionItemSummary = {
       id: 'derived::archimate-serving::x', type: 'archimate-serving', source: 'a', target: 'b',
-      certainty: 'potential', hops: 3, via_connection_ids: ['CON@1', 'CON@2', 'CON@3'], witness_steps: [],
+      certainty: 'potential', hops: 3, via_connection_ids: ['CON@1', 'CON@2', 'CON@3'],
     }
     const stub = toDiagramConnectionStub(derived)
     expect(stub.certainty).toBe('potential')

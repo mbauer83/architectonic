@@ -35,6 +35,7 @@ from src.infrastructure.write.artifact_write._connection_metadata_guidance impor
     connection_type_guidance,
     serialize_specialization,
 )
+from src.infrastructure.write.artifact_write.type_index import type_index
 
 
 def pair_connection_guidance(source_type: str, target_type: str) -> dict[str, object]:
@@ -136,7 +137,12 @@ def get_type_guidance(
     filter, multiple source types, or ``target`` without ``filter`` is a validation error.
 
     Passing both ``diagram_type`` and ``filter`` returns the diagram type block plus entity type
-    guidance for the filtered subset.  Omit both to return guidance for all entity types.
+    guidance for the filtered subset. Asked about nothing — no filter, diagram type or target — it
+    answers ``type_index`` (`type_index.py`): what can be asked about, not the guidance for all of it.
+
+    Each type's ``permitted_connections`` — the matrix of what it may connect to — is answered for a
+    filter naming types, not for a domain: a domain answers which types it holds and when to create
+    each, and the matrix is read by naming the type.
 
     ``catalogs`` supplies the specialization catalog used to enumerate per-type specializations
     (entity ``entity_types[].specializations`` and connection ``connection_types``); callers with
@@ -148,6 +154,8 @@ def get_type_guidance(
     metadata schema it authors against (and whether the pair is quarantined). Without it the
     payload is guidance only, exactly as before.
     """
+    if filter is None and diagram_type is None and target is None:
+        return type_index(_registry())
     cats = catalogs if catalogs is not None else process_runtime_catalogs()
     result: dict[str, object] = {}
 
@@ -185,7 +193,7 @@ def get_type_guidance(
             type_guidance["icons"] = icon_authoring_guidance(styles)
         result["diagram_type_guidance"] = type_guidance
 
-    if filter is not None or diagram_type is None:
+    if filter is not None:
         entity_section = _entity_type_guidance(filter, cats.specializations, cats.guidance_context)
         result.update(entity_section)
         result["connection_types"] = connection_type_guidance(
@@ -284,7 +292,7 @@ def _serialize_own_entity_type(oe) -> dict[str, object]:  # type: ignore[no-unty
 
 
 def _entity_type_guidance(
-    filter: list[str] | None,  # noqa: A002
+    filter: list[str],  # noqa: A002
     specialization_catalog: SpecializationCatalog,
     guidance_context: GuidanceContextView,
 ) -> dict[str, object]:
@@ -296,46 +304,42 @@ def _entity_type_guidance(
         name: info for name, info in _registry().all_entity_types().items() if not info.internal
     }
 
-    if filter is None:
-        selected = list(all_infos.values())
-        include_domain = True
-        domain_context: list[str] | None = None
+    domain_context: list[str] | None = None
+    # Internal types are dropped from the question rather than answered about. They are known to
+    # the ontology and deliberately absent from this catalogue — produced by promotion, never
+    # authored — so naming one is not a caller's mistake and has nothing to offer. Refused as
+    # unknown, they made every reader of such an artifact fire failing requests: opening a global
+    # artifact reference asked three panels for guidance and got three 422s, each saying
+    # "provide known entity-type names" about a name the ontology knows.
+    #
+    # Dropped rather than special-cased at the end, or a filter naming an internal type *beside*
+    # a real one would answer about neither.
+    effective = [name for name in filter if not _is_internal_type(name)]
+    if not effective:
+        selected = []
+        by_type = False
+        domain_context = None
+    elif len([n for n in effective if n in all_infos]) == len(effective):
+        selected = [all_infos[EntityTypeName(n)] for n in effective]
+        by_type = True
+        domain_context = None
     else:
-        # Internal types are dropped from the question rather than answered about. They are known to
-        # the ontology and deliberately absent from this catalogue — produced by promotion, never
-        # authored — so naming one is not a caller's mistake and has nothing to offer. Refused as
-        # unknown, they made every reader of such an artifact fire failing requests: opening a global
-        # artifact reference asked three panels for guidance and got three 422s, each saying
-        # "provide known entity-type names" about a name the ontology knows.
-        #
-        # Dropped rather than special-cased at the end, or a filter naming an internal type *beside*
-        # a real one would answer about neither.
-        effective = [name for name in filter if not _is_internal_type(name)]
-        if not effective:
-            selected = []
-            include_domain = False
-            domain_context = None
-        elif len([n for n in effective if n in all_infos]) == len(effective):
-            selected = [all_infos[EntityTypeName(n)] for n in effective]
-            include_domain = True
-            domain_context = None
-        else:
-            unmatched = [n for n in effective if n not in all_infos]
-            domain_set = {d.lower() for d in effective}
-            selected = [
-                info for info in all_infos.values() if info.hierarchy and info.hierarchy[0].lower() in domain_set
-            ]
-            if not selected:
-                return {
-                    "error": (
-                        f"No matches found for filter {effective!r}. "
-                        "Provide known entity-type names (e.g. 'requirement') "
-                        "or domain names (e.g. 'motivation')."
-                    ),
-                    "unknown": unmatched,
-                }
-            include_domain = False
-            domain_context = effective
+        unmatched = [n for n in effective if n not in all_infos]
+        domain_set = {d.lower() for d in effective}
+        selected = [
+            info for info in all_infos.values() if info.hierarchy and info.hierarchy[0].lower() in domain_set
+        ]
+        if not selected:
+            return {
+                "error": (
+                    f"No matches found for filter {effective!r}. "
+                    "Provide known entity-type names (e.g. 'requirement') "
+                    "or domain names (e.g. 'motivation')."
+                ),
+                "unknown": unmatched,
+            }
+        by_type = False
+        domain_context = effective
 
     selected = sorted(
         selected,
@@ -344,17 +348,18 @@ def _entity_type_guidance(
 
     entries: list[dict[str, object]] = []
     for info in selected:
-        connections = _classify_connections(info.artifact_type)
         entry: dict[str, object] = {
             "name": info.artifact_type,
             "prefix": info.prefix,
         }
-        if include_domain:
+        if by_type:
             entry["domain"] = info.hierarchy[0] if info.hierarchy else ""
         entry["classes"] = list(info.classes)
         entry["create_when"] = info.create_when
         entry["never_create_when"] = info.never_create_when
-        entry["permitted_connections"] = connections
+        if by_type:
+            # The matrix is the type's, asked for by naming it; a domain answers which types it holds.
+            entry["permitted_connections"] = _classify_connections(info.artifact_type)
         entry["specializations"] = [
             serialize_specialization(s) for s in specialization_catalog.for_type("entity", info.artifact_type)
         ]

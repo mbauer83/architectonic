@@ -73,6 +73,7 @@ class TestRestMcpParity:
 
         mcp_result = _fn()(
             action="execute", slug="element-dependents", parameters={"anchor": anchor_id}, limit=500,
+            connection_limit=1000, detail="full",
             repo_root=str(repo), repo_scope="engagement",
         )
 
@@ -85,7 +86,7 @@ class TestRestMcpParity:
             "/api/viewpoints/execute", json={"slug": "element-dependents", "parameters": {"anchor": anchor_id}}
         ).json()
 
-        assert anchor_id in mcp_result["entity_ids"]
+        assert anchor_id in [entity["id"] for entity in mcp_result["entities"]]
         mcp_json = json.loads(json.dumps(mcp_result))
         volatile = {"executed_at", "duration_ms", "index_generation"}
         for key in set(mcp_json) - volatile:
@@ -148,7 +149,7 @@ class TestGenericDerivedTraversalMechanismReconfigured:
             read_access=self._support_store(),
             registries=_REGISTRIES,
             index_generation=None,
-            max_entities=500,
+            max_entities=500, max_connections=10_000,
             default_limit=500,
             timeout_seconds=10.0,
         )
@@ -156,13 +157,13 @@ class TestGenericDerivedTraversalMechanismReconfigured:
     def test_indirect_support_is_found_beyond_the_immediate_neighbor(self) -> None:
         result = self._execute(include_potential=True)
         # svc is 2 hops from req (a genuine derived composition); app is 3 hops.
-        assert "ENT@svc" in result.entity_ids
+        assert "ENT@svc" in tuple(entity.id for entity in result.entities)
 
     def test_certainty_policy_toggles_which_relationships_are_visible_without_conflation(self) -> None:
         certain_only = self._execute(include_potential=False)
         with_potential = self._execute(include_potential=True)
-        certain_ids = set(certain_only.entity_ids)
-        potential_ids = set(with_potential.entity_ids)
+        certain_ids = set(tuple(entity.id for entity in certain_only.entities))
+        potential_ids = set(tuple(entity.id for entity in with_potential.entities))
         assert certain_ids <= potential_ids
         # Every derived connection in each result carries its own certainty distinctly —
         # toggling the policy never merges a potential finding into a certain one.

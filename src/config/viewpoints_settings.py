@@ -30,6 +30,20 @@ def viewpoints_execution_max_entities() -> int:
         return 500
 
 
+def viewpoints_execution_max_connections() -> int:
+    """Hard cap on connections in a viewpoint execution result and its projection, all transports.
+
+    The entity limit alone does not bound an answer: the connections between the retained entities
+    grow with their square where a viewpoint derives relationships — 227 entities carried 3,284
+    derived connections on this repository's own model. Modelled connections are kept before derived.
+    """
+    value = _viewpoints_value("execution_max_connections")
+    try:
+        return max(1, int(value))  # type: ignore[call-overload]
+    except (TypeError, ValueError):
+        return 1000
+
+
 def viewpoints_execution_default_entity_limit_mcp() -> int:
     """MCP ``execute`` action default entity limit when no ``limit`` argument is given —
     smaller than the hard cap to protect agent context windows."""
@@ -37,7 +51,17 @@ def viewpoints_execution_default_entity_limit_mcp() -> int:
     try:
         return max(1, int(value))  # type: ignore[call-overload]
     except (TypeError, ValueError):
-        return 200
+        return 10
+
+
+def viewpoints_execution_default_connection_limit_mcp() -> int:
+    """MCP ``execute`` default connection limit when no ``connection_limit`` is given — small, with
+    the entity default, so an answer fits an agent's response budget; both are stated in the answer."""
+    value = _viewpoints_value("execution_default_connection_limit_mcp")
+    try:
+        return max(1, int(value))  # type: ignore[call-overload]
+    except (TypeError, ValueError):
+        return 20
 
 
 def viewpoints_execution_timeout_seconds() -> float:

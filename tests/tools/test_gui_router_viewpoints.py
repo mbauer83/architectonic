@@ -169,7 +169,7 @@ class TestSlugExecution:
         body = resp.json()
         assert body["slug"] == "exec-test"
         assert body["version"] == 1
-        assert ENT_ID in body["entity_ids"]
+        assert ENT_ID in [entity["id"] for entity in body["entities"]]
 
     def test_unknown_slug_is_400(self, client) -> None:
         resp = client.post("/api/viewpoints/execute", json={"slug": "does-not-exist"})
@@ -183,7 +183,7 @@ class TestAdHocExecution:
         body = resp.json()
         assert body["slug"] is None
         assert body["version"] is None
-        assert ENT_ID in body["entity_ids"]
+        assert ENT_ID in [entity["id"] for entity in body["entities"]]
 
     def test_executes_parameterized_derived_traversal_query(self, client) -> None:
         response = client.post(
@@ -210,7 +210,7 @@ class TestAdHocExecution:
             },
         )
         assert response.status_code == 200
-        assert ENT_ID in response.json()["entity_ids"]
+        assert ENT_ID in [entity["id"] for entity in response.json()["entities"]]
 
 
 class TestRequestShape:
@@ -227,9 +227,9 @@ class TestRequestShape:
         body = resp.json()
         assert set(body.keys()) == {
             "slug", "version", "query_schema", "repo_scope", "executed_at", "index_generation",
-            "entity_ids", "connection_ids", "entities", "connections",
+            "entities", "connections",
             "total_entity_count", "returned_entity_count", "total_connection_count", "returned_connection_count",
-            "truncated", "entity_limit", "matrix_axes", "warnings", "duration_ms", "query_summary",
+            "truncated", "entity_limit", "connection_limit", "matrix_axes", "warnings", "duration_ms", "query_summary",
             "anchor_ids", "target_population", "aggregation", "bound_parameters", "trace_table",
         }
         # An ordinary viewpoint (no trace_patterns) carries a null trace_table — additive + inert.
@@ -304,6 +304,20 @@ class TestExecuteProjection:
         execution = client.post("/api/viewpoints/execute", json={"slug": "exec-test"}).json()
         assert isinstance(projection["index_generation"], int)
         assert projection["index_generation"] == execution["index_generation"]
+
+    def test_answers_the_items_an_execution_with_the_same_limit_returns(self, client) -> None:
+        """Whole, the projection grew with the repository (6.9 MB on this repository's own model);
+        it now answers what the execution returns under the same limits, and says what it left out."""
+        for limit in (None, 1):
+            request = {"slug": "exec-test", **({"limit": limit} if limit is not None else {})}
+            projection = client.post("/api/viewpoints/execute-projection", json=request).json()
+            execution = client.post("/api/viewpoints/execute", json=request).json()
+
+            entities = {item["item_id"] for item in projection["items"] if item["item_kind"] == "entity"}
+            assert entities == {entity["id"] for entity in execution["entities"]}
+            counts = ("total_entity_count", "returned_entity_count", "total_connection_count",
+                      "returned_connection_count", "truncated", "entity_limit", "connection_limit")
+            assert {key: projection[key] for key in counts} == {key: execution[key] for key in counts}
 
     def test_executes_inline_query(self, client) -> None:
         resp = client.post("/api/viewpoints/execute-projection", json={"query": {}})
@@ -430,7 +444,7 @@ class TestExecuteDiagram:
         derived_id = f"derived::archimate-realization::{path_key}"
         result = ViewpointExecutionResult(
             slug=None, version=None, query_schema=1, repo_scope="both", executed_at="2026-01-01T00:00:00Z",
-            index_generation=None, entity_ids=(ENT_ID, other_id), connection_ids=(derived_id,),
+            index_generation=None,
             entities=(
                 EntityItemSummary(
                     id=ENT_ID, name="Exec Entity", type="application-component", specialization_slugs=(),
@@ -448,7 +462,8 @@ class TestExecuteDiagram:
                 ),
             ),
             total_entity_count=2, returned_entity_count=2, total_connection_count=1, returned_connection_count=1,
-            truncated=False, entity_limit=1000, matrix_axes=None, warnings=(), duration_ms=1.0, query_summary="t",
+            truncated=False, entity_limit=1000, connection_limit=1000, matrix_axes=None, warnings=(), duration_ms=1.0,
+            query_summary="t",
         )
         monkeypatch.setattr(viewpoints_mod, "evaluate_viewpoint", lambda *a, **kw: result)
 

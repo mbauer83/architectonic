@@ -57,7 +57,9 @@ def _install_catalog(monkeypatch: pytest.MonkeyPatch, catalogs, catalog: Viewpoi
 
 
 class TestListAction:
-    def test_returns_entries_sorted_by_slug_with_summaries(self, monkeypatch, catalogs) -> None:
+    def test_returns_entries_sorted_by_slug_naming_each(self, monkeypatch, catalogs) -> None:
+        """A row names a viewpoint; its summaries are the definition's, read with action='read'.
+        Listed whole, the catalogue was ~80 KB as sent."""
         definition_b = ViewpointDefinition(
             slug="b-viewpoint", version=1, name="B", query=ExecutableViewpointQuery()
         )
@@ -69,15 +71,31 @@ class TestListAction:
         assert slugs == ["a-viewpoint", "b-viewpoint"]
 
         b_entry = next(e for e in result["viewpoints"] if e["slug"] == "b-viewpoint")
-        assert b_entry["version"] == 1
+        assert (b_entry["version"], b_entry["name"]) == (1, "B")
+        assert not {"query_summary", "scope_summary", "description"} & set(b_entry)
+
+    def test_read_answers_one_viewpoint_with_its_summaries(self, monkeypatch, catalogs) -> None:
+        definition_b = ViewpointDefinition(
+            slug="b-viewpoint", version=1, name="B", query=ExecutableViewpointQuery()
+        )
+        definition_a = ViewpointDefinition(slug="a-viewpoint", version=2, name="A")
+        _install_catalog(monkeypatch, catalogs, _catalog_with(definition_b, definition_a))
+
+        b_entry = _fn()(action="read", slug="b-viewpoint")["viewpoint"]
         assert b_entry["scope_summary"] == {"unrestricted": True}
         assert b_entry["query_summary"] is not None
 
-        # A query-less definition's listing describes its ACTIVE selection — the
-        # scope-derived query — never a blank.
-        a_entry = next(e for e in result["viewpoints"] if e["slug"] == "a-viewpoint")
+        # A query-less definition describes its ACTIVE selection — the scope-derived query —
+        # never a blank.
+        a_entry = _fn()(action="read", slug="a-viewpoint")["viewpoint"]
         assert a_entry["query_summary"] is not None
         assert "any entity" in a_entry["query_summary"]
+
+    def test_read_of_a_slug_not_in_the_catalog_is_refused(self, monkeypatch, catalogs) -> None:
+        _install_catalog(monkeypatch, catalogs, _catalog_with(ViewpointDefinition(slug="a", version=1, name="A")))
+
+        with pytest.raises(ValueError, match="slug"):
+            _fn()(action="read", slug="missing")
 
     def test_pinned_flag_reflects_the_engagement_repo_local_pins_file(self, monkeypatch, catalogs, repo: Path) -> None:
         definition_a = ViewpointDefinition(slug="a-viewpoint", version=1, name="A")
@@ -98,7 +116,7 @@ class TestExecuteAction:
 
         result = _fn()(action="execute", slug="exec-test", repo_root=str(repo), repo_scope="engagement")
         assert result["slug"] == "exec-test"
-        assert entity_id in result["entity_ids"]
+        assert entity_id in [entity["id"] for entity in result["entities"]]
         assert result["query_summary"]
 
     def test_execute_ad_hoc_query(self, monkeypatch, catalogs, repo: Path) -> None:
@@ -107,7 +125,7 @@ class TestExecuteAction:
 
         result = _fn()(action="execute", query={}, repo_root=str(repo), repo_scope="engagement")
         assert result["slug"] is None
-        assert entity_id in result["entity_ids"]
+        assert entity_id in [entity["id"] for entity in result["entities"]]
 
     def test_unknown_slug_raises(self, monkeypatch, catalogs, repo: Path) -> None:
         _install_catalog(monkeypatch, catalogs, ViewpointCatalog.empty())
@@ -183,8 +201,8 @@ class TestMcpRestParity:
         }
         parameters = {"entity_type": "application-component"}
         mcp_result = _fn()(
-            action="execute", query=query, parameters=parameters, limit=500,
-            repo_root=str(repo), repo_scope="engagement",
+            action="execute", query=query, parameters=parameters, limit=500, connection_limit=1000,
+            detail="full", repo_root=str(repo), repo_scope="engagement",
         )
 
         gui_repo = ArtifactRepository(shared_artifact_index([repo]), scope=UNRESTRICTED)
@@ -195,7 +213,7 @@ class TestMcpRestParity:
             "/api/viewpoints/execute", json={"query": query, "parameters": parameters, "limit": 500}
         ).json()
 
-        assert entity_id in mcp_result["entity_ids"]
+        assert entity_id in [entity["id"] for entity in mcp_result["entities"]]
         mcp_json = json.loads(json.dumps(mcp_result))
         for key in set(mcp_json) - {"executed_at", "duration_ms", "index_generation"}:
             assert mcp_json[key] == rest_result[key], key
@@ -216,11 +234,13 @@ class TestMcpRestParity:
         monkeypatch.setattr(qvt, "load_effective_viewpoint_catalog", lambda roots: merged)
         monkeypatch.setattr(qvt, "process_runtime_catalogs", lambda: patched_catalogs)
 
-        # Same explicit limit on both transports — MCP and REST intentionally differ in
-        # their *default* limit (§7.1: MCP defaults lower to protect agent context), which
-        # is not a parity concern; content parity is about the same query + same limit.
+        # Same explicit limits and detail on both transports — MCP and REST intentionally differ in
+        # their *default* limits (MCP defaults lower to fit an agent's budget) and MCP's summary
+        # leaves out the aggregation, which is not a parity concern: content parity is about the
+        # same query asked the same way.
         mcp_result = _fn()(
-            action="execute", slug="parity-test", limit=500, repo_root=str(repo), repo_scope="engagement"
+            action="execute", slug="parity-test", limit=500, connection_limit=1000, detail="full",
+            repo_root=str(repo), repo_scope="engagement",
         )
 
         gui_repo = ArtifactRepository(shared_artifact_index([repo]), scope=UNRESTRICTED)
@@ -230,7 +250,7 @@ class TestMcpRestParity:
         client = TestClient(app)
         rest_result = client.post("/api/viewpoints/execute", json={"slug": "parity-test", "limit": 500}).json()
 
-        assert entity_id in mcp_result["entity_ids"]
+        assert entity_id in [entity["id"] for entity in mcp_result["entities"]]
         # Round-trip the MCP result through JSON so tuple-vs-list is not a false mismatch —
         # both transports serialize to JSON in practice; only the in-process dataclass differs.
         mcp_result_json = json.loads(json.dumps(mcp_result))
@@ -250,3 +270,52 @@ class TestHelpTopic:
         assert topic["parameters"]["types"]
         assert topic["bindings"]["quantifiers"] == ["any", "all"]
         assert topic["derived_attributes"]["traversal"] == ["direct", "derived"]
+
+
+class TestTheWitnessChainRead:
+    """An execution's derived connection names its witnesses; this is where an agent reads the chain."""
+
+    def _chain(self):
+        return mcp.mcp_read._tool_manager._tools["artifact_query_witness_chain"].fn
+
+    def test_it_orders_the_witnesses_from_source_to_target(self, repo: Path) -> None:
+        a, b, c = (_make(repo, "application-component", name) for name in ("Wa", "Wb", "Wc"))
+        made = [
+            mcp.artifact_add_connection(
+                source_entity=src, target_entity=tgt, connection_type="archimate-serving",
+                dry_run=False, repo_root=str(repo),
+            )
+            for src, tgt in ((b, c), (a, b))
+        ]
+        ids = [str(answer["artifact_id"]) for answer in made]
+
+        answer = self._chain()(source=a, target=c, via_connection_ids=ids, repo_root=str(repo), repo_scope="engagement")
+
+        assert answer["complete"] is True
+        assert [(step["source"], step["target"]) for step in answer["steps"]] == [(a, b), (b, c)]
+
+    def test_a_missing_witness_is_an_incomplete_chain(self, repo: Path) -> None:
+        a = _make(repo, "application-component", "Lone")
+
+        answer = self._chain()(source=a, target=a, via_connection_ids=["X@1---Y@2@@gone"], repo_root=str(repo),
+                               repo_scope="engagement")
+
+        assert answer == {"complete": False, "steps": []}
+
+
+class TestAnExecutionFitsAnAgentsBudget:
+    def test_small_defaults_are_stated_in_the_answer(self, monkeypatch, catalogs, repo: Path) -> None:
+        _make(repo, "application-component", "Budget Entity")
+        definition = ViewpointDefinition(slug="small", version=1, name="Small", query=ExecutableViewpointQuery())
+        _install_catalog(monkeypatch, catalogs, _catalog_with(definition))
+
+        result = _fn()(action="execute", slug="small", repo_root=str(repo), repo_scope="engagement")
+
+        assert (result["entity_limit"], result["connection_limit"]) == (10, 20)
+
+    def test_the_summary_states_the_aggregation_it_leaves_out(self) -> None:
+        overview = {"dimension": "group", "nodes": [], "edges": []}
+
+        assert qvt._at_detail({"aggregation": overview}, "summary") == {"aggregation": qvt.AGGREGATION_OMITTED}
+        assert qvt._at_detail({"aggregation": overview}, "full") == {"aggregation": overview}
+        assert qvt._at_detail({"aggregation": None}, "summary") == {"aggregation": None}

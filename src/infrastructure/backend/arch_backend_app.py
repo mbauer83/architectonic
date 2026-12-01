@@ -19,7 +19,7 @@ from src.infrastructure.backend.cache_directive import apply_cache_directive
 from src.infrastructure.backend.edge_policy import install_edge_policy
 from src.infrastructure.backend.read_model_caching import answer_not_modified, install_conditional_reads
 from src.infrastructure.backend.request_body_limit import RequestBodyLimit
-from src.infrastructure.backend.response_size import ResponseSizeObserver
+from src.infrastructure.backend.response_size import ResponseBudget
 from src.infrastructure.backend.shutdown import run_teardown
 from src.infrastructure.mcp.artifact_mcp import auto_start_default_watcher
 from src.infrastructure.mcp.mcp_artifact_server import mcp_read, mcp_write
@@ -365,7 +365,7 @@ def _build_app(  # type: ignore[no-untyped-def]
 
     # Innermost: measures what the route answered against its row's budget, inside every layer that
     # may refuse a request on its own and before a conditional read turns the answer into a 304.
-    app.add_middleware(ResponseSizeObserver)
+    app.add_middleware(ResponseBudget)
     install_conditional_reads(app)
     # Outside the conditional-read middleware, so a 304 keeps the `no-cache` it chose and every
     # other response gets its operation's declared directive rather than none.

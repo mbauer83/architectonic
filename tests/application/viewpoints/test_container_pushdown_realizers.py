@@ -38,7 +38,9 @@ from tests.application.viewpoints._fixtures import Store, connection, entity
 
 _REGISTRY = get_module_registry()
 _REGISTRIES = build_registry_snapshot(build_runtime_catalogs(_REGISTRY), [])
-_DEFAULTS = dict(max_entities=200, default_limit=200, timeout_seconds=30.0, index_generation=None)
+_DEFAULTS = dict(
+    max_entities=200, max_connections=10_000, default_limit=200, timeout_seconds=30.0, index_generation=None,
+)
 
 _MOTIVATION = TracePattern(
     name="motivation",

@@ -15,13 +15,21 @@ from __future__ import annotations
 from collections.abc import Mapping
 from types import MappingProxyType
 
-from src.application.response_contract import CATALOG, EXPORT, ITEM, PAGE, ResponseContract
+from src.application.response_contract import CATALOG, EXPORT, ITEM, PAGE, BudgetOverride, ResponseContract
 from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, effective_limit
 
 #: How every page-class tool's description says it is continued, in one sentence.
 PAGE_HINT = (
     f"limit per answer (default {DEFAULT_LIMIT}, at most {MAX_LIMIT}); total counts the whole "
     "collection, and next_cursor, when not null, is passed back as cursor for the next page. "
+)
+
+#: How every page-class tool's description says its rows are narrowed, in one sentence. Projection is
+#: an MCP argument only: it trims what an agent reads, and a REST row is a typed contract whose
+#: OpenAPI schema a projected row would contradict.
+FIELDS_HINT = (
+    "fields: optional list of the keys each row keeps, in that order; a key a row does not carry is "
+    "left out, and the page's own keys (next_cursor, total) are always kept. "
 )
 
 #: The FMEA summary page that fits 32 KB over both halves of a tool result. A summary row of the grown
@@ -32,6 +40,30 @@ FMEA_MATRIX_PAGE_SIZE = 15
 #: A search answers its best hits first, each with the hit's whole summary; ten is what the tool
 #: answered before it paged, and a reader who wants the eleventh follows the cursor.
 SEARCH_PAGE_SIZE = 10
+
+#: Authoring guidance asked about nothing answers the type index, a few kilobytes. Asked about a
+#: domain or several types, it answers each type's creation guidance, its composed context and the
+#: connection-type guidance, which is ontology-sized rather than model-sized: the largest shipped
+#: domain (`common`, eleven types) is about 53 KB as sent. A narrower filter answers less.
+AUTHORING_GUIDANCE = ResponseContract("catalog", BudgetOverride(
+    64 * 1024,
+    "a filter naming a domain or several types answers each one's guidance; the largest shipped domain is ~53 KB",
+))
+
+#: The viewpoint tool lists and reads a catalog, and executes a query whose answer is bounded by
+#: configured limits it states with `truncated`; a refusal names the settings to lower.
+#: Measured over the shipped library on this repository's own model at the MCP defaults (10 entities,
+#: 20 connections): every execution within 24 KB as sent but `motivation-coverage`, whose trace table
+#: — the answer a traceability viewpoint exists for — is ~66 KB.
+VIEWPOINT_QUERY = ResponseContract("catalog", BudgetOverride(
+    96 * 1024,
+    "a trace-pattern execution's trace table at the MCP defaults (10 entities, 20 connections) is ~66 KB "
+    "as sent (motivation-coverage); every other shipped viewpoint executes within 24 KB",
+), remedy=(
+    "An execution is bounded by its limit and connection_limit, which default to the settings "
+    "viewpoints.execution_default_entity_limit_mcp and viewpoints.execution_default_connection_limit_mcp; "
+    "pass smaller ones, or lower those settings."
+))
 
 READ_TOOL_RESPONSES: Mapping[str, ResponseContract] = MappingProxyType({
     # ── architecture repository ─────────────────────────────────────────────
@@ -44,7 +76,8 @@ READ_TOOL_RESPONSES: Mapping[str, ResponseContract] = MappingProxyType({
     "artifact_query_find_neighbors": ITEM,
     "artifact_diagram_scaffold": ITEM,
     "artifact_query_datatype_types": PAGE,
-    "artifact_query_viewpoint": CATALOG,
+    "artifact_query_viewpoint": VIEWPOINT_QUERY,
+    "artifact_query_witness_chain": ITEM,
     "artifact_query_icons": PAGE,
     "artifact_query_diagram_layout": ITEM,
     "artifact_aibom_export": EXPORT,
@@ -52,7 +85,7 @@ READ_TOOL_RESPONSES: Mapping[str, ResponseContract] = MappingProxyType({
     "artifact_verify": PAGE,
     "artifact_list_changes": PAGE,
     "artifact_help": CATALOG,
-    "artifact_authoring_guidance": CATALOG,
+    "artifact_authoring_guidance": AUTHORING_GUIDANCE,
     "artifact_get_operation": ITEM,
     "scratchpad_list": PAGE,
     "scratchpad_read": ITEM,
@@ -106,6 +139,11 @@ def read_tool_response(tool_name: str) -> ResponseContract:
             "src/infrastructure/mcp/read_tool_responses.py (item, page, catalog or export)."
         )
     return contract
+
+
+def is_read_tool(tool_name: str) -> bool:
+    """Whether a tool is a read, whose answer may be refused over its budget — not a write's receipt."""
+    return tool_name in READ_TOOL_RESPONSES
 
 
 def tool_response(tool_name: str) -> ResponseContract:

@@ -12,9 +12,9 @@ import type { ViewpointExecutionResult } from '../../../domain'
 
 const baseResult: ViewpointExecutionResult = {
   slug: 'test-vp', version: 1, query_schema: 1, repo_scope: 'both', executed_at: '2026-07-11T00:00:00Z',
-  index_generation: null, entity_ids: [], connection_ids: [], entities: [], connections: [],
+  index_generation: null, entities: [], connections: [],
   total_entity_count: 0, returned_entity_count: 0, total_connection_count: 0, returned_connection_count: 0,
-  truncated: false, entity_limit: 500, matrix_axes: null, warnings: [], duration_ms: 1, query_summary: 'test',
+  truncated: false, entity_limit: 500, connection_limit: 1000, matrix_axes: null, warnings: [], duration_ms: 1, query_summary: 'test',
   anchor_ids: [], target_population: null, aggregation: null, bound_parameters: {}, trace_table: null,
 }
 
@@ -28,7 +28,7 @@ describe('computeExecutionDiagnostics', () => {
 
   it('reports truncation with the applied limit', () => {
     const result: ViewpointExecutionResult = {
-      ...baseResult, total_entity_count: 10, returned_entity_count: 5, entity_limit: 5, truncated: true,
+      ...baseResult, total_entity_count: 10, returned_entity_count: 5, entity_limit: 5, connection_limit: 1000, truncated: true,
     }
     const diagnostics = computeExecutionDiagnostics(result, null, 'exploration')
     expect(diagnostics.isEmpty).toBe(false)

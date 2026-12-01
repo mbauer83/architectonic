@@ -6,7 +6,7 @@ import type { ConnectionItemSummary } from './schemas/viewpoints'
 
 const conn = (overrides: Partial<ConnectionItemSummary>): ConnectionItemSummary => ({
   id: 'c', type: 'archimate-serving', source: 'a', target: 'b',
-  certainty: null, hops: null, via_connection_ids: [], witness_steps: [], ...overrides,
+  certainty: null, hops: null, via_connection_ids: [], ...overrides,
 })
 
 describe('initialCandidateReview', () => {

@@ -27,21 +27,6 @@ from src.infrastructure.rest.contracts.wire_shape import Closed
 BoundParameterValue = bool | int | float | str | list[str]
 
 
-class WitnessStepResponse(Closed):
-    """One hop of a derived connection's witness chain, ordered source→target.
-
-    ``direction`` says whether the underlying modelled edge was walked forwards or against its
-    arrow; without it a chain reads as a path that does not exist in the model.
-    """
-
-    connection_id: str
-    source: str
-    target: str
-    connection_type: str
-    direction: Literal["forward", "reverse"]
-    hop_index: int
-
-
 class EntityItemSummaryResponse(Closed):
     """One selected entity, summarised the same way for every surface.
 
@@ -74,9 +59,9 @@ class EntityItemSummaryResponse(Closed):
 class ConnectionItemSummaryResponse(Closed):
     """One selected connection, modelled or derived.
 
-    ``via_connection_ids`` is unordered membership and is not renderable as a path;
-    ``witness_steps`` is the ordered walk. Empty steps on a derived connection means the chain
-    could not be reconstructed, which surfaces show as "chain unavailable" rather than as no chain.
+    ``via_connection_ids`` is unordered membership and is not renderable as a path: it is the key
+    a derived connection's ordered witness chain is read by, per connection, when one is shown —
+    stated on every row, the chains were most of an execution's bytes.
     """
 
     id: str
@@ -86,7 +71,6 @@ class ConnectionItemSummaryResponse(Closed):
     certainty: Literal["certain", "potential"] | None
     hops: int | None
     via_connection_ids: list[str]
-    witness_steps: list[WitnessStepResponse]
 
 
 class MatrixAxisIdsResponse(Closed):
@@ -129,7 +113,9 @@ class AggregateNodeResponse(Closed):
 class AggregateEdgeResponse(Closed):
     """Every connection between two aggregates, bundled into one edge.
 
-    ``provenance`` keeps a bundle of derived edges from reading as modelled fact.
+    ``provenance`` keeps a bundle of derived edges from reading as modelled fact. ``member_count``
+    counts the connections over the whole population; their ids are not listed, because a bundle of
+    a dense viewpoint named thousands.
     """
 
     id: str
@@ -138,7 +124,6 @@ class AggregateEdgeResponse(Closed):
     connection_type: str
     provenance: Literal["modeled", "derived-certain", "derived-potential"]
     member_count: int
-    member_connection_ids: list[str]
 
 
 class AggregationSummaryResponse(Closed):
@@ -158,9 +143,9 @@ class ViewpointExecutionResponse(Closed):
     """One execution: what ran, what it selected, and how much of it was returned.
 
     ``slug``/``version`` are null for an ad-hoc query, which has no identity to report.
-    ``entity_ids``/``connection_ids`` are the complete selected populations while ``entities``/
-    ``connections`` carry only the returned page, so ``truncated`` and the four counts are what
-    tell a reader whether they are looking at all of it.
+    ``entities``/``connections`` carry what was returned — at most ``entity_limit`` entities and,
+    of the connections between them, at most ``connection_limit``, modelled before derived — and
+    ``truncated`` and the four counts tell a reader whether they are looking at all of it.
     """
 
     slug: str | None
@@ -169,8 +154,6 @@ class ViewpointExecutionResponse(Closed):
     repo_scope: str
     executed_at: str
     index_generation: int | None
-    entity_ids: list[str]
-    connection_ids: list[str]
     entities: list[EntityItemSummaryResponse]
     connections: list[ConnectionItemSummaryResponse]
     total_entity_count: int
@@ -179,6 +162,7 @@ class ViewpointExecutionResponse(Closed):
     returned_connection_count: int
     truncated: bool
     entity_limit: int
+    connection_limit: int
     matrix_axes: MatrixAxisIdsResponse | None
     warnings: list[str]
     duration_ms: float

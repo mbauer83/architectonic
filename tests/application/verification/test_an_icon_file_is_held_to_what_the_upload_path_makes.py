@@ -103,7 +103,7 @@ def test_a_repository_pass_verifies_its_icons(repo: Path) -> None:
     write_icon(repo, replace(icon_file(), png=_jpeg()))
 
     result = asyncio.run(artifact_verify(repo_root=str(repo), repo_scope="engagement", confirm_full_pass=True,
-                                         return_mode="full"))
+                                         detail="full"))
 
     assert result["counts"]["files_by_type"].get("icon") == 1
     assert result["counts"]["errors"] >= 1

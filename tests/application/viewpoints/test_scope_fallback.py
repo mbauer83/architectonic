@@ -20,6 +20,7 @@ from tests.application.viewpoints._fixtures import REGISTRIES, Store, connection
 
 _EXECUTION_DEFAULTS: dict[str, object] = {
     "max_entities": 500,
+    "max_connections": 10_000,
     "default_limit": 500,
     "timeout_seconds": 10.0,
     "index_generation": None,
@@ -74,7 +75,7 @@ def test_each_scope_only_definition_selects_its_seeded_population() -> None:
         definition = catalog.get(slug)
         assert definition is not None
         result = _execute(definition, store)
-        assert set(result.entity_ids) == entity_ids
+        assert set(tuple(entity.id for entity in result.entities)) == entity_ids
         assert result.query_summary.startswith("Selection derived from the viewpoint's concept scope: ")
 
 
@@ -121,7 +122,7 @@ def test_scope_predicates_are_applied_after_the_implicit_type_criteria() -> None
         }
     )
 
-    assert _execute(definition, store, registries=registries).entity_ids == ("ENT@app",)
+    assert tuple(entity.id for entity in _execute(definition, store, registries=registries).entities) == ("ENT@app",)
 
 
 def test_scope_connection_types_narrow_the_implicit_connection_selection() -> None:
@@ -139,7 +140,7 @@ def test_scope_connection_types_narrow_the_implicit_connection_selection() -> No
         ],
     )
 
-    assert _execute(definition, store).connection_ids == ("CON@serving",)
+    assert tuple(connection.id for connection in _execute(definition, store).connections) == ("CON@serving",)
 
 
 def _dual_divergent_definition() -> ViewpointDefinition:
@@ -167,19 +168,19 @@ def _dual_store() -> Store:
 def test_scope_mode_executes_the_declared_types_even_when_a_divergent_query_is_kept() -> None:
     definition = replace(_dual_divergent_definition(), selection_mode="scope")
     result = _execute(definition, _dual_store())
-    assert result.entity_ids == ("ENT@goal", "ENT@process")
+    assert tuple(entity.id for entity in result.entities) == ("ENT@goal", "ENT@process")
     assert result.query_summary.startswith("Selection derived from the viewpoint's concept scope")
 
 
 def test_query_mode_executes_the_query_even_when_a_divergent_scope_is_kept() -> None:
     definition = replace(_dual_divergent_definition(), selection_mode="query")
     result = _execute(definition, _dual_store())
-    assert result.entity_ids == ("ENT@app", "ENT@goal", "ENT@process")
+    assert tuple(entity.id for entity in result.entities) == ("ENT@app", "ENT@goal", "ENT@process")
 
 
 def test_unstamped_legacy_definition_keeps_executing_its_query() -> None:
     result = _execute(_dual_divergent_definition(), _dual_store())
-    assert result.entity_ids == ("ENT@app", "ENT@goal", "ENT@process")
+    assert tuple(entity.id for entity in result.entities) == ("ENT@app", "ENT@goal", "ENT@process")
 
 
 def test_ad_hoc_query_is_not_replaced_by_scope_fallback() -> None:
@@ -202,5 +203,5 @@ def test_ad_hoc_query_is_not_replaced_by_scope_fallback() -> None:
         **_EXECUTION_DEFAULTS,
     )
 
-    assert result.entity_ids == ("ENT@process",)
+    assert tuple(entity.id for entity in result.entities) == ("ENT@process",)
     assert not result.query_summary.startswith("Selection derived from")

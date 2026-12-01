@@ -52,7 +52,8 @@ looking entirely normal. See
 | `artifact_query_read_artifact` | Read-only | Read one artifact by artifact_id. |
 | `artifact_query_search_artifacts` | Read-only | Search artifacts by text query. |
 | `artifact_query_stats` | Read-only | Return model statistics: total entity/connection/diagram counts and breakdowns by domain, connection type, and group. |
-| `artifact_query_viewpoint` | Read-only | action='list': browse the effective merged viewpoint catalog — slug/version/name/purpose/content/stakeholders/concerns, a scope summary, a plain-language query_summary so you see what a viewpoint means, not just that it exists, and whether it is pinned (engagement-repo-local quick access). |
+| `artifact_query_viewpoint` | Read-only | action='list': browse the effective merged viewpoint catalog — per viewpoint its slug, version, name, purpose, parameters, whether it is pinned (engagement-repo-local quick access) and, for a fork, its origin and whether it is stale. |
+| `artifact_query_witness_chain` | Read-only | The witness chain of one derived connection from a viewpoint execution, as an ordered source-to-target walk of the modelled connections it rests on: each step's connection_id, connection_type, source, target, hop_index and direction (forward, or reverse where the walk runs against the authored order). |
 | `artifact_verify` | Read-only | Verify one file or all model files. |
 | `candidate_check` | Read-only | Check drafts or offered candidates for integration conflicts: every claim two of them (or the candidates they stack on) make on the same thing, with the operations of each party. |
 | `candidate_compare` | Read-only | Compare a candidate, composed with every candidate it stacks on, against a base: the composed view of the scoped entities and connections, the differences field by field, and each operation's standing. |

@@ -15,12 +15,12 @@ from src.application.viewpoints.evaluate_viewpoint import (
     ViewpointExecutionRequest,
     ViewpointExecutionTimeoutError,
     evaluate_viewpoint,
-    project_viewpoint_repository,
 )
 from src.application.viewpoints.export_csv import build_execution_csv
 from src.application.viewpoints.parameter_binding import ViewpointParameterError
 from src.config.viewpoints_settings import (
     viewpoints_diagram_render_max_entities,
+    viewpoints_execution_max_connections,
     viewpoints_execution_max_entities,
     viewpoints_execution_timeout_seconds,
     viewpoints_legibility_budget,
@@ -38,7 +38,6 @@ from src.infrastructure.rest.contracts.viewpoint_execution import (
 )
 from src.infrastructure.rest.contracts.viewpoint_projection import (
     DiagramViewpointProjectionResponse,
-    ViewpointProjectionResponse,
 )
 
 # Named as a module at the call sites: every one of these turns an execution failure into the
@@ -48,6 +47,7 @@ from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers._openapi import READ_RESPONSES, TAG_VIEWPOINTS, media_response
 from src.infrastructure.rest.routers.viewpoints._attribute_panel import register_attribute_panel_route
 from src.infrastructure.rest.routers.viewpoints._freshness import fresh_viewpoints_runtime_catalogs_dependency
+from src.infrastructure.rest.routers.viewpoints._projection_route import projection_router
 from src.infrastructure.rest.routers.viewpoints._request_parsing import parse_presentation, parse_query
 from src.infrastructure.rest.routers.viewpoints.signal_render import (
     signal_banner_for,
@@ -57,6 +57,7 @@ from src.infrastructure.viewpoints_snapshot import configured_registry_snapshot
 
 router = APIRouter()
 router.include_router(signal_render_router)
+router.include_router(projection_router)
 
 # Fixed notation for unpersisted diagram previews. Styling overlays are applied by the
 # client to the returned SVG, so this endpoint returns unstyled notation only.
@@ -91,6 +92,7 @@ def execute_viewpoint(
     slug: Annotated[str | None, Body()] = None,
     query: Annotated[dict[str, object] | None, Body()] = None,
     limit: Annotated[int | None, Body()] = None,
+    connection_limit: Annotated[int | None, Body()] = None,
     parameters: Annotated[dict[str, object] | None, Body()] = None,
     presentation: Annotated[dict[str, object] | None, Body()] = None,
     catalogs: RuntimeCatalogs = Depends(fresh_viewpoints_runtime_catalogs_dependency),
@@ -106,7 +108,8 @@ def execute_viewpoint(
     parsed_query = parse_query(query)
     parsed_presentation = parse_presentation(presentation)
     request = ViewpointExecutionRequest(
-        slug=slug, query=parsed_query, limit=limit, parameters=parameters, presentation=parsed_presentation
+        slug=slug, query=parsed_query, limit=limit, parameters=parameters, presentation=parsed_presentation,
+        connection_limit=connection_limit,
     )
     repo = s.get_repo()
     registries = configured_registry_snapshot(catalogs, repo.repo_roots)
@@ -121,6 +124,7 @@ def execute_viewpoint(
             max_entities=max_entities,
             default_limit=max_entities,
             timeout_seconds=viewpoints_execution_timeout_seconds(),
+            max_connections=viewpoints_execution_max_connections(),
             default_legibility_budget=viewpoints_legibility_budget(),
             signal_capability=composed_signal_attribute_capability(),
         )
@@ -172,6 +176,7 @@ def export_viewpoint_csv(
             max_entities=max_entities,
             default_limit=max_entities,
             timeout_seconds=viewpoints_execution_timeout_seconds(),
+            max_connections=viewpoints_execution_max_connections(),
             default_legibility_budget=viewpoints_legibility_budget(),
             signal_capability=composed_signal_attribute_capability(),
         )
@@ -194,48 +199,6 @@ def export_viewpoint_csv(
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
-
-
-@router.post("/api/viewpoints/execute-projection", tags=[TAG_VIEWPOINTS], summary="Execute a viewpoint projection",
-    response_model=ViewpointProjectionResponse)
-def execute_viewpoint_projection(
-    slug: Annotated[str | None, Body()] = None,
-    query: Annotated[dict[str, object] | None, Body()] = None,
-    parameters: Annotated[dict[str, object] | None, Body()] = None,
-    presentation: Annotated[dict[str, object] | None, Body()] = None,
-    catalogs: RuntimeCatalogs = Depends(fresh_viewpoints_runtime_catalogs_dependency),
-) -> dict[str, object]:
-    """Return GUI projection items with style tokens for the selected population. An optional
-    ``presentation`` overrides styling/columns ephemerally (inline query, or slug override)."""
-    if (slug is None) == (query is None):
-        raise HTTPException(400, "exactly one of 'slug' or 'query' must be provided")
-    parsed_query = parse_query(query)
-    parsed_presentation = parse_presentation(presentation)
-    repo = s.get_repo()
-    registries = configured_registry_snapshot(catalogs, repo.repo_roots)
-    index_generation = repo.read_model_version().generation
-    try:
-        projection = project_viewpoint_repository(
-            slug,
-            parsed_query,
-            catalog=catalogs.viewpoints,
-            read_access=repo,
-            registries=registries,
-            parameters=parameters,
-            signal_capability=composed_signal_attribute_capability(),
-            presentation=parsed_presentation,
-        )
-    except UnknownViewpointSlugError as exc:
-        raise HTTPException(400, str(exc)) from exc
-    except ViewpointParameterError as exc:
-        raise failures.parameter_error(exc) from exc
-    except BindingCardinalityError as exc:
-        raise failures.binding_cardinality(exc) from exc
-    except DerivationLimitError as exc:
-        raise failures.derivation_limit(str(exc)) from exc
-    # Same provenance contract as /execute: consumers correlating an execution result
-    # with its styled projection can verify both came from the same model snapshot.
-    return {"applied": True, "index_generation": index_generation, **asdict(projection)}
 
 
 @router.post("/api/viewpoints/execute-diagram", tags=[TAG_VIEWPOINTS],
@@ -278,6 +241,7 @@ def execute_viewpoint_diagram(
             max_entities=max_entities,
             default_limit=max_entities,
             timeout_seconds=viewpoints_execution_timeout_seconds(),
+            max_connections=viewpoints_execution_max_connections(),
             default_legibility_budget=viewpoints_legibility_budget(),
             signal_capability=composed_signal_attribute_capability(),
         )
@@ -305,8 +269,9 @@ def execute_viewpoint_diagram(
     from src.application.artifacts.parsing import normalize_puml_alias
     from src.infrastructure.rendering.diagram_builder import generate_puml_body, render_puml_svg
 
-    modeled_connection_ids = [cid for cid in result.connection_ids if not is_derived_connection_id(cid)]
-    entities, connections, _, _ = resolve_diagram_selection(repo, list(result.entity_ids), modeled_connection_ids)
+    modeled_connection_ids = [summary.id for summary in result.connections if not is_derived_connection_id(summary.id)]
+    entity_ids = [entity.id for entity in result.entities]
+    entities, connections, _, _ = resolve_diagram_selection(repo, entity_ids, modeled_connection_ids)
     derived_records = [
         derived_connection_record(summary) for summary in result.connections if summary.certainty is not None
     ]
@@ -324,7 +289,7 @@ def execute_viewpoint_diagram(
     # select overlay needs this mapping to resolve SVG elements back to artifact ids, the
     # same way a real persisted diagram's viewer already does from its own diagram_entities.
     entity_aliases = {e.artifact_id: normalize_puml_alias(e.display_alias) for e in entities if e.display_alias}
-    banner = signal_banner_for(slug, catalogs, list(result.entity_ids))
+    banner = signal_banner_for(slug, catalogs, entity_ids)
     if banner is not None:
         response.headers["Cache-Control"] = "no-store"
     # ``signal_banner`` is always keyed, null where the definition declares no signal source. It was

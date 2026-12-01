@@ -1,14 +1,15 @@
-"""Result-assembly helpers for ``EvaluateViewpoint``: matrix axis membership and the
-ordered witness chain a connection summary carries."""
+"""Result-assembly helpers for ``EvaluateViewpoint``: matrix axis membership, and the ordered
+witness chain of one derived connection, read on its own."""
 
 from __future__ import annotations
+
+from collections.abc import Sequence
 
 from src.application.viewpoints.execution_result import MatrixAxisIds
 from src.application.viewpoints.ports import RepositoryReadAccess
 from src.domain.ontology_representation.artifact_types import EntityRecord
 from src.domain.viewpoints.viewpoint_condition_validation import RegistrySnapshot
 from src.domain.viewpoints.viewpoint_criteria_evaluation import evaluate_entity_criteria
-from src.domain.viewpoints.viewpoint_projection import ProjectedOccurrence
 from src.domain.viewpoints.viewpoint_witness_steps import WitnessStep, order_witness_steps
 from src.domain.viewpoints.viewpoints import PresentationSpec
 
@@ -43,16 +44,19 @@ def matrix_axis_ids(
     return MatrixAxisIds(row_entity_ids=tuple(sorted(rows)), column_entity_ids=tuple(sorted(columns))), frozenset(drift)
 
 
-def ordered_witness_steps_for(
-    item: ProjectedOccurrence, source: str, target: str, read_access: RepositoryReadAccess
+def ordered_witness_chain(
+    source: str, target: str, via_connection_ids: Sequence[str], read_access: RepositoryReadAccess,
 ) -> tuple[WitnessStep, ...]:
-    if not item.via_connection_ids:
-        return ()
+    """A derived connection's witness chain, as an ordered source-to-target walk.
+
+    Read per connection, for whoever shows one: an execution's rows carry `via_connection_ids`, the
+    key, and stating every row's ordered chain was most of an execution's bytes. Empty when a witness
+    was deleted since the derivation — the chain is unavailable, which a reader says as such.
+    """
     records = tuple(
-        record
-        for connection_id in item.via_connection_ids
+        record for connection_id in via_connection_ids
         if (record := read_access.get_connection(connection_id)) is not None
     )
-    if len(records) != len(item.via_connection_ids):
-        return ()  # a witness was deleted since derivation — the chain is unavailable
+    if not via_connection_ids or len(records) != len(via_connection_ids):
+        return ()
     return order_witness_steps(source, target, records)

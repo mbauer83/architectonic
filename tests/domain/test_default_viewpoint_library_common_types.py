@@ -42,7 +42,7 @@ def _execute(slug: str, store: Store):
         read_access=store,
         registries=_REGISTRIES,
         index_generation=None,
-        max_entities=500,
+        max_entities=500, max_connections=10_000,
         default_limit=500,
         timeout_seconds=10.0,
     )
@@ -50,24 +50,24 @@ def _execute(slug: str, store: Store):
 
 def test_process_cooperation_selects_unspecialized_processes_and_services() -> None:
     result = _execute("process-cooperation", _unspecialized_store())
-    assert "ENT@proc" in result.entity_ids
-    assert "ENT@svc" in result.entity_ids
-    assert "ENT@rol" in result.entity_ids
-    assert "ENT@col" in result.entity_ids
+    assert "ENT@proc" in tuple(entity.id for entity in result.entities)
+    assert "ENT@svc" in tuple(entity.id for entity in result.entities)
+    assert "ENT@rol" in tuple(entity.id for entity in result.entities)
+    assert "ENT@col" in tuple(entity.id for entity in result.entities)
 
 
 def test_application_usage_selects_unspecialized_processes_and_services() -> None:
     result = _execute("application-usage", _unspecialized_store())
-    assert "ENT@proc" in result.entity_ids
-    assert "ENT@svc" in result.entity_ids
+    assert "ENT@proc" in tuple(entity.id for entity in result.entities)
+    assert "ENT@svc" in tuple(entity.id for entity in result.entities)
 
 
 def test_technology_selects_unspecialized_common_behavior_elements() -> None:
     result = _execute("technology", _unspecialized_store())
-    assert "ENT@proc" in result.entity_ids
-    assert "ENT@fnc" in result.entity_ids
-    assert "ENT@svc" in result.entity_ids
-    assert "ENT@evt" in result.entity_ids
+    assert "ENT@proc" in tuple(entity.id for entity in result.entities)
+    assert "ENT@fnc" in tuple(entity.id for entity in result.entities)
+    assert "ENT@svc" in tuple(entity.id for entity in result.entities)
+    assert "ENT@evt" in tuple(entity.id for entity in result.entities)
 
 
 def test_no_common_type_scope_ever_uses_a_domain_condition_to_layer_scope() -> None:

@@ -62,14 +62,33 @@ class AssuranceNodeRecord(Closed):
     updated_at: str
 
 
-class AssuranceNodeWithDegrees(AssuranceNodeRecord):
-    """A node with how many visible edges reach it, in each direction.
+class AssuranceNodeRow(Closed):
+    """One node as a listing row names it (``node_listing.NODE_ROW_FIELDS``), with its degrees.
+
+    A row names; the record describes. The attributes, the text and the creation time stay on the
+    record — read one with ``/api/assurance/nodes/{node_id}``, several with
+    ``/api/assurance/node-records`` — because a list of hundreds carried every node's text to render
+    a name and a status.
 
     Both counts are always present, including on an isolated node: zero and "not counted" are
     different facts, and omitting the key would make a reader guess which one they had
     (``assurance_node_degrees.with_degrees``).
     """
 
+    node_id: str
+    node_type: str
+    name: str
+    status: str
+    tlp: str
+    concern_class: str | None
+    disposition: str | None
+    uca_type: str | None
+    failure_type: str | None
+    mode: str | None
+    binding_status: str | None
+    node_role: str | None
+    analysis_id: str | None
+    updated_at: str
     conn_in: int
     conn_out: int
 
@@ -80,7 +99,19 @@ class AssuranceNodeListResponse(PageEnvelope):
     ``total`` counts the visible nodes the filter selects, never the withheld ones.
     """
 
-    items: list[AssuranceNodeWithDegrees]
+    items: list[AssuranceNodeRow]
+    visibility_limited: bool
+
+
+class AssuranceNodeRecordsResponse(Closed):
+    """The whole records of the nodes asked for by id, in the order asked.
+
+    ``not_found`` lists each id asked for and not answered — absent and above the reader's ceiling
+    alike, as the direct read's 404 does not tell them apart.
+    """
+
+    records: list[AssuranceNodeRecord]
+    not_found: list[str]
     visibility_limited: bool
 
 

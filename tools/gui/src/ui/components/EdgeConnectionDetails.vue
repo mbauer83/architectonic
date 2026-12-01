@@ -1,22 +1,36 @@
 <script setup lang="ts">
 import { entityDetailRoute } from '../router/artifactRoutes'
-import { computed } from 'vue'
+import { computed, inject, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import type { GraphEdge } from '../composables/useForceGraph'
 import type { ConnectionItemSummary } from '../../domain'
 import { friendlyEntityName } from '../views/GraphExploreView.helpers'
+import { modelServiceKey } from '../keys'
+import { useWitnessChain } from '../composables/useWitnessChain'
 
 /** Detail-panel content for a selected graph edge: type, endpoints, description, and —
  * for a derived connection — its provenance (certainty, modeled hop count, and the
- * server-ordered witness chain with every underlying modeled connection addressable).
- * A derived edge whose chain could not be reconstructed says so explicitly. */
+ * witness chain, read for this connection from its `via_connection_ids` the way the
+ * layered view's popover reads it, with every entity addressable). An execution no longer
+ * carries every row's ordered chain. A derived edge whose chain could not be reconstructed
+ * says so explicitly. */
 const props = defineProps<{
   edge: GraphEdge
   summary: ConnectionItemSummary | null
 }>()
 
 const isDerived = computed(() => props.summary?.certainty != null)
-const steps = computed(() => props.summary?.witness_steps ?? [])
+const svc = inject(modelServiceKey)!
+const chain = useWitnessChain(svc)
+
+watch(
+  () => props.summary,
+  (summary) => {
+    if (summary?.certainty != null) void chain.load(summary.source, summary.target, summary.via_connection_ids)
+    else chain.clear()
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -66,30 +80,30 @@ const steps = computed(() => props.summary?.witness_steps ?? [])
     class="detail-content"
   >
     <label>Witness chain</label>
-    <ol
-      v-if="steps.length > 0"
-      class="witness-steps"
+    <div
+      v-if="chain.loading.value"
+      class="state-msg"
     >
-      <li
-        v-for="step in steps"
-        :key="step.connection_id"
+      Loading witness chain…
+    </div>
+    <p
+      v-else-if="chain.segments.value.length > 0 && !chain.broken.value"
+      class="witness-prose"
+    >
+      <template
+        v-for="(segment, index) in chain.segments.value"
+        :key="index"
       >
-        <span class="mono">{{ step.connection_type }}</span>:
         <RouterLink
-          :to="entityDetailRoute(step.direction === 'forward' ? step.source : step.target)"
+          v-if="segment.entityId"
+          :to="entityDetailRoute(segment.entityId)"
           class="detail-link"
         >
-          {{ friendlyEntityName(step.direction === 'forward' ? step.source : step.target) }}
+          {{ segment.text }}
         </RouterLink>
-        →
-        <RouterLink
-          :to="entityDetailRoute(step.direction === 'forward' ? step.target : step.source)"
-          class="detail-link"
-        >
-          {{ friendlyEntityName(step.direction === 'forward' ? step.target : step.source) }}
-        </RouterLink>
-      </li>
-    </ol>
+        <span v-else>{{ segment.text }}</span>
+      </template>
+    </p>
     <div
       v-else
       class="witness-unavailable"
@@ -118,7 +132,7 @@ const steps = computed(() => props.summary?.witness_steps ?? [])
 .detail-link:hover { text-decoration: underline; }
 .detail-content { margin-bottom: 10px; }
 .content-body { font-size: 12.5px; color: var(--text-2); white-space: pre-wrap; }
-.witness-steps { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--text-2); }
-.witness-steps li { margin-bottom: 2px; }
+.witness-prose { margin: 4px 0 0; font-size: 12.5px; color: var(--text-2); line-height: 1.6; }
+.state-msg { font-size: 12px; color: var(--muted); }
 .witness-unavailable { font-size: 12px; color: var(--warn-text); }
 </style>

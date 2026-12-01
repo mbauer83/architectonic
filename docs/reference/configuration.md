@@ -188,7 +188,9 @@ deployment:
 
 viewpoints:
   execution_max_entities: 500              # hard cap on entities in a viewpoint execution result
-  execution_default_entity_limit_mcp: 200  # MCP execute default when no limit argument is given
+  execution_max_connections: 1000          # hard cap on connections between them; modelled kept before derived
+  execution_default_entity_limit_mcp: 10   # MCP execute default when no limit argument is given
+  execution_default_connection_limit_mcp: 20  # MCP execute default when no connection_limit is given
   execution_timeout_seconds: 10
 
 assurance:

@@ -49,7 +49,7 @@ def _documents(repo: Path) -> list[Path]:
 
 
 def _write(repo: Path, items: list[dict[str, Any]], *, dry_run: bool) -> dict[str, Any]:
-    return artifact_bulk_write(items=items, dry_run=dry_run, repo_root=str(repo), return_mode="full")
+    return artifact_bulk_write(items=items, dry_run=dry_run, repo_root=str(repo), detail="full")
 
 
 class TestABatchCreatingADocument:

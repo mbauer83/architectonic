@@ -1,6 +1,7 @@
 import { apiUrl } from '../../adapters/http/apiAddress'
 import { fetchAnalysisGraph } from '../lib/analysisGraph'
 import { fetchAnalysisCompleteness } from '../lib/analysisCompleteness'
+import { fetchNodeRecords } from '../lib/nodeRecords'
 import { computed, reactive, ref, watch, type InjectionKey, type Ref } from 'vue'
 import {
   GRC_STEPS, ACCOUNTABLE_REF_TYPE,
@@ -16,6 +17,9 @@ import {
  * triggers mutations on this one shared state (a prop can't legitimately be mutated,
  * `vue/no-mutating-props`).
  */
+/** The node types whose attributes this wizard reads: a risk's treatment and score, an obligation's citation. */
+const ATTRIBUTE_READERS: ReadonlySet<string> = new Set(['risk', 'obligation'])
+
 export function useGrcWizardData(analysisId: Ref<string | null>, stepKey: Ref<string>) {
   const currentStep = computed<GrcStep>(() => GRC_STEPS.find((s) => s.key === stepKey.value) ?? GRC_STEPS[0])
 
@@ -42,7 +46,16 @@ export function useGrcWizardData(analysisId: Ref<string | null>, stepKey: Ref<st
     const graph = await fetchAnalysisGraph<AssuranceNode, AssuranceEdge>(analysisId.value)
     if (graph.state === 'locked') { error.value = 'The assurance store is locked.'; return }
     if (graph.state === 'failed') { error.value = `Failed to load the analysis (HTTP ${graph.status})`; return }
-    nodes.value = graph.nodes
+    // A list row names a node; the risks' treatments and the obligations' citations are attributes,
+    // which only the record carries — read for those nodes in batches, not one request per node.
+    const described = graph.nodes.filter((n) => ATTRIBUTE_READERS.has(n.node_type)).map((n) => n.node_id)
+    const read = await fetchNodeRecords(described)
+    if (read.state === 'locked') { error.value = 'The assurance store is locked.'; return }
+    if (read.state === 'failed') { error.value = `Failed to load the analysis (HTTP ${read.status})`; return }
+    nodes.value = graph.nodes.map((n) => {
+      const record = read.records.get(n.node_id)
+      return record ? { ...n, attributes_json: record.attributes_json } : n
+    })
     edges.value = graph.edges
   }
 

@@ -128,12 +128,13 @@ class TestEntityTypeAndDomainFilters:
         assert influence["specializations"] == []
         assert influence["metadata_schema"]["properties"] == ["polarity"]
 
-    def test_no_params_returns_all_entity_types(self, client: TestClient) -> None:
+    def test_no_params_answers_the_type_index(self, client: TestClient) -> None:
+        """Every type's guidance at once was ~400 KB; unasked, the route names what to ask about."""
         resp = client.get("/api/authoring-guidance")
         assert resp.status_code == 200
         body = resp.json()
-        assert "entity_types" in body
-        assert body["total"] > 0
+        assert set(body) == {"type_index"}
+        assert body["type_index"]["entity_types"] and body["type_index"]["connection_types"]
 
     def test_csv_entity_type_filter(self, client: TestClient) -> None:
         resp = client.get("/api/authoring-guidance", params={"entity_type": "requirement,goal"})
@@ -191,7 +192,7 @@ class TestInternalTypesExcluded:
 
     def test_unfiltered_guidance_never_lists_internal_types(self, client: TestClient) -> None:
         resp = client.get("/api/authoring-guidance")
-        names = {e["name"] for e in resp.json()["entity_types"]}
+        names = {e["name"] for e in resp.json()["type_index"]["entity_types"]}
         assert "global-artifact-reference" not in names
 
     def test_explicit_request_for_internal_type_is_not_honored(self, client: TestClient) -> None:
