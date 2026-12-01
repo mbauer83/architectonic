@@ -41,7 +41,7 @@ from src.domain.assurance.classification import TLP_AMBER, TLP_RED
 from src.domain.assurance.security_signal_snapshot import AnchorDescriptor
 from src.domain.identity.grant_scope import GrantScope
 from src.domain.identity.principal import Principal, SessionCredential
-from src.infrastructure.assurance import store_factory
+from src.infrastructure.assurance import served_engagement_upgrade
 from src.infrastructure.assurance._snapshot_store import SQLCipherSnapshotStore
 from src.infrastructure.assurance._vex_assessment_store import SQLCipherVexAssessmentStore
 from src.infrastructure.backend.authentication import PRINCIPAL_KEY
@@ -64,7 +64,7 @@ VULNERABILITY = "CVE-2026-4242"
 def _opened(db: Path) -> Any:
     from src.infrastructure.assurance._sqlcipher_store import SQLCipherAssuranceStore
 
-    store = SQLCipherAssuranceStore(db, sole_engagement=store_factory.sole_served_engagement)
+    store = SQLCipherAssuranceStore(db, sole_engagement=served_engagement_upgrade.sole_served_engagement)
     store.unlock()
     return store
 

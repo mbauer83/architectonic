@@ -64,11 +64,9 @@ class ProcessServing:
         except RepositoryNotServable as refused:
             raise AttachRefused("not_servable", without_locations(str(refused), root)) from refused
         # The one engagement served so far keeps the assurance items that record none (`engagement_assignment`).
-        from src.infrastructure.assurance.store_factory import (
-            assign_before_another_engagement_is_served,  # noqa: PLC0415
-        )
+        from src.infrastructure.assurance import served_engagement_upgrade  # noqa: PLC0415
 
-        assign_before_another_engagement_is_served()
+        served_engagement_upgrade.assign_before_another_engagement_is_served()
         start_serving(name, repo, root, conditions, read_only=read_only)
 
     def withdraw(self, name: str) -> None:

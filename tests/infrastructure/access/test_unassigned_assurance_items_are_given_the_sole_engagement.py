@@ -20,7 +20,7 @@ import pytest
 
 from src.application.access.default_policies import READER
 from src.domain.assurance.classification import TLP_AMBER, TLP_RED
-from src.infrastructure.assurance import store_factory
+from src.infrastructure.assurance import served_engagement_upgrade, store_factory
 from src.infrastructure.assurance._private_git_store import PrivateGitAssuranceStore
 from src.infrastructure.mcp.assurance_mcp.context import AssuranceContext
 from src.infrastructure.rest.routers import _served
@@ -54,7 +54,7 @@ def _opened(db: Path) -> Any:
     """The store as the backend's factory builds it: told the sole served engagement when it opens."""
     from src.infrastructure.assurance._sqlcipher_store import SQLCipherAssuranceStore
 
-    store = SQLCipherAssuranceStore(db, sole_engagement=store_factory.sole_served_engagement)
+    store = SQLCipherAssuranceStore(db, sole_engagement=served_engagement_upgrade.sole_served_engagement)
     store.unlock()
     return store
 
@@ -174,11 +174,11 @@ class TestASecondEngagement:
         made_since = store.create_node("hazard", "Made by a command-line tool", tlp=TLP_AMBER)
         monkeypatch.setattr(store_factory, "_instances", {"workspace": SimpleNamespace(store=store)})
 
-        assert store_factory.assign_before_another_engagement_is_served() == 1
+        assert served_engagement_upgrade.assign_before_another_engagement_is_served() == 1
 
         assert store.get_node(made_since)["engagement"] == ENGAGEMENT
         _serve(ENGAGEMENT, OTHER)
         later = store.create_node("hazard", "Made with none while two are served", tlp=TLP_AMBER)
-        assert store_factory.assign_before_another_engagement_is_served() == 0
+        assert served_engagement_upgrade.assign_before_another_engagement_is_served() == 0
         assert store.get_node(later)["engagement"] is None
         store.lock()

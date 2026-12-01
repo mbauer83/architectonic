@@ -22,11 +22,10 @@ from typing import Any
 
 from src.application.assurance.engagement_assignment import SoleEngagement, no_engagement
 from src.application.assurance.node_sorting import resolve_node_sort
-from src.domain.assurance.arch_ref_identity import refs_to_retarget
 from src.domain.assurance.assurance_node_types import NODE_UPDATABLE
 from src.domain.assurance.node_search import rank_node_matches
 from src.domain.clock import utc_now_iso
-from src.infrastructure.assurance._edge_records import as_arch_ref_records, as_edge_records
+from src.infrastructure.assurance._edge_records import as_edge_records
 from src.infrastructure.assurance._fmea_assessment_records import RestFmeaAssessmentMixin
 from src.infrastructure.assurance._id_utils import make_edge_id, make_node_id
 from src.infrastructure.assurance._node_records import as_node_record, as_node_records
@@ -34,6 +33,7 @@ from src.infrastructure.assurance._pocketbase_analysis import (
     ANALYSES_COLLECTION,
     RestAnalysisStoreMixin,
 )
+from src.infrastructure.assurance._pocketbase_arch_refs import RestArchRefMixin
 from src.infrastructure.assurance._pocketbase_grouping import RestGroupingStoreMixin
 
 logger = logging.getLogger(__name__)
@@ -42,7 +42,7 @@ _LOCKED_MSG = "PocketBase store is locked. Call unlock() first."
 
 
 class PocketBaseAssuranceStore(
-    RestAnalysisStoreMixin, RestGroupingStoreMixin, RestFmeaAssessmentMixin
+    RestAnalysisStoreMixin, RestGroupingStoreMixin, RestFmeaAssessmentMixin, RestArchRefMixin
 ):
     """Adapter implementing ConfidentialAssuranceStore using PocketBase REST API."""
 
@@ -98,9 +98,6 @@ class PocketBaseAssuranceStore(
 
     def _edge_url(self) -> str:
         return "/api/collections/assurance_edges/records"
-
-    def _ref_url(self) -> str:
-        return "/api/collections/arch_refs/records"
 
     def _analysis_url(self) -> str:
         return f"/api/collections/{ANALYSES_COLLECTION}/records"
@@ -309,86 +306,6 @@ class PocketBaseAssuranceStore(
         items = resp.json().get("items", [])
         if items:
             client.delete(f"{self._edge_url()}/{items[0]['id']}").raise_for_status()
-
-    # ── Architecture cross-references ──────────────────────────────────────────
-
-    def register_arch_ref(self, assurance_node_id: str, arch_artifact_id: str, ref_type: str) -> None:
-        client = self._require_unlocked()
-        existing = self._raw_arch_refs(
-            assurance_node_id=assurance_node_id, arch_artifact_id=arch_artifact_id
-        )
-        if any(r.get("ref_type") == ref_type for r in existing):
-            return
-        payload = {
-            "assurance_node_id": assurance_node_id,
-            "arch_artifact_id": arch_artifact_id,
-            "ref_type": ref_type,
-            "resolved_at": "",
-        }
-        client.post(self._ref_url(), json=payload).raise_for_status()
-
-    def mark_arch_ref_resolved(self, assurance_node_id: str, arch_artifact_id: str, ref_type: str) -> None:
-        client = self._require_unlocked()
-        refs = self._raw_arch_refs(
-            assurance_node_id=assurance_node_id, arch_artifact_id=arch_artifact_id
-        )
-        for ref in refs:
-            if ref.get("ref_type") == ref_type:
-                pb_id = str(ref["id"])
-                client.patch(
-                    f"{self._ref_url()}/{pb_id}",
-                    json={"resolved_at": utc_now_iso()},
-                ).raise_for_status()
-                return
-
-    def retarget_arch_refs(self, *, new_arch_artifact_id: str) -> int:
-        """Patch every ref naming this artifact under an older slug; `resolved_at` is left as it is."""
-        client = self._require_unlocked()
-        moved = 0
-        for ref in refs_to_retarget(self._raw_arch_refs(), new_arch_artifact_id=new_arch_artifact_id):
-            client.patch(
-                f"{self._ref_url()}/{str(ref['id'])}",
-                json={"arch_artifact_id": new_arch_artifact_id},
-            ).raise_for_status()
-            moved += 1
-        return moved
-
-    def _raw_arch_refs(
-        self,
-        *,
-        assurance_node_id: str | None = None,
-        arch_artifact_id: str | None = None,
-    ) -> list[dict[str, object]]:
-        """PocketBase's own reference records, row id included — for this adapter's use only.
-
-        ``mark_arch_ref_resolved`` PATCHes a reference at its collection row id, and
-        ``register_arch_ref`` checks for an existing one before writing. Neither is a caller of the
-        port, and the canonical record deliberately carries no backend key.
-        """
-        client = self._require_unlocked()
-        bindings: dict[str, str] = {}
-        if assurance_node_id:
-            bindings["assurance_node_id"] = assurance_node_id
-        if arch_artifact_id:
-            bindings["arch_artifact_id"] = arch_artifact_id
-        params: dict[str, str | int] = {"perPage": 500}
-        params.update(self._filter(**bindings))
-        resp = client.get(self._ref_url(), params=params)
-        resp.raise_for_status()
-        items: list[dict[str, object]] = resp.json().get("items", [])
-        return items
-
-    def list_arch_refs(
-        self,
-        *,
-        assurance_node_id: str | None = None,
-        arch_artifact_id: str | None = None,
-    ) -> list[dict[str, object]]:
-        return as_arch_ref_records(
-            self._raw_arch_refs(
-                assurance_node_id=assurance_node_id, arch_artifact_id=arch_artifact_id
-            )
-        )
 
     def search_nodes(
         self,

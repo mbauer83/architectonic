@@ -25,6 +25,7 @@ from typing import Any
 from src.application.assurance.ports import AssuranceArchive, ConfidentialAssuranceStore
 from src.config import storage_settings
 from src.domain.clock import epoch_seconds
+from src.infrastructure.assurance.served_engagement_upgrade import sole_served_engagement
 
 #: Backends whose unlock is a key read from the OS credential store, and which therefore
 #: participate in auto-unlock. PocketBase is omitted — its auth is session-based.
@@ -184,28 +185,10 @@ def _retry_auto_unlock_if_due(key: str, bundle: "_AssuranceBundle") -> None:
     try_auto_unlock(bundle.store, bundle.store_backend, bundle.store_scope)
 
 
-def sole_served_engagement() -> str | None:
-    """The engagement this process serves, where it serves exactly one: what a store it opens gives the items
-    that record no engagement (`engagement_assignment`). None in a process serving none, as a command-line
-    tool's is."""
-    from src.application.assurance.engagement_assignment import sole_engagement  # noqa: PLC0415
-    from src.infrastructure.rest.routers import _served  # noqa: PLC0415
-
-    return sole_engagement([served.name for served in _served.served()])
-
-
-def assign_before_another_engagement_is_served() -> int:
-    """While one engagement is served, give it the items an open store holds that record none — before a second
-    is attached, after which they would count as nobody's. Items made since the store opened by work that
-    records no engagement are what this reaches; the open itself reached the rest."""
-    from src.application.assurance.engagement_assignment import assign_to_the_sole_engagement  # noqa: PLC0415
-    from src.infrastructure.assurance.write_serialization import run_write  # noqa: PLC0415
-    from src.infrastructure.rest.routers import _served  # noqa: PLC0415
-
-    served = [engagement.name for engagement in _served.served()]
+def cached_stores() -> list[ConfidentialAssuranceStore]:
+    """The store of every bundle this process has built."""
     with _lock:
-        bundles = list(_instances.values())
-    return sum(run_write(lambda store=bundle.store: assign_to_the_sole_engagement(store, served)) for bundle in bundles)
+        return [bundle.store for bundle in _instances.values()]
 
 
 def clear_factory_cache() -> None:
