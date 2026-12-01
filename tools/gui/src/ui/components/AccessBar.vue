@@ -16,11 +16,13 @@ import { ADMINISTRATION_ADDRESSES } from '../router/accountAddresses'
 
 const { servesAccounts, unencrypted, notices, dismissNotices } = useAccess()
 
-/** Where each kind of notice is resolved: activating the policies again, or reading the log entry. */
+/** Where each kind of notice is resolved: activating the policies again, reading the log entry, or the roles
+ *  a system administrator gave themselves. */
 const RESOLVED_AT: Readonly<Record<string, { readonly label: string, readonly to: string }>> = {
   'policy-set': { label: 'Policies', to: ADMINISTRATION_ADDRESSES.policies },
   'administrator-recovered': { label: 'Decision log', to: ADMINISTRATION_ADDRESSES.log },
   restored: { label: 'Decision log', to: ADMINISTRATION_ADDRESSES.log },
+  'self-clearance': { label: 'Roles', to: ADMINISTRATION_ADDRESSES.roles },
 }
 const shown = computed(() => notices.value.map((notice) => ({ notice, link: RESOLVED_AT[notice.kind] ?? null })))
 </script>

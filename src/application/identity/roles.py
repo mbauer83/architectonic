@@ -12,12 +12,13 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
-from src.application.access.default_policies import DEPLOYMENT_ONLY_ROLES, ROLES
+from src.application.access.default_policies import CLEARANCE_ROLE_LEVELS, DEPLOYMENT_ONLY_ROLES, ROLES
 from src.application.access.grants import Grant, current_grants
 from src.application.identity.accounts import record
 from src.application.identity.context import Identity, IdentityRefused
-from src.application.identity.ports import IdentityView
+from src.application.identity.ports import IdentityChange, IdentityView
 from src.application.identity.records import RoleAssignment, SubjectKind, TokenRecord
 from src.application.identity.system_administrators import groups_of, is_system_administrator
 from src.domain.identity.grant_scope import DEPLOYMENT_SCOPE
@@ -68,6 +69,33 @@ def assign_role(
             rule(change, grant)  # judged on the state the assignment is made to
         change.put_assignment(_assignment(grant), actor=actor, at=now)
         record(identity, change, now, "assignment-added", _subject(grant))
+        _announce_self_clearance(change, grant, PrincipalId(actor), now)
+
+
+def _announce_self_clearance(change: IdentityChange, grant: Grant, actor: PrincipalId, now: int) -> None:
+    """A clearance given to the giver's own account, or to a group they are in, is allowed — and every other
+    system administrator is told who cleared themselves, to which level and when (owner, 2026-12-01)."""
+    level = CLEARANCE_ROLE_LEVELS.get(grant.role)
+    if level is None:
+        return
+    if grant.subject_kind == "account" and grant.subject_id == actor:
+        how = ""
+    elif grant.subject_kind == "group" and grant.subject_id in groups_of(change, actor, now):
+        group = change.group(grant.subject_id)
+        how = f", through the group {group.name if group is not None else grant.subject_id}"
+    else:
+        return
+    who = change.account(actor)
+    named: str = actor
+    if who is not None:
+        both = who.display_name and who.login
+        named = f"{who.display_name} ({who.login})" if both else who.display_name or who.login or actor
+    when = datetime.fromtimestamp(now, UTC).strftime("%Y-%m-%d %H:%M UTC")
+    change.add_notice(
+        at=now, kind="self-clearance",
+        detail=f"{named} gave themselves clearance to read the assurance store up to {level}{how}, on {when}.",
+        seen_by=actor,
+    )
 
 
 def remove_role(identity: Identity, grant: Grant, *, actor: str, now: int) -> bool:
