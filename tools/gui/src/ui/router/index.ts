@@ -2,7 +2,9 @@ import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import { accessRoutes } from './accessRoutes'
 import { administrationRedirect, administrationRoutes } from './administrationRoutes'
-import { assuranceRoutes } from './assuranceRoutes'
+import { assuranceGuard, assuranceRoutes } from './assuranceRoutes'
+import { readAssuranceStatus } from '../composables/useAssuranceStatus'
+import { isCleared } from '../components/AssuranceStoreStatus.helpers'
 import { modelRoutes } from './modelRoutes'
 import { loadAccess } from '../composables/useAccess'
 import { engagementBase } from '../../adapters/http/apiAddress'
@@ -39,4 +41,10 @@ export const router = createRouter({
 // a new document, because the router's base, and every address this page would request, changes.
 router.beforeEach(async (to) => navigationFrom(
   await loadAccess().catch(() => null), to, (address) => window.location.replace(address),
+))
+
+// A reader the server says is not cleared for the assurance store is shown where to ask for clearance,
+// never an assurance page whose every request would be refused. Asked only on the way to one.
+router.beforeEach(async (to) => (
+  to.meta.assurance === true ? assuranceGuard(true, isCleared(await readAssuranceStatus())) : undefined
 ))

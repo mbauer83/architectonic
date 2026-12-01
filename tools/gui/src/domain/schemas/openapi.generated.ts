@@ -7659,6 +7659,8 @@ export interface components {
          *     A client that conflated them would tell the user to initialise a store that already exists.
          */
         AssuranceStoreStatusResponse: {
+            /** Cleared */
+            cleared: boolean;
             /** Configured */
             configured: boolean;
             /** Db Exists */

@@ -55,6 +55,12 @@ def bound_reach() -> AssuranceReach | None:
     return bound.reach() if bound is not None else None
 
 
+def is_cleared() -> bool:
+    """Whether the current unit of work is cleared to read anything of the store; the system's own work is."""
+    bound = bound_reach()
+    return bound is None or bound.clearance is not None
+
+
 def current_reach(deployment_ceiling: str) -> AssuranceReach:
     """The reach of the current unit of work: what was bound for its principal — which already includes the
     deployment's ceiling — or, for the system's own work, `deployment_ceiling`, writing anything."""

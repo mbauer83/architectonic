@@ -21,6 +21,7 @@ from __future__ import annotations
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.assurance.exposure import exposure_policy_of
+from src.application.assurance.reader_reach import is_cleared
 from src.application.response_shaping import records_page
 from src.application.verification.completeness_page import completeness_page
 from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, PageRequest
@@ -60,7 +61,8 @@ def register_read_tools(server: MCPServer) -> None:
         name="assurance_store_status",
         description=(
             "Return the current status of the confidential assurance store: whether it is "
-            "configured, locked, or unlocked. Always callable — does not require the store to be open."
+            "configured, locked, or unlocked, and whether the caller is cleared to read it. Always callable — "
+            "does not require the store to be open or the caller to be cleared."
         ),
         annotations=READ_ONLY,
     )
@@ -71,11 +73,14 @@ def register_read_tools(server: MCPServer) -> None:
         store = bundle.store
         unlocked = store.is_unlocked()
         db_path = default_db_path()
+        cleared = is_cleared()
         return {
             "store_backend": bundle.store_backend,
             "signals_backend": bundle.signals_backend,
             "max_classification": ctx.max_classification,
-            "db_path": str(db_path),
+            # Where the store is, for a caller cleared to read it; a path is not everyone's to know.
+            "db_path": str(db_path) if cleared else None,
+            "cleared": cleared,
             "db_exists": db_path.exists(),
             "unlocked": unlocked,
             "status": "unlocked" if unlocked else ("locked" if db_path.exists() else "not_initialised"),

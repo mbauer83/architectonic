@@ -40,7 +40,9 @@ OPERATIONS = (
     Operation("assurance_search_nodes", "read", r.store),
     Operation("assurance_read_guidance", "read", r.deployment, "assurance_guidance"),
     Operation("assurance_list_diagrams", "read", r.store),
-    Operation("assurance_read_store_status", "read", r.store, "assurance_store_status"),
+    # Whether the store is there, open, and whether the caller is cleared — no content: read by everyone
+    # signed in, so a client can say "ask for clearance" rather than meet a refusal (owner, 2026-12-01).
+    Operation("assurance_read_store_status", "read", r.deployment, "assurance_store_status"),
     Operation("assurance_read_stats", "read", r.analysis_or_store, "assurance_stats"),
     Operation("assurance_read_coverage", "read", r.analysis_or_store, "assurance_coverage"),
     Operation("assurance_read_risk_register", "read", r.analysis_or_store, "assurance_risk_register"),

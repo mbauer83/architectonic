@@ -41,3 +41,6 @@ class AssuranceStoreStatusResponse(Closed):
     #: Which module class this store belongs to. Constant today; declared because the status banner
     #: keys its wording off it and a second confidential module would otherwise change it silently.
     module_class: str
+    #: Whether the caller is cleared to read the store at all. False: the client asks the reader to request
+    #: clearance and shows none of the assurance pages. Says nothing about what the store holds.
+    cleared: bool

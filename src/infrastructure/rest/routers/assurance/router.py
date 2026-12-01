@@ -21,6 +21,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from src.application.assurance.edge_catalog import build_edge_catalog
+from src.application.assurance.reader_reach import is_cleared
 from src.infrastructure.app_bootstrap import (
     assurance_module_absence_remedy,
     assurance_ontology_module,
@@ -193,4 +194,5 @@ def assurance_status() -> dict[str, object]:
         "key_in_keychain": key_present,
         "status": store_status,
         "module_class": "assurance",
+        "cleared": is_cleared(),
     }
