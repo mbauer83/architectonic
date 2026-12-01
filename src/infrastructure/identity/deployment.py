@@ -164,7 +164,6 @@ def open_access(
     if not settings.required:
         return AccessRuntime(
             settings=settings, networks=networks, identity=None, engagement=engagement, spaces=spaces, served=served,
-            assurance_engagement=engagement,
         )
     identity = open_identity(settings, workspace)
     _refuse_a_store_behind_its_journal(identity)
@@ -182,7 +181,6 @@ def open_access(
         spaces=spaces,
         served=served,
         entity_types=entity_types,
-        assurance_engagement=engagement,
         mailer=mailer,
         link_templates=link_templates,
     )

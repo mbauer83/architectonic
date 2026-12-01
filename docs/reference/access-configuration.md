@@ -407,9 +407,19 @@ It holds from the next request. Each reader is still held to their clearance and
 Unlocking and locking the store are for system administrators only. A policy text that gives
 another account a role over the store does not change that.
 
-**One assurance store serves every engagement on the server.** A clearance therefore reads the
-assurance work of every engagement the server serves. Give clearance only to people entitled to all
-of it. On a server whose users read different sets of engagements, leave clearance ungiven.
+**One assurance store serves every engagement on the server, and keeps each engagement's work
+apart.** Every analysis, node and edge records the engagement it was made in: the engagement whose
+address the request came by. A reader is shown an item only when they are cleared for its level and
+also read its engagement, so a clearance reads the assurance work of the engagements its holder reads
+and no other. An edge joins items of one engagement, and an architecture reference is made from the
+engagement of the item it belongs to; both are refused otherwise. An engagement that is detached takes
+its items out of view until it is attached again.
+
+Items made before 0.13.0 record no engagement. On a server that serves one engagement they count as
+that engagement's. On a server that serves several, they are shown only to readers of every engagement
+served until a system administrator gives them to one with
+`POST /api/assurance/assign-engagement` (`{"engagement": "<name>"}`). Only items with no
+engagement are changed; the answer says how many were.
 
 &nbsp;
 

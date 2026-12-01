@@ -220,7 +220,7 @@ def create_node(
         concern_class=concern_class, disposition=accepted,
         uca_type=uca_type, failure_type=failure_type, mode=mode, binding_status=binding_status,
         node_role=node_role, analysis_id=analysis_id, content=content_text,
-        attributes=attributes,
+        attributes=attributes, engagement=clearance.written_engagement(),
     )
     archive.append(
         "CREATE", node_id=node_id,
@@ -330,6 +330,9 @@ def add_edge(
     target_node = store.get_node(target_id)
     if target_node is None or not clearance.within_reach(target_node):
         return MutationNotFound(target_id)
+    joinable, engagement = clearance.edge_engagement(source_node, target_node)
+    if not joinable:
+        return clearance.refused_across_engagements("target_id", target_id)
     # Either endpoint awaiting provenance blocks the edge: a relation drawn to a record that cannot
     # say who produced it is new work accumulating on top of the gap being repaired.
     for endpoint in (source_id, target_id):
@@ -346,14 +349,7 @@ def add_edge(
             conn_type=conn_type,
             legal_types=tuple(sorted(legal)),
         )
-    existing = next(
-        (
-            e for e in store.list_edges(
-                source_id=source_id, target_id=target_id, conn_type=conn_type,
-            )
-        ),
-        None,
-    )
+    existing = next(iter(store.list_edges(source_id=source_id, target_id=target_id, conn_type=conn_type)), None)
     if existing is not None:
         return MutationDuplicateEdge(
             edge_id=str(existing["edge_id"]),
@@ -361,18 +357,10 @@ def add_edge(
             target_id=target_id,
             conn_type=conn_type,
         )
-    edge_id = store.add_edge(source_id, target_id, conn_type, attributes=attributes)
-    archive.append("ADD_EDGE", payload={
-        "edge_id": edge_id, "source_id": source_id,
-        "target_id": target_id, "conn_type": conn_type,
-    })
-    return MutationOk(
-        payload={
-            "edge_id": edge_id, "source_id": source_id,
-            "target_id": target_id, "conn_type": conn_type,
-        },
-        findings=_post_write_findings(store, node_id=source_id),
-    )
+    edge_id = store.add_edge(source_id, target_id, conn_type, attributes=attributes, engagement=engagement)
+    added = {"edge_id": edge_id, "source_id": source_id, "target_id": target_id, "conn_type": conn_type}
+    archive.append("ADD_EDGE", payload=dict(added))
+    return MutationOk(payload=added, findings=_post_write_findings(store, node_id=source_id))
 
 
 def delete_edge(
@@ -406,8 +394,11 @@ def register_arch_ref(
 ) -> MutationResult:
     if not store.is_unlocked():
         return MutationLocked()
-    if not clearance.within_reach(store.get_node(assurance_node_id)):
+    node = store.get_node(assurance_node_id)
+    if node is None or not clearance.within_reach(node):
         return MutationNotFound(assurance_node_id)
+    if not clearance.referenced_from_its_engagement(node):
+        return clearance.refused_across_engagements("assurance_node_id", assurance_node_id)
     # Stored under the stable key, because callers legitimately hold either form and every
     # surface that joins on this column matches by string equality: a control-structure node
     # bound by the full id and a failure mode bound by the short one describe the same element,

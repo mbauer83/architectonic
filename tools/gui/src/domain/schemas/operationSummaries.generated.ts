@@ -83,6 +83,7 @@ export const OPERATION_SUMMARIES: Readonly<Record<string, string>> = {
   "admin_read_server_info": "Server Info",
   "admin_update_entity": "Admin Edit Entity",
   "assurance_add_participating_node": "Add Participating Node",
+  "assurance_assign_engagement": "Give the assurance items no engagement was recorded for to one engagement",
   "assurance_assign_node_provenance": "Assign Node Provenance",
   "assurance_create_analysis": "Create Analysis",
   "assurance_create_analysis_node": "Create Node",

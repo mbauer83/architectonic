@@ -37,6 +37,7 @@ class ConfidentialAssuranceStore(Protocol):
         *,
         tlp: str = "TLP:WHITE",
         status: str = "draft",
+        engagement: str | None = None,
     ) -> str: ...
 
     def get_analysis(self, analysis_id: str) -> dict[str, object] | None: ...
@@ -148,6 +149,7 @@ class ConfidentialAssuranceStore(Protocol):
         analysis_id: str | None = None,
         attributes: dict[str, object] | None = None,
         content: str = "",
+        engagement: str | None = None,
     ) -> str: ...
 
     def update_node(self, node_id: str, **attrs: object) -> None: ...
@@ -171,9 +173,17 @@ class ConfidentialAssuranceStore(Protocol):
         conn_type: str,
         *,
         attributes: dict[str, object] | None = None,
+        engagement: str | None = None,
     ) -> str: ...
 
     def remove_edge(self, edge_id: str) -> None: ...
+
+    def assign_unassigned(self, engagement: str) -> int:
+        """Record `engagement` on every analysis, node and edge that records none; how many were assigned.
+
+        A store written before items carried their engagement (7.5) holds such items; a system administrator
+        assigns them, and nothing else changes an item's engagement."""
+        ...
 
     # ── Architecture cross-references ──────────────────────────────────────────
 

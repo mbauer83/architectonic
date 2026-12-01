@@ -32,6 +32,8 @@ export const AssuranceNodeSchema = Schema.Struct({
   created_at: Schema.String,
   updated_at: Schema.String,
   analysis_id: Schema.NullOr(Schema.String),
+  // The engagement the node was made in; null on a node made before nodes recorded one.
+  engagement: Schema.NullOr(Schema.String),
 })
 export type AssuranceNode = typeof AssuranceNodeSchema.Type
 
@@ -67,6 +69,7 @@ export const AssuranceNeighborhoodEdgeSchema = Schema.Struct({
   conn_type: Schema.String,
   attributes_json: Schema.String,
   created_at: Schema.String,
+  engagement: Schema.NullOr(Schema.String),
   source_name: Schema.String,
   source_type: Schema.String,
   target_name: Schema.String,

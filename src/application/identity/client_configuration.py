@@ -47,12 +47,11 @@ class Snippet:
 
 @dataclass(frozen=True, slots=True)
 class EngagementAddress:
-    """One engagement of a deployment that serves several: its name, where its addresses begin, and
-    whether the assurance store is reached under it."""
+    """One engagement of a deployment that serves several: its name, and where its addresses begin. The
+    assurance store is reached under each, and shows each engagement's items to its readers (7.5)."""
 
     name: str
     base: str
-    assurance: bool = False
 
 
 def mcp_mount_url(base: str, mount: str) -> str:
@@ -82,7 +81,6 @@ def _servers(
         (f"{name}-{engagement.name}", mount, command, engagement.base)
         for engagement in engagements
         for mount, name, command in _usable(scope)
-        if "assurance" not in mount or engagement.assurance
     )
 
 

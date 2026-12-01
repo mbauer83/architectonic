@@ -106,6 +106,7 @@ action "artifact_verify" in ["read"] appliesTo { principal: [User], resource: [D
 action "artifact_viewpoint" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "assurance_add_participating_node" in ["write"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "assurance_aibom_export" in ["read"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
+action "assurance_assign_engagement" in ["administer"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "assurance_assign_node_provenance" in ["write"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "assurance_case_completeness" in ["read"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "assurance_cast_complete" in ["read"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };

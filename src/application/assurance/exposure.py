@@ -13,6 +13,7 @@ Outcome types (sealed):
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -80,9 +81,13 @@ class AssuranceExposurePolicy:
         ...
     """
 
-    def __init__(self, ceiling: str | None, is_unlocked: bool) -> None:
+    def __init__(
+        self, ceiling: str | None, is_unlocked: bool, *, reads_engagement: Callable[[object], bool] | None = None,
+    ) -> None:
         self._ceiling = ceiling
         self._unlocked = is_unlocked
+        #: Whether an item recorded under an engagement is read here (7.5); None: every item is.
+        self._reads_engagement = reads_engagement
 
     # ── Store gate ────────────────────────────────────────────────────────────
 
@@ -136,6 +141,7 @@ class AssuranceExposurePolicy:
             e for e in edges
             if str(e.get("source_id", "")) in visible_node_ids
             and str(e.get("target_id", "")) in visible_node_ids
+            and self._engagement_read(e)
         ]
 
     def filter_security_records(
@@ -187,7 +193,14 @@ class AssuranceExposurePolicy:
         return Visible(value=record, scope=self.scope())
 
     def _withheld(self, record: dict[str, Any]) -> bool:
-        return not self.admits(record_tlp(record))
+        return not self.admits(record_tlp(record)) or not self._engagement_read(record)
+
+    def _engagement_read(self, record: dict[str, Any]) -> bool:
+        """Whether the reader reads the engagement `record` was made in; a record that carries no
+        engagement field at all — a security record, which is not separated by engagement — is read."""
+        if self._reads_engagement is None or "engagement" not in record:
+            return True
+        return self._reads_engagement(record["engagement"])
 
     # ── Aggregate redaction ───────────────────────────────────────────────────
 
@@ -263,6 +276,8 @@ def exposure_policy_of(source: ExposureSource) -> AssuranceExposurePolicy:
 
     Its ceiling is the unit of work's one ceiling (`access.clearance`): the lowest of the deployment's, the
     principal's clearance and the transport's, bound for the principal where the request was admitted.
-    Every assurance read, over REST and MCP alike, is filtered by what this answers.
+    Every assurance read, over REST and MCP alike, is filtered by what this answers — and by the
+    engagements the principal reads, which an analysis, a node and an edge each carry (7.5).
     """
-    return AssuranceExposurePolicy(current_reach(source.max_classification).ceiling, source.is_available())
+    reach = current_reach(source.max_classification)
+    return AssuranceExposurePolicy(reach.ceiling, source.is_available(), reads_engagement=reach.reads)

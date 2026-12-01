@@ -22,15 +22,18 @@ def create(
     *,
     tlp: str,
     status: str,
+    engagement: str | None = None,
 ) -> str:
-    rec = analyses.new_analysis_record(name, method, architecture_anchor_id, tlp=tlp, status=status)
+    rec = analyses.new_analysis_record(
+        name, method, architecture_anchor_id, tlp=tlp, status=status, engagement=engagement,
+    )
     conn.execute(
         "INSERT INTO assurance_analyses "
-        "(analysis_id, name, method, architecture_anchor_id, status, tlp, created_at, updated_at) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "(analysis_id, name, method, architecture_anchor_id, status, tlp, created_at, updated_at, engagement) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             rec["analysis_id"], rec["name"], rec["method"], rec["architecture_anchor_id"],
-            rec["status"], rec["tlp"], rec["created_at"], rec["updated_at"],
+            rec["status"], rec["tlp"], rec["created_at"], rec["updated_at"], rec["engagement"],
         ),
     )
     conn.commit()

@@ -29,9 +29,8 @@ from src.application.access.authorization import (
     Permitted,
     PrincipalFacts,
     decide,
-    reaches_assurance,
 )
-from src.application.access.clearance import HTTP_DEFAULT_CAP, AssuranceReach, clearance_of, reach
+from src.application.access.clearance import AssuranceReach
 from src.application.access.decision_log import DecisionLog, log_decision
 from src.application.access.grants import current_grants
 from src.application.access.principal_facts import facts_at, implicit_facts
@@ -47,7 +46,6 @@ from src.application.access.scope_mask import (
     grid_cells,
 )
 from src.application.artifacts.visibility import NOTHING, VisibilityScope
-from src.application.identity.assurance_transport import http_cap
 from src.application.identity.context import Identity
 from src.application.identity.password_link_mail import LinkTemplates
 from src.application.identity.ports import IdentityView
@@ -124,10 +122,6 @@ class AccessRuntime:
     #: Every engagement this process serves, with the reader of its spaces; None where it serves the one
     #: this runtime is for. A policy set is one for the deployment, so it is verified over all of them.
     served: Callable[[], Sequence[tuple[str, Callable[[], SpaceContent] | None]]] | None = None
-    #: The engagement the assurance store belongs to. There is one store per deployment and it is one
-    #: engagement's: its operations are refused under every other engagement's address. None where the
-    #: process serves one engagement and the question does not arise.
-    assurance_engagement: str | None = None
     #: What outbound e-mail is handed to; the mailer that sends nothing where no mail server is configured.
     mailer: Mailer = field(default_factory=NoMailer)
     #: The deployment's own wording of the messages that carry a password link, where it states any.
@@ -235,7 +229,7 @@ class AccessRuntime:
         with self.identity.store.reading() as view:
             return (*reference_subjects(self.engagement), *account_subjects(view, epoch_seconds()))
 
-    def _everywhere(self) -> tuple[AccessRuntime, ...]:
+    def everywhere(self) -> tuple[AccessRuntime, ...]:
         """This runtime for each engagement the process serves; itself where it serves this one alone."""
         served = self.served() if self.served is not None else ()
         # Each with its own spaces, this one included: the runtime asked may have been made without them.
@@ -243,12 +237,12 @@ class AccessRuntime:
 
     def grid_everywhere(self) -> tuple[Cell, ...]:
         """Every cell the deployment decides over: the grid of each engagement served, each cell once."""
-        return tuple(dict.fromkeys(cell for here in self._everywhere() for cell in here.grid()))
+        return tuple(dict.fromkeys(cell for here in self.everywhere() for cell in here.grid()))
 
     def subjects_everywhere(self) -> tuple[Subject, ...]:
         """Whom a policy set is evaluated for across the deployment: the reference holders of each role on
         each engagement served, and the accounts."""
-        return tuple(dict.fromkeys(subject for here in self._everywhere() for subject in here.subjects()))
+        return tuple(dict.fromkeys(subject for here in self.everywhere() for subject in here.subjects()))
 
     def problems_of(self, policies: str) -> tuple[str, ...]:
         return self.authorizer.problems_of(
@@ -293,49 +287,24 @@ class AccessRuntime:
         )
 
     def assurance_reach_of(self, principal: Principal) -> AssuranceReach:
-        """How far into the assurance store `principal` reads and writes here: the one ceiling every
-        assurance read of a unit of work uses, built where its exposure policy is (`access.clearance`)."""
-        from src.config.storage_settings import storage_assurance_max_classification  # noqa: PLC0415
+        """How far into the assurance store `principal` reads and writes here (`identity.assurance_reach`)."""
+        from src.infrastructure.identity.assurance_reach import assurance_reach_of  # noqa: PLC0415
 
-        cleared = clearance_of(principal, directory=self, authorizer=self.authorizer, engagement=self.engagement)
-        return reach(
-            deployment_ceiling=storage_assurance_max_classification(), clearance=cleared,
-            transport_cap=self._transport_cap(),
-        )
+        return assurance_reach_of(self, principal)
 
     @property
     def serves_accounts_over_http(self) -> bool:
         """Whether accounts are served over plain HTTP: where the assurance store's transport cap applies."""
         return self.settings.required and self.settings.transport == "http"
 
-    def _transport_cap(self) -> str | None:
-        """What plain HTTP lets the store serve to accounts: TLP:GREEN unless a system administrator stated
-        another level (`identity.assurance_transport`); None where nothing about the transport caps it."""
-        if not self.serves_accounts_over_http:
-            return None
-        if self.identity is None:
-            return HTTP_DEFAULT_CAP
-        with self.identity.store.reading() as view:
-            return http_cap(view)
-
     def would_permit(
         self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],
     ) -> Decision:
         """Whether `principal` could perform `operation` here — asked to decide what to offer, and not logged."""
-        if self._is_another_engagements_assurance(operation, resource):
-            return Denied("assurance_elsewhere", "The assurance store belongs to another engagement.")
         decision = self._decided(principal, operation, resource)
         if isinstance(decision, Denied) and decision.reason == "not_permitted" and _is_placed_in_a_space(operation):
             return self._within_a_space(principal, operation, resource, decision)
         return decision
-
-    def _is_another_engagements_assurance(
-        self, operation: Operation, resource: Callable[[], ResourceReference],
-    ) -> bool:
-        """Whether this is an operation of the assurance store asked under an engagement the store is not
-        the store of. Said before anything else is decided, and without naming the engagement it is."""
-        home = self.assurance_engagement
-        return home is not None and self.engagement != home and reaches_assurance(operation, resource)
 
     def _decided(
         self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],

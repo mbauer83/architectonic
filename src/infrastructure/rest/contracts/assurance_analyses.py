@@ -43,6 +43,8 @@ class AssuranceAnalysisRecord(Closed):
     tlp: str
     created_at: str
     updated_at: str
+    #: The engagement the analysis was made in; null on one made before analyses recorded one.
+    engagement: str | None
 
 
 class AssuranceAnalysisListResponse(PageEnvelope):

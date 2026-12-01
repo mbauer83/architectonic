@@ -1839,6 +1839,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assurance/assign-engagement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give the assurance items no engagement was recorded for to one engagement
+         * @description Every analysis, node and edge that records no engagement is given `engagement`, which must be one
+         *     this server serves; an item that records one keeps it. For a system administrator only. Until this is
+         *     done on a server serving several engagements, such items are read only by a principal who reads every
+         *     engagement served.
+         */
+        post: operations["assurance_assign_engagement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/assurance/baselines": {
         parameters: {
             query?: never;
@@ -6613,6 +6636,8 @@ export interface components {
             architecture_anchor_id: string;
             /** Created At */
             created_at: string;
+            /** Engagement */
+            engagement: string | null;
             /** Group Id */
             group_id: string | null;
             /**
@@ -7008,6 +7033,8 @@ export interface components {
             created_at: string;
             /** Edge Id */
             edge_id: string;
+            /** Engagement */
+            engagement: string | null;
             /** Source Id */
             source_id: string;
             /** Source Name */
@@ -7111,6 +7138,8 @@ export interface components {
             direction: "outgoing" | "incoming" | "self";
             /** Edge Id */
             edge_id: string;
+            /** Engagement */
+            engagement: string | null;
             /** Hop */
             hop: number;
             /** Source Id */
@@ -7150,6 +7179,8 @@ export interface components {
             created_at: string;
             /** Disposition */
             disposition: string | null;
+            /** Engagement */
+            engagement: string | null;
             /** Failure Type */
             failure_type: string | null;
             /** Hop */
@@ -7298,6 +7329,8 @@ export interface components {
             created_at: string;
             /** Disposition */
             disposition: string | null;
+            /** Engagement */
+            engagement: string | null;
             /** Failure Type */
             failure_type: string | null;
             /** Mode */
@@ -7390,6 +7423,8 @@ export interface components {
             created_at: string;
             /** Disposition */
             disposition: string | null;
+            /** Engagement */
+            engagement: string | null;
             /** Failure Type */
             failure_type: string | null;
             /** Mode */
@@ -12618,6 +12653,21 @@ export interface components {
             severity: "refuse" | "warn";
             /** Upper At Most */
             upper_at_most: number;
+        };
+        /** EngagementAssignmentBody */
+        EngagementAssignmentBody: {
+            /** Engagement */
+            engagement: string;
+        };
+        /**
+         * EngagementAssignmentResponse
+         * @description How many analyses, nodes and edges with no engagement were given `engagement`.
+         */
+        EngagementAssignmentResponse: {
+            /** Assigned */
+            assigned: number;
+            /** Engagement */
+            engagement: string;
         };
         /**
          * EngagementCheckResponse
@@ -26434,6 +26484,57 @@ export interface operations {
             };
             /** @description Request validation failed */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    assurance_assign_engagement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EngagementAssignmentBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementAssignmentResponse"];
+                };
+            };
+            /** @description The engagement is not one this server serves */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The assurance store is not unlocked */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -45,6 +45,8 @@ _ACTION_SEGMENTS: dict[str, frozenset[str]] = {
     # Writes a candidate into the model as a target state beside the baseline, which it leaves as it is.
     "apply-as-target-state": frozenset({"POST"}),
     "archive": frozenset({"POST"}),
+    # Gives the assurance items that record no engagement to one (7.5).
+    "assign-engagement": frozenset({"POST"}),
     # Applies layout intents (align, distribute, straighten, return to automatic) to a diagram.
     "arrange": frozenset({"POST"}),
     "cleanup-broken-refs": frozenset({"POST"}),

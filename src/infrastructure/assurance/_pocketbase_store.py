@@ -114,6 +114,7 @@ class PocketBaseAssuranceStore(
 
     # ── Analysis aggregate ─ provided by RestAnalysisStoreMixin ──────────────────
 
+
     # ── Node CRUD ─────────────────────────────────────────────────────────────
 
     def _raw_node_items(self, **bindings: str) -> list[dict[str, object]]:
@@ -188,6 +189,7 @@ class PocketBaseAssuranceStore(
         analysis_id: str | None = None,
         attributes: dict[str, object] | None = None,
         content: str = "",
+        engagement: str | None = None,
     ) -> str:
         import json  # noqa: PLC0415
 
@@ -203,6 +205,7 @@ class PocketBaseAssuranceStore(
             "analysis_id": analysis_id or "",
             "attributes_json": json.dumps(attributes or {}),
             "content_text": content, "created_at": now, "updated_at": now,
+            "engagement": engagement or "",
         }
         resp = client.post(self._node_url(), json=payload)
         resp.raise_for_status()
@@ -276,6 +279,7 @@ class PocketBaseAssuranceStore(
         conn_type: str,
         *,
         attributes: dict[str, object] | None = None,
+        engagement: str | None = None,
     ) -> str:
         import json  # noqa: PLC0415
 
@@ -285,7 +289,7 @@ class PocketBaseAssuranceStore(
             "edge_id": edge_id, "source_id": source_id, "target_id": target_id,
             "conn_type": conn_type,
             "attributes_json": json.dumps(attributes or {}),
-            "created_at": utc_now_iso(),
+            "created_at": utc_now_iso(), "engagement": engagement or "",
         }
         resp = client.post(self._edge_url(), json=payload)
         resp.raise_for_status()

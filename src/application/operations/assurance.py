@@ -49,6 +49,8 @@ OPERATIONS = (
     named_tool("assurance_seal_baseline", "write", r.analysis_or_store),
     named_tool("assurance_register_arch_ref", "write", r.node),
     Operation("assurance_reload_store", "administer", r.store),
+    # Give the items no engagement was recorded for to one (7.5): a system administrator's, as unlock is.
+    Operation("assurance_assign_engagement", "administer", r.store),
     Operation("assurance_model_this", "write", r.node),
     Operation(
         "assurance_read_arch_lens", "read", r.store_item("architecture-anchor", "arch_artifact_id", "anchor_entity_id")

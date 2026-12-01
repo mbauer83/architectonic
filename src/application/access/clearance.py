@@ -10,6 +10,13 @@ its user holds.
 `max_classification`, by the principal's clearance and, where accounts are served over plain HTTP, by the
 transport's cap. It is worked out once per unit of work, where the exposure policy is built, and nowhere
 else.
+
+**An item is read where its engagement is read** (7.5). Analyses, nodes and edges carry the engagement they
+were made in. Beside the ceiling, the reach holds the served engagements the principal reads something of;
+an item of any other engagement — one not served, or detached — is withheld, as one above the ceiling is.
+An item made before engagements were recorded counts as the engagement served, where exactly one is;
+otherwise it is read only by a principal who reads every engagement served, until a system administrator
+assigns it.
 """
 
 from __future__ import annotations
@@ -50,10 +57,31 @@ class AssuranceReach:
     `ceiling` bounds every read; `clearance` bounds every write, which no deployment setting or transport
     narrows — a writer is held to what they are cleared for, not to what this connection may show them.
     None in either is nothing at all.
+
+    `engagements` are the engagements whose items are read, and None is every item whatever its
+    engagement: the local user's and the system's own work. `everywhere` says the principal reads every
+    engagement served, which is what reads an item no engagement was recorded for; `unassigned_as` is the
+    engagement such an item counts as, where exactly one is served. `engagement` is where an item made in
+    this unit of work is recorded: the engagement the request addressed.
     """
 
     ceiling: str | None
     clearance: str | None
+    engagement: str | None = None
+    engagements: frozenset[str] | None = None
+    everywhere: bool = True
+    unassigned_as: str | None = None
+
+    def engagement_of(self, recorded: object) -> str | None:
+        """The engagement an item recorded under `recorded` belongs to here: its own, else the one served."""
+        return str(recorded) if recorded else self.unassigned_as
+
+    def reads(self, recorded: object) -> bool:
+        """Whether an item recorded under the engagement `recorded` (None: none recorded) is read here."""
+        if self.engagements is None:
+            return True
+        engagement = self.engagement_of(recorded)
+        return self.everywhere if engagement is None else engagement in self.engagements
 
 
 def lowest(*levels: str | None) -> str | None:
@@ -63,8 +91,33 @@ def lowest(*levels: str | None) -> str | None:
     return min((level for level in levels if level is not None), key=ceiling_rank)
 
 
-def reach(*, deployment_ceiling: str, clearance: str | None, transport_cap: str | None) -> AssuranceReach:
+@dataclass(frozen=True, slots=True)
+class EngagementReach:
+    """Where a principal reads and writes in the store, by engagement (`AssuranceReach`)."""
+
+    #: The engagement the request addressed: where what it makes is recorded.
+    engagement: str | None
+    #: The served engagements the principal reads something of; None: every item, whatever its engagement.
+    readable: frozenset[str] | None
+    #: Every engagement served, in the order served.
+    served: tuple[str, ...]
+
+    @classmethod
+    def unrestricted(cls, engagement: str | None) -> EngagementReach:
+        return cls(engagement, None, ())
+
+
+def reach(
+    *, deployment_ceiling: str, clearance: str | None, transport_cap: str | None,
+    engagements: EngagementReach | None = None,
+) -> AssuranceReach:
     """The reach of a principal with `clearance`, on a deployment that serves up to `deployment_ceiling`
-    over a transport capped at `transport_cap` (None: not capped)."""
+    over a transport capped at `transport_cap` (None: not capped), reading the engagements `engagements`
+    says (None: every item)."""
     caps = (deployment_ceiling, clearance) if transport_cap is None else (deployment_ceiling, clearance, transport_cap)
-    return AssuranceReach(ceiling=lowest(*caps), clearance=clearance)
+    where = engagements if engagements is not None else EngagementReach.unrestricted(None)
+    return AssuranceReach(
+        ceiling=lowest(*caps), clearance=clearance, engagement=where.engagement, engagements=where.readable,
+        everywhere=where.readable is None or set(where.served) <= where.readable,
+        unassigned_as=where.served[0] if len(where.served) == 1 else None,
+    )

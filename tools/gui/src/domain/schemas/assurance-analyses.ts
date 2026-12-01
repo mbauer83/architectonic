@@ -29,6 +29,8 @@ export const AssuranceAnalysisRecordSchema = Schema.Struct({
   tlp: Schema.String,
   created_at: Schema.String,
   updated_at: Schema.String,
+  // The engagement the analysis was made in; null on one made before analyses recorded one.
+  engagement: Schema.NullOr(Schema.String),
 })
 export type AssuranceAnalysisRecord = typeof AssuranceAnalysisRecordSchema.Type
 

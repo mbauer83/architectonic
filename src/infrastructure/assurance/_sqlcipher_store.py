@@ -136,10 +136,21 @@ class SQLCipherAssuranceStore(SqlFmeaAssessmentMixin, SqlArchRefMixin):
         *,
         tlp: str = "TLP:WHITE",
         status: str = "draft",
+        engagement: str | None = None,
     ) -> str:
         return _analysis.create(
-            self._require_unlocked(), name, method, architecture_anchor_id, tlp=tlp, status=status
+            self._require_unlocked(), name, method, architecture_anchor_id, tlp=tlp, status=status,
+            engagement=engagement,
         )
+
+    def assign_unassigned(self, engagement: str) -> int:
+        conn = self._require_unlocked()
+        assigned = sum(
+            conn.execute(f"UPDATE {table} SET engagement = ? WHERE engagement IS NULL", (engagement,)).rowcount
+            for table in ("assurance_analyses", "assurance_nodes", "assurance_edges")
+        )
+        conn.commit()
+        return assigned
 
     def get_analysis(self, analysis_id: str) -> dict[str, object] | None:
         return _analysis.get(self._require_unlocked(), analysis_id)
@@ -248,6 +259,7 @@ class SQLCipherAssuranceStore(SqlFmeaAssessmentMixin, SqlArchRefMixin):
         analysis_id: str | None = None,
         attributes: dict[str, object] | None = None,
         content: str = "",
+        engagement: str | None = None,
     ) -> str:
         conn = self._require_unlocked()
         node_id = make_node_id(node_type, name)
@@ -257,13 +269,13 @@ class SQLCipherAssuranceStore(SqlFmeaAssessmentMixin, SqlArchRefMixin):
             INSERT INTO assurance_nodes
                 (node_id, node_type, name, status, tlp, concern_class, disposition,
                  uca_type, failure_type, mode, binding_status, node_role, analysis_id,
-                 attributes_json, content_text, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 attributes_json, content_text, created_at, updated_at, engagement)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 node_id, node_type, name, status, tlp, concern_class, disposition,
                 uca_type, failure_type, mode, binding_status, node_role, analysis_id,
-                json.dumps(attributes or {}), content, now, now,
+                json.dumps(attributes or {}), content, now, now, engagement,
             ),
         )
         conn.commit()
@@ -324,14 +336,16 @@ class SQLCipherAssuranceStore(SqlFmeaAssessmentMixin, SqlArchRefMixin):
         conn_type: str,
         *,
         attributes: dict[str, object] | None = None,
+        engagement: str | None = None,
     ) -> str:
         conn = self._require_unlocked()
         edge_id = make_edge_id(source_id, target_id, conn_type)
         now = _now_iso()
         conn.execute(
-            "INSERT INTO assurance_edges (edge_id, source_id, target_id, conn_type, attributes_json, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            (edge_id, source_id, target_id, conn_type, json.dumps(attributes or {}), now),
+            "INSERT INTO assurance_edges "
+            "(edge_id, source_id, target_id, conn_type, attributes_json, created_at, engagement) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (edge_id, source_id, target_id, conn_type, json.dumps(attributes or {}), now, engagement),
         )
         conn.commit()
         return edge_id

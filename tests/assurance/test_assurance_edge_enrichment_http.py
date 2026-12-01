@@ -57,6 +57,15 @@ def seeded(tmp_path: Path):
     store.lock()
 
 
+@pytest.fixture(autouse=True)
+def _patches_end_with_the_test():
+    """`_client` starts a patch of the read router's context, over a store the fixture locks at the end.
+    Left running, it answered every later test in the same worker that read through that router from a
+    locked store."""
+    yield
+    patch.stopall()
+
+
 def _client(store: Any, ceiling: str) -> TestClient:
     from src.infrastructure.rest.routers.assurance.router import router
 

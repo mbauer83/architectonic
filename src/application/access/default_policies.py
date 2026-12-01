@@ -69,7 +69,7 @@ _POLICIES: Final = f'''\
 permit(principal in Group::"system-administrators", action, resource) unless {{ {_ASSURANCE} }};
 
 @id("only-system-administrators-unlock-the-assurance-store")
-forbid(principal, action == Action::"assurance_reload_store", resource)
+forbid(principal, action in [Action::"assurance_reload_store", Action::"assurance_assign_engagement"], resource)
 unless {{ principal in Group::"system-administrators" }};
 
 @id("everyone-reads-the-deployment")

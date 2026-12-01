@@ -86,6 +86,7 @@ class _FakeStore:
         conn_type: str,
         *,
         attributes: dict[str, object] | None = None,
+        engagement: str | None = None,
     ) -> str:
         self._edges.append({"source_id": source_id, "target_id": target_id, "conn_type": conn_type})
         return f"EDG@{len(self._edges)}"

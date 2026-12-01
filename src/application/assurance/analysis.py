@@ -18,7 +18,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from src.application.assurance.write_clearance import above_clearance_message, may_classify, within_reach
+from src.application.assurance.write_clearance import (
+    above_clearance_message,
+    may_classify,
+    within_reach,
+    written_engagement,
+)
 from src.domain.assurance.assurance_analysis import (
     ANALYSIS_METHODS,
     ANALYSIS_STATUSES,
@@ -113,7 +118,7 @@ def create_analysis(
     if not may_classify(tlp):
         return AnalysisInvalid("tlp_above_clearance", above_clearance_message(tlp))
     analysis_id = store.create_analysis(
-        name, method, architecture_anchor_id, tlp=tlp, status=status
+        name, method, architecture_anchor_id, tlp=tlp, status=status, engagement=written_engagement(),
     )
     archive.append(
         "CREATE_ANALYSIS",

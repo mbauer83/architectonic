@@ -30,7 +30,7 @@ const group = (fields: Pick<AssuranceGroup, 'group_id' | 'name'>): AssuranceGrou
 const analysis = (
   fields: Pick<AssuranceAnalysis, 'analysis_id' | 'name' | 'method' | 'group_id'>,
 ): AssuranceAnalysis =>
-  ({ architecture_anchor_id: '', status: 'draft', tlp: 'TLP:WHITE', ...STAMPS, ...fields })
+  ({ architecture_anchor_id: '', status: 'draft', tlp: 'TLP:WHITE', engagement: null, ...STAMPS, ...fields })
 
 const PLATFORM = group({ group_id: 'GRP@1.aaaa.01', name: 'Platform safety' })
 const SUPPLY = group({ group_id: 'GRP@1.bbbb.02', name: 'Supply chain' })

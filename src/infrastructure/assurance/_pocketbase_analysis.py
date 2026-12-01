@@ -31,9 +31,11 @@ def create(
     *,
     tlp: str,
     status: str,
+    engagement: str | None = None,
 ) -> str:
-    rec = new_analysis_record(name, method, architecture_anchor_id, tlp=tlp, status=status)
-    client.post(url, json=rec).raise_for_status()
+    rec = new_analysis_record(name, method, architecture_anchor_id, tlp=tlp, status=status, engagement=engagement)
+    # PocketBase text fields hold no null: an analysis without an engagement is stored with an empty one.
+    client.post(url, json={**rec, "engagement": engagement or ""}).raise_for_status()
     return str(rec["analysis_id"])
 
 
@@ -115,6 +117,27 @@ class RestAnalysisStoreMixin:
     def _analysis_url(self) -> str:
         raise NotImplementedError
 
+    def _node_url(self) -> str:
+        raise NotImplementedError
+
+    def _edge_url(self) -> str:
+        raise NotImplementedError
+
+    def assign_unassigned(self, engagement: str) -> int:
+        client = self._require_unlocked()
+        assigned = 0
+        for url in (self._analysis_url(), self._node_url(), self._edge_url()):
+            while True:
+                resp = client.get(url, params={**self._filter(engagement=""), "perPage": 500})
+                resp.raise_for_status()
+                items: list[dict[str, object]] = resp.json().get("items", [])
+                if not items:
+                    break
+                for item in items:
+                    client.patch(f"{url}/{item['id']}", json={"engagement": engagement}).raise_for_status()
+                assigned += len(items)
+        return assigned
+
     def _filter(self, **bindings: str) -> dict[str, str]:
         raise NotImplementedError
 
@@ -132,10 +155,11 @@ class RestAnalysisStoreMixin:
         *,
         tlp: str = "TLP:WHITE",
         status: str = "draft",
+        engagement: str | None = None,
     ) -> str:
         return create(
             self._require_unlocked(), self._analysis_url(),
-            name, method, architecture_anchor_id, tlp=tlp, status=status,
+            name, method, architecture_anchor_id, tlp=tlp, status=status, engagement=engagement,
         )
 
     def get_analysis(self, analysis_id: str) -> dict[str, object] | None:

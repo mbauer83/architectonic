@@ -41,7 +41,7 @@ class TestTheConfiguration:
 
     def test_of_several_names_each_engagement_at_its_own_address(self) -> None:
         addresses = (
-            EngagementAddress("ENG-A", "https://arch.example/e/ENG-A", assurance=True),
+            EngagementAddress("ENG-A", "https://arch.example/e/ENG-A"),
             EngagementAddress("ENG-B", "https://arch.example/e/ENG-B"),
         )
 
@@ -53,7 +53,8 @@ class TestTheConfiguration:
         assert not [url for url in (server["url"] for server in over_http.values()) if "/e/" not in url]
         assert {name for name in over_http if "assurance" in name} == {
             "arch-assurance-read-ENG-A", "arch-assurance-write-ENG-A",
-        }, "the assurance store is reached under its own engagement only"
+            "arch-assurance-read-ENG-B", "arch-assurance-write-ENG-B",
+        }, "the assurance store is reached under each engagement, which separates its items (7.5)"
         [rest] = [one.text for one in snippets if one.id == "rest"]
         assert "https://arch.example/e/ENG-A/api/stats" in rest
 
