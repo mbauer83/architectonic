@@ -19,6 +19,7 @@ from mcp.server.mcpserver import MCPServer
 from pydantic import BaseModel, ValidationError  # type: ignore[import-not-found]
 
 from src.application.modeling.artifact_write import generate_entity_id
+from src.application.response_shaping import project_page
 from src.application.scratchpad.document import (
     lift_to_document,
     scratchpads_page,
@@ -111,10 +112,11 @@ def register_scratchpad_read_tools(mcp: MCPServer) -> None:
     )
     def scratchpad_list(
         *, group: str | None = None, status: str | None = None, repo_root: str | None = None,
-        limit: int | None = None, cursor: str | None = None,
+        limit: int | None = None, cursor: str | None = None, fields: list[str] | None = None,
     ) -> dict[str, Any]:
         summaries = _service(repo_root).list_scratchpads(group=group, status=status)
-        return {"ok": True, **scratchpads_page(summaries, PageRequest(page_size("scratchpad_list", limit), cursor))}
+        page = scratchpads_page(summaries, PageRequest(page_size("scratchpad_list", limit), cursor))
+        return {"ok": True, **project_page(page, fields)}
 
     @mcp.tool(
         name="scratchpad_read",

@@ -1,9 +1,12 @@
-"""Measure each REST answer against the budget its operation declares, and say how large it was.
+"""Hold each REST answer to the budget its operation declares, and say how large it was.
 
 The budget is the route-policy row's response contract (`RouteRow.response_contract`), found by the
-one matcher every row-keyed middleware uses (`row_for_request`). This layer **observes**: it logs the
-size — every answer at DEBUG, one over its budget at WARNING — and answers `X-Response-Bytes`, and it
-never refuses. Refusing an over-budget answer is a later decision with its own typed error.
+one matcher every row-keyed middleware uses (`row_for_request`). This layer logs the size — every
+answer at DEBUG, one over its budget at WARNING — and answers `X-Response-Bytes`. An answer over its
+budget is not sent: it is refused with the shared error envelope, `422 response_too_large`, carrying
+the budget, the size and the arguments the operation takes that narrow it (`too_large`). A body
+nobody can use is worse than a refusal that says how to ask for less, and the GUI's reads that are
+legitimately large carry a budget override on their row, with its reason.
 
 What it leaves alone, and why each matters:
 
@@ -27,10 +30,17 @@ request on its own — authentication included, wherever it is installed.
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Awaitable, Callable, MutableMapping
 from typing import Any
 
-from src.application.response_contract import observe_response_size
+from fastapi.dependencies.models import Dependant
+from fastapi.dependencies.utils import get_flat_params
+from fastapi.routing import APIRoute
+
+from src.application.response_contract import ResponseTooLarge, observe_response_size, too_large
+from src.infrastructure.rest.contracts.error_responses import api_error_response
+from src.infrastructure.rest.contracts.errors import ApiError, ResponseTooLargeDetails
 from src.infrastructure.rest.route_policy import row_for_request
 
 Scope = MutableMapping[str, Any]
@@ -54,8 +64,45 @@ def _is_measured(start: Message) -> bool:
     return 200 <= status < 300 and not _content_type(start).startswith(_EVENT_STREAM)
 
 
-class ResponseSizeObserver:
-    """ASGI middleware measuring each budgeted success body against its operation's budget."""
+def _body_parameters(dependant: Dependant) -> list[str]:
+    """The body fields a route reads, its sub-dependencies' included."""
+    return [
+        *(field.alias for field in dependant.body_params),
+        *(name for sub in dependant.dependencies for name in _body_parameters(sub)),
+    ]
+
+
+def _parameters(scope: Scope) -> frozenset[str]:
+    """The parameters of the route that answered — query, path and body — as routing left it in the scope."""
+    route = scope.get("route")
+    if not isinstance(route, APIRoute):
+        return frozenset()
+    return frozenset(
+        [*(parameter.alias for parameter in get_flat_params(route.dependant)), *_body_parameters(route.dependant)]
+    )
+
+
+def _request_id(scope: Scope) -> str:
+    state: MutableMapping[str, Any] = scope.get("state") or {}
+    return str(state.get("request_id") or uuid.uuid4().hex)
+
+
+async def _refuse(scope: Scope, send: Send, refusal: ResponseTooLarge) -> None:
+    error = ApiError(
+        422, "response_too_large", refusal.message,
+        ResponseTooLargeDetails(
+            budget_bytes=refusal.budget, response_bytes=refusal.size, narrow_by=list(refusal.narrow_by),
+        ),
+    )
+
+    async def nothing_more() -> Message:
+        return {"type": "http.disconnect"}
+
+    await api_error_response(error, request_id=_request_id(scope))(scope, nothing_more, send)
+
+
+class ResponseBudget:
+    """ASGI middleware holding each budgeted success body to its operation's budget."""
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -90,7 +137,11 @@ class ResponseSizeObserver:
             if message.get("more_body", False):
                 return
             body = b"".join(chunks)
-            observe_response_size(row.operation_id, "rest", contract, len(body))
+            measured = observe_response_size(row.operation_id, "rest", contract, len(body))
+            refusal = too_large(measured, _parameters(scope), contract)
+            if refusal is not None:
+                await _refuse(scope, send, refusal)
+                return
             headers = [
                 (name, value) for name, value in held_start.get("headers", [])
                 if name.lower() != RESPONSE_BYTES_HEADER.encode()

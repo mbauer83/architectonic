@@ -19,6 +19,7 @@ from src.application.derivation.types import CandidateSet
 from src.application.viewpoints.evaluate_viewpoint import ViewpointExecutionRequest, evaluate_viewpoint
 from src.application.viewpoints.execution_result import ViewpointExecutionResult
 from src.application.viewpoints.ports import RepositoryReadAccess
+from src.application.viewpoints.projection_retention import EVERY_CONNECTION
 from src.domain.relationships.derivation_types import StrategySpec
 from src.domain.viewpoints.view_derivations import DerivationSelection, PathProvenance
 from src.domain.viewpoints.viewpoint_condition_validation import RegistrySnapshot
@@ -64,6 +65,7 @@ def _evaluate(
         max_entities=max_entities,
         default_limit=default_limit,
         timeout_seconds=timeout_seconds,
+        max_connections=EVERY_CONNECTION,
     )
 
 
@@ -86,9 +88,10 @@ def evaluate_candidates(
         default_limit=default_limit,
         timeout_seconds=timeout_seconds,
     )
-    modeled_connection_ids = frozenset(cid for cid in result.connection_ids if not cid.startswith("derived::"))
+    modeled_connection_ids = frozenset(summary.id for summary in result.connections if summary.certainty is None)
     paths = frozenset(_path_key(summary.id) for summary in result.connections if summary.certainty is not None)
-    return CandidateSet(entity_ids=frozenset(result.entity_ids), connection_ids=modeled_connection_ids, paths=paths)
+    entity_ids = frozenset(entity.id for entity in result.entities)
+    return CandidateSet(entity_ids=entity_ids, connection_ids=modeled_connection_ids, paths=paths)
 
 
 def default_selection(
@@ -114,7 +117,7 @@ def default_selection(
         default_limit=default_limit,
         timeout_seconds=timeout_seconds,
     )
-    modeled_connection_ids = sorted(cid for cid in result.connection_ids if not cid.startswith("derived::"))
+    modeled_connection_ids = sorted(summary.id for summary in result.connections if summary.certainty is None)
     included_paths: list[str] = []
     excluded_paths: list[str] = []
     provenance: dict[str, PathProvenance] = {}
@@ -127,7 +130,7 @@ def default_selection(
     included_paths.sort()
     excluded_paths.sort()
     return DerivationSelection(
-        included_entity_ids=tuple(sorted(result.entity_ids)),
+        included_entity_ids=tuple(sorted(entity.id for entity in result.entities)),
         included_connection_ids=tuple(modeled_connection_ids),
         included_paths=tuple(included_paths),
         excluded_paths=tuple(excluded_paths),

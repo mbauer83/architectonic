@@ -83,6 +83,15 @@ export type StyleRuleOutcome = typeof StyleRuleOutcomeSchema.Type
  * is present, which is why none of them is optional here. */
 export const ViewpointProjectionSchema = Schema.Struct({
   applied: Schema.Literal(true),
+  /** The items are those an execution with the same limits returns, not the whole population: these
+   * say how large the population was, under which limits, and whether the answer was cut. */
+  total_entity_count: Schema.Number,
+  total_connection_count: Schema.Number,
+  returned_entity_count: Schema.Number,
+  returned_connection_count: Schema.Number,
+  truncated: Schema.Boolean,
+  entity_limit: Schema.Number,
+  connection_limit: Schema.Number,
   /** The model generation the styling ran against — the same provenance stamp `/execute`
    * carries, so a result and its styling can be shown to come from one snapshot. */
   index_generation: Schema.NullOr(Schema.Number),

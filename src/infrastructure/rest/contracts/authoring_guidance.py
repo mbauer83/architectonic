@@ -93,6 +93,8 @@ class EntityTypeGuidance(NullsOmitted):
 
     ``domain`` is present when the request selected types rather than domains — a domain-filtered
     answer already states the domain once, at the top, and repeating it per row would be noise.
+    ``permitted_connections`` likewise: the matrix is the type's, answered when the request names
+    the type; a domain answers which types it holds and when to create each.
     """
 
     name: str
@@ -101,7 +103,7 @@ class EntityTypeGuidance(NullsOmitted):
     classes: list[str]
     create_when: str
     never_create_when: str
-    permitted_connections: PermittedConnectionsByPeer
+    permitted_connections: PermittedConnectionsByPeer | None = None
     specializations: list[SpecializationGuidance]
     #: Composed ancestry context, broadest first. Absent where the hierarchy says nothing.
     context: list[GuidanceContextLayer] | None = None
@@ -243,14 +245,34 @@ class DiagramTypeGuidance(NullsOmitted):
     structure: DiagramStructureResponse | None = None
 
 
+class EntityTypeIndexEntry(NullsOmitted):
+    """One authorable entity type, as the index names it: enough to ask for its guidance."""
+
+    name: str
+    prefix: str
+    domain: str
+    classes: list[str]
+
+
+class AuthoringTypeIndex(NullsOmitted):
+    """What can be asked about: every authorable entity type, and the connection and diagram types by name."""
+
+    entity_types: list[EntityTypeIndexEntry]
+    connection_types: list[str]
+    diagram_types: list[str]
+
+
 class AuthoringGuidanceResponse(NullsOmitted):
     """Four independent answers, each present only if it was asked for.
 
     ``entity_types``/``total``/``connection_types`` arrive together and describe the type
     vocabulary; ``domains`` names the filter when the request selected by domain rather than by
     type; ``diagram_type_guidance`` answers ``diagram_type=``; ``pair_guidance`` answers
-    ``target=``. A request that names none of them gets the whole type vocabulary.
+    ``target=``. A request that names none of them gets ``type_index``: the types there are to ask
+    about, not the guidance for all of them, which was close to 400 KB.
     """
+
+    type_index: AuthoringTypeIndex | None = None
 
     entity_types: list[EntityTypeGuidance] | None = None
     total: int | None = None

@@ -533,18 +533,25 @@ class TestElementCategoryRemoved:
 
 
 class TestGetTypeGuidance:
-    def test_all_manually_creatable_types_returned_when_no_filter(self) -> None:
-        # Internal types (promotion-created only, e.g. global-artifact-reference) are excluded:
-        # guidance must never offer a type the create path rejects.
+    def test_asked_about_nothing_it_indexes_every_manually_creatable_type(self) -> None:
+        """Unfiltered, the answer was every type's guidance — ~400 KB, two thirds the connection
+        matrix. It names what can be asked about instead. Internal types (promotion-created only,
+        e.g. global-artifact-reference) are excluded: guidance never offers a type the create path
+        rejects."""
         result = get_type_guidance()
-        creatable = [name for name, info in _all_entity_types().items() if not info.internal]
-        assert _guidance_total(result) == len(creatable)
-        assert isinstance(result["entity_types"], list)
+        index = cast(dict[str, list[dict[str, object]]], result["type_index"])
+        creatable = {str(name) for name, info in _all_entity_types().items() if not info.internal}
+        assert {str(entry["name"]) for entry in index["entity_types"]} == creatable
+        assert all(set(entry) == {"name", "prefix", "domain", "classes"} for entry in index["entity_types"])
+        assert index["connection_types"] and index["diagram_types"]
+        assert "entity_types" not in result and "connection_types" not in result
 
-    def test_all_types_include_domain(self) -> None:
-        result = get_type_guidance()
-        for entry in _guidance_entries(result):
-            assert "domain" in entry
+    def test_the_matrix_is_answered_for_a_type_and_not_for_a_domain(self) -> None:
+        by_domain = _guidance_entries(get_type_guidance(filter=["motivation"]))
+        by_type = _guidance_entries(get_type_guidance(filter=["requirement"]))
+
+        assert by_domain and all("permitted_connections" not in entry for entry in by_domain)
+        assert all("permitted_connections" in entry for entry in by_type)
 
     def test_filter_by_entity_type_names(self) -> None:
         result = get_type_guidance(filter=["requirement", "goal"])

@@ -42,6 +42,7 @@ from src.infrastructure.rest.routers.assurance._fmea_routes import fmea_router
 from src.infrastructure.rest.routers.assurance._grouping_routes import grouping_router
 from src.infrastructure.rest.routers.assurance._gsn_routes import gsn_router
 from src.infrastructure.rest.routers.assurance._neighbors_routes import neighbors_router
+from src.infrastructure.rest.routers.assurance._node_records_routes import node_records_router
 from src.infrastructure.rest.routers.assurance._read import read_router
 from src.infrastructure.rest.routers.assurance._signal_deletion_routes import (
     signal_deletion_router,
@@ -52,6 +53,7 @@ from src.infrastructure.rest.routers.assurance._write import write_router
 router = APIRouter()
 router.include_router(read_router)
 router.include_router(neighbors_router)
+router.include_router(node_records_router)
 router.include_router(signals_router)
 router.include_router(signal_deletion_router)
 router.include_router(write_router)

@@ -33,6 +33,13 @@ export const repositoryProjection = (
   overrides: Partial<ViewpointProjection> = {},
 ): ViewpointProjection => ({
   applied: true,
+  total_entity_count: 0,
+  total_connection_count: 0,
+  returned_entity_count: 0,
+  returned_connection_count: 0,
+  truncated: false,
+  entity_limit: 500,
+  connection_limit: 1000,
   index_generation: 1,
   target: 'repository',
   items: [],

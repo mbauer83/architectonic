@@ -26,8 +26,6 @@ const CONN_C = 'CON@test.ccc'
 const executionResult = (overrides: Partial<Record<string, unknown>> = {}) => ({
   slug: null, version: null, query_schema: 1, repo_scope: 'both', executed_at: '2026-07-13T00:00:00Z',
   index_generation: 1,
-  entity_ids: [ROOT_ID, TECH_ID],
-  connection_ids: ['derived::archimate-association::x'],
   entities: [
     { id: ROOT_ID, name: 'Root Process', type: 'process', specialization_slugs: ['business-process'], group: 'platform-core', membership: 'primary' },
     { id: TECH_ID, name: 'Tech Node', type: 'technology-node', specialization_slugs: [], group: 'platform-core', membership: 'expanded' },
@@ -39,7 +37,7 @@ const executionResult = (overrides: Partial<Record<string, unknown>> = {}) => ({
     },
   ],
   total_entity_count: 2, returned_entity_count: 2, total_connection_count: 1, returned_connection_count: 1,
-  truncated: false, entity_limit: 500, matrix_axes: null, warnings: [], duration_ms: 12.3,
+  truncated: false, entity_limit: 500, connection_limit: 1000, matrix_axes: null, warnings: [], duration_ms: 12.3,
   query_summary: 'mocked', ...overrides,
 })
 

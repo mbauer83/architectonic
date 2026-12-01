@@ -9,7 +9,14 @@ budgets:
   common-cause draft grow with the siblings;
 * **components, data objects and decisions** in the numbers a list grows by;
 * **an FMEA analysis** (`fmea_grown_store.grow`) whose rows bind to the grown components, three
-  failure modes each, so the matrix and every per-node read see rows that share a provider.
+  failure modes each, so the matrix and every per-node read see rows that share a provider;
+* **each component serving the hub back**, so a viewpoint deriving relationships finds one between
+  every pair of components through the hub — the quadratic shape that made a viewpoint execution
+  6.3 MB on this repository's own model while it returned 227 entities under a limit of 500;
+* **a viewpoint selecting the components with derived connections** (`GROWN_VIEWPOINT_SLUG`) and **a
+  diagram drawing the hub, half the components and every connection between them**
+  (`GROWN_DIAGRAM_NAME`), the two shapes whose reads — an execution, its projection, a diagram's
+  context — grow with what a viewpoint or a diagram selects rather than with a list.
 
 Architecture is written through the product's write tools, as the fixture is, one artifact at a time
 (`artifact_bulk_write` verifies the whole repository per batch, which is what made the evaluation's
@@ -31,6 +38,10 @@ from tools.quality.fixture_workspace import _ADR_BODY, FixtureWorkspace, _git, _
 
 #: How much larger the grown fixture is than the base one (EVAL-response-sizes §5: N = 4).
 GROWTH_FACTOR = 4
+#: The viewpoint and the diagram the size report reads the grown shapes through.
+GROWN_VIEWPOINT_SLUG = "grown-derived-dependencies"
+GROWN_DIAGRAM_NAME = "Grown Hub Landscape"
+
 #: Per unit of growth: components the hub serves, data objects, decisions, and FMEA rows.
 _COMPONENTS, _DATA_OBJECTS, _DECISIONS, _FMEA_ROWS = 10, 3, 2, 5
 
@@ -50,10 +61,14 @@ def grow_fixture_workspace(workspace: FixtureWorkspace, factor: int = GROWTH_FAC
     hub = entity("application-component", "Grown Hub Component")
     components = [entity("application-component", f"Grown Component {i:03d}") for i in range(_COMPONENTS * factor)]
     for component in components:
-        _wrote(write.artifact_add_connection(
-            source_entity=hub, connection_type="archimate-serving", target_entity=component,
-            dry_run=False, repo_root=where,
-        ), "grown serving connection")
+        for source, target in ((hub, component), (component, hub)):
+            _wrote(write.artifact_add_connection(
+                source_entity=source, connection_type="archimate-serving", target_entity=target,
+                dry_run=False, repo_root=where,
+            ), "grown serving connection")
+    # The diagram draws half the components: every one would pass the size at which the renderer warns
+    # that a PlantUML body is too long to read, which is a different question from this gate's.
+    _grow_the_derived_shapes(write, where, [hub, *components[: len(components) // 2]])
     for index in range(_DATA_OBJECTS * factor):
         entity("data-object", f"Grown Data Object {index:03d}")
     for index in range(_DECISIONS * factor):
@@ -72,6 +87,35 @@ def grow_fixture_workspace(workspace: FixtureWorkspace, factor: int = GROWTH_FAC
         workspace.root, "tools.quality.fixture_growth", "--elements", ",".join(rows),
         what="growing the assurance content",
     )
+
+
+def _grow_the_derived_shapes(write: object, where: str, entities: list[str]) -> None:
+    """The viewpoint deriving a relationship between every pair of components, and a diagram of `entities`."""
+    created = write.artifact_viewpoint(  # type: ignore[attr-defined]
+        action="create",
+        definition={
+            "slug": GROWN_VIEWPOINT_SLUG, "version": 1, "name": "Grown derived dependencies",
+            "query": {
+                "query_schema": 1,
+                "entity_criteria": {
+                    "kind": "group", "conjunction": "and",
+                    "children": [{
+                        "kind": "condition", "attribute": "type", "comparator": "eq",
+                        "value": "application-component",
+                    }],
+                },
+                "connections": {"traversal": "both", "include_potential": True, "max_hops": 2},
+            },
+        },
+        dry_run=False, repo_root=where,
+    )
+    if not created.get("ok"):
+        raise RuntimeError(f"the grown viewpoint was refused: {created}")
+    # Every connection between the drawn entities, inferred from the model as an author's would be.
+    _wrote(write.artifact_create_diagram(  # type: ignore[attr-defined]
+        diagram_type="archimate-application", name=GROWN_DIAGRAM_NAME,
+        entity_ids=entities, connection_inference="auto", dry_run=False, repo_root=where,
+    ), "grown diagram")
 
 
 def _grow_assurance(elements: list[str]) -> dict[str, object]:

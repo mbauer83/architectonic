@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { entityTypesForDomain, splitVisibleEntityTypes, WIZARD_DRAFT_KEYWORD } from '../WizardDomainStage.helpers'
+import {
+  entityTypesForDomain, permittedConnectionsFor, splitVisibleEntityTypes, WIZARD_DRAFT_KEYWORD,
+} from '../WizardDomainStage.helpers'
 import type { AuthoringGuidance, EntityTypeGuidance } from '../../../domain'
 
 describe('WIZARD_DRAFT_KEYWORD', () => {
@@ -75,5 +77,34 @@ describe('splitVisibleEntityTypes', () => {
     const types = ['a', 'b', 'c', 'd'].map((n) => typeGuidance(n, 'motivation'))
     const { visible } = splitVisibleEntityTypes(types, 4, ['c'])
     expect(visible.map((t) => t.name)).toEqual(['c', 'a', 'b', 'd'])
+  })
+})
+
+describe('permittedConnectionsFor', () => {
+  const matrix = { outgoing: { goal: ['realization'] }, incoming: {}, symmetric: {} }
+  const withMatrix = (name: string): EntityTypeGuidance =>
+    ({ ...typeGuidance(name, 'motivation'), permitted_connections: matrix })
+  const withoutMatrix = (name: string): EntityTypeGuidance => {
+    const { permitted_connections: _matrix, ...named } = typeGuidance(name)
+    return named
+  }
+
+  it('reads the matrix for the type when a domain answer names the type without one', async () => {
+    const byDomain: AuthoringGuidance = { entity_types: [withoutMatrix('requirement')], domains: ['motivation'] }
+    const asked: string[] = []
+    const read = (entityType: string): Promise<AuthoringGuidance> => {
+      asked.push(entityType)
+      return Promise.resolve({ entity_types: [withMatrix('requirement')] })
+    }
+
+    expect(await permittedConnectionsFor(byDomain, 'motivation', 'requirement', read)).toEqual(matrix)
+    expect(asked).toEqual(['requirement'])
+  })
+
+  it('asks nothing when the loaded guidance already carries the matrix', async () => {
+    const byType: AuthoringGuidance = { entity_types: [withMatrix('requirement')] }
+    const read = (): Promise<AuthoringGuidance> => Promise.reject(new Error('not asked'))
+
+    expect(await permittedConnectionsFor(byType, 'motivation', 'requirement', read)).toEqual(matrix)
   })
 })

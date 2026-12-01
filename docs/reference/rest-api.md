@@ -33,6 +33,18 @@ Every operation reads a bounded request body: 2 MB for an icon upload, 16 MB for
 body is refused before it is read, with `413 request_too_large`, whose details carry
 `max_body_bytes`. A body sent in chunks, without a declared length, is counted as it arrives.
 
+## Response size
+
+Every read declares a response class, and each class a budget for the answer's body: 256 KB for one
+item, 512 KB for a page at its largest size or for a catalog; an export (an image, a download) is not
+budgeted. A collection that grows with the model is paged: `limit` and `cursor`, answered as
+`{items, next_cursor, total}`. An answer larger than its budget is refused rather than sent, with
+`422 response_too_large`, whose details carry `budget_bytes`, `response_bytes` and `narrow_by` — the
+arguments the operation takes that make its answer smaller, such as `limit`. Every budgeted answer
+carries its size in the `X-Response-Bytes` header. The MCP tools hold the same contract, with a budget
+of 32 KB for most answers counted over both halves of a tool result, and refuse in band with the same
+code.
+
 ## Icons
 
 The icon library's routes, and the preview an editor asks which icon each instance shows, are listed

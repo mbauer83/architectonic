@@ -42,9 +42,9 @@ def _result(rows: tuple[TraceRow, ...], entities: tuple[EntityItemSummary, ...])
     return ViewpointExecutionResult(
         slug="motivation-coverage", version=1, query_schema=1, repo_scope="both",
         executed_at="2026-07-20T00:00:00Z", index_generation=1,
-        entity_ids=tuple(e.id for e in entities), connection_ids=(), entities=entities, connections=(),
+        entities=entities, connections=(),
         total_entity_count=len(entities), returned_entity_count=len(entities),
-        total_connection_count=0, returned_connection_count=0, truncated=False, entity_limit=50,
+        total_connection_count=0, returned_connection_count=0, truncated=False, entity_limit=50, connection_limit=1000,
         matrix_axes=None, warnings=(), duration_ms=1.0, query_summary="",
         bound_parameters={"scope": ("goal", "outcome"), "gaps_only": True},
         trace_table=TraceTable(rows=rows, total_rows=len(rows), returned_rows=len(rows),

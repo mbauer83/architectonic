@@ -34,7 +34,9 @@ from src.domain.viewpoints.viewpoints import (
 from tests.application.viewpoints._fixtures import REGISTRIES, Store, connection, entity
 from tests.fixtures.viewpoints import derivation_examples
 
-_DEFAULTS: dict[str, object] = dict(max_entities=500, default_limit=500, timeout_seconds=10.0, index_generation=None)
+_DEFAULTS: dict[str, object] = dict(
+    max_entities=500, max_connections=10_000, default_limit=500, timeout_seconds=10.0, index_generation=None,
+)
 
 
 def _run(request: ViewpointExecutionRequest, *, catalog: ViewpointCatalog, read_access: Store, **overrides: object):
@@ -154,7 +156,7 @@ class TestAnchorIds:
             read_access=store,
         )
         assert result.anchor_ids == ("ENT@A",)
-        assert result.entity_ids == ("ENT@A",)
+        assert tuple(entity.id for entity in result.entities) == ("ENT@A",)
 
     def test_unanchored_execution_has_no_anchor_ids(self) -> None:
         store = Store(entities={"ENT@A": entity(artifact_id="ENT@A")})
@@ -222,7 +224,7 @@ class TestSummaries:
         catalog = ViewpointCatalog(entries=(definition,))
         result = _run(ViewpointExecutionRequest(slug="test-viewpoint"), catalog=catalog, read_access=store)
 
-        assert result.entity_ids == ("ENT@A", "ENT@B")
+        assert tuple(entity.id for entity in result.entities) == ("ENT@A", "ENT@B")
         alpha = next(e for e in result.entities if e.id == "ENT@A")
         assert alpha.name == "Alpha"
         assert alpha.type == "application-component"
@@ -232,7 +234,7 @@ class TestSummaries:
         assert isinstance(alpha.status, str) and alpha.status != ""
         assert isinstance(alpha.version, str) and alpha.version != ""
 
-        assert result.connection_ids == ("CON@ab",)
+        assert tuple(connection.id for connection in result.connections) == ("CON@ab",)
         link = result.connections[0]
         assert (link.type, link.source, link.target) == ("archimate-serving", "ENT@A", "ENT@B")
 
@@ -258,7 +260,7 @@ class TestTruncation:
         store = self._store_with_expanded_neighbors()
         catalog = ViewpointCatalog(entries=(self._definition_with_inclusion(),))
         result = _run(ViewpointExecutionRequest(slug="test-viewpoint", limit=2), catalog=catalog, read_access=store)
-        assert result.entity_ids == ("ENT@A", "ENT@N1")
+        assert tuple(entity.id for entity in result.entities) == ("ENT@A", "ENT@N1")
         assert result.returned_entity_count == 2
         assert result.total_entity_count == 3
         assert result.truncated is True
@@ -270,7 +272,7 @@ class TestTruncation:
         result = _run(ViewpointExecutionRequest(slug="test-viewpoint", limit=2), catalog=catalog, read_access=store)
         assert result.total_connection_count == 2
         assert result.returned_connection_count == 1
-        assert result.connection_ids == ("CON@1",)
+        assert tuple(connection.id for connection in result.connections) == ("CON@1",)
 
     def test_limit_clamped_to_max_entities(self) -> None:
         store = self._store_with_expanded_neighbors()
@@ -279,7 +281,7 @@ class TestTruncation:
             ViewpointExecutionRequest(slug="test-viewpoint", limit=1000),
             catalog=catalog,
             read_access=store,
-            max_entities=1,
+            max_entities=1, max_connections=10_000,
             default_limit=1,
         )
         assert result.entity_limit == 1
@@ -331,7 +333,7 @@ class TestMatrixAxes:
         catalog = ViewpointCatalog(entries=(self._matrix_definition(),))
         result = _run(ViewpointExecutionRequest(slug="test-viewpoint"), catalog=catalog, read_access=store)
         axis_union = set(result.matrix_axes.row_entity_ids) | set(result.matrix_axes.column_entity_ids)
-        unrendered = set(result.entity_ids) - axis_union
+        unrendered = set(tuple(entity.id for entity in result.entities)) - axis_union
         assert unrendered == {"ENT@C"}
 
     def test_absent_without_matrix_presentation(self) -> None:
@@ -356,7 +358,7 @@ class TestRepoScope:
         )
         catalog = ViewpointCatalog(entries=(definition,))
         result = _run(ViewpointExecutionRequest(slug="test-viewpoint"), catalog=catalog, read_access=store)
-        assert result.entity_ids == ("ENT@enterprise",)
+        assert tuple(entity.id for entity in result.entities) == ("ENT@enterprise",)
         assert result.repo_scope == "enterprise"
 
 
@@ -438,8 +440,9 @@ class TestProjectViewpointRepository:
         )
         catalog = ViewpointCatalog(entries=(definition,))
         projection = project_viewpoint_repository(
-            "test-viewpoint", None, catalog=catalog, read_access=store, registries=REGISTRIES
-        )
+            "test-viewpoint", None, catalog=catalog, read_access=store, registries=REGISTRIES,
+            limit=1000, connection_limit=10_000,
+        ).projection
         assert projection.target == "repository"
         item = next(i for i in projection.items if i.item_id == "ENT@A")
         assert item.style == {"node_color": "positive"}
@@ -447,7 +450,8 @@ class TestProjectViewpointRepository:
     def test_unknown_slug_raises(self) -> None:
         with pytest.raises(UnknownViewpointSlugError):
             project_viewpoint_repository(
-                "missing", None, catalog=ViewpointCatalog.empty(), read_access=Store(), registries=REGISTRIES
+                "missing", None, catalog=ViewpointCatalog.empty(), read_access=Store(), registries=REGISTRIES,
+                limit=1000, connection_limit=10_000,
             )
 
 
@@ -535,8 +539,9 @@ class TestDeferredDerivedAttributes:
         )
         catalog = ViewpointCatalog(entries=(definition,))
         projection = project_viewpoint_repository(
-            "test-viewpoint", None, catalog=catalog, read_access=store, registries=registries
-        )
+            "test-viewpoint", None, catalog=catalog, read_access=store, registries=registries,
+            limit=1000, connection_limit=10_000,
+        ).projection
         assert {item.item_id for item in projection.items} == set(matched_ids)
         # Only the two matched entities were ever handed to the derivation engine — never
         # the twenty unmatched "noise" entities also present in scope.

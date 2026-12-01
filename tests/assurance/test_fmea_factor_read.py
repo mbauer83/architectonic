@@ -225,7 +225,7 @@ class TestTheReadAgreesWithTheGrid:
         report = _report(_via_factors_tool, staged, node_id)
 
         matrix = asyncio.run(mcp_assurance_read.call_tool(
-            "assurance_fmea_matrix", {"analysis_id": staged.analysis, "mode": "full"},
+            "assurance_fmea_matrix", {"analysis_id": staged.analysis, "detail": "full"},
         )).structured_content
         in_grid = [
             fm for row in matrix["rows"] for cell in row["cells"] for fm in cell["failure_modes"]

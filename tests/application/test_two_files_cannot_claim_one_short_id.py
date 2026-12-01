@@ -246,7 +246,7 @@ class TestItSurvivesAPassThatReusesStoredState:
             }
 
         first = asyncio.run(mcp.artifact_verify(
-            repo_root=str(repo), confirm_full_pass=True, return_mode="full",
+            repo_root=str(repo), confirm_full_pass=True, detail="full",
         ))
         assert "E319" not in codes(first)
 
@@ -258,6 +258,6 @@ class TestItSurvivesAPassThatReusesStoredState:
         )
         clear_caches_for_repo(repo)
 
-        second = asyncio.run(mcp.artifact_verify(repo_root=str(repo), return_mode="full"))
+        second = asyncio.run(mcp.artifact_verify(repo_root=str(repo), detail="full"))
 
         assert "E319" in codes(second)

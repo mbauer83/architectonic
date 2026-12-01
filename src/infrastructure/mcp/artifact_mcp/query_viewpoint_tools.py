@@ -7,6 +7,8 @@ from typing import Literal
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
+from src.application.response_contract import Detail
+from src.application.response_shaping import project
 from src.application.viewpoints.evaluate_viewpoint import (
     UnknownViewpointSlugError,
     ViewpointExecutionRequest,
@@ -15,9 +17,12 @@ from src.application.viewpoints.evaluate_viewpoint import (
 )
 from src.application.viewpoints.parameter_binding import ViewpointParameterError
 from src.application.viewpoints.pins import load_pinned_slugs
+from src.application.viewpoints.result_summaries import ordered_witness_chain
 from src.config.viewpoints_settings import (
     viewpoints_derivation_max_hops,
+    viewpoints_execution_default_connection_limit_mcp,
     viewpoints_execution_default_entity_limit_mcp,
+    viewpoints_execution_max_connections,
     viewpoints_execution_max_entities,
     viewpoints_execution_timeout_seconds,
     viewpoints_legibility_budget,
@@ -47,11 +52,16 @@ from src.infrastructure.viewpoint_declarations import load_effective_viewpoint_c
 from src.infrastructure.viewpoints_snapshot import configured_registry_snapshot
 from src.infrastructure.write.artifact_write.viewpoint_type_guidance import summarize_scope
 
+#: What a listing row names a viewpoint by: enough to choose one and to know what executing it takes.
+#: The rest — its description, the plain-language query summary, scope, stakeholders and concerns — is
+#: the definition's, read with action='read'. Listed whole, the catalogue was ~80 KB as sent.
+_LISTED = ("slug", "version", "name", "purpose", "parameters", "pinned", "forked_from", "fork_status")
 
-def _list_entry(
+
+def _viewpoint_entry(
     definition: ViewpointDefinition, *, pinned_slugs: frozenset[str], merged: ViewpointCatalog
 ) -> dict[str, object]:
-    # The listing must describe the ACTIVE selection: a scope-mode definition's
+    # The entry must describe the ACTIVE selection: a scope-mode definition's
     # (possibly divergent) inactive query never appears as its summary.
     active_query = definition_with_scope_query(definition)[0].query
     return {
@@ -92,32 +102,54 @@ def _list_entry(
     }
 
 
+#: What a summary execution says in place of the aggregation it leaves out.
+AGGREGATION_OMITTED = "omitted; detail='full' includes it"
+
+
+def _at_detail(result: dict[str, object], detail: Detail) -> dict[str, object]:
+    """An execution at the detail asked for: the summary states the aggregation's absence rather than
+    carrying the overview a graph surface opens with — every aggregate pair of a dense population."""
+    if detail == "full" or result.get("aggregation") is None:
+        return result
+    return {**result, "aggregation": AGGREGATION_OMITTED}
+
+
 def register_query_viewpoint_tools(mcp: MCPServer) -> None:
     @mcp.tool(
         name="artifact_query_viewpoint",
         title="Artifact Query: Viewpoints",
         description=(
-            "action='list': browse the effective merged viewpoint catalog — slug/version/name/"
-            "purpose/content/stakeholders/concerns, a scope summary, a plain-language "
-            "query_summary so you see what a viewpoint means, not just that it exists, and "
-            "whether it is pinned (engagement-repo-local quick access). "
+            "action='list': browse the effective merged viewpoint catalog — per viewpoint its "
+            "slug, version, name, purpose, parameters, whether it is pinned (engagement-repo-local "
+            "quick access) and, for a fork, its origin and whether it is stale. "
+            "action='read' (slug=...): one viewpoint whole — description, content, stakeholders, "
+            "concerns, representation types, a scope summary and a plain-language query_summary, "
+            "so you see what it means before executing it. "
             "action='execute': run a definition's query (slug=...) or an ad-hoc query "
             "(query=..., in the viewpoint-definition schema — see artifact_help's 'viewpoints' "
-            "topic for the grammar); returns sorted entity/connection ids with fixed summaries, four counts, "
-            "truncation, matrix_axes (criteria-axes matrix only), warnings, and the echoed "
-            "query_summary. No presentation/styling/column parameters exist here. "
-            "limit (execute only) is entity-denominated, defaults small to protect context, "
-            "clamped to the hard cap."
+            "topic for the grammar); returns entity and connection summaries — at most limit "
+            "entities, and of the connections between them at most connection_limit, modelled "
+            "before derived — with the four counts, entity_limit, connection_limit and truncated, "
+            "matrix_axes (criteria-axes matrix only), warnings, and the echoed query_summary. A "
+            "derived connection names its witnesses in via_connection_ids; read its ordered chain "
+            "with artifact_query_witness_chain. No presentation/styling/column parameters exist here. "
+            "limit (entities) and connection_limit (execute only) default small to fit an answer to "
+            "your context — the settings viewpoints.execution_default_entity_limit_mcp and "
+            "execution_default_connection_limit_mcp — and are capped by the hard limits. "
+            "detail='summary' (default) leaves out the aggregation overview a graph surface opens "
+            "with, and says so; detail='full' includes it."
             "\n\nRepo selection: repo_scope defaults to both (engagement + enterprise)."
         ),
         annotations=READ_ONLY,
         structured_output=True,
     )
     def artifact_query_viewpoint(
-        action: Literal["list", "execute"],
+        action: Literal["list", "read", "execute"],
         slug: str | None = None,
         query: dict[str, object] | None = None,
         limit: int | None = None,
+        connection_limit: int | None = None,
+        detail: Detail = "summary",
         parameters: dict[str, object] | None = None,
         repo_root: str | None = None,
         repo_scope: RepoScope = "both",
@@ -125,12 +157,17 @@ def register_query_viewpoint_tools(mcp: MCPServer) -> None:
         roots = resolve_repo_roots(repo_scope=repo_scope, repo_root=repo_root, repo_preset=None, enterprise_root=None)
         merged_catalog = load_effective_viewpoint_catalog(roots)
 
-        if action == "list":
+        if action in ("list", "read"):
             engagement_root = resolve_repo_root(repo_root=repo_root, repo_preset=None)
             known_slugs = frozenset(d.slug for d in merged_catalog.entries)
             pinned_slugs = frozenset(load_pinned_slugs(engagement_root, known_slugs=known_slugs).slugs)
+            if action == "read":
+                definition = merged_catalog.get(slug) if slug is not None else None
+                if definition is None:
+                    raise ValueError(f"action='read' takes the slug of a viewpoint in the catalog, not {slug!r}")
+                return {"viewpoint": _viewpoint_entry(definition, pinned_slugs=pinned_slugs, merged=merged_catalog)}
             entries = [
-                _list_entry(d, pinned_slugs=pinned_slugs, merged=merged_catalog)
+                project(_viewpoint_entry(d, pinned_slugs=pinned_slugs, merged=merged_catalog), _LISTED)
                 for d in sorted(merged_catalog.entries, key=lambda d: d.slug)
             ]
             return {"viewpoints": entries}
@@ -138,7 +175,9 @@ def register_query_viewpoint_tools(mcp: MCPServer) -> None:
         if (slug is None) == (query is None):
             raise ValueError("action='execute' requires exactly one of 'slug' or 'query'")
         parsed_query = query_from_mapping(query, label="query") if query is not None else None
-        request = ViewpointExecutionRequest(slug=slug, query=parsed_query, limit=limit, parameters=parameters)
+        request = ViewpointExecutionRequest(
+            slug=slug, query=parsed_query, limit=limit, parameters=parameters, connection_limit=connection_limit,
+        )
 
         catalogs = process_runtime_catalogs()
         repo = repo_cached(roots_key(roots))
@@ -154,6 +193,8 @@ def register_query_viewpoint_tools(mcp: MCPServer) -> None:
                 default_limit=viewpoints_execution_default_entity_limit_mcp(),
                 default_legibility_budget=viewpoints_legibility_budget(),
                 timeout_seconds=viewpoints_execution_timeout_seconds(),
+                max_connections=viewpoints_execution_max_connections(),
+                default_connection_limit=viewpoints_execution_default_connection_limit_mcp(),
                 signal_capability=composed_signal_attribute_capability(),
             )
         except UnknownViewpointSlugError as exc:
@@ -168,4 +209,30 @@ def register_query_viewpoint_tools(mcp: MCPServer) -> None:
             return failures.traversal_budget_exceeded(str(exc))
         except ViewpointExecutionTimeoutError as exc:
             return failures.traversal_budget_exceeded(str(exc))
-        return asdict(result)
+        return _at_detail(asdict(result), detail)
+
+    @mcp.tool(
+        name="artifact_query_witness_chain",
+        title="Artifact Query: Witness Chain",
+        description=(
+            "The witness chain of one derived connection from a viewpoint execution, as an ordered "
+            "source-to-target walk of the modelled connections it rests on: each step's "
+            "connection_id, connection_type, source, target, hop_index and direction (forward, or "
+            "reverse where the walk runs against the authored order). Pass the derived connection's "
+            "source, target and via_connection_ids as the execution answered them. complete is false, "
+            "with no steps, when a witness was deleted since the derivation."
+            "\n\nRepo selection: repo_scope defaults to both (engagement + enterprise)."
+        ),
+        annotations=READ_ONLY,
+        structured_output=True,
+    )
+    def artifact_query_witness_chain(
+        source: str,
+        target: str,
+        via_connection_ids: list[str],
+        repo_root: str | None = None,
+        repo_scope: RepoScope = "both",
+    ) -> dict[str, object]:
+        roots = resolve_repo_roots(repo_scope=repo_scope, repo_root=repo_root, repo_preset=None, enterprise_root=None)
+        steps = ordered_witness_chain(source, target, via_connection_ids, repo_cached(roots_key(roots)))
+        return {"complete": bool(steps), "steps": [asdict(step) for step in steps]}

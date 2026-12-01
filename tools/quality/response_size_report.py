@@ -1,16 +1,18 @@
 """Measure what every read answers on the fixture backend, against the budget it declares, as a table.
 
-The dynamic half of the response-budget gate, in **report mode**: it measures and writes the table, and
-fails nothing over a budget. Enforcement is a later stage; until then the table is what says which reads
-need paging or slimming, and by how much.
+The dynamic half of the response-budget gate. The backend refuses an answer over its budget
+(`response_too_large`), so an over-budget read arrives here as a failure naming it; the table ranks the
+rest by how close each is to its budget.
 
 What it measures, and how:
 
 * **MCP** — every read-mount tool the conformance walk calls (`tools/mcp/conformance.py`), sized as the
   server sizes it: the serialised tool result, both halves, against the tool's read-tool row.
 * **REST** — every GET whose template takes no parameter, plus the reads the REST read walk addresses
-  (`tools/quality/rest_read_walk.py`), sized by the `X-Response-Bytes` the backend answers, against the
-  route-policy row. An answer without the header is reported: a budgeted success always carries it.
+  (`tools/quality/rest_read_walk.py`), plus the reads of the grown fixture's selection shapes — a
+  viewpoint's execution and projection, a diagram's context (`fixture_growth`) — sized by the
+  `X-Response-Bytes` the backend answers, against the route-policy row. An answer without the header
+  is reported: a budgeted success always carries it.
 
 Exact sizes are never asserted. The fixture is the suite's own content, and how large an answer is
 depends on it; what the table is for is ranking — which reads are close to their budget, and which are
@@ -27,6 +29,7 @@ import argparse
 import json
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -114,6 +117,8 @@ _REQUIRES_A_QUERY = 422
 #: The refusal code of a route this deployment does not serve (an access route on a backend without accounts):
 #: not addressed, not broken.
 _NOT_SERVED_HERE = "not_configured"
+#: The refusal of an answer over its budget: reached, and wrong.
+_TOO_LARGE = "response_too_large"
 
 
 def _rest_paths(backend: FixtureBackend) -> list[tuple[str, str]]:
@@ -137,31 +142,67 @@ def _rest_paths(backend: FixtureBackend) -> list[tuple[str, str]]:
     return parameterless + addressed
 
 
-def _rest_answer(backend: FixtureBackend, operation: str, path: str) -> MeasuredAnswer | str:
+def _get_json(backend: FixtureBackend, path: str) -> Any:
+    with urllib.request.urlopen(f"{backend.base_url}{path}", timeout=90) as response:  # noqa: S310
+        return json.loads(response.read())
+
+
+def _grown_reads(backend: FixtureBackend) -> list[tuple[str, str, dict[str, object] | None]]:
+    """(operation, path, POST body) for the reads of the grown selection shapes, where the fixture has them."""
+    from tools.quality.fixture_growth import GROWN_DIAGRAM_NAME, GROWN_VIEWPOINT_SLUG
+
+    reads: list[tuple[str, str, dict[str, object] | None]] = []
+    selects: dict[str, object] = {"slug": GROWN_VIEWPOINT_SLUG}
+    if any(entry.get("slug") == GROWN_VIEWPOINT_SLUG for entry in _get_json(backend, "/api/viewpoints")["viewpoints"]):
+        reads += [
+            ("viewpoints_execute_viewpoint", "/api/viewpoints/execute", selects),
+            ("viewpoints_execute_viewpoint_projection", "/api/viewpoints/execute-projection", selects),
+        ]
+    query = urllib.parse.urlencode({"limit": 200})
+    diagrams = _get_json(backend, f"/api/diagrams?{query}")["items"]
+    grown = [row for row in diagrams if row.get("name") == GROWN_DIAGRAM_NAME]
+    for row in grown:
+        reads.append((
+            "diagrams_read_diagram_context",
+            f"/api/diagrams/{urllib.parse.quote(str(row['artifact_id']), safe='')}/context", None,
+        ))
+    return reads
+
+
+def _rest_answer(
+    backend: FixtureBackend, operation: str, path: str, body: dict[str, object] | None = None,
+) -> MeasuredAnswer | str:
     from src.infrastructure.rest.route_policy import BY_OPERATION
 
     contract = BY_OPERATION[operation].response_contract
     if contract is None:
         return f"rest: {operation}: a stream, which has no one answer to measure"
     budget = contract.budget_on("rest")
-    request = urllib.request.Request(f"{backend.base_url}{path}", method="GET")  # noqa: S310
+    method = "GET" if body is None else "POST"
+    request = urllib.request.Request(  # noqa: S310
+        f"{backend.base_url}{path}", method=method,
+        data=None if body is None else json.dumps(body).encode(),
+        headers={} if body is None else {"Content-Type": "application/json"},
+    )
     try:
         with urllib.request.urlopen(request, timeout=90) as response:  # noqa: S310
-            body = response.read()
+            answered = response.read()
             stated = response.headers.get(_RESPONSE_BYTES)
     except urllib.error.HTTPError as error:
         with error:
             refusal = _refusal_code(error.read())
+        if refusal == _TOO_LARGE:
+            return f"rest: {operation}: {method} {path} -> {error.code} {_TOO_LARGE}"
         if error.code == _REQUIRES_A_QUERY:
-            return f"rest: {operation}: GET {path} -> {error.code} (requires a query parameter)"
+            return f"rest: {operation}: {method} {path} -> {error.code} (requires a query parameter)"
         if refusal == _NOT_SERVED_HERE:
-            return f"rest: {operation}: GET {path} -> {error.code} (not served by this deployment)"
-        return f"rest: {operation}: GET {path} -> {error.code}"
+            return f"rest: {operation}: {method} {path} -> {error.code} (not served by this deployment)"
+        return f"rest: {operation}: {method} {path} -> {error.code}"
     if budget is None:
-        return MeasuredAnswer("rest", operation, contract.response_class, len(body), None, "unbudgeted")
-    if stated is None or int(stated) != len(body):
-        return f"rest: {operation}: GET {path} answered {len(body)} bytes with X-Response-Bytes {stated!r}"
-    return MeasuredAnswer("rest", operation, contract.response_class, len(body), budget)
+        return MeasuredAnswer("rest", operation, contract.response_class, len(answered), None, "unbudgeted")
+    if stated is None or int(stated) != len(answered):
+        return f"rest: {operation}: {method} {path} answered {len(answered)} bytes with X-Response-Bytes {stated!r}"
+    return MeasuredAnswer("rest", operation, contract.response_class, len(answered), budget)
 
 
 def _refusal_code(body: bytes) -> str | None:
@@ -178,8 +219,9 @@ def measure(backend: FixtureBackend) -> ResponseSizeReport:
     answers, mcp_gaps = _mcp_answers(backend)
     unaddressed = [gap for gap in mcp_gaps if "SEED absent" in gap]
     failures = [gap for gap in mcp_gaps if "SEED absent" not in gap]
-    for operation, path in _rest_paths(backend):
-        outcome = _rest_answer(backend, operation, path)
+    reads = [(operation, path, None) for operation, path in _rest_paths(backend)] + _grown_reads(backend)
+    for operation, path, body in reads:
+        outcome = _rest_answer(backend, operation, path, body)
         if isinstance(outcome, MeasuredAnswer):
             answers.append(outcome)
         elif outcome.endswith(("(requires a query parameter)", "(not served by this deployment)")):

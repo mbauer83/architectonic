@@ -99,6 +99,14 @@ class AggregateDetails(TypedDict):
     count: int
 
 
+class ResponseTooLargeDetails(TypedDict):
+    """``response_too_large``: the tool's budget, the answer's size, and the arguments that narrow it."""
+
+    budget_bytes: int
+    response_bytes: int
+    narrow_by: list[str]
+
+
 RefusalDetails = (
     ValidationDetails
     | DuplicateEdgeDetails
@@ -109,4 +117,5 @@ RefusalDetails = (
     | DenialDetails
     | ClassificationCeilingDetails
     | AggregateDetails
+    | ResponseTooLargeDetails
 )

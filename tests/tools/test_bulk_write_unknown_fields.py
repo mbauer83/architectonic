@@ -49,7 +49,7 @@ def _edge(repo: Path) -> tuple[str, str, Path]:
 
 
 def _batch(repo: Path, items: list[dict]) -> dict:
-    return artifact_bulk_write(items=items, dry_run=False, repo_root=str(repo), return_mode="full")
+    return artifact_bulk_write(items=items, dry_run=False, repo_root=str(repo), detail="full")
 
 
 def test_a_misspelled_operation_field_is_refused(repo: Path) -> None:

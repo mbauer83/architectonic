@@ -8,7 +8,9 @@ from src.config.viewpoints_settings import (
     viewpoints_derivation_max_hops,
     viewpoints_derivation_max_relationships,
     viewpoints_derivation_time_budget_seconds,
+    viewpoints_execution_default_connection_limit_mcp,
     viewpoints_execution_default_entity_limit_mcp,
+    viewpoints_execution_max_connections,
     viewpoints_execution_max_entities,
     viewpoints_execution_timeout_seconds,
     viewpoints_max_derived_attributes,
@@ -22,7 +24,9 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(settings, "load_settings", lambda: {"viewpoints": {}})
     assert viewpoints_execution_max_entities() == 500
-    assert viewpoints_execution_default_entity_limit_mcp() == 200
+    assert viewpoints_execution_default_entity_limit_mcp() == 10
+    assert viewpoints_execution_max_connections() == 1000
+    assert viewpoints_execution_default_connection_limit_mcp() == 20
     assert viewpoints_execution_timeout_seconds() == 10.0
     assert viewpoints_max_query_bindings() == 8
     assert viewpoints_max_query_parameters() == 4
@@ -84,7 +88,9 @@ def test_invalid_values_fall_back_to_defaults(monkeypatch: pytest.MonkeyPatch) -
         },
     )
     assert viewpoints_execution_max_entities() == 500
-    assert viewpoints_execution_default_entity_limit_mcp() == 200
+    assert viewpoints_execution_default_entity_limit_mcp() == 10
+    assert viewpoints_execution_max_connections() == 1000
+    assert viewpoints_execution_default_connection_limit_mcp() == 20
     assert viewpoints_execution_timeout_seconds() == 10.0
     assert viewpoints_max_query_bindings() == 8
     assert viewpoints_max_query_parameters() == 4

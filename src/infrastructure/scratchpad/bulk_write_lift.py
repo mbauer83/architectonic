@@ -67,7 +67,7 @@ class BulkWriteLiftWriter:
             items=items,
             dry_run=dry_run,
             repo_root=str(self._repo_root),
-            return_mode="full",
+            detail="full",
         )
         receipt = _receipt(answer, creates)
         drawn = next((item for item in creates if item.kind == "diagram"), None)
@@ -195,7 +195,7 @@ def _receipt(answer: dict[str, object], creates: tuple[LiftItem, ...]) -> LiftRe
     """The batch's answer, correlated back by position.
 
     `refs` maps only the entity aliases, because only `create_entity` allocates one — a connection
-    reports its id on its own result row. Position is the correlation for both: `return_mode="full"`
+    reports its id on its own result row. Position is the correlation for both: `detail="full"`
     answers every item in input order, which is the order `execute` built them in.
     """
     rows = answer.get("items")

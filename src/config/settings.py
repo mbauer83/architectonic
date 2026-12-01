@@ -85,7 +85,9 @@ _DEFAULTS: dict[str, dict[str, object]] = {
     },
     "viewpoints": {
         "execution_max_entities": 500,
-        "execution_default_entity_limit_mcp": 200,
+        "execution_max_connections": 1000,
+        "execution_default_entity_limit_mcp": 10,
+        "execution_default_connection_limit_mcp": 20,
         "execution_timeout_seconds": 10,
         "max_query_bindings": 8,
         "max_query_parameters": 4,

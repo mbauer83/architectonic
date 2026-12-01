@@ -145,7 +145,7 @@ class TestTheMatrixIsOfOneAnalysis:
 
 class TestTheSummaryFitsAToolResult:
     def test_summary_is_the_default(self, store: Any) -> None:
-        assert _call(analysis_id=store.first)["mode"] == "summary"
+        assert _call(analysis_id=store.first)["detail"] == "summary"
 
     def test_it_stays_within_the_stated_size_per_row(self, store: Any) -> None:
         answer = _call(analysis_id=store.first)
@@ -155,7 +155,7 @@ class TestTheSummaryFitsAToolResult:
 
     def test_it_is_the_drafted_rationale_that_the_summary_leaves_out(self, store: Any) -> None:
         """The premise of the bound: the full answer for the same analysis does not fit it."""
-        full = _call(analysis_id=store.first, mode="full")
+        full = _call(analysis_id=store.first, detail="full")
 
         assert len(json.dumps(full)) > SUMMARY_BYTES_PER_ROW * full["total"]
 
@@ -193,7 +193,7 @@ class TestTheSummaryFitsAToolResult:
 
 class TestTheFullMatrix:
     def test_it_carries_the_factors_and_the_digest_to_record_against(self, store: Any) -> None:
-        full = _call(analysis_id=store.first, mode="full")
+        full = _call(analysis_id=store.first, detail="full")
         recorded = [
             fm
             for row in full["rows"]
@@ -207,7 +207,7 @@ class TestTheFullMatrix:
         assert all(full["evidence"][fm["evidence_key"]]["rationale_draft"] for fm in recorded)
 
     def test_one_element_narrows_it_to_that_row(self, store: Any) -> None:
-        full = _call(analysis_id=store.first, mode="full", element_id=VALVE)
+        full = _call(analysis_id=store.first, detail="full", element_id=VALVE)
 
         assert [row["element_id"] for row in full["rows"]] == [VALVE]
         assert full["total"] == 1
@@ -218,6 +218,6 @@ class TestTheFullMatrix:
         assert answer["rows"] == []
         assert answer["total"] == 0
 
-    def test_an_unknown_mode_is_refused_by_the_schema(self, store: Any) -> None:
+    def test_an_unknown_detail_is_refused_by_the_schema(self, store: Any) -> None:
         with pytest.raises(ToolError):
-            _call(analysis_id=store.first, mode="everything")
+            _call(analysis_id=store.first, detail="everything")

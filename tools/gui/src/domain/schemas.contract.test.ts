@@ -48,9 +48,7 @@ const ASSURANCE_NODES_RESPONSE = {
     mode: null,
     binding_status: null,
     node_role: null,
-    attributes_json: '{}',
-    content_text: 'Assurance evidence is disclosed to an unauthorized party.',
-    created_at: '2026-06-11T12:39:59Z',
+    // A row names the node: its attributes, text and creation time are the record's, read by id.
     updated_at: '2026-06-11T12:39:59Z',
     analysis_id: null,
     // Degrees over the exposure-filtered edge set, which is why they belong to the response rather

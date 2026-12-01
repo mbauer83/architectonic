@@ -12,6 +12,7 @@ from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 from pydantic import Field
 
 from src.application.artifacts.document_part_edits import TableRowEdits
+from src.application.response_shaping import project_page
 from src.domain.paging import PageRequest
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.candidate_wire import CandidateHeader, CandidatePatch, IntegrationResolution, RecordedEdit
@@ -61,8 +62,9 @@ def _dumped(edits: list[RecordedEdit]) -> list[dict[str, Any]]:
 
 def candidate_list(
     repo_root: RepoRoot = None, limit: int | None = None, cursor: str | None = None,
+    fields: list[str] | None = None,
 ) -> dict[str, Any]:
-    return _service(repo_root).list_page(PageRequest(page_size("candidate_list", limit), cursor))
+    return project_page(_service(repo_root).list_page(PageRequest(page_size("candidate_list", limit), cursor)), fields)
 
 
 def candidate_read(artifact_id: CandidateId, repo_root: RepoRoot = None) -> dict[str, Any]:

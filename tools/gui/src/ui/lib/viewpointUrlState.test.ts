@@ -6,9 +6,9 @@ import type { ViewpointExecutionResult } from '../../domain'
 
 const result = (generation: number | null): ViewpointExecutionResult => ({
   slug: 'vp', version: 1, query_schema: 1, repo_scope: 'both', executed_at: '2026-01-01T00:00:00Z',
-  index_generation: generation, entity_ids: [], connection_ids: [], entities: [], connections: [],
+  index_generation: generation, entities: [], connections: [],
   total_entity_count: 0, returned_entity_count: 0, total_connection_count: 0, returned_connection_count: 0,
-  truncated: false, entity_limit: 500, matrix_axes: null, warnings: [], duration_ms: 1, query_summary: '',
+  truncated: false, entity_limit: 500, connection_limit: 1000, matrix_axes: null, warnings: [], duration_ms: 1, query_summary: '',
   anchor_ids: [], target_population: null, aggregation: null, bound_parameters: {}, trace_table: null,
 })
 

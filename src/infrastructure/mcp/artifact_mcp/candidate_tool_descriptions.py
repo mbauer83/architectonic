@@ -6,6 +6,7 @@ line. Each REST route says the same in its own words; the operation is one.
 """
 
 from src.application.change_sets.candidate_architecture import DESCRIPTION_LIMIT
+from src.infrastructure.mcp.read_tool_responses import FIELDS_HINT
 
 VERSIONED = (
     "`based_on` is the `version` the last read or write of the candidate answered; a candidate changed since "
@@ -14,7 +15,7 @@ VERSIONED = (
 
 CANDIDATE_LIST = (
     "List candidate architectures: id, name, description (its core idea in a sentence or two), state, parent, "
-    "scope, diagram and how many operations each records."
+    "scope, diagram and how many operations each records. " + FIELDS_HINT
 )
 
 CANDIDATE_READ = (

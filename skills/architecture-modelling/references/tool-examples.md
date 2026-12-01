@@ -21,7 +21,7 @@ scope-bound diagrams it re-runs the projector and never deletes.
 # 1. Read the diagram to confirm it is scope-bound (has scoped-by binding)
 artifact_query_read_artifact(
   artifact_id="DGM@...",
-  mode="full"
+  detail="full"
 )
 # Look for "scoped-by: ..." in the frontmatter.
 
@@ -64,7 +64,7 @@ pair for the source and target entities in that diagram.
 # 1. Read the diagram to find the rendered alias pair
 artifact_query_read_artifact(
   artifact_id="DGM@...",
-  mode="full"
+  detail="full"
 )
 # In the PUML body, find the connection line:
 #   APP_hkrdtm --> APP_Z_fI-N : ...
@@ -196,5 +196,5 @@ artifact_add_connection(
 )
 
 # 7. Session-end verify
-artifact_verify(repo_scope="engagement", return_mode="full")
+artifact_verify(repo_scope="engagement", detail="full")
 ```

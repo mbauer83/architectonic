@@ -11,10 +11,13 @@ from mcp.types import CallToolRequestParams, CallToolResult, TextContent
 from src.application.artifacts.write_effects import OutsideYourScope
 from src.application.mutation_authorization import MutationRejected
 from src.application.repository_confinement import LocationRefused
-from src.application.response_contract import observe_response_size
+from src.application.response_contract import ResponseTooLarge, observe_response_size, too_large
 from src.application.response_shaping import omit_nulls
+from src.infrastructure.mcp.execution_failure import failure
 from src.infrastructure.mcp.location_parameters import confined_arguments
-from src.infrastructure.mcp.read_tool_responses import tool_response
+from src.infrastructure.mcp.read_tool_responses import is_read_tool, tool_response
+from src.infrastructure.mcp.refusal_details import ResponseTooLargeDetails
+from src.infrastructure.mcp.retired_argument_names import ConflictingArgumentNames, current_argument_names
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +72,14 @@ def _reject_unknown_parameters(tool: Any, arguments: dict[str, Any]) -> None:
     )
 
 
+def _current_names(tool: Any, tool_name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    """`arguments` under the names the tool takes now (`retired_argument_names`)."""
+    try:
+        return current_argument_names(tool_name, arguments, _parameter_names(tool))
+    except ConflictingArgumentNames as conflict:
+        raise ToolError(str(conflict)) from conflict
+
+
 def normalize_incoming_tool_name(tool_name: str, *, known_tools: set[str]) -> str:
     """Normalize an incoming tool name from bridges that namespace tools."""
 
@@ -90,6 +101,8 @@ def install_call_tool_normalizer(mcp: MCPServer) -> None:
 
     * **Normalize the incoming tool name.** A bridge that namespaces its tools sends
       `server:artifact_verify`; the tool is registered as `artifact_verify`.
+    * **Accept a retired argument name** under the name the tool takes now (`mode` and `return_mode`
+      are `detail`), for one release, before any parameter is checked.
     * **Refuse an unknown parameter.** The argument model ignores extra fields, so without this a
       mistyped filter is silently dropped and the tool runs with its defaults — a confidently wrong
       answer rather than an error.
@@ -100,8 +113,11 @@ def install_call_tool_normalizer(mcp: MCPServer) -> None:
       on every row of a list is bytes nobody learns from. Two nulls are kept because they are
       statements: a page's `next_cursor` (null says "the last page", and the page contract has it
       on every page), and a key the output schema requires.
-    * **Measure the answer** against the tool's response class (`read_tool_responses`), over both
-      halves as sent. Observed only: an answer over its budget is logged, not refused.
+    * **Hold the answer to its budget**: measured against the tool's response class
+      (`read_tool_responses`), over both halves as sent, and refused as `response_too_large` —
+      naming the arguments this tool takes that narrow it — when a read is over. A transport that
+      carries the answer anyway fails on its own event limit with nothing a caller can act on. A
+      write's receipt is measured and never refused: the write has already happened.
 
     Registered through `Server.add_request_handler`, which is the sanctioned replacement in `mcp` 2.x
     for the `@server.call_tool()` decorator this used to reach for. The handler mirrors the SDK's own
@@ -112,7 +128,7 @@ def install_call_tool_normalizer(mcp: MCPServer) -> None:
         ctx: ServerRequestContext[Any], params: CallToolRequestParams
     ) -> CallToolResult:
         try:
-            return _measured(await _answer(ctx, params))
+            return _within_budget(mcp, await _answer(ctx, params))
         except MCPError:
             raise
         except LocationRefused as refused:
@@ -145,11 +161,12 @@ def install_call_tool_normalizer(mcp: MCPServer) -> None:
             logger.info("Normalized incoming tool name %r -> %r", params.name, normalized)
 
         tool = mcp._tool_manager.get_tool(normalized)  # type: ignore[attr-defined]
+        named = _current_names(tool, normalized, params.arguments or {})
         if tool is not None:
-            _reject_unknown_parameters(tool, params.arguments or {})
+            _reject_unknown_parameters(tool, named)
         # Every location a client names is confined to the configured repositories before any tool
         # sees it — the one place all four servers' calls pass (`location_parameters`).
-        arguments = confined_arguments(normalized, params.arguments or {})
+        arguments = confined_arguments(normalized, named)
 
         context: Context[Any, Any] = Context(
             request_context=ctx,
@@ -188,15 +205,38 @@ def install_call_tool_normalizer(mcp: MCPServer) -> None:
     )
 
 
-def _measured(answered: tuple[str, CallToolResult]) -> CallToolResult:
-    """The answer, measured against its tool's budget as it is sent: both halves of the result, the
-    YAML text and the structured content, because both travel in one event. Observed, not refused;
-    a refusal is not an answer the budget describes and is not measured."""
+def _within_budget(mcp: MCPServer, answered: tuple[str, CallToolResult]) -> CallToolResult:
+    """The answer, measured against its tool's budget as it is sent — both halves of the result, the
+    YAML text and the structured content, because both travel in one event — or the refusal it earns.
+    A refusal is not an answer the budget describes and is not measured."""
     name, result = answered
-    if not result.is_error:
-        sent = len(result.model_dump_json(by_alias=True, exclude_none=True).encode())
-        observe_response_size(name, "mcp", tool_response(name), sent)
-    return result
+    if result.is_error:
+        return result
+    sent = len(result.model_dump_json(by_alias=True, exclude_none=True).encode())
+    contract = tool_response(name)
+    measured = observe_response_size(name, "mcp", contract, sent)
+    if not is_read_tool(name):
+        # A write's receipt is measured and never refused: the write has happened, and refusing its
+        # receipt would hide that it did.
+        return result
+    tool = mcp._tool_manager.get_tool(name)  # type: ignore[attr-defined]
+    refusal = too_large(measured, _parameter_names(tool), contract)
+    return result if refusal is None else _refused_as_too_large(refusal)
+
+
+def _parameter_names(tool: Any) -> frozenset[str]:
+    schema = getattr(tool, "parameters", None)
+    properties = schema.get("properties") if isinstance(schema, dict) else None
+    return frozenset(properties) if isinstance(properties, dict) else frozenset()
+
+
+def _refused_as_too_large(refusal: ResponseTooLarge) -> CallToolResult:
+    """`response_too_large` in band, as every MCP refusal is shaped (`execution_failure.failure`)."""
+    details = ResponseTooLargeDetails(
+        budget_bytes=refusal.budget, response_bytes=refusal.size, narrow_by=list(refusal.narrow_by),
+    )
+    refused = failure("response_too_large", next(iter(refusal.narrow_by), ""), refusal.message, details)
+    return CallToolResult(content=[TextContent(type="text", text=_dump_yaml_text(refused))], is_error=True)
 
 
 def _refusal_in(failed: ToolError) -> str | None:

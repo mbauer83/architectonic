@@ -25,7 +25,9 @@ from src.infrastructure.app_bootstrap import build_runtime_catalogs, get_module_
 from tests.application.viewpoints._fixtures import Store, connection, entity
 
 _REGISTRIES = build_registry_snapshot(build_runtime_catalogs(get_module_registry()), [])
-_DEFAULTS: dict[str, object] = dict(max_entities=500, default_limit=500, timeout_seconds=30.0, index_generation=None)
+_DEFAULTS: dict[str, object] = dict(
+    max_entities=500, max_connections=10_000, default_limit=500, timeout_seconds=30.0, index_generation=None,
+)
 
 _MOTIVATION = TracePattern(
     name="motivation", applies_to=("goal", "outcome"),

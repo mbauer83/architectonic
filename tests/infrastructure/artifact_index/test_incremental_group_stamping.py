@@ -131,7 +131,7 @@ def test_bulk_write_group_move_visible_without_explicit_reindex(repo: Path) -> N
         items=[{"op": "edit_entity", "artifact_id": eid, "group": "my-group"}],
         dry_run=False,
         repo_root=str(repo),
-        return_mode="full",
+        detail="full",
     )
     assert cast(list[dict[str, Any]], result["items"])[0]["wrote"]
 

@@ -5,19 +5,25 @@ import {
 import { mkPresentation } from '../../../domain/viewpointPresentation'
 import { mkGroup } from '../../../domain/viewpointCriteria'
 import type { PresentationNode } from '../../../domain/viewpointPresentation'
-import type { ConnectionItemSummary, ProjectedOccurrence, ViewpointExecutionResult } from '../../../domain'
+import type { ConnectionItemSummary, EntityItemSummary, ProjectedOccurrence, ViewpointExecutionResult } from '../../../domain'
 import { occurrence, repositoryProjection } from './projectionFixtures'
 
 const conn = (overrides: Partial<ConnectionItemSummary> = {}): ConnectionItemSummary => ({
   id: 'c1', type: 'serving', source: 'a', target: 'b',
-  certainty: null, hops: null, via_connection_ids: [], witness_steps: [], ...overrides,
+  certainty: null, hops: null, via_connection_ids: [], ...overrides,
+})
+
+const entity = (id: string): EntityItemSummary => ({
+  id, name: id, type: 'application-component', specialization_slugs: [], group: '', domain: 'application',
+  membership: 'primary', status: 'draft', version: '0.1.0', column_values: null, anchor_modeled_distance: null,
+  matched_via_derived_hops: null,
 })
 
 const baseResult = (overrides: Partial<ViewpointExecutionResult> = {}): ViewpointExecutionResult => ({
   slug: 'vp', version: 1, query_schema: 1, repo_scope: 'both', executed_at: '2026-01-01T00:00:00Z',
-  index_generation: 1, entity_ids: ['a', 'b', 'c'], connection_ids: [], entities: [], connections: [],
+  index_generation: 1, entities: ['a', 'b', 'c'].map(entity), connections: [],
   total_entity_count: 3, returned_entity_count: 3, total_connection_count: 0, returned_connection_count: 0,
-  truncated: false, entity_limit: 500, matrix_axes: null, warnings: [], duration_ms: 1, query_summary: '',
+  truncated: false, entity_limit: 500, connection_limit: 1000, matrix_axes: null, warnings: [], duration_ms: 1, query_summary: '',
   anchor_ids: [], target_population: null, aggregation: null, bound_parameters: {}, trace_table: null,
   ...overrides,
 })

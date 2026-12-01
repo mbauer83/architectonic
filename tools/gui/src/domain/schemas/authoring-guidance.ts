@@ -57,7 +57,9 @@ export const EntityTypeGuidanceSchema = Schema.Struct({
   classes: Schema.Array(Schema.String),
   create_when: Schema.String,
   never_create_when: Schema.String,
-  permitted_connections: PermittedConnectionsByPeerSchema,
+  // The type's connection matrix: present when the request named the type, absent on a domain's
+  // answer, which says which types the domain holds — the matrix is read by naming the type.
+  permitted_connections: Schema.optional(PermittedConnectionsByPeerSchema),
   specializations: Schema.Array(SpecializationGuidanceSchema),
   // v2 layered guidance: composed ancestry context, broadest first. Absent when none.
   context: Schema.optional(Schema.Array(GuidanceContextLayerSchema)),
@@ -172,7 +174,23 @@ export type DiagramTypeGuidance = typeof DiagramTypeGuidanceSchema.Type
 
 /** Four independent answers, each present only if it was asked for. No `error`/`unknown` arms:
  * a rejected request is a 422, so a 200 here always carries guidance. */
+/** One authorable entity type, as the unfiltered index names it. */
+export const EntityTypeIndexEntrySchema = Schema.Struct({
+  name: Schema.String,
+  prefix: Schema.String,
+  domain: Schema.String,
+  classes: Schema.Array(Schema.String),
+})
+
+/** What authoring guidance answers when asked about nothing: the types there are to ask about. */
+export const AuthoringTypeIndexSchema = Schema.Struct({
+  entity_types: Schema.Array(EntityTypeIndexEntrySchema),
+  connection_types: Schema.Array(Schema.String),
+  diagram_types: Schema.Array(Schema.String),
+})
+
 export const AuthoringGuidanceSchema = Schema.Struct({
+  type_index: Schema.optional(AuthoringTypeIndexSchema),
   entity_types: Schema.optional(Schema.Array(EntityTypeGuidanceSchema)),
   total: Schema.optional(Schema.Number),
   domains: Schema.optional(Schema.Array(Schema.String)),

@@ -7,6 +7,8 @@ stating, and beside the registrations they had taken the module past the file-si
 
 from __future__ import annotations
 
+from src.infrastructure.mcp.read_tool_responses import FIELDS_HINT
+
 #: Said once and attached to every tool, because the shape is the whole contract here and an agent
 #: that learns it from one tool should not have to rediscover it from the next.
 _AGGREGATE_NOTE = (
@@ -21,7 +23,8 @@ LIST_DESCRIPTION = (
     "List scratchpads with their metadata — id, name, status, version, collection and note "
     "count, never the notes themselves. Filter by `group` (the collection it lives in) or "
     "`status`. One page at a time, by id: `limit` per answer (default 50, at most 200); `total` "
-    "counts every match, and `next_cursor`, when not null, is passed back as `cursor`." + _AGGREGATE_NOTE
+    "counts every match, and `next_cursor`, when not null, is passed back as `cursor`. " + FIELDS_HINT
+    + _AGGREGATE_NOTE
 )
 
 READ_DESCRIPTION = (

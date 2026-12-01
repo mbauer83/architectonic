@@ -34,7 +34,7 @@ def test_manual_bulk_pipeline_profile(tmp_path: Path) -> None:
         write_result = artifact_bulk_write(
             repo_root=str(repo),
             dry_run=False,
-            return_mode="full",
+            detail="full",
             items=[
                 {
                     "op": "edit_entity",

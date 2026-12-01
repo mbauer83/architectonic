@@ -19,10 +19,19 @@ from src.application.viewpoints.execution_result import (
 )
 from src.application.viewpoints.ports import RepositoryReadAccess, SignalAttributeCapability
 from src.application.viewpoints.prepare_environment import prepare_query_environment
+from src.application.viewpoints.projection_retention import (
+    RetainedProjection,
+    connection_ends,
+    entity_limit,
+    retained_connection_ids,
+    retained_entity_ids,
+    retained_projection,
+    retention_order,
+)
 from src.application.viewpoints.reference_report_cache import cached_reference_report
 from src.application.viewpoints.repository_projection import project_repository
 from src.application.viewpoints.result_aggregation import aggregation_for_result
-from src.application.viewpoints.result_summaries import matrix_axis_ids, ordered_witness_steps_for
+from src.application.viewpoints.result_summaries import matrix_axis_ids
 from src.application.viewpoints.trace_execution import evaluate_declared_trace_table
 from src.application.viewpoints.viewpoint_resolution import (
     UnknownViewpointSlugError as UnknownViewpointSlugError,  # re-exported: this module is the facade
@@ -35,7 +44,7 @@ from src.domain.ontology_representation.artifact_types import EntityRecord
 from src.domain.viewpoints.viewpoint_aggregation import AggregateConnection
 from src.domain.viewpoints.viewpoint_anchor_distance import anchor_modeled_distances
 from src.domain.viewpoints.viewpoint_condition_validation import RegistrySnapshot
-from src.domain.viewpoints.viewpoint_projection import ViewpointProjection, drift_warnings
+from src.domain.viewpoints.viewpoint_projection import drift_warnings
 from src.domain.viewpoints.viewpoint_reference_report import reference_report_warnings
 from src.domain.viewpoints.viewpoint_summary import render_query_summary
 from src.domain.viewpoints.viewpoint_target_population import declared_target_types, summarize_target_population
@@ -79,6 +88,9 @@ class ViewpointExecutionRequest:
     limit: int | None = None
     parameters: Mapping[str, object] | None = None
     presentation: PresentationSpec | None = None
+    #: Of the connections between the returned entities, at most this many; ``None`` defers to the
+    #: caller-supplied default, and either is capped by the hard limit.
+    connection_limit: int | None = None
 
 
 def _dropped_entity_id_anchors(
@@ -113,19 +125,24 @@ def project_viewpoint_repository(
     parameters: Mapping[str, object] | None = None,
     signal_capability: SignalAttributeCapability | None = None,
     presentation: PresentationSpec | None = None,
-) -> ViewpointProjection:
+    limit: int,
+    connection_limit: int,
+) -> RetainedProjection:
     """GUI-only repository-context ``ViewpointProjection`` carrying
     per-item style tokens — the styled sibling of ``evaluate_viewpoint``'s deliberately
     unstyled execution result. Never called by MCP: the boundary keeps
     style tokens out of the MCP/REST-shared execution-result contract, so this is a
     separate GUI-only entry point over the same ``project_repository`` service the
     execution result already uses internally.
+
+    Cut to the items an execution bounded by `limit` returns (`projection_retention`): the GUI
+    paints an execution with it, and whole it grew with the repository.
     """
     definition, _, _ = resolve_viewpoint_definition(slug, query, catalog=catalog, presentation=presentation)
     prepared = prepare_query_environment(
         definition, parameters, read_access, registries, signal_capability,
     )
-    return project_repository(
+    projection = project_repository(
         prepared.executable_definition,
         read_access=read_access,
         registries=registries,
@@ -137,6 +154,7 @@ def project_viewpoint_repository(
         signal_capability=signal_capability,
         signal_warnings=(prepared.signal_warning,) if prepared.signal_warning else (),
     )
+    return retained_projection(projection, limit, connection_limit, read_access)
 
 
 def evaluate_viewpoint(
@@ -149,6 +167,8 @@ def evaluate_viewpoint(
     max_entities: int,
     default_limit: int,
     timeout_seconds: float,
+    max_connections: int,
+    default_connection_limit: int | None = None,
     default_legibility_budget: int = 100,
     signal_capability: SignalAttributeCapability | None = None,
 ) -> ViewpointExecutionResult:
@@ -162,8 +182,12 @@ def evaluate_viewpoint(
     )
     executable_definition, scope_derived = prepared.executable_definition, prepared.scope_derived
 
-    requested_limit = request.limit if request.limit is not None else default_limit
-    limit = max(0, min(requested_limit, max_entities))
+    limit = entity_limit(request.limit, default=default_limit, maximum=max_entities)
+    connection_limit = entity_limit(
+        request.connection_limit,
+        default=max_connections if default_connection_limit is None else default_connection_limit,
+        maximum=max_connections,
+    )
 
     projection = project_repository(
         executable_definition,
@@ -178,12 +202,7 @@ def evaluate_viewpoint(
         signal_warnings=(prepared.signal_warning,) if prepared.signal_warning else (),
     )
 
-    primary_ids = sorted(
-        item.item_id for item in projection.items if item.item_kind == "entity" and item.membership == "primary"
-    )
-    expanded_ids = sorted(
-        item.item_id for item in projection.items if item.item_kind == "entity" and item.membership == "expanded"
-    )
+    primary_ids, expanded_ids = retention_order(projection)
     derived_match_hops_by_id = {
         item.item_id: item.derived_match_hops
         for item in projection.items
@@ -195,8 +214,8 @@ def evaluate_viewpoint(
         if item.item_kind == "entity" and item.column_values is not None
     }
     total_entity_count = len(primary_ids) + len(expanded_ids)
-    # Primary-before-expanded retention order: context neighbors drop first.
-    retained_id_set = frozenset((primary_ids + expanded_ids)[:limit])
+    retained_id_set = retained_entity_ids(projection, limit)
+    retained_connection_set = retained_connection_ids(projection, retained_id_set, connection_limit, read_access)
     membership_by_id: dict[str, Membership] = {entity_id: "primary" for entity_id in primary_ids}
     membership_by_id.update({entity_id: "expanded" for entity_id in expanded_ids})
 
@@ -206,12 +225,12 @@ def evaluate_viewpoint(
     aggregate_connections: list[AggregateConnection] = []
     connection_summaries: list[ConnectionItemSummary] = []
     for item in connection_items:
+        ends = connection_ends(item, read_access)
         connection = read_access.get_connection(item.item_id)
-        source = connection.source if connection is not None else item.source_id
-        target = connection.target if connection is not None else item.target_id
         connection_type = connection.conn_type if connection is not None else item.connection_type
-        if source is None or target is None or connection_type is None:
+        if ends is None or connection_type is None:
             continue
+        source, target = ends
         # Aggregation reads the COMPLETE population — collected before the retained-set
         # cut, or a truncated-then-aggregated result would masquerade as an overview.
         aggregate_connections.append(
@@ -223,7 +242,7 @@ def evaluate_viewpoint(
                 certainty=item.certainty,
             )
         )
-        if source not in retained_id_set or target not in retained_id_set:
+        if item.item_id not in retained_connection_set:
             continue
         connection_summaries.append(
             ConnectionItemSummary(
@@ -234,7 +253,6 @@ def evaluate_viewpoint(
                 certainty=item.certainty,
                 hops=item.hops,
                 via_connection_ids=item.via_connection_ids,
-                witness_steps=ordered_witness_steps_for(item, source, target, read_access),
             )
         )
     connection_summaries.sort(key=lambda summary: summary.id)
@@ -296,6 +314,7 @@ def evaluate_viewpoint(
         aggregate_connections=tuple(aggregate_connections),
         read_access=read_access,
         default_legibility_budget=default_legibility_budget,
+        returned_entity_ids=retained_id_set,
     )
 
     target_types = declared_target_types(definition, registries.entity_type_infos)
@@ -329,16 +348,15 @@ def evaluate_viewpoint(
         repo_scope=query.repo_scope if query is not None else "both",
         executed_at=utc_now_iso(),
         index_generation=index_generation,
-        entity_ids=tuple(sorted(retained_id_set)),
-        connection_ids=tuple(summary.id for summary in connection_summaries),
         entities=tuple(entity_summaries),
         connections=tuple(connection_summaries),
         total_entity_count=total_entity_count,
         returned_entity_count=len(retained_id_set),
         total_connection_count=total_connection_count,
         returned_connection_count=len(connection_summaries),
-        truncated=len(retained_id_set) < total_entity_count,
+        truncated=(len(retained_id_set), len(connection_summaries)) != (total_entity_count, total_connection_count),
         entity_limit=limit,
+        connection_limit=connection_limit,
         matrix_axes=matrix_axes,
         warnings=warnings,
         duration_ms=(time.monotonic() - start) * 1000,

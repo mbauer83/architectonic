@@ -11,12 +11,30 @@ canonical method is ``PUT``; the document edit contract is field-wise optional, 
 
 from __future__ import annotations
 
-from src.application.response_contract import CATALOG, EXPORT, ITEM, PAGE
+from src.application.response_contract import CATALOG, EXPORT, ITEM, PAGE, BudgetOverride, ResponseContract
 from src.infrastructure.rest.route_policy._types import BODYLESS, MEDIA, TYPED, RouteRow
 
 _ARTIFACT = ("artifact_id",)
 _GROUP = ("kind", "slug")
 _SLUG = ("slug",)
+
+#: A viewpoint's executed graph, and the styled projection of it, as the GUI draws them whole: bounded
+#: by the execution's two configured limits — entities, and the connections between them — which it
+#: states with `truncated`, rather than by a page. At the shipped caps (500 entities, 1,000
+#: connections) the worst case measured on this repository's own model is ~0.85 MB. A deployment that
+#: raises the caps past what the budget holds is told which settings to lower.
+_EXECUTED_GRAPH = ResponseContract(
+    "item",
+    BudgetOverride(
+        1024 * 1024,
+        "bounded by viewpoints.execution_max_entities and execution_max_connections (500 and 1,000), "
+        "which it states with truncated; ~0.85 MB at those caps",
+    ),
+    remedy=(
+        "The answer is bounded by the settings viewpoints.execution_max_entities and "
+        "viewpoints.execution_max_connections; lower them, or pass a smaller limit."
+    ),
+)
 
 DOCUMENT_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
@@ -153,18 +171,18 @@ VIEWPOINT_ROWS: tuple[RouteRow, ...] = (
         TYPED, timeout_class="derived-graph",
         # One execution's graph, bounded by its entity limit and stating its total and returned counts
         # and whether it was truncated: a cursor over entities would split its connections across pages.
-        response=ITEM,
+        response=_EXECUTED_GRAPH,
     ),
     RouteRow(
         "POST", "/api/viewpoints/execute-diagram", "operation", "viewpoints_execute_viewpoint_diagram",
         TYPED, timeout_class="derived-graph",
-        response=ITEM,
+        response=_EXECUTED_GRAPH,
     ),
     RouteRow(
         "POST", "/api/viewpoints/execute-projection", "operation",
         "viewpoints_execute_viewpoint_projection", TYPED,
         timeout_class="derived-graph",
-        response=ITEM,
+        response=_EXECUTED_GRAPH,
     ),
     RouteRow(
         "POST", "/api/viewpoints/export-csv", "operation", "viewpoints_export_viewpoint_csv", MEDIA,

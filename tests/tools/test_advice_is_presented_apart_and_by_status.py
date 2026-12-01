@@ -53,10 +53,10 @@ def _sequence(repo: Path, name: str, *, status: str = "draft", **fields: object)
     return whole
 
 
-def _verify(repo: Path, return_mode: str = "summary") -> dict:
+def _verify(repo: Path, detail: str = "summary") -> dict:
     return asyncio.run(mcp.artifact_verify(
         repo_root=str(repo), repo_scope="engagement", confirm_full_pass=True,
-        return_mode=return_mode,  # type: ignore[arg-type]
+        detail=detail,  # type: ignore[arg-type]
     ))
 
 

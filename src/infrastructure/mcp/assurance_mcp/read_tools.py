@@ -21,7 +21,7 @@ from __future__ import annotations
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.assurance.exposure import AssuranceExposurePolicy
-from src.application.response_shaping import records_page
+from src.application.response_shaping import project_page, records_page
 from src.application.verification.completeness_page import completeness_page
 from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, PageRequest
 from src.infrastructure.assurance.architecture_basis import current_architecture_basis
@@ -33,7 +33,7 @@ from src.infrastructure.mcp.assurance_mcp.dashboard_tools import register_dashbo
 from src.infrastructure.mcp.assurance_mcp.fmea_read_tools import register_fmea_read_tools
 from src.infrastructure.mcp.assurance_mcp.node_list_tools import register_node_list_tools
 from src.infrastructure.mcp.assurance_mcp.security_read_tools import register_security_read_tools
-from src.infrastructure.mcp.read_tool_responses import PAGE_HINT, page_size
+from src.infrastructure.mcp.read_tool_responses import FIELDS_HINT, PAGE_HINT, page_size
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
 
 #: Said the same way on all three completeness profiles, because it is the same decision. The
@@ -43,7 +43,7 @@ _SCOPED_TO_ONE_ANALYSIS = (
     " Pass `analysis_id` to check one analysis rather than the whole store: a completeness profile is"
     " defined per unit of work, so a store holding several answers with gaps belonging to none of"
     " them. checks gives every check's verdict and gap_count; items is one page of the gaps, one row"
-    " per (check, node). " + PAGE_HINT
+    " per (check, node). " + PAGE_HINT + FIELDS_HINT
 )
 
 FAILURE_MODE_NODE_TYPE = "failure-mode"
@@ -162,12 +162,14 @@ def register_read_tools(server: MCPServer) -> None:
             "of them, errors first. Each finding names its sentence by message_key, and messages "
             "states each key's sentence once. "
             f"limit per answer (default {DEFAULT_LIMIT}, at most {MAX_LIMIT}); next_cursor, when not "
-            "null, is passed back as cursor for the next page. "
+            "null, is passed back as cursor for the next page. " + FIELDS_HINT +
             "Also emits W501 modeling-gap findings for unbound-pending control-structure-nodes."
         ),
         annotations=READ_ONLY,
     )
-    def assurance_verify(limit: int | None = None, cursor: str | None = None) -> dict[str, object]:
+    def assurance_verify(
+        limit: int | None = None, cursor: str | None = None, fields: list[str] | None = None,
+    ) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
         from src.application.verification.assurance_verification_page import (  # noqa: PLC0415
@@ -192,7 +194,7 @@ def register_read_tools(server: MCPServer) -> None:
         lookup = shared_artifact_lookup()
         if lookup is not None:
             payload["architecture_references"] = dangling_arch_refs(ctx.store, lookup)
-        return payload
+        return project_page(payload, fields)
 
     @server.tool(
         name="assurance_stpa_complete",
@@ -207,15 +209,16 @@ def register_read_tools(server: MCPServer) -> None:
     )
     def assurance_stpa_complete(
         analysis_id: str | None = None, limit: int | None = None, cursor: str | None = None,
+        fields: list[str] | None = None,
     ) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
         from src.application.verification.stpa_complete import run_stpa_complete  # noqa: PLC0415
 
-        return completeness_page(
+        return project_page(completeness_page(
             run_stpa_complete(ctx.store, analysis_id=analysis_id),
             PageRequest(limit=page_size("assurance_stpa_complete", limit), cursor=cursor),
-        )
+        ), fields)
 
     @server.tool(
         name="assurance_guidance",
@@ -246,15 +249,16 @@ def register_read_tools(server: MCPServer) -> None:
     )
     def assurance_cast_complete(
         analysis_id: str | None = None, limit: int | None = None, cursor: str | None = None,
+        fields: list[str] | None = None,
     ) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
         from src.application.verification.cast_complete import run_cast_complete  # noqa: PLC0415
 
-        return completeness_page(
+        return project_page(completeness_page(
             run_cast_complete(ctx.store, ctx.archive, analysis_id=analysis_id),
             PageRequest(limit=page_size("assurance_cast_complete", limit), cursor=cursor),
-        )
+        ), fields)
 
     @server.tool(
         name="assurance_grc_complete",
@@ -269,15 +273,16 @@ def register_read_tools(server: MCPServer) -> None:
     )
     def assurance_grc_complete(
         analysis_id: str | None = None, limit: int | None = None, cursor: str | None = None,
+        fields: list[str] | None = None,
     ) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
         from src.application.verification.grc_complete import run_grc_complete  # noqa: PLC0415
 
-        return completeness_page(
+        return project_page(completeness_page(
             run_grc_complete(ctx.store, analysis_id=analysis_id),
             PageRequest(limit=page_size("assurance_grc_complete", limit), cursor=cursor),
-        )
+        ), fields)
 
     @server.tool(
         name="assurance_list_analyses",
@@ -285,7 +290,7 @@ def register_read_tools(server: MCPServer) -> None:
             "List assurance analyses — the aggregate roots for units of STPA/CAST/GRC work. "
             "Filter by method (STPA/CAST/GRC) or status. Pass analysis_id to fetch one analysis. "
             "Above-ceiling analyses are omitted; an absent or above-ceiling id returns not_found. "
-            "The list is one page of analyses, by id. " + PAGE_HINT
+            "The list is one page of analyses, by id. " + PAGE_HINT + FIELDS_HINT
         ),
         annotations=READ_ONLY,
     )
@@ -295,6 +300,7 @@ def register_read_tools(server: MCPServer) -> None:
         analysis_id: str | None = None,
         limit: int | None = None,
         cursor: str | None = None,
+        fields: list[str] | None = None,
     ) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
@@ -307,7 +313,7 @@ def register_read_tools(server: MCPServer) -> None:
                 return {"analysis": outcome.value}
             return ctx.not_found_response(analysis_id)
         exposed, _ = policy.filter_analyses(ctx.store.list_analyses(method=method, status=status))
-        return records_page(
+        return project_page(records_page(
             exposed, PageRequest(limit=page_size("assurance_list_analyses", limit), cursor=cursor),
             by=("analysis_id",),
-        )
+        ), fields)
