@@ -23,6 +23,7 @@ from tests.application.viewpoints._fixtures import Store, entity
 
 _EXECUTION_DEFAULTS: dict[str, object] = {
     "max_entities": 500,
+    "max_connections": 10_000,
     "default_limit": 500,
     "timeout_seconds": 10.0,
 }

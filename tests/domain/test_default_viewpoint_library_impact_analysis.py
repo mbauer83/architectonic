@@ -24,7 +24,7 @@ def _execute(slug: str, store: Store, **params: object):
         read_access=store,
         registries=_REGISTRIES,
         index_generation=None,
-        max_entities=500,
+        max_entities=500, max_connections=10_000,
         default_limit=500,
         timeout_seconds=10.0,
     )
@@ -66,7 +66,7 @@ class TestElementDependents:
         # the locked shape (PLAN Appendix A Example 2 uses traversal: derived, not both,
         # on this inclusion), not a fixture artifact. Flagged in the report back.
         result = _execute("element-dependents", _layered_store(), anchor="ENT@process")
-        assert set(result.entity_ids) == {"ENT@node", "ENT@techsvc", "ENT@appcmp", "ENT@process"}
+        assert {entity.id for entity in result.entities} == {"ENT@node", "ENT@techsvc", "ENT@appcmp", "ENT@process"}
         derived = [c for c in result.connections if c.certainty is not None]
         assert derived, "expected at least one derived dependent connection"
         assert all(c.certainty == "certain" for c in derived)
@@ -77,15 +77,15 @@ class TestElementDependencies:
     def test_mirrors_dependents_outward(self) -> None:
         # direction: outgoing (the mirror); same 1-hop-neighbor exclusion as above.
         result = _execute("element-dependencies", _layered_store(), anchor="ENT@node")
-        assert set(result.entity_ids) == {"ENT@node", "ENT@appcmp", "ENT@appsvc", "ENT@process"}
+        assert {entity.id for entity in result.entities} == {"ENT@node", "ENT@appcmp", "ENT@appsvc", "ENT@process"}
 
 
 class TestProcessTechnologySupport:
     def test_returns_process_and_technology_only_no_application_layer(self) -> None:
         result = _execute("process-technology-support", _layered_store(), anchor="ENT@process")
-        assert set(result.entity_ids) == {"ENT@process", "ENT@techsvc", "ENT@node"}
-        assert "ENT@appsvc" not in result.entity_ids
-        assert "ENT@appcmp" not in result.entity_ids
+        assert {entity.id for entity in result.entities} == {"ENT@process", "ENT@techsvc", "ENT@node"}
+        assert "ENT@appsvc" not in tuple(entity.id for entity in result.entities)
+        assert "ENT@appcmp" not in tuple(entity.id for entity in result.entities)
 
     def test_derived_support_connections_are_present(self) -> None:
         result = _execute("process-technology-support", _layered_store(), anchor="ENT@process")

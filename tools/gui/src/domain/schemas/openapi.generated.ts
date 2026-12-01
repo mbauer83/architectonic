@@ -5122,8 +5122,10 @@ export interface paths {
         put?: never;
         /**
          * Execute a viewpoint projection
-         * @description Return GUI projection items with style tokens for the selected population. An optional
-         *     ``presentation`` overrides styling/columns ephemerally (inline query, or slug override).
+         * @description Return GUI projection items with style tokens for the items an execution with the same
+         *     ``limit`` returns — the same entities, primary before expanded, and the connections between
+         *     them — with the population's totals and whether it was cut. An optional ``presentation``
+         *     overrides styling/columns ephemerally (inline query, or slug override).
          */
         post: operations["viewpoints_execute_viewpoint_projection"];
         delete?: never;
@@ -5809,15 +5811,15 @@ export interface components {
          * AggregateEdgeResponse
          * @description Every connection between two aggregates, bundled into one edge.
          *
-         *     ``provenance`` keeps a bundle of derived edges from reading as modelled fact.
+         *     ``provenance`` keeps a bundle of derived edges from reading as modelled fact. ``member_count``
+         *     counts the connections over the whole population; their ids are not listed, because a bundle of
+         *     a dense viewpoint named thousands.
          */
         AggregateEdgeResponse: {
             /** Connection Type */
             connection_type: string;
             /** Id */
             id: string;
-            /** Member Connection Ids */
-            member_connection_ids: string[];
             /** Member Count */
             member_count: number;
             /**
@@ -8080,6 +8082,8 @@ export interface components {
         };
         /** Body_viewpoints_execute_viewpoint */
         Body_viewpoints_execute_viewpoint: {
+            /** Connection Limit */
+            connection_limit?: number | null;
             /** Limit */
             limit?: number | null;
             /** Parameters */
@@ -8116,6 +8120,10 @@ export interface components {
         };
         /** Body_viewpoints_execute_viewpoint_projection */
         Body_viewpoints_execute_viewpoint_projection: {
+            /** Connection Limit */
+            connection_limit?: number | null;
+            /** Limit */
+            limit?: number | null;
             /** Parameters */
             parameters?: {
                 [key: string]: unknown;
@@ -9220,9 +9228,9 @@ export interface components {
          * ConnectionItemSummaryResponse
          * @description One selected connection, modelled or derived.
          *
-         *     ``via_connection_ids`` is unordered membership and is not renderable as a path;
-         *     ``witness_steps`` is the ordered walk. Empty steps on a derived connection means the chain
-         *     could not be reconstructed, which surfaces show as "chain unavailable" rather than as no chain.
+         *     ``via_connection_ids`` is unordered membership and is not renderable as a path: it is the key
+         *     a derived connection's ordered witness chain is read by, per connection, when one is shown —
+         *     stated on every row, the chains were most of an execution's bytes.
          */
         ConnectionItemSummaryResponse: {
             /** Certainty */
@@ -9239,8 +9247,6 @@ export interface components {
             type: string;
             /** Via Connection Ids */
             via_connection_ids: string[];
-            /** Witness Steps */
-            witness_steps: components["schemas"]["WitnessStepResponse"][];
         };
         /** ConnectionKey */
         ConnectionKey: {
@@ -13304,9 +13310,9 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "bad_request" | "forbidden" | "not_found" | "conflict" | "validation_error" | "write_rejected" | "internal_error" | "assurance_store_locked" | "signal_mutation_denied" | "invalid_vex_assessment" | "analysis_method_mismatch" | "analysis_not_empty" | "entity_in_use" | "provenance_immutable" | "provenance_required" | "invalid_participation" | "node_legacy_invalid" | "classification_ceiling_exceeded" | "duplicate_edge" | "illegal_connection_type" | "not_a_failure_mode" | "traversal_time_budget_exceeded" | "diagram_render_limit" | "binding_cardinality_violation" | "unknown_diagram_type" | "unknown_guidance_topic" | "classification_not_publishable" | "not_configured" | "viewpoint_referenced" | "request_too_large" | "git_credentials_required" | "unauthenticated" | "credential_in_content";
+            code: "bad_request" | "forbidden" | "not_found" | "conflict" | "validation_error" | "write_rejected" | "internal_error" | "assurance_store_locked" | "signal_mutation_denied" | "invalid_vex_assessment" | "analysis_method_mismatch" | "analysis_not_empty" | "entity_in_use" | "provenance_immutable" | "provenance_required" | "invalid_participation" | "node_legacy_invalid" | "classification_ceiling_exceeded" | "duplicate_edge" | "illegal_connection_type" | "not_a_failure_mode" | "traversal_time_budget_exceeded" | "diagram_render_limit" | "binding_cardinality_violation" | "unknown_diagram_type" | "unknown_guidance_topic" | "classification_not_publishable" | "not_configured" | "viewpoint_referenced" | "request_too_large" | "response_too_large" | "git_credentials_required" | "unauthenticated" | "credential_in_content";
             /** Details */
-            details?: components["schemas"]["ValidationErrorDetails"] | components["schemas"]["DiagramRenderLimitDetails"] | components["schemas"]["BindingCardinalityDetails"] | components["schemas"]["DenialDetails"] | components["schemas"]["MethodMismatchDetails"] | components["schemas"]["AnalysisNotEmptyDetails"] | components["schemas"]["EntityInUseDetails"] | components["schemas"]["DuplicateEdgeDetails"] | components["schemas"]["IllegalConnectionTypeDetails"] | components["schemas"]["NotAFailureModeDetails"] | components["schemas"]["UnknownDiagramTypeDetails"] | components["schemas"]["UnknownGuidanceTopicDetails"] | components["schemas"]["ClassificationNotPublishableDetails"] | components["schemas"]["NotConfiguredDetails"] | components["schemas"]["ProvenanceImmutableDetails"] | components["schemas"]["InvalidParticipationDetails"] | components["schemas"]["LegacyInvalidDetails"] | components["schemas"]["ViewpointReferencedDetails"] | components["schemas"]["RequestTooLargeDetails"] | components["schemas"]["GitCredentialsRequiredDetails"] | null;
+            details?: components["schemas"]["ValidationErrorDetails"] | components["schemas"]["DiagramRenderLimitDetails"] | components["schemas"]["BindingCardinalityDetails"] | components["schemas"]["DenialDetails"] | components["schemas"]["MethodMismatchDetails"] | components["schemas"]["AnalysisNotEmptyDetails"] | components["schemas"]["EntityInUseDetails"] | components["schemas"]["DuplicateEdgeDetails"] | components["schemas"]["IllegalConnectionTypeDetails"] | components["schemas"]["NotAFailureModeDetails"] | components["schemas"]["UnknownDiagramTypeDetails"] | components["schemas"]["UnknownGuidanceTopicDetails"] | components["schemas"]["ClassificationNotPublishableDetails"] | components["schemas"]["NotConfiguredDetails"] | components["schemas"]["ProvenanceImmutableDetails"] | components["schemas"]["InvalidParticipationDetails"] | components["schemas"]["LegacyInvalidDetails"] | components["schemas"]["ViewpointReferencedDetails"] | components["schemas"]["RequestTooLargeDetails"] | components["schemas"]["ResponseTooLargeDetails"] | components["schemas"]["GitCredentialsRequiredDetails"] | null;
             /** Message */
             message: string;
             /** Request Id */
@@ -18046,6 +18052,18 @@ export interface components {
             /** Login */
             login: string;
         };
+        /**
+         * ResponseTooLargeDetails
+         * @description ``response_too_large``: the operation's budget, the answer's size, and what narrows it.
+         */
+        ResponseTooLargeDetails: {
+            /** Budget Bytes */
+            budget_bytes: number;
+            /** Narrow By */
+            narrow_by: string[];
+            /** Response Bytes */
+            response_bytes: number;
+        };
         /** ReturnToAutomatic */
         ReturnToAutomatic: {
             /**
@@ -20249,9 +20267,9 @@ export interface components {
          * @description One execution: what ran, what it selected, and how much of it was returned.
          *
          *     ``slug``/``version`` are null for an ad-hoc query, which has no identity to report.
-         *     ``entity_ids``/``connection_ids`` are the complete selected populations while ``entities``/
-         *     ``connections`` carry only the returned page, so ``truncated`` and the four counts are what
-         *     tell a reader whether they are looking at all of it.
+         *     ``entities``/``connections`` carry what was returned — at most ``entity_limit`` entities and,
+         *     of the connections between them, at most ``connection_limit``, modelled before derived — and
+         *     ``truncated`` and the four counts tell a reader whether they are looking at all of it.
          */
         ViewpointExecutionResponse: {
             aggregation: components["schemas"]["AggregationSummaryResponse"] | null;
@@ -20261,16 +20279,14 @@ export interface components {
             bound_parameters: {
                 [key: string]: boolean | number | string | string[];
             };
-            /** Connection Ids */
-            connection_ids: string[];
+            /** Connection Limit */
+            connection_limit: number;
             /** Connections */
             connections: components["schemas"]["ConnectionItemSummaryResponse"][];
             /** Duration Ms */
             duration_ms: number;
             /** Entities */
             entities: components["schemas"]["EntityItemSummaryResponse"][];
-            /** Entity Ids */
-            entity_ids: string[];
             /** Entity Limit */
             entity_limit: number;
             /** Executed At */
@@ -20370,6 +20386,11 @@ export interface components {
          *
          *     ``index_generation`` is the same provenance contract ``/execute`` publishes, so a caller
          *     correlating a result with its styling can verify both came from one model snapshot.
+         *
+         *     ``items`` are the occurrences of what an execution with the same ``limit`` returns — the same
+         *     entities and connections, under the same ``entity_limit`` and ``connection_limit`` — not the
+         *     whole population, which grows with the repository; the counts say how large the population was
+         *     and ``truncated`` whether the answer was cut, as ``/execute`` states them.
          */
         ViewpointProjectionResponse: {
             /**
@@ -20377,10 +20398,18 @@ export interface components {
              * @constant
              */
             applied: true;
+            /** Connection Limit */
+            connection_limit: number;
+            /** Entity Limit */
+            entity_limit: number;
             /** Index Generation */
             index_generation: number | null;
             /** Items */
             items: components["schemas"]["ProjectedOccurrenceResponse"][];
+            /** Returned Connection Count */
+            returned_connection_count: number;
+            /** Returned Entity Count */
+            returned_entity_count: number;
             /** Rule Outcomes */
             rule_outcomes: components["schemas"]["StyleRuleOutcomeResponse"][];
             /** Scale Legends */
@@ -20392,6 +20421,12 @@ export interface components {
              * @constant
              */
             target: "repository";
+            /** Total Connection Count */
+            total_connection_count: number;
+            /** Total Entity Count */
+            total_entity_count: number;
+            /** Truncated */
+            truncated: boolean;
             /** Warnings */
             warnings: string[];
         };
@@ -20578,30 +20613,6 @@ export interface components {
              * @default false
              */
             confirm: boolean;
-        };
-        /**
-         * WitnessStepResponse
-         * @description One hop of a derived connection's witness chain, ordered source→target.
-         *
-         *     ``direction`` says whether the underlying modelled edge was walked forwards or against its
-         *     arrow; without it a chain reads as a path that does not exist in the model.
-         */
-        WitnessStepResponse: {
-            /** Connection Id */
-            connection_id: string;
-            /** Connection Type */
-            connection_type: string;
-            /**
-             * Direction
-             * @enum {string}
-             */
-            direction: "forward" | "reverse";
-            /** Hop Index */
-            hop_index: number;
-            /** Source */
-            source: string;
-            /** Target */
-            target: string;
         };
         /**
          * WorkingSetNodeItem

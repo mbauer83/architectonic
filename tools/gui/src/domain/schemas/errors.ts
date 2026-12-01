@@ -55,6 +55,9 @@ export const ERROR_CODES = [
   'viewpoint_referenced',
   // A request body larger than its operation accepts; it carries the limit so the caller can send less.
   'request_too_large',
+  // An answer larger than its operation's response budget, refused rather than sent; it carries the
+  // budget, the size and the arguments that narrow the answer.
+  'response_too_large',
   // A git operation reaching the remote was refused for want of a credential. Names the protocol and
   // the remote so the GUI can ask for the right secret; never carries one.
   'git_credentials_required',
@@ -185,6 +188,14 @@ export const RequestTooLargeDetailsSchema = Schema.Struct({
   max_body_bytes: Schema.Number,
 })
 
+/** `response_too_large`: the operation's response budget, the answer's size, and the arguments that
+ *  narrow it, in the order to try them. */
+export const ResponseTooLargeDetailsSchema = Schema.Struct({
+  budget_bytes: Schema.Number,
+  response_bytes: Schema.Number,
+  narrow_by: Schema.Array(Schema.String),
+})
+
 /** `git_credentials_required`: which credential the remote asked for, and whether a held one was
  *  refused — what a prompt has to say when it asks again. `remote` has any userinfo removed. */
 export const GitCredentialsRequiredDetailsSchema = Schema.Struct({
@@ -213,6 +224,7 @@ export const ErrorDetailsSchema = Schema.Union(
   NotConfiguredDetailsSchema,
   ViewpointReferencedDetailsSchema,
   RequestTooLargeDetailsSchema,
+  ResponseTooLargeDetailsSchema,
   GitCredentialsRequiredDetailsSchema,
 )
 

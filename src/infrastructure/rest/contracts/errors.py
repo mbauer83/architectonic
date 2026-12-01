@@ -83,6 +83,10 @@ ErrorCode: TypeAlias = Literal[
     # A request body larger than its operation accepts, refused before it is read. It carries the
     # limit, because the caller's remedy is to send less and it has to know how much less.
     "request_too_large",
+    # An answer larger than its operation's response budget, refused rather than sent. It carries the
+    # budget, the size and the arguments that narrow the answer, because the caller's remedy is to ask
+    # for less — a smaller page, fewer fields, the summary — and it has to know which it may.
+    "response_too_large",
     # A git operation that reaches the remote was refused for want of a credential. It names the
     # protocol and the remote, so a client can ask for the right secret, and never carries one.
     "git_credentials_required",
@@ -118,6 +122,15 @@ class RequestTooLargeDetails(_Details):
     """``request_too_large``: the most the operation accepts, in bytes of request body."""
 
     max_body_bytes: int
+
+
+class ResponseTooLargeDetails(_Details):
+    """``response_too_large``: the operation's budget, the answer's size, and what narrows it."""
+
+    budget_bytes: int
+    response_bytes: int
+    #: The arguments this operation takes that make its answer smaller, in the order to try them.
+    narrow_by: list[str]
 
 
 class DiagramRenderLimitDetails(_Details):
@@ -361,6 +374,7 @@ ERROR_DETAIL_TYPES: dict[str, type[_Details] | None] = {
     "not_configured": NotConfiguredDetails,
     "viewpoint_referenced": ViewpointReferencedDetails,
     "request_too_large": RequestTooLargeDetails,
+    "response_too_large": ResponseTooLargeDetails,
     "git_credentials_required": GitCredentialsRequiredDetails,
 }
 
@@ -386,6 +400,7 @@ ErrorDetails: TypeAlias = (
     | LegacyInvalidDetails
     | ViewpointReferencedDetails
     | RequestTooLargeDetails
+    | ResponseTooLargeDetails
     | GitCredentialsRequiredDetails
 )
 

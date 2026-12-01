@@ -50,6 +50,21 @@ AUTHORING_GUIDANCE = ResponseContract("catalog", BudgetOverride(
     "a filter naming a domain or several types answers each one's guidance; the largest shipped domain is ~53 KB",
 ))
 
+#: The viewpoint tool lists and reads a catalog, and executes a query whose answer is bounded by
+#: configured limits it states with `truncated`; a refusal names the settings to lower.
+#: Measured over the shipped library on this repository's own model at the MCP defaults (10 entities,
+#: 20 connections): every execution within 24 KB as sent but `motivation-coverage`, whose trace table
+#: — the answer a traceability viewpoint exists for — is ~66 KB.
+VIEWPOINT_QUERY = ResponseContract("catalog", BudgetOverride(
+    96 * 1024,
+    "a trace-pattern execution's trace table at the MCP defaults (10 entities, 20 connections) is ~66 KB "
+    "as sent (motivation-coverage); every other shipped viewpoint executes within 24 KB",
+), remedy=(
+    "An execution is bounded by its limit and connection_limit, which default to the settings "
+    "viewpoints.execution_default_entity_limit_mcp and viewpoints.execution_default_connection_limit_mcp; "
+    "pass smaller ones, or lower those settings."
+))
+
 READ_TOOL_RESPONSES: Mapping[str, ResponseContract] = MappingProxyType({
     # ── architecture repository ─────────────────────────────────────────────
     "artifact_query_stats": CATALOG,
@@ -61,7 +76,8 @@ READ_TOOL_RESPONSES: Mapping[str, ResponseContract] = MappingProxyType({
     "artifact_query_find_neighbors": ITEM,
     "artifact_diagram_scaffold": ITEM,
     "artifact_query_datatype_types": PAGE,
-    "artifact_query_viewpoint": CATALOG,
+    "artifact_query_viewpoint": VIEWPOINT_QUERY,
+    "artifact_query_witness_chain": ITEM,
     "artifact_query_icons": PAGE,
     "artifact_query_diagram_layout": ITEM,
     "artifact_aibom_export": EXPORT,
@@ -123,6 +139,11 @@ def read_tool_response(tool_name: str) -> ResponseContract:
             "src/infrastructure/mcp/read_tool_responses.py (item, page, catalog or export)."
         )
     return contract
+
+
+def is_read_tool(tool_name: str) -> bool:
+    """Whether a tool is a read, whose answer may be refused over its budget — not a write's receipt."""
+    return tool_name in READ_TOOL_RESPONSES
 
 
 def tool_response(tool_name: str) -> ResponseContract:

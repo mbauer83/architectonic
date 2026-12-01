@@ -13,7 +13,9 @@ from src.domain.viewpoints.viewpoints import (
 )
 from tests.application.viewpoints._fixtures import REGISTRIES, Store, connection, entity
 
-_DEFAULTS: dict[str, object] = dict(max_entities=500, default_limit=500, timeout_seconds=10.0, index_generation=None)
+_DEFAULTS: dict[str, object] = dict(
+    max_entities=500, max_connections=10_000, default_limit=500, timeout_seconds=10.0, index_generation=None,
+)
 
 
 def _store(count: int) -> Store:
@@ -79,7 +81,7 @@ class TestAggregateBeforeLimit:
             catalog=catalog,
             read_access=store,
             registries=REGISTRIES,
-            max_entities=500,
+            max_entities=500, max_connections=10_000,
             default_limit=500,
             timeout_seconds=10.0,
             index_generation=None,

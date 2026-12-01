@@ -52,7 +52,9 @@ class AggregateNode:
     dimension_value: str
     entity_type: str
     member_count: int
-    member_ids: tuple[str, ...]  # sorted — the stable drill-down reference
+    #: Sorted — the stable drill-down reference. An execution lists the members its answer returns;
+    #: `member_count` counts them all.
+    member_ids: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -65,8 +67,10 @@ class AggregateEdge:
     target_aggregate_id: str
     connection_type: str
     provenance: EdgeProvenance
+    #: How many connections the bundle stands for, over the whole population. Their ids are not
+    #: listed: a bundle of a dense viewpoint named thousands, and the execution's own rows already
+    #: carry the connections it returned.
     member_count: int
-    member_connection_ids: tuple[str, ...]  # sorted
 
 
 @dataclass(frozen=True)
@@ -143,7 +147,6 @@ def aggregate_population(
             connection_type=connection_type,
             provenance=provenance,
             member_count=len(ids),
-            member_connection_ids=tuple(sorted(ids)),
         )
         for (source, target, connection_type, provenance), ids in sorted(edge_members.items())
     )

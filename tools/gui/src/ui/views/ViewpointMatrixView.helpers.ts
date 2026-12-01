@@ -33,7 +33,8 @@ export const resolveMatrixAxes = (
   if (mode === 'criteria' && result.matrix_axes) {
     return { rowIds: result.matrix_axes.row_entity_ids, columnIds: result.matrix_axes.column_entity_ids }
   }
-  return { rowIds: result.entity_ids, columnIds: result.entity_ids }
+  const ids = result.entities.map((entity) => entity.id)
+  return { rowIds: ids, columnIds: ids }
 }
 
 export interface MatrixCell {

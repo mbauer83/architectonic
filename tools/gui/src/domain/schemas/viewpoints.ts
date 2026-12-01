@@ -94,18 +94,6 @@ export const EntityItemSummarySchema = Schema.Struct({
 })
 export type EntityItemSummary = typeof EntityItemSummarySchema.Type
 
-/** One step of a derived connection's witness chain, already ordered source→target by
- * the server (`via_connection_ids` is unordered membership and never renderable as-is). */
-export const WitnessStepSchema = Schema.Struct({
-  connection_id: Schema.String,
-  source: Schema.String,
-  target: Schema.String,
-  connection_type: Schema.String,
-  direction: Schema.Literal('forward', 'reverse'),
-  hop_index: Schema.Number,
-})
-export type WitnessStep = typeof WitnessStepSchema.Type
-
 export const ConnectionItemSummarySchema = Schema.Struct({
   id: Schema.String,
   type: Schema.String,
@@ -113,10 +101,9 @@ export const ConnectionItemSummarySchema = Schema.Struct({
   target: Schema.String,
   certainty: Schema.NullOr(Schema.Literal('certain', 'potential')),
   hops: Schema.NullOr(Schema.Number),
+  /** A derived connection's witnesses, unordered: the key its chain is read by, one connection at a
+   * time, where one is shown (`useWitnessChain`). Empty for a modelled connection. */
   via_connection_ids: Schema.Array(Schema.String),
-  /** Empty for modeled connections, and for a derived connection whose chain could not
-   * be reconstructed (renderers show that as "chain unavailable", never as no chain). */
-  witness_steps: Schema.optionalWith(Schema.Array(WitnessStepSchema), { default: () => [] }),
 })
 export type ConnectionItemSummary = typeof ConnectionItemSummarySchema.Type
 
@@ -145,8 +132,8 @@ export const AggregateEdgeSchema = Schema.Struct({
   target_aggregate_id: Schema.String,
   connection_type: Schema.String,
   provenance: Schema.Literal('modeled', 'derived-certain', 'derived-potential'),
+  /** How many connections the bundle stands for over the whole population; their ids are not listed. */
   member_count: Schema.Number,
-  member_connection_ids: Schema.Array(Schema.String),
 })
 export type AggregateEdge = typeof AggregateEdgeSchema.Type
 
@@ -175,8 +162,6 @@ export const ViewpointExecutionResultSchema = Schema.Struct({
   repo_scope: Schema.String,
   executed_at: Schema.String,
   index_generation: Schema.NullOr(Schema.Number),
-  entity_ids: Schema.Array(Schema.String),
-  connection_ids: Schema.Array(Schema.String),
   entities: Schema.Array(EntityItemSummarySchema),
   connections: Schema.Array(ConnectionItemSummarySchema),
   total_entity_count: Schema.Number,
@@ -185,6 +170,8 @@ export const ViewpointExecutionResultSchema = Schema.Struct({
   returned_connection_count: Schema.Number,
   truncated: Schema.Boolean,
   entity_limit: Schema.Number,
+  /** Of the connections between the returned entities, at most this many — modelled before derived. */
+  connection_limit: Schema.Number,
   matrix_axes: Schema.NullOr(MatrixAxisIdsSchema),
   warnings: Schema.Array(Schema.String),
   duration_ms: Schema.Number,

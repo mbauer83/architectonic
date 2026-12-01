@@ -12,7 +12,6 @@ from typing import Literal
 from src.application.viewpoints.trace_pipeline import TraceTable
 from src.domain.viewpoints.viewpoint_aggregation import AggregationSummary
 from src.domain.viewpoints.viewpoint_target_population import TargetPopulationSummary
-from src.domain.viewpoints.viewpoint_witness_steps import WitnessStep
 
 Membership = Literal["primary", "expanded"]
 
@@ -59,11 +58,9 @@ class ConnectionItemSummary:
     certainty: Literal["certain", "potential"] | None = None
     hops: int | None = None
     via_connection_ids: tuple[str, ...] = ()
-    witness_steps: tuple[WitnessStep, ...] = ()
-    """Derived connections only: the witness chain as an ORDERED source-to-target walk
-    (``via_connection_ids`` is unordered membership, never renderable as-is). Empty for
-    modeled connections — and for a derived connection whose chain can no longer be
-    reconstructed, which renderers must show as "chain unavailable", not as no chain."""
+    """Derived connections only: the modelled connections the derivation rests on — the key its
+    witness chain is read by, one connection at a time, by whoever shows it. The ordered chain is not
+    carried here: stated on every row it was most of an execution's bytes."""
 
 
 @dataclass(frozen=True)
@@ -87,8 +84,6 @@ class ViewpointExecutionResult:
     repo_scope: str
     executed_at: str
     index_generation: int | None
-    entity_ids: tuple[str, ...]
-    connection_ids: tuple[str, ...]
     entities: tuple[EntityItemSummary, ...]
     connections: tuple[ConnectionItemSummary, ...]
     total_entity_count: int
@@ -97,6 +92,7 @@ class ViewpointExecutionResult:
     returned_connection_count: int
     truncated: bool
     entity_limit: int
+    connection_limit: int
     matrix_axes: MatrixAxisIds | None
     warnings: tuple[str, ...]
     duration_ms: float

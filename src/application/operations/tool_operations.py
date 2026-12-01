@@ -10,6 +10,7 @@ OPERATIONS = (
     ),
     named_tool("artifact_diagram_scaffold", "read", r.repository("entity", tier="both", selection="repo_scope")),
     named_tool("artifact_query_viewpoint", "read", r.viewpoint_query),
+    named_tool("artifact_query_witness_chain", "read", r.repository("connection", tier="both", selection="repo_scope")),
     named_tool("artifact_verify", "read", r.repository(tier="both", selection="repo_scope")),
     named_tool("artifact_group", "write", r.group),
     named_tool("artifact_viewpoint", "administer", r.viewpoint_edit),

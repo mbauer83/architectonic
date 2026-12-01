@@ -94,6 +94,9 @@ class ResponseContract:
     #: What an `item` or `catalog` answer grows with, where that is not the model — the R.8 gate holds
     #: such answers to their budget but not to the 2 KB of growth a model-sized one is allowed.
     sized_by: str | None = None
+    #: What a refusal of this read says to do, where narrowing its arguments is not the remedy — an
+    #: answer bounded by configured limits is made smaller by lowering them, and the refusal names them.
+    remedy: str | None = None
 
     def __post_init__(self) -> None:
         if self.response_class not in CLASS_BUDGETS:
@@ -111,11 +114,11 @@ class ResponseContract:
 
     def with_page_size(self, size: int) -> ResponseContract:
         """This page, with its own default page size."""
-        return ResponseContract(self.response_class, self.override, size, self.sized_by)
+        return ResponseContract(self.response_class, self.override, size, self.sized_by, self.remedy)
 
     def sized_by_what(self, reason: str) -> ResponseContract:
         """This item or catalog, growing with `reason` rather than with the model."""
-        return ResponseContract(self.response_class, self.override, self.default_page_size, reason)
+        return ResponseContract(self.response_class, self.override, self.default_page_size, reason, self.remedy)
 
 
 #: Why an answer grows with the repository's uncommitted files rather than with its content.
@@ -143,7 +146,8 @@ class ResponseSize:
 
 
 #: Where measurements go. Every one at DEBUG, so a harness can collect them all; an answer over its
-#: budget at WARNING, which is what an operator sees. Observing only: nothing here refuses.
+#: budget at WARNING, which is what an operator sees. Each transport refuses an over-budget answer
+#: with `response_too_large`, in its own shape, from what `too_large` says.
 response_size_log = logging.getLogger("arch.response_budget")
 
 
@@ -160,3 +164,49 @@ def observe_response_size(
         extra={"response_size": measured},
     )
     return measured
+
+
+#: The arguments that make an answer smaller, in the order a caller should try them: fewer rows, fewer
+#: fields per row, the summary rather than the full form, a narrower filter. A refusal names those of
+#: them its operation takes — a remedy the operation does not offer is no remedy.
+NARROWING_ARGUMENTS: tuple[str, ...] = ("limit", "connection_limit", "fields", "detail", "filter", "element_id")
+
+
+@dataclass(frozen=True, slots=True)
+class ResponseTooLarge:
+    """Why an answer was refused rather than sent: what it measured, against what, and how to ask for less."""
+
+    budget: int
+    size: int
+    narrow_by: tuple[str, ...]
+    #: The operation's own remedy (`ResponseContract.remedy`), said after the narrowing arguments.
+    remedy: str | None = None
+
+    @property
+    def message(self) -> str:
+        narrowing = (
+            f"ask for less with {', '.join(self.narrow_by)}"
+            if self.narrow_by
+            else "ask for a narrower subject"
+        )
+        stated = f" {self.remedy}" if self.remedy else ""
+        return (
+            f"The answer is {self.size} bytes, over this operation's response budget of {self.budget} bytes; "
+            f"{narrowing}.{stated}"
+        )
+
+
+def too_large(
+    measured: ResponseSize, accepted: frozenset[str], contract: ResponseContract,
+) -> ResponseTooLarge | None:
+    """The refusal an answer earns, or None when it is within its budget.
+
+    `accepted` is what the operation takes as arguments; the refusal names the narrowing ones among
+    them, in `NARROWING_ARGUMENTS` order, and then the contract's own remedy, if it states one.
+    """
+    if not measured.over_budget or measured.budget is None:
+        return None
+    return ResponseTooLarge(
+        measured.budget, measured.size, tuple(name for name in NARROWING_ARGUMENTS if name in accepted),
+        contract.remedy,
+    )

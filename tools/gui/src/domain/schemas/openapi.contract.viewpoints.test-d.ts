@@ -21,7 +21,6 @@ import type {
   ViewpointDiagramResultSchema,
   ViewpointExecutionResultSchema,
   ViewpointProjectionSchema,
-  WitnessStepSchema,
 } from './viewpoints'
 import type {
   AuthoritativePatternResultSchema,
@@ -52,15 +51,12 @@ describe('viewpoint execution', () => {
     >()
   })
 
-  it('decodes each selected item, its witness chain included', () => {
+  it('decodes each selected item; a derived one names its witnesses, read per connection', () => {
     expectTypeOf<SchemaType<typeof EntityItemSummarySchema>>().toEqualTypeOf<
       Immutable<components['schemas']['EntityItemSummaryResponse']>
     >()
     expectTypeOf<SchemaType<typeof ConnectionItemSummarySchema>>().toEqualTypeOf<
       Immutable<components['schemas']['ConnectionItemSummaryResponse']>
-    >()
-    expectTypeOf<SchemaType<typeof WitnessStepSchema>>().toEqualTypeOf<
-      Immutable<components['schemas']['WitnessStepResponse']>
     >()
   })
 

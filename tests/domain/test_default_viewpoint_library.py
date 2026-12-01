@@ -121,9 +121,9 @@ def test_every_standard_definition_returns_a_non_empty_population() -> None:
             read_access=store,
             registries=_REGISTRIES,
             index_generation=None,
-            max_entities=500,
+            max_entities=500, max_connections=10_000,
             default_limit=500,
             timeout_seconds=10.0,
         )
-        assert result.entity_ids, f"{definition.slug}: empty population"
+        assert tuple(entity.id for entity in result.entities), f"{definition.slug}: empty population"
         assert result.query_summary

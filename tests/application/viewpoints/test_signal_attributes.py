@@ -25,7 +25,7 @@ from src.domain.viewpoints.viewpoints import (
 from tests.application.viewpoints._fixtures import REGISTRIES, Store, entity
 
 _DEFAULTS: dict[str, object] = dict(
-    max_entities=500, default_limit=500, timeout_seconds=10.0, index_generation=None,
+    max_entities=500, max_connections=10_000, default_limit=500, timeout_seconds=10.0, index_generation=None,
 )
 
 SIGNAL_ATTR = DerivedAttribute(
@@ -123,7 +123,8 @@ class TestPresentationOnlySignalAttributes:
             read_access=_store(),
             registries=REGISTRIES,
             signal_capability=capability,  # type: ignore[arg-type]
-        )
+            limit=1000, connection_limit=10_000,
+        ).projection
         assert len(capability.calls) == 1
         called_ids, _metrics = capability.calls[0]
         # Only the two retained application components — never the goal.
@@ -138,7 +139,8 @@ class TestPresentationOnlySignalAttributes:
             read_access=_store(),
             registries=REGISTRIES,
             signal_capability=capability,  # type: ignore[arg-type]
-        )
+            limit=1000, connection_limit=10_000,
+        ).projection
         assert any("signals unavailable" in w for w in projection.warnings)
         # Entities still project — just without signal-driven styling.
         entity_items = [i for i in projection.items if i.item_kind == "entity"]

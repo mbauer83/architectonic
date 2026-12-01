@@ -10,7 +10,7 @@ the generic client timeout is not a promise this surface can keep.
 
 from __future__ import annotations
 
-from src.application.response_contract import CATALOG, EXPORT, ITEM, PAGE
+from src.application.response_contract import CATALOG, EXPORT, ITEM, PAGE, BudgetOverride, ResponseContract
 from src.infrastructure.rest.route_policy._types import MEDIA, TYPED, RouteRow
 
 _ID = ("artifact_id",)
@@ -75,7 +75,11 @@ DIAGRAM_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/diagrams/{artifact_id}/context", "subresource", "diagrams_read_diagram_context",
         TYPED, identity_parameters=_ID, cache_directive="no-cache",
-        response=ITEM,
+        # Every element and relation one diagram draws, with what the editor shows of each: sized by
+        # the diagram, not the model — ~290 KB for the largest diagram of this repository's own model.
+        response=ResponseContract("item", BudgetOverride(
+            1024 * 1024, "a diagram's context carries every element it draws; the largest here is ~290 KB",
+        )),
     ),
     RouteRow(
         "GET", "/api/diagrams/{artifact_id}/svg", "subresource", "diagrams_read_diagram_svg", MEDIA,
