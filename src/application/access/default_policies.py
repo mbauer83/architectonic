@@ -46,6 +46,11 @@ def clearance_role(level: str) -> str:
 #: Every level a clearance can be granted for; TLP:WHITE is what any clearance reads anyway.
 CLEARANCE_LEVELS: Final = TLP_ORDER[1:]
 
+#: The roles that reach the assurance store. The store belongs to the deployment, so they are given on the
+#: deployment only: given on an engagement or a space they would read as access and reach nothing. Which
+#: engagements' items a holder reads comes from their ordinary roles (7.5).
+DEPLOYMENT_ONLY_ROLES: Final = frozenset({ASSURANCE_WRITER, *(clearance_role(level) for level in CLEARANCE_LEVELS)})
+
 #: Every role the product ships.
 ROLES: Final = (READER, WRITER, ADMIN, ASSURANCE_WRITER, *(clearance_role(level) for level in CLEARANCE_LEVELS))
 

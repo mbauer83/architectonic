@@ -389,7 +389,9 @@ assurance diagram above the reader's clearance is answered as one that does not 
 API, the MCP tools and the diagram viewer alike. An account with no clearance is refused the store's
 operations.
 
-Writing the store takes the role `assurance-writer` as well, given on the whole deployment. A writer
+Writing the store takes the role `assurance-writer` as well, given on the whole deployment. Both
+kinds of role are given on the deployment only; giving one on an engagement or a space is refused,
+because which engagements' assurance work a holder reads comes from their ordinary roles there. A writer
 cannot classify a record above their own clearance, and a record above it cannot be edited or deleted
 by them.
 

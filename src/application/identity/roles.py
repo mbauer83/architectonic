@@ -13,13 +13,14 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-from src.application.access.default_policies import ROLES
+from src.application.access.default_policies import DEPLOYMENT_ONLY_ROLES, ROLES
 from src.application.access.grants import Grant, current_grants
 from src.application.identity.accounts import record
 from src.application.identity.context import Identity, IdentityRefused
 from src.application.identity.ports import IdentityView
 from src.application.identity.records import RoleAssignment, SubjectKind, TokenRecord
 from src.application.identity.system_administrators import groups_of, is_system_administrator
+from src.domain.identity.grant_scope import DEPLOYMENT_SCOPE
 from src.domain.identity.principal import PrincipalId
 
 
@@ -53,6 +54,13 @@ def assign_role(
     administers the place it belongs to (`groups.group_role_rule`)."""
     if grant.role not in roles:
         raise IdentityRefused("unknown_role", f"There is no role {grant.role!r}; the roles are {', '.join(roles)}.")
+    if grant.role in DEPLOYMENT_ONLY_ROLES and grant.scope != DEPLOYMENT_SCOPE:
+        raise IdentityRefused(
+            "deployment_only_role",
+            f"{grant.role} is granted on the deployment only. Clearance reads the assurance store, which "
+            "belongs to the deployment; which engagements' assurance work its holder reads comes from their "
+            "ordinary roles on those engagements.",
+        )
     with identity.store.writing() as change:
         if not _known(change, grant.subject_kind, grant.subject_id):
             raise IdentityRefused("unknown_account", "There is no such account or group.")
