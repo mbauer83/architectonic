@@ -179,7 +179,7 @@ def test_a_deactivated_account_is_purged_after_the_period_and_its_journal_entrie
     stored = (tmp_path / "identity" / "identity.sqlite3").read_bytes()
     assert b"ada@example.org" not in stored and b"Ada" not in stored
     assert any(
-        entry.kind == "account-disabled" and entry.subject == {"account": ada.id}
+        entry.kind == "account-disabled" and entry.subject["account"] == ada.id
         for entry in identity.journal.entries()
     )
 

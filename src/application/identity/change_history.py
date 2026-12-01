@@ -97,7 +97,8 @@ def _place_of(view: IdentityView, entry: JournalEntry) -> GrantScope:
 def _journalled(view: IdentityView, entry: JournalEntry) -> ChangeRecord:
     return ChangeRecord(
         id=f"journal:{entry.sequence}", at=entry.at, kind=entry.kind, by=entry.subject.get("by"),
-        subject={key: value for key, value in entry.subject.items() if key != "batch"}, place=_place_of(view, entry),
+        subject={key: value for key, value in entry.subject.items() if key not in ("batch", "by")},
+        place=_place_of(view, entry),
         batch=entry.subject.get("batch"),
     )
 

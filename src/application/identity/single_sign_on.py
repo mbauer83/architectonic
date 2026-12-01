@@ -34,6 +34,8 @@ from src.application.identity.system_administrators import owner_assignment, sys
 from src.domain.identity.principal import PrincipalId, new_principal_id
 
 logger = logging.getLogger(__name__)
+#: Who changes the memberships a provider's groups claim decides, in the change history.
+_PROVIDER = "identity-provider"
 
 _NAME_LIMIT = 200
 
@@ -152,10 +154,10 @@ def _follow_the_claim(
             logger.warning("Single sign-on: kept the last system administrator in group %s.", group_id)
             continue
         change.remove_membership(group_id, account_id)
-        record(identity, change, now, "membership-removed", {"group": group_id, "account": account_id})
+        record(identity, change, now, "membership-removed", {"group": group_id, "account": account_id, "by": _PROVIDER})
     for group_id in wanted - held.keys():
         change.put_membership(Membership(group_id, account_id, source="provider"))
-        record(identity, change, now, "membership-added", {"group": group_id, "account": account_id})
+        record(identity, change, now, "membership-added", {"group": group_id, "account": account_id, "by": _PROVIDER})
 
 
 def sign_in(identity: Identity, who: ProviderIdentity, mapping: GroupMapping, *, now: int) -> LoggedIn:

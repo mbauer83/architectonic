@@ -15,6 +15,7 @@ import secrets
 from collections.abc import Callable, Mapping
 from dataclasses import replace
 
+from src.application.access.acting import NoActingPrincipal, acting_principal
 from src.application.identity.context import Identity, IdentityRefused
 from src.application.identity.ports import IdentityChange, IdentityView
 from src.application.identity.records import Account, Group, GroupScope, Membership
@@ -24,10 +25,23 @@ from src.domain.identity.principal import PrincipalId, new_principal_id
 
 
 def record(identity: Identity, change: IdentityChange, at: int, kind: str, subject: Mapping[str, str]) -> None:
-    """Append one journal entry for a change this transaction is about to commit."""
+    """Append one journal entry for a change this transaction is about to commit.
+
+    The entry names who made the change (`by`): the one the caller states, or else the principal the
+    unit of work acts as — the account a request came from, whichever use case writes the entry. Only a
+    change no principal makes (a command on the host) is recorded without one.
+    """
+    authored = subject if "by" in subject or (author := _acting_author()) is None else {**subject, "by": author}
     identity.journal.append(
-        at=at, kind=kind, subject=subject, generation=change.generation_after_commit(), epoch=change.meta().epoch,
+        at=at, kind=kind, subject=authored, generation=change.generation_after_commit(), epoch=change.meta().epoch,
     )
+
+
+def _acting_author() -> str | None:
+    try:
+        return str(acting_principal().id)
+    except NoActingPrincipal:
+        return None
 
 
 def existing_account(change: IdentityChange, principal_id: PrincipalId) -> Account:
