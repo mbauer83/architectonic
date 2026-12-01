@@ -5,8 +5,9 @@ node list answers rows, so a reader that needs what a row leaves out for many no
 wizard reads each risk's treatment and each obligation's citation from its attributes) names them
 here rather than reading one node per request.
 
-Exposure-filtered like the direct read (`/api/assurance/nodes/{node_id}`): an id absent or above the
-reader's ceiling is listed in ``not_found``, the two indistinguishable, and a locked store is 423.
+Exposure-filtered like the direct read (`/api/assurance/nodes/{node_id}`), through the one policy of the
+request: an id absent, above the reader's ceiling or of an engagement the reader does not read is listed
+in ``not_found``, all indistinguishable, and a locked store is 423.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 from fastapi.responses import JSONResponse
 
-from src.application.assurance.exposure import AssuranceExposurePolicy
+from src.application.assurance.exposure import exposure_policy_of
 from src.application.assurance.node_listing import RECORDS_PER_READ, visible_records
 from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context
 from src.infrastructure.rest.contracts.assurance_nodes import AssuranceNodeRecordsResponse
@@ -44,7 +45,7 @@ def read_assurance_node_records(
             )]),
         )
     ctx = get_assurance_context()
-    policy = AssuranceExposurePolicy(ctx.max_classification, ctx.is_available())
+    policy = exposure_policy_of(ctx)
     if policy.check_locked():
         raise _locked_response()
     found = visible_records(ctx.store, policy, named)

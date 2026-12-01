@@ -126,6 +126,19 @@ class TestAReadNeedsTheItemsEngagement:
         assert _over_mcp(served, bo) == {nodes[ENGAGEMENT]}
         assert _browser(served, "bo").get(f"/api/assurance/nodes/{nodes[OTHER]}").status_code == 404
 
+    def test_the_batched_record_read_withholds_anothers_node(self, served: ServedAccounts, store: Any) -> None:
+        """The node-records read is filtered like the direct read: another engagement's node is not found."""
+        nodes = _amber_in_each(store)
+        cleared(served.identity, account(served.identity, "bo", role=READER), TLP_AMBER)
+
+        answer = _browser(served, "bo").get(
+            "/api/assurance/node-records", params={"node_id": [nodes[ENGAGEMENT], nodes[OTHER]]},
+        )
+
+        assert answer.status_code == 200, answer.text
+        assert [record["node_id"] for record in answer.json()["records"]] == [nodes[ENGAGEMENT]]
+        assert answer.json()["not_found"] == [nodes[OTHER]]
+
     def test_a_reader_of_both_is_shown_both(self, served: ServedAccounts, store: Any) -> None:
         nodes = _amber_in_each(store)
         bo = cleared(served.identity, account(served.identity, "bo", role=READER), TLP_AMBER)
