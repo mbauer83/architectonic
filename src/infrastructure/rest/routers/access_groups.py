@@ -52,6 +52,8 @@ def _group(listing: GroupListing) -> dict[str, Any]:
         "engagement": listing.group.engagement,
         "members": [{"account_id": member, "expires_at": ends} for member, ends in listing.members],
         "holds_roles_on": list(listing.holds_roles_on),
+        "deactivated": {"engagement": listing.group.engagement, "since": listing.deactivated_since}
+        if listing.deactivated_since is not None else None,
     }
 
 

@@ -104,16 +104,21 @@ def accept_upgrade(
         raise AttachRefused("changed_since_checked", "The upgrade is not what was reviewed any more. Review it again.")
     branch = f"arch-upgrade/format-{review.to_format}"
     published: Published = "nothing" if publisher.merged(root) else "branch"
+    commit: str | None = None
     if review.steps:
         runner.apply(root)
         trailers = (f"Requested-by: {requested_by}", f"Upgraded-from: format {review.from_format or 'unstamped'}")
-        publisher.commit(root, f"Upgrade the repository to format {review.to_format}", trailers)
+        commit = publisher.commit(root, f"Upgrade the repository to format {review.to_format}", trailers)
         published = publisher.publish(root, fallback_branch=branch)
     opens = published != "branch"
     with identity.store.writing() as change:
         if opens:
             change.drop_attached_engagement(name)
             change.put_attached_engagement(replace(attached, read_only=False))
+            change.end_awaited_merge(name)
+        elif commit is not None:
+            # Read until the branch is merged upstream and the upgrade accepted again: what the banner says.
+            change.await_merge(name, branch, commit, now)
         record(identity, change, now, "engagement-upgraded", {
             "engagement": name, "by": by, "published": published, "to_format": review.to_format,
         })

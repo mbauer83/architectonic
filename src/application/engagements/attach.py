@@ -145,6 +145,7 @@ def detach_engagement(
                 f"{name} was not attached here: it is served by the backend's start configuration, or not at all.",
             )
         change.drop_attached_engagement(name)
+        change.end_awaited_merge(name)
         change.mark_detached(name, now)
         record(identity, change, now, "engagement-detached", {"engagement": name, "by": by})
     serving.withdraw(name)

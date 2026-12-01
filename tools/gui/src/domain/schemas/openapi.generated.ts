@@ -5396,6 +5396,7 @@ export interface components {
          *     would have done.
          */
         AccountChangedResponse: {
+            address_conflict: components["schemas"]["AddressConflictResponse"] | null;
             /** Created At */
             created_at: number;
             /** Disabled At */
@@ -5477,6 +5478,7 @@ export interface components {
          * @description An account as a system administrator sees it. `login`, `display_name` and `email` are null once purged.
          */
         AccountResponse: {
+            address_conflict: components["schemas"]["AddressConflictResponse"] | null;
             /** Created At */
             created_at: number;
             /** Disabled At */
@@ -5603,6 +5605,19 @@ export interface components {
              * @enum {string}
              */
             kind: "add_member";
+        };
+        /**
+         * AddressConflictResponse
+         * @description The identity provider gives the account an address another account here has. It keeps `kept`, and
+         *     mail to it is held, until the two no longer collide.
+         */
+        AddressConflictResponse: {
+            /** Kept */
+            kept: string | null;
+            /** Provider */
+            provider: string;
+            /** Since */
+            since: number;
         };
         /** AddRowBody */
         AddRowBody: {
@@ -6420,6 +6435,7 @@ export interface components {
          * @description A role assignment in a list of them. `id` names the row and nothing else.
          */
         AssignmentResponse: {
+            deactivated: components["schemas"]["DeactivatedResponse"] | null;
             /** Engagement */
             engagement: string | null;
             /** Expires At */
@@ -7910,6 +7926,19 @@ export interface components {
              * @enum {string}
              */
             verdict: "pass" | "gap" | "not_applicable";
+        };
+        /**
+         * AwaitingMergeResponse
+         * @description Its upgrade is committed and pushed to `branch`, because the remote refused a push to its own
+         *     branch: it is served read-only until that branch is merged upstream and the upgrade accepted again.
+         */
+        AwaitingMergeResponse: {
+            /** Branch */
+            branch: string;
+            /** Commit */
+            commit: string;
+            /** Since */
+            since: number;
         };
         /**
          * BackendIdentityResponse
@@ -10065,6 +10094,16 @@ export interface components {
             total: number;
             /** Type Id */
             type_id: string;
+        };
+        /**
+         * DeactivatedResponse
+         * @description Deactivated because the engagement it is scoped to was detached; active again when it is attached.
+         */
+        DeactivatedResponse: {
+            /** Engagement */
+            engagement: string;
+            /** Since */
+            since: number;
         };
         /**
          * DecisionPageResponse
@@ -12640,6 +12679,7 @@ export interface components {
             attached_at: number | null;
             /** Attached By */
             attached_by: string | null;
+            awaiting_merge: components["schemas"]["AwaitingMergeResponse"] | null;
             /** Format Contract */
             format_contract: string | null;
             /** Name */
@@ -14108,6 +14148,7 @@ export interface components {
          * @description A group: a subject roles are given to, and the accounts that hold them through it.
          */
         GroupResponse: {
+            deactivated: components["schemas"]["DeactivatedResponse"] | null;
             /** Engagement */
             engagement: string | null;
             /** Holds Roles On */

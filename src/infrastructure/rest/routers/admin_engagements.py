@@ -116,12 +116,14 @@ def _engagement(access: AccessRuntime, name: str) -> dict[str, Any]:
     """An engagement served, or attached and waiting for its upgrade, as the list shows it."""
     with access.accounts.store.reading() as view:
         attached = next((held for held in view.attached_engagements() if held.name == name), None)
+        waiting = view.upgrades_awaiting_merge().get(name)
     served = _served.find(name)
     root = served.root if served is not None else attachment_root(access, name)
     return {
         "name": name, "address": f"/e/{name}/", "origin": "attached" if attached else "start",
         "source": attached.source if attached else None,
         "read_only": served.read_only if served is not None else True, "pending_upgrade": served is None,
+        "awaiting_merge": {"branch": waiting[0], "commit": waiting[1], "since": waiting[2]} if waiting else None,
         "format_contract": read_format_contract_version(root) if root is not None else None,
         "spaces": _spaces_holding(access, name),
         "administrators": administrators_of(access.at(name, None), GrantScope(name)),

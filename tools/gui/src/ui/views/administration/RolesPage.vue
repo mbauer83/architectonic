@@ -12,7 +12,7 @@ import type { Administrator } from '../../../domain/schemas/access'
 import type { Assignment, Role } from '../../../domain/schemas/accessAdministration'
 import { engagementOf, roleName } from '../../../domain/accessRoles'
 import { rolePlaces } from '../../../domain/rolePlaces'
-import { roleMatrix, type MatrixColumn, type MatrixRow } from '../../../domain/roleMatrix'
+import { assignmentMatrix, type MatrixColumn, type MatrixRow } from '../../../domain/roleMatrix'
 import { ATTENTION_DAYS } from '../../../domain/administrationAttention'
 import { nowInSeconds } from '../../../domain/posixTime'
 import { useAccess } from '../../composables/useAccess'
@@ -20,6 +20,7 @@ import { useAdministrationNames } from '../../composables/useAdministrationNames
 import RoleCellPanel from '../../components/administration/RoleCellPanel.vue'
 import GiveRolesDialog from '../../components/administration/GiveRolesDialog.vue'
 import SubjectPicker from '../../components/administration/SubjectPicker.vue'
+import DeactivatedMarker from '../../components/administration/DeactivatedMarker.vue'
 
 const { state } = useAccess()
 const names = useAdministrationNames()
@@ -39,9 +40,9 @@ const here = computed(() => (state.value === null ? '' : engagementOf(state.valu
 const places = computed(() => rolePlaces(state.value))
 const spaces = computed(() => places.value
   .filter((candidate) => candidate.space !== null).map((candidate) => candidate.space ?? ''))
-const matrix = computed(() => roleMatrix(assignments.value, spaces.value, here.value, {
+const matrix = computed(() => assignmentMatrix(assignments.value, spaces.value, here.value, {
   text: text.value.trim() || undefined, role: role.value || undefined,
-  space: place.value === '' ? undefined : (place.value === 'engagement' ? null : place.value),
+  column: place.value || undefined,
   endingWithin: ending.value ? { now: nowInSeconds(), days: ATTENTION_DAYS } : undefined,
 }, names.nameOf))
 const systemAdministrators = computed(() => {
@@ -55,7 +56,11 @@ const systemAdministrators = computed(() => {
 const otherAdministrators = computed(() => administrators.value
   .filter((who) => !who.system_administrator && who.id !== state.value?.principal?.id)
   .map((who) => who.display_name ?? who.login))
-const columnName = (column: MatrixColumn): string => (column.space === null ? `All of ${here.value}` : column.space)
+const columnName = (column: MatrixColumn): string => {
+  const engagement = column.detachedEngagement ?? here.value
+  if (column.space === null) return `All of ${engagement}`
+  return column.detachedEngagement ? `${column.space} in ${engagement}` : column.space
+}
 const placeKey = (column: MatrixColumn): string => (column.space === null ? 'engagement' : `space:${column.space}`)
 const subjectLine = (row: MatrixRow): string => {
   if (row.subjectKind === 'account') return ''
@@ -139,7 +144,7 @@ onMounted(async () => {
         <option
           v-for="column in matrix.columns"
           :key="column.key"
-          :value="column.space ?? 'engagement'"
+          :value="column.key"
         >
           {{ columnName(column) }}
         </option>
@@ -183,7 +188,7 @@ onMounted(async () => {
           <tbody>
             <tr v-if="matrix.rows.length === 0">
               <td :colspan="matrix.columns.length + 2">
-                Nobody holds a role here yet.
+                No role assignments match.
               </td>
             </tr>
             <tr
@@ -202,19 +207,26 @@ onMounted(async () => {
                   type="button"
                   class="matrix__cell"
                   :class="{ 'matrix__cell--open': opened?.row.key === row.key && opened?.column.key === column.key }"
-                  :aria-label="`${names.nameOf(row.subjectId)} in ${columnName(column)}`"
+                  :aria-label="column.detachedEngagement ? undefined
+                    : `${names.nameOf(row.subjectId)} in ${columnName(column)}`"
+                  :disabled="!!column.detachedEngagement && matrix.cell(row, column).length === 0"
                   @click="opened = { row, column }"
                 >
                   <span
-                    v-for="held in matrix.cell(row, column)"
-                    :key="held.assignment.id"
+                    v-for="{ assignment, breadth } in matrix.cell(row, column)"
+                    :key="assignment.id"
                     class="chip"
-                    :class="{ 'chip--quiet': held.breadth !== 'here' }"
-                  >{{ roleName(held.assignment.role) }}<template
-                    v-if="held.breadth !== 'here'"
-                  > · {{ held.breadth }}</template></span>
+                    :class="{ 'chip--quiet': breadth !== 'here' || assignment.deactivated }"
+                  >{{ roleName(assignment.role) }}<template
+                    v-if="breadth !== 'here'"
+                  > · {{ breadth }}</template>
+                    <DeactivatedMarker
+                      v-if="assignment.deactivated"
+                      :deactivated="assignment.deactivated"
+                    />
+                  </span>
                   <span
-                    v-if="matrix.cell(row, column).length === 0"
+                    v-if="!column.detachedEngagement && matrix.cell(row, column).length === 0"
                     class="matrix__empty"
                   >+</span>
                 </button>
@@ -236,7 +248,8 @@ onMounted(async () => {
         v-if="opened"
         :key="`${opened.row.key}|${opened.column.key}`"
         :title="`${names.nameOf(opened.row.subjectId)} · ${columnName(opened.column)}`"
-        :held="matrix.cell(opened.row, opened.column)"
+        :roles="matrix.cell(opened.row, opened.column)"
+        :can-add="!opened.column.detachedEngagement"
         :here="here"
         :me="state?.principal?.id ?? null"
         :other-administrators="otherAdministrators"
@@ -287,7 +300,9 @@ onMounted(async () => {
   display: flex; flex-wrap: wrap; gap: 4px; min-height: 26px; min-width: 60px; width: 100%; padding: 2px;
   border: 2px solid transparent; border-radius: 5px; background: none; cursor: pointer; font: inherit; text-align: left;
 }
-.matrix__cell:hover { background: var(--hover); }
+.matrix__cell:hover:not(:disabled) { background: var(--hover); }
+.matrix__cell:disabled { cursor: default; }
+.matrix__cell .chip :deep(.chip) { padding: 0 4px; border: 0; }
 .matrix__cell--open { border-color: var(--accent); }
 .matrix__empty { color: var(--faint); }
 @media (max-width: 1100px) { .roles__body { grid-template-columns: 1fr; } }

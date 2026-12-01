@@ -71,6 +71,10 @@ def _attached(served: ServedAccounts) -> TestClient:
     return olga
 
 
+def _row(olga: TestClient) -> dict[str, Any]:
+    return {row["name"]: row for row in olga.get("/admin/api/engagements").json()["items"]}["ENG-B"]
+
+
 def _decide(olga: TestClient, served: ServedAccounts, decision: str, digest: str | None) -> Any:
     return olga.post(_UPGRADE, json={"decision": decision, "expected_digest": digest}, headers=served.page_headers)
 
@@ -148,6 +152,11 @@ def test_where_the_remote_refuses_the_push_it_waits_on_a_branch_until_merged(
     branch = f"arch-upgrade/format-{FORMAT_CONTRACT_VERSION}"
     assert (waiting["published"], waiting["branch"], waiting["read_only"]) == ("branch", branch, True)
     assert _git(remote, "branch", "--list", branch)
+    row = _row(olga)
+    assert (row["read_only"], row["pending_upgrade"]) == (True, False), "opened read-only at once"
+    waits = row["awaiting_merge"]
+    assert (waits["branch"], waits["commit"]) == (branch, _git(root, "rev-parse", "HEAD"))
+    assert olga.get("/e/ENG-B/api/entities").status_code == 200, "served, for reading"
     still = _decide(olga, served, "accept", olga.get(_UPGRADE).json()["digest"]).json()
     assert still["read_only"] is True, "not merged upstream yet"
 
@@ -155,3 +164,4 @@ def test_where_the_remote_refuses_the_push_it_waits_on_a_branch_until_merged(
     opened = _decide(olga, served, "accept", olga.get(_UPGRADE).json()["digest"]).json()
 
     assert (opened["published"], opened["read_only"]) == ("nothing", False)
+    assert _row(olga)["awaiting_merge"] is None

@@ -15,6 +15,7 @@ import { toastKey } from '../../keys'
 import ConfirmDialog from '../ConfirmDialog.vue'
 import ChangePreview from './ChangePreview.vue'
 import AddMembersDialog from './AddMembersDialog.vue'
+import DeactivatedMarker from './DeactivatedMarker.vue'
 
 const props = defineProps<{ group: Group, mayChange: boolean, accounts: readonly AccountName[], nameOf: NameOf }>()
 const emit = defineEmits<{ changed: [], deleted: [] }>()
@@ -90,6 +91,10 @@ const added = (): void => {
     </h2>
     <p class="muted">
       Belongs to {{ place(group) }}.
+      <DeactivatedMarker
+        v-if="group.deactivated"
+        :deactivated="group.deactivated"
+      />
       <template v-if="group.holds_roles_on.length > 0">
         Holds roles on {{ group.holds_roles_on.map((place) => place.replace(':', ' ')).join(', ') }}.
       </template>

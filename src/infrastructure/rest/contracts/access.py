@@ -190,6 +190,15 @@ class AllTokensResponse(PageEnvelope):
     items: list[OwnedTokenResponse]
 
 
+class AddressConflictResponse(Closed):
+    """The identity provider gives the account an address another account here has. It keeps `kept`, and
+    mail to it is held, until the two no longer collide."""
+
+    kept: str | None
+    provider: str
+    since: int
+
+
 class AccountResponse(Closed):
     """An account as a system administrator sees it. `login`, `display_name` and `email` are null once purged."""
 
@@ -203,6 +212,8 @@ class AccountResponse(Closed):
     origin: Literal["local", "provider"]
     #: The issuer of that identity provider; null for a local account.
     provider: str | None
+    #: Null unless the provider's address for the account is another account's here.
+    address_conflict: AddressConflictResponse | None
     system_administrator: bool
     created_at: int
     disabled_at: int | None
@@ -364,6 +375,13 @@ class PolicySetResponse(Closed):
     roles: list[str]
 
 
+class DeactivatedResponse(Closed):
+    """Deactivated because the engagement it is scoped to was detached; active again when it is attached."""
+
+    engagement: str
+    since: int
+
+
 class GroupMemberResponse(Closed):
     account_id: str
     #: When the membership ends by itself; null where it has no end.
@@ -381,6 +399,8 @@ class GroupResponse(Closed):
     members: list[GroupMemberResponse]
     #: Every scope the group holds a role on: `deployment`, `engagement:<name>` or `space:<name>/<space>`.
     holds_roles_on: list[str]
+    #: Null while the group's engagement is attached.
+    deactivated: DeactivatedResponse | None
 
 
 class GroupPageResponse(Closed):
@@ -500,7 +520,9 @@ class ChangesMadeResponse(Closed):
     would_change: IdentityChangePreviewResponse | None
     #: The batch the changes were made in, as the change history names it; null in a preview.
     batch: str | None
-    #: Each account the list created, by the `ref` it was given there, with its id; empty in a preview.
+    #: Each account the list created, by the `ref` it was given there, with its id. In a preview, the id
+    #: the preview made it under: its `would_change` names the account by that id. A list made after the
+    #: preview gives the account another.
     created: dict[str, str]
 
 

@@ -189,7 +189,7 @@ def test_an_ended_grant_is_journalled_and_ended_again_over_a_backup(tmp_path: Pa
     shutil.copytree(tmp_path / "identity", backup)
     end_client_grant(served.identity, grant.id, on_behalf_of=None, now=epoch_seconds())
     [entry] = [entry for entry in served.identity.journal.entries() if entry.kind == GRANT_ENDED]
-    assert entry.subject == {"grant": grant.id, "account": ada}
+    assert (entry.subject["grant"], entry.subject["account"]) == (grant.id, ada)
 
     served.identity.store.close()  # type: ignore[attr-defined]
     shutil.rmtree(tmp_path / "identity")

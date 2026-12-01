@@ -51,6 +51,15 @@ class EngagementCheckResponse(Closed):
     digest: str
 
 
+class AwaitingMergeResponse(Closed):
+    """Its upgrade is committed and pushed to `branch`, because the remote refused a push to its own
+    branch: it is served read-only until that branch is merged upstream and the upgrade accepted again."""
+
+    branch: str
+    commit: str
+    since: int
+
+
 class EngagementResponse(Closed):
     """An engagement this deployment serves."""
 
@@ -67,6 +76,8 @@ class EngagementResponse(Closed):
     #: Attached, and too old to open until its upgrade is accepted: it is not served at its address, and
     #: its upgrade is reviewed and accepted from the administration.
     pending_upgrade: bool
+    #: Null unless its upgrade waits on a branch to be merged upstream.
+    awaiting_merge: AwaitingMergeResponse | None
     #: The format contract its repository is stamped with; null where it carries no stamp.
     format_contract: str | None
     #: The spaces that hold it, or part of it, by name.

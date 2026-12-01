@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query, Request
 
 from src.application.access.default_policies import ROLES
-from src.application.access.grants import Grant, current_grants
+from src.application.access.grants import Grant, assigned_grants
 from src.application.response_shaping import page_body
 from src.domain.clock import epoch_seconds
 from src.domain.paging import page_in_order
@@ -22,9 +23,13 @@ from src.infrastructure.rest.routers._paging import PageQuery, row_by_id
 router = APIRouter(tags=[TAG_ACCESS_ROLES])
 
 
-def _row(grant: Grant) -> dict[str, Any]:
+def _row(grant: Grant, detached: Mapping[str, int]) -> dict[str, Any]:
     place = f"{grant.scope.engagement or ''}/{grant.scope.space or ''}"
-    return {"id": f"{grant.subject_kind}:{grant.subject_id}:{grant.role}:{place}", **grant_as_shown(grant)}
+    since = detached.get(grant.scope.engagement) if grant.scope.engagement is not None else None
+    return {
+        "id": f"{grant.subject_kind}:{grant.subject_id}:{grant.role}:{place}", **grant_as_shown(grant),
+        "deactivated": {"engagement": grant.scope.engagement, "since": since} if since is not None else None,
+    }
 
 
 @router.get("/admin/api/access/assignments", response_model=AssignmentPageResponse,
@@ -43,14 +48,15 @@ def list_assignments(
     caller = account_caller(request, access)
     of_a_place_they_administer = administers(access, caller, "access_list_assignments")
     with access.accounts.store.reading() as view:
+        detached = view.engagements_detached_since()
         held = [
-            grant for grant in current_grants(view, epoch_seconds())
+            grant for grant in assigned_grants(view, epoch_seconds())
             if of_a_place_they_administer(view, grant.scope)
             and (engagement is None or grant.scope.engagement == engagement)
             and (space is None or grant.scope.space == space)
             and (subject is None or grant.subject_id == subject)
         ]
-    return page_body(page_in_order([_row(grant) for grant in held], key=row_by_id, request=page))
+    return page_body(page_in_order([_row(grant, detached) for grant in held], key=row_by_id, request=page))
 
 
 @router.get("/admin/api/access/roles", response_model=RolePageResponse,

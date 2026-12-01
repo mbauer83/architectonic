@@ -26,6 +26,49 @@ const openAdministration = async (page: Page, section?: string): Promise<void> =
   if (section) await page.getByTestId('administration-nav').getByRole('link', { name: section, exact: true }).click()
 }
 
+test('a provider address conflict shows the kept address, mail hold, and change history', async ({ page }) => {
+  await signedIn(page)
+  const account = {
+    id: 'conflicted-account', login: 'lea@example.test', display_name: 'Lea Meyer', email: 'lea@example.test',
+    origin: 'provider', provider: 'Company sign-in', state: 'active', system_administrator: false,
+    created_at: 1700000000, disabled_at: null, expires_at: null,
+    address_conflict: { kept: 'lea@example.test', provider: 'claimed@example.test', since: 1700000000 },
+  }
+  const collection = (items: readonly unknown[]) => ({ items, next_cursor: null, total: items.length })
+  await page.route(/\/admin\/api\/access\/accounts(?:\?|$)/, (route) =>
+    route.fulfill({ json: collection([account]) }))
+  await page.route(/\/admin\/api\/access\/account-names(?:\?|$)/, (route) =>
+    route.fulfill({ json: collection([{ id: account.id, login: account.login, display_name: account.display_name }]) }))
+  await page.route(`**/admin/api/access/accounts/${account.id}/grants`, (route) => route.fulfill({
+    json: { system_administrator: false, direct: [], through_groups: [], groups: [], tokens: [] },
+  }))
+  await page.route(/\/admin\/api\/access\/changes(?:\?|$)/, (route) => route.fulfill({
+    json: collection(['address-conflict-cleared', 'address-conflict-opened'].map((kind, index) => ({
+      id: kind, kind, at: 1700000001 - index, by: account.id, subject: { account: account.id },
+      batch: null, engagement: null, space: null, expires_at: null,
+    }))),
+  }))
+
+  await openAdministration(page, 'Accounts')
+  const row = page.getByRole('row', { name: /Lea Meyer/ })
+  const tooltip = 'Kept address: lea@example.test. Provider address: claimed@example.test. Since 2023-11-14 22:13 UTC.'
+  const marker = 'provider address conflict'
+  const mail = 'Mail to this account is held until the conflict clears.'
+  await expect(row.getByText(marker, { exact: true })).toHaveAttribute('title', tooltip)
+  await expect(row.getByText(mail)).toBeVisible()
+  await row.click()
+  const panel = page.getByTestId('account-panel')
+  await expect(panel.getByText(marker, { exact: true })).toHaveAttribute('title', tooltip)
+  await expect(panel.getByText(mail)).toBeVisible()
+  await shot(page, 'part-b-provider-address-conflict')
+
+  await page.getByTestId('administration-nav').getByRole('link', { name: 'Changes', exact: true }).click()
+  const changes = page.getByTestId('changes')
+  await expect(changes).toContainText('Lea Meyer signed in with a conflicting provider address.')
+  await expect(changes).toContainText('Lea Meyer signed in and the provider address conflict cleared.')
+  await shot(page, 'part-b-address-conflict-history')
+})
+
 test.describe.serial('administration', () => {
   test('a system administrator reaches Administration from the account menu, and the overview leads', async ({ page }) => {
     await signedIn(page)
@@ -191,6 +234,20 @@ test.describe.serial('administration', () => {
     expect(offered).toContain(`All of ${engagement()}`)
     expect(offered).not.toContain('Whole deployment')
     await shot(page, '04-r-give')
+  })
+
+  test('change history names who disabled an account and who redeemed a password link', async ({ page }) => {
+    await signedIn(page)
+    const menuToggle = accountControl(page).getByRole('button')
+    await menuToggle.click()
+    const administrator = await page.getByRole('menu', { name: 'Your account' }).locator('strong').innerText()
+    await menuToggle.click()
+    await openAdministration(page, 'Changes')
+
+    const history = page.getByTestId('changes')
+    await expect(history.getByText(`${administrator} disabled Tom Becker.`, { exact: true })).toBeVisible()
+    await expect(history.getByText('Eva Admin set a password by link.', { exact: true })).toBeVisible()
+    await shot(page, 'part-a-change-history-authors')
   })
 
   test('the roles matrix shows every role per subject and place; a cell removes one with Undo (RO.1, RO.4)', async ({ page }) => {

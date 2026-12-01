@@ -230,7 +230,10 @@ class TestANewAccountInTheList:
         previewed = _sent(olga, served, [self._new("zoe", "zoe"), _role("assign_role", "new:zoe", READER)],
                           preview="true")
 
-        assert previewed.status_code == 200 and previewed.json()["created"] == {}, previewed.text
+        assert previewed.status_code == 200, previewed.text
+        zoe = previewed.json()["created"]["zoe"]
+        gained = {change["subject"] for change in previewed.json()["would_change"]["gained"]}
+        assert zoe in gained, "the preview names the account it would make, as the subject of what it gains"
         with served.identity.store.reading() as view:
             assert view.account_by_login("zoe") is None
 

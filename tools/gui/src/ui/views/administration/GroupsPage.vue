@@ -14,6 +14,7 @@ import { useAdministrationNames } from '../../composables/useAdministrationNames
 import DataTable from '../../components/DataTable.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import GroupDetail from '../../components/administration/GroupDetail.vue'
+import DeactivatedMarker from '../../components/administration/DeactivatedMarker.vue'
 
 const { state } = useAccess()
 const names = useAdministrationNames()
@@ -81,6 +82,13 @@ onMounted(names.load)
           empty-message="No groups yet."
           @row-click="(id) => { openId = id }"
         >
+          <template #name="{ row }">
+            {{ row.name }}
+            <DeactivatedMarker
+              v-if="row.deactivated"
+              :deactivated="row.deactivated"
+            />
+          </template>
           <template #place="{ row }">
             {{ placeOf(row) }}
           </template>

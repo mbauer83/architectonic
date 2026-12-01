@@ -13,6 +13,68 @@ const section = async (page: Page, name: string): Promise<void> => {
   await page.getByTestId('administration-nav').getByRole('link', { name, exact: true }).click()
 }
 
+test('checking an upgrade awaiting merge keeps the banner until the engagement reopens', async ({ page }) => {
+  await signedIn(page)
+  const name = 'ENG-WAITING'
+  const branch = 'arch-upgrade/format-3'
+  const commit = 'abcdef0123456789'
+  const requests: string[] = []
+  let reopened = false
+  await page.route(/\/admin\/api\/engagements(?:\?|$)/, (route) => route.fulfill({
+    json: {
+      items: [{
+        name, address: `/e/${name}/`, origin: 'attached', source: 'git (release)', read_only: !reopened,
+        pending_upgrade: false, awaiting_merge: reopened ? null : { branch, commit, since: 1700000000 },
+        format_contract: '3', spaces: [], administrators: [], attached_at: 1700000000, attached_by: null,
+      }],
+      next_cursor: null, total: 1,
+    },
+  }))
+  await page.route(`**/admin/api/engagements/${name}/upgrade`, async (route) => {
+    const request = route.request()
+    requests.push(request.method())
+    if (request.method() === 'GET') {
+      await route.fulfill({
+        json: { name, from_format: '3', to_format: '3', digest: `review-${requests.length}`, steps: [] },
+      })
+      return
+    }
+    expect(request.postDataJSON()).toEqual({ decision: 'accept', expected_digest: `review-${requests.length - 1}` })
+    reopened = requests.length === 4
+    await route.fulfill({
+      json: {
+        decision: 'accept', read_only: !reopened, published: reopened ? 'nothing' : 'branch',
+        branch: reopened ? null : branch,
+      },
+    })
+  })
+
+  await section(page, 'Engagements')
+  const row = page.getByTestId('engagements').getByRole('listitem').filter({ hasText: name })
+  const rowBanner = row.getByTestId('awaiting-merge')
+  await expect(rowBanner).toContainText(
+    'Read-only: its upgrade waits on branch arch-upgrade/format-3 upstream; showing commit abcdef0 since 14 Nov 2023.',
+  )
+  await row.getByRole('button', { name, exact: true }).click()
+  const detail = page.getByTestId('engagement-detail')
+  const detailBanner = detail.getByTestId('awaiting-merge')
+  await expect(detailBanner.getByText('abcdef0', { exact: true })).toHaveAttribute('title', commit)
+  await shot(page, 'part-b-awaiting-merge')
+
+  await detailBanner.getByRole('button', { name: 'Check again' }).click()
+  await expect.poll(() => requests).toEqual(['GET', 'POST'])
+  await expect(detailBanner.getByRole('button', { name: 'Check again' })).toBeEnabled()
+  await expect(rowBanner).toBeVisible()
+
+  await rowBanner.getByRole('button', { name: 'Check again' }).click()
+  await expect(rowBanner).toHaveCount(0)
+  await expect(detailBanner).toHaveCount(0)
+  await expect(row.getByRole('button', { name: 'Detach…' })).toBeEnabled()
+  await expect(detail.getByRole('link')).toHaveAttribute('href', `/e/${name}/`)
+  expect(requests).toEqual(['GET', 'POST', 'GET', 'POST'])
+  await shot(page, 'part-b-upgrade-open')
+})
+
 test('the engagements served are listed by address; a folder that is not there is refused at the check', async ({ page }) => {
   await signedIn(page)
   await section(page, 'Engagements')

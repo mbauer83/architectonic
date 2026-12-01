@@ -18,6 +18,7 @@ from typing import Any
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, Request
 from pydantic import Field
 
+from src.application.identity.address_conflicts import mail_is_held
 from src.application.identity.context import IdentityRefused
 from src.application.identity.password_link_mail import link_address, link_message
 from src.application.identity.password_links import (
@@ -71,6 +72,9 @@ class RedeemedLink(Stated):
 def _mailed(
     access: AccessRuntime, issued: IssuedLink, *, to: str, login: str, display_name: str | None,
 ) -> tuple[bool, str | None]:
+    with access.accounts.store.reading() as view:
+        if mail_is_held(view, issued.link.principal_id):
+            return False, "Mail to this account is held: its address at the identity provider is another account's."
     origin = access.settings.public_origin or ""
     message = link_message(
         issued.link.kind, public_origin=origin, secret=issued.secret, login=login, display_name=display_name,

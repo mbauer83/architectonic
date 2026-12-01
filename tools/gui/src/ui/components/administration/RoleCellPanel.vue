@@ -8,17 +8,19 @@ import { computed, inject, ref } from 'vue'
 import { refusalMessage } from '../../../adapters/http/accessClient'
 import { makeChanges } from '../../../adapters/http/adminAccessClient'
 import type { Assignment } from '../../../domain/schemas/accessAdministration'
-import type { HeldRole } from '../../../domain/roleMatrix'
+import type { MatrixRole } from '../../../domain/roleMatrix'
 import type { NameOf } from '../../../domain/identityChangeRecords'
 import { ADMIN_ROLE, roleName } from '../../../domain/accessRoles'
 import { removalOf, restorationOf } from '../../../domain/rolePlaces'
 import { shownDay } from '../../../domain/posixTime'
 import { toastKey } from '../../keys'
 import ConfirmDialog from '../ConfirmDialog.vue'
+import DeactivatedMarker from './DeactivatedMarker.vue'
 
 const props = defineProps<{
   title: string
-  held: readonly HeldRole[]
+  roles: readonly MatrixRole[]
+  canAdd: boolean
   here: string
   me: string | null
   /** Who else administers this place, by name: what removing one's own Admin role leaves. */
@@ -78,18 +80,22 @@ const confirmOwn = (): void => {
       </button>
     </header>
     <p
-      v-for="role in held"
+      v-for="role in roles"
       :key="role.assignment.id"
       class="cell-panel__role"
     >
       <span>
         <strong>{{ roleName(role.assignment.role) }}</strong>
+        <DeactivatedMarker
+          v-if="role.assignment.deactivated"
+          :deactivated="role.assignment.deactivated"
+        />
         <span class="muted"> · {{ role.assignment.expires_at === null
           ? 'no end' : `until ${shownDay(role.assignment.expires_at)}` }}
           {{ role.breadth === 'here' ? '' : ` · ${role.breadth}` }}</span>
       </span>
       <button
-        v-if="removalOf(role.assignment, here)"
+        v-if="!role.assignment.deactivated && removalOf(role.assignment, here)"
         type="button"
         class="btn btn--small"
         @click="ask(role.assignment)"
@@ -105,6 +111,7 @@ const confirmOwn = (): void => {
       {{ failure }}
     </p>
     <button
+      v-if="canAdd"
       type="button"
       class="btn btn--small cell-panel__add"
       @click="emit('add')"

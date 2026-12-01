@@ -216,7 +216,8 @@ def make_identity_changes(
 
     if preview:
         named = f"changes {body.model_dump_json()}"
-        return {"made": 0, "would_change": previewed(access, make, named=named), "batch": None, "created": {}}
+        # The ids the preview made its accounts under, so its gained and lost subjects can be named by ref.
+        return {"made": 0, "would_change": previewed(access, make, named=named), "batch": None, "created": created}
     batch = made_as_one(access.accounts, make)
     _record_each(access, caller, [operation for operation, _place, _one in changes])
     return {"made": len(changes), "would_change": None, "batch": batch, "created": created}

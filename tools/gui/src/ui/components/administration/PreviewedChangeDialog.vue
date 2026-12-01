@@ -17,23 +17,24 @@ const props = withDefaults(defineProps<{
   title: string
   confirmLabel: string
   changes: readonly IdentityChange[]
-  nameOf: NameOf
+  nameOf: (id: string, created: ChangesMade['created']) => string
   destructive?: boolean
 }>(), { destructive: false })
 /** `done` carries the count and the whole answer: its batch, and the id of each account it made by its ref. */
 const emit = defineEmits<{ done: [made: number, answer: ChangesMade], cancel: [] }>()
 
 const NOTHING: IdentityChangePreview = { digest: '', gained: [], gained_total: 0, lost: [], lost_total: 0 }
-const preview = ref<IdentityChangePreview | null>(null)
+const preview = ref<ChangesMade | null>(null)
 const refusal = ref<string | null>(null)
 const busy = ref(false)
+const nameInPreview: NameOf = (id) => props.nameOf(id, preview.value?.created ?? {})
 
 const refused = (error: unknown): string =>
   refusalMessage(error)
 
 onMounted(async () => {
   try {
-    preview.value = (await makeChanges(props.changes, true)).would_change ?? NOTHING
+    preview.value = await makeChanges(props.changes, true)
   } catch (error) {
     refusal.value = refused(error)
   }
@@ -73,8 +74,8 @@ const confirm = async (): Promise<void> => {
     </p>
     <ChangePreview
       v-else-if="preview"
-      :preview="preview"
-      :name-of="nameOf"
+      :preview="preview.would_change ?? NOTHING"
+      :name-of="nameInPreview"
     />
     <p v-else>
       Previewing…

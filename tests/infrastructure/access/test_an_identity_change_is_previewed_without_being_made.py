@@ -252,8 +252,11 @@ class TestOnGroups:
 
         assert removed.status_code == 204, removed.text
         assert group not in {listed["id"] for listed in olga.get("/admin/api/access/groups").json()["items"]}
+        with served.identity.store.reading() as view:
+            maker = view.account_by_login("olga")
+        olga_id = maker.id if maker is not None else None
         recorded = [(entry.kind, dict(entry.subject)) for entry in served.identity.journal.entries()]
-        assert ("membership-removed", {"group": group, "account": ben}) in recorded
+        assert ("membership-removed", {"group": group, "account": ben, "by": olga_id}) in recorded, "and by whom"
         assert any(
             kind == "assignment-removed" and subject["subject_id"] == group and subject["role"] == WRITER
             for kind, subject in recorded

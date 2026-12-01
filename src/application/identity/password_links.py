@@ -179,5 +179,7 @@ def redeem_link(identity: Identity, secret: str, *, password: str, now: int) -> 
         change.clear_login_failures(account.id)
         change.clear_password_change_due(account.id)
         end_everything_of(change, account.id, now)
-        record(identity, change, now, "password-link-redeemed", {"account": account.id, "kind": link.kind})
+        # Redeemed by whoever held the link — the account's holder, who signs in nowhere to do it.
+        redeemed = {"account": account.id, "kind": link.kind, "by": account.id}
+        record(identity, change, now, "password-link-redeemed", redeemed)
     return account.id

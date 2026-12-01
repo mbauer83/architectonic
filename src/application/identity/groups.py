@@ -108,14 +108,18 @@ class GroupListing:
     members: tuple[tuple[PrincipalId, int | None], ...]
     #: The scopes it holds a role on, as text.
     holds_roles_on: tuple[str, ...]
+    #: When the engagement it belongs to was detached, which deactivated it; None while it is active.
+    deactivated_since: int | None = None
 
 
 def groups_listed(view: IdentityView, now: int) -> tuple[GroupListing, ...]:
     """Every group, by name."""
     listings = []
+    detached = view.engagements_detached_since()
     for group in sorted(view.groups(), key=lambda group: (group.name, group.id)):
         listings.append(GroupListing(
             group=group,
+            deactivated_since=detached.get(group.engagement) if group.engagement is not None else None,
             members=tuple(
                 (membership.principal_id, membership.expires_at)
                 for membership in view.members_of(group.id)

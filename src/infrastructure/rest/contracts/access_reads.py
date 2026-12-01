@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from src.infrastructure.rest.contracts.access import GrantResponse, MaskCellResponse
+from src.infrastructure.rest.contracts.access import DeactivatedResponse, GrantResponse, MaskCellResponse
 from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
@@ -15,6 +15,8 @@ class AssignmentResponse(GrantResponse):
     """A role assignment in a list of them. `id` names the row and nothing else."""
 
     id: str
+    #: Null while it grants; set while the engagement it is on is detached.
+    deactivated: DeactivatedResponse | None
 
 
 class AssignmentPageResponse(PageEnvelope):
