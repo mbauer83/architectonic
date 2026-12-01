@@ -1,8 +1,11 @@
 """Traffic Light Protocol (TLP) classification ordering and the publishability boundary.
 
-TLP is a total order of disclosure sensitivity:
+TLP is a total order of disclosure sensitivity, in its 2.0 form:
 
-    TLP:WHITE  <  TLP:GREEN  <  TLP:AMBER  <  TLP:RED
+    TLP:CLEAR  <  TLP:GREEN  <  TLP:AMBER  <  TLP:AMBER+STRICT  <  TLP:RED
+
+`TLP:WHITE`, the 1.0 name of the lowest level, is kept as an alias of `TLP:CLEAR`: content stored under it
+is read as TLP:CLEAR, and nothing stored is rewritten.
 
 This module is the single source of truth for that order and for the *publishability*
 boundary that separates content safe to persist in a shared (e.g. git-tracked) location from
@@ -16,13 +19,22 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 
+TLP_CLEAR = "TLP:CLEAR"
+#: The TLP 1.0 name of TLP:CLEAR, still accepted and still found in stored content.
 TLP_WHITE = "TLP:WHITE"
 TLP_GREEN = "TLP:GREEN"
 TLP_AMBER = "TLP:AMBER"
+TLP_AMBER_STRICT = "TLP:AMBER+STRICT"
 TLP_RED = "TLP:RED"
 
 # Ascending sensitivity. Index = rank.
-TLP_ORDER: tuple[str, ...] = (TLP_WHITE, TLP_GREEN, TLP_AMBER, TLP_RED)
+TLP_ORDER: tuple[str, ...] = (TLP_CLEAR, TLP_GREEN, TLP_AMBER, TLP_AMBER_STRICT, TLP_RED)
+
+#: Other names a level is written under, and the level each names.
+TLP_ALIASES: Mapping[str, str] = {TLP_WHITE: TLP_CLEAR}
+
+#: Every name a level may be written under: the order's, and the aliases.
+TLP_NAMES: tuple[str, ...] = (*TLP_ORDER, *TLP_ALIASES)
 
 # Content at or below this level is safe to share (render to disk, persist source to the
 # git-tracked catalog). Above it, content is confidential and must be gated/redirected.
@@ -38,11 +50,12 @@ def normalize_tlp(value: str | None, *, default: str = TLP_AMBER) -> str:
     if not isinstance(value, str):
         return default
     candidate = value.strip().upper()
+    candidate = TLP_ALIASES.get(candidate, candidate)
     return candidate if candidate in TLP_ORDER else default
 
 
 def tlp_rank(value: str | None) -> int:
-    """Sensitivity rank (0 = WHITE … 3 = RED); unknown input ranks as the conservative default."""
+    """Sensitivity rank (0 = CLEAR … 4 = RED); unknown input ranks as the conservative default."""
     return TLP_ORDER.index(normalize_tlp(value))
 
 
@@ -73,8 +86,8 @@ def record_tlp(record: Mapping[str, object]) -> str | None:
 
 
 def ceiling_rank(value: str | None) -> int:
-    """How much a reader may see; an unknown ceiling admits only TLP:WHITE."""
-    return TLP_ORDER.index(normalize_tlp(value, default=TLP_WHITE))
+    """How much a reader may see; an unknown ceiling admits only TLP:CLEAR."""
+    return TLP_ORDER.index(normalize_tlp(value, default=TLP_CLEAR))
 
 
 def exceeds_ceiling(value: str | None, ceiling: str | None) -> bool:

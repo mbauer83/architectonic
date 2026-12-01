@@ -22,7 +22,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Final, Literal, TypedDict
 
-from src.domain.assurance.classification import TLP_ORDER
+from src.domain.assurance.classification import TLP_ALIASES, TLP_ORDER
 from src.domain.identity.grant_scope import GrantScope
 from src.domain.identity.principal import PrincipalId
 from src.domain.operation_resource import (
@@ -152,14 +152,19 @@ def resource_entities(reference: ResourceReference, engagement: str | None) -> R
             of = uid(CONFIGURATION, f"{name}/{family}")
             return ResourceEntities(of, (entity(of, repository_uid, family=family), repository_entity, deployment))
         case AssuranceResource(analysis_id=analysis, tlp=tlp) if analysis:
-            store, level = uid(ASSURANCE_STORE, THE_STORE), tlp or LEAST_SENSITIVE
+            store, level = uid(ASSURANCE_STORE, THE_STORE), _level(tlp)
             of = uid(ANALYSIS, analysis)
             parts = (entity(of, store, tlp=level), entity(store, deployment["uid"], tlp=level), deployment)
             return ResourceEntities(of, parts)
         case AssuranceResource(tlp=tlp):
-            return assurance_store(tlp or LEAST_SENSITIVE)
+            return assurance_store(_level(tlp))
         case AssuranceStoreItem():
             return assurance_store(LEAST_SENSITIVE)
+
+
+def _level(tlp: str | None) -> str:
+    """The level a policy is asked about, by its name in the order: an alias (TLP:WHITE) is its level's."""
+    return TLP_ALIASES.get(tlp, tlp) if tlp else LEAST_SENSITIVE
 
 
 def assurance_store(tlp: str) -> ResourceEntities:

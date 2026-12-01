@@ -382,12 +382,16 @@ engagements with separate repositories, or in separate deployments.
 ### The assurance store and clearance
 
 No role above reaches the confidential assurance store, and being a system administrator does not
-either. The store is read through a **clearance**: `clearance-green`, `clearance-amber` or
-`clearance-red`, given on the whole deployment to an account or a group. A clearance reads the store
-up to its level of the TLP order, and a reader is shown nothing above it: a node, an analysis or an
-assurance diagram above the reader's clearance is answered as one that does not exist, over the REST
-API, the MCP tools and the diagram viewer alike. An account with no clearance is refused the store's
-operations.
+either. The store is read through a **clearance**: `clearance-green`, `clearance-amber`,
+`clearance-amber-strict` or `clearance-red`, given on the whole deployment to an account or a group.
+A clearance reads the store up to its level of the TLP 2.0 order (TLP:CLEAR, TLP:GREEN, TLP:AMBER,
+TLP:AMBER+STRICT, TLP:RED; `TLP:WHITE` is accepted as the older name of TLP:CLEAR), and a reader is
+shown nothing above it: a node, an analysis or an assurance diagram above the reader's clearance is
+answered as one that does not exist, over the REST API, the MCP tools and the diagram viewer alike.
+An account with no clearance is refused the store's content. It can still read
+`GET /api/assurance/status`, which says whether the store is present and locked and whether the
+caller is cleared, and nothing about what the store holds; the GUI then asks the reader to request
+clearance and does not offer the assurance pages.
 
 Writing the store takes the role `assurance-writer` as well, given on the whole deployment. Both
 kinds of role are given on the deployment only; giving one on an engagement or a space is refused,

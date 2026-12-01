@@ -30,7 +30,7 @@ from src.application.access.default_policies import READER, clearance_role
 from src.application.access.grants import Grant
 from src.application.identity.accounts import add_member, create_group
 from src.application.identity.roles import assign_role
-from src.domain.assurance.classification import TLP_AMBER, TLP_GREEN, TLP_RED
+from src.domain.assurance.classification import TLP_AMBER, TLP_AMBER_STRICT, TLP_GREEN, TLP_RED
 from src.domain.identity.grant_scope import GrantScope
 from src.domain.identity.principal import Principal, SessionCredential
 from src.infrastructure.backend.authentication import PRINCIPAL_KEY
@@ -242,3 +242,15 @@ def test_unlocking_belongs_to_system_administrators(served: ServedAccounts, stor
 
     assert refused.status_code == 403, refused.text
     assert admitted.status_code != 403, admitted.text
+
+
+def test_a_clearance_for_amber_strict_reads_it_and_one_for_amber_does_not(served: ServedAccounts, store: Any) -> None:
+    """TLP 2.0: AMBER+STRICT lies between AMBER and RED, and its clearance role is generated with the others."""
+    strict = store.create_node("hazard", "A strict hazard", tlp=TLP_AMBER_STRICT)
+    red = store.create_node("hazard", "A red hazard", tlp=TLP_RED)
+    cleared(served.identity, account(served.identity, "ada"), TLP_AMBER)
+    cleared(served.identity, account(served.identity, "bo"), TLP_AMBER_STRICT)
+
+    assert clearance_role(TLP_AMBER_STRICT) == "clearance-amber-strict"
+    assert strict not in _listed(_browser(served, "ada"))
+    assert _listed(_browser(served, "bo")) >= {strict} and red not in _listed(_browser(served, "bo"))

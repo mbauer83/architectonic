@@ -115,7 +115,7 @@ The ceiling is set in `config/settings.yaml`:
 ```yaml
 storage:
   assurance:
-    max_classification: TLP:AMBER   # TLP:WHITE | TLP:GREEN | TLP:AMBER | TLP:RED
+    max_classification: TLP:AMBER   # TLP:CLEAR | TLP:GREEN | TLP:AMBER | TLP:AMBER+STRICT | TLP:RED
 ```
 
 Content whose TLP level is not one of the four is treated as `TLP:RED` when deciding what a reader

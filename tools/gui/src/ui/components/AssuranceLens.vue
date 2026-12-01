@@ -9,7 +9,7 @@ import {
   standaloneNodeLink,
 } from './AssuranceLens.helpers'
 import type { LensResult, RawLensResponse } from './AssuranceLens.helpers'
-import { tlpColor } from './tlp'
+import { isUnrestricted, tlpColor } from './tlp'
 import WithheldNotice from './WithheldNotice.vue'
 
 const props = defineProps<{ artifactId: string }>()
@@ -67,7 +67,7 @@ watch(() => props.artifactId, (id) => { void load(id) })
             <span class="lens-badge">{{ node.node_type }}</span>
             <span class="lens-name">{{ node.name }}</span>
             <span
-              v-if="node.tlp && node.tlp !== 'TLP:WHITE'"
+              v-if="!isUnrestricted(node.tlp)"
               class="lens-tlp"
               :style="{ color: tlpColor(node.tlp) }"
             >{{ node.tlp }}</span>

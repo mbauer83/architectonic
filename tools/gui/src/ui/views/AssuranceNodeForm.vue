@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue'
 import { CONSTRAINT_DISPOSITIONS } from '../lib/constraintDispositions'
 import { UCA_GUIDEWORD_SLUGS } from '../lib/ucaGuidewords'
+import { TLP_LEVELS, withCanonicalTlp } from '../components/tlp'
 import {
   showConcernClass as _showConcernClass,
   showDisposition as _showDisposition,
@@ -37,7 +38,6 @@ const ALL_NODE_TYPES = [
 ] as const
 
 const STATUSES = ['draft', 'active', 'accepted', 'archived']
-const TLP_VALUES = ['TLP:WHITE', 'TLP:GREEN', 'TLP:AMBER', 'TLP:RED']
 const CONCERN_CLASSES = ['safety', 'security', 'privacy', 'financial', 'operational', 'environmental']
 const UCA_TYPES = UCA_GUIDEWORD_SLUGS
 const BINDING_STATUSES = ['unbound-pending', 'bound', 'unresolved']
@@ -48,7 +48,7 @@ function defaultForm(): AssuranceNodeFormData {
     node_type: props.lockedNodeType ?? 'loss',
     name: '',
     status: 'draft',
-    tlp: 'TLP:WHITE',
+    tlp: 'TLP:CLEAR',
     concern_class: '',
     disposition: '',
     uca_type: '',
@@ -58,10 +58,11 @@ function defaultForm(): AssuranceNodeFormData {
   }
 }
 
-const form = ref<AssuranceNodeFormData>({ ...defaultForm(), ...props.initialData })
+// A node stored under TLP:WHITE opens as TLP:CLEAR, the same level by its 2.0 name, which the picker offers.
+const form = ref<AssuranceNodeFormData>({ ...defaultForm(), ...withCanonicalTlp(props.initialData) })
 
 watch(() => props.initialData, (d) => {
-  if (d) Object.assign(form.value, d)
+  if (d) Object.assign(form.value, withCanonicalTlp(d))
 }, { deep: true })
 
 // Reset type-specific fields when the node type changes
@@ -157,7 +158,7 @@ function handleSubmit() {
           class="form-control"
         >
           <option
-            v-for="t in TLP_VALUES"
+            v-for="t in TLP_LEVELS"
             :key="t"
             :value="t"
           >

@@ -2,7 +2,21 @@
 // Shared by every assurance surface that shows a TLP tag (browse list, node detail,
 // architecture lens) so the tag's colour always matches its classification.
 
-export type TlpLevel = 'TLP:WHITE' | 'TLP:CLEAR' | 'TLP:GREEN' | 'TLP:AMBER' | 'TLP:RED'
+/** The TLP 2.0 levels, least sensitive first: what a level is chosen from. */
+export const TLP_LEVELS = ['TLP:CLEAR', 'TLP:GREEN', 'TLP:AMBER', 'TLP:AMBER+STRICT', 'TLP:RED'] as const
+
+export type TlpLevel = (typeof TLP_LEVELS)[number] | 'TLP:WHITE'
+
+/** A level by its TLP 2.0 name: TLP:WHITE, the 1.0 name still found in stored content, is TLP:CLEAR. */
+export const canonicalTlp = (tlp: string): string => (tlp.trim().toUpperCase() === 'TLP:WHITE' ? 'TLP:CLEAR' : tlp)
+
+/** `fields` with its level by its TLP 2.0 name, for a form that offers only those names. */
+export const withCanonicalTlp = <T extends { tlp?: string }>(fields: T | undefined): T | undefined =>
+  fields?.tlp ? { ...fields, tlp: canonicalTlp(fields.tlp) } : fields
+
+/** Whether content at `tlp` is unrestricted, so a tag for it says nothing worth showing. */
+export const isUnrestricted = (tlp: string | null | undefined): boolean =>
+  tlp == null || canonicalTlp(tlp) === 'TLP:CLEAR'
 
 /** Text colour for a TLP tag, keyed on the classification value. */
 export function tlpColor(tlp: string | null | undefined): string {

@@ -262,7 +262,7 @@ const editInitialData = computed((): Partial<AssuranceNodeFormData> => {
     node_type: n.node_type,
     name: n.name,
     status: n.status ?? 'draft',
-    tlp: n.tlp ?? 'TLP:WHITE',
+    tlp: n.tlp ?? 'TLP:CLEAR',
     concern_class: n.concern_class ?? '',
     binding_status: n.binding_status ?? '',
   }

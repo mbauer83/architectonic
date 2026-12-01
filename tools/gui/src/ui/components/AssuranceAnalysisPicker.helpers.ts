@@ -65,7 +65,7 @@ export interface NewAnalysisForm {
 }
 
 export function emptyNewAnalysisForm(method: AnalysisMethod = 'STPA'): NewAnalysisForm {
-  return { name: '', method, architecture_anchor_id: '', tlp: 'TLP:WHITE' }
+  return { name: '', method, architecture_anchor_id: '', tlp: 'TLP:CLEAR' }
 }
 
 /** Mirror the backend invariants so the form blocks before a doomed POST. */

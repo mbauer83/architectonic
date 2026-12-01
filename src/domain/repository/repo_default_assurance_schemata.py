@@ -12,7 +12,7 @@ written out twice is a scale that will eventually differ in two places.
 from __future__ import annotations
 
 from src.domain.assurance.assessment_scales import CONSEQUENCE_SEVERITY_SCALE, LIKELIHOOD_SCALE
-from src.domain.assurance.classification import TLP_ORDER
+from src.domain.assurance.classification import TLP_ALIASES, TLP_ORDER
 from src.domain.assurance.constraint_dispositions import CONSTRAINT_DISPOSITION_SLUGS
 from src.domain.assurance.failure_modes import (
     FAILURE_GUIDEWORD_SLUGS,
@@ -39,7 +39,10 @@ def _likelihood_property() -> dict[str, object]:
 def _tlp_property(default: str | None = None) -> dict[str, object]:
     """A TLP level. Ranked so a query can ask for "more sensitive than", but note that the
     exposure decision itself is not schema-driven: `TLP_ORDER` stays its only authority."""
-    declared = _ordinal_property(TLP_ORDER)
+    # Each level followed by its other names (TLP:WHITE after TLP:CLEAR), so content written under a 1.0
+    # name stays valid and ranks beside its level.
+    named = tuple(name for level in TLP_ORDER for name in (level, *(a for a, of in TLP_ALIASES.items() if of == level)))
+    declared = _ordinal_property(named)
     if default is not None:
         declared["default"] = default
     return declared
@@ -147,7 +150,7 @@ ASSURANCE_ATTRIBUTE_SCHEMATA: dict[str, dict] = {
         "required": [],
         "properties": {
             "concern_class": {"type": "string", "enum": _CONCERN_CLASSES},
-            "tlp": _tlp_property(default="TLP:WHITE"),
+            "tlp": _tlp_property(default="TLP:CLEAR"),
             "classification_scheme": {"type": "string"},
             "classification_code": {"type": "string"},
         },

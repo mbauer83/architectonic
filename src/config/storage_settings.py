@@ -11,13 +11,13 @@ name import, so a test that monkeypatches `settings.load_settings` still takes e
 from __future__ import annotations
 
 from src.config import settings
-from src.domain.assurance.classification import TLP_ORDER
+from src.domain.assurance.classification import TLP_NAMES, normalize_tlp
 
 _VALID_ACTIVATION_POLICIES = frozenset({"manual", "persistent"})
 _VALID_STORE_BACKENDS = frozenset({"sqlcipher", "pocketbase", "private-git"})
 _VALID_SIGNALS_BACKENDS = frozenset({"sqlcipher-colocated", "sqlite", "encrypted"})
 _VALID_ARCHIVE_BACKENDS = frozenset({"standard", "worm", "s3-worm", "azure-blob-worm"})
-_VALID_TLP_LEVELS = frozenset(TLP_ORDER)
+_VALID_TLP_LEVELS = frozenset(TLP_NAMES)
 
 
 
@@ -89,7 +89,7 @@ def storage_assurance_max_classification() -> str:
     candidate = str(value).strip().upper() if isinstance(value, str) else "TLP:AMBER"
     if candidate not in _VALID_TLP_LEVELS:
         return "TLP:AMBER"
-    return candidate
+    return normalize_tlp(candidate)
 
 
 def storage_assurance_activation_policy() -> str:

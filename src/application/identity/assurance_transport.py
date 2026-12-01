@@ -14,7 +14,7 @@ from src.application.access.clearance import HTTP_DEFAULT_CAP
 from src.application.identity.context import Identity, IdentityRefused
 from src.application.identity.ports import IdentityView
 from src.application.identity.records import AssuranceTransportCapStated
-from src.domain.assurance.classification import TLP_ORDER
+from src.domain.assurance.classification import TLP_NAMES, TLP_ORDER, normalize_tlp
 from src.domain.identity.principal import PrincipalId
 
 
@@ -42,8 +42,9 @@ def transport_cap(view: IdentityView) -> AssuranceTransportCap:
 def state_transport_cap(identity: Identity, level: str | None, *, by: PrincipalId, now: int) -> None:
     """State the level the store serves over plain HTTP; None goes back to the default. A level that is not
     one of the TLP order's is refused, and nothing is changed."""
-    if level is not None and level not in TLP_ORDER:
+    if level is not None and level not in TLP_NAMES:
         raise IdentityRefused("assurance_transport_level", f"The level must be one of {', '.join(TLP_ORDER)}.")
+    level = normalize_tlp(level) if level is not None else None
     with identity.store.writing() as change:
         if level is None:
             change.drop_assurance_transport_cap()
