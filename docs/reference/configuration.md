@@ -258,9 +258,11 @@ limits:
 | `limits.heavy_per_minute` | `30` | Heavy operations one principal may start in a minute. |
 | `limits.writes_per_minute` | `120` | Writes one personal access token, or one browser session, may make in a minute. |
 
-A *heavy* operation is one that derives from the model: graph traversal, viewpoint execution, diagram
-rendering and layout, comparisons and imports — the operations the client gives its long `derived-graph`
-timeout. A *write* is any operation that changes a repository, the assurance store, the identity store or
+A *heavy* operation is one that derives from the model or the assurance store: graph traversal, viewpoint
+execution and queries, diagram rendering and layout, comparisons, imports and bulk writes, verification and
+the assurance completeness checks. Every operation states whether it is heavy, so an MCP tool is held to the
+same limit as the REST operation that does the same work; over REST these are the operations the client gives
+its long `derived-graph` timeout. A *write* is any operation that changes a repository, the assurance store, the identity store or
 the deployment. Each value is a whole number of at least 1.
 
 A request over a limit is refused with `429 rate_limited`. `Retry-After` gives the seconds to wait, and the

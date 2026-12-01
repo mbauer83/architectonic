@@ -189,13 +189,13 @@ class TestTheLimiter:
 
         assert all(isinstance(limits.admit(LOCAL_USER, Demand(False, False)), Held) for _ in range(10))
 
-    def test_what_counts_is_read_from_the_row(self) -> None:
+    def test_what_counts_is_read_from_the_row_and_the_catalog(self) -> None:
         heavy = {row.operation_id for row in ROUTE_POLICY if rate_limits.demand_of_row(row).heavy}
         writes = {row.operation_id for row in ROUTE_POLICY if rate_limits.demand_of_row(row).write}
 
         assert "connections_read_entity_neighbors" in heavy and "entities_create_entity" not in heavy
         assert "entities_create_entity" in writes and "entities_list_entities" not in writes
-        assert heavy == {row.operation_id for row in ROUTE_POLICY if row.timeout_class == "derived-graph"}
+        assert heavy == {row.operation_id for row in ROUTE_POLICY if row.operation.cost == "heavy"}
         assert "access_open_session" not in writes, "logging in is public, and bounded by its own failure limit"
 
 
@@ -311,14 +311,19 @@ def _refusal(result: Any) -> dict[str, Any] | None:
 
 
 class TestOverMcp:
+    #: A tool carried over REST too, and one served only on MCP, which is heavy because the catalog says so.
+    @pytest.mark.parametrize(("tool", "arguments"), [
+        ("artifact_query_find_neighbors", {"entity_id": "x"}),
+        ("artifact_verify", {}),
+    ])
     def test_a_third_heavy_call_at_once_is_refused_in_band_and_another_principal_is_served(
-        self, tmp_path: Path,
+        self, tmp_path: Path, tool: str, arguments: dict[str, Any],
     ) -> None:
         served = serving_accounts(tmp_path)
         _limited(served)
         ada = _principal_of(served, _bearer(served, "ada"))
         grace = _principal_of(served, _bearer(served, "grace"))
-        params = {"name": "artifact_query_find_neighbors", "arguments": {"entity_id": "x"}}
+        params = {"name": tool, "arguments": arguments}
 
         async def scenario() -> list[Any]:
             release = asyncio.Event()
@@ -372,5 +377,12 @@ class TestOverMcp:
     def test_a_tool_served_only_on_mcp_is_a_write_by_its_catalog_action(self) -> None:
         from src.application.operations import CATALOG
 
-        assert rate_limits.demand_of_operation(CATALOG.by_tool["artifact_bulk_write"]) == _WRITE
-        assert rate_limits.demand_of_operation(CATALOG.by_tool["artifact_query_viewpoint"]) == Demand(False, False)
+        assert rate_limits.demand_of_operation(CATALOG.by_tool["artifact_group"]) == _WRITE
+        assert rate_limits.demand_of_operation(CATALOG.by_tool["artifact_get_operation"]) == Demand(False, False)
+
+    def test_a_tool_served_only_on_mcp_is_heavy_as_the_catalog_declares_it(self) -> None:
+        from src.application.operations import CATALOG
+
+        assert rate_limits.demand_of_operation(CATALOG.by_tool["artifact_query_viewpoint"]) == Demand(True, False)
+        assert rate_limits.demand_of_operation(CATALOG.by_tool["artifact_bulk_write"]) == Demand(True, True)
+        assert rate_limits.demand_of_operation(CATALOG.by_tool["assurance_stpa_complete"]) == Demand(True, False)

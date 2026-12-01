@@ -1,11 +1,12 @@
 """How much one caller may ask at once and in a minute, where accounts are served.
 
-What is limited is read from the operation's route-policy row, and from nothing else:
+What is limited is read from the operation catalog and the operation's route-policy row:
 
-* a **heavy** operation is one whose row has the `derived-graph` timeout class. Per principal, at most
-  `limits.heavy_in_flight` run at once and `limits.heavy_per_minute` start in a minute;
-* a **write** is one whose row names a mutation domain. Per credential — a token, or the session of a browser
-  login — at most `limits.writes_per_minute` are made in a minute.
+* a **heavy** operation is one the catalog declares `heavy` (`operations.entry.Cost`), on REST and MCP alike.
+  Per principal, at most `limits.heavy_in_flight` run at once and `limits.heavy_per_minute` start in a minute;
+* a **write** is one whose row names a mutation domain, or, for an operation served only on MCP, one the
+  catalog does not call a read. Per credential — a token, or the session of a browser login — at most
+  `limits.writes_per_minute` are made in a minute.
 
 An operation that is both counts against both, and is refused without spending either when one of them refuses
 it. A refusal is `429 rate_limited` with `Retry-After` on REST, and the same code in band on MCP.
@@ -61,16 +62,16 @@ def demand_of_row(row: RouteRow) -> Demand:
     nothing: it is bounded by its own failure limit, and has no principal to count against."""
     if row.gate == "public":
         return NOTHING
-    return Demand(heavy=row.timeout_class == "derived-graph", write=row.mutation_domain != "none")
+    return Demand(heavy=row.operation.cost == "heavy", write=row.mutation_domain != "none")
 
 
 def demand_of_operation(operation: Operation) -> Demand:
     """What a call of `operation` asks: its route-policy row's demand. An operation served only on MCP has no
-    row; it is a write when the catalog says it changes something, and never heavy."""
+    row; it is heavy as the catalog declares it, and a write when the catalog says it changes something."""
     row = BY_OPERATION.get(operation.operation_id)
     if row is not None:
         return demand_of_row(row)
-    return Demand(heavy=False, write=operation.action != "read")
+    return Demand(heavy=operation.cost == "heavy", write=operation.action != "read")
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,9 +1,10 @@
 """The `limits:` section of the settings document: how much one caller may ask of a backend that serves accounts.
 
-Two kinds of request are limited. A *heavy* one is an operation whose route-policy row has the `derived-graph`
-timeout class — graph traversal, viewpoint execution, rendering — and is limited per principal, both in how many
-run at once and in how many start in a minute. A *write* is an operation whose row names a mutation domain, and
-is limited per credential: per token, or per session for a browser login.
+Two kinds of request are limited. A *heavy* one is an operation the operation catalog declares heavy — graph
+traversal, viewpoint execution, rendering, a whole-store check, a bulk write — on REST and MCP alike, and is
+limited per principal, both in how many run at once and in how many start in a minute. A *write* is an
+operation whose row names a mutation domain, and is limited per credential: per token, or per session for a
+browser login.
 
 The limits apply only where accounts are served (`auth.mode: required`). A single-user installation is never
 limited, whatever this section says. System administrators are limited like everyone else.
