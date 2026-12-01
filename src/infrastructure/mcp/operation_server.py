@@ -19,11 +19,13 @@ read cannot arrive without saying how large its answer may be.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from contextlib import AbstractContextManager, nullcontext
 from typing import Any
 
 from mcp.server.context import CallNext, HandlerResult, ServerRequestContext
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 from mcp.shared.exceptions import MCPError
+from mcp.types import CallToolResult
 from mcp_types import Icon, ToolAnnotations
 from pydantic import BaseModel
 
@@ -114,8 +116,31 @@ async def _enforced(ctx: ServerRequestContext[Any, Any], call_next: CallNext) ->
         raise _refuse(decision)
     if operation.action != "read" and carries_a_token(arguments):
         raise MCPError(ACCESS_REFUSED, REFUSAL, {"code": CREDENTIAL_IN_CONTENT})
-    with acting_as(principal), reading_with(reads), writing_with(writes):
+    held = _held_to_rate_limits(ctx, principal, operation)
+    if isinstance(held, CallToolResult):
+        return _wire(held)
+    with held, acting_as(principal), reading_with(reads), writing_with(writes):
         return _marked_as_data(await call_next(ctx))
+
+
+def _held_to_rate_limits(
+    ctx: ServerRequestContext[Any, Any], principal: Principal, operation: Operation,
+) -> AbstractContextManager[object] | CallToolResult:
+    """The call's hold on its principal's limits, as REST takes it (`rest.rate_limits`); or, over a limit, the
+    refusal it is answered with — in band, as every MCP refusal is, with the code REST answers."""
+    from src.infrastructure.mcp.call_tool_normalizer import refused_in_band  # noqa: PLC0415
+    from src.infrastructure.mcp.execution_failure import failure  # noqa: PLC0415
+    from src.infrastructure.mcp.refusal_details import RateLimitedDetails  # noqa: PLC0415
+    from src.infrastructure.rest.rate_limits import RateLimited, demand_of_operation, rate_limits_of  # noqa: PLC0415
+
+    limits = rate_limits_of(ctx.request.app) if ctx.request is not None else None
+    if limits is None:
+        return nullcontext()
+    admitted = limits.admit(principal, demand_of_operation(operation))
+    if not isinstance(admitted, RateLimited):
+        return admitted
+    details = RateLimitedDetails(limit=admitted.limit, retry_after_seconds=admitted.retry_after_seconds)
+    return refused_in_band(failure("rate_limited", "", admitted.message, details))
 
 
 def _wire(result: HandlerResult) -> dict[str, Any] | None:

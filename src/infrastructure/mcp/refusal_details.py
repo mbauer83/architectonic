@@ -107,6 +107,13 @@ class ResponseTooLargeDetails(TypedDict):
     narrow_by: list[str]
 
 
+class RateLimitedDetails(TypedDict):
+    """``rate_limited``: which limit the call met, and how many seconds to wait before calling again."""
+
+    limit: str
+    retry_after_seconds: int
+
+
 RefusalDetails = (
     ValidationDetails
     | DuplicateEdgeDetails
@@ -118,4 +125,5 @@ RefusalDetails = (
     | ClassificationCeilingDetails
     | AggregateDetails
     | ResponseTooLargeDetails
+    | RateLimitedDetails
 )

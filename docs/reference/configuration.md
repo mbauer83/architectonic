@@ -239,6 +239,35 @@ generation and schema export, but they are absent from runtime authoring guidanc
 validation, `/api/modules`, and write operations until the backend is restarted with the
 module enabled.
 
+### `limits:` — request rates where accounts are served
+
+A backend that serves accounts (`auth.mode: required`) limits how much one caller may ask of it. A
+single-user installation is never limited, whatever this section says. System administrators are limited
+like everyone else.
+
+```yaml
+limits:
+  heavy_in_flight: 2      # heavy operations one principal may have running at once
+  heavy_per_minute: 30    # heavy operations one principal may start in a minute
+  writes_per_minute: 120  # writes one token, or one browser session, may make in a minute
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `limits.heavy_in_flight` | `2` | Heavy operations one principal may have running at once. |
+| `limits.heavy_per_minute` | `30` | Heavy operations one principal may start in a minute. |
+| `limits.writes_per_minute` | `120` | Writes one personal access token, or one browser session, may make in a minute. |
+
+A *heavy* operation is one that derives from the model: graph traversal, viewpoint execution, diagram
+rendering and layout, comparisons and imports — the operations the client gives its long `derived-graph`
+timeout. A *write* is any operation that changes a repository, the assurance store, the identity store or
+the deployment. Each value is a whole number of at least 1.
+
+A request over a limit is refused with `429 rate_limited`. `Retry-After` gives the seconds to wait, and the
+details name the limit and carry the same wait as `retry_after_seconds`. MCP tools are held to the same
+limits and refuse in band with the same code. The counts are kept in the backend process and start empty
+when it restarts.
+
 &nbsp;
 
 ## Per-repository schemata (`.arch-repo/schemata/`)

@@ -42,6 +42,22 @@ describe('readErrorMessage', () => {
     expect(readErrorMessage(error)).toBe('required parameter anchor is missing')
   })
 
+  it('shows a 429 as the wait it states, as every refusal carrying a typed envelope is shown', () => {
+    const error = new NetworkError({
+      status: 429,
+      message: JSON.stringify({
+        detail: {
+          code: 'rate_limited',
+          message: 'Too many requests; try again in 12 s.',
+          details: { limit: 'heavy_per_minute', retry_after_seconds: 12 },
+          request_id: 'req-429',
+        },
+      }),
+    })
+    expect(readApiErrorBody(error)?.code).toBe('rate_limited')
+    expect(readErrorMessage(error)).toBe('Too many requests; try again in 12 s.')
+  })
+
   it('returns a real Error prose message unchanged when it is not JSON', () => {
     expect(readErrorMessage(new Error('network unreachable'))).toBe('network unreachable')
   })

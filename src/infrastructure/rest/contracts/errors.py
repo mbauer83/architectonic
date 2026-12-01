@@ -87,6 +87,10 @@ ErrorCode: TypeAlias = Literal[
     # budget, the size and the arguments that narrow the answer, because the caller's remedy is to ask
     # for less — a smaller page, fewer fields, the summary — and it has to know which it may.
     "response_too_large",
+    # A caller asked for more than a deployment that serves accounts allows it at once or in a minute:
+    # heavy operations per principal, writes per token or session. Answered `429` with `Retry-After`; the
+    # details carry the same wait and which limit it was, because MCP answers in band and has no header.
+    "rate_limited",
     # A git operation that reaches the remote was refused for want of a credential. It names the
     # protocol and the remote, so a client can ask for the right secret, and never carries one.
     "git_credentials_required",
@@ -151,6 +155,14 @@ class ResponseTooLargeDetails(_Details):
     response_bytes: int
     #: The arguments this operation takes that make its answer smaller, in the order to try them.
     narrow_by: list[str]
+
+
+class RateLimitedDetails(_Details):
+    """``rate_limited``: which limit the request met, and how many seconds to wait before asking again."""
+
+    #: `heavy_in_flight`, `heavy_per_minute` or `writes_per_minute`, as the `limits:` settings name them.
+    limit: Literal["heavy_in_flight", "heavy_per_minute", "writes_per_minute"]
+    retry_after_seconds: int
 
 
 class DiagramRenderLimitDetails(_Details):
@@ -395,6 +407,7 @@ ERROR_DETAIL_TYPES: dict[str, type[_Details] | None] = {
     "viewpoint_referenced": ViewpointReferencedDetails,
     "request_too_large": RequestTooLargeDetails,
     "response_too_large": ResponseTooLargeDetails,
+    "rate_limited": RateLimitedDetails,
     "git_credentials_required": GitCredentialsRequiredDetails,
     "space_member_placed": SpaceMemberPlacedDetails,
 }
@@ -422,6 +435,7 @@ ErrorDetails: TypeAlias = (
     | ViewpointReferencedDetails
     | RequestTooLargeDetails
     | ResponseTooLargeDetails
+    | RateLimitedDetails
     | GitCredentialsRequiredDetails
     | SpaceMemberPlacedDetails
 )

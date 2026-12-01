@@ -188,11 +188,14 @@ def load_settings() -> dict:
 
     auth_raw = data.get("auth")
     mail_raw = data.get("mail")
+    limits_raw = data.get("limits")
     return {
         # Read and defaulted by `auth_settings`, which refuses what it cannot act on.
         "auth": auth_raw if isinstance(auth_raw, dict) else {},
         # Read by `mail_settings`, likewise; handed over as stated, so a section that is not one is refused.
         "mail": {} if mail_raw is None else mail_raw,
+        # Read by `limits_settings`, likewise.
+        "limits": {} if limits_raw is None else limits_raw,
         "update": update,
         "backend": backend,
         "diagrams": diagrams,

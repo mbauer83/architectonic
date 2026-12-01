@@ -259,6 +259,12 @@ def _build_app(  # type: ignore[no-untyped-def]
     from src.infrastructure.rest.contracts.wire_nulls import install_wire_null_policy
     from src.infrastructure.rest.dependencies import install_access
     from src.infrastructure.rest.enforcement import enforce_operation, refuse_a_token_in_content
+    from src.infrastructure.rest.rate_limits import (
+        hold_to_rate_limits,
+        install_rate_limit_responses,
+        install_rate_limits,
+        rate_limits_for,
+    )
     from src.infrastructure.rest.routers._docs_views import documentation_pages, install_docs_views
     from src.infrastructure.rest.routers._openapi import APP_RESPONSES
     from src.infrastructure.rest.routers.access_area import ACCESS_ROUTERS
@@ -349,6 +355,8 @@ def _build_app(  # type: ignore[no-untyped-def]
         # `enforce_operation` on the application, so no route is served without it.
         dependencies=[
             Depends(reject_repeated_scalar_query_parameters), Depends(enforce_operation),
+            # After the decision, so a refused request takes nothing of its principal's limits.
+            Depends(hold_to_rate_limits),
             Depends(refuse_a_token_in_content),
             # After enforcement, never before: a `304` is an answer, and no answer precedes the decision.
             Depends(answer_not_modified),
@@ -357,6 +365,7 @@ def _build_app(  # type: ignore[no-untyped-def]
     install_module_registry(app)
     access = access if access is not None else single_user_access()
     install_access(app, access)
+    install_rate_limits(app, rate_limits_for(access))
     if access.oauth is not None:
         from src.infrastructure.backend.mcp_oauth_routes import oauth_routes  # noqa: PLC0415
 
@@ -379,6 +388,7 @@ def _build_app(  # type: ignore[no-untyped-def]
     # generated types are an oracle the frontend's decoders can be held against. Installed here and
     # not after the routers because generation is lazy — nothing has asked for the document yet.
     install_wire_null_policy(app)
+    install_rate_limit_responses(app)
     # Outside the application's own middleware, so an oversized body is refused before anything reads it.
     app.add_middleware(RequestBodyLimit)
     app.add_middleware(

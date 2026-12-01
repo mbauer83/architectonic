@@ -13,6 +13,7 @@ from typing import NoReturn
 
 from src.application.access.acting import serve_accounts_only
 from src.config.auth_settings import AuthSettingsInvalid, auth_settings
+from src.config.limits_settings import LimitsSettingsInvalid, limits_settings
 from src.config.secret_files import SecretFileUnreadable
 from src.domain.identity.principal import Principal
 from src.infrastructure.backend.server_roots import served_engagement_name
@@ -53,7 +54,10 @@ def open_configured_access(refuse: Callable[[str], NoReturn], engagement_root: P
             auth_settings(), workspace=Path.cwd(), engagement=engagement,
             served=lambda: [(served.name, None) for served in _served.served()],
         )
-    except (AccessUnavailable, AuthSettingsInvalid, SecretFileUnreadable) as exc:
+        if access.identity is not None:
+            # Read here only to refuse a section that cannot be acted on before anything is served.
+            limits_settings()
+    except (AccessUnavailable, AuthSettingsInvalid, LimitsSettingsInvalid, SecretFileUnreadable) as exc:
         refuse(str(exc))
     if access.identity is not None:
         serve_accounts_only()
