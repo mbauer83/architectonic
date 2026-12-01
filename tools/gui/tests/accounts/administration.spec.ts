@@ -193,6 +193,20 @@ test.describe.serial('administration', () => {
     await shot(page, '04-r-give')
   })
 
+  test('change history names who disabled an account and who redeemed a password link', async ({ page }) => {
+    await signedIn(page)
+    const menuToggle = accountControl(page).getByRole('button')
+    await menuToggle.click()
+    const administrator = await page.getByRole('menu', { name: 'Your account' }).locator('strong').innerText()
+    await menuToggle.click()
+    await openAdministration(page, 'Changes')
+
+    const history = page.getByTestId('changes')
+    await expect(history.getByText(`${administrator} disabled Tom Becker.`, { exact: true })).toBeVisible()
+    await expect(history.getByText('Eva Admin set a password by link.', { exact: true })).toBeVisible()
+    await shot(page, 'part-a-change-history-authors')
+  })
+
   test('the roles matrix shows every role per subject and place; a cell removes one with Undo (RO.1, RO.4)', async ({ page }) => {
     await signedIn(page)
     await openAdministration(page, 'Roles')

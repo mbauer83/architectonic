@@ -40,14 +40,16 @@ const SENTENCES: Readonly<Record<string, (record: IdentityChangeRecord, name: Na
   'token-revoked': (_record, _name, who) => `${who} revoked a token.`,
   'password-link-issued': (record, name, who) =>
     `${who} issued a password link for ${name(record.subject.account ?? '')}.`,
-  'password-link-redeemed': (record, name) => `${name(record.subject.account ?? '')} set a password by link.`,
+  'password-link-redeemed': (_record, _name, who) => `${who} set a password by link.`,
   'administrator-recovered': (_record, _name, who) => `${who} created or reset a system administrator on the server.`,
 }
 
-/** Who made the change: an account by name, or the operating-system user on the server. */
+/** Older password redemptions named the account in the subject only. */
 const actor = (record: IdentityChangeRecord, name: NameOf): string => {
-  if (record.by === null) return 'Someone'
-  return record.by.startsWith('os:') ? `${record.by.slice(3)} on the server` : name(record.by)
+  const by = record.by ?? (record.kind === 'password-link-redeemed' ? record.subject.account : undefined)
+  if (by === undefined) return 'Someone'
+  if (by === 'identity-provider') return 'the identity provider'
+  return by.startsWith('os:') ? `${by.slice(3)} on the server` : name(by)
 }
 
 export const changeSentence = (record: IdentityChangeRecord, name: NameOf): string => {
