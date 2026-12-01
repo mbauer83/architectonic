@@ -17795,7 +17795,7 @@ export interface components {
              * Limit
              * @enum {string}
              */
-            limit: "heavy_in_flight" | "heavy_per_minute" | "writes_per_minute";
+            limit: "heavy_in_flight" | "heavy_per_minute" | "writes_per_minute" | "account_writes_per_minute";
             /** Retry After Seconds */
             retry_after_seconds: number;
         };

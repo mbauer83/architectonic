@@ -203,7 +203,7 @@ export const ResponseTooLargeDetailsSchema = Schema.Struct({
 
 /** `rate_limited`: the limit the request met, and how many seconds to wait before asking again. */
 export const RateLimitedDetailsSchema = Schema.Struct({
-  limit: Schema.Literal('heavy_in_flight', 'heavy_per_minute', 'writes_per_minute'),
+  limit: Schema.Literal('heavy_in_flight', 'heavy_per_minute', 'writes_per_minute', 'account_writes_per_minute'),
   retry_after_seconds: Schema.Number,
 })
 

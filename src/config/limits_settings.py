@@ -3,8 +3,9 @@
 Two kinds of request are limited. A *heavy* one is an operation the operation catalog declares heavy — graph
 traversal, viewpoint execution, rendering, a whole-store check, a bulk write — on REST and MCP alike, and is
 limited per principal, both in how many run at once and in how many start in a minute. A *write* is an
-operation whose row names a mutation domain, and is limited per credential: per token, or per session for a
-browser login.
+operation whose row names a mutation domain, and is limited per credential — per token, or per session for a
+browser login — and per account over all its credentials together, so that minting tokens or opening sessions
+does not multiply what one account may write.
 
 The limits apply only where accounts are served (`auth.mode: required`). A single-user installation is never
 limited, whatever this section says. System administrators are limited like everyone else.
@@ -24,6 +25,7 @@ _DEFAULTS: dict[str, object] = {
     "heavy_in_flight": 2,
     "heavy_per_minute": 30,
     "writes_per_minute": 120,
+    "account_writes_per_minute": 300,
 }
 
 
@@ -39,6 +41,8 @@ class LimitsSettings:
     heavy_per_minute: int
     #: How many writes one token, or one browser session, may make in a minute.
     writes_per_minute: int
+    #: How many writes one account may make in a minute, over all its tokens and sessions together.
+    account_writes_per_minute: int
 
 
 def _whole(section: Mapping[str, object], key: str) -> int:
@@ -69,4 +73,5 @@ def limits_settings_from(stated: Mapping[str, object]) -> LimitsSettings:
         heavy_in_flight=_whole(section, "heavy_in_flight"),
         heavy_per_minute=_whole(section, "heavy_per_minute"),
         writes_per_minute=_whole(section, "writes_per_minute"),
+        account_writes_per_minute=_whole(section, "account_writes_per_minute"),
     )

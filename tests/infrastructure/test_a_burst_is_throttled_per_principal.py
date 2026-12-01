@@ -43,7 +43,7 @@ from tests.infrastructure.test_every_operation_is_decided_for_its_principal impo
 from tests.support.access_fixtures import ENGAGEMENT, ServedAccounts, serving_accounts
 from tests.support.identity_fixtures import NOW, account
 
-DEFAULTS = LimitsSettings(heavy_in_flight=2, heavy_per_minute=30, writes_per_minute=120)
+DEFAULTS = LimitsSettings(heavy_in_flight=2, heavy_per_minute=30, writes_per_minute=120, account_writes_per_minute=300)
 _HEAVY = Demand(heavy=True, write=False)
 _WRITE = Demand(heavy=False, write=True)
 _NEIGHBOURS = "/api/entities/x/neighbors"
@@ -169,8 +169,16 @@ class TestTheLimiter:
         clock.now += 60
         assert isinstance(limits.admit(first, _WRITE), Held)
 
+    def test_an_account_is_held_to_its_ceiling_over_all_its_credentials(self) -> None:
+        limits = RateLimits(LimitsSettings(2, 30, 2, 3), InProcessCounters(Clock()))
+        first, second = _token_principal("ada", "t1"), _token_principal("ada", "t2")
+
+        assert all(isinstance(limits.admit(who, _WRITE), Held) for who in (first, first, second))
+        assert limits.admit(second, _WRITE) == RateLimited("account_writes_per_minute", 20)
+        assert isinstance(limits.admit(_token_principal("grace", "t3"), _WRITE), Held)
+
     def test_writes_are_counted_per_session_for_a_browser(self) -> None:
-        limits = RateLimits(LimitsSettings(2, 30, 1), InProcessCounters(Clock()))
+        limits = RateLimits(LimitsSettings(2, 30, 1, 300), InProcessCounters(Clock()))
 
         assert isinstance(limits.admit(_principal("ada", SessionCredential("one")), _WRITE), Held)
         assert isinstance(limits.admit(_principal("ada", SessionCredential("one")), _WRITE), RateLimited)
@@ -178,7 +186,7 @@ class TestTheLimiter:
 
     def test_a_refused_request_takes_nothing(self) -> None:
         limits = RateLimits(
-            LimitsSettings(heavy_in_flight=2, heavy_per_minute=30, writes_per_minute=1), InProcessCounters(Clock()),
+            LimitsSettings(2, 30, writes_per_minute=1, account_writes_per_minute=300), InProcessCounters(Clock()),
         )
         ada = _principal("ada")
         assert isinstance(limits.admit(ada, _WRITE), Held)
@@ -190,7 +198,7 @@ class TestTheLimiter:
         assert all(isinstance(hold, Held) for hold in held), "the refused heavy writes held no place"
 
     def test_an_operation_that_is_neither_is_never_limited(self) -> None:
-        limits = RateLimits(LimitsSettings(1, 1, 1), InProcessCounters(Clock()))
+        limits = RateLimits(LimitsSettings(1, 1, 1, 1), InProcessCounters(Clock()))
 
         assert all(isinstance(limits.admit(LOCAL_USER, Demand(False, False)), Held) for _ in range(10))
 
@@ -261,6 +269,7 @@ class TestThroughThePort:
             AtOnce("heavy_in_flight", "in-flight:ada", 2),
             Rate("heavy_per_minute", "heavy:ada", 30),
             Rate("writes_per_minute", "token:t1", 120),
+            Rate("account_writes_per_minute", "account:ada", 300),
         ]]
         assert counters.released == []
         held.release()
@@ -329,6 +338,29 @@ class TestOverRest:
         assert int(refused.headers["Retry-After"]) >= 1
         assert client.post("/api/entities", json={}, headers=second).status_code != 429
 
+    def test_an_account_writing_through_several_tokens_meets_its_own_ceiling(self, tmp_path: Path) -> None:
+        served = serving_accounts(tmp_path)
+        install_rate_limits(served.app, RateLimits(
+            LimitsSettings(2, 30, writes_per_minute=2, account_writes_per_minute=3), InProcessCounters(Clock()),
+        ))
+        ada = account(served.identity, "ada")
+        first, second = (
+            {"Authorization": f"Bearer {mint_token(served.identity, ada.id, name=name, scope=_WRITING, now=NOW).text}"}
+            for name in ("agent", "second agent")
+        )
+        other = _bearer(served, "grace")
+        client = served.client()
+
+        statuses = [client.post("/api/entities", json={}, headers=token).status_code
+                    for token in (first, first, second)]
+        refused = client.post("/api/entities", json={}, headers=second)
+
+        assert 429 not in statuses and 403 not in statuses
+        assert refused.status_code == 429, refused.text
+        assert refused.json()["detail"]["details"]["limit"] == "account_writes_per_minute"
+        assert int(refused.headers["Retry-After"]) >= 1
+        assert client.post("/api/entities", json={}, headers=other).status_code != 429
+
     def test_a_backend_without_accounts_installs_no_limits(self) -> None:
         app = _build_app()
 
@@ -343,7 +375,7 @@ class TestOverRest:
 
     def test_under_auth_none_neither_limit_applies(self, monkeypatch: pytest.MonkeyPatch) -> None:
         # The tightest limits there are, were they installed.
-        monkeypatch.setattr(rate_limits, "limits_settings", lambda: LimitsSettings(1, 1, 1))
+        monkeypatch.setattr(rate_limits, "limits_settings", lambda: LimitsSettings(1, 1, 1, 1))
         monkeypatch.setattr(neighbor_routes, "_neighbourhood", _Neighbourhood(held=0))
         client = TestClient(_build_app(), base_url="http://localhost:8000")
         heavy = [client.get(_NEIGHBOURS).status_code for _ in range(5)]

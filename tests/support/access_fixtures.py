@@ -136,6 +136,7 @@ def out_of_the_way_of_the_limits(served: ServedAccounts) -> ServedAccounts:
     every operation of the manifest within a minute and asks about something else. What the limits do is
     asked by `test_a_burst_is_throttled_per_principal`."""
     install_rate_limits(served.app, RateLimits(
-        LimitsSettings(2, heavy_per_minute=10_000, writes_per_minute=10_000), InProcessCounters(),
+        LimitsSettings(2, heavy_per_minute=10_000, writes_per_minute=10_000, account_writes_per_minute=10_000),
+        InProcessCounters(),
     ))
     return served

@@ -6,7 +6,8 @@ What is limited is read from the operation catalog and the operation's route-pol
   Per principal, at most `limits.heavy_in_flight` run at once and `limits.heavy_per_minute` start in a minute;
 * a **write** is one whose row names a mutation domain, or, for an operation served only on MCP, one the
   catalog does not call a read. Per credential — a token, or the session of a browser login — at most
-  `limits.writes_per_minute` are made in a minute.
+  `limits.writes_per_minute` are made in a minute, and per account, over all its credentials together, at most
+  `limits.account_writes_per_minute`, so that several credentials do not multiply one account's writes.
 
 An operation that is both counts against both, and is refused without spending either when one of them refuses
 it. A refusal is `429 rate_limited` with `Retry-After` on REST, and the same code in band on MCP.
@@ -38,7 +39,7 @@ from src.infrastructure.rest.dependencies import principal_of
 from src.infrastructure.rest.request_counters import InProcessCounters
 from src.infrastructure.rest.route_policy import BY_KEY, BY_OPERATION, RouteRow
 
-LimitName = Literal["heavy_in_flight", "heavy_per_minute", "writes_per_minute"]
+LimitName = Literal["heavy_in_flight", "heavy_per_minute", "writes_per_minute", "account_writes_per_minute"]
 _LIMITS: dict[str, LimitName] = {name: name for name in get_args(LimitName)}
 
 _STATE_KEY = "rate_limits"
@@ -143,6 +144,9 @@ class RateLimits:
             claims.append(Rate("heavy_per_minute", f"heavy:{principal.id}", settings.heavy_per_minute))
         if demand.write:
             claims.append(Rate("writes_per_minute", _credential_key(principal), settings.writes_per_minute))
+            claims.append(Rate(
+                "account_writes_per_minute", f"account:{principal.id}", settings.account_writes_per_minute,
+            ))
         return claims
 
 
