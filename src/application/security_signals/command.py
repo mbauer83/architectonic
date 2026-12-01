@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Callable, Mapping
 
+from src.application.assurance.write_clearance import engagement_of, written_engagement
 from src.application.security_signals.ports import AnchorReader, SnapshotStore
 from src.domain.assurance.security_signal_snapshot import (
     AnchorTypeNotPermitted,
@@ -93,6 +94,19 @@ def validate_bundle(bundle: IngestBundle) -> list[IngestValidationError]:
             errors.append(IngestValidationError(
                 "findings", f"finding[{index}] needs at least one external id"))
     return errors
+
+
+_ANOTHER_ENGAGEMENTS = (
+    "this anchor's security signals belong to another engagement than this one. Security records are kept "
+    "per engagement: an ingest supersedes the anchor's active snapshot, which only its own engagement may do."
+)
+
+
+def _of_this_engagement(snapshot: Mapping[str, object] | None) -> bool:
+    """Whether an ingest made here may follow `snapshot`: there is none, or it is of the engagement the request
+    addressed (the system's own work, which addresses none, follows any)."""
+    here = written_engagement()
+    return snapshot is None or here is None or engagement_of(snapshot) == here
 
 
 # ── Typed outcomes ─────────────────────────────────────────────────────────────
@@ -182,6 +196,9 @@ def ingest_security_signals(
 
     digest = bundle.payload_digest()
     existing = store.find_snapshot_by_request(bundle.anchor_entity_id, bundle.request_id)
+    active = store.get_active_snapshot(bundle.anchor_entity_id)
+    if not (_of_this_engagement(existing) and _of_this_engagement(active)):
+        return IngestInvalid(errors=(IngestValidationError("anchor_entity_id", _ANOTHER_ENGAGEMENTS),))
     stored = None if existing is None else StoredSnapshotKey(
         snapshot_id=str(existing["snapshot_id"]),
         status=str(existing["status"]),
@@ -216,6 +233,7 @@ def ingest_security_signals(
         generator_metadata=bundle.generator_metadata,
         source_metadata=bundle.source_metadata,
         diagnostics=bundle.diagnostics,
+        engagement=written_engagement(),
     )
     try:
         population = store.populate_snapshot(

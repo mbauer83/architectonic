@@ -25,6 +25,7 @@ from typing import Any
 from src.application.assurance.engagement_assignment import SoleEngagement, no_engagement
 from src.application.assurance.node_sorting import resolve_node_sort
 from src.domain.assurance.assurance_node_types import NODE_UPDATABLE
+from src.domain.assurance.signals_schema import SIGNALS_ENGAGEMENT_TABLES
 from src.infrastructure.assurance import _credential_accounts as accounts
 from src.infrastructure.assurance import _sqlcipher_analysis as _analysis
 from src.infrastructure.assurance._edge_records import as_edge_records
@@ -32,6 +33,7 @@ from src.infrastructure.assurance._fmea_assessment_records import SqlFmeaAssessm
 from src.infrastructure.assurance._id_utils import make_edge_id, make_node_id
 from src.infrastructure.assurance._node_records import as_node_record, as_node_records
 from src.infrastructure.assurance._schema import ASSURANCE_SCHEMA_MIGRATIONS, ASSURANCE_SCHEMA_SQL, SCHEMA_VERSION
+from src.infrastructure.assurance._signals_migrations import apply_signals_migrations
 from src.infrastructure.assurance._sqlcipher_connection import ThreadLocalConnectionManager
 from src.infrastructure.assurance._sqlcipher_util import now_iso as _now_iso
 from src.infrastructure.assurance._sqlcipher_util import suppress_c_stderr as _suppress_c_stderr
@@ -46,11 +48,22 @@ _ENGAGEMENT_TABLES = ("assurance_analyses", "assurance_nodes", "assurance_edges"
 
 
 def _assign_unassigned(conn: Any, engagement: str) -> int:
-    """Give `engagement` to every row that records none; uncommitted."""
+    """Give `engagement` to every row that records none — the security records' too, where the store holds
+    them, brought to the schema that records it first; uncommitted."""
+    tables = _ENGAGEMENT_TABLES
+    if _holds_security_records(conn):
+        apply_signals_migrations(conn)
+        tables = (*tables, *SIGNALS_ENGAGEMENT_TABLES)
     return sum(
         conn.execute(f"UPDATE {table} SET engagement = ? WHERE engagement IS NULL", (engagement,)).rowcount
-        for table in _ENGAGEMENT_TABLES
+        for table in tables
     )
+
+
+def _holds_security_records(conn: Any) -> bool:
+    return conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='security_signal_snapshots'",
+    ).fetchone() is not None
 
 
 class SQLCipherAssuranceStore(SqlFmeaAssessmentMixin, SqlArchRefMixin):

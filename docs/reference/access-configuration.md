@@ -421,6 +421,12 @@ and no other. An edge joins items of one engagement, and an architecture referen
 engagement of the item it belongs to; both are refused otherwise. An engagement that is detached takes
 its items out of view until it is attached again.
 
+Security records are kept apart the same way. A security-signal snapshot records the engagement it was
+ingested in, and its components and vulnerability findings are read with it; a VEX assessment records its
+own. An ingest that would supersede another engagement's snapshot of the same anchor, and an assessment of
+it, are refused, and another engagement's snapshot cannot be deleted. The vulnerability identities and their
+aliases are public data and are shared.
+
 Items made before 0.13.0 record no engagement. On a server that serves one engagement, the store gives
 them that engagement when it opens, and the assignment is kept: attaching a second engagement later leaves
 them with the first. Attaching one also gives the first engagement anything made with no engagement since

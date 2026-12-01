@@ -93,7 +93,7 @@ class TestFindings:
 
 class TestStats:
     def test_aggregate_counts_over_active_snapshots(self) -> None:
-        stats = signals_stats(snapshot_store=_store())
+        stats = signals_stats(snapshot_store=_store(), policy=_AMBER)
         assert stats["total_snapshots"] == 2
         assert stats["active_snapshots"] == 1
         assert stats["assessed_entity_count"] == 1
@@ -101,7 +101,7 @@ class TestStats:
         assert stats["active_snapshot_findings"] == 2
 
     def test_assessed_entities_enumerated(self) -> None:
-        stats = signals_stats(snapshot_store=_store())
+        stats = signals_stats(snapshot_store=_store(), policy=_AMBER)
         assert stats["assessed_entities"] == [
             {"entity_id": "APP@1", "snapshot_id": "R1", "bom_component_count": 2, "finding_count": 2},
         ]

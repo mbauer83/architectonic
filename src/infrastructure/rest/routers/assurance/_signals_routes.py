@@ -206,11 +206,11 @@ def security_stats() -> dict[str, Any]:
     """Signal-snapshot aggregate counts (snapshots + active-snapshot components/findings)."""
     from src.application.security_signals.signals_read import signals_stats  # noqa: PLC0415
 
-    ctx, _pol = _readable_context()
+    ctx, pol = _readable_context()
     snapshot_store = ctx.snapshot_store
     if snapshot_store is None:
         return {"reason": _NO_SIGNALS_STORE}
-    return dict(signals_stats(snapshot_store=snapshot_store))
+    return dict(signals_stats(snapshot_store=snapshot_store, policy=pol))
 
 
 class _ClosedBody(BaseModel):
@@ -299,8 +299,8 @@ class RecordVexBody(_ClosedBody):
     summary="Record a VEX assessment", response_model=VexAssessmentResponse)
 def record_vex(arch_artifact_id: str, body: RecordVexBody) -> dict[str, Any]:
     ctx = _mutating_context()
-    vex_store = ctx.vex_store
-    if vex_store is None:  # unreachable when the capability allowed the write
+    vex_store, snapshot_store = ctx.vex_store, ctx.snapshot_store
+    if vex_store is None or snapshot_store is None:  # unreachable when the capability allowed the write
         raise _store_locked()
     result = run_write(lambda: record_vex_assessment(
         RecordVexRequest(
@@ -313,6 +313,7 @@ def record_vex(arch_artifact_id: str, body: RecordVexBody) -> dict[str, Any]:
             source=body.source,
         ),
         store=vex_store,
+        snapshots=snapshot_store,
     ))
     if isinstance(result, VexInvalid):
         raise ApiError(

@@ -52,6 +52,7 @@ class SQLCipherVexAssessmentStore:
         justification: str,
         author: str,
         source: str = "",
+        engagement: str | None = None,
     ) -> dict[str, Any]:
         """Append one immutable VEX revision for the run-independent key —
         revision number allocation, the row, and its audit record commit in
@@ -74,10 +75,10 @@ class SQLCipherVexAssessmentStore:
                 "INSERT INTO vex_assessments "
                 "(assessment_id, anchor_entity_id, canonical_component_id, "
                 "canonical_vulnerability_id, revision, vex_status, justification, "
-                "author, source, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                "author, source, created_at, engagement) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                 (assessment_id, anchor_entity_id, canonical_component_id,
                  canonical_vulnerability_id, revision, vex_status, justification,
-                 author, source, created_at),
+                 author, source, created_at, engagement),
             )
             append_audit_row(conn, "VEX_ASSESSMENT_RECORDED", payload={
                 "assessment_id": assessment_id,

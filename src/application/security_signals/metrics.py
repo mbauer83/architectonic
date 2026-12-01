@@ -83,6 +83,8 @@ def compute_security_metrics(
 ) -> SecurityMetrics:
     empty: dict[str, int] = {}
     snapshot = snapshot_store.get_active_snapshot(anchor_entity_id)
+    if snapshot is not None and not policy.reads_engagement_of(snapshot):
+        snapshot = None  # another engagement's posture is not this reader's to see, nor that there is one
     if snapshot is None:
         return SecurityMetrics(
             availability="available", content_state="no_active_snapshot",
