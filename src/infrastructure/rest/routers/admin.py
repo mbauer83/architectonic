@@ -11,13 +11,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.infrastructure.advice_wire import ACCEPTED_ADVICE_DESCRIPTION, AcceptedAdviceEntry, acknowledgements
 from src.infrastructure.rest.contracts.platform import ServerInfoResponse
-from src.infrastructure.rest.dependencies import runtime_catalogs_dependency
+from src.infrastructure.rest.dependencies import caller_administers_the_deployment, runtime_catalogs_dependency
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers._openapi import WRITE_RESPONSES, WriteResultResponse
 
@@ -74,13 +74,15 @@ def _require_admin() -> None:
 
 
 @router.get("/server-info", response_model=ServerInfoResponse)
-def server_info() -> dict[str, Any]:
-    """Return server configuration including admin-mode and read-only status."""
+def server_info(request: Request) -> dict[str, Any]:
+    """Return server configuration including admin-mode and read-only status. Where the repositories are
+    on the server's disk is said to system administrators only; anyone else is answered null."""
+    shown = caller_administers_the_deployment(request)
     return {
         "admin_mode": s.is_admin_mode(),
         "read_only": s.is_read_only(),
-        "engagement_root": str(r) if (r := s.maybe_engagement_root()) else None,
-        "enterprise_root": str(r) if (r := s.maybe_enterprise_root()) else None,
+        "engagement_root": str(r) if shown and (r := s.maybe_engagement_root()) else None,
+        "enterprise_root": str(r) if shown and (r := s.maybe_enterprise_root()) else None,
     }
 
 
