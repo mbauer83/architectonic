@@ -121,13 +121,15 @@ that gets skipped without saying so. Run one at a time, never concurrently.
 
 ### The gates
 
-1. `uv run pytest --tb=short -q` — must be 0 failures, and 0 warnings: `filterwarnings` makes an
-   unrecognised warning an error, with each exception narrowed to one message and a reason. Not
-   `python -m pytest`: `pyproject.toml` sets `addopts = "-n auto"`, and only `uv run` resolves
-   pytest-xdist, so the bare form dies with `error: unrecognized arguments: -n` before running
-   anything. `-n auto` is safe at full width now — the PlantUML toolchain is bounded at its one
-   acquisition point in `tests/conftest.py`, so the `PYTEST_XDIST_AUTO_NUM_WORKERS=6` prefix this
-   list used to carry is no longer needed (and the capped run is the *slower* of the two).
+1. `uv run pytest -n 6 --tb=short -q tests --ignore=tests/tools`, then
+   `uv run pytest -n 6 --tb=short -q tests/tools` — together the full suite; each must be 0 failures,
+   and 0 warnings: `filterwarnings` makes an unrecognised warning an error, with each exception
+   narrowed to one message and a reason. Not `python -m pytest`: `pyproject.toml` sets
+   `addopts = "-n auto"`, and only `uv run` resolves pytest-xdist, so the bare form dies with
+   `error: unrecognized arguments: -n` before running anything. On a developer box, run the two
+   halves at `-n 6` rather than the whole suite at `-n auto`: the single full-width run stalled a
+   16 GB WSL machine four times under ordinary load, while the halves run clean. CI's sharded jobs
+   are unaffected.
    **A green run is not proof that a capability-gated path works.** The module registry is
    `lru_cache`d per process, so whether the assurance modules are registered depends on which test
    built it first in an xdist worker — and CI's pytest job has no confidential store at all (only
