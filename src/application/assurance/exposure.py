@@ -14,8 +14,9 @@ Outcome types (sealed):
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Protocol
 
+from src.application.assurance.reader_reach import current_reach
 from src.application.verification.assurance_issues import AssuranceVerificationResult
 from src.domain.assurance.classification import (
     TLP_RED,
@@ -35,7 +36,8 @@ def is_above_ceiling(tlp: str | None, ceiling: str | None) -> bool:
 class PolicyScope:
     """Attached to Visible; never discloses withheld cardinality to callers."""
 
-    ceiling: str
+    #: None: the reader is cleared for nothing in the store.
+    ceiling: str | None
     visibility_limited: bool  # True when ceiling < TLP:RED
 
 
@@ -65,16 +67,20 @@ class ForbiddenWrite:
 class AssuranceExposurePolicy:
     """Stateless per-request filter; ceiling read once at construction.
 
+    Built in one place, `exposure_policy_of`, over the unit of work's one ceiling — the
+    lowest of the deployment's, the principal's clearance and the transport's (`access.clearance`). A
+    ceiling of None is a reader cleared for nothing: every record is withheld.
+
     Usage::
 
-        policy = AssuranceExposurePolicy(ctx.max_classification, ctx.is_available())
+        policy = exposure_policy_of(ctx)
         if locked := policy.check_locked():
             return _423(locked)            # HTTP or MCP locked envelope
         nodes, withheld = policy.filter_nodes(store.list_nodes())
         ...
     """
 
-    def __init__(self, ceiling: str, is_unlocked: bool) -> None:
+    def __init__(self, ceiling: str | None, is_unlocked: bool) -> None:
         self._ceiling = ceiling
         self._unlocked = is_unlocked
 
@@ -83,11 +89,18 @@ class AssuranceExposurePolicy:
     def check_locked(self) -> Locked | None:
         return Locked() if not self._unlocked else None
 
+    @property
+    def ceiling(self) -> str | None:
+        """The most sensitive level this reader is shown; None where nothing."""
+        return self._ceiling
+
+    def admits(self, tlp: str | None) -> bool:
+        """Whether content classified `tlp` may be shown to this reader; an unknown level ranks as TLP:RED."""
+        return self._ceiling is not None and not exceeds_ceiling(tlp, self._ceiling)
+
     def scope(self) -> PolicyScope:
-        return PolicyScope(
-            ceiling=self._ceiling,
-            visibility_limited=ceiling_rank(self._ceiling) < content_rank(TLP_RED),
-        )
+        limited = self._ceiling is None or ceiling_rank(self._ceiling) < content_rank(TLP_RED)
+        return PolicyScope(ceiling=self._ceiling, visibility_limited=limited)
 
     # ── Collection filters ────────────────────────────────────────────────────
 
@@ -174,7 +187,7 @@ class AssuranceExposurePolicy:
         return Visible(value=record, scope=self.scope())
 
     def _withheld(self, record: dict[str, Any]) -> bool:
-        return exceeds_ceiling(record_tlp(record), self._ceiling)
+        return not self.admits(record_tlp(record))
 
     # ── Aggregate redaction ───────────────────────────────────────────────────
 
@@ -234,3 +247,22 @@ class AssuranceExposurePolicy:
             return known_node_ids is not None and node_id not in known_node_ids
 
         return AssuranceVerificationResult(issues=[i for i in result.issues if visible(i)])
+
+
+class ExposureSource(Protocol):
+    """What the exposure policy is built from: the deployment's own ceiling and whether the store is open."""
+
+    @property
+    def max_classification(self) -> str: ...
+
+    def is_available(self) -> bool: ...
+
+
+def exposure_policy_of(source: ExposureSource) -> AssuranceExposurePolicy:
+    """The exposure policy of the current unit of work — the one place it is built.
+
+    Its ceiling is the unit of work's one ceiling (`access.clearance`): the lowest of the deployment's, the
+    principal's clearance and the transport's, bound for the principal where the request was admitted.
+    Every assurance read, over REST and MCP alike, is filtered by what this answers.
+    """
+    return AssuranceExposurePolicy(current_reach(source.max_classification).ceiling, source.is_available())

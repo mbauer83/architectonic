@@ -26,6 +26,7 @@ REJECTED_FIELD: dict[str, str] = {
     "missing_name": "name",
     "invalid_method": "method",
     "invalid_status": "status",
+    "tlp_above_clearance": "tlp",
 }
 
 #: The status and code each application-level invalid maps to. Exhaustive over what the use cases
@@ -34,6 +35,8 @@ INVALID_MAPPING: dict[str, tuple[int, ErrorCode]] = {
     "missing_name": (422, "validation_error"),
     "invalid_method": (422, "validation_error"),
     "invalid_status": (422, "validation_error"),
+    # A level above the writer's clearance: a value they may not give, not a state conflict.
+    "tlp_above_clearance": (422, "validation_error"),
     "group_not_found": (404, "not_found"),
     "analysis_not_empty": (409, "analysis_not_empty"),
     # The analysis is already anchored, so nothing the caller sent is malformed — the aggregate is

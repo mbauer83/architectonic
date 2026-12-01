@@ -18,7 +18,8 @@ A backend that serves accounts admits a request in this order:
    the application's own files accept.
 
 The principal is put on the request (`scope["state"]`) and bound as the acting principal for its duration,
-and with it the scope its reads of repository content are made with.
+and with it the scope its reads of repository content are made with and how far it reaches into the
+assurance store.
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ from typing import Any
 
 from src.application.access.acting import acting_as
 from src.application.artifacts.visibility import reading_with, writing_with
+from src.application.assurance.reader_reach import NO_REACH, reaching_with
 from src.application.identity.oauth_grants import ACCESS_PREFIX as OAUTH_ACCESS_PREFIX
 from src.application.identity.sessions import principal_of_session, still_admitted
 from src.application.identity.tokens import principal_of_token
@@ -128,7 +130,7 @@ class Authentication:
             return
         scope.setdefault("state", {})[PRINCIPAL_KEY] = admitted
         if admitted is None:
-            with reading_with(lambda: self._access.visibility_of(None)):
+            with reading_with(lambda: self._access.visibility_of(None)), reaching_with(lambda: NO_REACH):
                 await self.app(scope, receive, send)
             return
         if is_protected(scope["path"]) and not self._is_there_for(admitted, engagement_of(scope)):
@@ -138,7 +140,7 @@ class Authentication:
         here = access_at(self._access)
         with (
             acting_as(admitted), reading_with(lambda: here.visibility_of(admitted)),
-            writing_with(lambda: here.writable_of(admitted)),
+            writing_with(lambda: here.writable_of(admitted)), reaching_with(lambda: here.assurance_reach_of(admitted)),
         ):
             await self.app(scope, receive, self._ending_with_the_credential(admitted, send))
 

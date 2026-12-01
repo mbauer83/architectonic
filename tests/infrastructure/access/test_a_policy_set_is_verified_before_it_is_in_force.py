@@ -20,7 +20,7 @@ from src.application.access.activation import (
     PolicySetInvalid,
 )
 from src.application.access.authorization import AccessRequest, Denied, PolicyAnswer, PrincipalFacts
-from src.application.access.default_policies import ADMIN, READER, WRITER
+from src.application.access.default_policies import ADMIN, READER, ROLES, WRITER
 from src.application.access.scope_mask import Cell, MaskAction, MaskCache
 from src.application.operations import CATALOG
 from src.domain.identity.principal import Principal, PrincipalId, SessionCredential
@@ -431,7 +431,7 @@ class TestADeploymentsOwnRoles:
         given = owner.put(route, headers=served.page_headers)
 
         assert (before.status_code, activated.status_code, given.status_code) == (422, 200, 204)
-        assert activated.json()["roles"] == ["admin", "reader", "reviewer", "writer"]
+        assert activated.json()["roles"] == sorted((*ROLES, "reviewer"))
         mask = served.access.mask_of(Principal(ada.id, SessionCredential("ses_1")))
         assert mask.permits("read", Cell(ENGAGEMENT, None, "document"))
         assert not mask.permits("read", _ENTITIES) and not mask.permits("write", Cell(ENGAGEMENT, None, "document"))

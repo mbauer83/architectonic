@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
-from src.application.assurance.exposure import AssuranceExposurePolicy
+from src.application.assurance.exposure import exposure_policy_of
 from src.application.response_shaping import records_page
 from src.application.verification.completeness_page import completeness_page
 from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, PageRequest
@@ -106,7 +106,7 @@ def register_read_tools(server: MCPServer) -> None:
     def assurance_read_node(node_id: str) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
-        policy = AssuranceExposurePolicy(ctx.max_classification, True)
+        policy = exposure_policy_of(ctx)
         node = ctx.store.get_node(node_id)
         from src.application.assurance.exposure import Visible  # noqa: PLC0415
         outcome = policy.apply_node(node)
@@ -147,7 +147,7 @@ def register_read_tools(server: MCPServer) -> None:
     def assurance_stats(analysis_id: str | None = None) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
-        policy = AssuranceExposurePolicy(ctx.max_classification, True)
+        policy = exposure_policy_of(ctx)
         nodes, edges = ctx.exposed_graph(analysis_id=analysis_id)
         # `redact_stats` narrows the edges it is given to the visible node set itself. Handing it the
         # already-narrowed set is not a double filter with a second meaning: it is the same filter
@@ -179,7 +179,7 @@ def register_read_tools(server: MCPServer) -> None:
         from src.infrastructure.assurance.reference_vocab import provisions_by_source  # noqa: PLC0415
 
         result = visible_verification(
-            ctx.store, AssuranceExposurePolicy(ctx.max_classification, True),
+            ctx.store, exposure_policy_of(ctx),
             basis=current_architecture_basis(), provisions=provisions_by_source(),
         )
         payload = verification_page(
@@ -298,7 +298,7 @@ def register_read_tools(server: MCPServer) -> None:
     ) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
-        policy = AssuranceExposurePolicy(ctx.max_classification, True)
+        policy = exposure_policy_of(ctx)
         if analysis_id:
             from src.application.assurance.exposure import Visible  # noqa: PLC0415
 

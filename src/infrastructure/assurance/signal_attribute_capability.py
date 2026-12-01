@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import asdict
 
-from src.application.assurance.exposure import AssuranceExposurePolicy
+from src.application.assurance.exposure import exposure_policy_of
 from src.application.security_signals.metrics import compute_security_metrics
 from src.application.security_signals.read_token import (
     AvailabilityState,
@@ -40,7 +40,7 @@ class AssuranceSignalAttributeCapability:
         self, entity_ids: Sequence[str], metric_names: Sequence[str],
     ) -> SignalMetricsBatch:
         ctx = self._context_lookup()
-        policy = AssuranceExposurePolicy(ctx.max_classification, ctx.is_available())
+        policy = exposure_policy_of(ctx)
         if policy.check_locked():
             return SignalMetricsBatch(available=False, note="assurance store locked")
         snapshot_store = ctx.snapshot_store
@@ -61,7 +61,7 @@ class AssuranceSignalAttributeCapability:
         for entity_id in entity_ids:
             token = take_snapshot(
                 entity_id, availability=store, snapshot_store=snapshot_store,
-                vex_store=vex_store, exposure_ceiling=ctx.max_classification,
+                vex_store=vex_store, exposure_ceiling=policy.ceiling,
             )
             tokens[entity_id] = token
             if token.active_snapshot_id is None:
@@ -84,7 +84,7 @@ class AssuranceSignalAttributeCapability:
         for entity_id, token in tokens.items():
             if not snapshot_still_valid(
                 token, availability=store, snapshot_store=snapshot_store,
-                vex_store=vex_store, exposure_ceiling=ctx.max_classification,
+                vex_store=vex_store, exposure_ceiling=policy.ceiling,
             ):
                 return SignalMetricsBatch(
                     available=False, note="signal snapshot changed mid-evaluation; retry",

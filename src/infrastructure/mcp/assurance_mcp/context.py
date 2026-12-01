@@ -15,11 +15,13 @@ import logging
 from pathlib import Path
 from typing import NamedTuple
 
+from src.application.assurance.exposure import exposure_policy_of
 from src.application.assurance.ports import (
     AssuranceArchive,
     ConfidentialAssuranceStore,
     WORMAssuranceArchive,
 )
+from src.application.assurance.reader_reach import current_reach
 
 _exposure_log = logging.getLogger("arch-assurance-exposure")
 
@@ -150,10 +152,12 @@ class AssuranceContext:
 
     @property
     def max_classification(self) -> str:
-        """TLP ceiling for MCP exposure control. Reads from config each call."""
+        """The deployment's own TLP ceiling, as configured; read from config each call. What a reader sees is
+        bounded by `reach().ceiling`, of which this is one part."""
         from src.config.storage_settings import storage_assurance_max_classification  # noqa: PLC0415
 
         return storage_assurance_max_classification()
+
 
     def is_available(self) -> bool:
         return self.store.is_unlocked()
@@ -176,11 +180,7 @@ class AssuranceContext:
         The withheld count is dropped deliberately. These three reads are aggregates, and reporting
         "3 withheld" beside a total is how a count of what the ceiling hides leaks out of it.
         """
-        from src.application.assurance.exposure import AssuranceExposurePolicy  # noqa: PLC0415
-
-        # `True` rather than `is_available()`: every caller has already gated on it, and asking the
-        # store again would be a second unlock round-trip to learn what it just answered.
-        policy = AssuranceExposurePolicy(self.max_classification, True)
+        policy = exposure_policy_of(self)
         nodes, _withheld = policy.filter_nodes(self.store.list_nodes(analysis_id=analysis_id))
         node_ids = frozenset(str(node["node_id"]) for node in nodes)
         return ExposedGraph(nodes, policy.filter_edges(self.store.list_edges(), node_ids))
@@ -199,7 +199,8 @@ class AssuranceContext:
     def withheld_response(self, node_id: str, tlp: str) -> dict[str, object]:
         from src.infrastructure.mcp.assurance_mcp import _refusals  # noqa: PLC0415
 
-        return _refusals.classification_ceiling_exceeded(node_id, tlp, self.max_classification)
+        ceiling = current_reach(self.max_classification).ceiling
+        return _refusals.classification_ceiling_exceeded(node_id, tlp, ceiling or "no clearance")
 
 
 _CTX = AssuranceContext()

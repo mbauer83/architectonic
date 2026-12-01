@@ -379,6 +379,31 @@ git platform, or on the server's disk, reads all of it whatever role they hold h
 groups of people must not see each other's content at all, keep that content in separate
 engagements with separate repositories, or in separate deployments.
 
+### The assurance store and clearance
+
+No role above reaches the confidential assurance store, and being a system administrator does not
+either. The store is read through a **clearance**: `clearance-green`, `clearance-amber` or
+`clearance-red`, given on the whole deployment to an account or a group. A clearance reads the store
+up to its level of the TLP order, and a reader is shown nothing above it: a node, an analysis or an
+assurance diagram above the reader's clearance is answered as one that does not exist, over the REST
+API, the MCP tools and the diagram viewer alike. An account with no clearance is refused the store's
+operations.
+
+Writing the store takes the role `assurance-writer` as well, given on the whole deployment. A writer
+cannot classify a record above their own clearance, and a record above it cannot be edited or deleted
+by them.
+
+What a reader is shown is the lowest of three levels: their clearance, the deployment's
+`storage.assurance.max_classification`, and, where accounts are served over plain HTTP, the
+transport's cap.
+
+Unlocking and locking the store are for system administrators only. A policy text that gives
+another account a role over the store does not change that.
+
+**One assurance store serves every engagement on the server.** A clearance therefore reads the
+assurance work of every engagement the server serves. Give clearance only to people entitled to all
+of it. On a server whose users read different sets of engagements, leave clearance ungiven.
+
 &nbsp;
 
 ## Attaching an engagement

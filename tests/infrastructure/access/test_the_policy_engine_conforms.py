@@ -15,10 +15,18 @@ import pytest
 
 from src.application.access.activation import PolicySetInvalid
 from src.application.access.authorization import AccessRequest, PolicyAnswer, PrincipalFacts
-from src.application.access.default_policies import ADMIN, DEFAULT_POLICIES, READER, WRITER
+from src.application.access.default_policies import (
+    ADMIN,
+    ASSURANCE_WRITER,
+    DEFAULT_POLICIES,
+    READER,
+    WRITER,
+    clearance_role,
+)
 from src.application.access.grants import Grant
 from src.application.access.policy_schema import SCHEMA_FILE, cedar_schema, current_schema
 from src.application.operations import CATALOG
+from src.domain.assurance.classification import TLP_AMBER, TLP_GREEN, TLP_RED, TLP_WHITE
 from src.domain.identity.grant_scope import DEPLOYMENT_SCOPE, GrantScope
 from src.domain.identity.principal import PrincipalId
 from src.domain.operation_resource import (
@@ -114,12 +122,56 @@ _CASES = [
     Case("a system administrator reads", "entities_read_entity", _AN_ENTITY, (), True, administrator=True),
     Case("a system administrator writes", "entities_update_entity", _AN_ENTITY, (), True, administrator=True),
     Case("a system administrator administers", "access_list_accounts", Deployment(), (), True, administrator=True),
-    Case("a system administrator reaches the assurance store", "assurance_read_node",
-         AssuranceResource(node_id="HAZ@1"), (), True, administrator=True),
-    # Assurance is not inside any engagement.
+    # The assurance store is reached by clearance and by nothing else (7.1).
+    Case("a system administrator does not read the store without clearance", "assurance_read_node",
+         AssuranceResource(node_id="HAZ@1"), (), False, administrator=True),
+    Case("a system administrator with clearance reads the store", "assurance_read_node",
+         AssuranceResource(node_id="HAZ@1"), (_grant(clearance_role(TLP_AMBER), DEPLOYMENT_SCOPE),), True,
+         administrator=True),
     Case("a writer of an engagement does not reach the assurance store", "assurance_read_node",
          AssuranceResource(node_id="HAZ@1"), (_grant(WRITER),), False),
+    Case("a deployment reader without clearance does not read the store", "assurance_read_node",
+         AssuranceResource(node_id="HAZ@1"), (_grant(READER, DEPLOYMENT_SCOPE),), False),
+    Case("a deployment writer does not write the store", "assurance_update_node",
+         AssuranceResource(node_id="HAZ@1"), (_grant(WRITER, DEPLOYMENT_SCOPE),), False),
+    Case("a deployment admin does not reach the store", "assurance_list_analyses",
+         AssuranceResource(), (_grant(ADMIN, DEPLOYMENT_SCOPE),), False),
+    Case("a clearance reads the store", "assurance_list_nodes", AssuranceResource(),
+         (_grant(clearance_role(TLP_GREEN), DEPLOYMENT_SCOPE),), True),
+    Case("a clearance reads an analysis", "assurance_read_analysis", AssuranceResource(analysis_id="AN@1"),
+         (_grant(clearance_role(TLP_GREEN), DEPLOYMENT_SCOPE),), True),
+    Case("a clearance held by a group reaches its member", "assurance_list_nodes", AssuranceResource(),
+         (_grant(clearance_role(TLP_RED), DEPLOYMENT_SCOPE, group="grp_cleared"),), True,
+         groups=frozenset({"grp_cleared"})),
+    Case("a clearance does not write the store", "assurance_update_node", AssuranceResource(node_id="HAZ@1"),
+         (_grant(clearance_role(TLP_RED), DEPLOYMENT_SCOPE),), False),
+    Case("an assurance writer writes the store", "assurance_update_node", AssuranceResource(node_id="HAZ@1"),
+         (_grant(ASSURANCE_WRITER, DEPLOYMENT_SCOPE),), True),
+    Case("an assurance writer writes nothing else", "entities_update_entity", _AN_ENTITY,
+         (_grant(ASSURANCE_WRITER, DEPLOYMENT_SCOPE),), False),
+    Case("a clearance granted on an engagement does not reach the store", "assurance_list_nodes",
+         AssuranceResource(), (_grant(clearance_role(TLP_RED)),), False),
+    # Unlocking and locking are system administrators' (7.2); the administrator floor admits them before
+    # the policy is asked, so the policy is asked here only of everyone else.
+    Case("a cleared assurance writer does not unlock the store", "assurance_reload_store", AssuranceResource(),
+         (_grant(ASSURANCE_WRITER, DEPLOYMENT_SCOPE), _grant(clearance_role(TLP_RED), DEPLOYMENT_SCOPE)), False),
 ]
+
+
+@pytest.mark.parametrize(
+    ("held", "level", "permitted"),
+    [
+        (TLP_GREEN, TLP_WHITE, True), (TLP_GREEN, TLP_GREEN, True), (TLP_GREEN, TLP_AMBER, False),
+        (TLP_AMBER, TLP_AMBER, True), (TLP_AMBER, TLP_RED, False), (TLP_RED, TLP_RED, True),
+    ],
+)
+def test_a_clearance_reads_the_store_up_to_its_level(held: str, level: str, permitted: bool) -> None:
+    answer = _answer(
+        "assurance_list_nodes", AssuranceResource(tlp=level), grants=(_grant(clearance_role(held), DEPLOYMENT_SCOPE),),
+    )
+
+    assert answer.errors == ()
+    assert answer.permitted is permitted
 
 
 @pytest.mark.parametrize("case", _CASES, ids=lambda case: case.name)
@@ -263,3 +315,16 @@ class TestAnEvaluationErrorIsReportedNotSwallowed:
         assert isinstance(decision, Denied)
         assert decision.reason == "policy_error"
         assert any("forbid-that-errors" in error for error in decision.determining)
+
+
+def test_no_policy_of_the_deployments_lets_anyone_but_a_system_administrator_unlock_the_store() -> None:
+    """A deployment's own text may give a role over the store; unlocking and locking it stay with system
+    administrators, who reach them by the administrator floor before any policy is asked."""
+    widening = '@id("everyone-administers-the-store")\npermit(principal, action, resource is AssuranceStore);\n'
+
+    unlock = _answer("assurance_reload_store", AssuranceResource(), policies=widening)
+    other = _answer("assurance_list_nodes", AssuranceResource(), policies=widening)
+
+    assert unlock.errors == () and unlock.permitted is False
+    assert "only-system-administrators-unlock-the-assurance-store" in unlock.determining
+    assert other.permitted is True, "the deployment's own permit holds for everything else"

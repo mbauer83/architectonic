@@ -13,13 +13,15 @@ from src.domain.identity.token_text import is_token_text, mint_token_text
 from src.infrastructure.mcp.operation_server import enforce_tool_access
 from tests.infrastructure.test_every_operation_is_decided_for_its_principal import _context, _principal_of
 from tests.support.access_fixtures import ENGAGEMENT, ServedAccounts, serving_accounts
-from tests.support.identity_fixtures import NOW, account
+from tests.support.identity_fixtures import NOW, account, cleared
 
 _DAY = 86400
 
 
-def _browser(served: ServedAccounts, login: str, *, administrator: bool = False) -> Any:
-    account(served.identity, login, administrator=administrator)
+def _browser(served: ServedAccounts, login: str, *, administrator: bool = False, assurance: bool = False) -> Any:
+    holder = account(served.identity, login, administrator=administrator)
+    if assurance:
+        cleared(served.identity, holder, writes=True)
     browser = served.client()
     assert served.log_in(browser, login).status_code == 200
     return browser
@@ -216,8 +218,8 @@ class TestATokenIsNotStoredAsContent:
         self, tmp_path: Path, method: str, path: str, field: str,
     ) -> None:
         served = serving_accounts(tmp_path)
-        # An owner, so that the assurance store is within reach and the content check is what refuses.
-        browser = _browser(served, "ada", administrator=True)
+        # A cleared assurance writer, so that the store is within reach and the content check is what refuses.
+        browser = _browser(served, "ada", assurance=True)
         leaked = mint_token_text()
 
         refused = browser.request(

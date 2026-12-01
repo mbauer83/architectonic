@@ -11,7 +11,7 @@ Response semantics:
   - Locked store        → 423 Locked
   - Node/edge not found → 404
   - Value outside a closed vocabulary → 422
-  - Write TLP > ceiling → 403 (ForbiddenWrite, writes only)
+  - Write TLP above the writer's clearance → 422 on `tlp`; a record above it → 404
   - Success             → 200 with payload + optional verification_findings
   - All responses       → Cache-Control: no-store
 """

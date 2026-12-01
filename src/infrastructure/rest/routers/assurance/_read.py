@@ -24,7 +24,7 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
 from src.application.assurance.edge_enrichment import enrich_edges, visible_nodes_by_id
-from src.application.assurance.exposure import AssuranceExposurePolicy, Visible
+from src.application.assurance.exposure import AssuranceExposurePolicy, Visible, exposure_policy_of
 from src.application.assurance.fmea_lens import failure_mode_summary
 from src.application.assurance.node_degrees import with_degrees
 from src.application.assurance.node_listing import EdgeFilter, NodeFilter, list_visible_edges, list_visible_nodes
@@ -66,7 +66,7 @@ _NO_STORE = "no-store"
 def _policy() -> tuple[AssuranceContext, AssuranceExposurePolicy]:
     # Defined locally (not imported) so the context lookup is patched at this module.
     ctx = get_assurance_context()
-    return ctx, AssuranceExposurePolicy(ctx.max_classification, ctx.is_available())
+    return ctx, exposure_policy_of(ctx)
 
 
 # ── Search ────────────────────────────────────────────────────────────────────

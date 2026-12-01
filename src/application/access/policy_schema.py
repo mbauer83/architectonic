@@ -41,8 +41,9 @@ def cedar_schema(kinds: Sequence[str], operations: Iterable[Operation]) -> str:
         f"entity {m.COLLECTION} in [{m.SPACE}, {m.REPOSITORY}] {{ kind: {m.ARTIFACT_KIND}, type: String }};",
         f"entity {m.CONFIGURATION} in [{m.REPOSITORY}] {{ family: String }};",
         f"entity {m.ATTRIBUTE_PROFILE} in [{m.REPOSITORY}] {{ name: String }};",
-        f"entity {m.ASSURANCE_STORE} in [{m.DEPLOYMENT}];",
-        f"entity {m.ANALYSIS} in [{m.ASSURANCE_STORE}];",
+        # The classification the store is read at: what a clearance is a permission over.
+        f"entity {m.ASSURANCE_STORE} in [{m.DEPLOYMENT}] {{ tlp: String }};",
+        f"entity {m.ANALYSIS} in [{m.ASSURANCE_STORE}] {{ tlp: String }};",
     ]
     applies = f"appliesTo {{ principal: [{m.USER}], resource: [{', '.join(_RESOURCES)}], context: {{}} }}"
     # The groups apply too: a scope-mask cell is asked about the group itself, not about one operation.

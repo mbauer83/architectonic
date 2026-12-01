@@ -8,6 +8,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Request
 
+from src.application.assurance.exposure import exposure_policy_of
 from src.application.entity_type_predicates import is_assurance_entity_type, is_internal_entity_type
 from src.application.modeling.proposal_standing import standing_subject
 from src.application.response_shaping import page_body
@@ -61,10 +62,9 @@ def _reference_position(query: str) -> Callable[[Mapping[str, Any]], SortKey]:
 def _try_assurance_hits(q: str, limit: int) -> list[dict[str, Any]]:
     """Return assurance search hits when the store is unlocked; silent empty on any failure."""
     try:
-        from src.application.assurance.exposure import AssuranceExposurePolicy  # noqa: PLC0415
         from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context  # noqa: PLC0415
         ctx = get_assurance_context()
-        pol = AssuranceExposurePolicy(ctx.max_classification, ctx.is_available())
+        pol = exposure_policy_of(ctx)
         if pol.check_locked():
             return []
         raw = ctx.store.search_nodes(q.strip(), limit=limit * 2)

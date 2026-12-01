@@ -1,14 +1,9 @@
 """Shared assurance mutation use cases (application layer).
 
-Each function enforces the three-step write protocol:
-  1. Check the store is unlocked → MutationLocked if not.
-  2. Perform the write on the store.
-  3. Append to the audit log.
-  4. Run the post-write verifier; return findings in the result.
-
-Writes are NEVER blocked by the verifier — findings are informational.
-The safety-disposition safeguard (E503) surfaces as a teaching message in the
-findings list when disposition='accepted' is set on a safety/security constraint.
+Each checks the store is unlocked (MutationLocked) and holds the write to the writer's clearance
+(`write_clearance`), writes, appends to the audit log, and runs the post-write verifier, whose findings
+are informational and never block. A disposition of 'accepted' on a safety/security constraint (E503)
+surfaces as a teaching message among them.
 """
 
 from __future__ import annotations
@@ -16,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Callable
 
+from src.application.assurance import write_clearance as clearance
 from src.application.assurance.legacy_invalid import (
     PERMITTED_OPERATION,
     refuse_if_legacy_invalid,
@@ -213,6 +209,8 @@ def create_node(
                 f"{', '.join(sorted(CREATABLE_NODE_TYPES))}"
             ),
         )
+    if not clearance.may_classify(tlp):
+        return MutationRejected(field="tlp", value=tlp, message=clearance.above_clearance_message(tlp))
     accepted = accept_written_value(disposition)
     if isinstance(accepted, DispositionRejection):
         return _rejected_disposition(accepted)
@@ -261,8 +259,10 @@ def edit_node(
     """
     if not store.is_unlocked():
         return MutationLocked()
-    if store.get_node(node_id) is None:
+    if not clearance.within_reach(store.get_node(node_id)):
         return MutationNotFound(node_id)
+    if tlp is not None and not clearance.may_classify(tlp):
+        return MutationRejected(field="tlp", value=tlp, message=clearance.above_clearance_message(tlp))
     blocked = refuse_if_legacy_invalid(store, node_id)
     if blocked is not None:
         return MutationLegacyInvalid(node_id=blocked.node_id)
@@ -299,7 +299,7 @@ def delete_node(
     if not store.is_unlocked():
         return MutationLocked()
     node = store.get_node(node_id)
-    if node is None:
+    if node is None or not clearance.within_reach(node):
         return MutationNotFound(node_id)
     # Checked here rather than at the adapter, so the check and the delete are one serialised
     # operation: `run_write` wraps this whole call on the single-writer worker, and a check made
@@ -325,10 +325,10 @@ def add_edge(
     if not store.is_unlocked():
         return MutationLocked()
     source_node = store.get_node(source_id)
-    if source_node is None:
+    if source_node is None or not clearance.within_reach(source_node):
         return MutationNotFound(source_id)
     target_node = store.get_node(target_id)
-    if target_node is None:
+    if target_node is None or not clearance.within_reach(target_node):
         return MutationNotFound(target_id)
     # Either endpoint awaiting provenance blocks the edge: a relation drawn to a record that cannot
     # say who produced it is new work accumulating on top of the gap being repaired.
@@ -385,7 +385,7 @@ def delete_edge(
         return MutationLocked()
     all_edges = store.list_edges()
     edge = next((e for e in all_edges if str(e.get("edge_id", "")) == edge_id), None)
-    if edge is None:
+    if edge is None or not clearance.edge_within_reach(store, edge):
         return MutationNotFound(edge_id)
     store.remove_edge(edge_id)
     archive.append("DELETE_EDGE", payload={
@@ -406,7 +406,7 @@ def register_arch_ref(
 ) -> MutationResult:
     if not store.is_unlocked():
         return MutationLocked()
-    if store.get_node(assurance_node_id) is None:
+    if not clearance.within_reach(store.get_node(assurance_node_id)):
         return MutationNotFound(assurance_node_id)
     # Stored under the stable key, because callers legitimately hold either form and every
     # surface that joins on this column matches by string equality: a control-structure node

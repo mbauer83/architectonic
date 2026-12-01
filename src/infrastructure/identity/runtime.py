@@ -31,9 +31,10 @@ from src.application.access.authorization import (
     decide,
     reaches_assurance,
 )
+from src.application.access.clearance import HTTP_DEFAULT_CAP, AssuranceReach, clearance_of, reach
 from src.application.access.decision_log import DecisionLog, log_decision
 from src.application.access.grants import current_grants
-from src.application.access.principal_facts import facts_at
+from src.application.access.principal_facts import facts_at, implicit_facts
 from src.application.access.reader_visibility import NO_SPACES, SHARED_KIND, SpaceContent, visibility_of
 from src.application.access.scope_mask import (
     Cell,
@@ -81,7 +82,7 @@ class _FactsIn:
 
     def facts_of(self, principal: Principal) -> PrincipalFacts:
         if isinstance(principal.credential, ImplicitCredential):
-            return PrincipalFacts(system_administrator=True)
+            return implicit_facts(principal.id)
         return facts_at(self.view, principal.id, epoch_seconds())
 
 
@@ -141,7 +142,7 @@ class AccessRuntime:
         """What the store says about the principal now. One that carries no credential — the local user,
         the server's own work — owns the deployment; one the store does not know owns nothing."""
         if isinstance(principal.credential, ImplicitCredential):
-            return PrincipalFacts(system_administrator=True)
+            return implicit_facts(principal.id)
         if self.identity is None:
             return PrincipalFacts(system_administrator=False)
         with self.identity.store.reading() as view:
@@ -289,6 +290,21 @@ class AccessRuntime:
             author_email=_one_line(account.email if account and account.email else f"{principal.id}@{host}"),
             requested_by=f"{login}{via}", account=login,
         )
+
+    def assurance_reach_of(self, principal: Principal) -> AssuranceReach:
+        """How far into the assurance store `principal` reads and writes here: the one ceiling every
+        assurance read of a unit of work uses, built where its exposure policy is (`access.clearance`)."""
+        from src.config.storage_settings import storage_assurance_max_classification  # noqa: PLC0415
+
+        cleared = clearance_of(principal, directory=self, authorizer=self.authorizer, engagement=self.engagement)
+        return reach(
+            deployment_ceiling=storage_assurance_max_classification(), clearance=cleared,
+            transport_cap=self._transport_cap(),
+        )
+
+    def _transport_cap(self) -> str | None:
+        """What plain HTTP lets the store serve to accounts; None where nothing about the transport caps it."""
+        return HTTP_DEFAULT_CAP if self.settings.required and self.settings.transport == "http" else None
 
     def would_permit(
         self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],

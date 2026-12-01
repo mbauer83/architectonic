@@ -19,7 +19,7 @@ from src.domain.identity.principal import Principal, SessionCredential
 from src.domain.operation_resource import AssuranceResource
 from src.infrastructure.identity.runtime import AccessRuntime
 from tests.support.access_fixtures import ENGAGEMENT, serving_accounts
-from tests.support.identity_fixtures import account
+from tests.support.identity_fixtures import account, cleared
 
 OTHER = "ENG-B"
 _ASSURANCE = [operation for operation in CATALOG.by_id.values() if operation.operation_id.startswith("assurance_")]
@@ -27,7 +27,7 @@ _ASSURANCE = [operation for operation in CATALOG.by_id.values() if operation.ope
 
 def _runtime(tmp_path: Path) -> tuple[AccessRuntime, Principal]:
     served = serving_accounts(tmp_path)
-    olga = account(served.identity, "olga", administrator=True, role=None)
+    olga = cleared(served.identity, account(served.identity, "olga", administrator=True, role=None))
     return served.access, Principal(olga.id, SessionCredential("ses_1"))
 
 
@@ -74,7 +74,7 @@ def test_repository_operations_under_the_other_address_are_not_affected(tmp_path
 
 def test_a_backend_that_states_no_engagement_for_the_store_refuses_nothing_on_that_ground(tmp_path: Path) -> None:
     served = serving_accounts(tmp_path)
-    olga = account(served.identity, "olga", administrator=True, role=None)
+    olga = cleared(served.identity, account(served.identity, "olga", administrator=True, role=None))
     operation = CATALOG.by_id["assurance_read_node"]
 
     unstated = replace(served.access, assurance_engagement=None)

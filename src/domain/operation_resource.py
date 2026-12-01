@@ -46,6 +46,10 @@ class AssuranceResource:
 
     analysis_id: str | None = None
     node_id: str | None = None
+    #: The classification asked about: whether the store may be read *at this level*, which is how a
+    #: principal's clearance is found. None asks about the store as such, at its least sensitive level —
+    #: what an operation is decided on, before any record of it is read.
+    tlp: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

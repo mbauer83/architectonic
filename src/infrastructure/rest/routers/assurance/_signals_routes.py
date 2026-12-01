@@ -17,7 +17,7 @@ from typing import Any
 from fastapi import APIRouter, status
 from pydantic import BaseModel, ConfigDict
 
-from src.application.assurance.exposure import AssuranceExposurePolicy
+from src.application.assurance.exposure import AssuranceExposurePolicy, exposure_policy_of
 from src.application.response_shaping import records_page
 from src.application.security_signals.capability import SignalMutationDenied
 from src.application.security_signals.metrics import compute_security_metrics
@@ -69,7 +69,7 @@ _NO_SIGNALS_STORE = "no co-located signals store"
 def _policy() -> tuple[AssuranceContext, AssuranceExposurePolicy]:
     # Defined locally (not imported) so the context lookup is patched at this module.
     ctx = get_assurance_context()
-    return ctx, AssuranceExposurePolicy(ctx.max_classification, ctx.is_available())
+    return ctx, exposure_policy_of(ctx)
 
 
 def _readable_context() -> tuple[AssuranceContext, AssuranceExposurePolicy]:
@@ -127,7 +127,7 @@ def security_metrics(arch_artifact_id: str) -> dict[str, Any]:
         availability=ctx.store,
         snapshot_store=snapshot_store,
         vex_store=vex_store,
-        exposure_ceiling=ctx.max_classification,
+        exposure_ceiling=pol.ceiling,
         evaluate=lambda: compute_security_metrics(
             arch_artifact_id, snapshot_store=snapshot_store, vex_store=vex_store, policy=pol,
         ),

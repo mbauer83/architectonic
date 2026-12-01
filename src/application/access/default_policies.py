@@ -6,31 +6,71 @@ Three things are granted to everyone who is admitted — and nothing else is gra
 * reading the enterprise baseline, which is shared reference content. A deployment that wants it narrower
   forbids it in its own policy set.
 
-System administrators reach everything: in a single-user installation the one user is one, so this is what
-that installation has always allowed.
+System administrators reach everything but the assurance store's content: in a single-user installation the
+one user is one, so this is what that installation has always allowed.
 
 A role is a template linked to a principal and a scope. `reader` reads; `writer` reads and writes; `admin`
 also administers what lies inside the scope it was granted on — never the deployment itself, whose
 administration is the system administrators'.
+
+**The assurance store is reached by clearance, and by nothing else.** No ordinary role, and not being a
+system administrator, reads it: a `reader` on the deployment given to every member of staff must not be
+everyone's TLP:RED. A clearance role (`clearance-green`, `clearance-amber`, `clearance-red`, one per level
+of the order above TLP:WHITE) reads the store up to its level; `assurance-writer` writes it, and what it
+writes is held to the writer's clearance where the write is made. A principal's clearance is the highest
+level the policies let it read the store at (`access.clearance`). Unlocking and locking the store are system
+administrators' alone, whatever role a deployment's own policies give.
 """
 
 from __future__ import annotations
 
 from typing import Final
 
+from src.domain.assurance.classification import TLP_ORDER
+
 READER: Final = "reader"
 WRITER: Final = "writer"
 ADMIN: Final = "admin"
-ROLES: Final = (READER, WRITER, ADMIN)
+ASSURANCE_WRITER: Final = "assurance-writer"
 
 
 def role_template_id(role: str) -> str:
     return f"role-{role}"
 
 
-DEFAULT_POLICIES: Final = '''\
+def clearance_role(level: str) -> str:
+    """The shipped role that reads the assurance store up to `level`: `TLP:AMBER` → `clearance-amber`."""
+    return "clearance-" + level.removeprefix("TLP:").lower().replace("+", "-")
+
+
+#: Every level a clearance can be granted for; TLP:WHITE is what any clearance reads anyway.
+CLEARANCE_LEVELS: Final = TLP_ORDER[1:]
+
+#: Every role the product ships.
+ROLES: Final = (READER, WRITER, ADMIN, ASSURANCE_WRITER, *(clearance_role(level) for level in CLEARANCE_LEVELS))
+
+_ASSURANCE = "resource is AssuranceStore || resource is Analysis"
+
+
+def _clearance_template(level: str) -> str:
+    readable = ", ".join(f'"{each}"' for each in TLP_ORDER[: TLP_ORDER.index(level) + 1])
+    return f'''
+@id("{role_template_id(clearance_role(level))}")
+permit(principal in ?principal, action in Action::"read", resource in ?resource)
+when {{
+  (resource is AssuranceStore && [{readable}].contains(resource.tlp)) ||
+  (resource is Analysis && [{readable}].contains(resource.tlp))
+}};
+'''
+
+
+_POLICIES: Final = f'''\
 @id("system-administrators-reach-everything")
-permit(principal in Group::"system-administrators", action, resource);
+permit(principal in Group::"system-administrators", action, resource) unless {{ {_ASSURANCE} }};
+
+@id("only-system-administrators-unlock-the-assurance-store")
+forbid(principal, action == Action::"assurance_reload_store", resource)
+unless {{ principal in Group::"system-administrators" }};
 
 @id("everyone-reads-the-deployment")
 permit(principal, action in Action::"read", resource == Deployment::"deployment");
@@ -39,15 +79,21 @@ permit(principal, action in Action::"read", resource == Deployment::"deployment"
 permit(principal, action in Action::"read", resource in Repository::"enterprise");
 
 @id("role-reader")
-permit(principal in ?principal, action in Action::"read", resource in ?resource);
+permit(principal in ?principal, action in Action::"read", resource in ?resource) unless {{ {_ASSURANCE} }};
 
 @id("role-writer")
-permit(principal in ?principal, action in [Action::"read", Action::"write"], resource in ?resource);
+permit(principal in ?principal, action in [Action::"read", Action::"write"], resource in ?resource)
+unless {{ {_ASSURANCE} }};
 
 @id("role-admin")
 permit(
   principal in ?principal,
   action in [Action::"read", Action::"write", Action::"administer"],
   resource in ?resource
-) unless { resource is Deployment };
+) unless {{ resource is Deployment || {_ASSURANCE} }};
+
+@id("{role_template_id(ASSURANCE_WRITER)}")
+permit(principal in ?principal, action in Action::"write", resource in ?resource) when {{ {_ASSURANCE} }};
 '''
+
+DEFAULT_POLICIES: Final = _POLICIES + "".join(_clearance_template(level) for level in CLEARANCE_LEVELS)

@@ -28,7 +28,7 @@ from typing import Literal
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
-from src.application.assurance.exposure import AssuranceExposurePolicy
+from src.application.assurance.exposure import exposure_policy_of
 from src.application.assurance.fmea_failure_mode_read import (
     FailureModeFactors,
     NotAFailureMode,
@@ -97,7 +97,7 @@ def register_fmea_read_tools(server: MCPServer) -> None:
         outcome = matrix_of_analysis(
             analysis_id,
             store=ctx.store,
-            policy=AssuranceExposurePolicy(ctx.max_classification, True),
+            policy=exposure_policy_of(ctx),
             read_basis=current_architecture_basis,
             page=MatrixPageRequest(
                 only_elements=(
@@ -137,7 +137,7 @@ def register_fmea_read_tools(server: MCPServer) -> None:
         outcome = failure_mode_factors(
             node_id,
             store=ctx.store,
-            policy=AssuranceExposurePolicy(ctx.max_classification, True),
+            policy=exposure_policy_of(ctx),
             read_basis=current_architecture_basis,
         )
         match outcome:

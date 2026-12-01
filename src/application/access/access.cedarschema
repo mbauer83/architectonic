@@ -8,8 +8,8 @@ entity Space in [Repository, Space];
 entity Collection in [Space, Repository] { kind: ArtifactKind, type: String };
 entity Configuration in [Repository] { family: String };
 entity AttributeProfile in [Repository] { name: String };
-entity AssuranceStore in [Deployment];
-entity Analysis in [AssuranceStore];
+entity AssuranceStore in [Deployment] { tlp: String };
+entity Analysis in [AssuranceStore] { tlp: String };
 
 action "read", "write", "administer" appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };
 action "access_acknowledge_token_addresses" in ["write"] appliesTo { principal: [User], resource: [Deployment, Repository, Space, Collection, Configuration, AttributeProfile, AssuranceStore, Analysis], context: {} };

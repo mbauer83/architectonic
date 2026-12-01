@@ -22,6 +22,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Final, Literal, TypedDict
 
+from src.domain.assurance.classification import TLP_ORDER
 from src.domain.identity.grant_scope import GrantScope
 from src.domain.identity.principal import PrincipalId
 from src.domain.operation_resource import (
@@ -54,6 +55,10 @@ THE_DEPLOYMENT: Final = "deployment"
 THE_STORE: Final = "store"
 ENTERPRISE: Final = "enterprise"
 SYSTEM_ADMINISTRATORS: Final = "system-administrators"
+
+#: The level the store is asked about where no record is: an operation is decided on whether the principal
+#: reads the store at all, and what it then shows them is the clearance's to narrow.
+LEAST_SENSITIVE: Final = TLP_ORDER[0]
 
 ActionGroupName = Literal["read", "write", "administer"]
 
@@ -146,10 +151,18 @@ def resource_entities(reference: ResourceReference, engagement: str | None) -> R
             repository_uid, repository_entity = _repository(name)
             of = uid(CONFIGURATION, f"{name}/{family}")
             return ResourceEntities(of, (entity(of, repository_uid, family=family), repository_entity, deployment))
-        case AssuranceResource(analysis_id=analysis) if analysis:
-            store = uid(ASSURANCE_STORE, THE_STORE)
+        case AssuranceResource(analysis_id=analysis, tlp=tlp) if analysis:
+            store, level = uid(ASSURANCE_STORE, THE_STORE), tlp or LEAST_SENSITIVE
             of = uid(ANALYSIS, analysis)
-            return ResourceEntities(of, (entity(of, store), entity(store, deployment["uid"]), deployment))
-        case AssuranceResource() | AssuranceStoreItem():
-            store = uid(ASSURANCE_STORE, THE_STORE)
-            return ResourceEntities(store, (entity(store, deployment["uid"]), deployment))
+            parts = (entity(of, store, tlp=level), entity(store, deployment["uid"], tlp=level), deployment)
+            return ResourceEntities(of, parts)
+        case AssuranceResource(tlp=tlp):
+            return assurance_store(tlp or LEAST_SENSITIVE)
+        case AssuranceStoreItem():
+            return assurance_store(LEAST_SENSITIVE)
+
+
+def assurance_store(tlp: str) -> ResourceEntities:
+    """The assurance store as read at classification `tlp`: a clearance is a permission to read it at a level."""
+    deployment, store = entity(uid(DEPLOYMENT, THE_DEPLOYMENT)), uid(ASSURANCE_STORE, THE_STORE)
+    return ResourceEntities(store, (entity(store, deployment["uid"], tlp=tlp), deployment))
