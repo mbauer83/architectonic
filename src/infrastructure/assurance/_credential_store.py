@@ -9,7 +9,8 @@ Backend selection order:
   4. Fernet-encrypted vault — headless Linux / CI / containers; requires the master password,
                              as ARCH_ASSURANCE_MASTER_PASSWORD or as a file named by
                              ARCH_ASSURANCE_MASTER_PASSWORD_FILE (a mounted secret, which keeps it
-                             out of the process environment); AES-128-CBC via PBKDF2-derived key
+                             out of the process environment; with the file named, the inline variable
+                             is refused); AES-128-CBC via PBKDF2-derived key
 
 Fails loudly with actionable instructions if no secure backend is available.
 Never falls back to plaintext storage.
@@ -24,7 +25,7 @@ import stat
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
-from src.config.secret_files import secret_file_variable, secret_from_environment
+from src.config.secret_files import secret_file_variable, secret_given_once
 
 if TYPE_CHECKING:
     from cryptography.fernet import Fernet
@@ -388,8 +389,9 @@ def _get_backend() -> _Backend:
     # session D-Bus, where SecretService would crash with DBUS_SESSION_BUS_ADDRESS unset).
     # The file form is read here too, so a container can keep the password out of its
     # environment; a file that is named and cannot be read raises instead of falling through
-    # to a keychain the operator did not choose.
-    if pw := secret_from_environment(_MASTER_PW_ENV):
+    # to a keychain the operator did not choose. Where the file is named, an inline password beside
+    # it is refused (D.2): the file is the only place the password is then read from.
+    if pw := secret_given_once(_MASTER_PW_ENV):
         logger.debug("credential store: Fernet-encrypted vault (master password from env or file)")
         _backend = _FernetVault(pw)
     elif platform.system() == "Darwin":

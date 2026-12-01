@@ -98,7 +98,7 @@ class _FakeStore:
         return list(self._edges)
 
     def add_edge(self, source_id: str, target_id: str, conn_type: str,
-                 *, attributes: dict[str, Any] | None = None) -> str:
+                 *, attributes: dict[str, Any] | None = None, engagement: str | None = None) -> str:
         self._next += 1
         eid = f"EDG@{self._next}"
         self._edges.append({

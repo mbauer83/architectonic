@@ -147,7 +147,7 @@ def _addressed(origin: str, scope: TokenScope, access: AccessRuntime) -> tuple[E
     if len(served) < 2:
         return None
     return tuple(
-        EngagementAddress(name, origin + engagement_path(name), assurance=name == access.assurance_engagement)
+        EngagementAddress(name, origin + engagement_path(name))
         for name in sorted(scope.engagements & served)
     )
 

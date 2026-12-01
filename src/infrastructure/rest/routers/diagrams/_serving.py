@@ -2,7 +2,7 @@
 
 The SVG endpoint doubles as the confidential-assurance viewer: a confidential assurance
 diagram (no on-disk image, per rule G-f) is rendered on demand in memory and served only
-when the confidential store is unlocked.
+when the confidential store is unlocked, and only to a reader cleared for its classification.
 
 It also carries the **reading lens**: `colour_by` and `print` ask for an ad-hoc colouring by an
 attribute and for attribute values printed with the elements. Those are parameters of *these* two
@@ -49,13 +49,34 @@ from src.infrastructure.rest.routers.viewpoints._freshness import (
 router = APIRouter()
 
 
-def _is_confidential_diagram(diagram_path: Path, diagram_type: str) -> bool:
-    """True if the diagram at *diagram_path* is a confidential assurance diagram (TLP-gated)."""
+def _refuse_unless_cleared(diagram_path: Path, diagram_type: str | None) -> None:
+    """Refuse, with 403, a confidential assurance diagram to a reader who may not see it.
+
+    A confidential diagram is assurance content with no image on disk (G-f), and this is the one viewer
+    of it: it is shown only while the store is unlocked, and only to a reader whose ceiling — their
+    clearance, the deployment's and the transport's (`access.clearance`) — admits its level. An
+    unclassified one ranks as TLP:RED. Asking only whether the store was unlocked showed every reader of
+    the repository what the store withholds from them (SC15).
+    """
+    from src.application.assurance.exposure import exposure_policy_of  # noqa: PLC0415
+    from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context  # noqa: PLC0415
     from src.infrastructure.write.artifact_write.diagram_confidentiality import is_confidential_diagram_source
     from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file
 
-    tlp = parse_diagram_file(diagram_path).frontmatter.get("tlp")
-    return is_confidential_diagram_source(diagram_type, tlp if isinstance(tlp, str) else None)
+    if not diagram_type:
+        return
+    stated = parse_diagram_file(diagram_path).frontmatter.get("tlp")
+    tlp = stated if isinstance(stated, str) else None
+    if not is_confidential_diagram_source(diagram_type, tlp):
+        return
+    try:
+        policy = exposure_policy_of(get_assurance_context())
+    except Exception:  # noqa: BLE001 — a store that cannot be reached is a store that is not unlocked
+        policy = None
+    if policy is None or policy.check_locked():
+        raise HTTPException(403, "Confidential assurance diagram: unlock the assurance store to view")
+    if not policy.admits(tlp):
+        raise HTTPException(403, "Confidential assurance diagram: your clearance does not reach its classification")
 
 
 def _refuse_a_matrix(d: DiagramRecord | None) -> None:
@@ -127,19 +148,8 @@ def get_diagram_svg(
     if not diagram_path.exists():
         raise HTTPException(404, f"Diagram '{id}' not found")
 
-    # Confidentiality gate: a confidential assurance diagram is rendered on demand in memory
-    # (never written to disk, per G-f), and only when the confidential store is unlocked —
-    # this endpoint is the gated viewer for assurance content that has no on-disk image.
     diagram_type = diag_rec.diagram_type if diag_rec else None
-    if diagram_type and _is_confidential_diagram(diagram_path, diagram_type):
-        from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context  # noqa: PLC0415
-
-        try:
-            unlocked = get_assurance_context().is_available()
-        except Exception:  # noqa: BLE001
-            unlocked = False
-        if not unlocked:
-            raise HTTPException(403, "Confidential assurance diagram: unlock the assurance store to view")
+    _refuse_unless_cleared(diagram_path, diagram_type)
 
     # The on-disk image is the *authored* diagram, so it answers a lensless request and only that one.
     if diag_rec and lens.is_empty:
@@ -221,6 +231,8 @@ def download_diagram(
         diagram_path = diag_rec.path
     if not diagram_path.exists():
         raise HTTPException(404, f"Diagram '{id}' not found")
+    # A lensed download renders, so it is a viewer of a confidential diagram as much as the SVG is.
+    _refuse_unless_cleared(diagram_path, diag_rec.diagram_type)
     from src.infrastructure.rendering.laid_out_rendering import stored_layout  # noqa: PLC0415
     from src.infrastructure.rendering.puml_runtime import render_puml_bytes  # noqa: PLC0415
 

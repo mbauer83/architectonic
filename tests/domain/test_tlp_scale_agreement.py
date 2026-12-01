@@ -12,7 +12,7 @@ declaration exists to make TLP sortable, not to become the authority for withhol
 
 from __future__ import annotations
 
-from src.domain.assurance.classification import TLP_ORDER
+from src.domain.assurance.classification import TLP_ALIASES, TLP_ORDER, normalize_tlp
 from src.domain.ontology_representation.attribute_scales import ORDINAL_KIND, declares_ordinal
 from src.domain.repository.repo_default_assurance_schemata import ASSURANCE_ATTRIBUTE_SCHEMATA
 
@@ -33,10 +33,14 @@ class TestTheDeclaredScaleMatchesTheExposureOrder:
 
     def test_every_declared_tlp_enum_is_in_exposure_order(self) -> None:
         for filename, prop in _tlp_properties():
-            assert tuple(prop.get("enum") or ()) == TLP_ORDER, (
+            declared = tuple(prop.get("enum") or ())
+            # An alias (TLP:WHITE) is declared beside its level, so stored content written under it stays
+            # valid; read through the aliases, the enum is the exposure order.
+            assert tuple(dict.fromkeys(normalize_tlp(name) for name in declared)) == TLP_ORDER, (
                 f"{filename} declares TLP in an order that differs from the exposure order; "
                 "ranking would then disagree with which records are withheld"
             )
+            assert set(declared) == set(TLP_ORDER) | set(TLP_ALIASES), f"{filename} omits a name a level has"
 
     def test_every_declared_tlp_enum_is_ranked(self) -> None:
         for filename, prop in _tlp_properties():
@@ -47,7 +51,7 @@ class TestExposureRemainsIndependentOfTheSchema:
     def test_the_exposure_order_is_a_domain_constant(self) -> None:
         """Read from the domain, not resolved from a schema file: an operator editing a schema
         must not be able to change who may see what."""
-        assert TLP_ORDER == ("TLP:WHITE", "TLP:GREEN", "TLP:AMBER", "TLP:RED")
+        assert TLP_ORDER == ("TLP:CLEAR", "TLP:GREEN", "TLP:AMBER", "TLP:AMBER+STRICT", "TLP:RED")
 
     def test_the_exposure_policy_does_not_consult_declared_scales(self) -> None:
         import inspect

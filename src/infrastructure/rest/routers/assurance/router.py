@@ -21,6 +21,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from src.application.assurance.edge_catalog import build_edge_catalog
+from src.application.assurance.reader_reach import is_cleared
 from src.infrastructure.app_bootstrap import (
     assurance_module_absence_remedy,
     assurance_ontology_module,
@@ -38,6 +39,7 @@ from src.infrastructure.rest.routers.assurance._aibom import aibom_router
 from src.infrastructure.rest.routers.assurance._analysis_routes import analysis_router
 from src.infrastructure.rest.routers.assurance._archive_routes import archive_router
 from src.infrastructure.rest.routers.assurance._diagram_routes import diagram_router
+from src.infrastructure.rest.routers.assurance._engagement_routes import engagement_router
 from src.infrastructure.rest.routers.assurance._fmea_routes import fmea_router
 from src.infrastructure.rest.routers.assurance._grouping_routes import grouping_router
 from src.infrastructure.rest.routers.assurance._gsn_routes import gsn_router
@@ -64,6 +66,7 @@ router.include_router(grouping_router)
 router.include_router(diagram_router)
 router.include_router(aibom_router)
 router.include_router(fmea_router)
+router.include_router(engagement_router)
 
 
 def _store_path() -> Path:
@@ -193,4 +196,5 @@ def assurance_status() -> dict[str, object]:
         "key_in_keychain": key_present,
         "status": store_status,
         "module_class": "assurance",
+        "cleared": is_cleared(),
     }

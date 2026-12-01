@@ -51,6 +51,8 @@ const ASSURANCE_NODES_RESPONSE = {
     // A row names the node: its attributes, text and creation time are the record's, read by id.
     updated_at: '2026-06-11T12:39:59Z',
     analysis_id: null,
+    // The engagement the node was made in; null on one made before nodes recorded it.
+    engagement: null,
     // Degrees over the exposure-filtered edge set, which is why they belong to the response rather
     // than to the stored record.
     conn_in: 0,

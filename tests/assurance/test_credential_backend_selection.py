@@ -86,3 +86,20 @@ def test_a_master_password_file_that_cannot_be_read_is_refused_not_skipped(
 
     with pytest.raises(SecretFileUnreadable, match="ARCH_ASSURANCE_MASTER_PASSWORD_FILE"):
         cs._get_backend()
+
+
+def test_an_inline_master_password_beside_its_file_is_refused(
+    monkeypatch: pytest.MonkeyPatch, selection_allowed: None, tmp_path,  # type: ignore[no-untyped-def]
+) -> None:
+    """With the file named, the file is the only place the password is read from (7.2, D.2): an inline
+    copy beside it would put the secret back where `docker inspect` reads it."""
+    from src.config.secret_files import SecretFileUnreadable
+
+    secret = tmp_path / "master-password"
+    secret.write_text("from-a-mounted-secret", encoding="utf-8")
+    monkeypatch.setattr(cs, "_backend", None)
+    monkeypatch.setenv(cs._MASTER_PW_FILE_ENV, str(secret))
+    monkeypatch.setenv(cs._MASTER_PW_ENV, "an inline copy")
+
+    with pytest.raises(SecretFileUnreadable, match="Unset ARCH_ASSURANCE_MASTER_PASSWORD"):
+        cs._get_backend()

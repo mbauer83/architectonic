@@ -28,6 +28,8 @@ _FIELDS: dict[RefusalCode, str] = {
     "space_member": "members",
     "reset_link_validity": "reset_minutes",
     "invitation_link_validity": "invitation_hours",
+    "assurance_transport_level": "level",
+    "deployment_only_role": "role",
 }
 #: Refusals of authority: the caller is who they say, and may not do this.
 _NOT_THEIRS: frozenset[RefusalCode] = frozenset({"group_authority"})

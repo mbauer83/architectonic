@@ -158,7 +158,7 @@ storage:
     store_backend: sqlcipher              # sqlcipher | private-git | pocketbase
     signals_backend: sqlcipher-colocated  # sqlcipher-colocated | sqlite | encrypted
     archive_backend: standard             # standard | worm | s3-worm | azure-blob-worm
-    max_classification: TLP:RED           # TLP:WHITE | TLP:GREEN | TLP:AMBER | TLP:RED
+    max_classification: TLP:RED           # TLP:CLEAR | TLP:GREEN | TLP:AMBER | TLP:AMBER+STRICT | TLP:RED
     activation_policy: manual             # manual | persistent — whether a newly started
                                           # process may open the store from the activation
                                           # gate by itself. 'manual' starts locked and needs

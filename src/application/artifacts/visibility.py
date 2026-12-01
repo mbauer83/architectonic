@@ -29,6 +29,14 @@ class Readable:
     #: None: every group of the kind in the tier. Otherwise exactly these group names, as the index
     #: stores them — content filed in no group is in the group `uncategorized`.
     groups: frozenset[str] | None = None
+    #: Types of the kind withheld here although the rest of it is admitted: an entity of one of them is
+    #: not admitted. Where a row's type is not known it is not admitted either, while any is withheld.
+    types_withheld: frozenset[str] = frozenset()
+
+    def admits_type(self, artifact_type: str | None) -> bool:
+        if not self.types_withheld:
+            return True
+        return artifact_type is not None and artifact_type not in self.types_withheld
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,13 +53,14 @@ class VisibilityScope:
     def is_unrestricted(self) -> bool:
         return self.readable is None
 
-    def admits(self, tier: str, kind: str, group: str) -> bool:
-        """Whether content of `kind` in `group` of `tier` is within the scope."""
+    def admits(self, tier: str, kind: str, group: str, artifact_type: str | None = None) -> bool:
+        """Whether content of `kind` in `group` of `tier` — of `artifact_type`, where it is known — is within
+        the scope."""
         if self.readable is None:
             return True
         return any(
             entry.tier == tier and entry.kind == kind
-            and (entry.groups is None or group in entry.groups)
+            and (entry.groups is None or group in entry.groups) and entry.admits_type(artifact_type)
             for entry in self.readable
         )
 

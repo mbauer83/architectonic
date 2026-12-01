@@ -19,6 +19,8 @@ RefusalCode = Literal[
     "password_unacceptable",
     "reset_link_validity",
     "invitation_link_validity",
+    "assurance_transport_level",
+    "deployment_only_role",
     "unknown_account",
     "unknown_group",
     "unknown_token",

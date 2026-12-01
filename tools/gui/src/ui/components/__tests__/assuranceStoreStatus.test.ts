@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest'
 import {
   GETTING_STARTED,
   bannerFor,
+  isCleared,
   type AssuranceStatus,
 } from '../AssuranceStoreStatus.helpers'
 
@@ -73,5 +74,22 @@ describe('GETTING_STARTED', () => {
     for (const step of GETTING_STARTED) {
       expect(step.then.length).toBeGreaterThan(0)
     }
+  })
+})
+
+describe('a reader who is not cleared for the store', () => {
+  it('is told to ask for clearance, whatever state the store is in, with no command to run', () => {
+    for (const state of ['unlocked', 'locked', 'not_initialised'] as const) {
+      const banner = bannerFor({ ...status(state), cleared: false })
+      expect(banner?.state).toBe('not_cleared')
+      expect(banner?.command).toBeNull()
+      expect(banner?.hint).toMatch(/clearance/)
+    }
+  })
+
+  it('is told nothing new when the server says they are cleared, or does not say', () => {
+    expect(bannerFor({ ...status('unlocked'), cleared: true })).toBeNull()
+    expect(isCleared(status('unlocked'))).toBe(true)
+    expect(isCleared({ ...status('unlocked'), cleared: false })).toBe(false)
   })
 })

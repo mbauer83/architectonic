@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
-from src.application.assurance.exposure import AssuranceExposurePolicy
+from src.application.assurance.exposure import exposure_policy_of
 from src.application.assurance.node_listing import (
     EdgeFilter,
     NodeFilter,
@@ -56,7 +56,7 @@ def register_node_list_tools(server: MCPServer) -> None:
     ) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
-        policy = AssuranceExposurePolicy(ctx.max_classification, True)
+        policy = exposure_policy_of(ctx)
         listing = list_visible_nodes(
             ctx.store, policy,
             NodeFilter(
@@ -68,7 +68,7 @@ def register_node_list_tools(server: MCPServer) -> None:
         )
         if listing.withheld:
             _exposure_log.info(
-                "list_nodes: ceiling=%s withheld=%d", ctx.max_classification, listing.withheld,
+                "list_nodes: ceiling=%s withheld=%d", policy.ceiling, listing.withheld,
             )
         return project_page({
             **page_body(listing.page),
@@ -96,7 +96,7 @@ def register_node_list_tools(server: MCPServer) -> None:
     ) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
-        policy = AssuranceExposurePolicy(ctx.max_classification, True)
+        policy = exposure_policy_of(ctx)
         listing = list_visible_edges(
             ctx.store, policy, EdgeFilter(source_id=source_id, target_id=target_id, conn_type=conn_type),
             page=PageRequest(limit=page_size("assurance_list_edges", limit), cursor=cursor),

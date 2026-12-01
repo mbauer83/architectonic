@@ -19,6 +19,7 @@ on the serialised worker.
 
 from __future__ import annotations
 
+import contextvars
 from typing import Any, Callable, TypeVar
 
 from src.infrastructure.concurrency.serial_execution_queue import SerialExecutionQueue
@@ -29,5 +30,9 @@ assurance_write_queue = SerialExecutionQueue("assurance-write-queue")
 
 
 def run_write(fn: Callable[..., _T], /, *args: Any, **kwargs: Any) -> _T:
-    """Execute a single assurance write on the serialised single-writer worker."""
-    return assurance_write_queue.run_sync(fn, *args, **kwargs)
+    """Execute a single assurance write on the serialised single-writer worker, for the caller.
+
+    The write runs in a copy of the caller's context: the principal it acts for and the reach it is held
+    to (`assurance.reader_reach`) are the caller's, not whatever the worker thread last had or nothing.
+    """
+    return assurance_write_queue.run_sync(contextvars.copy_context().run, fn, *args, **kwargs)

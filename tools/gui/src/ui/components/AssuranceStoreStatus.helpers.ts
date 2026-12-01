@@ -17,16 +17,18 @@ export interface AssuranceStatus {
   configured: boolean
   unlocked: boolean
   status: AssuranceStoreState
+  /** Whether the reader is cleared to read the store at all. Absent from an older backend: cleared. */
+  cleared?: boolean
   db_path?: string
   hint?: string | null
 }
 
 export interface AssuranceStatusBanner {
-  state: Exclude<AssuranceStoreState, 'unlocked'>
+  state: Exclude<AssuranceStoreState, 'unlocked'> | 'not_cleared'
   title: string
-  /** What the reader has to do, as prose around the one command that does it. */
+  /** What the reader has to do, as prose around the one command that does it, where one does it. */
   hint: string
-  command: string
+  command: string | null
   /** Whether to offer the longer first-run sequence — only useful when there is no store yet. */
   showGettingStarted: boolean
 }
@@ -52,8 +54,22 @@ const LOCKED: AssuranceStatusBanner = {
   showGettingStarted: false,
 }
 
+// Not a store state but the reader's: no command of theirs changes it, so the banner names who does.
+const NOT_CLEARED: AssuranceStatusBanner = {
+  state: 'not_cleared',
+  title: 'You are not cleared for the assurance store',
+  hint: 'Ask a system administrator for clearance. Clearance is given on the whole deployment; which '
+    + "engagements' assurance work you then read follows from your roles on them.",
+  command: null,
+  showGettingStarted: false,
+}
+
+/** Whether the reader may open the assurance pages: unless the server says they are not cleared. */
+export const isCleared = (status: AssuranceStatus | null): boolean => status?.cleared !== false
+
 /** The banner to show, or null when the store is open and there is nothing to say. */
 export const bannerFor = (status: AssuranceStatus | null): AssuranceStatusBanner | null => {
+  if (!isCleared(status)) return NOT_CLEARED
   if (status === null || status.status === 'unlocked') return null
   return status.status === 'not_initialised' ? NOT_INITIALISED : LOCKED
 }

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import functools
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from urllib.parse import urlsplit
 
@@ -29,11 +29,11 @@ from src.application.access.authorization import (
     Permitted,
     PrincipalFacts,
     decide,
-    reaches_assurance,
 )
+from src.application.access.clearance import AssuranceReach
 from src.application.access.decision_log import DecisionLog, log_decision
 from src.application.access.grants import current_grants
-from src.application.access.principal_facts import facts_at
+from src.application.access.principal_facts import facts_at, implicit_facts
 from src.application.access.reader_visibility import NO_SPACES, SHARED_KIND, SpaceContent, visibility_of
 from src.application.access.scope_mask import (
     Cell,
@@ -81,7 +81,7 @@ class _FactsIn:
 
     def facts_of(self, principal: Principal) -> PrincipalFacts:
         if isinstance(principal.credential, ImplicitCredential):
-            return PrincipalFacts(system_administrator=True)
+            return implicit_facts(principal.id)
         return facts_at(self.view, principal.id, epoch_seconds())
 
 
@@ -116,13 +116,12 @@ class AccessRuntime:
     #: Another source for what each space holds of the engagement than the access store — which is where
     #: spaces are kept, and what is read where this is None. For a test that states the content directly.
     spaces: Callable[[], SpaceContent] | None = None
+    #: The entity types present in an engagement's repository and the baseline it is read over, by the
+    #: engagement's name: what the grid is drawn over by type. None: the grid has no type axis.
+    entity_types: Callable[[str | None], Iterable[str]] | None = None
     #: Every engagement this process serves, with the reader of its spaces; None where it serves the one
     #: this runtime is for. A policy set is one for the deployment, so it is verified over all of them.
     served: Callable[[], Sequence[tuple[str, Callable[[], SpaceContent] | None]]] | None = None
-    #: The engagement the assurance store belongs to. There is one store per deployment and it is one
-    #: engagement's: its operations are refused under every other engagement's address. None where the
-    #: process serves one engagement and the question does not arise.
-    assurance_engagement: str | None = None
     #: What outbound e-mail is handed to; the mailer that sends nothing where no mail server is configured.
     mailer: Mailer = field(default_factory=NoMailer)
     #: The deployment's own wording of the messages that carry a password link, where it states any.
@@ -138,7 +137,7 @@ class AccessRuntime:
         """What the store says about the principal now. One that carries no credential — the local user,
         the server's own work — owns the deployment; one the store does not know owns nothing."""
         if isinstance(principal.credential, ImplicitCredential):
-            return PrincipalFacts(system_administrator=True)
+            return implicit_facts(principal.id)
         if self.identity is None:
             return PrincipalFacts(system_administrator=False)
         with self.identity.store.reading() as view:
@@ -157,6 +156,7 @@ class AccessRuntime:
         key = MaskKey(
             self.engagement, principal.id, credential_ceiling(principal), self.authorizer.activation_id,
             epoch, generation, frozenset(cell.space for cell in cells if cell.space is not None),
+            frozenset(cell.artifact_type for cell in cells if cell.artifact_type),
         )
         if (held := self.masks.get(key, now)) is not None:
             return held
@@ -219,7 +219,8 @@ class AccessRuntime:
                     grant.scope.space for grant in current_grants(view, epoch_seconds())
                     if grant.scope.space is not None
                 }
-        return grid_cells(self.engagement, spaces, ARTIFACT_KIND_NAMES)
+        types = self.entity_types(self.engagement) if self.entity_types is not None else ()
+        return grid_cells(self.engagement, spaces, ARTIFACT_KIND_NAMES, types)
 
     def subjects(self) -> tuple[Subject, ...]:
         """Whom a policy set is evaluated for: the kinds of subject every deployment has, and its accounts."""
@@ -228,7 +229,7 @@ class AccessRuntime:
         with self.identity.store.reading() as view:
             return (*reference_subjects(self.engagement), *account_subjects(view, epoch_seconds()))
 
-    def _everywhere(self) -> tuple[AccessRuntime, ...]:
+    def everywhere(self) -> tuple[AccessRuntime, ...]:
         """This runtime for each engagement the process serves; itself where it serves this one alone."""
         served = self.served() if self.served is not None else ()
         # Each with its own spaces, this one included: the runtime asked may have been made without them.
@@ -236,12 +237,12 @@ class AccessRuntime:
 
     def grid_everywhere(self) -> tuple[Cell, ...]:
         """Every cell the deployment decides over: the grid of each engagement served, each cell once."""
-        return tuple(dict.fromkeys(cell for here in self._everywhere() for cell in here.grid()))
+        return tuple(dict.fromkeys(cell for here in self.everywhere() for cell in here.grid()))
 
     def subjects_everywhere(self) -> tuple[Subject, ...]:
         """Whom a policy set is evaluated for across the deployment: the reference holders of each role on
         each engagement served, and the accounts."""
-        return tuple(dict.fromkeys(subject for here in self._everywhere() for subject in here.subjects()))
+        return tuple(dict.fromkeys(subject for here in self.everywhere() for subject in here.subjects()))
 
     def problems_of(self, policies: str) -> tuple[str, ...]:
         return self.authorizer.problems_of(
@@ -285,24 +286,25 @@ class AccessRuntime:
             requested_by=f"{login}{via}", account=login,
         )
 
+    def assurance_reach_of(self, principal: Principal) -> AssuranceReach:
+        """How far into the assurance store `principal` reads and writes here (`identity.assurance_reach`)."""
+        from src.infrastructure.identity.assurance_reach import assurance_reach_of  # noqa: PLC0415
+
+        return assurance_reach_of(self, principal)
+
+    @property
+    def serves_accounts_over_http(self) -> bool:
+        """Whether accounts are served over plain HTTP: where the assurance store's transport cap applies."""
+        return self.settings.required and self.settings.transport == "http"
+
     def would_permit(
         self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],
     ) -> Decision:
         """Whether `principal` could perform `operation` here — asked to decide what to offer, and not logged."""
-        if self._is_another_engagements_assurance(operation, resource):
-            return Denied("assurance_elsewhere", "The assurance store belongs to another engagement.")
         decision = self._decided(principal, operation, resource)
         if isinstance(decision, Denied) and decision.reason == "not_permitted" and _is_placed_in_a_space(operation):
             return self._within_a_space(principal, operation, resource, decision)
         return decision
-
-    def _is_another_engagements_assurance(
-        self, operation: Operation, resource: Callable[[], ResourceReference],
-    ) -> bool:
-        """Whether this is an operation of the assurance store asked under an engagement the store is not
-        the store of. Said before anything else is decided, and without naming the engagement it is."""
-        home = self.assurance_engagement
-        return home is not None and self.engagement != home and reaches_assurance(operation, resource)
 
     def _decided(
         self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],

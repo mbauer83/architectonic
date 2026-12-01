@@ -151,6 +151,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/api/access/assurance-transport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How far the assurance store is read over plain HTTP
+         * @description The most sensitive level the assurance store serves where accounts are served over plain HTTP, the
+         *     default it replaces, whether it applies to this deployment, and who stated it where it is not the
+         *     default.
+         */
+        get: operations["access_read_assurance_transport"];
+        /**
+         * State how far the assurance store is read over plain HTTP
+         * @description State the most sensitive level served over plain HTTP; null goes back to TLP:GREEN. It holds from the
+         *     next request. Each reader is still held to their clearance and the deployment's `max_classification`.
+         */
+        put: operations["access_replace_assurance_transport"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/api/access/changes": {
         parameters: {
             query?: never;
@@ -807,7 +834,8 @@ export interface paths {
         };
         /**
          * Server Info
-         * @description Return server configuration including admin-mode and read-only status.
+         * @description Return server configuration including admin-mode and read-only status. Where the repositories are
+         *     on the server's disk is said to system administrators only; anyone else is answered null.
          */
         get: operations["admin_read_server_info"];
         put?: never;
@@ -1805,6 +1833,29 @@ export interface paths {
         put?: never;
         /** Register Arch Ref */
         post: operations["assurance_register_arch_ref"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assurance/assign-engagement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give the assurance items no engagement was recorded for to one engagement
+         * @description Every analysis, node and edge that records no engagement is given `engagement`, which must be one
+         *     this server serves; an item that records one keeps it. For a system administrator only. Until this is
+         *     done on a server serving several engagements, such items are read only by a principal who reads every
+         *     engagement served.
+         */
+        post: operations["assurance_assign_engagement"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6607,6 +6658,8 @@ export interface components {
             architecture_anchor_id: string;
             /** Created At */
             created_at: string;
+            /** Engagement */
+            engagement: string | null;
             /** Group Id */
             group_id: string | null;
             /**
@@ -7002,6 +7055,8 @@ export interface components {
             created_at: string;
             /** Edge Id */
             edge_id: string;
+            /** Engagement */
+            engagement: string | null;
             /** Source Id */
             source_id: string;
             /** Source Name */
@@ -7105,6 +7160,8 @@ export interface components {
             direction: "outgoing" | "incoming" | "self";
             /** Edge Id */
             edge_id: string;
+            /** Engagement */
+            engagement: string | null;
             /** Hop */
             hop: number;
             /** Source Id */
@@ -7144,6 +7201,8 @@ export interface components {
             created_at: string;
             /** Disposition */
             disposition: string | null;
+            /** Engagement */
+            engagement: string | null;
             /** Failure Type */
             failure_type: string | null;
             /** Hop */
@@ -7292,6 +7351,8 @@ export interface components {
             created_at: string;
             /** Disposition */
             disposition: string | null;
+            /** Engagement */
+            engagement: string | null;
             /** Failure Type */
             failure_type: string | null;
             /** Mode */
@@ -7382,6 +7443,8 @@ export interface components {
             conn_out: number;
             /** Disposition */
             disposition: string | null;
+            /** Engagement */
+            engagement: string | null;
             /** Failure Type */
             failure_type: string | null;
             /** Mode */
@@ -7632,6 +7695,8 @@ export interface components {
          *     A client that conflated them would tell the user to initialise a store that already exists.
          */
         AssuranceStoreStatusResponse: {
+            /** Cleared */
+            cleared: boolean;
             /** Configured */
             configured: boolean;
             /** Db Exists */
@@ -7647,6 +7712,27 @@ export interface components {
             status: "unlocked" | "locked" | "not_initialised";
             /** Unlocked */
             unlocked: boolean;
+        };
+        /** AssuranceTransportChange */
+        AssuranceTransportChange: {
+            /** Level */
+            level: string | null;
+        };
+        /**
+         * AssuranceTransportResponse
+         * @description How far the assurance store is read where accounts are served over plain HTTP.
+         */
+        AssuranceTransportResponse: {
+            /** Applies */
+            applies: boolean;
+            /** Changed At */
+            changed_at: number | null;
+            /** Changed By */
+            changed_by: string | null;
+            /** Default */
+            default: string;
+            /** Level */
+            level: string;
         };
         /**
          * AssuranceVerificationFinding
@@ -12623,6 +12709,21 @@ export interface components {
             severity: "refuse" | "warn";
             /** Upper At Most */
             upper_at_most: number;
+        };
+        /** EngagementAssignmentBody */
+        EngagementAssignmentBody: {
+            /** Engagement */
+            engagement: string;
+        };
+        /**
+         * EngagementAssignmentResponse
+         * @description How many analyses, nodes and edges with no engagement were given `engagement`.
+         */
+        EngagementAssignmentResponse: {
+            /** Assigned */
+            assigned: number;
+            /** Engagement */
+            engagement: string;
         };
         /**
          * EngagementCheckResponse
@@ -21222,6 +21323,86 @@ export interface operations {
             };
         };
     };
+    access_read_assurance_transport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssuranceTransportResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    access_replace_assurance_transport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssuranceTransportChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssuranceTransportResponse"];
+                };
+            };
+            /** @description The level is not one of the TLP order's */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     access_list_identity_changes: {
         parameters: {
             query?: {
@@ -26380,6 +26561,57 @@ export interface operations {
             };
             /** @description Request validation failed */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    assurance_assign_engagement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EngagementAssignmentBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementAssignmentResponse"];
+                };
+            };
+            /** @description The engagement is not one this server serves */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The assurance store is not unlocked */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };

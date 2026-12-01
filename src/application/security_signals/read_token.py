@@ -37,7 +37,7 @@ class SignalReadToken:
     availability_revision: int
     active_snapshot_id: str | None
     active_snapshot_activated_at: str | None
-    exposure_ceiling: str
+    exposure_ceiling: str | None
     vex_revision_count: int
 
 
@@ -47,7 +47,7 @@ def take_snapshot(
     availability: AvailabilityState,
     snapshot_store: SnapshotReads,
     vex_store: SnapshotVexReads,
-    exposure_ceiling: str,
+    exposure_ceiling: str | None,
 ) -> SignalReadToken:
     snapshot = snapshot_store.get_active_snapshot(anchor_entity_id)
     return SignalReadToken(
@@ -66,7 +66,7 @@ def snapshot_still_valid(
     availability: AvailabilityState,
     snapshot_store: SnapshotReads,
     vex_store: SnapshotVexReads,
-    exposure_ceiling: str,
+    exposure_ceiling: str | None,
 ) -> bool:
     """Revalidation: recompute the token and require exact equality — a changed
     snapshot, ceiling, VEX state, or availability generation invalidates the batch."""
@@ -84,7 +84,7 @@ def evaluate_pinned(
     availability: AvailabilityState,
     snapshot_store: Any,
     vex_store: Any,
-    exposure_ceiling: str,
+    exposure_ceiling: str | None,
     evaluate: Any,
 ) -> tuple[Any | None, SignalReadToken]:
     """Run ``evaluate()`` under one snapshot token and revalidate before

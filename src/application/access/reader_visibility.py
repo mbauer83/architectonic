@@ -44,28 +44,30 @@ def visibility_of(
     engagement's write path, which refuses it for everyone before any scope is asked."""
     readable: list[Readable] = []
     whole = True
+
+    def place(repository: str, space: str | None) -> frozenset[str]:
+        return mask.types_withheld(action, repository, space)
+
     for kind in kinds:
         if mask.permits(action, Cell(ENTERPRISE, None, kind)):
-            readable.append(Readable("enterprise", kind))
+            readable.append(Readable("enterprise", kind, types_withheld=(withheld := place(ENTERPRISE, None))))
+            whole = whole and not withheld
         elif action == "read":
             whole = False
         if engagement is None:
             continue
         if mask.permits(action, Cell(engagement, None, kind)):
-            readable.append(Readable("engagement", kind))
+            readable.append(Readable("engagement", kind, types_withheld=(withheld := place(engagement, None))))
+            whole = whole and not withheld
             continue
         whole = False
-        held = [
-            of_space.get(kind, frozenset())
-            for space, of_space in content.items() if mask.permits(action, Cell(engagement, space, kind))
-        ]
-        if any(groups is None for groups in held):
-            # A space that holds the engagement whole: every group of the kind, placed or not.
-            readable.append(Readable("engagement", kind))
-            continue
-        groups = frozenset(group for of_one in held if of_one is not None for group in of_one)
-        if groups:
-            readable.append(Readable("engagement", kind, groups))
+        for space, of_space in content.items():
+            if not mask.permits(action, Cell(engagement, space, kind)):
+                continue
+            # Each space as its own entry: a type may be withheld in one space and not in another.
+            groups = of_space.get(kind, frozenset())
+            if groups is None or groups:
+                readable.append(Readable("engagement", kind, groups, place(engagement, space)))
     if whole:
         return UNRESTRICTED
     if action == "read" and engagement is not None and _reads_some_of(mask, engagement):

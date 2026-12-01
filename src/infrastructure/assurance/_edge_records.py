@@ -25,10 +25,12 @@ EDGE_RECORD_FIELDS: tuple[str, ...] = (
     "conn_type",
     "attributes_json",
     "created_at",
+    # The engagement the edge was made in (7.5); null on an edge made before items recorded one.
+    "engagement",
 )
 
-#: Every edge field is written when the edge is created; none is nullable.
-_EDGE_NULLABLE: frozenset[str] = frozenset()
+#: Every other edge field is written when the edge is created.
+_EDGE_NULLABLE: frozenset[str] = frozenset({"engagement"})
 
 #: One architecture reference: which node points at which artifact, how, and whether the pointer has
 #: been resolved against the repository yet.
@@ -49,7 +51,10 @@ def as_edge_record(row: Mapping[str, object]) -> dict[str, object]:
     missing = missing_required(row, EDGE_RECORD_FIELDS, _EDGE_NULLABLE)
     if missing:
         raise ValueError(f"stored assurance edge record is missing {', '.join(missing)}")
-    return {field: row[field] for field in EDGE_RECORD_FIELDS}
+    return {
+        field: null_if_empty(row.get(field)) if field in _EDGE_NULLABLE else row[field]
+        for field in EDGE_RECORD_FIELDS
+    }
 
 
 def as_edge_records(rows: list[dict[str, object]]) -> list[dict[str, object]]:

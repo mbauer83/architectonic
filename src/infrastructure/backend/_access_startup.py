@@ -41,6 +41,15 @@ def readable_engagements(access: AccessRuntime, principal: Principal) -> list[st
     ]
 
 
+def present_entity_types(engagement: str | None) -> frozenset[str]:
+    """The entity types present in the engagement's repository and the baseline it is read over: what the
+    scope mask's type axis is drawn over. None found where the engagement is not served."""
+    served = _served.find(engagement) if engagement is not None else None
+    if served is None:
+        return frozenset()
+    return frozenset(record.artifact_type for record in served.repo.list_entities())
+
+
 def open_configured_access(refuse: Callable[[str], NoReturn], engagement_root: Path) -> AccessRuntime:
     """The access runtime the settings ask for. A backend that must not serve accounts as configured is
     refused through `refuse`, with what to do about it.
@@ -52,6 +61,7 @@ def open_configured_access(refuse: Callable[[str], NoReturn], engagement_root: P
         access = open_access(
             auth_settings(), workspace=Path.cwd(), engagement=engagement,
             served=lambda: [(served.name, None) for served in _served.served()],
+            entity_types=present_entity_types,
         )
     except (AccessUnavailable, AuthSettingsInvalid, SecretFileUnreadable) as exc:
         refuse(str(exc))

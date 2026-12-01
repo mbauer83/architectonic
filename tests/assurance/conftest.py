@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 
@@ -50,3 +51,12 @@ def unlocked_store(tmp_path: Path) -> Iterator[Any]:
     built.unlock()
     yield built
     built.lock()
+
+
+@pytest.fixture(autouse=True)
+def _started_patches_end_with_the_test() -> Iterator[None]:
+    """Several HTTP tests here start a patch of a router's `get_assurance_context` and never stop it, over a
+    store their fixture locks at the end. Left running, the patch answered every later test in the same
+    worker that read through that router — from a locked store, so with 423 — wherever that test lived."""
+    yield
+    patch.stopall()

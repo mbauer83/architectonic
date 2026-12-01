@@ -41,6 +41,8 @@ NODE_RECORD_FIELDS: tuple[str, ...] = (
     "content_text",
     "created_at",
     "updated_at",
+    # The engagement the node was made in (7.5); null on a node made before items recorded one.
+    "engagement",
 )
 
 #: Fields that are null on a node the discriminator does not apply to — a hazard has no ``uca_type``,
@@ -54,6 +56,7 @@ _NULLABLE_FIELDS: frozenset[str] = frozenset({
     "binding_status",
     "node_role",
     "analysis_id",
+    "engagement",
 })
 
 

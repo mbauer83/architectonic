@@ -162,6 +162,7 @@ class PrivateGitAssuranceStore(
         analysis_id: str | None = None,
         attributes: dict[str, object] | None = None,
         content: str = "",
+        engagement: str | None = None,
     ) -> str:
         self._require_unlocked()
         node_id = make_node_id(node_type, name)
@@ -175,6 +176,7 @@ class PrivateGitAssuranceStore(
             "analysis_id": analysis_id,
             "attributes_json": json.dumps(attributes or {}),
             "content_text": content, "created_at": now, "updated_at": now,
+            "engagement": engagement,
         }
         self._write(self._repo / "nodes" / f"{node_id}.json", data)
         return node_id
@@ -235,13 +237,14 @@ class PrivateGitAssuranceStore(
         conn_type: str,
         *,
         attributes: dict[str, object] | None = None,
+        engagement: str | None = None,
     ) -> str:
         self._require_unlocked()
         edge_id = make_edge_id(source_id, target_id, conn_type)
         data: dict[str, object] = {
             "edge_id": edge_id, "source_id": source_id, "target_id": target_id,
             "conn_type": conn_type, "attributes_json": json.dumps(attributes or {}),
-            "created_at": _now_iso(),
+            "created_at": _now_iso(), "engagement": engagement,
         }
         self._write(self._repo / "edges" / f"{edge_id}.json", data)
         return edge_id

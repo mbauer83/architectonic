@@ -16,6 +16,9 @@ import { type AssuranceMethodSurface, ROUTE_TEMPLATES } from './artifactRoutes'
 /** Where the browse surface lives, for links that need to name it. */
 export const ASSURANCE_BROWSE_PATH = '/assurance'
 
+/** Where a reader who is not cleared for the store is told to ask for clearance. */
+export const ASSURANCE_CLEARANCE_PATH = '/assurance-clearance'
+
 type Loader = () => Promise<unknown>
 
 /** The surface that *edits* an existing analysis of each method. FMEA's is a matrix rather than a
@@ -51,7 +54,7 @@ const methodRoutes = (
     component: surfaces[method],
   }))
 
-export const assuranceRoutes: RouteRecordRaw[] = [
+const storeRoutes: RouteRecordRaw[] = [
   { path: ASSURANCE_BROWSE_PATH, component: () => import('../views/AssuranceBrowseView.vue') },
   // `/assurance/browse` predates the browse surface being `/assurance` itself; the query carries
   // through so `?node_id=` and `?view=tree` survive the move.
@@ -101,3 +104,17 @@ export const assuranceRoutes: RouteRecordRaw[] = [
     component: () => import('../views/AssuranceDiagramsView.vue'),
   },
 ]
+
+/**
+ * Every assurance page is marked as one, so the router can keep a reader who is not cleared for the store
+ * away from all of them (`assuranceGuard`); the page that says to ask for clearance is not one of them.
+ */
+export const assuranceRoutes: RouteRecordRaw[] = [
+  ...storeRoutes.map((route) => ({ ...route, meta: { ...route.meta, assurance: true } })),
+  { path: ASSURANCE_CLEARANCE_PATH, component: () => import('../views/AssuranceClearanceView.vue') },
+]
+
+/** Where a navigation to an assurance page goes instead, for a reader the server says is not cleared. */
+export const assuranceGuard = (
+  isAssurancePage: boolean, cleared: boolean,
+): string | undefined => (isAssurancePage && !cleared ? ASSURANCE_CLEARANCE_PATH : undefined)

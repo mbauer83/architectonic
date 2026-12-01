@@ -14,7 +14,7 @@ from fastapi import APIRouter, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
-from src.application.assurance.exposure import AssuranceExposurePolicy
+from src.application.assurance.exposure import AssuranceExposurePolicy, exposure_policy_of
 from src.application.assurance.fmea_factors import (
     FactorInvalid,
     FactorLegacyInvalid,
@@ -65,7 +65,7 @@ _NO_STORE = "no-store"
 def _policy() -> tuple[object, AssuranceExposurePolicy]:
     # Defined locally (not imported) so the context lookup is patched at this module.
     ctx = get_assurance_context()
-    return ctx, AssuranceExposurePolicy(ctx.max_classification, ctx.is_available())
+    return ctx, exposure_policy_of(ctx)
 
 
 @fmea_router.get("/api/assurance/analyses/{analysis_id}/matrix",

@@ -242,3 +242,17 @@ class PasswordLinkValidityResponse(Closed):
 
     reset: LinkValidityResponse
     invitation: LinkValidityResponse
+
+
+class AssuranceTransportResponse(Closed):
+    """How far the assurance store is read where accounts are served over plain HTTP."""
+
+    #: Whether the cap applies to this deployment now: accounts served over plain HTTP.
+    applies: bool
+    #: The most sensitive level served over plain HTTP: what a system administrator stated, else the default.
+    level: str
+    #: What holds where no system administrator stated a level.
+    default: str
+    #: When, and by which account, the level in force was stated; null where it is the default.
+    changed_at: int | None
+    changed_by: str | None

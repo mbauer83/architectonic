@@ -17,6 +17,7 @@ from src.infrastructure.artifact_index.coordination import get_write_queue_state
 from src.infrastructure.backend._teardown import teardown_steps
 from src.infrastructure.backend.cache_directive import apply_cache_directive
 from src.infrastructure.backend.edge_policy import install_edge_policy
+from src.infrastructure.backend.health import health_check
 from src.infrastructure.backend.read_model_caching import answer_not_modified, install_conditional_reads
 from src.infrastructure.backend.request_body_limit import RequestBodyLimit
 from src.infrastructure.backend.response_size import ResponseBudget
@@ -208,23 +209,6 @@ async def _on_repo_changed(repo_path: Path) -> None:
     })
 
 
-async def _health_check():  # type: ignore[no-untyped-def]
-    from fastapi.responses import JSONResponse  # noqa: PLC0415
-
-    managers = {
-        "read_tools": mcp_read, "write_tools": mcp_write,
-        "assurance_read_tools": mcp_assurance_read, "assurance_write_tools": mcp_assurance_write,
-    }
-    counts = {key: mgr._tool_manager.list_tools() for key, mgr in managers.items()}  # type: ignore[attr-defined]
-    structured = [t.name for t in counts["read_tools"] if t.output_schema is not None]
-    return JSONResponse({
-        "status": "ok",
-        **{key: len(tools) for key, tools in counts.items()},
-        "structured_output_tools": len(structured),
-        "structured_output_tool_names": structured,
-    })
-
-
 def _document_version() -> str:
     """The OpenAPI document's version, read from package metadata.
 
@@ -389,7 +373,7 @@ def _build_app(  # type: ignore[no-untyped-def]
     )
     install_edge_policy(app, documentation_pages=documentation_pages(app), access=access)
 
-    app.add_api_route("/health", _health_check, include_in_schema=False)
+    app.add_api_route("/health", health_check, include_in_schema=False)
 
     # Section views over the one document — `/docs/architecture`, `/docs/assurance`. Installed before
     # the routers only because order does not matter: the schema is generated lazily, so the views

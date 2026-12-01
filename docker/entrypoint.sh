@@ -128,6 +128,13 @@ for named in ARCH_ASSURANCE_MASTER_PASSWORD_FILE ARCH_GIT_HTTPS_TOKEN_FILE ARCH_
         exit 1
     fi
 done
+# Where the master password is given as a file, the file is the only place it is read from:
+# an inline copy beside it would put the secret back in the environment, so it is refused.
+if [ -n "${ARCH_ASSURANCE_MASTER_PASSWORD_FILE:-}" ] && [ -n "${ARCH_ASSURANCE_MASTER_PASSWORD:-}" ]; then
+    log "ERROR: ARCH_ASSURANCE_MASTER_PASSWORD is set as well as ARCH_ASSURANCE_MASTER_PASSWORD_FILE."
+    log "       Unset ARCH_ASSURANCE_MASTER_PASSWORD; the password is read from the file only."
+    exit 1
+fi
 if [ "$ASSURANCE_ON" = "true" ] && [ "${ARCH_ASSURANCE_STORE_BACKEND:-sqlcipher}" = "sqlcipher" ] \
     && [ -z "${ARCH_ASSURANCE_MASTER_PASSWORD:-}" ] && [ -z "${ARCH_ASSURANCE_MASTER_PASSWORD_FILE:-}" ]; then
     log "ERROR: ARCH_ENABLE_ASSURANCE=true with sqlcipher requires the master password,"

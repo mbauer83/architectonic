@@ -32,7 +32,8 @@ class _FakeStore:
 
     # analyses
     def create_analysis(self, name: str, method: str, architecture_anchor_id: str = "",
-                        *, tlp: str = "TLP:WHITE", status: str = "draft") -> str:
+                        *, tlp: str = "TLP:WHITE", status: str = "draft",
+                        engagement: str | None = None) -> str:
         self._n += 1
         aid = f"{method}@{self._n}"
         # Through `as_analysis_record`, so the fake is held to the same record shape every real

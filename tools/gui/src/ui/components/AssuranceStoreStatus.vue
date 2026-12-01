@@ -58,7 +58,7 @@ onMounted(async () => {
       </p>
       <p class="store-status__hint">
         {{ banner.hint }}
-        <code>{{ banner.command }}</code>
+        <code v-if="banner.command">{{ banner.command }}</code>
       </p>
       <ol
         v-if="banner.showGettingStarted"
@@ -83,6 +83,7 @@ onMounted(async () => {
 }
 .store-status--not_initialised { background: var(--warn-soft); border-color: var(--warn-border); }
 .store-status--locked { background: var(--danger-soft); border-color: var(--danger-border); }
+.store-status--not_cleared { background: var(--soft); border-color: var(--border-strong); }
 .store-status--error { background: var(--soft); border-color: var(--border-strong); color: var(--text-2); }
 .store-status__icon { font-size: 20px; flex-shrink: 0; }
 .store-status__title { font-weight: 600; margin: 0 0 4px; }

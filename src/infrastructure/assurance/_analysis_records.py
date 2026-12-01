@@ -62,7 +62,12 @@ ANALYSIS_RECORD_FIELDS: tuple[str, ...] = (
     "tlp",
     "created_at",
     "updated_at",
+    # The engagement the analysis was made in (7.5); null on one made before items recorded one.
+    "engagement",
 )
+
+#: What a stored analysis may lack and still be read: it reads as null.
+_ANALYSIS_NULLABLE: frozenset[str] = frozenset({"group_id", "engagement"})
 
 
 def as_analysis_record(row: Mapping[str, object]) -> dict[str, object]:
@@ -78,11 +83,14 @@ def as_analysis_record(row: Mapping[str, object]) -> dict[str, object]:
     store's primary key as this system's.
     """
     missing = [
-        field for field in ANALYSIS_RECORD_FIELDS if field != "group_id" and field not in row
+        field for field in ANALYSIS_RECORD_FIELDS if field not in _ANALYSIS_NULLABLE and field not in row
     ]
     if missing:
         raise ValueError(f"stored analysis record is missing {', '.join(missing)}")
-    return {field: row.get(field) for field in ANALYSIS_RECORD_FIELDS}
+    return {
+        field: (row.get(field) or None) if field == "engagement" else row.get(field)
+        for field in ANALYSIS_RECORD_FIELDS
+    }
 
 #: Directory holding the analysis records in the file-backed stores. Named here rather than
 #: spelled at each use site, because filing (`_grouping_records`) has to reach the same records
@@ -97,6 +105,7 @@ def new_analysis_record(
     *,
     tlp: str = "TLP:WHITE",
     status: str = "draft",
+    engagement: str | None = None,
 ) -> dict[str, object]:
     """Build a fully-populated analysis record (id + timestamps assigned here).
 
@@ -118,6 +127,7 @@ def new_analysis_record(
         "tlp": tlp,
         "created_at": now,
         "updated_at": now,
+        "engagement": engagement,
     }
 
 
@@ -160,8 +170,11 @@ def create_analysis_file(
     *,
     tlp: str,
     status: str,
+    engagement: str | None = None,
 ) -> str:
-    record = new_analysis_record(name, method, architecture_anchor_id, tlp=tlp, status=status)
+    record = new_analysis_record(
+        name, method, architecture_anchor_id, tlp=tlp, status=status, engagement=engagement,
+    )
     analysis_id = str(record["analysis_id"])
     write(analyses_dir / f"{analysis_id}.{ext}", record)
     return analysis_id
@@ -233,6 +246,18 @@ class FileAnalysisStoreMixin:
     def _analyses_dir(self) -> Path:
         return self._repo / ANALYSES_DIR
 
+    def assign_unassigned(self, engagement: str) -> int:
+        """Every analysis, node and edge file that records no engagement, given `engagement`."""
+        self._require_unlocked()
+        assigned = 0
+        for directory in (self._analyses_dir(), self._repo / "nodes", self._repo / "edges"):
+            for path in sorted(directory.glob(f"*.{self._ANALYSIS_EXT}")):
+                record = self._read(path)
+                if record is not None and not record.get("engagement"):
+                    self._write(path, {**record, "engagement": engagement})
+                    assigned += 1
+        return assigned
+
     def create_analysis(
         self,
         name: str,
@@ -241,11 +266,12 @@ class FileAnalysisStoreMixin:
         *,
         tlp: str = "TLP:WHITE",
         status: str = "draft",
+        engagement: str | None = None,
     ) -> str:
         self._require_unlocked()
         return create_analysis_file(
             self._write, self._analyses_dir(), self._ANALYSIS_EXT,
-            name, method, architecture_anchor_id, tlp=tlp, status=status,
+            name, method, architecture_anchor_id, tlp=tlp, status=status, engagement=engagement,
         )
 
     def get_analysis(self, analysis_id: str) -> dict[str, object] | None:

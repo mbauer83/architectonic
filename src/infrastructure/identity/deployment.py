@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 
 from src.application.access.activation import (
@@ -157,13 +157,13 @@ def open_access(
     settings: AuthSettings, *, workspace: Path, engagement: str | None,
     spaces: Callable[[], SpaceContent] | None = None,
     served: Callable[[], Sequence[tuple[str, Callable[[], SpaceContent] | None]]] | None = None,
+    entity_types: Callable[[str | None], Iterable[str]] | None = None,
 ) -> AccessRuntime:
     """The access runtime for a backend starting now. Raises `AccessUnavailable` where it must not start."""
     networks = ClientNetworks.of(accepted=settings.client_networks, proxies=settings.trusted_proxies)
     if not settings.required:
         return AccessRuntime(
             settings=settings, networks=networks, identity=None, engagement=engagement, spaces=spaces, served=served,
-            assurance_engagement=engagement,
         )
     identity = open_identity(settings, workspace)
     _refuse_a_store_behind_its_journal(identity)
@@ -180,7 +180,7 @@ def open_access(
         oauth=mcp_authorization_server(settings, identity, engagement),
         spaces=spaces,
         served=served,
-        assurance_engagement=engagement,
+        entity_types=entity_types,
         mailer=mailer,
         link_templates=link_templates,
     )

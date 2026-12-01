@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from src.application.access.default_policies import ADMIN, READER, WRITER
+from src.application.access.default_policies import ADMIN, READER, ROLES, WRITER
 from src.application.access.grants import Grant
 from src.application.identity.roles import assign_role
 from src.application.identity.spaces import create_space
@@ -119,7 +119,7 @@ class TestRoles:
 
         assert answer.status_code == 200, answer.text
         shipped = {row["name"]: row["shipped"] for row in answer.json()["items"]}
-        assert shipped == {READER: True, WRITER: True, ADMIN: True, "reviewer": False}
+        assert shipped == {**dict.fromkeys(ROLES, True), "reviewer": False}
 
 
 class TestOnesOwnRoles:

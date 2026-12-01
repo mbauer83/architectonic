@@ -41,7 +41,9 @@ OPERATIONS = (
     Operation("assurance_search_nodes", "read", r.store),
     Operation("assurance_read_guidance", "read", r.deployment, "assurance_guidance"),
     Operation("assurance_list_diagrams", "read", r.store),
-    Operation("assurance_read_store_status", "read", r.store, "assurance_store_status"),
+    # Whether the store is there, open, and whether the caller is cleared — no content: read by everyone
+    # signed in, so a client can say "ask for clearance" rather than meet a refusal (owner, 2026-12-01).
+    Operation("assurance_read_store_status", "read", r.deployment, "assurance_store_status"),
     Operation("assurance_read_stats", "read", r.analysis_or_store, "assurance_stats"),
     Operation("assurance_read_coverage", "read", r.analysis_or_store, "assurance_coverage"),
     Operation("assurance_read_risk_register", "read", r.analysis_or_store, "assurance_risk_register"),
@@ -50,6 +52,8 @@ OPERATIONS = (
     named_tool("assurance_seal_baseline", "write", r.analysis_or_store),
     named_tool("assurance_register_arch_ref", "write", r.node),
     Operation("assurance_reload_store", "administer", r.store),
+    # Give the items no engagement was recorded for to one (7.5): a system administrator's, as unlock is.
+    Operation("assurance_assign_engagement", "administer", r.store),
     Operation("assurance_model_this", "write", r.node),
     Operation(
         "assurance_read_arch_lens", "read", r.store_item("architecture-anchor", "arch_artifact_id", "anchor_entity_id")

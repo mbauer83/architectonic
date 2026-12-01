@@ -41,7 +41,8 @@ class _FakeStore:
         return self._unlocked
 
     def create_analysis(self, name: str, method: str, architecture_anchor_id: str,
-                        *, tlp: str = "TLP:WHITE", status: str = "draft") -> str:
+                        *, tlp: str = "TLP:WHITE", status: str = "draft",
+                        engagement: str | None = None) -> str:
         self._seq += 1
         analysis_id = f"{method}@{self._seq}"
         self.analyses[analysis_id] = {

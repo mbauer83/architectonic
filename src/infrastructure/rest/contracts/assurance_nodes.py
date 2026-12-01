@@ -60,6 +60,8 @@ class AssuranceNodeRecord(Closed):
     content_text: str
     created_at: str
     updated_at: str
+    #: The engagement the node was made in; null on a node made before nodes recorded one.
+    engagement: str | None
 
 
 class AssuranceNodeRow(Closed):
@@ -124,6 +126,8 @@ class AssuranceEdgeRecord(Closed):
     conn_type: str
     attributes_json: str
     created_at: str
+    #: The engagement the edge was made in; null on an edge made before edges recorded one.
+    engagement: str | None
 
 
 class AssuranceEnrichedEdge(AssuranceEdgeRecord):

@@ -14,7 +14,7 @@ import logging
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
-from src.application.assurance.exposure import AssuranceExposurePolicy
+from src.application.assurance.exposure import AssuranceExposurePolicy, exposure_policy_of
 from src.application.assurance.neighbors import (
     NeighborBudgets,
     NeighborTimeBudgetExceeded,
@@ -43,7 +43,7 @@ neighbors_router = APIRouter(tags=[TAG_ASSURANCE_NODES])
 def _policy() -> tuple[AssuranceContext, AssuranceExposurePolicy]:
     # Defined locally (not imported) so the context lookup is patched at this module.
     ctx = get_assurance_context()
-    return ctx, AssuranceExposurePolicy(ctx.max_classification, ctx.is_available())
+    return ctx, exposure_policy_of(ctx)
 
 
 def _effective_max_hops(requested: int | None) -> int:

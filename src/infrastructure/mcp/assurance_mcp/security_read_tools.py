@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
+from src.application.assurance.exposure import exposure_policy_of
 from src.application.response_shaping import project_page, records_page
 from src.domain.paging import PageRequest
 from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context
@@ -28,9 +29,8 @@ def register_security_read_tools(server: MCPServer) -> None:
     ctx = get_assurance_context()
 
     def _policy():  # type: ignore[no-untyped-def]
-        from src.application.assurance.exposure import AssuranceExposurePolicy  # noqa: PLC0415
 
-        return AssuranceExposurePolicy(ctx.max_classification, ctx.is_available())
+        return exposure_policy_of(ctx)
 
     @server.tool(
         name="assurance_list_bom_components",
@@ -170,7 +170,6 @@ def register_security_read_tools(server: MCPServer) -> None:
     def assurance_security_metrics(anchor_entity_id: str) -> dict[str, object]:
         from dataclasses import asdict  # noqa: PLC0415
 
-        from src.application.assurance.exposure import AssuranceExposurePolicy  # noqa: PLC0415
         from src.application.security_signals.metrics import compute_security_metrics  # noqa: PLC0415
 
         if not ctx.is_available():
@@ -182,7 +181,7 @@ def register_security_read_tools(server: MCPServer) -> None:
                 "availability": "unavailable",
                 "reason": "metrics require the SQLCipher store with co-located signals",
             }
-        policy = AssuranceExposurePolicy(ctx.max_classification, ctx.is_available())
+        policy = exposure_policy_of(ctx)
         return asdict(compute_security_metrics(
             anchor_entity_id, snapshot_store=snapshot_store, vex_store=vex_store, policy=policy,
         ))

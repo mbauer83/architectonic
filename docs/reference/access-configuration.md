@@ -379,6 +379,54 @@ git platform, or on the server's disk, reads all of it whatever role they hold h
 groups of people must not see each other's content at all, keep that content in separate
 engagements with separate repositories, or in separate deployments.
 
+### The assurance store and clearance
+
+No role above reaches the confidential assurance store, and being a system administrator does not
+either. The store is read through a **clearance**: `clearance-green`, `clearance-amber`,
+`clearance-amber-strict` or `clearance-red`, given on the whole deployment to an account or a group.
+A clearance reads the store up to its level of the TLP 2.0 order (TLP:CLEAR, TLP:GREEN, TLP:AMBER,
+TLP:AMBER+STRICT, TLP:RED; `TLP:WHITE` is accepted as the older name of TLP:CLEAR), and a reader is
+shown nothing above it: a node, an analysis or an assurance diagram above the reader's clearance is
+answered as one that does not exist, over the REST API, the MCP tools and the diagram viewer alike.
+An account with no clearance is refused the store's content. It can still read
+`GET /api/assurance/status`, which says whether the store is present and locked and whether the
+caller is cleared, and nothing about what the store holds; the GUI then asks the reader to request
+clearance and does not offer the assurance pages.
+
+Writing the store takes the role `assurance-writer` as well, given on the whole deployment. Both
+kinds of role are given on the deployment only; giving one on an engagement or a space is refused,
+because which engagements' assurance work a holder reads comes from their ordinary roles there. A writer
+cannot classify a record above their own clearance, and a record above it cannot be edited or deleted
+by them.
+
+What a reader is shown is the lowest of three levels: their clearance, the deployment's
+`storage.assurance.max_classification`, and, where accounts are served over plain HTTP, the
+transport's cap.
+
+The transport's cap is TLP:GREEN. Running over plain HTTP does not lift it. A system administrator
+lifts it by stating another level with `PUT /admin/api/access/assurance-transport`
+(`{"level": "TLP:AMBER"}`), and goes back to TLP:GREEN by stating `null`. The statement is kept in
+the access store with the account that made it and when, and `GET` on the same address answers both.
+It holds from the next request. Each reader is still held to their clearance and to
+`max_classification`.
+
+Unlocking and locking the store are for system administrators only. A policy text that gives
+another account a role over the store does not change that.
+
+**One assurance store serves every engagement on the server, and keeps each engagement's work
+apart.** Every analysis, node and edge records the engagement it was made in: the engagement whose
+address the request came by. A reader is shown an item only when they are cleared for its level and
+also read its engagement, so a clearance reads the assurance work of the engagements its holder reads
+and no other. An edge joins items of one engagement, and an architecture reference is made from the
+engagement of the item it belongs to; both are refused otherwise. An engagement that is detached takes
+its items out of view until it is attached again.
+
+Items made before 0.13.0 record no engagement. On a server that serves one engagement they count as
+that engagement's. On a server that serves several, they are shown only to readers of every engagement
+served until a system administrator gives them to one with
+`POST /api/assurance/assign-engagement` (`{"engagement": "<name>"}`). Only items with no
+engagement are changed; the answer says how many were.
+
 &nbsp;
 
 ## Attaching an engagement

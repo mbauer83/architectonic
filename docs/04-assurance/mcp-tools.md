@@ -91,7 +91,7 @@ judgement whose basis has since moved is marked stale rather than left silently 
 | Security signals | `assurance_security_stats` | Read-only | Snapshot aggregate counts plus the assessed entities. |
 | Security signals | `assurance_security_metrics` | Read-only | Security posture metrics for one architecture anchor, computed from the single ACTIVE signal snapshot plus visible VEX assessments, exposure-filtered before any aggregation. |
 | Security signals | `assurance_risk_register` | Read-only | Return a tabular view of all risk entities with their treatment, owner status, linked hazards/loss-scenarios (via assesses), and treating constraints (via treated-by). |
-| Store administration | `assurance_store_status` | Read-only | Return the current status of the confidential assurance store: whether it is configured, locked, or unlocked. |
+| Store administration | `assurance_store_status` | Read-only | Return the current status of the confidential assurance store: whether it is configured, locked, or unlocked, and whether the caller is cleared to read it. |
 | Store administration | `assurance_stats` | Read-only | Return counts of assurance nodes and edges by type. |
 | Store administration | `assurance_list_analyses` | Read-only | List assurance analyses — the aggregate roots for units of STPA/CAST/GRC work. |
 | Store administration | `assurance_list_nodes` | Read-only | List assurance entities (losses, hazards, UCAs, constraints, etc.), one page at a time. |

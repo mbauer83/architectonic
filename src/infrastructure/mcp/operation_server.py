@@ -29,6 +29,7 @@ from pydantic import BaseModel
 
 from src.application.access.acting import acting_as, acting_principal
 from src.application.access.authorization import Decision, Denied
+from src.application.access.clearance import AssuranceReach
 from src.application.addressed_engagement import addressing
 from src.application.artifacts.visibility import (
     VisibilityScope,
@@ -37,6 +38,7 @@ from src.application.artifacts.visibility import (
     writer_scope,
     writing_with,
 )
+from src.application.assurance.reader_reach import bound_reach, reaching_with
 from src.application.identity.leaked_tokens import CREDENTIAL_IN_CONTENT, REFUSAL, carries_a_token
 from src.application.operations import CATALOG
 from src.application.operations.entry import Operation
@@ -48,8 +50,9 @@ from src.infrastructure.mcp.read_tool_responses import read_tool_response
 ACCESS_REFUSED = -32001
 
 _DecideFor = Callable[[Principal, Operation, Callable[[], ResourceReference]], Decision]
-#: The scopes a message's work reads with and writes with, each asked when first needed.
-_Scopes = tuple[Callable[[], VisibilityScope], Callable[[], VisibilityScope]]
+#: The scopes a message's work reads with and writes with, and how far it reaches into the assurance store,
+#: each asked when first needed.
+_Scopes = tuple[Callable[[], VisibilityScope], Callable[[], VisibilityScope], Callable[[], AssuranceReach]]
 
 
 def _served_by(ctx: ServerRequestContext[Any, Any]) -> tuple[Principal, _DecideFor, _DecideFor, _Scopes]:
@@ -64,13 +67,18 @@ def _served_by(ctx: ServerRequestContext[Any, Any]) -> tuple[Principal, _DecideF
     if request is None:
         # No HTTP request: the server is driven in-process. It acts as whoever this unit of work acts as,
         # which in a process that serves accounts is nobody unless bound.
-        local = single_user_access()
-        return acting_principal(), local.decide, local.would_permit, (reader_scope, writer_scope)
+        local, principal = single_user_access(), acting_principal()
+        reach = bound_reach()
+        reaching = (lambda: reach) if reach is not None else (lambda: local.assurance_reach_of(principal))
+        return principal, local.decide, local.would_permit, (reader_scope, writer_scope, reaching)
     principal = request.scope.get("state", {}).get(PRINCIPAL_KEY)
     if principal is None:
         raise MCPError(ACCESS_REFUSED, "This connection carries no credential.", {"code": "unauthenticated"})
     access = access_dependency(request)
-    scopes = (lambda: access.visibility_of(principal), lambda: access.writable_of(principal))
+    scopes = (
+        lambda: access.visibility_of(principal), lambda: access.writable_of(principal),
+        lambda: access.assurance_reach_of(principal),
+    )
     return principal, access.decide, access.would_permit, scopes
 
 
@@ -98,7 +106,7 @@ async def enforce_tool_access(ctx: ServerRequestContext[Any, Any], call_next: Ca
 async def _enforced(ctx: ServerRequestContext[Any, Any], call_next: CallNext) -> HandlerResult:
     if ctx.method not in ("tools/call", "tools/list"):
         return await call_next(ctx)
-    principal, decide_for, would_permit, (reads, writes) = _served_by(ctx)
+    principal, decide_for, would_permit, (reads, writes, reaches) = _served_by(ctx)
     if ctx.method == "tools/list":
         with acting_as(principal), reading_with(reads):
             listed = await call_next(ctx)
@@ -114,7 +122,7 @@ async def _enforced(ctx: ServerRequestContext[Any, Any], call_next: CallNext) ->
         raise _refuse(decision)
     if operation.action != "read" and carries_a_token(arguments):
         raise MCPError(ACCESS_REFUSED, REFUSAL, {"code": CREDENTIAL_IN_CONTENT})
-    with acting_as(principal), reading_with(reads), writing_with(writes):
+    with acting_as(principal), reading_with(reads), writing_with(writes), reaching_with(reaches):
         return _marked_as_data(await call_next(ctx))
 
 

@@ -70,3 +70,19 @@ def account_caller(request: Request, access: AccessRuntime) -> Principal:
             NotConfiguredDetails(capability="accounts", remedy="Set auth.mode: required to serve accounts."),
         )
     return principal
+
+
+def caller_administers_the_deployment(request: Request) -> bool:
+    """Whether the request comes from a system administrator: the single local user of a backend without
+    accounts, or an account the identity store says administers the deployment."""
+    access = access_dependency(request)
+    principal = principal_of(request)
+    if access.identity is None:
+        return True
+    if principal is None:
+        return False
+    from src.application.identity.system_administrators import is_system_administrator  # noqa: PLC0415
+    from src.domain.clock import epoch_seconds  # noqa: PLC0415
+
+    with access.identity.store.reading() as view:
+        return is_system_administrator(view, principal.id, epoch_seconds())

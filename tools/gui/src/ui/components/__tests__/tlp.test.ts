@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { tlpColor } from '../tlp'
+import { TLP_LEVELS, canonicalTlp, isUnrestricted, tlpColor } from '../tlp'
 
 describe('tlpColor', () => {
   it('maps each TLP level to a distinct colour (not a single red)', () => {
@@ -23,5 +23,23 @@ describe('tlpColor', () => {
     expect(tlpColor(undefined)).toBe('#475569')
     expect(tlpColor('')).toBe('#475569')
     expect(tlpColor('bogus')).toBe('#475569')
+  })
+})
+
+describe('the TLP 2.0 levels', () => {
+  it('are offered least sensitive first, with AMBER+STRICT between AMBER and RED', () => {
+    expect(TLP_LEVELS).toEqual(['TLP:CLEAR', 'TLP:GREEN', 'TLP:AMBER', 'TLP:AMBER+STRICT', 'TLP:RED'])
+  })
+
+  it('read TLP:WHITE, the 1.0 name, as TLP:CLEAR, and leave every other level alone', () => {
+    expect(canonicalTlp('TLP:WHITE')).toBe('TLP:CLEAR')
+    expect(canonicalTlp('TLP:AMBER+STRICT')).toBe('TLP:AMBER+STRICT')
+  })
+
+  it('call CLEAR and WHITE unrestricted, and nothing else', () => {
+    expect(isUnrestricted('TLP:WHITE')).toBe(true)
+    expect(isUnrestricted('TLP:CLEAR')).toBe(true)
+    expect(isUnrestricted(null)).toBe(true)
+    expect(isUnrestricted('TLP:GREEN')).toBe(false)
   })
 })

@@ -16,7 +16,7 @@ import { RouterLink } from 'vue-router'
 import DataTable from './DataTable.vue'
 import FilterBar from './FilterBar.vue'
 import AssuranceTreemap from './AssuranceTreemap.vue'
-import { tlpColor } from './tlp'
+import { isUnrestricted, tlpColor } from './tlp'
 import { assuranceNodeDetailRoute } from '../router/artifactRoutes'
 import { directionSplit } from './connectionCounts'
 import type { DataTableColumn, SortDirection, SortRequest } from './DataTable.types'
@@ -149,7 +149,7 @@ const emit = defineEmits<{
         </template>
         <template #tlp="{ row: node }">
           <span
-            v-if="node.tlp && node.tlp !== 'TLP:WHITE'"
+            v-if="!isUnrestricted(node.tlp)"
             class="node-tlp"
             :style="{ color: tlpColor(String(node.tlp)) }"
           >{{ node.tlp }}</span>

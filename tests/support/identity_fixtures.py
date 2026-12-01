@@ -9,12 +9,13 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from src.application.access.default_policies import WRITER
+from src.application.access.default_policies import ASSURANCE_WRITER, WRITER, clearance_role
 from src.application.access.grants import Grant
 from src.application.identity.accounts import create_account
 from src.application.identity.context import Identity, IdentityPeriods
 from src.application.identity.records import Account
 from src.application.identity.roles import assign_role
+from src.domain.assurance.classification import TLP_RED
 from src.domain.identity.grant_scope import GrantScope
 from src.infrastructure.identity.jsonl_journal import JsonlRevocationJournal
 from src.infrastructure.identity.sqlite_store import SqliteIdentityStore
@@ -70,6 +71,17 @@ def account(
     if role is not None:
         assign_role(identity, Grant("account", made.id, role, GrantScope(ENGAGEMENT)), actor="test", now=now)
     return made
+
+
+def cleared(
+    identity: Identity, holder: Account, level: str = TLP_RED, *, writes: bool = False, now: int = NOW,
+) -> Account:
+    """`holder`, cleared on the deployment to read the assurance store up to `level` — and, with `writes`,
+    to write it."""
+    roles = (clearance_role(level), ASSURANCE_WRITER) if writes else (clearance_role(level),)
+    for role in roles:
+        assign_role(identity, Grant("account", holder.id, role, GrantScope()), actor="test", now=now)
+    return holder
 
 
 def account_sharing_an_address(identity: Identity, login: str, email: str, *, now: int = NOW) -> Account:

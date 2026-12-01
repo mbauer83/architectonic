@@ -29,7 +29,7 @@ from src.infrastructure.rest.contracts.operator_request import operator_request_
 from src.infrastructure.rest.enforcement import enforce_operation
 from src.infrastructure.rest.route_policy import ROUTE_POLICY
 from tests.support.access_fixtures import ENGAGEMENT, ServedAccounts, serving_accounts
-from tests.support.identity_fixtures import NOW, account
+from tests.support.identity_fixtures import NOW, account, cleared
 
 _EVERYTHING_A_TOKEN_CAN_HOLD = TokenScope(
     engagements=frozenset({ENGAGEMENT}), write=True, assurance=True, destructive=True,
@@ -43,8 +43,12 @@ _SERVERS = {
 }
 
 
-def _token(served: ServedAccounts, login: str, scope: TokenScope, *, administrator: bool = False) -> dict[str, str]:
+def _token(
+    served: ServedAccounts, login: str, scope: TokenScope, *, administrator: bool = False, assurance: bool = False,
+) -> dict[str, str]:
     holder = account(served.identity, login, administrator=administrator)
+    if assurance:
+        cleared(served.identity, holder, writes=True)
     minted = mint_token(served.identity, holder.id, name="agent", scope=scope, now=NOW)
     return {"Authorization": f"Bearer {minted.text}"}
 
@@ -119,10 +123,10 @@ class TestATokenOverRest:
 
     def test_an_assurance_delete_needs_the_destructive_opt_in(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
-        # Held by owners: until clearance exists (stage 7), only an owner's own access reaches the store.
+        # Held by cleared assurance writers: nothing else reaches the store.
         scope = TokenScope(engagements=frozenset({ENGAGEMENT}), write=True, assurance=True)
-        without = _token(served, "ada", scope, administrator=True)
-        with_it = _token(served, "grace", _EVERYTHING_A_TOKEN_CAN_HOLD, administrator=True)
+        without = _token(served, "ada", scope, assurance=True)
+        with_it = _token(served, "grace", _EVERYTHING_A_TOKEN_CAN_HOLD, assurance=True)
         client = served.client()
 
         refused = client.delete("/api/assurance/nodes/HAZ@1.x", headers=without)

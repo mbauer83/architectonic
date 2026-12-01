@@ -11,7 +11,7 @@ from fastapi import Response, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from src.application.assurance.exposure import AssuranceExposurePolicy
+from src.application.assurance.exposure import AssuranceExposurePolicy, exposure_policy_of
 from src.infrastructure.mcp.assurance_mcp.context import AssuranceContext, get_assurance_context
 from src.infrastructure.rest.contracts.errors import ApiError
 
@@ -25,7 +25,7 @@ _LOCKED_MESSAGE = (
 
 def build_policy() -> tuple[AssuranceContext, AssuranceExposurePolicy]:
     ctx = get_assurance_context()
-    return ctx, AssuranceExposurePolicy(ctx.max_classification, ctx.is_available())
+    return ctx, exposure_policy_of(ctx)
 
 
 def store_locked() -> ApiError:

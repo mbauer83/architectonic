@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { apiUrl } from '../../adapters/http/apiAddress'
+import { readAssuranceStatus } from '../composables/useAssuranceStatus'
+import { isCleared } from './AssuranceStoreStatus.helpers'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { browseTarget } from './NavBar.helpers'
 import { computed, inject, onMounted, ref } from 'vue'
@@ -117,15 +118,11 @@ const hitGlyphType = (hit: SearchDropdownHit) =>
   (hit.record_type === 'diagram' || hit.record_type === 'connection') ? 'generic' : (hit.artifact_type ?? 'generic')
 
 
+// The assurance link is offered to a reader cleared for the store; one who is not is never sent there.
 const assuranceStatus = ref<'unlocked' | 'locked' | 'not_initialised' | null>(null)
 onMounted(async () => {
-  try {
-    const resp = await fetch(apiUrl('/api/assurance/status'))
-    if (resp.ok) {
-      const data = await resp.json() as { status: string }
-      assuranceStatus.value = data.status as 'unlocked' | 'locked' | 'not_initialised'
-    }
-  } catch { /* assurance store unavailable — suppress */ }
+  const status = await readAssuranceStatus()
+  if (status !== null && isCleared(status)) assuranceStatus.value = status.status
 })
 </script>
 

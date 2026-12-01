@@ -239,6 +239,10 @@ STORE_ROWS: tuple[RouteRow, ...] = (
         mutation_domain="assurance", gate="local_operator",
     ),
     RouteRow(
+        "POST", "/api/assurance/assign-engagement", "operation", "assurance_assign_engagement", TYPED,
+        mutation_domain="assurance",
+    ),
+    RouteRow(
         "POST", "/api/assurance/model-this", "operation", "assurance_model_this",
         TYPED, mutation_domain="assurance",
     ),

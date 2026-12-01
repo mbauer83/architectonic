@@ -18,6 +18,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from src.application.assurance.write_clearance import (
+    above_clearance_message,
+    may_classify,
+    within_reach,
+    written_engagement,
+)
 from src.domain.assurance.assurance_analysis import (
     ANALYSIS_METHODS,
     ANALYSIS_STATUSES,
@@ -109,8 +115,10 @@ def create_analysis(
             "invalid_status",
             f"status must be one of {', '.join(ANALYSIS_STATUSES)}; got {status!r}.",
         )
+    if not may_classify(tlp):
+        return AnalysisInvalid("tlp_above_clearance", above_clearance_message(tlp))
     analysis_id = store.create_analysis(
-        name, method, architecture_anchor_id, tlp=tlp, status=status
+        name, method, architecture_anchor_id, tlp=tlp, status=status, engagement=written_engagement(),
     )
     archive.append(
         "CREATE_ANALYSIS",
@@ -164,8 +172,10 @@ def update_analysis(
     if not store.is_unlocked():
         return AnalysisLocked()
     record = store.get_analysis(analysis_id)
-    if record is None:
+    if record is None or not within_reach(record):
         return AnalysisNotFound(analysis_id)
+    if tlp is not None and not may_classify(tlp):
+        return AnalysisInvalid("tlp_above_clearance", above_clearance_message(tlp))
     if status is not None and status not in ANALYSIS_STATUSES:
         return AnalysisInvalid(
             "invalid_status",
@@ -224,7 +234,7 @@ def delete_analysis(
     """
     if not store.is_unlocked():
         return AnalysisLocked()
-    if store.get_analysis(analysis_id) is None:
+    if not within_reach(store.get_analysis(analysis_id)):
         return AnalysisNotFound(analysis_id)
     authored_count = len(store.list_nodes(analysis_id=analysis_id))
     if authored_count > 0:

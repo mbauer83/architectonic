@@ -104,6 +104,16 @@ class LinkValidityChanged:
 
 
 @dataclass(frozen=True, slots=True)
+class AssuranceTransportCapStated:
+    """The most sensitive level the assurance store serves over plain HTTP, as a system administrator stated
+    it in place of the default, TLP:GREEN — with who stated it and when, which a settings file cannot say."""
+
+    level: str
+    changed_at: int
+    changed_by: PrincipalId
+
+
+@dataclass(frozen=True, slots=True)
 class Group:
     id: str
     name: str

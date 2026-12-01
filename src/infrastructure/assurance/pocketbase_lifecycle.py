@@ -22,6 +22,7 @@ _ANALYSES_FIELDS = [
     {"name": "tlp", "type": "text", "required": False},
     {"name": "created_at", "type": "text", "required": False},
     {"name": "updated_at", "type": "text", "required": False},
+    {"name": "engagement", "type": "text", "required": False},
 ]
 
 _NODES_FIELDS = [
@@ -42,6 +43,7 @@ _NODES_FIELDS = [
     {"name": "content_text", "type": "text", "required": False},
     {"name": "created_at", "type": "text", "required": False},
     {"name": "updated_at", "type": "text", "required": False},
+    {"name": "engagement", "type": "text", "required": False},
 ]
 
 _EDGES_FIELDS = [
@@ -51,6 +53,7 @@ _EDGES_FIELDS = [
     {"name": "conn_type", "type": "text", "required": True},
     {"name": "attributes_json", "type": "text", "required": False},
     {"name": "created_at", "type": "text", "required": False},
+    {"name": "engagement", "type": "text", "required": False},
 ]
 
 _REFS_FIELDS = [
