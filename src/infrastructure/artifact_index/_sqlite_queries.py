@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any, cast
 
+from src.application.repository_confinement import repository_path
 from src.domain.ontology_representation.specialization_values import applied_specialization_slugs
 
 from .types import (
@@ -213,7 +215,7 @@ def _direction_of(row: Mapping[str, Any]) -> ConnectionDirection:
     return cast("ConnectionDirection", bucket)
 
 
-def entity_context_connection(row: Mapping[str, Any]) -> EntityContextConnection:
+def entity_context_connection(row: Mapping[str, Any], roots: Sequence[Path]) -> EntityContextConnection:
     """One ``entity_context_edges`` row as the application's read model.
 
     The twenty-two-field mapping existed twice — here and in the service's
@@ -232,7 +234,7 @@ def entity_context_connection(row: Mapping[str, Any]) -> EntityContextConnection
         conn_type=str(row["conn_type"]),
         version=str(row["connection_version"]),
         status=str(row["connection_status"]),
-        path=str(row["path"]),
+        path=repository_path(Path(str(row["path"])), roots),
         content_text=str(row["content_text"]),
         associated_entities=json.loads(str(row["associated_entities_json"])),
         src_multiplicity=str(row["src_multiplicity"]),
@@ -257,6 +259,7 @@ def entity_context(
     entity_data: dict[str, object],
     generation: int,
     etag: str,
+    roots: Sequence[Path],
 ) -> EntityContextReadModel | None:
     counts_row = conn.execute(
         "SELECT conn_in, conn_out, conn_sym FROM entity_context_stats WHERE entity_id = ?",
@@ -284,7 +287,7 @@ def entity_context(
         (entity_id,),
     ).fetchall()
     for row in rows:
-        by_bucket[_direction_of(row)].append(entity_context_connection(row))
+        by_bucket[_direction_of(row)].append(entity_context_connection(row, roots))
     return {
         "entity": entity_data,
         "connections": {"outbound": outbound, "inbound": inbound, "symmetric": symmetric},

@@ -83,7 +83,7 @@ class TestConnectionMetadata:
         )
         record = parse_outgoing_file(tmp_path / "c.outgoing.md")[0]
         assert record.attributes == {"polarity": "positive", "weight": 2}
-        assert read_connection(record, mode="summary")["attributes"] == {
+        assert read_connection(record, mode="summary", roots=(tmp_path,))["attributes"] == {
             "polarity": "positive",
             "weight": 2,
         }

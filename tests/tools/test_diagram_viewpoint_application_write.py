@@ -84,7 +84,7 @@ def test_edit_diagram_applies_viewpoint_to_existing_diagram(repo: Path) -> None:
         auto_include_stereotypes=False,
     )
     assert created["wrote"], created
-    path = Path(str(created["path"]))
+    path = repo / str(created["path"])
     assert "viewpoint" not in _read_fm(path)
 
     edited = mcp.artifact_edit_diagram(

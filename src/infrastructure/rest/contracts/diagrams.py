@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from src.infrastructure.purpose_lines_wire import PurposeEntrySpec
 from src.infrastructure.rest.contracts.baseline_standing import BaselineStandingContract
@@ -321,7 +321,7 @@ class DiagramDetailResponse(NullsOmitted):
     diagram_type: str
     version: str
     status: str
-    path: str
+    path: str = Field(description="POSIX path relative to the repository that contains the artifact.")
     is_global: bool
     #: How this artifact stands relative to the enterprise baseline. Required, not optional: absence
     #: would read as the baseline, which is exactly the reading that hides a pending local change.

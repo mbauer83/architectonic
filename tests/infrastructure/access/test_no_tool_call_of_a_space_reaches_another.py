@@ -43,7 +43,7 @@ from src.infrastructure.backend.authentication import PRINCIPAL_KEY
 from src.infrastructure.mcp import mcp_artifact_server
 from src.infrastructure.mcp.operation_server import enforce_tool_access
 from src.infrastructure.rest.routers import state
-from tests.support.access_fixtures import ENGAGEMENT, ServedAccounts, serving_accounts
+from tests.support.access_fixtures import ENGAGEMENT, ServedAccounts, out_of_the_way_of_the_limits, serving_accounts
 from tests.support.identity_fixtures import NOW, account
 from tests.support.scoped_corpus import (
     CLOSED,
@@ -152,7 +152,7 @@ _CONFINED = {
 def served(tmp_path_factory: pytest.TempPathFactory) -> tuple[ServedAccounts, Path, Any]:
     tmp_path = tmp_path_factory.mktemp("spaces")
     root = two_group_repository(tmp_path, ENGAGEMENT)
-    accounts = serving_accounts(tmp_path / "accounts", spaces=lambda: _SPACES)
+    accounts = out_of_the_way_of_the_limits(serving_accounts(tmp_path / "accounts", spaces=lambda: _SPACES))
     _serve(root)
     wanda = account(accounts.identity, "wanda", role=None)
     assign_role(accounts.identity, Grant("account", wanda.id, WRITER, GrantScope(ENGAGEMENT, "front")), actor="t",

@@ -176,7 +176,7 @@ def _apply_diff(
     )
     if result.wrote and not dry_run:
         mutation_context.finalize()
-    return _out(result, dry_run=dry_run)
+    return _out(result, roots=(root,), dry_run=dry_run)
 
 
 # ---------------------------------------------------------------------------
@@ -275,7 +275,7 @@ def _detach_binding(
     )
     if result.wrote and not dry_run:
         mutation_context.finalize()
-    out = _out(result, dry_run=dry_run)
+    out = _out(result, roots=(root,), dry_run=dry_run)
     out["detached"] = True
     out["detached_binding_id"] = binding_id
     return out

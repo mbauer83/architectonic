@@ -235,7 +235,11 @@ def _refused_as_too_large(refusal: ResponseTooLarge) -> CallToolResult:
     details = ResponseTooLargeDetails(
         budget_bytes=refusal.budget, response_bytes=refusal.size, narrow_by=list(refusal.narrow_by),
     )
-    refused = failure("response_too_large", next(iter(refusal.narrow_by), ""), refusal.message, details)
+    return refused_in_band(failure("response_too_large", next(iter(refusal.narrow_by), ""), refusal.message, details))
+
+
+def refused_in_band(refused: dict[str, object]) -> CallToolResult:
+    """A refusal built by `execution_failure.failure` as the error result a `tools/call` answers, in YAML."""
     return CallToolResult(content=[TextContent(type="text", text=_dump_yaml_text(refused))], is_error=True)
 
 

@@ -96,7 +96,7 @@ def _connection(repo: Path) -> tuple[str, Path]:
         target_entity=str(target["artifact_id"]), dry_run=False, repo_root=str(repo),
     )
     assert added["wrote"], added
-    return str(added["artifact_id"]), Path(str(added["path"]))
+    return str(added["artifact_id"]), repo / str(added["path"])
 
 
 def _document(repo: Path) -> dict[str, object]:
@@ -110,7 +110,7 @@ def _document(repo: Path) -> dict[str, object]:
 class TestAnEntity:
     def test_rewritten_in_the_batch_is_read_as_rewritten(self, repo: Path, batch: _Batch) -> None:
         held = _entity(repo, "Before")
-        batch.rewrite(Path(str(held["path"])), "Before", "After")
+        batch.rewrite(repo / str(held["path"]), "Before", "After")
 
         record = batch.store().get_entity(str(held["artifact_id"]))
 
@@ -118,7 +118,7 @@ class TestAnEntity:
 
     def test_deleted_in_the_batch_is_absent(self, repo: Path, batch: _Batch) -> None:
         held = _entity(repo, "Before")
-        batch.delete(Path(str(held["path"])))
+        batch.delete(repo / str(held["path"]))
 
         assert batch.store().get_entity(str(held["artifact_id"])) is None
 
@@ -165,7 +165,7 @@ class TestADiagram:
 class TestADocument:
     def test_rewritten_in_the_batch_is_read_as_rewritten(self, repo: Path, batch: _Batch) -> None:
         held = _document(repo)
-        batch.rewrite(Path(str(held["path"])), "title: Decided", "title: Reconsidered")
+        batch.rewrite(repo / str(held["path"]), "title: Decided", "title: Reconsidered")
 
         record = batch.store().get_document(str(held["artifact_id"]))
 
@@ -173,7 +173,7 @@ class TestADocument:
 
     def test_deleted_in_the_batch_is_absent(self, repo: Path, batch: _Batch) -> None:
         held = _document(repo)
-        batch.delete(Path(str(held["path"])))
+        batch.delete(repo / str(held["path"]))
 
         assert batch.store().get_document(str(held["artifact_id"])) is None
 

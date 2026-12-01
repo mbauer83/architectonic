@@ -92,7 +92,7 @@ class TestEditEntity:
             repo_root=str(repo),
         )
         assert result["wrote"] is True
-        path = Path(str(result["path"]))
+        path = repo / str(result["path"])
         content = path.read_text()
         assert "Updated Name" in content
         assert "name: Updated Name" in content
@@ -105,7 +105,7 @@ class TestEditEntity:
             dry_run=False,
             repo_root=str(repo),
         )
-        path = Path(str(result["path"]))
+        path = repo / str(result["path"])
         new_id = str(result["artifact_id"])
         assert new_id != eid
         assert new_id.endswith(".new-name")
@@ -131,7 +131,7 @@ class TestEditEntity:
         )
 
         new_id = str(result["artifact_id"])
-        new_entity_path = Path(str(result["path"]))
+        new_entity_path = repo / str(result["path"])
         new_outgoing_path = new_entity_path.with_suffix(".outgoing.md")
 
         assert not old_entity_path.exists()
@@ -172,7 +172,7 @@ class TestEditEntity:
             repo_root=str(repo),
         )
         assert result["wrote"] is True
-        assert "active" in Path(str(result["path"])).read_text()
+        assert "active" in (repo / str(result["path"])).read_text()
 
     def test_edit_keywords(self, repo: Path) -> None:
         eid = _make_entity(repo, "requirement", "KW Test")
@@ -183,7 +183,7 @@ class TestEditEntity:
             repo_root=str(repo),
         )
         assert result["wrote"] is True
-        content = Path(str(result["path"])).read_text()
+        content = (repo / str(result["path"])).read_text()
         assert "alpha" in content and "beta" in content
 
     def test_cannot_edit_global_entity_reference_directly(self, repo: Path) -> None:
@@ -350,7 +350,7 @@ class TestRemoveConnection:
             repo_root=str(repo),
         )
         assert result["wrote"] is True
-        outgoing_path = Path(str(result["path"]))
+        outgoing_path = repo / str(result["path"])
         # File may be deleted entirely when last connection removed, or connection header absent
         if outgoing_path.exists():
             assert f"archimate-serving → {tgt}" not in outgoing_path.read_text()
@@ -408,7 +408,7 @@ title {name}
             repo_root=str(repo),
         )
         assert result["wrote"] is True
-        content = Path(str(result["path"])).read_text()
+        content = (repo / str(result["path"])).read_text()
         assert "Updated Diagram" in content
 
     def test_edit_diagram_dry_run_returns_preview(self, repo: Path) -> None:
@@ -476,7 +476,7 @@ class TestDeleteDiagram:
             repo_root=str(repo),
         )
         assert created["wrote"], created
-        diag_path = Path(str(created["path"]))
+        diag_path = repo / str(created["path"])
         assert diag_path.parent.name == "landing-zone", diag_path
 
         rendered_dir = repo / "diagram-catalog" / "rendered" / "landing-zone"

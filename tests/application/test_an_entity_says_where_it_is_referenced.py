@@ -77,6 +77,7 @@ class _Source:
     """A source that records how it was asked, so the *manner* of the answer can be asserted."""
 
     def __init__(self, diagrams: list[DiagramRecord], pads: list[ScratchpadRecord] | None = None) -> None:
+        self.repo_roots: tuple[Path, ...] = ()
         self._diagrams = diagrams
         self._pads = pads or []
         self.asked_for: list[str] = []

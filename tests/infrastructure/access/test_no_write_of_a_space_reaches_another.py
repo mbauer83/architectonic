@@ -42,7 +42,7 @@ from src.domain.identity.grant_scope import GrantScope
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.route_policy import ROUTE_POLICY
 from src.infrastructure.rest.routers import state
-from tests.support.access_fixtures import ENGAGEMENT, ServedAccounts, serving_accounts
+from tests.support.access_fixtures import ENGAGEMENT, ServedAccounts, out_of_the_way_of_the_limits, serving_accounts
 from tests.support.identity_fixtures import NOW, account
 from tests.support.scoped_corpus import (
     CLOSED,
@@ -147,7 +147,7 @@ _WRITES = [row for row in ROUTE_POLICY if row.operation_id in JUDGED_WHERE_PUBLI
 def served(tmp_path_factory: pytest.TempPathFactory) -> tuple[ServedAccounts, Path, Any]:
     tmp_path = tmp_path_factory.mktemp("spaces")
     root = two_group_repository(tmp_path, ENGAGEMENT)
-    accounts = serving_accounts(tmp_path / "accounts", spaces=lambda: _SPACES)
+    accounts = out_of_the_way_of_the_limits(serving_accounts(tmp_path / "accounts", spaces=lambda: _SPACES))
     _serve(root)
     wanda = account(accounts.identity, "wanda", role=None)
     assign_role(accounts.identity, Grant("account", wanda.id, WRITER, GrantScope(ENGAGEMENT, "front")), actor="t",

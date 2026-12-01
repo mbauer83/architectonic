@@ -17,6 +17,8 @@ from __future__ import annotations
 
 from typing import Literal
 
+from pydantic import Field
+
 from src.infrastructure.rest.contracts.baseline_standing import BaselineStandingContract
 from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.wire_shape import Closed
@@ -145,7 +147,7 @@ class ReferenceSearchHit(Closed):
     status: str
     #: The artifact's file relative to the root of the repository that holds it — what a document's
     #: relative link to it is computed from. Never the machine-local absolute path.
-    path: str
+    path: str = Field(description="POSIX path relative to the repository that contains the artifact.")
     domain: str | None = None
     artifact_type: str | None = None
     diagram_type: str | None = None

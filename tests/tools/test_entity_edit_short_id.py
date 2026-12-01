@@ -79,7 +79,7 @@ class TestUseCaseCanonicalizesShortIds:
 
         assert result["wrote"] is True, result
         assert result["artifact_id"] == full_id
-        written = Path(str(result["path"]))
+        written = repo / str(result["path"])
         assert written.name == f"{full_id}.md"
         assert _frontmatter(written)["artifact-id"] == full_id
 
@@ -114,7 +114,7 @@ class TestUseCaseCanonicalizesShortIds:
         new_id = str(result["artifact_id"])
         assert result["wrote"] is True, result
         assert new_id == f"{stable_prefix}.renamed-via-short-id"
-        assert _frontmatter(Path(str(result["path"])))["artifact-id"] == new_id
+        assert _frontmatter(repo / str(result["path"]))["artifact-id"] == new_id
 
 
 class TestRestSurfaceAcceptsShortIds:
@@ -136,6 +136,6 @@ class TestRestSurfaceAcceptsShortIds:
         assert body["artifact_id"] == full_id
         assert body["verification"]["valid"] is True, body["verification"]
 
-        written = Path(str(body["path"]))
+        written = repo / str(body["path"])
         assert _frontmatter(written)["artifact-id"] == full_id
         assert "https://example.invalid/repo" in written.read_text(encoding="utf-8")

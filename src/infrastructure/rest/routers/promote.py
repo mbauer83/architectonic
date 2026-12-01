@@ -126,7 +126,7 @@ def promotion_plan(
         "warnings": plan.warnings,
         "schema_errors": plan.schema_errors,
         # Open advice on what would be promoted: shown in the dry run, never blocking.
-        "advice": [as_issue_dict(issue) for issue in plan.advice],
+        "advice": [as_issue_dict(issue, roots=(eng_root, ent_root)) for issue in plan.advice],
         "structural_closure": [
             {
                 "entity_id": r.entity_id,

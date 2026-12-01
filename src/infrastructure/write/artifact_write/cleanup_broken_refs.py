@@ -30,6 +30,7 @@ from src.application.modeling.enterprise_reference import (
     GLOBAL_ARTIFACT_ID,
     GLOBAL_ARTIFACT_REFERENCE_TYPE,
 )
+from src.application.repository_confinement import repository_path
 from src.config.repo_paths import MODEL
 from src.infrastructure.artifact_index import shared_artifact_index
 
@@ -112,7 +113,7 @@ def plan_cleanup(
             report.actions.append(
                 CleanupAction(
                     kind="remove_connection",
-                    path=str(out_path.relative_to(engagement_root)),
+                    path=repository_path(out_path, (engagement_root,)),
                     detail=f"Remove {count} connection(s) → {grf_id}",
                 )
             )
@@ -120,7 +121,7 @@ def plan_cleanup(
         report.actions.append(
             CleanupAction(
                 kind="delete_grf",
-                path=str(grf_path.relative_to(engagement_root)),
+                path=repository_path(grf_path, (engagement_root,)),
                 detail=f"Delete broken GRF {grf_id}",
             )
         )

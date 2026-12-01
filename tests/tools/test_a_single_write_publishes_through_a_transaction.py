@@ -88,8 +88,8 @@ class TestAWriterOfOneSpace:
             made = _relate(repo, mine, theirs)
 
         assert made["wrote"], made
-        assert str(made["path"]).startswith(str(repo / "projects" / "open")), "the answer names the live file"
-        assert Path(str(made["path"])).is_file()
+        assert str(made["path"]).startswith("projects/open/"), "the answer names the live file"
+        assert (repo / str(made["path"])).is_file()
         assert _transactions_left(repo) == []
 
     def test_is_refused_a_relation_stored_beside_an_entity_outside_it(
@@ -141,7 +141,7 @@ class TestAWriterOfEverything:
         )
 
         assert made["wrote"] and changed["wrote"], (made, changed)
-        outgoing = Path(str(made["path"]))
+        outgoing = repo / str(made["path"])
         assert outgoing.is_relative_to(repo / "projects" / "closed") and "rewritten" in outgoing.read_text()
 
         removed = mcp.artifact_edit_connection(
@@ -226,7 +226,7 @@ class TestEntitiesForAWriterOfOneSpace:
         not the writer's change. Refusing it would make an entity unrenameable by its own editors as soon
         as anyone elsewhere related to it."""
         mine, theirs = pair
-        relation = Path(str(_relate(repo, theirs, mine)["path"]))
+        relation = repo / str(_relate(repo, theirs, mine)["path"])
         assert relation.is_relative_to(repo / "projects" / "closed")
         theirs_file = _entity_file(repo, theirs)
         theirs_before = theirs_file.read_bytes()
@@ -247,7 +247,7 @@ class TestEntitiesForAWriterOfOneSpace:
         """An entity that states relations is renamed with its relations file, in a transaction of its
         own inside the write's stage. That inner one is the write's, and the write is judged whole."""
         mine, theirs = pair
-        own = Path(str(_relate(repo, mine, theirs)["path"]))
+        own = repo / str(_relate(repo, mine, theirs)["path"])
         assert _relate(repo, theirs, mine)["wrote"]
 
         with writing_with(lambda: OF_OPEN):
@@ -436,7 +436,7 @@ class TestATransactionOfOneFile:
     def test_removes_a_file_as_one_too(self, repo: Path, pair: tuple[str, str]) -> None:
         mine, theirs = pair
         made = _relate(repo, mine, theirs)
-        outgoing = Path(str(made["path"]))
+        outgoing = repo / str(made["path"])
         assert outgoing.is_file()
 
         removed = mcp.artifact_edit_connection(
@@ -466,11 +466,11 @@ class TestDocumentsForAWriterOfOneSpace:
                 artifact_id=mine, title="Ours, retitled", dry_run=False, repo_root=str(repo),
             )
             assert edited["wrote"], edited
-            assert "Ours, retitled" in Path(str(edited["path"])).read_text()
+            assert "Ours, retitled" in (repo / str(edited["path"])).read_text()
             deleted = artifact_delete_document(artifact_id=mine, dry_run=False, repo_root=str(repo))
 
         assert deleted["wrote"], deleted
-        assert not Path(str(edited["path"])).exists() and _transactions_left(repo) == []
+        assert not (repo / str(edited["path"])).exists() and _transactions_left(repo) == []
 
     def test_is_refused_creating_one_outside_it(self, repo: Path) -> None:
         before = _state(repo)
@@ -513,7 +513,7 @@ class TestDiagramsForAWriterOfOneSpace:
         with writing_with(lambda: OF_OPEN):
             made = _diagram(repo, "Ours", "open", mine)
             assert made["wrote"], made
-            source = Path(str(made["path"]))
+            source = repo / str(made["path"])
             assert source.is_file() and source.is_relative_to(repo / "diagram-catalog" / "diagrams" / "open")
             drawn = _pictures(repo)
             assert any(name.endswith(".svg") for name in drawn), "the picture is published with its source"
@@ -582,7 +582,7 @@ class TestARelationThatIsEitherEnds:
         with writing_with(lambda: OF_OPEN):
             made = _associate(repo, theirs, mine)
             assert made["wrote"], made
-            stored = Path(str(made["path"]))
+            stored = repo / str(made["path"])
             assert stored.is_relative_to(repo / "projects" / "closed"), "it is stored beside the other end"
             changed = mcp.artifact_edit_connection(
                 source_entity=theirs, target_entity=mine, connection_type=ASSOCIATION, description="ours",
@@ -629,7 +629,7 @@ class TestARelationThatIsEitherEnds:
             )
 
         assert removed["wrote"], removed
-        left = Path(str(removed["path"])).read_text()
+        left = (repo / str(removed["path"])).read_text()
         assert f"### {INFLUENCE} → {mine}" in left and ASSOCIATION not in left
 
 

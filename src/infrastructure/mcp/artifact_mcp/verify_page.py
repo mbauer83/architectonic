@@ -16,12 +16,12 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from src.application.repository_confinement import canonical
-from src.application.response_contract import Detail
+from src.application.repository_confinement import canonical, holding_root, repository_path
 from src.application.response_shaping import page_body, state_once, text_keys
+from src.application.verification._issue_serialization import diagnostic_text
 from src.application.verification.artifact_verifier_types import VerificationResult
 from src.domain.paging import PageRequest, SortKey, page_in_order
-from src.infrastructure.mcp.artifact_mcp.formatting import as_issue_dict, as_verification_result_dict
+from src.infrastructure.mcp.artifact_mcp.formatting import as_issue_dict
 
 #: Which repository each resolved root is, in the order `resolve_repo_roots` answers them.
 _REPOSITORIES: dict[str, tuple[str, ...]] = {
@@ -31,31 +31,30 @@ _REPOSITORIES: dict[str, tuple[str, ...]] = {
 }
 
 
-def _located(path: Path, roots: Sequence[Path], repo_scope: str) -> tuple[str, str]:
-    """(the repository a file is in, its path inside that repository)."""
-    names = _REPOSITORIES.get(repo_scope, ())
-    for index, root in enumerate(roots):
-        try:
-            relative = canonical(path).relative_to(canonical(root))
-        except ValueError:
-            continue
-        return (names[index] if index < len(names) else f"root-{index}", relative.as_posix())
-    return ("elsewhere", path.name)
+def repository_names(repo_scope: str, roots: Sequence[Path]) -> dict[Path, str]:
+    names = _REPOSITORIES[repo_scope]
+    return {canonical(root): names[index] for index, root in enumerate(roots)}
 
 
-def _row(result: VerificationResult, where: tuple[str, str], detail: Detail) -> dict[str, Any]:
+def _located(path: Path, repositories: dict[Path, str]) -> tuple[str, str]:
+    """The repository a file is in and its path inside that repository."""
+    holder = holding_root(path, repositories)
+    repository = repositories[holder] if holder is not None else "elsewhere"
+    return repository, repository_path(path, (holder,) if holder is not None else ())
+
+
+def _row(
+    result: VerificationResult, where: tuple[str, str], roots: Sequence[Path],
+) -> dict[str, Any]:
     repository, path = where
-    record = (
-        dict(as_verification_result_dict(result), outcome=result.outcome)
-        if detail == "full"
-        else {
-            "file_type": result.file_type,
-            "valid": result.valid,
-            "outcome": result.outcome,
-            "issues": [as_issue_dict(issue) for issue in result.issues],
-        }
-    )
-    return {**record, "repository": repository, "path": path}
+    return {
+        "repository": repository,
+        "path": path,
+        "file_type": result.file_type,
+        "valid": result.valid,
+        "outcome": result.outcome,
+        "issues": [as_issue_dict(issue, roots=roots) for issue in result.issues],
+    }
 
 
 def results_page(
@@ -63,21 +62,22 @@ def results_page(
     *,
     roots: Sequence[Path],
     repo_scope: str,
-    detail: Detail,
     request: PageRequest,
 ) -> dict[str, Any]:
     """The page `request` asks for of the files with something to say, and the messages they repeat."""
-    located = [(result, _located(Path(result.path), roots, repo_scope)) for result in results]
+    repositories = repository_names(repo_scope, roots)
+    located = [(result, _located(result.path, repositories)) for result in results]
 
     def position(entry: tuple[VerificationResult, tuple[str, str]]) -> SortKey:
         return entry[1]
 
     cut = page_in_order(located, key=position, request=request)
-    # Keyed over every file in the order the pages walk, so a sentence keys the same on each page.
+    # Keyed over every file in page order, using the same message text that the page serves.
     keys = text_keys(
-        (issue.code, issue.message) for result, _where in sorted(located, key=position) for issue in result.issues
+        (issue.code, diagnostic_text(issue.message, roots))
+        for result, _where in sorted(located, key=position) for issue in result.issues
     )
-    rows = [_row(result, where, detail) for result, where in cut.items]
+    rows = [_row(result, where, roots) for result, where in cut.items]
     issues = [issue for row in rows for issue in row.get("issues", [])]
     messages, slimmed = state_once(issues, family="code", field="message", keys=keys)
     remaining = iter(slimmed)

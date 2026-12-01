@@ -81,7 +81,7 @@ def _a_connection_beside_a_stale_one(repo: Path) -> list[dict[str, Any]]:
         source_entity=source, connection_type="archimate-realization", target_entity=target,
         dry_run=False, repo_root=str(repo),
     )
-    outgoing = Path(str(added["path"]))
+    outgoing = repo / str(added["path"])
     outgoing.write_text(
         outgoing.read_text(encoding="utf-8").replace(target, f"{target.rsplit('.', 1)[0]}.an-older-name"),
         encoding="utf-8",
@@ -152,7 +152,7 @@ def test_findings_name_the_repository_rather_than_the_staging_copy(repo: Path) -
 
     assert ".arch-repo/transactions" not in str(_verification(payload))
     assert _verification(payload)["results"][0]["path"] == str(
-        repo / "diagram-catalog" / "diagrams" / _REFUSED_DIAGRAM
+        Path("diagram-catalog") / "diagrams" / _REFUSED_DIAGRAM
     )
 
 
@@ -250,7 +250,7 @@ def test_a_replayed_batch_answers_with_the_findings_it_was_refused_for(repo: Pat
 
     assert replayed["operation_id"] == first["operation_id"]
     assert _codes(replayed) == _codes(first) != set()
-    assert "repo_root" in _verification(replayed), "a replay can be widened back to the full record"
+    assert _verification(replayed)["repo_root"] == ".", "a replay can be widened back to the full record"
     assert "repo_root" not in _verification(first)
 
 

@@ -42,7 +42,7 @@ def test_editing_a_gsn_case_s_nodes_re_renders_its_body(repo: Path) -> None:
         repo_root=str(repo),
     )
     assert created["wrote"], created
-    path = Path(created["path"])
+    path = repo / created["path"]
 
     edited = mcp.artifact_edit_diagram(
         artifact_id=created["artifact_id"], diagram_entities=_case("The new claim"), dry_run=False,

@@ -20,10 +20,13 @@ from src.infrastructure.mcp.artifact_mcp.write._common import _out
 # ---------------------------------------------------------------------------
 
 
+_RESULT_ROOT = Path("/fixture")
+
+
 @dataclass
 class _FakeResult:
     wrote: bool = True
-    path: Path = Path("/tmp/fake.md")
+    path: Path = _RESULT_ROOT / "fake.md"
     artifact_id: str = "APP@1.x.y"
     content: str | None = "file content here"
     warnings: list = field(default_factory=list)
@@ -45,41 +48,41 @@ def repo(tmp_path: Path) -> Path:
 
 class TestOutHelper:
     def test_dry_run_includes_content(self):
-        result = _out(_FakeResult(), dry_run=True)
+        result = _out(_FakeResult(), roots=(_RESULT_ROOT,), dry_run=True)
         assert "content" in result
         assert result["content"] == "file content here"
 
     def test_live_write_suppresses_content(self):
-        result = _out(_FakeResult(), dry_run=False)
+        result = _out(_FakeResult(), roots=(_RESULT_ROOT,), dry_run=False)
         assert "content" not in result
 
     def test_explicit_include_content_true_overrides_dry_run_false(self):
-        result = _out(_FakeResult(), dry_run=False, include_content=True)
+        result = _out(_FakeResult(), roots=(_RESULT_ROOT,), dry_run=False, include_content=True)
         assert "content" in result
 
     def test_explicit_include_content_false_suppresses_on_dry_run(self):
-        result = _out(_FakeResult(), dry_run=True, include_content=False)
+        result = _out(_FakeResult(), roots=(_RESULT_ROOT,), dry_run=True, include_content=False)
         assert "content" not in result
 
     def test_none_content_never_included_regardless_of_dry_run(self):
         r = _FakeResult(content=None)
-        assert "content" not in _out(r, dry_run=True)
-        assert "content" not in _out(r, dry_run=False)
+        assert "content" not in _out(r, roots=(_RESULT_ROOT,), dry_run=True)
+        assert "content" not in _out(r, roots=(_RESULT_ROOT,), dry_run=False)
 
     def test_always_includes_artifact_id_path_wrote(self):
         for dry in (True, False):
-            result = _out(_FakeResult(), dry_run=dry)
+            result = _out(_FakeResult(), roots=(_RESULT_ROOT,), dry_run=dry)
             assert "artifact_id" in result
-            assert "path" in result
+            assert result["path"] == "fake.md"
             assert "wrote" in result
 
     def test_warnings_included_when_present(self):
         r = _FakeResult(warnings=["watch out"])
-        result = _out(r, dry_run=False)
+        result = _out(r, roots=(_RESULT_ROOT,), dry_run=False)
         assert result["warnings"] == ["watch out"]
 
     def test_warnings_absent_when_empty(self):
-        result = _out(_FakeResult(warnings=[]), dry_run=False)
+        result = _out(_FakeResult(warnings=[]), roots=(_RESULT_ROOT,), dry_run=False)
         assert "warnings" not in result
 
 
@@ -117,7 +120,7 @@ class TestCreateEntityContentSuppression:
             dry_run=False,
             repo_root=str(repo),
         )
-        assert Path(str(result["path"])).exists()
+        assert (repo / str(result["path"])).exists()
         assert result["artifact_id"]
 
 
@@ -162,7 +165,7 @@ class TestEditEntityContentSuppression:
             dry_run=False,
             repo_root=str(repo),
         )
-        assert "Persisted summary" in Path(str(result["path"])).read_text()
+        assert "Persisted summary" in (repo / str(result["path"])).read_text()
 
 
 # ---------------------------------------------------------------------------

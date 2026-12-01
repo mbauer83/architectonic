@@ -49,7 +49,7 @@ def _process(repo: Path, **fields: object) -> tuple[str, Path]:
         **fields,  # type: ignore[arg-type]
     )
     assert result["wrote"], result
-    return str(result["artifact_id"]), Path(str(result["path"]))
+    return str(result["artifact_id"]), repo / str(result["path"])
 
 
 def _stored(path: Path) -> tuple[AcceptedAdvice, ...]:

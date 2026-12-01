@@ -71,7 +71,7 @@ def test_entity_ids_replace_existing_bindings(repo: Path) -> None:
         repo_root=str(repo),
     )
     assert created["wrote"], created
-    fm = _frontmatter(Path(str(created["path"])))
+    fm = _frontmatter(repo / str(created["path"]))
     assert set(fm["entity-ids-used"]) >= {goal_id, driver_id}
 
     result = mcp.artifact_edit_diagram(
@@ -83,6 +83,6 @@ def test_entity_ids_replace_existing_bindings(repo: Path) -> None:
         repo_root=str(repo),
     )
     assert result["wrote"], result
-    fm = _frontmatter(Path(str(result["path"])))
+    fm = _frontmatter(repo / str(result["path"]))
     assert fm["entity-ids-used"] == [goal_id]
     assert not fm.get("connection-ids-used")

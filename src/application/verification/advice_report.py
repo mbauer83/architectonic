@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
+from pathlib import Path
 from typing import Any, Literal, Protocol
 
 from src.application.verification._issue_serialization import as_issue_dict
@@ -53,8 +54,8 @@ class VerifyReport:
     def advice_by_status(self) -> dict[str, int]:
         return dict(sorted(Counter(issue_status(issue) for issue in self.advice).items()))
 
-    def advice_payload(self, listing: AdviceListing) -> list[dict[str, Any]]:
-        return [as_issue_dict(issue) for issue in self.listed(listing)]
+    def advice_payload(self, listing: AdviceListing, *, roots: Sequence[Path]) -> list[dict[str, Any]]:
+        return [as_issue_dict(issue, roots=roots) for issue in self.listed(listing)]
 
 
 def verify_report(results: Iterable[VerificationResult]) -> VerifyReport:
@@ -87,10 +88,10 @@ class ElementAdvice:
     #: surface reads it rather than restating the policy.
     presentation: AdvicePresentation
 
-    def as_payload(self) -> dict[str, Any]:
+    def as_payload(self, *, roots: Sequence[Path]) -> dict[str, Any]:
         return {
             "presentation": self.presentation,
-            "open": [as_issue_dict(issue) for issue in self.open],
+            "open": [as_issue_dict(issue, roots=roots) for issue in self.open],
             "accepted": [
                 {"code": a.code, "reason": a.reason, "title": ADVICE_CODES.get(a.code, "")} for a in self.accepted
             ],

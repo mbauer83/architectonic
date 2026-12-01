@@ -45,8 +45,8 @@ def _create(repo: Path, node: str, statements: dict) -> dict:
     )
 
 
-def _stored(result: dict) -> dict:
-    return parse_frontmatter(Path(str(result["path"])).read_text(encoding="utf-8"))["diagram-entities"]
+def _stored(repo: Path, result: dict) -> dict:
+    return parse_frontmatter((repo / str(result["path"])).read_text(encoding="utf-8"))["diagram-entities"]
 
 
 def test_an_upload_is_stored_normalised_in_the_diagram_and_drawn(repo: Path) -> None:
@@ -55,9 +55,9 @@ def test_an_upload_is_stored_normalised_in_the_diagram_and_drawn(repo: Path) -> 
     result = _create(repo, node, {"icons": {"rabbit": _upload()}, "display_icons": {node: "local:rabbit"}})
 
     assert result["verification"]["valid"] is True, result["verification"]
-    entry = _stored(result)["icons"]["rabbit"]
+    entry = _stored(repo, result)["icons"]["rabbit"]
     assert set(entry) == {"name", "render-digest", "width", "height", "applies-to", "default-style", "png-base64"}
-    assert "<img:$ARCH_ICON_" in Path(str(result["path"])).read_text(encoding="utf-8")
+    assert "<img:$ARCH_ICON_" in (repo / str(result["path"])).read_text(encoding="utf-8")
 
 
 def test_an_icon_nothing_uses_is_dropped(repo: Path) -> None:
@@ -66,19 +66,19 @@ def test_an_icon_nothing_uses_is_dropped(repo: Path) -> None:
     result = _create(repo, node, {"icons": {"rabbit": _upload(), "spare": _upload(png_of(), "png")},
                                   "display_icons": {node: "local:rabbit"}})
 
-    assert list(_stored(result)["icons"]) == ["rabbit"]
+    assert list(_stored(repo, result)["icons"]) == ["rabbit"]
 
 
 def test_a_later_edit_keeps_the_stored_icon_as_it_is(repo: Path) -> None:
     node = _node(repo)
     created = _create(repo, node, {"icons": {"rabbit": _upload()}, "display_icons": {node: "local:rabbit"}})
-    stored = _stored(created)
+    stored = _stored(repo, created)
 
     edited = mcp.artifact_edit_diagram(
         artifact_id=str(created["artifact_id"]), diagram_entities=stored, dry_run=False, repo_root=str(repo)
     )
 
-    assert _stored(edited)["icons"] == stored["icons"]
+    assert _stored(repo, edited)["icons"] == stored["icons"]
 
 
 @pytest.mark.parametrize(

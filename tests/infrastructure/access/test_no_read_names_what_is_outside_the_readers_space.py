@@ -31,7 +31,7 @@ from src.domain.identity.grant_scope import GrantScope
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.route_policy import ROUTE_POLICY, STREAM
 from src.infrastructure.rest.routers import state
-from tests.support.access_fixtures import ENGAGEMENT, ServedAccounts, serving_accounts
+from tests.support.access_fixtures import ENGAGEMENT, ServedAccounts, out_of_the_way_of_the_limits, serving_accounts
 from tests.support.identity_fixtures import NOW, account
 from tests.support.scoped_corpus import (
     CLOSED,
@@ -67,7 +67,7 @@ _READS = [row for row in ROUTE_POLICY if row.method == "GET" and row.response_ki
 def reader(tmp_path_factory: pytest.TempPathFactory) -> object:
     tmp_path = tmp_path_factory.mktemp("spaces")
     root = with_what_no_space_holds(two_group_repository(tmp_path, ENGAGEMENT))
-    served = serving_accounts(tmp_path / "accounts", spaces=lambda: _SPACES)
+    served = out_of_the_way_of_the_limits(serving_accounts(tmp_path / "accounts", spaces=lambda: _SPACES))
     _serve(root)
     account(served.identity, "wendy")
     writer = served.client()

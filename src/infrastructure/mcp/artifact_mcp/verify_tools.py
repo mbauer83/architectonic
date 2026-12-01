@@ -4,7 +4,7 @@ from typing import Any
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
-from src.application.repository_confinement import canonical, is_within
+from src.application.repository_confinement import canonical, holding_root, repository_path
 from src.application.response_contract import Detail
 from src.application.response_shaping import project_page
 from src.application.verification.advice_report import verify_report
@@ -19,7 +19,7 @@ from src.domain.paging import PageRequest
 from src.domain.repository.artifact_location import ArtifactKindName, artifact_kind_at
 from src.infrastructure.mcp.artifact_mcp.context import RepoScope, resolve_repo_roots, roots_key, verifier_for
 from src.infrastructure.mcp.artifact_mcp.formatting import as_verification_result_dict
-from src.infrastructure.mcp.artifact_mcp.verify_page import results_page
+from src.infrastructure.mcp.artifact_mcp.verify_page import repository_names, results_page
 from src.infrastructure.mcp.read_tool_responses import FIELDS_HINT, page_size
 from src.infrastructure.mcp.retired_argument_names import still_accepted
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
@@ -35,10 +35,8 @@ _NO_RESULTS: dict[str, Any] = {"items": [], "next_cursor": None, "total": 0}
 
 def _kind_at(path: Path, roots: Sequence[Path]) -> ArtifactKindName | None:
     """The kind the repository layout gives *path* under whichever root holds it; None when none does."""
-    for root in roots:
-        if is_within(path, root):
-            return artifact_kind_at(canonical(path).relative_to(canonical(root)))
-    return None
+    root = holding_root(path, roots)
+    return artifact_kind_at(canonical(path).relative_to(root)) if root is not None else None
 
 
 async def artifact_verify(
@@ -61,28 +59,28 @@ async def artifact_verify(
         enterprise_root=None,
     )
     key = roots_key(roots)
-    engagement_root = roots[0]
+    repositories = repository_names(repo_scope, roots)
     verifier = verifier_for(key, include_registry=True)
 
     if path is not None:
         p = Path(path).expanduser()
         if not p.is_absolute():
-            p = engagement_root / p
+            p = roots[0] / p
         inferred = file_type or _kind_at(p, roots)
         if inferred is None:
             return {
                 "ok": False,
                 "error": "not an artifact file",
                 "message": (
-                    f"{p} holds no artifact where it sits in the repository layout; pass file_type to "
-                    "verify it as one anyway"
+                    f"{repository_path(p, roots)} holds no artifact where it sits in the repository layout. "
+                    "Pass file_type to verify it as one anyway."
                 ),
             }
         result = verifier.verify_as(inferred, p)
-        out = as_verification_result_dict(result)
+        out = as_verification_result_dict(result, roots=roots)
         # A kind no verifier is bound to answers `unverified`, which `valid` already counts as not passed.
         out["outcome"] = result.outcome
-        out["repo_roots"] = [str(r) for r in roots]
+        out["repositories"] = list(repositories.values())
         out["repo_scope"] = repo_scope
         return out
 
@@ -92,20 +90,20 @@ async def artifact_verify(
     # `pending_full_pass_reason` returns None under it and CI is unaffected.
     if not confirm_full_pass:
         pending = {
-            str(root): reason
-            for root in roots
+            repository: reason
+            for root, repository in repositories.items()
             if (reason := verifier.pending_full_pass_reason(root, include_diagrams=include_diagrams))
         }
         if pending:
             return {
-                "repo_roots": [str(r) for r in roots],
+                "repositories": list(repositories.values()),
                 "repo_scope": repo_scope,
                 "include_diagrams": include_diagrams,
                 "pass_mode": {root: "full-required" for root in pending},
                 "full_pass_required": pending,
                 "files_to_verify": {
-                    root: verifier.count_verifiable_files(Path(root), include_diagrams=include_diagrams)
-                    for root in pending
+                    name: verifier.count_verifiable_files(root, include_diagrams=include_diagrams)
+                    for root, name in repositories.items() if name in pending
                 },
                 "message": (
                     "A full pass is required and was not confirmed. It re-verifies every file and "
@@ -122,15 +120,15 @@ async def artifact_verify(
         pass_modes, results = await run_verification_pass(
             key,
             lambda cancellation: _verify_every_root(
-                verifier, roots, include_diagrams=include_diagrams, cancellation=cancellation
+                verifier, repositories, include_diagrams=include_diagrams, cancellation=cancellation
             ),
         )
     except VerificationAlreadyRunning:
         return {
-            "repo_roots": [str(r) for r in roots],
+            "repositories": list(repositories.values()),
             "repo_scope": repo_scope,
             "include_diagrams": include_diagrams,
-            "pass_mode": {str(root): "already-running" for root in roots},
+            "pass_mode": dict.fromkeys(repositories.values(), "already-running"),
             "message": (
                 "A verification pass over these roots is already running. It is refused rather than "
                 "queued: a second pass would wait minutes to report what the first is about to say. "
@@ -150,11 +148,11 @@ async def artifact_verify(
         files_by_type[r.file_type] = files_by_type.get(r.file_type, 0) + 1
     page = results_page(
         [r for r in report.results if r.issues or not r.valid],
-        roots=roots, repo_scope=repo_scope, detail=detail,
+        roots=roots, repo_scope=repo_scope,
         request=PageRequest(page_size("artifact_verify", limit), cursor),
     )
     return project_page({
-        "repo_roots": [str(r) for r in roots],
+        "repositories": list(repositories.values()),
         "repo_scope": repo_scope,
         "include_diagrams": include_diagrams,
         # Which pass answered, per root: "full" re-verified every file (minutes on a cold
@@ -179,13 +177,13 @@ async def artifact_verify(
             "advice_by_status": report.advice_by_status(),
         },
         **page,
-        "advice": report.advice_payload("all" if detail == "full" else "by-status"),
+        "advice": report.advice_payload("all" if detail == "full" else "by-status", roots=roots),
     }, fields)
 
 
 def _verify_every_root(
     verifier: ArtifactVerifier,
-    roots: Sequence[Path],
+    repositories: dict[Path, str],
     *,
     include_diagrams: bool,
     cancellation: PassCancellation,
@@ -193,7 +191,7 @@ def _verify_every_root(
     """One pass per root, off the event loop. Runs on the verification worker."""
     pass_modes: dict[str, str] = {}
     results: list[VerificationResult] = []
-    for root in roots:
+    for root, repository in repositories.items():
         # Exclusivity covers reading the tree, not judging it. Acquisition is ~0.2 s for this corpus
         # where a full pass is minutes, so a write waits for the read, not for the verification.
         with get_workspace_gate().reading():
@@ -201,7 +199,7 @@ def _verify_every_root(
         mode, root_results = verifier.verify_all_reporting_pass_mode(
             root, include_diagrams=include_diagrams, snapshot=snapshot, cancellation=cancellation
         )
-        pass_modes[str(root)] = mode
+        pass_modes[repository] = mode
         results.extend(root_results)
     return pass_modes, results
 

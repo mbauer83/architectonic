@@ -37,7 +37,7 @@ def _diagram_with_its_own_icon(repo: Path, colour: tuple[int, int, int, int] = (
         dry_run=False, repo_root=str(repo),
     )
     assert diagram["wrote"] is True, diagram
-    return node, Path(str(diagram["path"]))
+    return node, repo / str(diagram["path"])
 
 
 def _entities(path: Path) -> dict:

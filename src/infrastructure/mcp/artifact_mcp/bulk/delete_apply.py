@@ -66,7 +66,7 @@ def apply_planned_deletes(
                 verifier=verifier,
                 clear_repo_caches=clear_repo_caches,
             )
-            out = strip_content(_out(result, dry_run=False))
+            out = strip_content(_out(result, roots=(root,), dry_run=False))
             out["op"] = op
             out["operation_id"] = operation_id
             results[index] = out

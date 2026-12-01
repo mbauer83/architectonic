@@ -60,6 +60,6 @@ def test_short_ids_beside_an_explicit_body_are_recorded_once_and_in_full(repo: P
     )
 
     assert edited["wrote"], edited
-    text = Path(edited["path"]).read_text(encoding="utf-8")
+    text = (repo / edited["path"]).read_text(encoding="utf-8")
     recorded = yaml.safe_load(text.split("---", 2)[1])["entity-ids-used"]
     assert sorted(recorded) == sorted([first, second])

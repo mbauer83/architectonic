@@ -188,18 +188,14 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
         resolved_id = expand_artifact_id(repo, artifact_id)
         result = repo.read_artifact(resolved_id, mode=detail, section=section)
         if result is None:
-            # A bare null tells a first-time user nothing; name the id and the roots
-            # searched, matching the write tools' not-found messages.
             return {
                 "error": f"Artifact '{artifact_id}' not found (scope {repo_scope})",
-                "repo_roots": [str(p) for p in roots],
                 "repo_scope": repo_scope,
             }
         if result.get("record_type") == "diagram":
             extra = result.get("extra")
             if isinstance(extra, dict):
                 result["diagram_entities"] = extra.get("diagram-entities")
-        result["repo_roots"] = [str(p) for p in roots]
         result["repo_scope"] = repo_scope
         result[BASELINE_STANDING] = (
             standing_reader(repo)(standing_subject_by_id(repo, resolved_id)).to_mapping()
@@ -239,7 +235,6 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
         if document is None:
             return {
                 "error": f"Document '{artifact_id}' not found (scope {repo_scope})",
-                "repo_roots": [str(p) for p in roots],
                 "repo_scope": repo_scope,
             }
         return {

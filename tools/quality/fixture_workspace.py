@@ -763,7 +763,7 @@ def _datatype_diagram(write: Any, where: str) -> tuple[str, str, str]:
     path = result.get("path")
     if not isinstance(path, str):
         raise RuntimeError(f"fixture: datatype diagram reported no path: {result}")
-    classifiers = parse_diagram_file(Path(path)).frontmatter.get("diagram-entities", {})
+    classifiers = parse_diagram_file(Path(where) / path).frontmatter.get("diagram-entities", {})
     rows = classifiers.get("classifier") if isinstance(classifiers, dict) else None
     if not rows:
         raise RuntimeError(f"fixture: the datatype diagram at {path} carries no classifier")

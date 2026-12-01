@@ -132,7 +132,7 @@ class TestWhatIsHers:
         )
 
         assert answer.status_code == 200 and answer.json()["wrote"] is False, answer.text
-        assert answer.json()["path"] == str(root / "docs" / "standard" / "open" / f"{OPEN_DOC}.md")
+        assert answer.json()["path"] == f"docs/standard/open/{OPEN_DOC}.md"
         assert "transactions" not in answer.text and "staged" not in answer.text
 
 
@@ -308,7 +308,7 @@ class TestWhatIsNotHers:
             "entity_ids": [eta, zeta], "connection_ids": [], "dry_run": False,
         })
         assert drawn.status_code == 201 and drawn.json()["wrote"], drawn.text
-        picture = Path(drawn.json()["path"])
+        picture = root / drawn.json()["path"]
         assert "Widget Zeta" in picture.read_text() and "Widget Eta" in picture.read_text()
 
         deleted = wanda.delete(f"/api/entities/{zeta}?dry_run=false", headers=accounts.page_headers)
@@ -338,7 +338,7 @@ class TestWhatIsNotHers:
             "entity_ids": [zeta], "connection_ids": [], "dry_run": False,
         })
         assert drawn.status_code == 201 and drawn.json()["wrote"], drawn.text
-        picture = Path(drawn.json()["path"])
+        picture = root / drawn.json()["path"]
         as_drawn = picture.read_bytes()
 
         deleted = wanda.delete(f"/api/entities/{zeta}?dry_run=false", headers=accounts.page_headers)

@@ -52,7 +52,7 @@ class _NotYetUpgraded:
             dry_run=False, repo_root=str(repo),
         )
         assert created["wrote"], created
-        self.path = Path(str(created["path"]))
+        self.path = repo / str(created["path"])
         text = self.path.read_text(encoding="utf-8")
         older = re.sub(r"^- id: g-\w+\n  label:", "- label:", text, flags=re.MULTILINE)
         assert older != text

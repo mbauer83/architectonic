@@ -67,8 +67,8 @@ def refusal_of_unknown(where: str, stated: Mapping[str, object], known: Iterable
 
 
 #: The sections that are read by a reader of their own, which refuses what it does not know itself (`auth`,
-#: `mail`), and the one whose keys are module names (`modules`).
-_READ_ELSEWHERE = ("auth", "mail", "modules")
+#: `mail`, `limits`), and the one whose keys are module names (`modules`).
+_READ_ELSEWHERE = ("auth", "mail", "limits", "modules")
 #: The kinds of repository `repo_init` may state its values for separately.
 _REPOSITORY_KINDS = ("engagement", "enterprise")
 _DEPLOYMENT = "deployment"

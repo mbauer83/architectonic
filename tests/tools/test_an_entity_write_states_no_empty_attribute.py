@@ -40,7 +40,7 @@ def _created(repo_root: Path, **stated: object) -> Path:
         dry_run=False, repo_root=str(repo_root), **stated,
     )
     assert result["wrote"] is True, result
-    return Path(str(result["path"]))
+    return repo_root / str(result["path"])
 
 
 def test_a_created_entity_has_no_row_for_an_attribute_it_does_not_state(repo_root: Path) -> None:

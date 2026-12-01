@@ -75,7 +75,7 @@ def pair_drawing_both(repo: Path) -> tuple[Path, str, str, str, str, str]:
         dry_run=False, repo_root=str(repo),
     )
     assert created["wrote"], created
-    path = Path(str(created["path"]))
+    path = repo / str(created["path"])
     assert sorted(_recorded_connections(path)) == sorted([composition, serving])
     return path, str(created["artifact_id"]), source, target, composition, serving
 
@@ -131,7 +131,7 @@ class TestABodySuppliedAsPuml:
             name="Ambiguous", diagram_type="archimate-application", entity_ids=[source, target],
             dry_run=False, repo_root=str(repo),
         )
-        path, diagram_id = Path(str(created["path"])), str(created["artifact_id"])
+        path, diagram_id = repo / str(created["path"]), str(created["artifact_id"])
         body = (
             f"@startuml ambiguous\n"
             f'rectangle "Order Service" <<application_component>> as {_alias(source)}\n'
@@ -164,7 +164,7 @@ class TestABodySuppliedAsPuml:
             name="Nested", diagram_type="archimate-application",
             entity_ids=[outer, middle, inner], dry_run=False, repo_root=str(repo),
         )
-        path, diagram_id = Path(str(created["path"])), str(created["artifact_id"])
+        path, diagram_id = repo / str(created["path"]), str(created["artifact_id"])
         body = (
             f"@startuml nested\n"
             f'rectangle "Platform" <<application_component>> as {_alias(outer)} {{\n'
@@ -187,7 +187,7 @@ class TestABodySuppliedAsPuml:
             name="Flat", diagram_type="archimate-application", entity_ids=[outer, inner],
             dry_run=False, repo_root=str(repo),
         )
-        path, diagram_id = Path(str(created["path"])), str(created["artifact_id"])
+        path, diagram_id = repo / str(created["path"]), str(created["artifact_id"])
         assert _recorded_connections(path) == [composition]
         body = (
             f"@startuml flat\n"
@@ -320,7 +320,7 @@ class TestAManualLayoutBodyIsCorrectable:
             entity_ids=[a, b, c], dry_run=False, repo_root=str(repo),
         )
         assert created["wrote"], created
-        diagram_id, path = str(created["artifact_id"]), Path(str(created["path"]))
+        diagram_id, path = str(created["artifact_id"]), repo / str(created["path"])
         # The wide view: every relation among the three, recorded from the model.
         assert sorted(_recorded_connections(path)) == sorted([drawn, stale_one, stale_two])
 

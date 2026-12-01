@@ -61,7 +61,7 @@ def _document_citing(repo: Path, artifact_id: str) -> str:
         doc_type="adr", title="A Decision That Cites It", dry_run=False, repo_root=str(repo),
     )
     assert created["wrote"], created
-    doc_path = Path(created["path"])
+    doc_path = repo / created["path"]
     relative = Path(os.path.relpath(target, doc_path.parent))
     doc_path.write_text(
         doc_path.read_text(encoding="utf-8")

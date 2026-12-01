@@ -59,7 +59,7 @@ def test_read_artifact_exposes_document_backlinks(tmp_path: Path) -> None:
             "document_id": "ADR@1.b.decision",
             "title": "Decision",
             "doc_type": "adr",
-            "path": str(repo / "docs" / "adr" / "platform-core" / "ADR@1.b.decision.md"),
+            "path": "docs/adr/platform-core/ADR@1.b.decision.md",
             "section": "Context",
             "label": "target",
             "href": "../../../model/motivation/requirement/REQ@1.a.target.md",

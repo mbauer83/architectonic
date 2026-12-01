@@ -58,6 +58,9 @@ export const ERROR_CODES = [
   // An answer larger than its operation's response budget, refused rather than sent; it carries the
   // budget, the size and the arguments that narrow the answer.
   'response_too_large',
+  // Where accounts are served, a caller over a limit of the `limits:` settings: heavy operations per
+  // principal, writes per token or session. 429 with `Retry-After`; its message says how long to wait.
+  'rate_limited',
   // A git operation reaching the remote was refused for want of a credential. Names the protocol and
   // the remote so the GUI can ask for the right secret; never carries one.
   'git_credentials_required',
@@ -198,6 +201,12 @@ export const ResponseTooLargeDetailsSchema = Schema.Struct({
   narrow_by: Schema.Array(Schema.String),
 })
 
+/** `rate_limited`: the limit the request met, and how many seconds to wait before asking again. */
+export const RateLimitedDetailsSchema = Schema.Struct({
+  limit: Schema.Literal('heavy_in_flight', 'heavy_per_minute', 'writes_per_minute'),
+  retry_after_seconds: Schema.Number,
+})
+
 /** `git_credentials_required`: which credential the remote asked for, and whether a held one was
  *  refused — what a prompt has to say when it asks again. `remote` has any userinfo removed. */
 export const GitCredentialsRequiredDetailsSchema = Schema.Struct({
@@ -237,6 +246,7 @@ export const ErrorDetailsSchema = Schema.Union(
   ViewpointReferencedDetailsSchema,
   RequestTooLargeDetailsSchema,
   ResponseTooLargeDetailsSchema,
+  RateLimitedDetailsSchema,
   GitCredentialsRequiredDetailsSchema,
   SpaceMemberPlacedDetailsSchema,
 )

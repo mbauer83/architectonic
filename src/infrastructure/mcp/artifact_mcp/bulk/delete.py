@@ -18,7 +18,6 @@ from src.infrastructure.write.operation_registry import operation_registry
 
 from .common import (
     normalize_staged_result,
-    normalize_staged_verification,
     resolve_root,
     stage_batch_verification,
     temp_repo_callbacks,
@@ -254,16 +253,11 @@ def _staged_delete_verification(
     operation_id: str,
 ) -> dict[str, object]:
     if skipped:
-        return unexecuted_batch_verification(live_root)
+        return unexecuted_batch_verification()
     operation_registry.set_phase(operation_id, "verify")
-    verification = stage_batch_verification(
+    return stage_batch_verification(
         staged_root,
         changed_paths=changed_paths,
         directly_changed_paths=directly_changed_paths,
-        live_root=live_root,
-    )
-    return normalize_staged_verification(
-        verification,
-        staged_root=staged_root,
         live_root=live_root,
     )

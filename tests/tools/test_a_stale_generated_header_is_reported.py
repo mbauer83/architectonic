@@ -42,7 +42,7 @@ def diagram(repo: Path) -> tuple[str, Path]:
         dry_run=False, repo_root=str(repo),
     )
     assert created["wrote"], created
-    return str(created["artifact_id"]), Path(created["path"])
+    return str(created["artifact_id"]), repo / created["path"]
 
 
 def _codes(repo: Path, path: Path) -> list[str]:

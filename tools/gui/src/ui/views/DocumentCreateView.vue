@@ -65,7 +65,9 @@ const requiredTerms = computed(() => selectedType.value?.required_connections ??
 const suggestedTerms = computed(() => selectedType.value?.suggested_connections ?? [])
 const sectionsWithLinkHints = computed(() => sectionsWithLinkHintsOf(selectedType.value))
 
-const draftPath = computed(() => draftDocumentPath(docType.value, selectedType.value?.subdirectory))
+const draftPath = computed(() =>
+  draftDocumentPath(docType.value, selectedType.value?.subdirectory, homeForCreate(home.value)),
+)
 const titleError = computed(() => titleErrorFor(title.value, titleTouched.value, submitAttempted.value))
 
 onMounted(() => {

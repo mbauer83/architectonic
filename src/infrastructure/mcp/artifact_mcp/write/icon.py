@@ -46,7 +46,7 @@ def artifact_create_icon(
     )
     if result.wrote and not dry_run:
         mutation_context.finalize()
-    return _out(result, dry_run=dry_run)
+    return _out(result, roots=roots, dry_run=dry_run)
 
 
 def artifact_delete_icon(*, artifact_id: str, dry_run: bool = True, repo_root: str | None = None) -> dict[str, object]:
@@ -61,7 +61,7 @@ def artifact_delete_icon(*, artifact_id: str, dry_run: bool = True, repo_root: s
         return {"ok": False, "error": str(exc)}
     if result.wrote and not dry_run:
         mutation_context.finalize()
-    return _out(result, dry_run=dry_run)
+    return _out(result, roots=roots, dry_run=dry_run)
 
 
 def artifact_edit_icon(
@@ -89,7 +89,7 @@ def artifact_edit_icon(
         return {"ok": False, "error": str(exc)}
     if result.wrote and not dry_run:
         mutation_context.finalize()
-    return _out(result, dry_run=dry_run)
+    return _out(result, roots=roots, dry_run=dry_run)
 
 
 def artifact_replace_icon(
@@ -108,7 +108,7 @@ def artifact_replace_icon(
         return {"ok": False, "error": str(exc)}
     if result.wrote and not dry_run:
         mutation_context.finalize()
-    return _out(result, dry_run=dry_run)
+    return _out(result, roots=roots, dry_run=dry_run)
 
 
 def artifact_share_icon(
@@ -133,7 +133,7 @@ def artifact_share_icon(
         return {"ok": False, "error": str(exc)}
     if result.wrote and not dry_run:
         mutation_context.finalize()
-    return _out(result, dry_run=dry_run)
+    return _out(result, roots=roots, dry_run=dry_run)
 
 
 def register(mcp: MCPServer) -> None:

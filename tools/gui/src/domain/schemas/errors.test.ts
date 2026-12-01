@@ -100,6 +100,7 @@ describe('the error envelope decodes what the backend serves', () => {
       { entity_count: 900, max_entities: 400 },
       { binding: 'subject', expected: 'exactly one', found: 3 },
       { capability: 'assurance', remedy: 'enable it' },
+      { limit: 'writes_per_minute', retry_after_seconds: 12 },
     ]) {
       const decoded = Schema.decodeUnknownSync(ErrorEnvelopeSchema)({
         detail: { code: 'bad_request', message: 'no', request_id: 'req-3', details },

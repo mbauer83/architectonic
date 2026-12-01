@@ -164,7 +164,7 @@ def artifact_replace_diagram(
         )
     finally:
         mutation_context.finalize()
-    return _out(result, dry_run=replacement.dry_run)
+    return _out(result, roots=roots, dry_run=replacement.dry_run)
 
 
 def register_layout_read_tools(mcp: MCPServer) -> None:
