@@ -110,7 +110,7 @@ const storeRoutes: RouteRecordRaw[] = [
  * away from all of them (`assuranceGuard`); the page that says to ask for clearance is not one of them.
  */
 export const assuranceRoutes: RouteRecordRaw[] = [
-  ...storeRoutes.map((route) => ({ ...route, meta: { ...route.meta, assurance: true } }) as RouteRecordRaw),
+  ...storeRoutes.map((route) => ({ ...route, meta: { ...route.meta, assurance: true } })),
   { path: ASSURANCE_CLEARANCE_PATH, component: () => import('../views/AssuranceClearanceView.vue') },
 ]
 
