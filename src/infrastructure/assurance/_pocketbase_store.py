@@ -20,6 +20,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from src.application.assurance.engagement_assignment import SoleEngagement, no_engagement
 from src.application.assurance.node_sorting import resolve_node_sort
 from src.domain.assurance.arch_ref_identity import refs_to_retarget
 from src.domain.assurance.assurance_node_types import NODE_UPDATABLE
@@ -45,7 +46,11 @@ class PocketBaseAssuranceStore(
 ):
     """Adapter implementing ConfidentialAssuranceStore using PocketBase REST API."""
 
-    def __init__(self, base_url: str, admin_email: str, admin_password: str) -> None:
+    def __init__(
+        self, base_url: str, admin_email: str, admin_password: str, *, sole_engagement: SoleEngagement = no_engagement,
+    ) -> None:
+        #: Asked on open: the engagement the items that record none are given, if any (`engagement_assignment`).
+        self._sole_engagement = sole_engagement
         self._base_url = base_url.rstrip("/")
         self._admin_email = admin_email
         self._admin_password = admin_password
@@ -72,6 +77,8 @@ class PocketBaseAssuranceStore(
             timeout=30,
         )
         logger.info("PocketBase store unlocked at %s", self._base_url)
+        if (engagement := self._sole_engagement()) is not None:
+            self.assign_unassigned(engagement)
 
     def lock(self) -> None:
         if self._client is not None:

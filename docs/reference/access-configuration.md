@@ -421,9 +421,12 @@ and no other. An edge joins items of one engagement, and an architecture referen
 engagement of the item it belongs to; both are refused otherwise. An engagement that is detached takes
 its items out of view until it is attached again.
 
-Items made before 0.13.0 record no engagement. On a server that serves one engagement they count as
-that engagement's. On a server that serves several, they are shown only to readers of every engagement
-served until a system administrator gives them to one with
+Items made before 0.13.0 record no engagement. On a server that serves one engagement, the store gives
+them that engagement when it opens, and the assignment is kept: attaching a second engagement later leaves
+them with the first. Attaching one also gives the first engagement anything made with no engagement since
+the store opened, such as by a command-line tool. On a server that serves several, nothing is written:
+such items are shown only to readers of every engagement served until a system administrator gives them
+to one with
 `POST /api/assurance/assign-engagement` (`{"engagement": "<name>"}`). Only items with no
 engagement are changed; the answer says how many were.
 

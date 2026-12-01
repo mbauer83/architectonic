@@ -14,9 +14,11 @@ else.
 **An item is read where its engagement is read** (7.5). Analyses, nodes and edges carry the engagement they
 were made in. Beside the ceiling, the reach holds the served engagements the principal reads something of;
 an item of any other engagement — one not served, or detached — is withheld, as one above the ceiling is.
-An item made before engagements were recorded counts as the engagement served, where exactly one is;
-otherwise it is read only by a principal who reads every engagement served, until a system administrator
-assigns it.
+An item made before engagements were recorded is given the engagement served when the store opens, where
+exactly one is (`assurance.engagement_assignment`). Only what that step cannot reach is read by the rule
+below: an item made with no engagement since the store opened — by work no request addressed, such as a
+command-line tool — counts as the engagement served where exactly one is; otherwise it is read only by a
+principal who reads every engagement served, until a system administrator assigns it.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from src.application.access.authorization import AccessRequest, Authorizer, PrincipalDirectory
+from src.application.assurance.engagement_assignment import sole_engagement
 from src.domain.assurance.classification import TLP_ORDER, ceiling_rank
 from src.domain.identity.principal import Principal
 from src.domain.operation_resource import AssuranceResource
@@ -121,5 +124,5 @@ def reach(
     return AssuranceReach(
         ceiling=lowest(*caps), clearance=clearance, engagement=where.engagement, engagements=where.readable,
         everywhere=where.readable is None or set(where.served) <= where.readable,
-        unassigned_as=where.served[0] if len(where.served) == 1 else None,
+        unassigned_as=sole_engagement(where.served),
     )

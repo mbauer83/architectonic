@@ -184,6 +184,30 @@ def _retry_auto_unlock_if_due(key: str, bundle: "_AssuranceBundle") -> None:
     try_auto_unlock(bundle.store, bundle.store_backend, bundle.store_scope)
 
 
+def sole_served_engagement() -> str | None:
+    """The engagement this process serves, where it serves exactly one: what a store it opens gives the items
+    that record no engagement (`engagement_assignment`). None in a process serving none, as a command-line
+    tool's is."""
+    from src.application.assurance.engagement_assignment import sole_engagement  # noqa: PLC0415
+    from src.infrastructure.rest.routers import _served  # noqa: PLC0415
+
+    return sole_engagement([served.name for served in _served.served()])
+
+
+def assign_before_another_engagement_is_served() -> int:
+    """While one engagement is served, give it the items an open store holds that record none — before a second
+    is attached, after which they would count as nobody's. Items made since the store opened by work that
+    records no engagement are what this reaches; the open itself reached the rest."""
+    from src.application.assurance.engagement_assignment import assign_to_the_sole_engagement  # noqa: PLC0415
+    from src.infrastructure.assurance.write_serialization import run_write  # noqa: PLC0415
+    from src.infrastructure.rest.routers import _served  # noqa: PLC0415
+
+    served = [engagement.name for engagement in _served.served()]
+    with _lock:
+        bundles = list(_instances.values())
+    return sum(run_write(lambda store=bundle.store: assign_to_the_sole_engagement(store, served)) for bundle in bundles)
+
+
 def clear_factory_cache() -> None:
     """Evict all cached bundles. Use in tests or after backend config changes."""
     with _lock:
@@ -257,7 +281,7 @@ def _build_store(
     if store_backend == "sqlcipher":
         from src.infrastructure.assurance._sqlcipher_store import SQLCipherAssuranceStore
 
-        return SQLCipherAssuranceStore(db_path or assurance_dir / "store.db")
+        return SQLCipherAssuranceStore(db_path or assurance_dir / "store.db", sole_engagement=sole_served_engagement)
 
     if store_backend == "pocketbase":
         return _build_pocketbase_store()
@@ -268,7 +292,7 @@ def _build_store(
             EncryptedPrivateGitAssuranceStore,
         )
 
-        return EncryptedPrivateGitAssuranceStore(repo_path)
+        return EncryptedPrivateGitAssuranceStore(repo_path, sole_engagement=sole_served_engagement)
 
     raise ValueError(  # fail-closed — checked by settings loader, but defensive repeat
         f"Unsupported store_backend: {store_backend!r}"
@@ -437,7 +461,7 @@ def _build_pocketbase_store() -> ConfidentialAssuranceStore:
             "store_backend 'pocketbase' requires ARCH_POCKETBASE_URL env var. "
             "Set it to the PocketBase instance URL (e.g. http://localhost:8090)."
         )
-    return PocketBaseAssuranceStore(base_url, admin_email, admin_password)
+    return PocketBaseAssuranceStore(base_url, admin_email, admin_password, sole_engagement=sole_served_engagement)
 
 
 def _dict_row(cursor: Any, row: Any) -> dict[str, object]:
