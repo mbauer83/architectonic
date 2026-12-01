@@ -19,6 +19,8 @@ export const EngagementSchema = Schema.Struct({
   read_only: Schema.Boolean,
   /** Attached in an older format and not served until its upgrade is accepted. */
   pending_upgrade: Schema.Boolean,
+  /** Its upgrade is pushed to `branch` and waits to be merged upstream; served read-only until then. */
+  awaiting_merge: Schema.NullOr(Schema.Struct({ branch: Schema.String, commit: Schema.String, since: Schema.Number })),
   format_contract: Schema.NullOr(Schema.String),
   spaces: Schema.Array(Schema.String),
   administrators: Schema.Array(AdministratorSchema),

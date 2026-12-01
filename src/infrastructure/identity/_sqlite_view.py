@@ -182,6 +182,10 @@ class SqliteIdentityView:
     def assignment_batches(self) -> Mapping[int, str]:
         return {row["sequence"]: row["batch"] for row in self._all("SELECT sequence, batch FROM assignment_batches")}
 
+    def upgrades_awaiting_merge(self) -> Mapping[str, tuple[str, str, int]]:
+        rows = self._all("SELECT name, branch, commit_id, since FROM upgrades_awaiting_merge")
+        return {row["name"]: (row["branch"], row["commit_id"], row["since"]) for row in rows}
+
     def engagements_detached_since(self) -> Mapping[str, int]:
         rows = self._all("SELECT name, detached_at FROM detached_engagements")
         return {row["name"]: row["detached_at"] for row in rows}

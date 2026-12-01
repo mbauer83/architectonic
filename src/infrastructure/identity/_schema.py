@@ -144,6 +144,13 @@ CREATE TABLE IF NOT EXISTS assignment_batches (
     batch TEXT NOT NULL
 ) STRICT;
 
+CREATE TABLE IF NOT EXISTS upgrades_awaiting_merge (
+    name TEXT PRIMARY KEY,
+    branch TEXT NOT NULL,
+    commit_id TEXT NOT NULL,
+    since INTEGER NOT NULL
+) STRICT;
+
 CREATE TABLE IF NOT EXISTS detached_engagements (
     name TEXT PRIMARY KEY,
     detached_at INTEGER NOT NULL

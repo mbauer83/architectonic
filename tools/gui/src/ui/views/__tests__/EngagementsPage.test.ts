@@ -18,6 +18,7 @@ const settle = async () => {
 }
 const engagement = (name: string, over: Record<string, unknown>) => ({
   name, address: `/e/${name}/`, origin: 'attached', source: 'folder old', read_only: false, pending_upgrade: false,
+  awaiting_merge: null,
   format_contract: '3', spaces: [], administrators: [], attached_at: 1, attached_by: null, ...over,
 })
 const page = (items: unknown[]) => new Response(JSON.stringify({ items, next_cursor: null, total: items.length }), { status: 200 })

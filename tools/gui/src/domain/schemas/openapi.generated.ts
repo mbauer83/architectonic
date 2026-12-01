@@ -7928,6 +7928,19 @@ export interface components {
             verdict: "pass" | "gap" | "not_applicable";
         };
         /**
+         * AwaitingMergeResponse
+         * @description Its upgrade is committed and pushed to `branch`, because the remote refused a push to its own
+         *     branch: it is served read-only until that branch is merged upstream and the upgrade accepted again.
+         */
+        AwaitingMergeResponse: {
+            /** Branch */
+            branch: string;
+            /** Commit */
+            commit: string;
+            /** Since */
+            since: number;
+        };
+        /**
          * BackendIdentityResponse
          * @description Which repository this backend serves, and which build is serving it.
          *
@@ -12666,6 +12679,7 @@ export interface components {
             attached_at: number | null;
             /** Attached By */
             attached_by: string | null;
+            awaiting_merge: components["schemas"]["AwaitingMergeResponse"] | null;
             /** Format Contract */
             format_contract: string | null;
             /** Name */
