@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { roleMatrix } from './roleMatrix'
+import { assignmentMatrix, roleMatrix } from './roleMatrix'
 
 const assignment = (subject_id: string, role: string, engagement: string | null, space: string | null = null,
   subject_kind: 'account' | 'group' = 'account', expires_at: number | null = null) =>
@@ -56,5 +56,23 @@ describe('the role matrix of an engagement', () => {
     expect(roleMatrix(assignments, ['storefront'], 'ENG', { role: 'admin' }).rows.map((row) => row.subjectId)).toEqual(['jonas'])
     expect(roleMatrix(assignments, ['storefront'], 'ENG', { endingWithin: { now: 0, days: 1 } }).rows.map((row) => row.subjectId)).toEqual(['tom'])
     expect(roleMatrix(assignments, ['storefront'], 'ENG', { text: 'AR' }).rows.map((row) => row.subjectId)).toEqual(['arch'])
+  })
+
+  it('lists assignments in the detached engagement column even if the current engagement has the same space', () => {
+    const active = assignment('tom', 'reader', 'ENG', 'storefront')
+    const detached = {
+      ...assignment('arch', 'writer', 'CLOSED', 'storefront', 'group'),
+      deactivated: { engagement: 'CLOSED', since: 500 },
+    }
+    const matrix = assignmentMatrix([active, detached], ['storefront'], 'ENG')
+    const row = matrix.rows.find((candidate) => candidate.subjectId === 'arch')!
+    const currentColumn = matrix.columns.find((column) => column.key === 'space:storefront')!
+    const detachedColumn = matrix.columns.find((column) => column.detachedEngagement === 'CLOSED')!
+
+    expect(detachedColumn.space).toBe('storefront')
+    expect(matrix.cell(row, currentColumn)).toEqual([])
+    expect(matrix.cell(row, detachedColumn)).toEqual([{ assignment: detached, breadth: 'here' }])
+    expect(assignmentMatrix([active, detached], ['storefront'], 'ENG', { column: detachedColumn.key })
+      .rows.map((candidate) => candidate.subjectId)).toEqual(['arch'])
   })
 })
