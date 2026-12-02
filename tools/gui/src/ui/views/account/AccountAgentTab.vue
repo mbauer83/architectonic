@@ -23,7 +23,8 @@ const addresses = computed(() => [
   { url: new URL(apiUrl('/mcp/write'), window.location.origin).toString(), does: 'reads and writes' },
 ])
 
-const tokens = ref<readonly Token[]>([])
+/** The active tokens; null until they are read, so the step offers neither a token nor a new one before then. */
+const tokens = ref<readonly Token[] | null>(null)
 const chosen = ref<string>('')
 const snippets = ref<readonly ClientSnippet[]>([])
 const shownSnippet = ref<string>('')
@@ -34,8 +35,9 @@ const shown = computed(() => snippets.value.find((snippet) => snippet.id === sho
 onMounted(async () => {
   try {
     const now = nowInSeconds()
-    tokens.value = (await listTokens()).filter((token) => tokenState(token, now) === 'active')
-    chosen.value = tokens.value[0]?.id ?? ''
+    const active = (await listTokens()).filter((token) => tokenState(token, now) === 'active')
+    tokens.value = active
+    chosen.value = active[0]?.id ?? ''
   } catch (error) {
     failure.value = refusalMessage(error)
   }
@@ -89,7 +91,7 @@ watch(chosen, async (id) => {
           A token still works for scripts.
         </p>
         <div
-          v-if="tokens.length > 0"
+          v-if="tokens !== null && tokens.length > 0"
           class="actions step__line"
         >
           <select
@@ -108,7 +110,7 @@ watch(chosen, async (id) => {
           <span class="muted">the token itself was shown once; use the file you stored it in</span>
         </div>
         <RouterLink
-          v-else
+          v-else-if="tokens !== null"
           class="btn btn--primary step__make"
           :to="ACCOUNT_ADDRESSES.tokens"
         >
