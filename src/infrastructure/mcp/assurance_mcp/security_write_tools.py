@@ -102,6 +102,7 @@ def register_security_write_tools(server: MCPServer) -> None:
         anchor_entity_id: str = "",
     ) -> dict[str, object]:
         from src.application.security_signals.capability import SignalMutationDenied  # noqa: PLC0415
+        from src.infrastructure.assurance.anchor_reader import signal_anchor  # noqa: PLC0415
         from src.infrastructure.assurance.signal_deletion import (  # noqa: PLC0415
             delete_anchor_snapshots,
             delete_snapshot,
@@ -124,7 +125,7 @@ def register_security_write_tools(server: MCPServer) -> None:
             return ctx.locked_response()
         if snapshot_id:
             return delete_snapshot(snapshot_id, snapshot_store=snapshot_store)
-        return delete_anchor_snapshots(anchor_entity_id, snapshot_store=snapshot_store)
+        return delete_anchor_snapshots(signal_anchor(anchor_entity_id), snapshot_store=snapshot_store)
 
     @server.tool(
         name="assurance_reconcile_aibom",

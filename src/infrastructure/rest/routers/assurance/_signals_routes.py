@@ -28,6 +28,7 @@ from src.application.security_signals.vex import (
     record_vex_assessment,
 )
 from src.config.git_identity import recording_identity
+from src.infrastructure.assurance.anchor_reader import signal_anchor
 from src.infrastructure.assurance.signal_gate import current_signal_mutation_capability
 from src.infrastructure.assurance.write_serialization import run_write
 from src.infrastructure.mcp.assurance_mcp.context import AssuranceContext, get_assurance_context
@@ -107,6 +108,7 @@ def _mutating_context() -> AssuranceContext:
     response_model_exclude_unset=True)
 def security_metrics(arch_artifact_id: str) -> dict[str, Any]:
     ctx, pol = _readable_context()
+    anchor = signal_anchor(arch_artifact_id)
     snapshot_store = ctx.snapshot_store
     vex_store = ctx.vex_store
     if snapshot_store is None or vex_store is None:
@@ -116,20 +118,20 @@ def security_metrics(arch_artifact_id: str) -> dict[str, Any]:
         }
     if not isinstance(ctx.store, AvailabilityState):
         metrics = compute_security_metrics(
-            arch_artifact_id, snapshot_store=snapshot_store, vex_store=vex_store, policy=pol,
+            anchor, snapshot_store=snapshot_store, vex_store=vex_store, policy=pol,
         )
         return asdict(metrics)
     # Snapshot pinning: the whole read batch happens under one token; any
     # activation / lock cycle / ceiling / VEX change mid-evaluation yields
     # unavailable/retry — never values mixing two snapshots.
     result, _token = evaluate_pinned(
-        arch_artifact_id,
+        anchor,
         availability=ctx.store,
         snapshot_store=snapshot_store,
         vex_store=vex_store,
         exposure_ceiling=pol.ceiling,
         evaluate=lambda: compute_security_metrics(
-            arch_artifact_id, snapshot_store=snapshot_store, vex_store=vex_store, policy=pol,
+            anchor, snapshot_store=snapshot_store, vex_store=vex_store, policy=pol,
         ),
     )
     if result is None:
@@ -149,7 +151,8 @@ def security_components(arch_artifact_id: str, page: PageQuery) -> dict[str, Any
     snapshot_store = ctx.snapshot_store
     if snapshot_store is None:
         return {**records_page([], page, by=("component_id",)), "reason": _NO_SIGNALS_STORE}
-    components, withheld = list_active_components(arch_artifact_id, snapshot_store=snapshot_store, policy=pol)
+    components, withheld = list_active_components(
+        signal_anchor(arch_artifact_id), snapshot_store=snapshot_store, policy=pol)
     return {**records_page(components, page, by=("component_id",)), "withheld": withheld}
 
 
@@ -195,7 +198,8 @@ def security_findings(
     if snapshot_store is None:
         return {**records_page([], page, by=("finding_id",)), "reason": _NO_SIGNALS_STORE}
     findings, withheld = list_active_findings(
-        arch_artifact_id, snapshot_store=snapshot_store, policy=pol, purl=purl, component_id=component_id)
+        signal_anchor(arch_artifact_id), snapshot_store=snapshot_store, policy=pol,
+        purl=purl, component_id=component_id)
     return {**records_page(findings, page, by=("finding_id",)), "withheld": withheld}
 
 
@@ -304,7 +308,7 @@ def record_vex(arch_artifact_id: str, body: RecordVexBody) -> dict[str, Any]:
         raise _store_locked()
     result = run_write(lambda: record_vex_assessment(
         RecordVexRequest(
-            anchor_entity_id=arch_artifact_id,
+            anchor_entity_id=signal_anchor(arch_artifact_id),
             canonical_component_id=body.canonical_component_id,
             canonical_vulnerability_id=body.canonical_vulnerability_id,
             vex_status=body.vex_status,
@@ -345,7 +349,7 @@ def list_vex(
     if vex_store is None:
         return {**records_page([], page, by=_VEX_ORDER), "visibility_limited": pol.scope().visibility_limited}
     rows = vex_store.list_vex_revisions(
-        anchor_entity_id=arch_artifact_id,
+        anchor_entity_id=signal_anchor(arch_artifact_id),
         canonical_component_id=canonical_component_id,
         canonical_vulnerability_id=canonical_vulnerability_id,
     )

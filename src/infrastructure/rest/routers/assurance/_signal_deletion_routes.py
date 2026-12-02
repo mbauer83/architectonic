@@ -52,11 +52,12 @@ def delete_security_snapshot(snapshot_id: str) -> dict[str, Any]:
     response_model_exclude_unset=True)
 def delete_anchor_security_snapshots(arch_artifact_id: str) -> dict[str, Any]:
     """The anchor-cleanup path: every snapshot for one architecture artifact."""
+    from src.infrastructure.assurance.anchor_reader import signal_anchor  # noqa: PLC0415
     from src.infrastructure.assurance.signal_deletion import delete_anchor_snapshots  # noqa: PLC0415
 
     ctx = _mutating_context()
     assert ctx.snapshot_store is not None  # noqa: S101 — established by the capability gate
-    payload = dict(delete_anchor_snapshots(arch_artifact_id, snapshot_store=ctx.snapshot_store))
+    payload = dict(delete_anchor_snapshots(signal_anchor(arch_artifact_id), snapshot_store=ctx.snapshot_store))
     if payload.get("status") != "deleted":
         raise _not_found(str(payload.get("message") or "this anchor has no snapshots"))
     return payload

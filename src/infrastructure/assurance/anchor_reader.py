@@ -10,20 +10,20 @@ Resolution goes through the index's own canonical-id handling, so either anchor 
 form resolves — the same normalization ``anchor_key`` applies on the storage side.
 The index spans BOTH repositories where an enterprise repo is configured, so an
 anchor promoted to enterprise still resolves.
+
+A promoted element has one identity, its original (enterprise) id: the proxy its
+engagement holds for it describes the enterprise element it stands for, so a
+snapshot anchored by the proxy id is the element's own. What a proxy stands for is
+read by its one owner, `modeling.enterprise_reference`.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Protocol
 
+from src.application.modeling.enterprise_reference import EntityLookup, proxied_target
+from src.application.security_signals.anchor_element import anchored_element
 from src.domain.assurance.security_signal_snapshot import AnchorDescriptor
-
-
-class EntityLookup(Protocol):
-    """The slice of the artifact index this adapter needs."""
-
-    def get_entity(self, artifact_id: str) -> Any: ...
 
 
 class IndexAnchorReader:
@@ -33,7 +33,9 @@ class IndexAnchorReader:
         self._index = index
 
     def describe_anchor(self, entity_id: str) -> AnchorDescriptor | None:
-        entity = self._index.get_entity(entity_id)
+        named = self._index.get_entity(entity_id)
+        target = proxied_target(named)
+        entity = named if target is None else self._index.get_entity(target)
         if entity is None:
             return None
         return AnchorDescriptor(
@@ -55,8 +57,31 @@ class UnavailableAnchorReader:
         return None
 
 
+def signal_anchor(entity_id: str) -> str:
+    """The anchor a per-anchor signal request addresses: `entity_id`, or the element its proxy stands for
+    (`anchored_element`), read in the model this process serves."""
+    return anchored_element(entity_id, anchor_reader_for())
+
+
+def _served_model() -> EntityLookup | None:
+    """The model the current unit of work is about, as the system reads it; None where nothing is served.
+
+    Imported defensively, as `architecture_basis` does: the assurance servers are startable without the GUI."""
+    try:
+        from src.infrastructure.rest.routers import state  # noqa: PLC0415
+    except ImportError:
+        return None
+    return state.whole_repo()
+
+
 def anchor_reader_for(repo_root: Path | None = None) -> IndexAnchorReader | UnavailableAnchorReader:
     """Build the reader for the repository this process is serving.
+
+    **The engagement the work is about, where one is served.** A backend serving several
+    engagements serves each over its own repository, and a proxy is its engagement's: the
+    model asked is the one the request addressed, as every other read of "the repository"
+    asks it. The resolution below is for work with nothing served — a script, or an MCP
+    server run standalone.
 
     Prefers the combined engagement+enterprise index, matching what every other
     read surface resolves against.
@@ -100,6 +125,9 @@ def anchor_reader_for(repo_root: Path | None = None) -> IndexAnchorReader | Unav
     )
     from src.infrastructure.backend.server_roots import resolve_server_roots  # noqa: PLC0415
 
+    served = _served_model() if repo_root is None else None
+    if served is not None:
+        return IndexAnchorReader(served)
     configured_engagement, configured_enterprise = resolve_server_roots(
         str(repo_root) if repo_root is not None else None, None
     )

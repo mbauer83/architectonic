@@ -7,10 +7,11 @@ bundle; nothing else may drive the low-level transitions.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Callable, Mapping
 
 from src.application.assurance.write_clearance import engagement_of, written_engagement
+from src.application.security_signals.anchor_element import anchored_element
 from src.application.security_signals.ports import AnchorReader, SnapshotStore
 from src.domain.assurance.security_signal_snapshot import (
     AnchorTypeNotPermitted,
@@ -177,6 +178,9 @@ def ingest_security_signals(
     errors = validate_bundle(bundle)
     if errors:
         return IngestInvalid(errors=tuple(errors))
+    # Keyed on the element the anchor names — a promoted element's proxy id is the element it stands for — so the
+    # snapshot, its replay key and its digest are the element's whichever of its ids the caller held.
+    bundle = replace(bundle, anchor_entity_id=anchored_element(bundle.anchor_entity_id, anchor_reader))
 
     # The anchor is checked BEFORE anything is written. An ingest already requires
     # an anchor id, so accepting one that names nothing — or names something an
