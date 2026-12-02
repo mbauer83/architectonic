@@ -6,14 +6,16 @@ been a difference the other did not have, so the request and the row live here.
 
 The direct neighbourhood is here for the same reason: a promoted element is named by its original
 (enterprise) id, never by the id of the proxy its engagement holds for it, and both surfaces — and the
-command line — present it so through this one reading.
+command line — present it so through this one reading. Over both tiers the repository a reader is served
+already reads the element so (`artifact_index.as_elements`, which also walks from its proxies); a read of
+one tier alone holds the proxy without the element, and is named the same way here.
 """
 
 from __future__ import annotations
 
 from typing import Protocol
 
-from src.application.modeling.enterprise_reference import EntityLookup, through_proxy
+from src.application.modeling.enterprise_reference import ReferenceListing, proxied_targets
 from src.config.viewpoints_settings import (
     viewpoints_derivation_max_hops,
     viewpoints_derivation_max_relationships,
@@ -30,8 +32,8 @@ from src.domain.relationships.relationship_reachability import (
 from src.domain.viewpoints.viewpoint_evaluation_context import CriteriaReadAccess
 
 
-class NeighbourGraph(EntityLookup, Protocol):
-    """The two reads a direct neighbourhood needs: the walk, and what each id it reaches names."""
+class NeighbourGraph(ReferenceListing, Protocol):
+    """The two reads a direct neighbourhood needs: the walk, and the proxies among the ids it reaches."""
 
     def find_neighbors(
         self, entity_id: str, *, max_hops: int = 1, conn_type: str | None = None,
@@ -42,9 +44,12 @@ def direct_neighbors(
     entity_id: str, *, max_hops: int, conn_type: str | None, graph: NeighbourGraph,
 ) -> dict[str, list[str]]:
     """The entities within *max_hops* of *entity_id*, by distance, each named as a reader names it: a promoted
-    element's proxy is the enterprise element it stands for (`through_proxy`)."""
+    element's proxy is the enterprise element it stands for (`proxied_targets`, read once for the whole walk)."""
     hops = graph.find_neighbors(entity_id, max_hops=max_hops, conn_type=conn_type)
-    return {hop: sorted({through_proxy(found, graph)[0] for found in ids}) for hop, ids in hops.items()}
+    if not hops:
+        return {}
+    proxies = proxied_targets(graph)
+    return {hop: sorted({proxies.get(found, found) for found in ids}) for hop, ids in hops.items()}
 
 
 def derived_neighbor_row(

@@ -37,7 +37,7 @@ def initialise_repo(
 ) -> "ArtifactRepository":
     from src.application.artifacts.query import ArtifactRepository
     from src.infrastructure.app_bootstrap import process_runtime_catalogs
-    from src.infrastructure.artifact_index import combined_artifact_index, shared_artifact_index
+    from src.infrastructure.artifact_index import as_elements, combined_artifact_index, shared_artifact_index
     from src.infrastructure.backend import startup_reconciliation
     from src.infrastructure.backend._group_registry_startup import repair_group_registries
     from src.infrastructure.backend._profile_registry_startup import validate_profile_registries
@@ -66,8 +66,10 @@ def initialise_repo(
     # undefined binding makes the profile subsystem untrustworthy (engagement aborts,
     # enterprise warns) — mirrors the group-registry posture above (WU-Q1).
     validate_profile_registries(repo_root_path, enterprise_root_path)
+    # Served to readers: a promoted element read as one element (`as_elements`). Writes and the
+    # verifier assemble their own registry over the index itself, which keeps relations' stored ends.
     repo = ArtifactRepository(
-        index,
+        as_elements(index),
         excluded_entity_types=process_runtime_catalogs().ontology.entity_types_with_class(
             "internal"
         ),
