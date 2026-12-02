@@ -154,8 +154,9 @@ export const UnknownGuidanceTopicDetailsSchema = Schema.Struct({
   available_topics: Schema.Array(Schema.String),
 })
 
+/** The level of what the caller may see of the argument; null where only content outside their view forbids it. */
 export const ClassificationNotPublishableDetailsSchema = Schema.Struct({
-  effective_tlp: Schema.String,
+  effective_tlp: Schema.NullOr(Schema.String),
 })
 
 export const NotConfiguredDetailsSchema = Schema.Struct({

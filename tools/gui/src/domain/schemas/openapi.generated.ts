@@ -9175,10 +9175,14 @@ export interface components {
          *
          *     The *argument's*, not the analysis's own — the most sensitive thing it reasons over. A caller who
          *     knows only that publication was refused cannot tell whether to reclassify a node or to stop.
+         *
+         *     Stated over what the caller may see of the argument, and null where only content outside their view
+         *     forbids publication: the level of the whole would tell them how sensitive the withheld content is.
+         *     Whether to publish is still decided over the whole argument.
          */
         ClassificationNotPublishableDetails: {
             /** Effective Tlp */
-            effective_tlp: string;
+            effective_tlp: string | null;
         };
         /** CleanupBrokenRefsBody */
         CleanupBrokenRefsBody: {
