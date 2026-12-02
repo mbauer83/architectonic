@@ -1710,7 +1710,8 @@ export interface paths {
          *
          *     The id is canonicalised on the way in: the GUI navigates by the full slugged id while the
          *     store keys references on the stable form, and the filter below is an exact match. Compared
-         *     raw, an element with assurance findings shows none.
+         *     raw, an element with assurance findings shows none. A promoted element is one element under its
+         *     original id and its proxy's (`element_identity`).
          */
         get: operations["assurance_read_arch_lens"];
         put?: never;

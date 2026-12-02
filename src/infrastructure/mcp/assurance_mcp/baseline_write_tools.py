@@ -13,6 +13,7 @@ from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.assurance import mutations as mutations
 from src.application.assurance.exposure import Visible, exposure_policy_of
+from src.infrastructure.assurance.architecture_basis import shared_artifact_lookup
 from src.infrastructure.assurance.write_serialization import run_write
 from src.infrastructure.mcp.assurance_mcp import _refusals
 from src.infrastructure.mcp.assurance_mcp._write_envelopes import _envelope
@@ -66,6 +67,7 @@ def register_baseline_write_tools(server: MCPServer) -> None:
             assurance_node_id=assurance_node_id,
             arch_artifact_id=arch_artifact_id,
             ref_type=ref_type,
+            elements=shared_artifact_lookup(),
         ))
         return _envelope(result, ctx)
 

@@ -6,7 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from src.application.modeling.enterprise_reference import enterprise_target
+from src.application.modeling.enterprise_reference import through_proxy
 from src.application.modeling.proposal_standing import PendingProposal, pending_reader, standing_reader
 from src.application.repository_confinement import is_within, repository_path
 from src.application.verification._issue_serialization import diagnostic_text, served_write_verification
@@ -29,14 +29,12 @@ else:
 
 from src.application.artifacts.query import ArtifactRepository
 from src.application.artifacts.visibility import reader_scope
-from src.application.entity_type_predicates import is_internal_entity_type
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.ontology_representation.artifact_types import (
     ConnectionRecord,
     DiagramRecord,
     EntityRecord,
 )
-from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.artifact_index import notify_paths_changed
 from src.infrastructure.artifact_index.coordination import publish_authoritative_mutation
 from src.infrastructure.rest.routers import _served
@@ -170,22 +168,20 @@ def build_conn_counts_for_entities(repo: ArtifactRepository, entity_ids: list[st
 def resolve_gar(artifact_id: str) -> tuple[str, bool]:
     """If artifact_id is a GAR, return (global_artifact_id, True); else (artifact_id, False)."""
     repo = whole_repo()
-    if repo is None:
-        return artifact_id, False
-    rec = repo.get_entity(artifact_id)
-    if rec is not None and is_internal_entity_type(rec.artifact_type, process_runtime_catalogs().ontology):
-        if (gaid := enterprise_target(rec.extra)) is not None:
-            return gaid, True
-    return artifact_id, False
+    return (artifact_id, False) if repo is None else through_proxy(artifact_id, repo)
 
 
 def connection_to_dict(c: ConnectionRecord) -> dict[str, Any]:
+    """A connection with both ends as a reader names them: an end at a promoted element's proxy is shown as the
+    enterprise element it stands for. The target's proxy stays named in `gar_artifact_id`, which the GUI reads
+    to address the proxy-backed relation."""
     repo = whole_repo()
+    resolved_source, _source_via_gar = resolve_gar(c.source)
     resolved_target, via_gar = resolve_gar(c.target)
-    src_name = c.source
+    src_name = resolved_source
     tgt_name = resolved_target
     if repo is not None:
-        src_rec = repo.get_entity(c.source)
+        src_rec = repo.get_entity(resolved_source)
         tgt_rec = repo.get_entity(resolved_target)
         if src_rec is not None and src_rec.name:
             src_name = src_rec.name
@@ -193,7 +189,7 @@ def connection_to_dict(c: ConnectionRecord) -> dict[str, Any]:
             tgt_name = tgt_rec.name
     d: dict[str, Any] = {
         "artifact_id": c.artifact_id,
-        "source": c.source,
+        "source": resolved_source,
         "target": resolved_target,
         "conn_type": c.conn_type,
         "version": c.version,

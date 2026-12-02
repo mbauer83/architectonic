@@ -11,17 +11,18 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Callable
 
+from src.application.assurance import element_identity as identity
 from src.application.assurance import write_clearance as clearance
 from src.application.assurance.legacy_invalid import (
     PERMITTED_OPERATION,
     refuse_if_legacy_invalid,
 )
-from src.domain.artifact_id import canonical_entity_key
 from src.domain.assurance.assurance_node_types import CREATABLE_NODE_TYPES
 from src.domain.assurance.constraint_dispositions import DispositionRejection, accept_written_value
 
 if TYPE_CHECKING:
     from src.application.assurance.ports import AssuranceArchive, ConfidentialAssuranceStore
+    from src.application.modeling.enterprise_reference import EntityLookup
 
 # ── Typed outcomes ──────────────────────────────────────────────────────────────
 
@@ -391,7 +392,11 @@ def register_arch_ref(
     assurance_node_id: str,
     arch_artifact_id: str,
     ref_type: str,
+    elements: EntityLookup | None,
 ) -> MutationResult:
+    """Record that the node references an architecture artifact, under the element's one identity: a promoted
+    element's proxy id is stored as the enterprise id it stands for (`element_identity`). `elements` is the
+    architecture model the proxy is looked up in; None where none is reachable, and the id is stored as given."""
     if not store.is_unlocked():
         return MutationLocked()
     node = store.get_node(assurance_node_id)
@@ -402,8 +407,8 @@ def register_arch_ref(
     # Stored under the stable key, because callers legitimately hold either form and every
     # surface that joins on this column matches by string equality: a control-structure node
     # bound by the full id and a failure mode bound by the short one describe the same element,
-    # and unnormalized they are two.
-    element_key = canonical_entity_key(arch_artifact_id)
+    # and unnormalized they are two. A proxy's id and its element's are the same element too.
+    element_key = identity.element_key(arch_artifact_id, elements)
     store.register_arch_ref(assurance_node_id, element_key, ref_type)
     archive.append("ADD_ARCH_REF", node_id=assurance_node_id, payload={
         "arch_artifact_id": element_key, "ref_type": ref_type,

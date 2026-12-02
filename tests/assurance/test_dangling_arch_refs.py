@@ -22,6 +22,7 @@ Behaviour that must hold, and why:
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any
 
 from src.infrastructure.assurance.arch_ref_resolver import dangling_arch_refs
@@ -52,7 +53,9 @@ class _Lookup:
 
     def get_entity(self, artifact_id: str) -> object | None:
         self.queried.append(artifact_id)
-        return object() if artifact_id in self._present else None
+        # An ordinary element: the check also asks whether a record is a promoted element's proxy.
+        present = artifact_id in self._present
+        return SimpleNamespace(artifact_type="application-component", extra={}) if present else None
 
 
 #: Every node the references below name, as a reader who may see them all.

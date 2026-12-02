@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse
 
 from src.application.assurance import mutations as mutations
 from src.application.assurance.exposure import Visible, exposure_policy_of
+from src.infrastructure.assurance.architecture_basis import shared_artifact_lookup
 from src.infrastructure.assurance.write_serialization import run_write
 from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context
 from src.infrastructure.rest.contracts.assurance_queries import (
@@ -71,4 +72,5 @@ def register_arch_ref(body: RegisterArchRefBody) -> JSONResponse:
         assurance_node_id=body.assurance_node_id,
         arch_artifact_id=body.arch_artifact_id,
         ref_type=body.ref_type,
+        elements=shared_artifact_lookup(),
     )), AssuranceArchRefRegisteredResponse)

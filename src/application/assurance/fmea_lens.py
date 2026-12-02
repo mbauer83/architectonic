@@ -14,11 +14,11 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
+from src.application.assurance.element_identity import as_elements
 from src.application.assurance.exposure import AssuranceExposurePolicy
 from src.application.assurance.fmea_architecture import ArchitectureBasis
 from src.application.assurance.fmea_rows import matrix_rows
 from src.application.assurance.ports import ConfidentialAssuranceStore
-from src.domain.artifact_id import canonical_entity_key
 from src.domain.assurance.fmea_action_priority import HIGH
 from src.domain.assurance.fmea_factors import FactorAssessment
 
@@ -54,13 +54,13 @@ def _row_for(
     withheld failure mode cannot move a band or a count the page shows.
     """
     nodes, _withheld = policy.filter_nodes([dict(node) for node in nodes])
-    arch_refs = list(store.list_arch_refs())
+    arch_refs = as_elements(store.list_arch_refs(), basis.identity)
     # The GUI navigates by the full slugged id; the store keys on the stable one. Compared raw,
-    # an element's own entity page reports no failure modes while the matrix shows several.
-    element_key = canonical_entity_key(arch_artifact_id)
+    # an element's own entity page reports no failure modes while the matrix shows several. A
+    # promoted element's proxy id and its original id are one element (`element_identity`).
+    element_key = basis.identity.key(arch_artifact_id)
     bound_here = {
-        str(ref["assurance_node_id"]) for ref in arch_refs
-        if canonical_entity_key(str(ref.get("arch_artifact_id") or "")) == element_key
+        str(ref["assurance_node_id"]) for ref in arch_refs if str(ref.get("arch_artifact_id") or "") == element_key
     }
     visible_ids = frozenset(str(n["node_id"]) for n in nodes)
     edges = policy.filter_edges(list(store.list_edges()), visible_ids)

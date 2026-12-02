@@ -40,15 +40,6 @@ _PROCESS_CATALOGS = "build_runtime_catalogs(get_module_registry())"
 #: Shrink-only: every handler-reachable reader was converted in 0.2.0, and what is left is genuinely
 #: request-less. A *new* entry means a handler took process state where the dependency was available.
 _READS_PROCESS_STATE: dict[str, str] = {
-    "state.py": (
-        "One reader left: `resolve_gar` needs the ontology to tell an internal "
-        "global-artifact-reference type from an authorable one, and it is reached through "
-        "`connection_to_dict`, the relation row a picture's context and the write path both list "
-        "relations with — the write path with no request in hand. "
-        "`get_write_deps`/`get_admin_write_deps` were the handler-reachable ones "
-        "and they take their catalogs now — all twenty-nine call sites are request handlers, so a "
-        "test overriding the dependency used to reach every read and no write at all."
-    ),
     "diagrams/_context.py": (
         "Diagram-context helpers reached from both the read routes and the write path; the write "
         "path has no request."
