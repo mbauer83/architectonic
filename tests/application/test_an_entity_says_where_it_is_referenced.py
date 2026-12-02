@@ -82,8 +82,14 @@ class _Source:
         self._pads = pads or []
         self.asked_for: list[str] = []
         self.listed_diagrams = 0
+        self.listed_documents = 0
 
     def list_documents(self, **_kwargs: object) -> list:
+        self.listed_documents += 1
+        return []
+
+    def document_links_to_entity(self, entity: EntityRecord) -> list:
+        self.asked_for.append(entity.artifact_id)
         return []
 
     def list_diagrams(self, **_kwargs: object) -> list[DiagramRecord]:
@@ -101,15 +107,17 @@ class _Source:
 
 class TestHowTheQuestionIsAsked:
     def test_the_reverse_lookups_ask_by_the_entity_rather_than_scanning(self) -> None:
-        """The reverse index answers both directly. Listing every diagram or every pad and reading
-        each one's recorded references would return the same rows and get slower with the
-        repository — which is the whole reason the index keeps the maps."""
+        """The reverse index answers all three directly. Listing every document, diagram or pad and
+        reading each one's links or recorded references would return the same rows and get slower with
+        the repository — which is the whole reason the index keeps the maps. The document half did
+        exactly that until the link map existed: ~3 s per entity read with 27 asked at once."""
         source = _Source([_diagram("a", "A Map")], [_pad("p", "A Pad")])
 
         references_to(_entity("APP@7"), source)
 
-        assert source.asked_for == ["APP@7", "APP@7"]
+        assert source.asked_for == ["APP@7", "APP@7", "APP@7"]
         assert source.listed_diagrams == 0
+        assert source.listed_documents == 0
 
     def test_every_kind_comes_back_from_the_one_call(self) -> None:
         """One question, three answers. It was assembled at two call sites in two copies, and each

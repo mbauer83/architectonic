@@ -9,7 +9,9 @@ deletion would break.
 
 So the reading lives here once, as `references_from`, and each caller is a filter over it:
 
-* what refers to *this entity* — the document context read;
+* what refers to *this entity* — the entity read, by way of `links_by_target`, which the artifact
+  index keeps per document so that the question is a lookup and not a reading of every document each
+  time it is asked;
 * what refers to something *about to be deleted* — the cascade preflight;
 * what refers to something *that is not there* — **W155**, in `check_internal_links`.
 
@@ -47,7 +49,7 @@ from __future__ import annotations
 import os.path
 import posixpath
 import re
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -58,7 +60,7 @@ from src.application.repository_confinement import repository_path
 from src.domain.artifact_id import is_entity_id
 from src.domain.diagrams.diagram_type_field import stated_diagram_type
 from src.domain.icons.icon_file import ICON_ARTIFACT_TYPE
-from src.domain.ontology_representation.artifact_types import DocumentRecord, EntityRecord
+from src.domain.ontology_representation.artifact_types import DocumentRecord
 from src.domain.repository.frontmatter import parse_frontmatter
 from src.domain.repository.repo_layout import ARTIFACT_SOURCE_SUFFIXES
 
@@ -89,6 +91,9 @@ class DocumentEntityReference:
     section: str
     label: str
     href: str
+    #: Where in the document the link is written: what orders one document's links to an element as written,
+    #: when they address it at more than one file. Not part of what a reader is shown.
+    start: int
 
     def to_dict(self, roots: Iterable[Path]) -> dict[str, str]:
         return {
@@ -369,33 +374,26 @@ def resolve_artifact_links(doc_path: Path, content: str) -> list[ResolvedArtifac
     return links
 
 
-def references_to_entity(
-    *,
-    documents: list[DocumentRecord],
-    entity: EntityRecord,
-) -> list[DocumentEntityReference]:
-    """The documents whose prose links to *entity*, and where in each the link sits."""
-    entity_path = entity.path.resolve()
-    return [
-        DocumentEntityReference(
-            document_id=doc.artifact_id,
-            title=doc.title,
-            doc_type=doc.doc_type,
-            path=doc.path,
-            section=section_at_offset(doc.content_text, reference.start),
-            label=reference.label,
-            href=reference.href,
+def links_by_target(document: DocumentRecord) -> dict[Path, tuple[DocumentEntityReference, ...]]:
+    """Every link *document*'s prose makes, grouped by the file each addresses, in the order they are written.
+
+    What the artifact index keeps for each document, so that "which documents link to this file" is a lookup
+    rather than a reading of every document per question. Keyed by the file because that is what a link
+    states: which entity sits there, and which element that entity stands for, are questions about other
+    files, asked when the link is read.
+    """
+    grouped: dict[Path, list[DocumentEntityReference]] = {}
+    for reference in references_from(document.content_text, directory=document.path.parent):
+        grouped.setdefault(reference.target, []).append(
+            DocumentEntityReference(
+                document_id=document.artifact_id,
+                title=document.title,
+                doc_type=document.doc_type,
+                path=document.path,
+                section=section_at_offset(document.content_text, reference.start),
+                label=reference.label,
+                href=reference.href,
+                start=reference.start,
+            )
         )
-        for doc in documents
-        for reference in references_from(doc.content_text, directory=doc.path.parent)
-        if reference.target == entity_path
-    ]
-
-
-def reference_dicts_for_entity(
-    *,
-    documents: Iterable[DocumentRecord],
-    entity: EntityRecord,
-    roots: Sequence[Path],
-) -> list[dict[str, str]]:
-    return [ref.to_dict(roots) for ref in references_to_entity(documents=list(documents), entity=entity)]
+    return {target: tuple(rows) for target, rows in grouped.items()}

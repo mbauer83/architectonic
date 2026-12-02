@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Literal
 
 from src.application.artifacts._aggregation import count_artifacts_by as _count_artifacts_by
+from src.application.artifacts._reverse_reference_reads import ReverseReferenceReads
 from src.application.artifacts._search import (
     search_artifacts as _search_artifacts,
 )
@@ -38,7 +39,7 @@ from src.domain.ontology_representation.artifact_types import (
 _RecordType = RecordType
 
 
-class ArtifactRepository:
+class ArtifactRepository(ReverseReferenceReads):
     """Query/search facade over a ReadableArtifactStore."""
 
     def __init__(
@@ -205,24 +206,6 @@ class ArtifactRepository:
         group: str | None = None,
     ) -> list[DiagramRecord]:
         return self._store.list_diagrams(diagram_type=diagram_type, status=status, group=group)
-
-    def diagrams_referencing_artifact(self, artifact_id: str) -> list[DiagramRecord]:
-        """Every diagram that draws this artifact, straight from the reverse index.
-
-        Delegated rather than answered by scanning `list_diagrams()` and reading each one's recorded
-        references: the store keeps `diagrams_by_reference` for exactly this question, and the facade
-        simply had no way through to it. The verifier's registry has delegated it all along, which is
-        how the delete path can tell you which diagrams block a deletion.
-        """
-        return self._store.diagrams_referencing_artifact(artifact_id)
-
-    def scratchpads_referencing_artifact(self, artifact_id: str) -> list[ScratchpadRecord]:
-        """Every scratchpad whose notes point at this artifact, from the reverse index.
-
-        Delegated for the reason the diagram half is: the store keeps the map, and the facade simply
-        had no way through to it.
-        """
-        return self._store.scratchpads_referencing_artifact(artifact_id)
 
     def list_artifacts(
         self,

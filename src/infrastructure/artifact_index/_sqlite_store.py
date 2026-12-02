@@ -208,8 +208,7 @@ class _SqliteStore:
                 self._conn.execute("DELETE FROM diagrams_fts WHERE artifact_id=?", (artifact_id,))
 
     def upsert_document(self, rec: DocumentRecord) -> None:
-        self._mem.documents[rec.artifact_id] = rec
-        self._mem.document_by_path[rec.path.resolve()] = rec.artifact_id
+        self._mem.index_document(rec)
         with self._conn:
             self._conn.execute("DELETE FROM documents WHERE artifact_id=?", (rec.artifact_id,))
             self._conn.execute(_INS_DOCUMENT, document_row(rec, self._scope))
@@ -227,9 +226,7 @@ class _SqliteStore:
                 )
 
     def delete_document(self, artifact_id: str) -> None:
-        old = self._mem.documents.pop(artifact_id, None)
-        if old is not None:
-            self._mem.document_by_path.pop(old.path.resolve(), None)
+        self._mem.unindex_document(artifact_id)
         with self._conn:
             self._conn.execute("DELETE FROM documents WHERE artifact_id=?", (artifact_id,))
             if self._fts_enabled:

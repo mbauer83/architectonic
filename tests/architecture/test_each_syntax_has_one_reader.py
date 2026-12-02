@@ -534,8 +534,9 @@ SYNTAX_READERS: tuple[SyntaxReader, ...] = (
         owners=(Path("src/application/document_links.py"),),
         instead=(
             "`src.application.document_links`: `references_from` for what a body points at, "
-            "`references_to_entity` for what points at one entity, `iter_markdown_links` for the "
-            "links alone where the target does not matter"
+            "`links_by_target` for a document's links by the file each addresses (which the index keeps, "
+            "so what points at one entity is the store's `document_links_to_entity`), "
+            "`iter_markdown_links` for the links alone where the target does not matter"
         ),
         incident=(
             "three readings of one question. The cascade-delete preflight matched `](….md)` with a "

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Literal, Protocol
+from typing import TYPE_CHECKING, Callable, Literal, Protocol
 
 from src.application.read_models import EntityContextConnection, EntityContextReadModel, ReadModelVersion
 from src.domain.icons.icon_record import IconRecord
@@ -19,6 +19,9 @@ from src.domain.ontology_representation.artifact_types import (
 )
 from src.domain.repository.repo_scope import MountScope
 from src.domain.search_records import KeywordRow
+
+if TYPE_CHECKING:
+    from src.application.document_links import DocumentEntityReference
 
 
 @dataclass(frozen=True)
@@ -202,6 +205,10 @@ class RelationshipGraph(Protocol):
     #: Documents whose markdown links point at this entity's file. Documents sit beside the model
     #: and reference it one-way, so this is the only direction the question can be asked from.
     def documents_referencing_entity(self, artifact_id: str) -> list[DocumentRecord]: ...
+    #: Each link a document makes to this entity, and where in the document it sits. Asked by the record,
+    #: because a link addresses the entity's file; a reader's view also answers for the element a promoted
+    #: entity's proxy stands for, so a link to either is a link to the one element.
+    def document_links_to_entity(self, entity: EntityRecord) -> list[DocumentEntityReference]: ...
     def find_neighbors(
         self,
         entity_id: str,
