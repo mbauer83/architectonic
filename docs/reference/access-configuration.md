@@ -401,9 +401,10 @@ because which engagements' assurance work a holder reads comes from their ordina
 cannot classify a record above their own clearance, and a record above it cannot be edited or deleted
 by them.
 
-A system administrator holds no clearance of their own, and may give themselves one, directly or through
-a group they belong to. That is recorded in the change history like any other assignment, and every other
-system administrator is also told at their next login who cleared themselves, to which level and when.
+A system administrator holds no clearance of their own, and may give themselves one, directly, through
+a group they belong to, or by joining a group that holds one. That is recorded in the change history like
+any other change, and every other system administrator is also told at their next login who cleared
+themselves, to which level and when.
 
 What a reader is shown is the lowest of three levels: their clearance, the deployment's
 `storage.assurance.max_classification`, and, where accounts are served over plain HTTP, the

@@ -19,6 +19,7 @@ from src.application.access.acting import NoActingPrincipal, acting_principal
 from src.application.identity.context import Identity, IdentityRefused
 from src.application.identity.ports import IdentityChange, IdentityView
 from src.application.identity.records import Account, Group, GroupScope, Membership
+from src.application.identity.self_clearance import clearance_joined
 from src.application.identity.system_administrators import keeping_an_owner, owner_assignment
 from src.domain.identity.password_rule import password_refusal
 from src.domain.identity.principal import PrincipalId, new_principal_id
@@ -236,11 +237,15 @@ def add_member(
     identity: Identity, group_id: str, principal_id: PrincipalId, *, expires_at: int | None = None, now: int,
     rule: MembershipRule | None = None,
 ) -> None:
+    """Put the account in the group. Joining a group that holds a clearance by one's own act is announced as
+    giving oneself that clearance is (`self_clearance`)."""
     with identity.store.writing() as change:
         existing_account(change, principal_id)
         _group(change, group_id, rule)
         change.put_membership(Membership(group_id, principal_id, expires_at))
         record(identity, change, now, "membership-added", {"group": group_id, "account": principal_id})
+        if (actor := _acting_author()) is not None:
+            clearance_joined(change, group_id, principal_id, PrincipalId(actor), now)
 
 
 def remove_member(
