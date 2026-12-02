@@ -115,4 +115,4 @@ def register_analysis_write_tools(server: MCPServer) -> None:
             return ctx.locked_response()
         from src.application.assurance.promotion import promotion_preflight  # noqa: PLC0415
 
-        return promotion_preflight(ctx.store, node_ids=node_ids)
+        return promotion_preflight(ctx.exposed_graph(), node_ids=node_ids)

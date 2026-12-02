@@ -9,11 +9,8 @@ Tools registered on arch-assurance-read:
   assurance_stats         — counts by type
   assurance_verify        — run the structural validity rules
   assurance_guidance      — per-step STPA/CAST/GRC method guidance
-  assurance_stpa_complete — STPA coverage profile check
-  assurance_cast_complete — CAST coverage profile check
-  assurance_grc_complete  — GRC control-coverage-complete check
 
-Dashboard/case tools are in dashboard_tools.py (registered via register_dashboard_tools).
+Dashboard tools are in dashboard_tools.py, the method checks and the GSN draft in completeness_tools.py.
 """
 
 from __future__ import annotations
@@ -27,10 +24,10 @@ from src.application.assurance.analysis_listing import AnalysisFilter, list_visi
 from src.application.assurance.exposure import exposure_policy_of
 from src.application.assurance.reader_reach import is_cleared
 from src.application.response_shaping import project_page, records_page
-from src.application.verification.completeness_page import completeness_page
 from src.domain.identity.principal import LOCAL_USER
 from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, PageRequest
 from src.infrastructure.assurance.architecture_basis import current_architecture_basis
+from src.infrastructure.mcp.assurance_mcp.completeness_tools import register_completeness_tools
 from src.infrastructure.mcp.assurance_mcp.context import (
     ANALYSIS_SCOPE_HINT,
     get_assurance_context,
@@ -42,22 +39,13 @@ from src.infrastructure.mcp.assurance_mcp.security_read_tools import register_se
 from src.infrastructure.mcp.read_tool_responses import FIELDS_HINT, PAGE_HINT, page_size
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
 
-#: Said the same way on all three completeness profiles, because it is the same decision. The
-#: application layer has taken `analysis_id` throughout; only the tool surface was dropping it, so an
-#: agent could ask "is this analysis complete?" of the store and never of the analysis.
-_SCOPED_TO_ONE_ANALYSIS = (
-    " Pass `analysis_id` to check one analysis rather than the whole store: a completeness profile is"
-    " defined per unit of work, so a store holding several answers with gaps belonging to none of"
-    " them. checks gives every check's verdict and gap_count; items is one page of the gaps, one row"
-    " per (check, node). " + PAGE_HINT + FIELDS_HINT
-)
-
 FAILURE_MODE_NODE_TYPE = "failure-mode"
 
 
 def register_read_tools(server: MCPServer) -> None:
     register_security_read_tools(server)
     register_dashboard_tools(server)
+    register_completeness_tools(server)
     register_fmea_read_tools(server)
     register_node_list_tools(server)
     ctx = get_assurance_context()
@@ -116,17 +104,18 @@ def register_read_tools(server: MCPServer) -> None:
         if not ctx.is_available():
             return ctx.locked_response()
         policy = exposure_policy_of(ctx)
-        node = ctx.store.get_node(node_id)
         from src.application.assurance.exposure import Visible  # noqa: PLC0415
-        outcome = policy.apply_node(node)
+        outcome = policy.apply_node(ctx.store.get_node(node_id))
         if not isinstance(outcome, Visible):
             return ctx.not_found_response(node_id)
-        edges_out = ctx.store.list_edges(source_id=node_id)
-        edges_in = ctx.store.list_edges(target_id=node_id)
+        # An edge names the node at its other end, so only edges whose both ends this session may see
+        # are answered — the REST read of a node has always filtered them; this one did not.
+        visible, _withheld = policy.filter_nodes(ctx.store.list_nodes())
+        ends = frozenset(str(node["node_id"]) for node in visible)
         payload: dict[str, object] = {
             "node": outcome.value,
-            "outgoing_edges": edges_out,
-            "incoming_edges": edges_in,
+            "outgoing_edges": policy.filter_edges(ctx.store.list_edges(source_id=node_id), ends),
+            "incoming_edges": policy.filter_edges(ctx.store.list_edges(target_id=node_id), ends),
         }
         # A failure mode's factors are its content, and the digest is only obtainable here: an
         # agent working through MCP has no other read of the matrix, so without this the write
@@ -156,12 +145,11 @@ def register_read_tools(server: MCPServer) -> None:
     def assurance_stats(analysis_id: str | None = None) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
-        policy = exposure_policy_of(ctx)
-        nodes, edges = ctx.exposed_graph(analysis_id=analysis_id)
+        graph = ctx.exposed_graph(analysis_id=analysis_id)
         # `redact_stats` narrows the edges it is given to the visible node set itself. Handing it the
         # already-narrowed set is not a double filter with a second meaning: it is the same filter
         # against the same node ids, so it is a no-op — and it saves a second `list_edges()`.
-        return policy.redact_stats(nodes, edges)
+        return exposure_policy_of(ctx).redact_stats(graph.nodes, graph.edges)
 
     @server.tool(
         name="assurance_verify",
@@ -202,32 +190,11 @@ def register_read_tools(server: MCPServer) -> None:
         # and it is informational: the architecture is allowed to move on.
         lookup = shared_artifact_lookup()
         if lookup is not None:
-            payload["architecture_references"] = dangling_arch_refs(ctx.store, lookup)
+            visible, _withheld = exposure_policy_of(ctx).filter_nodes(ctx.store.list_nodes())
+            payload["architecture_references"] = dangling_arch_refs(
+                ctx.store, lookup, visible_node_ids=frozenset(str(node["node_id"]) for node in visible),
+            )
         return project_page(payload, fields)
-
-    @server.tool(
-        name="assurance_stpa_complete",
-        description=(
-            "Run the stpa-basic-complete coverage profile check on the assurance store. "
-            "Checks: every hazard has ≥1 leads-to loss; every UCA has ≥1 concerns control-action "
-            "AND ≥1 leads-to hazard; every loss-scenario explains ≥1 UCA or ≥1 hazard; every UCA and "
-            "loss-scenario has ≥1 derives constraint. Returns gap counts and node IDs for each check."
-            + _SCOPED_TO_ONE_ANALYSIS
-        ),
-        annotations=READ_ONLY,
-    )
-    def assurance_stpa_complete(
-        analysis_id: str | None = None, limit: int | None = None, cursor: str | None = None,
-        fields: list[str] | None = None,
-    ) -> dict[str, object]:
-        if not ctx.is_available():
-            return ctx.locked_response()
-        from src.application.verification.stpa_complete import run_stpa_complete  # noqa: PLC0415
-
-        return project_page(completeness_page(
-            run_stpa_complete(ctx.store, analysis_id=analysis_id),
-            PageRequest(limit=page_size("assurance_stpa_complete", limit), cursor=cursor),
-        ), fields)
 
     @server.tool(
         name="assurance_guidance",
@@ -244,54 +211,6 @@ def register_read_tools(server: MCPServer) -> None:
         from src.application.assurance.guidance import lookup  # noqa: PLC0415
 
         return lookup(topic)
-
-    @server.tool(
-        name="assurance_cast_complete",
-        description=(
-            "Run the cast-complete coverage profile check. "
-            "Fails if any incident exists without a sealed analysis_baseline. "
-            "Also checks: every incident has ≥1 investigates edge; every corrective-action "
-            "has ≥1 derives edge to a constraint. Returns gap counts per check."
-            + _SCOPED_TO_ONE_ANALYSIS
-        ),
-        annotations=READ_ONLY,
-    )
-    def assurance_cast_complete(
-        analysis_id: str | None = None, limit: int | None = None, cursor: str | None = None,
-        fields: list[str] | None = None,
-    ) -> dict[str, object]:
-        if not ctx.is_available():
-            return ctx.locked_response()
-        from src.application.verification.cast_complete import run_cast_complete  # noqa: PLC0415
-
-        return project_page(completeness_page(
-            run_cast_complete(ctx.store, ctx.archive, analysis_id=analysis_id),
-            PageRequest(limit=page_size("assurance_cast_complete", limit), cursor=cursor),
-        ), fields)
-
-    @server.tool(
-        name="assurance_grc_complete",
-        description=(
-            "Run the grc-control-coverage-complete profile check. "
-            "Checks: every obligation has ≥1 complies-with constraint; "
-            "every risk has a treatment attribute; every risk has an accountable-for owner. "
-            "Returns gap counts per check."
-            + _SCOPED_TO_ONE_ANALYSIS
-        ),
-        annotations=READ_ONLY,
-    )
-    def assurance_grc_complete(
-        analysis_id: str | None = None, limit: int | None = None, cursor: str | None = None,
-        fields: list[str] | None = None,
-    ) -> dict[str, object]:
-        if not ctx.is_available():
-            return ctx.locked_response()
-        from src.application.verification.grc_complete import run_grc_complete  # noqa: PLC0415
-
-        return project_page(completeness_page(
-            run_grc_complete(ctx.store, analysis_id=analysis_id),
-            PageRequest(limit=page_size("assurance_grc_complete", limit), cursor=cursor),
-        ), fields)
 
     @server.tool(
         name="assurance_list_analyses",

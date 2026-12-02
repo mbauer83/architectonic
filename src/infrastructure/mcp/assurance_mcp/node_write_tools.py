@@ -14,6 +14,7 @@ from __future__ import annotations
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.assurance import mutations as mutations
+from src.application.assurance.exposure import Visible, exposure_policy_of
 from src.infrastructure.assurance.edge_legality import legal_connection_types
 from src.infrastructure.assurance.write_serialization import run_write
 from src.infrastructure.mcp.assurance_mcp import _refusals
@@ -58,7 +59,8 @@ def register_node_write_tools(server: MCPServer) -> None:
         content_text: str = "",
         attributes: dict[str, object] | None = None,
     ) -> dict[str, object]:
-        if ctx.store.get_analysis(analysis_id) is None:
+        # An analysis this session may not see is refused as one that does not exist (REST does the same).
+        if not isinstance(exposure_policy_of(ctx).apply_analysis(ctx.store.get_analysis(analysis_id)), Visible):
             return _refusals.not_found(analysis_id, path="analysis_id")
         result = run_write(lambda: mutations.create_node(
             ctx.store, ctx.archive,

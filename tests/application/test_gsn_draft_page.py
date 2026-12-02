@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from src.application.verification.case_draft import draft_gsn_from_records
+from src.application.verification.case_draft import draft_gsn
 from src.application.verification.gsn_draft_page import gsn_draft_page
 from src.domain.paging import PageRequest
+from tests.support.exposed_graphs import graph_of
 
 
 def _graph(hazards: int) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
@@ -17,7 +18,7 @@ def _graph(hazards: int) -> tuple[list[dict[str, object]], list[dict[str, object
 
 
 def test_walking_the_pages_visits_every_element_once() -> None:
-    draft = draft_gsn_from_records(*_graph(9))
+    draft = draft_gsn(graph_of(*_graph(9)))
     seen: list[str] = []
     cursor: str | None = None
     while True:
@@ -31,7 +32,7 @@ def test_walking_the_pages_visits_every_element_once() -> None:
 
 
 def test_the_shared_strategy_sentence_is_stated_once_and_no_strategy_repeats_it() -> None:
-    page = gsn_draft_page(draft_gsn_from_records(*_graph(3)), PageRequest())
+    page = gsn_draft_page(draft_gsn(graph_of(*_graph(3))), PageRequest())
 
     assert page["strategy_description"]
     assert all("description" not in element for element in page["items"] if element["gsn_type"] == "strategy")  # type: ignore[union-attr]

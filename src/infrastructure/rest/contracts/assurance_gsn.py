@@ -1,6 +1,6 @@
 """Response contracts for the GSN surface: the drafted argument, its rendering, its publications.
 
-Derived from ``verification/case_draft.draft_gsn_from_records`` and ``assurance_gsn.build_gsn_draft``.
+Derived from ``verification/case_draft.draft_gsn`` and ``assurance_gsn.build_gsn_draft``.
 The scaffold is *drafted*, never asserted: every node in it is derived from store content by a stated
 rule, which is why each carries the ids it was derived from. An argument a reader cannot trace back to
 the hazards and constraints behind it is not an assurance case.

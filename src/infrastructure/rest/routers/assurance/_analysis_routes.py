@@ -15,17 +15,17 @@ from pydantic import BaseModel
 
 from src.application.assurance import analysis as uc
 from src.application.assurance.analysis_listing import AnalysisFilter, list_visible_analyses
-from src.application.assurance.exposure import NotFound, Visible
+from src.application.assurance.exposed_graph import exposed_baselines
+from src.application.assurance.exposure import Visible
 from src.application.assurance.guidance import lookup as guidance_lookup
 from src.application.assurance.legacy_invalid import LegacyInvalidNode
 from src.application.response_shaping import records_page
-from src.application.verification.case_draft import case_completeness_from_records
+from src.application.verification.case_draft import run_case_completeness
 from src.application.verification.cast_complete import run_cast_complete
 from src.application.verification.completeness_page import completeness_page
 from src.application.verification.grc_complete import run_grc_complete
 from src.application.verification.stpa_complete import run_stpa_complete
 from src.infrastructure.assurance.write_serialization import run_write
-from src.infrastructure.mcp.assurance_mcp.context import AssuranceContext
 from src.infrastructure.rest.contracts.assurance_analyses import (
     AssuranceAnalysisDetailResponse,
     AssuranceAnalysisListResponse,
@@ -44,6 +44,8 @@ from src.infrastructure.rest.contracts.errors import (
 from src.infrastructure.rest.routers._openapi import TAG_ASSURANCE_ANALYSES
 from src.infrastructure.rest.routers._paging import PageQuery
 from src.infrastructure.rest.routers.assurance._http import (
+    AnalysisView,
+    analysis_view,
     build_policy,
     deleted,
     locked_response,
@@ -79,23 +81,6 @@ def _invalid(result: uc.AnalysisInvalid) -> ApiError:
     no mapping fails loudly rather than reaching a client as an undeclared string.
     """
     return invalid_as_api_error(result)
-
-
-def _visible_gsn_graph(
-    analysis_id: str,
-) -> tuple[
-    AssuranceContext,
-    Visible | NotFound,
-    list[dict[str, object]],
-    list[dict[str, object]],
-    bool,
-]:
-    ctx, pol = build_policy()
-    outcome = pol.apply_analysis(ctx.store.get_analysis(analysis_id))
-    nodes, withheld = pol.filter_nodes(ctx.store.list_nodes(analysis_id=analysis_id))
-    node_ids = frozenset(str(node["node_id"]) for node in nodes)
-    edges = pol.filter_edges(ctx.store.list_edges(), node_ids)
-    return ctx, outcome, nodes, edges, withheld > 0
 
 
 # ── Reads ───────────────────────────────────────────────────────────────────────
@@ -253,36 +238,36 @@ def analysis_completeness(analysis_id: str, page: PageQuery) -> JSONResponse:
 
     The checks' verdicts and counts describe both reports whole; their gaps grow with the analysis
     and are one page of ``items``, the argument pass's checks named ``case.<key>``.
+
+    Both reports are over what the reader may see of the analysis (`exposed_graph`), so a gap names
+    only a node the reader could list; ``visibility_limited`` says whether any of it was withheld.
     """
-    ctx, pol = build_policy()
-    if pol.check_locked():
+    if build_policy()[1].check_locked():
         raise locked_response()
-    outcome = pol.apply_analysis(ctx.store.get_analysis(analysis_id))
-    if not isinstance(outcome, Visible):
+    view = analysis_view(analysis_id)
+    if not isinstance(view.analysis, Visible):
         raise not_found_response()
-    method = str(outcome.value.get("method") or "")
-    report = _completeness_for_method(ctx, method, analysis_id)
+    method = str(view.analysis.value.get("method") or "")
+    report = _completeness_for_method(view, method, analysis_id)
     if report is None:
         raise _method_mismatch(analysis_id, method)
-    _ctx, _outcome, nodes, edges, visibility_limited = _visible_gsn_graph(analysis_id)
     return ok({
         "analysis_id": analysis_id,
         "method": method,
-        **completeness_page(report, page, case=case_completeness_from_records(nodes, edges)),
-        "visibility_limited": visibility_limited,
+        **completeness_page(report, page, case=run_case_completeness(view.graph)),
+        "visibility_limited": view.graph.visibility_limited,
     }, AssuranceAnalysisCompletenessResponse)
 
 
-def _completeness_for_method(
-    ctx: AssuranceContext, method: str, analysis_id: str,
-) -> dict[str, object] | None:
+def _completeness_for_method(view: AnalysisView, method: str, analysis_id: str) -> dict[str, object] | None:
     """The method's own report, or None where the method defines no completeness projection."""
     if method == "STPA":
-        return dict(run_stpa_complete(ctx.store, analysis_id=analysis_id))
+        return dict(run_stpa_complete(view.graph))
     if method == "GRC":
-        return dict(run_grc_complete(ctx.store, analysis_id=analysis_id))
+        return dict(run_grc_complete(view.graph))
     if method == "CAST":
-        return dict(run_cast_complete(ctx.store, ctx.archive, analysis_id=analysis_id))
+        baselines = exposed_baselines(view.ctx.store, view.ctx.archive, view.policy, analysis_id=analysis_id)
+        return dict(run_cast_complete(view.graph, baselines))
     return None
 
 

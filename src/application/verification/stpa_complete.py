@@ -15,7 +15,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, TypedDict
 
 if TYPE_CHECKING:
-    from src.application.assurance.ports import ConfidentialAssuranceStore
+    from src.application.assurance.exposed_graph import ExposedGraph
 
 
 class _CheckEntry(TypedDict):
@@ -67,25 +67,13 @@ def _check(
     }
 
 
-def run_stpa_complete(
-    store: ConfidentialAssuranceStore,
-    *,
-    analysis_id: str | None = None,
-) -> dict[str, object]:
-    """Run all §17(B) stpa-basic-complete checks and return a structured result.
+def run_stpa_complete(graph: ExposedGraph) -> dict[str, object]:
+    """Run all §17(B) stpa-basic-complete checks over `graph` and return a structured result.
 
-    When ``analysis_id`` is given, only that analysis's nodes (and the edges between
-    them) are checked, so the wizard reports completeness for one unit of work.
+    The graph is what the reader may see, of one analysis or of the store (`exposed_graph`), so a gap
+    names only a node the reader could list.
     """
-    all_nodes = store.list_nodes(analysis_id=analysis_id)
-    if analysis_id is None:
-        all_edges = store.list_edges()
-    else:
-        scoped = {str(n["node_id"]) for n in all_nodes}
-        all_edges = [
-            e for e in store.list_edges()
-            if str(e.get("source_id")) in scoped and str(e.get("target_id")) in scoped
-        ]
+    all_nodes, all_edges = graph.nodes, graph.edges
 
     checks: dict[str, _CheckEntry] = {}
 

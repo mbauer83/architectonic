@@ -18,6 +18,7 @@ from src.application.assurance.exposure import AssuranceExposurePolicy, NotFound
 from src.application.assurance.gsn import build_gsn_draft
 from src.application.assurance.promotion import promotion_preflight
 from src.domain.assurance.classification import TLP_RED
+from tests.support.exposed_graphs import graph_of
 
 _BELOW_RED = ("TLP:WHITE", "TLP:GREEN", "TLP:AMBER")
 _UNCLASSIFIED: dict[str, Any] = {"node_id": "N1", "node_type": "hazard", "name": "Unclassified"}
@@ -74,7 +75,7 @@ class _Store:
 def test_a_gsn_draft_over_an_unclassified_node_is_not_publishable() -> None:
     store = _Store([dict(_UNCLASSIFIED)], {"analysis_id": "A1", "tlp": "TLP:WHITE"})
 
-    draft = build_gsn_draft(store, analysis_id="A1", visible_nodes=store.list_nodes(), visible_edges=[])  # type: ignore[arg-type]
+    draft = build_gsn_draft(store, analysis_id="A1", graph=graph_of(store.list_nodes(), []))  # type: ignore[arg-type]
 
     assert draft is not None
     assert draft["effective_tlp"] == TLP_RED
@@ -85,6 +86,6 @@ def test_promoting_an_unclassified_constraint_warns() -> None:
     constraint = {"node_id": "C1", "node_type": "assurance-constraint", "name": "Unclassified"}
     store = _Store([constraint], {})
 
-    result = promotion_preflight(store)  # type: ignore[arg-type]
+    result = promotion_preflight(graph_of(store.list_nodes(), []))
 
     assert result["warning_count"] == 1

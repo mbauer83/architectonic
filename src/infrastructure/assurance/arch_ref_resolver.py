@@ -44,17 +44,24 @@ class ArchitectureEntityLookup(Protocol):
 def dangling_arch_refs(
     assurance_store: ConfidentialAssuranceStore,
     artifact_store: ArchitectureEntityLookup,
+    *,
+    visible_node_ids: frozenset[str],
 ) -> dict[str, object]:
-    """Assurance references whose architecture artifact cannot be found.
+    """Assurance references, of the nodes in `visible_node_ids`, whose architecture artifact cannot be found.
 
     Never raises and never writes. A locked store reports itself as locked rather than as
     having no dangling references — the two are not the same answer, and reporting the
     second for the first would say a store nobody can read is in good order.
+
+    Only the references of nodes the reader may see are checked or counted: a reference names its
+    assurance node, so one of a withheld node would name it, and counting it would say it exists.
     """
     if not assurance_store.is_unlocked():
         return {"store": "locked", "checked": 0, "dangling": 0, "dangling_refs": []}
 
-    refs = assurance_store.list_arch_refs()
+    refs = [
+        ref for ref in assurance_store.list_arch_refs() if str(ref["assurance_node_id"]) in visible_node_ids
+    ]
     dangling: list[dict[str, object]] = []
 
     for ref in refs:

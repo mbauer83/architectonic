@@ -428,6 +428,16 @@ and no other. An edge joins items of one engagement, and an architecture referen
 engagement of the item it belongs to; both are refused otherwise. An engagement that is detached takes
 its items out of view until it is attached again.
 
+What is computed from the store is computed from what the reader may see. The STPA, CAST and GRC
+completeness checks, the argument-completeness check and the GSN draft, over the REST API and the MCP
+tools, report over the nodes and edges the reader is shown and name no other node. Their answer's
+`visibility_limited` says whether that is less than was asked about: for one analysis, whether any of its
+nodes was withheld; across the store, what the listings say, whether the reader is shown less than
+TLP:RED. Neither form says what
+or how much. A sealed baseline is listed only with the analysis it was sealed for; one sealed for no
+analysis is treated as TLP:RED content of no engagement. A node is created only in an analysis its writer
+may see.
+
 Security records are kept apart the same way. A security-signal snapshot records the engagement it was
 ingested in, and its components and vulnerability findings are read with it; a VEX assessment records its
 own. An ingest that would supersede another engagement's snapshot of the same anchor, and an assessment of

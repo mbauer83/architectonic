@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, TypedDict
 
 if TYPE_CHECKING:
-    from src.application.assurance.ports import AssuranceArchive, ConfidentialAssuranceStore
+    from src.application.assurance.exposed_graph import ExposedGraph
 
 
 class _CheckEntry(TypedDict):
@@ -51,29 +51,14 @@ def _check(checks: dict[str, _CheckEntry], key: str, gaps: list[dict[str, str]])
     }
 
 
-def run_cast_complete(
-    store: ConfidentialAssuranceStore,
-    archive: AssuranceArchive,
-    *,
-    analysis_id: str | None = None,
-) -> dict[str, object]:
-    """Run §17(B) cast-complete checks and return a structured result.
+def run_cast_complete(graph: ExposedGraph, baselines: list[dict[str, object]]) -> dict[str, object]:
+    """Run §17(B) cast-complete checks over `graph` and the sealed `baselines` of the same scope.
 
-    When ``analysis_id`` is given, only that analysis's nodes (and the edges between
-    them, and baselines sealed for it) are checked, so the wizard reports coverage
-    for one unit of work.
+    Both are what the reader may see, of one analysis or of the store (`exposed_graph`,
+    `exposed_baselines`), so a gap names only a node the reader could list and the baseline count is
+    of baselines the reader could list.
     """
-    all_nodes = store.list_nodes(analysis_id=analysis_id)
-    baselines = archive.list_baselines()
-    if analysis_id is None:
-        all_edges = store.list_edges()
-    else:
-        scoped = {str(n["node_id"]) for n in all_nodes}
-        all_edges = [
-            e for e in store.list_edges()
-            if str(e.get("source_id")) in scoped and str(e.get("target_id")) in scoped
-        ]
-        baselines = [b for b in baselines if str(b.get("analysis_id") or "") == analysis_id]
+    all_nodes, all_edges = graph.nodes, graph.edges
 
     incidents = [n for n in all_nodes if str(n.get("node_type", "")) == "incident"]
     has_incidents = len(incidents) > 0

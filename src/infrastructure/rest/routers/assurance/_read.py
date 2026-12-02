@@ -24,6 +24,7 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
 from src.application.assurance.edge_enrichment import enrich_edges, visible_nodes_by_id
+from src.application.assurance.exposed_graph import exposed_baselines, exposed_graph
 from src.application.assurance.exposure import AssuranceExposurePolicy, Visible, exposure_policy_of
 from src.application.assurance.fmea_lens import failure_mode_summary
 from src.application.assurance.node_degrees import with_degrees
@@ -113,8 +114,7 @@ def search_assurance_nodes(q: str, page: PageQuery) -> JSONResponse:
     if pol.check_locked():
         raise _locked_response()
     depth = ranking_depth(page.limit, page.cursor)
-    raw = ctx.store.search_nodes(q.strip(), limit=depth * 2) if q.strip() else []
-    visible, _ = pol.filter_nodes(raw)
+    visible, _ = pol.filter_nodes(ctx.store.search_nodes(q.strip(), limit=depth * 2)) if q.strip() else ([], 0)
     cut = page_of_ranking(visible[:depth], limit=page.limit, cursor=page.cursor)
     visible_analyses, _ = pol.filter_analyses(ctx.store.list_analyses())
     by_id = analyses_by_id(visible_analyses)
@@ -157,10 +157,7 @@ def list_assurance_nodes(
     # Degrees over the policy-filtered edge set, never the raw one: a count taken before the
     # filter would publish the existence of above-ceiling neighbours. See
     # `assurance_node_degrees`.
-    visible_nodes, _ = pol.filter_nodes(ctx.store.list_nodes())
-    visible_edges = pol.filter_edges(
-        ctx.store.list_edges(), frozenset(str(n.get("node_id", "")) for n in visible_nodes),
-    )
+    visible_edges = exposed_graph(ctx.store, pol).edges
     return _ok({
         **page_body(listing.page),
         "items": with_degrees([node_row(node) for node in listing.page.items], visible_edges),
@@ -173,22 +170,23 @@ def read_assurance_node(node_id: str) -> JSONResponse:
     ctx, pol = _policy()
     if pol.check_locked():
         raise _locked_response()
-    node = ctx.store.get_node(node_id)
-    outcome = pol.apply_node(node)
+    outcome = pol.apply_node(ctx.store.get_node(node_id))
     if not isinstance(outcome, Visible):
         raise _not_found_response()
     visible_nodes, _ = pol.filter_nodes(ctx.store.list_nodes())
     nodes_by_id = visible_nodes_by_id(visible_nodes)
     nodes_by_id[node_id] = outcome.value
     all_visible = frozenset(nodes_by_id)
-    edges_out = ctx.store.list_edges(source_id=node_id)
-    edges_in = ctx.store.list_edges(target_id=node_id)
     arch_refs = ctx.store.list_arch_refs(assurance_node_id=node_id)
     visible_analyses, _ = pol.filter_analyses(ctx.store.list_analyses())
     return _ok({
         "node": outcome.value,
-        "outgoing_edges": enrich_edges(pol.filter_edges(edges_out, all_visible), nodes_by_id),
-        "incoming_edges": enrich_edges(pol.filter_edges(edges_in, all_visible), nodes_by_id),
+        "outgoing_edges": enrich_edges(
+            pol.filter_edges(ctx.store.list_edges(source_id=node_id), all_visible), nodes_by_id,
+        ),
+        "incoming_edges": enrich_edges(
+            pol.filter_edges(ctx.store.list_edges(target_id=node_id), all_visible), nodes_by_id,
+        ),
         "arch_refs": arch_refs,
         # Authorship and participation, resolved against the analyses this reader may see — a
         # borrowed entity has to look borrowed. See `assurance_provenance`.
@@ -231,9 +229,8 @@ def assurance_stats() -> JSONResponse:
     ctx, pol = _policy()
     if pol.check_locked():
         raise _locked_response()
-    visible, _ = pol.filter_nodes(ctx.store.list_nodes())
-    all_edges = ctx.store.list_edges()
-    return _ok(pol.redact_stats(visible, all_edges), AssuranceStatsResponse)
+    graph = exposed_graph(ctx.store, pol)
+    return _ok(pol.redact_stats(graph.nodes, graph.edges), AssuranceStatsResponse)
 
 
 @read_router.get("/api/assurance/coverage", response_model=AssuranceCoverageResponse)
@@ -242,11 +239,8 @@ def assurance_coverage(page: PageQuery) -> JSONResponse:
     ctx, pol = _policy()
     if pol.check_locked():
         raise _locked_response()
-    visible, _ = pol.filter_nodes(ctx.store.list_nodes())
-    visible_ids = frozenset(str(n["node_id"]) for n in visible)
-    all_edges = ctx.store.list_edges()
-    visible_edges = pol.filter_edges(all_edges, visible_ids)
-    return _ok(coverage_page(visible, visible_edges, page), AssuranceCoverageResponse)
+    graph = exposed_graph(ctx.store, pol)
+    return _ok(coverage_page(graph.nodes, graph.edges, page), AssuranceCoverageResponse)
 
 
 @read_router.get("/api/assurance/verify", response_model=AssuranceVerifyResponse)
@@ -275,22 +269,24 @@ def assurance_risk_register(page: PageQuery) -> JSONResponse:
     ctx, pol = _policy()
     if pol.check_locked():
         raise _locked_response()
-    visible, _ = pol.filter_nodes(ctx.store.list_nodes())
-    visible_ids = frozenset(str(n["node_id"]) for n in visible)
-    visible_edges = pol.filter_edges(ctx.store.list_edges(), visible_ids)
-    return _ok(risk_register_page(visible, visible_edges, page), AssuranceRiskRegisterResponse)
+    graph = exposed_graph(ctx.store, pol)
+    return _ok(risk_register_page(graph.nodes, graph.edges, page), AssuranceRiskRegisterResponse)
 
 
 # ── Baselines ─────────────────────────────────────────────────────────────────
 
 @read_router.get("/api/assurance/baselines", response_model=AssuranceBaselineListResponse)
 def list_baselines(page: PageQuery) -> JSONResponse:
-    """One page of the sealed baselines, newest first."""
+    """One page of the sealed baselines this reader may see, newest first: each follows the analysis it
+    was sealed for (`exposed_baselines`)."""
     ctx, pol = _policy()
     if pol.check_locked():
         raise _locked_response()
     return _ok(
-        records_page(ctx.archive.list_baselines(), page, by=("created_at", "baseline_id"), direction="descending"),
+        records_page(
+            exposed_baselines(ctx.store, ctx.archive, pol), page,
+            by=("created_at", "baseline_id"), direction="descending",
+        ),
         AssuranceBaselineListResponse,
     )
 
@@ -322,9 +318,8 @@ def arch_lens(arch_artifact_id: str) -> dict[str, Any]:
         }
     refs = ctx.store.list_arch_refs(arch_artifact_id=element_key)
     node_ids = {str(r["assurance_node_id"]) for r in refs}
-    all_nodes = ctx.store.list_nodes()
-    matched = [n for n in all_nodes if str(n["node_id"]) in node_ids]
-    visible, _ = pol.filter_nodes(matched)
+    all_visible, _ = pol.filter_nodes(ctx.store.list_nodes())
+    visible = [n for n in all_visible if str(n["node_id"]) in node_ids]
     scope = pol.scope()
     return {
         "arch_artifact_id": arch_artifact_id,
@@ -333,7 +328,7 @@ def arch_lens(arch_artifact_id: str) -> dict[str, Any]:
         "count": len(visible),
         "visibility_limited": scope.visibility_limited,
         "failure_mode_summary": failure_mode_summary(
-            arch_artifact_id, store=ctx.store, policy=pol, nodes=all_nodes,
+            arch_artifact_id, store=ctx.store, policy=pol, nodes=all_visible,
             basis=current_architecture_basis(),
         ),
     }

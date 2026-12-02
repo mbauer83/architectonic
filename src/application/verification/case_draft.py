@@ -1,8 +1,11 @@
 """GSN argument-draft and argument-completeness logic for assurance cases.
 
 Functions:
-  draft_gsn_from_store  — build a GSN scaffold dict from store content
+  draft_gsn             — build a GSN scaffold dict from the graph a reader may see
   run_case_completeness — check argument completeness (evidence + chain coverage)
+
+Both read an `ExposedGraph` (`application.assurance.exposed_graph`), never the store: what they name
+is what the reader could list.
 """
 
 from __future__ import annotations
@@ -10,7 +13,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, TypedDict
 
 if TYPE_CHECKING:
-    from src.application.assurance.ports import ConfidentialAssuranceStore
+    from src.application.assurance.exposed_graph import ExposedGraph
 
 
 class _CheckEntry(TypedDict):
@@ -41,36 +44,8 @@ def _edges_of(
     return result
 
 
-def _analysis_graph(
-    store: ConfidentialAssuranceStore,
-    analysis_id: str | None,
-) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
-    nodes = store.list_nodes(analysis_id=analysis_id)
-    if analysis_id is None:
-        return nodes, store.list_edges()
-    node_ids = {str(node["node_id"]) for node in nodes}
-    edges = [
-        edge
-        for edge in store.list_edges()
-        if str(edge["source_id"]) in node_ids and str(edge["target_id"]) in node_ids
-    ]
-    return nodes, edges
-
-
-def draft_gsn_from_store(
-    store: ConfidentialAssuranceStore,
-    *,
-    analysis_id: str | None = None,
-) -> dict[str, object]:
-    """Build a structured GSN scaffold from an analysis-scoped store graph."""
-    return draft_gsn_from_records(*_analysis_graph(store, analysis_id))
-
-
-def draft_gsn_from_records(
-    all_nodes: list[dict[str, object]],
-    all_edges: list[dict[str, object]],
-) -> dict[str, object]:
-    """Build a structured GSN scaffold from store content.
+def draft_gsn(graph: ExposedGraph) -> dict[str, object]:
+    """Build a structured GSN scaffold from the graph a reader may see.
 
     Returns a dict with:
       top_goal     — overall safety/security claim (from losses)
@@ -79,6 +54,7 @@ def draft_gsn_from_records(
       solutions    — evidence artifacts (from evidenced-by edges on constraints)
       gaps         — constraints without evidence, hazards without constraints
     """
+    all_nodes, all_edges = graph.nodes, graph.edges
     losses = _nodes_of(all_nodes, "loss")
     hazards = _nodes_of(all_nodes, "hazard")
     constraints = _nodes_of(all_nodes, "assurance-constraint")
@@ -210,20 +186,8 @@ def _check(
     }
 
 
-def run_case_completeness(
-    store: ConfidentialAssuranceStore,
-    *,
-    analysis_id: str | None = None,
-) -> dict[str, object]:
-    """Check argument completeness for an analysis-scoped store graph."""
-    return case_completeness_from_records(*_analysis_graph(store, analysis_id))
-
-
-def case_completeness_from_records(
-    all_nodes: list[dict[str, object]],
-    all_edges: list[dict[str, object]],
-) -> dict[str, object]:
-    """Check argument completeness for an assurance case.
+def run_case_completeness(graph: ExposedGraph) -> dict[str, object]:
+    """Check argument completeness for the assurance case in the graph a reader may see.
 
     Checks:
       1. every assurance-constraint has ≥1 evidenced-by edge
@@ -232,6 +196,7 @@ def case_completeness_from_records(
 
     Returns structured result with passed/checks/summary.
     """
+    all_nodes, all_edges = graph.nodes, graph.edges
     checks: dict[str, _CheckEntry] = {}
 
     # Check 1: every constraint has evidence

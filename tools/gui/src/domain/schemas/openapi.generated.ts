@@ -1451,6 +1451,9 @@ export interface paths {
          *
          *     The checks' verdicts and counts describe both reports whole; their gaps grow with the analysis
          *     and are one page of ``items``, the argument pass's checks named ``case.<key>``.
+         *
+         *     Both reports are over what the reader may see of the analysis (`exposed_graph`), so a gap names
+         *     only a node the reader could list; ``visibility_limited`` says whether any of it was withheld.
          */
         get: operations["assurance_read_analysis_completeness"];
         put?: never;
@@ -1623,7 +1626,8 @@ export interface paths {
          *
          *     The analysis is the address, so provenance is recorded by construction and there is no path
          *     left that creates a node without it. An analysis that does not exist is a 404 rather than a
-         *     node written with an unresolvable author.
+         *     node written with an unresolvable author. So is one the writer may not see — of another engagement,
+         *     or above their clearance — which is not told apart from one that does not exist.
          */
         post: operations["assurance_create_analysis_node"];
         delete?: never;
@@ -1874,7 +1878,8 @@ export interface paths {
         };
         /**
          * List Baselines
-         * @description One page of the sealed baselines, newest first.
+         * @description One page of the sealed baselines this reader may see, newest first: each follows the analysis it
+         *     was sealed for (`exposed_baselines`).
          */
         get: operations["assurance_list_baselines"];
         put?: never;
