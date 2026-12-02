@@ -354,6 +354,34 @@ class TestOneElementInEitherSpelling:
         assert [(row["revision"], row["vex_status"]) for row in listed["items"]] == [
             (1, "not_affected"), (2, "affected")]
 
+    def test_a_revision_stored_under_the_proxy_id_is_the_originals_and_continued(
+        self, rest: TestClient, ctx: _Context, mcp: dict[str, Any],
+    ) -> None:
+        """A row an earlier version recorded under the proxy's id is read as the element's, not migrated.
+
+        Old behaviour: it was read under the proxy's key only, so the element's impact, metrics and revision list
+        did not see the suppression, and the next revision was numbered 1 again beside it."""
+        assert _ingest_by_rest(rest, ORIGINAL_KEY, "scan").status_code == 200
+        pair = self._pair(rest)
+        ctx.vex_store.record_vex_assessment(
+            anchor_entity_id=PROXY, vex_status="not_affected", justification="code_not_reachable",
+            author="earlier", **pair,
+        )
+
+        impact = rest.get(f"/api/assurance/vulnerabilities/{VULNERABILITY}/impact").json()
+        metrics = rest.get(f"/api/assurance/arch-artifacts/{ORIGINAL}/security-metrics").json()
+        assert self._suppressed(impact) == [True]
+        assert metrics["suppressed_finding_count"] == mcp["assurance_security_metrics"](ORIGINAL)[
+            "suppressed_finding_count"] == 1
+
+        again = rest.post(f"/api/assurance/arch-artifacts/{ORIGINAL}/vex-assessments",
+                          json={**pair, "vex_status": "affected"})
+        listed = rest.get(f"/api/assurance/arch-artifacts/{PROXY}/vex-assessments", params=pair).json()
+
+        assert again.json()["revision"] == 2
+        assert [(row["revision"], row["vex_status"]) for row in listed["items"]] == [
+            (1, "not_affected"), (2, "affected")]
+
 
 class TestDeletionByAnchor:
     def test_rest_deletion_by_proxy_id_removes_the_originals_snapshots(

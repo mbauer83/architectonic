@@ -20,17 +20,32 @@ read by its one owner, `modeling.enterprise_reference`.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Protocol
 
-from src.application.modeling.enterprise_reference import EntityLookup, proxied_target
+from src.application.modeling.enterprise_reference import (
+    EntityLookup,
+    ReferenceListing,
+    proxied_target,
+    proxied_targets,
+)
 from src.application.security_signals.anchor_element import anchored_element
-from src.domain.assurance.security_signal_snapshot import AnchorDescriptor
+from src.domain.assurance.security_signal_snapshot import AnchorDescriptor, anchor_key
+
+
+class AnchorModel(EntityLookup, ReferenceListing, Protocol):
+    """The two reads of the model an anchor needs: the entity an id names, and the proxies it holds."""
 
 
 class IndexAnchorReader:
     """Describes anchors from an artifact index."""
 
-    def __init__(self, index: EntityLookup) -> None:
+    def __init__(self, index: AnchorModel) -> None:
         self._index = index
+
+    def proxies_of(self, entity_id: str) -> list[str]:
+        """The proxies standing for the element `entity_id` names, by their own ids."""
+        key = anchor_key(entity_id)
+        return sorted(proxy for proxy, element in proxied_targets(self._index).items() if anchor_key(element) == key)
 
     def describe_anchor(self, entity_id: str) -> AnchorDescriptor | None:
         named = self._index.get_entity(entity_id)
@@ -56,6 +71,9 @@ class UnavailableAnchorReader:
     def describe_anchor(self, entity_id: str) -> AnchorDescriptor | None:
         return None
 
+    def proxies_of(self, entity_id: str) -> list[str]:
+        return []
+
 
 def signal_anchor(entity_id: str) -> str:
     """The anchor a per-anchor signal request addresses: `entity_id`, or the element its proxy stands for
@@ -63,7 +81,13 @@ def signal_anchor(entity_id: str) -> str:
     return anchored_element(entity_id, anchor_reader_for())
 
 
-def _served_model() -> EntityLookup | None:
+def element_proxies(entity_id: str) -> list[str]:
+    """The proxies standing for the element `entity_id` names, in the model this process serves: the other ids a
+    record about the element may have been kept under before an anchor was read as its element (`signal_anchor`)."""
+    return anchor_reader_for().proxies_of(entity_id)
+
+
+def _served_model() -> AnchorModel | None:
     """The model the current unit of work is about, as the system reads it; None where nothing is served.
 
     Imported defensively, as `architecture_basis` does: the assurance servers are startable without the GUI."""
