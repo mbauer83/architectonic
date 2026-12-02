@@ -27,6 +27,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from typing import Literal
 
+from src.application.artifacts.neighbour_walk import element_adjacency, neighbours_by_distance
 from src.application.modeling.enterprise_reference import proxied_targets, through_proxy
 from src.application.ports import ReadableArtifactStore
 from src.application.read_models import (
@@ -99,22 +100,15 @@ class ElementView(CombinedArtifactView):
         max_hops: int = 1,
         conn_type: str | None = None,
     ) -> dict[str, set[str]]:
+        """The element's neighbourhood across both tiers, walked over every relation with each proxy end named as
+        the element it stands for: a step from an element reaches what is related to it in either tier, held at
+        it or at a proxy, so a walk passes through an intermediate promoted element into the other tier and
+        never names a proxy. One listing of the relations per walk, as `ScopedRelations` walks its own."""
         proxies = self._proxies()
         if not proxies:
             return super().find_neighbors(entity_id, max_hops=max_hops, conn_type=conn_type)
-        element = through_proxy(entity_id, self)[0]
-        walks = [super().find_neighbors(element, max_hops=max_hops, conn_type=conn_type)]
-        walks += [
-            self._engagement.find_neighbors(proxy, max_hops=max_hops, conn_type=conn_type)
-            for proxy in self._standing_for(element, proxies)
-        ]
-        start = canonical_entity_key(element)
-        out: dict[str, set[str]] = {}
-        for walk in walks:
-            for hop, ids in walk.items():
-                named = {proxies.get(found, found) for found in ids}
-                out.setdefault(hop, set()).update(i for i in named if canonical_entity_key(i) != start)
-        return {hop: ids for hop, ids in out.items() if ids}
+        edges = element_adjacency(self.list_connections(conn_type=conn_type), proxies, None)
+        return neighbours_by_distance(through_proxy(entity_id, self)[0], max_hops, lambda at: edges.get(at, ()))
 
     def connection_counts_for(self, entity_id: str) -> tuple[int, int, int]:
         proxies = self._proxies()

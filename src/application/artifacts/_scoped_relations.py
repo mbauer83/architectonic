@@ -5,6 +5,8 @@ from __future__ import annotations
 from typing import Literal
 
 from src.application.artifacts._scoped_visibility import ScopedVisibility
+from src.application.artifacts.neighbour_walk import element_adjacency, neighbours_by_distance
+from src.application.modeling.enterprise_reference import proxied_targets, through_proxy
 from src.application.read_models import (
     EntityContextConnection,
     EntityContextConnections,
@@ -132,24 +134,16 @@ class ScopedRelations(ScopedVisibility):
         self, entity_id: str, *, max_hops: int = 1, conn_type: str | None = None,
     ) -> dict[str, set[str]]:
         """Entities by their distance from `entity_id`, walking only relations the reader sees — a walk
-        through a hidden relation would name what lies behind it."""
+        through a hidden relation would name what lies behind it.
+
+        Read as the reader's model reads (`artifact_index.element_view`): a promoted element is one element by
+        its original id, so a relation its engagement holds at the proxy is the element's, a walk steps through
+        it to either tier, and no neighbour is named by a proxy's id."""
         if max_hops < 1 or not self._sees_entity_id(entity_id):
             return {}
-        edges: dict[str, set[str]] = {}
-        for artifact_id in self._connections:
-            record = self._all_connections[artifact_id]
-            if conn_type is None or record.conn_type == conn_type:
-                edges.setdefault(record.source, set()).add(record.target)
-                edges.setdefault(record.target, set()).add(record.source)
-        result: dict[str, set[str]] = {}
-        # Every simple path counts, as in the store: an entity is listed at each distance it is reached by.
-        frontier: list[tuple[str, frozenset[str]]] = [(entity_id, frozenset({entity_id}))]
-        for depth in range(1, max_hops + 1):
-            reached: list[tuple[str, frozenset[str]]] = []
-            for at, visited in frontier:
-                for neighbour in edges.get(at, ()):
-                    if neighbour not in visited:
-                        result.setdefault(str(depth), set()).add(neighbour)
-                        reached.append((neighbour, visited | {neighbour}))
-            frontier = reached
-        return result
+        proxies = proxied_targets(self._inner)
+        edges = element_adjacency(
+            (self._all_connections[artifact_id] for artifact_id in self._connections), proxies, conn_type,
+        )
+        start = through_proxy(entity_id, self._inner)[0]
+        return neighbours_by_distance(start, max_hops, lambda at: edges.get(at, ()))
