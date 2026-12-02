@@ -108,6 +108,14 @@ class SQLCipherVexAssessmentStore:
             (anchor_entity_id, canonical_component_id, canonical_vulnerability_id),
         ).fetchall()
 
+    def list_unassigned_assessments(self) -> list[dict[str, Any]]:
+        """Every revision that records no engagement: made before assessments recorded one, and given one by a
+        system administrator's assignment (`engagement_assignment`)."""
+        conn = self._conn()
+        return conn.execute(
+            "SELECT * FROM vex_assessments WHERE engagement IS NULL ORDER BY assessment_id",
+        ).fetchall()
+
     def list_anchor_assessments(self, anchor_entity_id: str) -> list[dict[str, Any]]:
         """Every revision for the anchor — callers pick current revisions per
         key AFTER exposure filtering (visibility before suppression)."""

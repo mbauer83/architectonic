@@ -9,38 +9,37 @@ from __future__ import annotations
 from collections.abc import Collection
 from typing import Any
 
-from src.domain.assurance.signals_schema import SIGNALS_ENGAGEMENT_TABLES
+from src.domain.assurance.signals_schema import SIGNALS_ENGAGEMENT_KEYS
 from src.infrastructure.assurance._signals_migrations import apply_signals_migrations
 
 #: The tables whose rows record the engagement they were made in, each with the column its id is in.
 _ENGAGEMENT_KEYS = (
     ("assurance_analyses", "analysis_id"), ("assurance_nodes", "node_id"), ("assurance_edges", "edge_id"),
 )
-_ENGAGEMENT_TABLES = tuple(table for table, _key in _ENGAGEMENT_KEYS)
 
 
 def assign_unassigned(conn: Any, engagement: str, *, only: Collection[str] | None = None) -> int:
     """Give `engagement` to every row that records none — the security records' too, where the store holds
-    them, brought to the schema that records it first; uncommitted. With `only`, just the analyses, nodes and
-    edges whose id is in it."""
-    if only is not None:
-        ids = sorted(only)
-        marks = ",".join("?" * len(ids))
-        return sum(
-            conn.execute(
-                f"UPDATE {table} SET engagement = ? WHERE engagement IS NULL AND {key} IN ({marks})",
-                (engagement, *ids),
-            ).rowcount
-            for table, key in _ENGAGEMENT_KEYS
-        ) if ids else 0
-    tables = _ENGAGEMENT_TABLES
+    them, brought to the schema that records it first; uncommitted. With `only`, just the analyses, nodes,
+    edges, snapshots and VEX assessments whose id is in it."""
+    keys = _ENGAGEMENT_KEYS
     if _holds_security_records(conn):
         apply_signals_migrations(conn)
-        tables = (*tables, *SIGNALS_ENGAGEMENT_TABLES)
+        keys = (*keys, *SIGNALS_ENGAGEMENT_KEYS)
+    if only is None:
+        return sum(
+            conn.execute(f"UPDATE {table} SET engagement = ? WHERE engagement IS NULL", (engagement,)).rowcount
+            for table, _key in keys
+        )
+    ids = sorted(only)
+    marks = ",".join("?" * len(ids))
     return sum(
-        conn.execute(f"UPDATE {table} SET engagement = ? WHERE engagement IS NULL", (engagement,)).rowcount
-        for table in tables
-    )
+        conn.execute(
+            f"UPDATE {table} SET engagement = ? WHERE engagement IS NULL AND {key} IN ({marks})",
+            (engagement, *ids),
+        ).rowcount
+        for table, key in keys
+    ) if ids else 0
 
 
 def _holds_security_records(conn: Any) -> bool:

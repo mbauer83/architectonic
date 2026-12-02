@@ -340,3 +340,84 @@ class TestTheUpgrade:
             store.lock()
         finally:
             _served.serve_none()
+
+
+def _assign(served: ServedAccounts, *, dry_run: bool = False) -> dict[str, Any]:
+    answer = _browser(served, "olga").post(
+        "/api/assurance/assign-engagement", json={"engagement": ENGAGEMENT, "dry_run": dry_run},
+        headers=served.page_headers,
+    )
+    assert answer.status_code == 200, answer.text
+    return dict(answer.json())
+
+
+def _classified(stores: SimpleNamespace, snapshot_id: str, tlp: str) -> None:
+    """A snapshot ingested at another level than the default; no write path sets one after ingest."""
+    connection = stores.store._thread_conn_or_none()  # noqa: SLF001
+    connection.execute("UPDATE security_signal_snapshots SET tlp = ? WHERE snapshot_id = ?", (tlp, snapshot_id))
+    connection.commit()
+
+
+class TestAnAdministratorAssignsTheSecurityRecordsWithNone:
+    """With several engagements served, nothing gives a snapshot or a VEX assessment that records no engagement
+    to one except a system administrator's assignment, the same act that gives analyses, nodes and edges."""
+
+    def test_the_snapshots_and_assessments_within_view_are_given_and_their_engagements_readers_read_them(
+        self, served: ServedAccounts, stores: SimpleNamespace,
+    ) -> None:
+        old = _ingested(stores.snapshot_store, None)
+        _assessed(stores.vex_store, None)
+        cleared(served.identity, account(served.identity, "olga", administrator=True, role=None), TLP_AMBER)
+        _reader_of_here(served)
+
+        answer = _assign(served)
+
+        assert (answer["snapshots_assigned"], answer["assessments_assigned"], answer["outside_view"]) == (1, 1, 0)
+        assert stores.snapshot_store.get_snapshot(old)["engagement"] == ENGAGEMENT
+        assert [row["engagement"] for row in stores.vex_store.list_anchor_assessments(ANCHOR[ENGAGEMENT])] == [
+            ENGAGEMENT]
+        bo, here = _browser(served, "bo"), ANCHOR[ENGAGEMENT]
+        assert [c["name"] for c in _items(bo.get(f"/api/assurance/arch-artifacts/{here}/security-components"))] == [
+            "lib-of-None"], "the snapshot's components follow it"
+        assert len(_items(bo.get(f"/api/assurance/arch-artifacts/{here}/security-findings"))) == 1
+
+    def test_a_snapshot_above_the_administrators_view_is_left_and_counted_not_named(
+        self, served: ServedAccounts, stores: SimpleNamespace,
+    ) -> None:
+        red = _ingested(stores.snapshot_store, None)
+        _classified(stores, red, TLP_RED)
+        cleared(served.identity, account(served.identity, "olga", administrator=True, role=None), TLP_AMBER)
+
+        answer = _assign(served)
+
+        assert (answer["snapshots_assigned"], answer["outside_view"]) == (0, 1)
+        assert stores.snapshot_store.get_snapshot(red)["engagement"] is None
+        assert red not in answer["message"]
+
+    def test_a_dry_run_counts_what_would_be_given_and_writes_nothing(
+        self, served: ServedAccounts, stores: SimpleNamespace,
+    ) -> None:
+        old = _ingested(stores.snapshot_store, None)
+        _assessed(stores.vex_store, None)
+        cleared(served.identity, account(served.identity, "olga", administrator=True, role=None), TLP_AMBER)
+
+        answer = _assign(served, dry_run=True)
+
+        assert (answer["snapshots_assigned"], answer["assessments_assigned"], answer["dry_run"]) == (1, 1, True)
+        assert "would be given" in answer["message"]
+        assert stores.snapshot_store.get_snapshot(old)["engagement"] is None
+        assert stores.vex_store.list_unassigned_assessments() != []
+
+    def test_a_request_that_does_not_say_dry_run_writes_nothing(
+        self, served: ServedAccounts, stores: SimpleNamespace,
+    ) -> None:
+        old = _ingested(stores.snapshot_store, None)
+        cleared(served.identity, account(served.identity, "olga", administrator=True, role=None), TLP_AMBER)
+
+        answer = _browser(served, "olga").post(
+            "/api/assurance/assign-engagement", json={"engagement": ENGAGEMENT}, headers=served.page_headers,
+        )
+
+        assert answer.status_code == 200, answer.text
+        assert answer.json()["dry_run"] is True
+        assert stores.snapshot_store.get_snapshot(old)["engagement"] is None

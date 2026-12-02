@@ -278,7 +278,7 @@ class TestAnItemWithNoEngagement:
         answer = _assigned_by(served, "olga").json()
 
         assert (answer["assigned"], answer["outside_view"]) == (0, 1)
-        assert answer["message"].startswith("No unassigned item is within your view")
+        assert answer["message"].startswith("No unassigned record is within your view")
         assert store.get_node(amber)["engagement"] is None
 
     def test_only_a_system_administrator_assigns(self, served: ServedAccounts, store: Any) -> None:
@@ -286,7 +286,8 @@ class TestAnItemWithNoEngagement:
         cleared(served.identity, account(served.identity, "bo"), TLP_AMBER, writes=True)
 
         answer = _browser(served, "bo").post(
-            "/api/assurance/assign-engagement", json={"engagement": ENGAGEMENT}, headers=served.page_headers,
+            "/api/assurance/assign-engagement", json={"engagement": ENGAGEMENT, "dry_run": False},
+            headers=served.page_headers,
         )
 
         assert answer.status_code == 403, answer.text
@@ -297,7 +298,8 @@ class TestAnItemWithNoEngagement:
         account(served.identity, "olga", administrator=True, role=None)
 
         answer = _browser(served, "olga").post(
-            "/api/assurance/assign-engagement", json={"engagement": "ENG-GONE"}, headers=served.page_headers,
+            "/api/assurance/assign-engagement", json={"engagement": "ENG-GONE", "dry_run": False},
+            headers=served.page_headers,
         )
 
         assert answer.status_code == 422, answer.text
@@ -305,7 +307,8 @@ class TestAnItemWithNoEngagement:
 
 def _assigned_by(served: ServedAccounts, login: str) -> Any:
     answer = _browser(served, login).post(
-        "/api/assurance/assign-engagement", json={"engagement": ENGAGEMENT}, headers=served.page_headers,
+        "/api/assurance/assign-engagement", json={"engagement": ENGAGEMENT, "dry_run": False},
+        headers=served.page_headers,
     )
     assert answer.status_code == 200, answer.text
     return answer

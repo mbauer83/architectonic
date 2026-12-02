@@ -444,18 +444,21 @@ own. An ingest that would supersede another engagement's snapshot of the same an
 it, are refused, and another engagement's snapshot cannot be deleted. The vulnerability identities and their
 aliases are public data and are shared.
 
-Items made before 0.13.0 record no engagement. On a server that serves one engagement, the store gives
-them that engagement when it opens, and the assignment is kept: attaching a second engagement later leaves
-them with the first. Attaching one also gives the first engagement anything made with no engagement since
-the store opened, such as by a command-line tool. On a server that serves several, nothing is written:
-such items are shown only to readers of every engagement served until a system administrator gives them
-to one, under **Administration › Assurance store**
-or with `POST /api/assurance/assign-engagement` (`{"engagement": "<name>"}`). Only items with no
-engagement are changed, and only those the administrator may read: an administrator is held to their own
-clearance and to the plain-HTTP cap like anyone else. The edges with no engagement between two items of
-that engagement within view are given it in the same act. The answer says how many items and edges were
-assigned and how many unassigned items are above the administrator's view, without naming them; where
-none was within view it says so.
+Items made before 0.13.0 record no engagement, and neither do security snapshots and VEX assessments
+recorded before then. On a server that serves one engagement, the store gives them that engagement when
+it opens, and the assignment is kept: attaching a second engagement later leaves them with the first.
+Attaching one also gives the first engagement anything made with no engagement since the store opened,
+such as by a command-line tool. On a server that serves several, nothing is written: such records are
+shown only to readers of every engagement served until a system administrator gives them to one, under
+**Administration › Assurance store** or with `POST /api/assurance/assign-engagement`
+(`{"engagement": "<name>", "dry_run": false}`). Only records with no engagement are changed, and only
+those the administrator may read: an administrator is held to their own clearance and to the plain-HTTP
+cap like anyone else. The act covers analyses, nodes, security snapshots and VEX assessments; a
+snapshot's components and vulnerability findings are read with its engagement. The edges with no
+engagement between two items of that engagement within view are given it in the same act. The answer
+says how many analyses and nodes, edges, snapshots and assessments were assigned and how many
+unassigned records are above the administrator's view, without naming them; where none was within view
+it says so. Without `"dry_run": false` nothing is written, and the answer says what would be assigned.
 
 `GET /api/assurance/analyses?unassigned=true` and `GET /api/assurance/nodes?unassigned=true` list the
 items that record none, as do `assurance_list_analyses` and `assurance_list_nodes` with

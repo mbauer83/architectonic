@@ -5,7 +5,16 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from src.application.assurance.engagement_assignment import Assigned, AssignmentLocked, assign_unassigned
+from src.application.assurance.engagement_assignment import (
+    Assigned,
+    AssignmentLocked,
+    AssignmentPlan,
+    NotServed,
+    SecurityRecords,
+    apply_assignment,
+    plan_assignment,
+    planned,
+)
 from src.application.assurance.exposure import exposure_policy_of
 from src.infrastructure.assurance.write_serialization import run_write
 from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context
@@ -21,6 +30,8 @@ engagement_router = APIRouter()
 class EngagementAssignmentBody(Stated):
     #: The served engagement the unassigned items are given to.
     engagement: str
+    #: Answer what would be given, writing nothing. As on every write, leaving it out does not commit.
+    dry_run: bool = True
 
 
 class EngagementAssignmentResponse(Closed):
@@ -31,8 +42,15 @@ class EngagementAssignmentResponse(Closed):
     assigned: int
     #: Edges with no engagement whose two ends are both of `engagement` and within view, given it too.
     edges_assigned: int
-    #: Analyses and nodes with no engagement above what the caller may read: left as they are, not named.
+    #: Security-signal snapshots with no engagement, within view, given `engagement`; their components and
+    #: findings are read with it.
+    snapshots_assigned: int
+    #: VEX assessment revisions with no engagement, within view, given `engagement`.
+    assessments_assigned: int
+    #: Records with no engagement above what the caller may read: left as they are, not named.
     outside_view: int
+    #: Whether this was a dry run, which counts what would be given and writes nothing.
+    dry_run: bool
     #: What happened, in a sentence: said plainly where nothing was within view.
     message: str
 
@@ -47,16 +65,29 @@ class EngagementAssignmentResponse(Closed):
     },
 )
 def assign_assurance_engagement(body: EngagementAssignmentBody) -> dict[str, object]:
-    """The analyses and nodes that record no engagement and that the caller may read — at their level, under
-    the caller's own clearance and the transport's cap — are given `engagement`, which must be one this server
-    serves, and so are the edges with none between two of its items within view. An item that records an
-    engagement keeps it; one above the caller's view is left unassigned and counted, not named. For a system
-    administrator only. Until this is done on a server serving several engagements, such items are read only
-    by a principal who reads every engagement served."""
+    """The analyses, nodes, security-signal snapshots and VEX assessments that record no engagement and that the
+    caller may read — at their level, under the caller's own clearance and the transport's cap — are given
+    `engagement`, which must be one this server serves, and so are the edges with none between two of its items
+    within view. A snapshot's components and findings are read with its engagement. A record that records an
+    engagement keeps it; one above the caller's view is left unassigned and counted, not named. With `dry_run`,
+    the default, the answer counts what would be given and nothing is written. For a system administrator only.
+    Until this is done on a server serving several engagements, such records are read only by a principal who
+    reads every engagement served."""
     ctx = get_assurance_context()
     store, policy = ctx.store, exposure_policy_of(ctx)
     served = [engagement.name for engagement in _served.served()]
-    answer = run_write(lambda: assign_unassigned(store, body.engagement, served=served, admits=policy.admits))
+    security = (
+        SecurityRecords(ctx.snapshot_store, ctx.vex_store)
+        if ctx.snapshot_store is not None and ctx.vex_store is not None else None
+    )
+
+    def assigned() -> Assigned | AssignmentLocked | NotServed:
+        plan = plan_assignment(store, body.engagement, served=served, admits=policy.admits, security=security)
+        if not isinstance(plan, AssignmentPlan):
+            return plan
+        return planned(plan) if body.dry_run else apply_assignment(store, plan)
+
+    answer = run_write(assigned)
     if isinstance(answer, AssignmentLocked):
         raise store_locked()
     if not isinstance(answer, Assigned):
@@ -67,17 +98,27 @@ def assign_assurance_engagement(body: EngagementAssignmentBody) -> dict[str, obj
         )
     return {
         "engagement": answer.engagement, "assigned": answer.assigned, "edges_assigned": answer.edges_assigned,
-        "outside_view": answer.outside_view, "message": _said(answer),
+        "snapshots_assigned": answer.snapshots_assigned, "assessments_assigned": answer.assessments_assigned,
+        "outside_view": answer.outside_view, "dry_run": body.dry_run, "message": _said(answer, dry_run=body.dry_run),
     }
 
 
-def _said(answer: Assigned) -> str:
+def _said(answer: Assigned, *, dry_run: bool) -> str:
+    """What happened, or would: said plainly where nothing was within view."""
+    verb = "would be" if dry_run else "were"
     beyond = (
-        f" {answer.outside_view} unassigned item(s) are above what you may read and were left as they are."
+        f" {answer.outside_view} unassigned record(s) are above what you may read and {verb} left as they are."
         if answer.outside_view else ""
     )
-    if answer.assigned == 0 and answer.edges_assigned == 0:
-        return f"No unassigned item is within your view, so nothing was given to {answer.engagement}.{beyond}"
+    security = answer.snapshots_assigned + answer.assessments_assigned
+    if answer.assigned + answer.edges_assigned + security == 0:
+        nothing = "would be" if dry_run else "was"
+        return f"No unassigned record is within your view, so nothing {nothing} given to {answer.engagement}.{beyond}"
+    records = (
+        f", {answer.snapshots_assigned} security snapshot(s), {answer.assessments_assigned} VEX assessment(s)"
+        if security else ""
+    )
     return (
-        f"{answer.assigned} item(s) and {answer.edges_assigned} edge(s) were given to {answer.engagement}.{beyond}"
+        f"{answer.assigned} item(s){records} and {answer.edges_assigned} edge(s) {verb} given to"
+        f" {answer.engagement}.{beyond}"
     )
