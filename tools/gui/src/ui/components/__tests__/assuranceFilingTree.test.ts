@@ -25,7 +25,7 @@ import {
 const STAMPS = { created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' }
 
 const group = (fields: Pick<AssuranceGroup, 'group_id' | 'name'>): AssuranceGroup =>
-  ({ description: '', ...STAMPS, ...fields })
+  ({ description: '', engagement: null, ...STAMPS, ...fields })
 
 const analysis = (
   fields: Pick<AssuranceAnalysis, 'analysis_id' | 'name' | 'method' | 'group_id'>,
@@ -104,6 +104,15 @@ describe('buildFilingTree', () => {
 
     expect(labels(tree)).toEqual(['Platform safety', UNFILED_LABEL])
     expect(labels(tree[1].children!)).toEqual(['Credential backend'])
+  })
+
+  it('shows an analysis filed in a group the reader is not shown as unfiled', () => {
+    /* A group of another engagement is not listed to this reader; the analysis must not vanish with it. */
+    const elsewhere = { ...STPA, group_id: SUPPLY.group_id }
+    const tree = buildFilingTree([PLATFORM], [elsewhere], [])
+
+    expect(labels(tree)).toEqual(['Platform safety', UNFILED_LABEL])
+    expect(labels(tree[1].children!)).toEqual(['Key availability'])
   })
 
   it('omits the unfiled heading when everything is filed', () => {

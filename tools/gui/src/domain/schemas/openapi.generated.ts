@@ -1858,9 +1858,10 @@ export interface paths {
          * @description The analyses, nodes, security-signal snapshots and VEX assessments that record no engagement and that the
          *     caller may read — at their level, under the caller's own clearance and the transport's cap — are given
          *     `engagement`, which must be one this server serves, and so are the edges with none between two of its items
-         *     within view. A snapshot's components and findings are read with its engagement. A record that records an
-         *     engagement keeps it; one above the caller's view is left unassigned and counted, not named. With `dry_run`,
-         *     the default, the answer counts what would be given and nothing is written. For a system administrator only.
+         *     within view, and the groups with none that file analyses. A snapshot's components and findings are read with
+         *     its engagement. A record that records an engagement keeps it; one above the caller's view is left unassigned
+         *     and counted, not named. With `dry_run`, the default, the answer counts what would be given and nothing is
+         *     written. For a system administrator only.
          *     Until this is done on a server serving several engagements, such records are read only by a principal who
          *     reads every engagement served.
          */
@@ -7098,14 +7099,16 @@ export interface components {
          * @description One filing group: a name, a description, and when it was made.
          *
          *     No classification of its own, which is what distinguishes a group from the analyses it holds —
-         *     the store's ceiling governs those, so there is nothing on this record to filter and the group
-         *     list is returned as stored.
+         *     the store's ceiling governs those. It belongs to the engagement it was made in, and is listed only
+         *     to readers of that engagement.
          */
         AssuranceGroupRecord: {
             /** Created At */
             created_at: string;
             /** Description */
             description: string;
+            /** Engagement */
+            engagement: string | null;
             /** Group Id */
             group_id: string;
             /** Name */
@@ -12762,6 +12765,8 @@ export interface components {
             edges_assigned: number;
             /** Engagement */
             engagement: string;
+            /** Groups Assigned */
+            groups_assigned: number;
             /** Message */
             message: string;
             /** Outside View */

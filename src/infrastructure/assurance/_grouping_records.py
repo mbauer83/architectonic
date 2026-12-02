@@ -31,13 +31,14 @@ from typing import Any
 from src.domain.clock import utc_now_iso as _now_iso
 from src.infrastructure.assurance._analysis_records import (
     ANALYSES_DIR,
+    GROUPS_DIR,
     list_analyses_files,
     update_analysis_file,
 )
 from src.infrastructure.assurance._id_utils import make_group_id
 
-#: Directory names used by the file-backed backends.
-GROUPS_DIR = "groups"
+#: Directory names used by the file-backed backends. `GROUPS_DIR` is declared beside the analyses' own,
+#: because the engagement upgrade there reaches the groups too.
 MEMBERS_DIR = "analysis-members"
 
 #: Collection names used by the REST backend.
@@ -55,22 +56,30 @@ GROUP_RECORD_FIELDS: tuple[str, ...] = (
     "description",
     "created_at",
     "updated_at",
+    # The engagement the group was made in; null on one made before groups recorded one.
+    "engagement",
 )
+
+#: What a stored group may lack and still be read: it reads as null.
+_GROUP_NULLABLE: frozenset[str] = frozenset({"engagement"})
 
 
 def as_group_record(row: Mapping[str, object]) -> dict[str, object]:
     """``row`` as the canonical group record: exactly :data:`GROUP_RECORD_FIELDS`, nothing else.
 
-    Every field is written at creation and non-null in the schema, so a missing one is a corrupt
-    record and says so, rather than being defaulted into a group whose name this code invented.
+    Every other field is written at creation and non-null in the schema, so a missing one is a corrupt
+    record and says so, rather than being defaulted into a group whose name this code invented. The
+    engagement is the exception: a group made before groups recorded one has none, and reads as null.
     """
-    missing = [field for field in GROUP_RECORD_FIELDS if field not in row]
+    missing = [field for field in GROUP_RECORD_FIELDS if field not in row and field not in _GROUP_NULLABLE]
     if missing:
         raise ValueError(f"stored group record is missing {', '.join(missing)}")
-    return {field: row[field] for field in GROUP_RECORD_FIELDS}
+    return {
+        field: (row.get(field) or None) if field in _GROUP_NULLABLE else row[field] for field in GROUP_RECORD_FIELDS
+    }
 
 
-def new_group_record(name: str, description: str = "") -> dict[str, object]:
+def new_group_record(name: str, description: str = "", *, engagement: str | None = None) -> dict[str, object]:
     """Build a fully-populated group record (id + timestamps assigned here)."""
     now = _now_iso()
     return {
@@ -79,6 +88,7 @@ def new_group_record(name: str, description: str = "") -> dict[str, object]:
         "description": description,
         "created_at": now,
         "updated_at": now,
+        "engagement": engagement,
     }
 
 
@@ -159,9 +169,9 @@ class FileGroupingStoreMixin:
 
     # ── Groups ────────────────────────────────────────────────────────────────
 
-    def create_group(self, name: str, description: str = "") -> str:
+    def create_group(self, name: str, description: str = "", *, engagement: str | None = None) -> str:
         self._require_unlocked()
-        record = new_group_record(name, description)
+        record = new_group_record(name, description, engagement=engagement)
         group_id = str(record["group_id"])
         self._write(self._groups_dir() / f"{group_id}.{self._ANALYSIS_EXT}", record)
         return group_id

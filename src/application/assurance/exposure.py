@@ -192,6 +192,15 @@ class AssuranceExposurePolicy:
                 visible.append(analysis)
         return visible, withheld
 
+    def filter_groups(self, groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Return the groups of an engagement the reader reads.
+
+        A group is a folder — a name and a description — and carries no level: the analyses filed in it
+        carry theirs. Its name is its engagement's, so read access to that engagement is the whole rule,
+        and one that records none is read only where an unassigned item is.
+        """
+        return [group for group in groups if self.reads_engagement_of(group)]
+
     # ── Direct read ───────────────────────────────────────────────────────────
 
     def apply_node(self, node: dict[str, Any] | None) -> Visible | NotFound:

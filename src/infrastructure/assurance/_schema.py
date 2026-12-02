@@ -53,7 +53,8 @@ CREATE TABLE IF NOT EXISTS assurance_groups (
     name        TEXT NOT NULL,
     description TEXT NOT NULL DEFAULT '',
     created_at  TEXT NOT NULL,
-    updated_at  TEXT NOT NULL
+    updated_at  TEXT NOT NULL,
+    engagement  TEXT
 );
 
 CREATE TABLE IF NOT EXISTS assurance_analyses (
@@ -240,6 +241,8 @@ ASSURANCE_SCHEMA_MIGRATIONS: list[str] = [
     "ALTER TABLE assurance_analyses ADD COLUMN engagement TEXT",
     "ALTER TABLE assurance_nodes ADD COLUMN engagement TEXT",
     "ALTER TABLE assurance_edges ADD COLUMN engagement TEXT",
+    # A group records its engagement too (schema 8): its name is the engagement's to read.
+    "ALTER TABLE assurance_groups ADD COLUMN engagement TEXT",
     # `provided` became two guidewords (see src/domain/assurance/uca_guidewords.py). It meant "provided when
     # it should not be", so every existing UCA carrying it is an unsafe-context finding; nothing maps
     # to the new incorrect-command guideword, which had no home before. Idempotent: the legacy values
@@ -255,7 +258,7 @@ ASSURANCE_SCHEMA_MIGRATIONS: list[str] = [
 # first-run DDL, and the schema script is `IF NOT EXISTS`-guarded throughout, so a development store
 # adopts them on its next unlock. A migration entry would be dead code from the day it shipped.
 # The version still moves, so a store carries a record of which shape it was created with.
-SCHEMA_VERSION = "7"
+SCHEMA_VERSION = "8"
 
 # Archive-only schema — used when the archive needs a separate local SQLite file
 # (non-SQLCipher store backends: pocketbase, private-git).

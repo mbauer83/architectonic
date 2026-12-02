@@ -69,6 +69,7 @@ _GROUPS_FIELDS = [
     {"name": "description", "type": "text", "required": False},
     {"name": "created_at", "type": "text", "required": False},
     {"name": "updated_at", "type": "text", "required": False},
+    {"name": "engagement", "type": "text", "required": False},
 ]
 
 _MEMBERS_FIELDS = [

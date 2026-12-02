@@ -175,8 +175,8 @@ class SQLCipherAssuranceStore(SqlFmeaAssessmentMixin, SqlArchRefMixin):
 
     # ── Grouping (filing above analyses) ──────────────────────────────────────
 
-    def create_group(self, name: str, description: str = "") -> str:
-        return _analysis.create_group(self._require_unlocked(), name, description)
+    def create_group(self, name: str, description: str = "", *, engagement: str | None = None) -> str:
+        return _analysis.create_group(self._require_unlocked(), name, description, engagement=engagement)
 
     def get_group(self, group_id: str) -> dict[str, object] | None:
         return _analysis.get_group(self._require_unlocked(), group_id)

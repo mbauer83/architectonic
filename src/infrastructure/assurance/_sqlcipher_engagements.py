@@ -14,14 +14,15 @@ from src.infrastructure.assurance._signals_migrations import apply_signals_migra
 
 #: The tables whose rows record the engagement they were made in, each with the column its id is in.
 _ENGAGEMENT_KEYS = (
-    ("assurance_analyses", "analysis_id"), ("assurance_nodes", "node_id"), ("assurance_edges", "edge_id"),
+    ("assurance_groups", "group_id"), ("assurance_analyses", "analysis_id"), ("assurance_nodes", "node_id"),
+    ("assurance_edges", "edge_id"),
 )
 
 
 def assign_unassigned(conn: Any, engagement: str, *, only: Collection[str] | None = None) -> int:
     """Give `engagement` to every row that records none — the security records' too, where the store holds
-    them, brought to the schema that records it first; uncommitted. With `only`, just the analyses, nodes,
-    edges, snapshots and VEX assessments whose id is in it."""
+    them, brought to the schema that records it first; uncommitted. With `only`, just the groups, analyses,
+    nodes, edges, snapshots and VEX assessments whose id is in it."""
     keys = _ENGAGEMENT_KEYS
     if _holds_security_records(conn):
         apply_signals_migrations(conn)

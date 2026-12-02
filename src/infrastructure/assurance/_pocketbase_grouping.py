@@ -63,8 +63,8 @@ class RestGroupingStoreMixin:
 
     # ── Groups ────────────────────────────────────────────────────────────────
 
-    def create_group(self, name: str, description: str = "") -> str:
-        record = new_group_record(name, description)
+    def create_group(self, name: str, description: str = "", *, engagement: str | None = None) -> str:
+        record = new_group_record(name, description, engagement=engagement)
         self._require_unlocked().post(self._group_url(), json=record).raise_for_status()
         return str(record["group_id"])
 

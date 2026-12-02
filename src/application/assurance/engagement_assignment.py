@@ -1,6 +1,7 @@
 """Giving the assurance items no engagement was recorded for to one engagement (7.5).
 
-Items made before analyses, nodes and edges recorded their engagement have none. While exactly one engagement
+Items made before analyses, nodes and edges recorded their engagement have none, and so have the groups that
+file analyses, made before groups recorded theirs. While exactly one engagement
 is served, the store gives them that engagement when it opens — written, once and for good, so attaching a
 second engagement later leaves them where they were (`sole_engagement`, applied by each store's upgrade on
 open, and before a second engagement is attached). Where several are served nothing is written: such items
@@ -67,9 +68,11 @@ class SecurityRecords:
 class AssignmentPlan:
     """What one assignment gives `engagement`, by kind, all within the caller's view; and how many records with
     no engagement are above that view, left as they are and not named. A snapshot's components and findings
-    are read with its engagement, so assigning the snapshot assigns them."""
+    are read with its engagement, so assigning the snapshot assigns them. A group carries no level, so every
+    group with no engagement is within view."""
 
     engagement: str
+    groups: frozenset[str]
     items: frozenset[str]
     edges: frozenset[str]
     snapshots: frozenset[str]
@@ -80,11 +83,13 @@ class AssignmentPlan:
 @dataclass(frozen=True)
 class Assigned:
     """What one assignment did, or would do. `assigned` counts the analyses and nodes given the engagement,
-    `edges_assigned` the edges between them, `snapshots_assigned` the security-signal snapshots and
-    `assessments_assigned` the VEX assessment revisions; `outside_view` the records that record none and are
-    above what the caller may read — left as they were, and not named."""
+    `edges_assigned` the edges between them, `groups_assigned` the groups that file analyses,
+    `snapshots_assigned` the security-signal snapshots and `assessments_assigned` the VEX assessment
+    revisions; `outside_view` the records that record none and are above what the caller may read — left as
+    they were, and not named."""
 
     engagement: str
+    groups_assigned: int
     assigned: int
     edges_assigned: int
     snapshots_assigned: int
@@ -110,7 +115,8 @@ def plan_assignment(
 ) -> AssignmentPlan | AssignmentLocked | NotServed:
     """What giving `engagement` the records with none would give — writing nothing.
 
-    The analyses, nodes, snapshots and VEX assessments that record no engagement and that the caller may read:
+    The groups that record no engagement, which carry no level and so are all within view. The analyses, nodes,
+    snapshots and VEX assessments that record no engagement and that the caller may read:
     `admits` is the caller's own exposure ceiling, asked of each record's level (a record with no engagement has
     none to read it by). And the edges with none whose two ends will both be of `engagement` and are both within
     that view. What is above the caller's view is only counted: nobody assigns what they cannot see."""
@@ -124,6 +130,7 @@ def plan_assignment(
         for item in items if records_no_engagement(item)
     ]
     items = frozenset(str(item[key]) for item, key in unassigned if admits(record_tlp(item)))
+    groups = frozenset(str(group["group_id"]) for group in store.list_groups() if records_no_engagement(group))
     snapshots, snapshots_outside = _within_view(
         [] if security is None else security.snapshots.list_snapshots(), "snapshot_id", admits,
     )
@@ -139,7 +146,7 @@ def plan_assignment(
         if records_no_engagement(edge) and str(edge.get("source_id")) in ends and str(edge.get("target_id")) in ends
     )
     outside = len(unassigned) - len(items) + snapshots_outside + assessments_outside
-    return AssignmentPlan(engagement, items, edges, snapshots, assessments, outside_view=outside)
+    return AssignmentPlan(engagement, groups, items, edges, snapshots, assessments, outside_view=outside)
 
 
 def _within_view(
@@ -154,25 +161,26 @@ def _within_view(
 def planned(plan: AssignmentPlan) -> Assigned:
     """What `plan` would do, counted as `apply_assignment` counts what it did."""
     return Assigned(
-        plan.engagement, len(plan.items), len(plan.edges), len(plan.snapshots), len(plan.assessments),
-        plan.outside_view,
+        plan.engagement, len(plan.groups), len(plan.items), len(plan.edges), len(plan.snapshots),
+        len(plan.assessments), plan.outside_view,
     )
 
 
 def apply_assignment(store: ConfidentialAssuranceStore, plan: AssignmentPlan) -> Assigned:
-    """Give `plan.engagement` to what `plan` names: the analyses and nodes, then the edges between them, then the
-    security records. A record that gained an engagement since the plan was made is left as it is."""
+    """Give `plan.engagement` to what `plan` names: the groups, the analyses and nodes, then the edges between
+    them, then the security records. A record that gained an engagement since the plan was made is left as it
+    is."""
 
     def given(ids: frozenset[str]) -> int:
         return store.assign_unassigned(plan.engagement, only=ids) if ids else 0
 
     return Assigned(
-        plan.engagement, given(plan.items), given(plan.edges), given(plan.snapshots), given(plan.assessments),
-        plan.outside_view,
+        plan.engagement, given(plan.groups), given(plan.items), given(plan.edges), given(plan.snapshots),
+        given(plan.assessments), plan.outside_view,
     )
 
 
 def records_no_engagement(record: Mapping[str, object]) -> bool:
-    """Whether `record` — an analysis, node, edge, snapshot or VEX assessment — is one an assignment would give
-    an engagement."""
+    """Whether `record` — a group, analysis, node, edge, snapshot or VEX assessment — is one an assignment would
+    give an engagement."""
     return not record.get("engagement")

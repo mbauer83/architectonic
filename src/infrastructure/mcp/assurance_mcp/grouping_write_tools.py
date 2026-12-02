@@ -22,7 +22,9 @@ from __future__ import annotations
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.assurance import grouping as grouping_uc
+from src.application.assurance.exposure import Visible, exposure_policy_of
 from src.infrastructure.assurance.write_serialization import run_write
+from src.infrastructure.mcp.assurance_mcp import _refusals
 from src.infrastructure.mcp.assurance_mcp._write_envelopes import _analysis_result
 from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context
 from src.infrastructure.mcp.tool_annotations import DESTRUCTIVE_LOCAL_WRITE, LOCAL_WRITE
@@ -80,6 +82,9 @@ def register_grouping_write_tools(server: MCPServer) -> None:
     ) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
+        # An analysis this session may not see is refused as one that does not exist (REST does the same).
+        if not isinstance(exposure_policy_of(ctx).apply_analysis(ctx.store.get_analysis(analysis_id)), Visible):
+            return _refusals.not_found(analysis_id, path="analysis_id")
         result = run_write(lambda: grouping_uc.file_analysis(
             ctx.store, ctx.archive, analysis_id=analysis_id, group_id=group_id,
         ))

@@ -96,6 +96,8 @@ def as_analysis_record(row: Mapping[str, object]) -> dict[str, object]:
 #: spelled at each use site, because filing (`_grouping_records`) has to reach the same records
 #: to unfile them and a second spelling of the path is a second thing to keep in step.
 ANALYSES_DIR = "analyses"
+#: Where the file-backed stores keep the groups that file analyses (`_grouping_records`).
+GROUPS_DIR = "groups"
 
 
 def new_analysis_record(
@@ -247,12 +249,13 @@ class FileAnalysisStoreMixin:
         return self._repo / ANALYSES_DIR
 
     def assign_unassigned(self, engagement: str, *, only: Collection[str] | None = None) -> int:
-        """Every analysis, node and edge file that records no engagement — only those whose id is in `only`,
-        where it is given — given `engagement`."""
+        """Every group, analysis, node and edge file that records no engagement — only those whose id is in
+        `only`, where it is given — given `engagement`."""
         self._require_unlocked()
         assigned = 0
         for directory, key in (
-            (self._analyses_dir(), "analysis_id"), (self._repo / "nodes", "node_id"), (self._repo / "edges", "edge_id"),
+            (self._repo / GROUPS_DIR, "group_id"), (self._analyses_dir(), "analysis_id"),
+            (self._repo / "nodes", "node_id"), (self._repo / "edges", "edge_id"),
         ):
             for path in sorted(directory.glob(f"*.{self._ANALYSIS_EXT}")):
                 record = self._read(path)

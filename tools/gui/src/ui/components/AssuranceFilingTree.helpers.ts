@@ -75,7 +75,9 @@ const analysisBranch = (analysis: AssuranceAnalysis, nodeCount: number): NavTree
  * Build the tree.
  *
  * Every group is shown, including an empty one: a group the reader just made and has filed nothing
- * into yet must appear, or creating it looks like it failed.
+ * into yet must appear, or creating it looks like it failed. An analysis filed in a group the reader is
+ * not shown — one of another engagement, or one that records none where several are served — is shown
+ * as unfiled: under no heading at all, it would be missing from the tree.
  */
 export const buildFilingTree = (
   groups: readonly AssuranceGroup[],
@@ -89,8 +91,11 @@ export const buildFilingTree = (
   }
   const countFor = (analysisId: string) => countByAnalysis.get(analysisId) ?? 0
 
+  const shown = new Set(groups.map((group) => group.group_id))
+  const filedUnder = (analysis: AssuranceAnalysis): string | null =>
+    analysis.group_id && shown.has(analysis.group_id) ? analysis.group_id : null
   const analysesFor = (groupId: string | null): AssuranceAnalysis[] =>
-    byName(analyses.filter((analysis) => (analysis.group_id || null) === groupId))
+    byName(analyses.filter((analysis) => filedUnder(analysis) === groupId))
 
   const branchesFor = (members: readonly AssuranceAnalysis[]): NavTreeNode[] =>
     members.map((analysis) => analysisBranch(analysis, countFor(analysis.analysis_id)))

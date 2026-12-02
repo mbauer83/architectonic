@@ -13,8 +13,9 @@ Exposure, in the terms `AssuranceExposurePolicy` already sets:
   stored, which includes rows a given reader has no business knowing about — the same reason
   `assurance_node_degrees` counts inside the exposure boundary rather than outside it.
 * A group carries no classification of its own: it is a name and a description, and the store's
-  ceiling governs the analyses inside it. So there is nothing to filter on a group record, and
-  the group list is returned as stored.
+  ceiling governs the analyses inside it. It belongs to the engagement it was made in, so the group
+  list holds the groups of the engagements the reader reads, and another engagement's group is not
+  found — to delete, or to file into.
 """
 
 from __future__ import annotations
@@ -134,7 +135,7 @@ def list_groups(page: PageQuery) -> JSONResponse:
     ctx, pol = build_policy()
     if pol.check_locked():
         raise locked_response()
-    result = uc.list_groups(ctx.store)
+    result = uc.list_groups(ctx.store, pol)
     if isinstance(result, AnalysisOk):
         groups = result.payload.get("groups")
         return ok(

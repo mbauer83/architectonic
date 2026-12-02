@@ -47,10 +47,19 @@ def may_classify(tlp: str | None) -> bool:
 def within_reach(record: Mapping[str, object] | None) -> bool:
     """Whether `record` exists for the current writer: it is there, not above their clearance, and of an
     engagement they read."""
-    if record is None or not may_classify(record_tlp(record)):
-        return False
+    return record is not None and may_classify(record_tlp(record)) and of_a_read_engagement(record)
+
+
+def of_a_read_engagement(record: Mapping[str, object] | None) -> bool:
+    """Whether `record` exists for the current writer by its engagement alone: it is there, and of an
+    engagement they read. What a record carrying no level of its own — a group — is held to."""
     bound = bound_reach()
-    return bound is None or bound.reads(record.get("engagement"))
+    return record is not None and (bound is None or bound.reads(record.get("engagement")))
+
+
+def of_one_engagement(first: Mapping[str, object], second: Mapping[str, object]) -> bool:
+    """Whether `first` and `second` belong to the same engagement for the current unit of work."""
+    return engagement_of(first) == engagement_of(second)
 
 
 def written_engagement() -> str | None:

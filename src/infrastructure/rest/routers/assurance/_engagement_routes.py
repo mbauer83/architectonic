@@ -42,6 +42,9 @@ class EngagementAssignmentResponse(Closed):
     assigned: int
     #: Edges with no engagement whose two ends are both of `engagement` and within view, given it too.
     edges_assigned: int
+    #: Groups that file analyses and record no engagement, given `engagement`. A group carries no level, so
+    #: every such group is within view.
+    groups_assigned: int
     #: Security-signal snapshots with no engagement, within view, given `engagement`; their components and
     #: findings are read with it.
     snapshots_assigned: int
@@ -68,9 +71,10 @@ def assign_assurance_engagement(body: EngagementAssignmentBody) -> dict[str, obj
     """The analyses, nodes, security-signal snapshots and VEX assessments that record no engagement and that the
     caller may read — at their level, under the caller's own clearance and the transport's cap — are given
     `engagement`, which must be one this server serves, and so are the edges with none between two of its items
-    within view. A snapshot's components and findings are read with its engagement. A record that records an
-    engagement keeps it; one above the caller's view is left unassigned and counted, not named. With `dry_run`,
-    the default, the answer counts what would be given and nothing is written. For a system administrator only.
+    within view, and the groups with none that file analyses. A snapshot's components and findings are read with
+    its engagement. A record that records an engagement keeps it; one above the caller's view is left unassigned
+    and counted, not named. With `dry_run`, the default, the answer counts what would be given and nothing is
+    written. For a system administrator only.
     Until this is done on a server serving several engagements, such records are read only by a principal who
     reads every engagement served."""
     ctx = get_assurance_context()
@@ -98,6 +102,7 @@ def assign_assurance_engagement(body: EngagementAssignmentBody) -> dict[str, obj
         )
     return {
         "engagement": answer.engagement, "assigned": answer.assigned, "edges_assigned": answer.edges_assigned,
+        "groups_assigned": answer.groups_assigned,
         "snapshots_assigned": answer.snapshots_assigned, "assessments_assigned": answer.assessments_assigned,
         "outside_view": answer.outside_view, "dry_run": body.dry_run, "message": _said(answer, dry_run=body.dry_run),
     }
@@ -111,14 +116,15 @@ def _said(answer: Assigned, *, dry_run: bool) -> str:
         if answer.outside_view else ""
     )
     security = answer.snapshots_assigned + answer.assessments_assigned
-    if answer.assigned + answer.edges_assigned + security == 0:
+    if answer.assigned + answer.edges_assigned + answer.groups_assigned + security == 0:
         nothing = "would be" if dry_run else "was"
         return f"No unassigned record is within your view, so nothing {nothing} given to {answer.engagement}.{beyond}"
+    groups = f", {answer.groups_assigned} group(s)" if answer.groups_assigned else ""
     records = (
         f", {answer.snapshots_assigned} security snapshot(s), {answer.assessments_assigned} VEX assessment(s)"
         if security else ""
     )
     return (
-        f"{answer.assigned} item(s){records} and {answer.edges_assigned} edge(s) {verb} given to"
+        f"{answer.assigned} item(s){groups}{records} and {answer.edges_assigned} edge(s) {verb} given to"
         f" {answer.engagement}.{beyond}"
     )
