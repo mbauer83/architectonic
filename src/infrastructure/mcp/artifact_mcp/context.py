@@ -23,7 +23,7 @@ from src.application.verification.artifact_verifier import ArtifactRegistry, Art
 from src.config.repo_paths import MODEL
 from src.config.workspace_paths import resolve_workspace_repo_roots
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
-from src.infrastructure.artifact_index import notify_paths_changed, shared_artifact_index
+from src.infrastructure.artifact_index import as_elements, notify_paths_changed, shared_artifact_index
 from src.infrastructure.artifact_index.coordination import (
     publish_authoritative_mutation,
     publish_background_refresh_completed,
@@ -247,7 +247,8 @@ def whole_repo_cached(roots_key_str: str) -> ArtifactRepository:
     shared = _shared_state_repo_for_roots(roots)
     if shared is not None:
         return shared
-    index = shared_artifact_index(roots)
+    # A reader's repository: a promoted element read as one element; `registry_cached` keeps the index itself.
+    index = as_elements(shared_artifact_index(roots))
     return ArtifactRepository(
         index,
         excluded_entity_types=process_runtime_catalogs().ontology.entity_types_with_class("internal"),

@@ -27,7 +27,9 @@ from src.application.modeling.enterprise_reference import (
     GLOBAL_ARTIFACT_KIND,
     GLOBAL_ARTIFACT_REFERENCE_TYPE,
     enterprise_target,
+    proxied_targets,
     proxies_an_entity,
+    through_proxy,
 )
 from src.domain.ontology_representation.artifact_types import EntityRecord
 from src.infrastructure.artifact_index._mem_store import _MemStore
@@ -64,13 +66,16 @@ def _reference(spelling: str, artifact_id: str = "GAR@1780000001.zzzzzzz.payment
 
 
 class _Repo:
-    """The one method `find_existing_gar` uses."""
+    """The method `find_existing_gar` and `proxied_targets` use, and the one `through_proxy` uses."""
 
     def __init__(self, *records: EntityRecord) -> None:
         self._records = records
 
     def list_entities(self, artifact_type: str | None = None, **_: object) -> list[EntityRecord]:
         return [r for r in self._records if artifact_type in (None, r.artifact_type)]
+
+    def get_entity(self, artifact_id: str) -> EntityRecord | None:
+        return next((r for r in self._records if r.artifact_id == artifact_id), None)
 
 
 @pytest.mark.parametrize("spelling", SPELLINGS)
@@ -151,3 +156,18 @@ def test_only_an_entity_reference_offers_a_connection_surface() -> None:
     document_ref = replace(entity_ref, extra={**entity_ref.extra, GLOBAL_ARTIFACT_KIND: "document"})
     assert not proxies_an_entity(document_ref.extra)
     assert not proxies_an_entity({})
+
+
+@pytest.mark.parametrize("spelling", [*SPELLINGS, "", "   "])
+def test_the_reading_of_many_ids_agrees_with_the_reading_of_one(spelling) -> None:
+    """`proxied_targets` names a neighbourhood's ids from one listing; `through_proxy` names one id by a lookup.
+    The pair, over every spelling the field permits: each id reads the same through either."""
+    proxy = _reference(spelling)
+    plain = replace(_reference(TARGET, artifact_id="APP@1780000002.yyyyyyy.ledger"),
+                    artifact_type="application-component", extra={})
+    repo = _Repo(proxy, plain)
+
+    many = proxied_targets(repo)
+
+    for record in (proxy, plain):
+        assert many.get(record.artifact_id, record.artifact_id) == through_proxy(record.artifact_id, repo)[0]

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { clientBudgetMs } from './clientTimeout'
 
 /**
  * @verifies REQ@1795548363.kNlXgAA  compare and apply alternative architectures
@@ -47,8 +48,12 @@ test('the apply is confirmed after its dry run, and the confirmation asks for th
   await page.goto(`/candidates/${encodeURIComponent(candidate)}`)
   await page.getByRole('button', { name: 'Apply to the model…' }).click()
 
+  // The confirmation is the dry run's answer, which stages and verifies the write; it may take as long as the
+  // client lets the apply take.
   const confirmation = page.getByTestId('apply-candidate')
-  await expect(confirmation).toContainText('Writes 1 operation to the model in one write.')
+  await expect(confirmation).toContainText('Writes 1 operation to the model in one write.', {
+    timeout: clientBudgetMs('/api/candidates/{artifact_id}/apply'),
+  })
   await expect(confirmation).toContainText(`Set name of ${SERVICE}`)
   await page.getByTestId('apply-confirm').click()
 

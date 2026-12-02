@@ -20,6 +20,7 @@ from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 from src.application.assurance.exposure import exposure_policy_of
 from src.application.response_shaping import project_page, records_page
 from src.domain.paging import PageRequest
+from src.infrastructure.assurance.anchor_reader import signal_anchor
 from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context
 from src.infrastructure.mcp.read_tool_responses import FIELDS_HINT, PAGE_HINT, page_size
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
@@ -53,7 +54,7 @@ def register_security_read_tools(server: MCPServer) -> None:
         if snapshot_store is None:
             return {**records_page([], PageRequest(), by=("component_id",)), "reason": "no co-located signals store"}
         components, withheld = list_active_components(
-            anchor_entity_id, snapshot_store=snapshot_store, policy=_policy())
+            signal_anchor(anchor_entity_id), snapshot_store=snapshot_store, policy=_policy())
         page = PageRequest(limit=page_size("assurance_list_bom_components", limit), cursor=cursor)
         return project_page({**records_page(components, page, by=("component_id",)), "withheld": withheld}, fields)
 
@@ -91,7 +92,7 @@ def register_security_read_tools(server: MCPServer) -> None:
                 snapshot_store=snapshot_store, policy=_policy(), purl=purl, component_id=component_id)
         else:
             findings, withheld = list_active_findings(
-                assessed_entity_id, snapshot_store=snapshot_store, policy=_policy(),
+                signal_anchor(assessed_entity_id), snapshot_store=snapshot_store, policy=_policy(),
                 purl=purl, component_id=component_id)
         page = PageRequest(limit=page_size("assurance_list_vulnerabilities", limit), cursor=cursor)
         return project_page({**records_page(findings, page, by=("finding_id",)), "withheld": withheld}, fields)
@@ -183,7 +184,7 @@ def register_security_read_tools(server: MCPServer) -> None:
             }
         policy = exposure_policy_of(ctx)
         return asdict(compute_security_metrics(
-            anchor_entity_id, snapshot_store=snapshot_store, vex_store=vex_store, policy=policy,
+            signal_anchor(anchor_entity_id), snapshot_store=snapshot_store, vex_store=vex_store, policy=policy,
         ))
 
     @server.tool(

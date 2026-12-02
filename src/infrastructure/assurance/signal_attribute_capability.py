@@ -29,6 +29,7 @@ from src.application.viewpoints.ports import (
     SignalMetricsBatch,
 )
 from src.domain.assurance.classification import most_sensitive
+from src.infrastructure.assurance.anchor_reader import signal_anchor
 from src.infrastructure.mcp.assurance_mcp.context import AssuranceContext, get_assurance_context
 
 
@@ -59,18 +60,20 @@ class AssuranceSignalAttributeCapability:
         basis_snapshots: list[SignalBasisSnapshot] = []
         classifications: list[str] = []
         for entity_id in entity_ids:
+            # A diagram may draw a promoted element by its proxy: its values are the element's, keyed as drawn.
+            anchor = signal_anchor(entity_id)
             token = take_snapshot(
-                entity_id, availability=store, snapshot_store=snapshot_store,
+                anchor, availability=store, snapshot_store=snapshot_store,
                 vex_store=vex_store, exposure_ceiling=policy.ceiling,
             )
             tokens[entity_id] = token
             metrics = compute_security_metrics(
-                entity_id, snapshot_store=snapshot_store, vex_store=vex_store, policy=policy,
+                anchor, snapshot_store=snapshot_store, vex_store=vex_store, policy=policy,
             )
             if metrics.basis_snapshot_id is None:
                 continue  # no active snapshot of this engagement: absent values, never fabricated zeros
             basis_snapshots.append(SignalBasisSnapshot(
-                anchor_entity_id=entity_id,
+                anchor_entity_id=anchor,
                 snapshot_id=metrics.basis_snapshot_id,
                 activated_at=metrics.basis_activated_at or "",
             ))

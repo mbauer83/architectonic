@@ -14,7 +14,8 @@ from src.config.workspace_paths import resolve_workspace_repo_roots
 from src.domain.baseline_standing import EnterpriseBaseline
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, DiagramRecord, EntityRecord
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
-from src.infrastructure.artifact_index import shared_artifact_index
+from src.infrastructure.artifact_index import as_elements, shared_artifact_index
+from src.infrastructure.derived_neighbors import direct_neighbors
 from src.infrastructure.search.provider import semantic_provider_for
 
 USAGE = """\
@@ -133,7 +134,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     catalogs = process_runtime_catalogs()
-    index = shared_artifact_index(repo)
+    index = as_elements(shared_artifact_index(repo))
     registry = ArtifactRepository(
         index,
         excluded_entity_types=catalogs.ontology.entity_types_with_class("internal"),
@@ -279,7 +280,7 @@ def _format_connection_edge(conn: ConnectionRecord, *, entity_id: str) -> str:
 
 
 def _print_neighbors(registry: Any, *, entity_id: str, max_hops: int, conn_type: str | None) -> None:
-    neighbors = registry.find_neighbors(entity_id, max_hops=max_hops, conn_type=conn_type)
+    neighbors = direct_neighbors(entity_id, max_hops=max_hops, conn_type=conn_type, graph=registry)
     for hop, nids in sorted(neighbors.items(), key=lambda x: int(x[0])):
         print(f"\nHop {hop} neighbors:")
         for nid in sorted(nids):

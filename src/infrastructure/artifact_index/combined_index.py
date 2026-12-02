@@ -47,6 +47,11 @@ class CombinedArtifactView(
         self.close()
 
     @property
+    def halves(self) -> tuple[ReadableArtifactStore, ReadableArtifactStore]:
+        """The engagement's index and the enterprise's, which another reading of the two may compose."""
+        return self._engagement, self._enterprise
+
+    @property
     def repo_mounts(self) -> list[RepoMount]:
         return [*self._engagement.repo_mounts, *self._enterprise.repo_mounts]
 

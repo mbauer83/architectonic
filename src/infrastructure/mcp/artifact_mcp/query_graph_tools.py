@@ -7,7 +7,7 @@ from src.application.response_shaping import hoisted_page_body
 from src.domain.ontology_representation.artifact_types import ConnectionRecord
 from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, SortKey, page_after
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
-from src.infrastructure.derived_neighbors import DerivationLimitError, derive_neighbors
+from src.infrastructure.derived_neighbors import DerivationLimitError, derive_neighbors, direct_neighbors
 from src.infrastructure.mcp import execution_failure as failures
 from src.infrastructure.mcp.artifact_mcp.context import (
     RepoScope,
@@ -151,8 +151,8 @@ def register_query_graph_tools(mcp: MCPServer) -> None:
         entity_id = expand_artifact_id(repo, entity_id)
 
         if traversal == "direct":
-            neighbors = repo.find_neighbors(entity_id, max_hops=max_hops, conn_type=conn_type)
-            normalized: dict[str, object] = {key: sorted(values) for key, values in neighbors.items()}
+            normalized: dict[str, object] = dict(
+                direct_neighbors(entity_id, max_hops=max_hops, conn_type=conn_type, graph=repo))
         else:
             try:
                 derived = derive_neighbors(
@@ -169,7 +169,8 @@ def register_query_graph_tools(mcp: MCPServer) -> None:
         ab = _allowed_bindings_for(diagram_type)
         result: dict[str, object] = {
             "repo_scope": repo_scope,
-            "entity_id": entity_id,
+            # Named as its neighbours are: a traversal started at a proxy is the promoted element's.
+            "entity_id": through_proxy(entity_id, repo)[0],
             "max_hops": max_hops,
             "traversal": traversal,
             "neighbors": normalized,

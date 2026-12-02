@@ -1,4 +1,5 @@
 from .bootstrap import notify_paths_changed
+from .element_view import as_elements
 from .factory import combined_artifact_index, mutable_artifact_index, shared_artifact_index
 from .service import ArtifactIndex
 from .types import EntityContextConnection, EntityContextCounts, EntityContextReadModel
@@ -10,6 +11,7 @@ __all__ = [
     "EntityContextReadModel",
     "ArtifactIndex",
     "ReadModelVersion",
+    "as_elements",
     "combined_artifact_index",
     "mutable_artifact_index",
     "notify_paths_changed",

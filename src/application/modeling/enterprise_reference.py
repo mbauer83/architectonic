@@ -78,6 +78,26 @@ def through_proxy(artifact_id: str, elements: EntityLookup) -> tuple[str, bool]:
     return (target, True) if target is not None else (artifact_id, False)
 
 
+class ReferenceListing(Protocol):
+    """The one architecture read naming many ids through their proxies needs: the references it holds."""
+
+    def list_entities(self, *, artifact_type: str | None = None) -> "list[EntityRecord]": ...
+
+
+def proxied_targets(elements: ReferenceListing) -> dict[str, str]:
+    """Every proxy `elements` holds, by its own id, to the enterprise artifact it stands for.
+
+    `through_proxy` for a set of ids rather than one: whoever names many ids — a neighbourhood, the ends of
+    many relations — reads `proxied_targets(elements).get(found, found)` for each, from one listing of the
+    references rather than one lookup per id.
+    """
+    return {
+        record.artifact_id: target
+        for record in elements.list_entities(artifact_type=GLOBAL_ARTIFACT_REFERENCE_TYPE)
+        if (target := proxied_target(record)) is not None
+    }
+
+
 def proxied_kind(fields: Mapping[str, object]) -> ArtifactKind | None:
     """Which kind of artifact this reference stands for, or None where it names none this can hold.
 
