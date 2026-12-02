@@ -147,8 +147,8 @@ reads exactly like a successful scan. The shipped generators always request one.
 classification ceiling are excluded from every count, maximum, and list — never
 filtered afterwards, which would let a hidden record influence a visible figure. A
 finding is withheld when its component is withheld, so the two never disagree.
-Where your ceiling is below `TLP:RED`, a list and the vulnerability impact carry
-`visibility_limited: true`: records above the ceiling may exist. They never say how
+Where your ceiling is below `TLP:RED`, a list, the security metrics and the
+vulnerability impact carry `visibility_limited: true`: records above the ceiling may exist. They never say how
 many, and records of an engagement you do not read are not reflected at all. A
 filtered result is never presented as a clean one.
 

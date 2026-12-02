@@ -4,9 +4,12 @@ visible VEX revisions, exposure policy).
 Filter-before-aggregate: the exposure policy is applied to components,
 findings, and VEX revisions BEFORE any count, maximum, band, or classification
 is computed. Classification is the maximum TLP of VISIBLE contributors; no
-total is ever computed from hidden rows; all-hidden yields an empty
-``visibility_limited`` projection — never "zero vulnerabilities". Visibility is
-evaluated before suppression: a VEX revision the caller cannot see never
+total is ever computed from hidden rows. ``visibility_limited`` and the
+``visibility_limited`` content state are the exposure policy's ceiling notice — that
+the reader's view may be partial — never whether a record was in fact withheld, which
+would tell a reader that one exists: a reader below ``TLP:RED`` is never told
+``complete`` or ``no_findings``. ``no_active_snapshot`` is said where the reader may
+see no active snapshot. Visibility is evaluated before suppression: a VEX revision the caller cannot see never
 suppresses a finding the caller can see.
 
 Vocabulary is unit-explicit: severity-band counts and per-directness counts
@@ -83,12 +86,13 @@ def compute_security_metrics(
     policy: AssuranceExposurePolicy,
 ) -> SecurityMetrics:
     empty: dict[str, int] = {}
+    limited = policy.scope().visibility_limited
     # Another engagement's posture is not this reader's to see here, nor that there is one.
     snapshot = addressed_active_snapshot(anchor_entity_id, snapshot_store, policy)
     if snapshot is None:
         return SecurityMetrics(
             availability="available", content_state="no_active_snapshot",
-            visibility_limited=False,
+            visibility_limited=limited,
             basis_snapshot_id=None, basis_activated_at=None, basis_engagement=None, computed_classification=None,
             component_count=0, finding_total=0, open_component_findings=empty,
             distinct_open_vulnerabilities=0, severity_band_counts=empty,
@@ -99,14 +103,12 @@ def compute_security_metrics(
     snapshot_id = str(snapshot["snapshot_id"])
 
     # Filter BEFORE any aggregation.
-    visible_components, components_held_back = policy.filter_security_records(
-        snapshot_store.list_snapshot_components(snapshot_id))
-    visible_findings, findings_held_back = policy.filter_security_records(
-        snapshot_store.list_snapshot_findings(snapshot_id))
-    visible_vex, _vex_held_back = policy.filter_security_records([
+    visible_components = policy.filter_security_records(snapshot_store.list_snapshot_components(snapshot_id)).visible
+    visible_findings = policy.filter_security_records(snapshot_store.list_snapshot_findings(snapshot_id)).visible
+    visible_vex = policy.filter_security_records([
         row for row in vex_store.list_anchor_assessments(anchor_entity_id)
         if policy.engagement_of(row) == policy.engagement_of(snapshot)
-    ])
+    ]).visible
 
     visible_component_ids = {str(c["component_id"]) for c in visible_components}
     component_by_id = {str(c["component_id"]): c for c in visible_components}
@@ -154,21 +156,14 @@ def compute_security_metrics(
     )
     classification = _max_tlp([snapshot, *visible_components, *visible_findings])
 
-    # The flag means content was ACTUALLY withheld from THIS response — not merely
-    # that the session ceiling sits below the top level. A read that returns everything
-    # in the store must not carry a "some info hidden" caveat.
-    anything_hidden = components_held_back or findings_held_back
-    if not visible_components and anything_hidden:
-        content_state: ContentState = "visibility_limited"
-    elif not open_findings and not visible_findings:
-        content_state = "visibility_limited" if anything_hidden else "no_findings"
-    else:
-        content_state = "visibility_limited" if anything_hidden else "complete"
+    # The ceiling notice, not whether this snapshot held anything back: that would say a hidden record exists.
+    content_state: ContentState = (
+        "visibility_limited" if limited else "no_findings" if not visible_findings else "complete")
 
     return SecurityMetrics(
         availability="available",
         content_state=content_state,
-        visibility_limited=anything_hidden,
+        visibility_limited=limited,
         basis_snapshot_id=snapshot_id,
         basis_activated_at=str(snapshot.get("activated_at") or ""),
         basis_engagement=policy.engagement_of(snapshot),

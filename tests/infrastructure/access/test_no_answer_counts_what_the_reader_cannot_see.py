@@ -168,6 +168,7 @@ _REST = {
     "components": f"/api/assurance/arch-artifacts/{ANCHOR}/security-components",
     "findings": f"/api/assurance/arch-artifacts/{ANCHOR}/security-findings",
     "impact": f"/api/assurance/vulnerabilities/{VULNERABILITY}/impact",
+    "metrics": f"/api/assurance/arch-artifacts/{ANCHOR}/security-metrics",
 }
 _MCP: dict[str, tuple[str, dict[str, Any]]] = {
     "nodes": ("assurance_list_nodes", {}),
@@ -175,6 +176,7 @@ _MCP: dict[str, tuple[str, dict[str, Any]]] = {
     "findings": ("assurance_list_vulnerabilities", {"assessed_entity_id": ANCHOR}),
     "every finding": ("assurance_list_vulnerabilities", {}),
     "impact": ("assurance_vulnerability_impact", {"identifier": VULNERABILITY}),
+    "metrics": ("assurance_security_metrics", {"anchor_entity_id": ANCHOR}),
 }
 
 
@@ -214,6 +216,8 @@ def test_records_hidden_by_clearance_or_engagement_change_no_number_in_any_answe
     for surface in without:
         assert _shape(beside[surface]) == _shape(without[surface]), surface
         assert beside[surface].get("notes") == without[surface].get("notes"), surface
+    for surface in ("REST metrics", "MCP metrics"):
+        assert beside[surface]["content_state"] == without[surface]["content_state"] == "visibility_limited", surface
 
 
 #: Identifiers only records the reader cannot see report: an alias another engagement's scan used, an alias a
@@ -290,3 +294,42 @@ def test_an_identifier_only_hidden_records_report_answers_as_one_nothing_reports
         assert seen["found"] is hidden["found"] is True
         assert hidden["aliases"] == seen["aliases"] == [VULNERABILITY], transport
         assert _shape(hidden) == _shape(seen), transport
+
+
+def _store_of_snapshots(tmp_path: Path, name: str, *, with_hidden: bool) -> SimpleNamespace:
+    """No active snapshot the reader may see. With `with_hidden`, another engagement's snapshot of the element and
+    one of the reader's engagement classified above their clearance."""
+    opened = _opened(tmp_path / name / "store.db")
+    if with_hidden:
+        _ingested(opened, OTHER, {"C1": TLP_AMBER})
+        _ingested(opened, ENGAGEMENT, {"C1": TLP_AMBER})
+        connection = opened.store._thread_conn_or_none()  # noqa: SLF001
+        connection.execute(
+            "UPDATE security_signal_snapshots SET tlp = ? WHERE engagement = ?", (TLP_RED, ENGAGEMENT))
+        connection.commit()
+    return opened
+
+
+def test_a_snapshot_the_reader_cannot_see_answers_the_metrics_as_none(
+    served: ServedAccounts, current: SimpleNamespace, tmp_path: Path,
+) -> None:
+    """Old behaviour: the metrics answered from the active snapshot of the reader's engagement whatever its level,
+    and decided ``content_state`` and ``visibility_limited`` by whether its records had in fact been held back — so
+    a reader learnt that a snapshot above their clearance existed, and that it held something."""
+    reader = cleared(served.identity, account(served.identity, "bo", role=READER), TLP_AMBER)
+    stores = {
+        hidden: _store_of_snapshots(tmp_path, f"snapshots-{hidden}", with_hidden=hidden) for hidden in (False, True)
+    }
+    answers = {}
+    for hidden, opened in stores.items():
+        current.bundle = opened
+        browser = served.client(origin=HTTPS)
+        assert served.log_in(browser, "bo").status_code == 200
+        answer = browser.get(_REST["metrics"])
+        assert answer.status_code == 200, answer.text
+        answers[hidden] = {"REST": answer.json(), "MCP": _tool(served, reader, *_MCP["metrics"])}
+        opened.store.lock()
+
+    for transport in ("REST", "MCP"):
+        assert answers[False][transport]["content_state"] == "no_active_snapshot", transport
+        assert answers[True][transport] == answers[False][transport], transport
