@@ -1890,6 +1890,9 @@ export interface paths {
          * Seal Baseline
          * @description Sealing *is* creating a baseline, so it posts to the collection rather than naming the act
          *     in a trailing segment: there is no other way to make one, and no baseline to seal beforehand.
+         *
+         *     A baseline sealed for an analysis the caller may not see — of another engagement, or above their
+         *     clearance — is refused as one sealed for an analysis that does not exist (404), as node creation is.
          */
         post: operations["assurance_seal_baseline"];
         delete?: never;

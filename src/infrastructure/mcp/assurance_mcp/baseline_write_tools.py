@@ -12,6 +12,7 @@ from __future__ import annotations
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.assurance import mutations as mutations
+from src.application.assurance.exposure import Visible, exposure_policy_of
 from src.infrastructure.assurance.write_serialization import run_write
 from src.infrastructure.mcp.assurance_mcp import _refusals
 from src.infrastructure.mcp.assurance_mcp._write_envelopes import _envelope
@@ -38,6 +39,11 @@ def register_baseline_write_tools(server: MCPServer) -> None:
     ) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
+        # An analysis this session may not see is refused as one that does not exist (REST does the same).
+        if analysis_id is not None and not isinstance(
+            exposure_policy_of(ctx).apply_analysis(ctx.store.get_analysis(analysis_id)), Visible,
+        ):
+            return _refusals.not_found(analysis_id, path="analysis_id")
         return run_write(lambda: ctx.archive.seal_baseline(notes=notes, analysis_id=analysis_id))
 
     @server.tool(
