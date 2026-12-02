@@ -58,32 +58,29 @@ _AMBER = AssuranceExposurePolicy("TLP:AMBER", True)
 
 class TestComponents:
     def test_active_components_exposure_filtered(self) -> None:
-        visible, withheld = list_active_components("APP@1", snapshot_store=_store(), policy=_AMBER)
+        visible = list_active_components("APP@1", snapshot_store=_store(), policy=_AMBER)
         assert [c["component_id"] for c in visible] == ["C1"]  # C2 is TLP:RED
-        assert withheld == 1
 
     def test_no_active_snapshot_is_empty(self) -> None:
-        visible, withheld = list_active_components("APP@absent", snapshot_store=_store(), policy=_AMBER)
-        assert visible == [] and withheld == 0
+        assert list_active_components("APP@absent", snapshot_store=_store(), policy=_AMBER) == []
 
 
 class TestFindings:
     def test_finding_on_hidden_component_is_hidden_with_it(self) -> None:
         # F2's component C2 is TLP:RED (hidden) → F2 is withheld even though F2's own tlp is AMBER.
-        findings, withheld = list_active_findings("APP@1", snapshot_store=_store(), policy=_AMBER)
+        findings = list_active_findings("APP@1", snapshot_store=_store(), policy=_AMBER)
         assert [f["finding_id"] for f in findings] == ["F1"]
-        assert withheld == 1
         assert findings[0]["assessed_entity_id"] == "APP@1"
         assert findings[0]["component_name"] == "requests"
         assert findings[0]["component_purl"] == "pkg:pypi/requests@2"
 
     def test_scope_to_one_component_by_purl(self) -> None:
-        findings, _ = list_active_findings(
+        findings = list_active_findings(
             "APP@1", snapshot_store=_store(), policy=_AMBER, purl="pkg:pypi/requests@2")
         assert [f["finding_id"] for f in findings] == ["F1"]
 
     def test_scope_to_absent_component_is_empty(self) -> None:
-        findings, _ = list_active_findings(
+        findings = list_active_findings(
             "APP@1", snapshot_store=_store(), policy=_AMBER, component_id="C-absent")
         assert findings == []
 
@@ -126,10 +123,9 @@ def _two_entity_store() -> _FakeStore:
 
 class TestAllActiveFindings:
     def test_findings_across_all_assessed_entities_are_tagged(self) -> None:
-        findings, withheld = list_all_active_findings(snapshot_store=_two_entity_store(), policy=_AMBER)
+        findings = list_all_active_findings(snapshot_store=_two_entity_store(), policy=_AMBER)
         # Deterministic: assessed entities sorted, so backend (APP@backend) before gui (APP@gui).
         assert [(f["assessed_entity_id"], f["finding_id"]) for f in findings] == [
             ("APP@backend", "F1"),
             ("APP@gui", "F3"),
         ]
-        assert withheld == 0

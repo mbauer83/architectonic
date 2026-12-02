@@ -88,18 +88,18 @@ describe('withheld and empty states', () => {
   it('always surfaces withheld records', () => {
     /* A filtered list that looks complete is the failure exposure filtering must
        not produce. */
-    expect(withheldNote({ items: [], withheld: 3 })).toMatch(/3 records/)
-    expect(withheldNote({ items: [], withheld: 1 })).toMatch(/1 record /)
-    expect(withheldNote({ items: [], withheld: 0 })).toBeNull()
+    expect(withheldNote({ items: [], visibility_limited: true })).toMatch(/above your classification ceiling/)
+    expect(withheldNote({ items: [], visibility_limited: false })).toBeNull()
+    expect(withheldNote({ items: [] })).toBeNull()
   })
 
   it('distinguishes "nothing found" from "nothing you may see"', () => {
-    expect(emptyMessage({ items: [], withheld: 0 })).toMatch(/No vulnerability findings/)
-    expect(emptyMessage({ items: [], withheld: 2 })).toMatch(/visible at your classification/)
+    expect(emptyMessage({ items: [], visibility_limited: false })).toMatch(/No vulnerability findings/)
+    expect(emptyMessage({ items: [], visibility_limited: true })).toMatch(/visible at your classification/)
   })
 
   it('is silent when there are findings to show', () => {
-    expect(emptyMessage({ items: [finding()], withheld: 0 })).toBeNull()
+    expect(emptyMessage({ items: [finding()], visibility_limited: false })).toBeNull()
   })
 
   it('prefers an explicit backend reason', () => {

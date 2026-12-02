@@ -21,7 +21,7 @@ from src.application.assurance.node_listing import (
 from src.application.assurance.node_sorting import MOST_RECENTLY_UPDATED_FIRST
 from src.application.response_shaping import page_body, project_page
 from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, PageRequest
-from src.infrastructure.mcp.assurance_mcp.context import _exposure_log, get_assurance_context
+from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context
 from src.infrastructure.mcp.read_tool_responses import FIELDS_HINT, page_size
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
 
@@ -68,14 +68,10 @@ def register_node_list_tools(server: MCPServer) -> None:
             sort=sort, order=order,
             page=PageRequest(limit=page_size("assurance_list_nodes", limit), cursor=cursor),
         )
-        if listing.withheld:
-            _exposure_log.info(
-                "list_nodes: ceiling=%s withheld=%d", policy.ceiling, listing.withheld,
-            )
         return project_page({
             **page_body(listing.page),
             "items": [node_row(node) for node in listing.page.items],
-            "withheld": listing.withheld,
+            "visibility_limited": policy.scope().visibility_limited,
         }, fields)
 
     @server.tool(

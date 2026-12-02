@@ -98,7 +98,7 @@ class TestNodePages:
             page=PageRequest(),
         )
 
-        assert (listing.page.total, listing.withheld) == (1, 1)
+        assert listing.page.total == 1
 
 
 class TestRowsName:

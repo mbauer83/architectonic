@@ -23,11 +23,12 @@ export interface SecurityFinding {
   component_directness?: string | null
 }
 
-/** Every page of an anchor's findings, walked: the items, how many there are, and what was held back. */
+/** Every page of an anchor's findings, walked: the items, how many there are, and whether the view may be partial. */
 export interface FindingsPayload {
   items?: SecurityFinding[]
   total?: number
-  withheld?: number
+  /** The reader's ceiling is below the store's top level: records above it may exist. Never how many. */
+  visibility_limited?: boolean
   reason?: string
 }
 
@@ -109,21 +110,20 @@ export const groupByComponent = (findings: SecurityFinding[]): ComponentGroup[] 
 }
 
 /**
- * Withheld records are surfaced, never silently dropped: a filtered list that
- * looks complete is the failure mode exposure filtering must not produce.
+ * A partial view is said, never silently presented as complete: a filtered list that
+ * looks complete is the failure mode exposure filtering must not produce. How many
+ * records are held back is not the reader's to know, so the note never counts them.
  */
-export const withheldNote = (payload: FindingsPayload): string | null => {
-  const withheld = payload.withheld ?? 0
-  if (withheld <= 0) return null
-  return `${withheld} record${withheld === 1 ? '' : 's'} above your classification ceiling `
-    + 'are not shown.'
-}
+export const withheldNote = (payload: FindingsPayload): string | null =>
+  payload.visibility_limited === true
+    ? 'Records above your classification ceiling, if there are any, are not shown.'
+    : null
 
 export const emptyMessage = (payload: FindingsPayload): string | null => {
   if (payload.reason) return payload.reason
   if ((payload.items ?? []).length > 0) return null
-  if ((payload.withheld ?? 0) > 0) {
-    // Distinct from "clean": everything there is, is hidden from this caller.
+  if (payload.visibility_limited === true) {
+    // Distinct from "clean": there may be findings this caller is not cleared to see.
     return 'No findings are visible at your classification ceiling.'
   }
   return 'No vulnerability findings in the active snapshot for this entity.'

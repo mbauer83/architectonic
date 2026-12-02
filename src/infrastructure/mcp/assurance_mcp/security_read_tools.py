@@ -25,6 +25,12 @@ from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context
 from src.infrastructure.mcp.read_tool_responses import FIELDS_HINT, PAGE_HINT, page_size
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
 
+#: What the one notice of a partial view says, and what it does not.
+_PARTIAL_HINT = (
+    "visibility_limited is true when your clearance is below the store's top level, so records above it may "
+    "exist; it never says how many. "
+)
+
 
 def register_security_read_tools(server: MCPServer) -> None:
     ctx = get_assurance_context()
@@ -38,7 +44,8 @@ def register_security_read_tools(server: MCPServer) -> None:
         description=(
             "List the software components of the ACTIVE security signal snapshot for an "
             "architecture anchor (the current SBOM). Exposure-filtered by the TLP ceiling. "
-            "Requires the assurance store to be unlocked. One page of components, by id. " + PAGE_HINT + FIELDS_HINT
+            "Requires the assurance store to be unlocked. One page of components, by id. " + _PARTIAL_HINT + PAGE_HINT
+            + FIELDS_HINT
         ),
         annotations=READ_ONLY,
     )
@@ -53,10 +60,14 @@ def register_security_read_tools(server: MCPServer) -> None:
         snapshot_store = ctx.snapshot_store
         if snapshot_store is None:
             return {**records_page([], PageRequest(), by=("component_id",)), "reason": "no co-located signals store"}
-        components, withheld = list_active_components(
-            signal_anchor(anchor_entity_id), snapshot_store=snapshot_store, policy=_policy())
+        policy = _policy()
+        components = list_active_components(
+            signal_anchor(anchor_entity_id), snapshot_store=snapshot_store, policy=policy)
         page = PageRequest(limit=page_size("assurance_list_bom_components", limit), cursor=cursor)
-        return project_page({**records_page(components, page, by=("component_id",)), "withheld": withheld}, fields)
+        return project_page({
+            **records_page(components, page, by=("component_id",)),
+            "visibility_limited": policy.scope().visibility_limited,
+        }, fields)
 
     @server.tool(
         name="assurance_list_vulnerabilities",
@@ -69,7 +80,7 @@ def register_security_read_tools(server: MCPServer) -> None:
             "assurance_security_stats.assessed_entities), or pass one to scope to a single entity. "
             "Optionally scope to one component by purl or component_id. Exposure-filtered; a "
             "finding is hidden when its component is. Requires the assurance store to be unlocked. "
-            "One page of findings, by id. " + PAGE_HINT + FIELDS_HINT
+            "One page of findings, by id. " + _PARTIAL_HINT + PAGE_HINT + FIELDS_HINT
         ),
         annotations=READ_ONLY,
     )
@@ -87,15 +98,19 @@ def register_security_read_tools(server: MCPServer) -> None:
         snapshot_store = ctx.snapshot_store
         if snapshot_store is None:
             return {**records_page([], PageRequest(), by=("finding_id",)), "reason": "no co-located signals store"}
-        if assessed_entity_id is None:
-            findings, withheld = list_all_active_findings(
-                snapshot_store=snapshot_store, policy=_policy(), purl=purl, component_id=component_id)
-        else:
-            findings, withheld = list_active_findings(
-                signal_anchor(assessed_entity_id), snapshot_store=snapshot_store, policy=_policy(),
+        policy = _policy()
+        findings = (
+            list_all_active_findings(snapshot_store=snapshot_store, policy=policy, purl=purl, component_id=component_id)
+            if assessed_entity_id is None
+            else list_active_findings(
+                signal_anchor(assessed_entity_id), snapshot_store=snapshot_store, policy=policy,
                 purl=purl, component_id=component_id)
+        )
         page = PageRequest(limit=page_size("assurance_list_vulnerabilities", limit), cursor=cursor)
-        return project_page({**records_page(findings, page, by=("finding_id",)), "withheld": withheld}, fields)
+        return project_page({
+            **records_page(findings, page, by=("finding_id",)),
+            "visibility_limited": policy.scope().visibility_limited,
+        }, fields)
 
     @server.tool(
         name="assurance_vulnerability_impact",

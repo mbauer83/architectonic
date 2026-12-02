@@ -48,8 +48,8 @@ def test_an_item_with_no_or_an_empty_engagement_is_unassigned() -> None:
 def test_the_analysis_listing_keeps_only_the_unassigned_when_asked() -> None:
     store = _Store([_record(1, None), _record(2, "ENG"), _record(3, None)])
 
-    narrowed, _ = list_visible_analyses(store, _EVERYONE, AnalysisFilter(unassigned=True))  # type: ignore[arg-type]
-    everything, _ = list_visible_analyses(store, _EVERYONE, AnalysisFilter())  # type: ignore[arg-type]
+    narrowed = list_visible_analyses(store, _EVERYONE, AnalysisFilter(unassigned=True))  # type: ignore[arg-type]
+    everything = list_visible_analyses(store, _EVERYONE, AnalysisFilter())  # type: ignore[arg-type]
 
     assert [a["analysis_id"] for a in narrowed] == ["ANA@1", "ANA@3"]
     assert len(everything) == 3
@@ -58,10 +58,9 @@ def test_the_analysis_listing_keeps_only_the_unassigned_when_asked() -> None:
 def test_the_filter_is_applied_before_the_exposure_policy() -> None:
     store = _Store([_record(1, None), _record(2, None, tlp="TLP:RED")])
 
-    visible, withheld = list_visible_analyses(store, _GREEN, AnalysisFilter(unassigned=True))  # type: ignore[arg-type]
+    visible = list_visible_analyses(store, _GREEN, AnalysisFilter(unassigned=True))  # type: ignore[arg-type]
 
     assert [a["analysis_id"] for a in visible] == ["ANA@1"]
-    assert withheld == 1
 
 
 def test_the_node_listing_keeps_only_the_unassigned_when_asked() -> None:

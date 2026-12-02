@@ -5,9 +5,10 @@ DTOs never repeat it. Each carries the *reason* it is empty rather than an empty
 to interpret: "no co-located signals store" and "this snapshot changed mid-evaluation" are different
 answers, and only one of them is worth retrying.
 
-``visibility_limited`` and ``withheld`` are declared, not optional. Exposure filtering runs before
-the count, so a caller reading a list without knowing whether anything was withheld would report a
-clean posture that is merely a redacted one.
+``visibility_limited`` is declared, not optional. Exposure filtering runs before the count, so a caller
+reading a list without knowing that its view may be partial would report a clean posture that is merely a
+redacted one. It is a yes or no from the reader's ceiling and never a number: how many records a reader
+cannot see is not theirs to know, and that another engagement holds any is not either.
 
 The **rows** stay open where they carry a signal feed's own schema — a CycloneDX component, an OSV
 finding, a VEX revision. Those vocabularies belong to the feeds, and re-declaring them here would
@@ -61,7 +62,8 @@ class SecurityComponentListResponse(PageEnvelope):
     """One page of an anchor's active components, by component id; ``reason`` where there is no store."""
 
     items: list[SecurityComponentRecord] = []
-    withheld: int = 0
+    #: True when the reader's ceiling is below the store's top level, so records above it may exist.
+    visibility_limited: bool = False
     reason: str | None = None
 
 
@@ -81,7 +83,8 @@ class SecurityFindingListResponse(PageEnvelope):
     """One page of an anchor's active findings, by finding id; ``reason`` where there is no store."""
 
     items: list[SecurityFindingRecord] = []
-    withheld: int = 0
+    #: True when the reader's ceiling is below the store's top level, so records above it may exist.
+    visibility_limited: bool = False
     reason: str | None = None
 
 
@@ -249,11 +252,9 @@ class VulnerabilityImpactResponse(Closed):
     open_entity_count: int | None = None
     max_severity_band: str | None = None
     max_cvss_score: float | None = None
-    #: Entities the exposure policy withheld from this answer. Reported, because a count the
-    #: caller cannot see is the difference between "affects nothing else" and "affects things you
-    #: may not read".
-    withheld_count: int | None = None
-    withheld_count: int | None = None
+    #: True when the reader's ceiling is below the store's top level: the difference between "affects
+    #: nothing else" and "may affect things you cannot read". Never how many.
+    visibility_limited: bool | None = None
 
 
 class SignalAnchorTypeListResponse(Closed):

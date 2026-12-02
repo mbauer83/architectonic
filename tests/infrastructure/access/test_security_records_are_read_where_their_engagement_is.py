@@ -177,7 +177,7 @@ class TestAReadNeedsTheRecordsEngagement:
         assert [c["name"] for c in _items(bo.get(f"/api/assurance/arch-artifacts/{here}/security-components"))] == [
             f"lib-of-{ENGAGEMENT}"]
         hidden = bo.get(f"/api/assurance/arch-artifacts/{there}/security-components").json()
-        assert hidden["items"] == [] and hidden["withheld"] == 0, "not even how many another engagement holds"
+        assert hidden["items"] == [] and "withheld" not in hidden, "not even how many another engagement holds"
         assert _items(bo.get(f"/api/assurance/arch-artifacts/{there}/security-findings")) == []
         assert len(_items(bo.get(f"/api/assurance/arch-artifacts/{here}/security-findings"))) == 1
         assert bo.get(f"/api/assurance/arch-artifacts/{there}/security-metrics").json()["content_state"] == (
@@ -215,7 +215,7 @@ class TestAReadNeedsTheRecordsEngagement:
         findings = _tool(served, bo, "assurance_list_vulnerabilities", {})
         stats = _tool(served, bo, "assurance_security_stats", {})
 
-        assert components["items"] == [] and components["withheld"] == 0
+        assert components["items"] == [] and "withheld" not in components
         assert {finding["assessed_entity_id"] for finding in findings["items"]} == {ANCHOR[ENGAGEMENT]}
         assert [entity["entity_id"] for entity in stats["assessed_entities"]] == [ANCHOR[ENGAGEMENT]]
 

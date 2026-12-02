@@ -95,7 +95,7 @@ def list_analyses(
     ctx, pol = build_policy()
     if pol.check_locked():
         raise locked_response()
-    visible, _withheld = list_visible_analyses(
+    visible = list_visible_analyses(
         ctx.store, pol, AnalysisFilter(method=method, status=status, unassigned=unassigned),
     )
     scope = pol.scope()

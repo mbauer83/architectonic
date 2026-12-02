@@ -28,10 +28,10 @@ class AnalysisFilter:
 
 def list_visible_analyses(
     store: ConfidentialAssuranceStore, policy: AssuranceExposurePolicy, narrowed_by: AnalysisFilter,
-) -> tuple[list[Record], int]:
-    """The analyses `narrowed_by` selects that the reader may see, and how many it withheld."""
+) -> list[Record]:
+    """The analyses `narrowed_by` selects that the reader may see."""
     matched = [
         analysis for analysis in store.list_analyses(method=narrowed_by.method, status=narrowed_by.status)
         if not narrowed_by.unassigned or records_no_engagement(analysis)
     ]
-    return policy.filter_analyses(matched)
+    return policy.filter_analyses(matched).visible

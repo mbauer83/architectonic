@@ -40,9 +40,9 @@ def exposed_graph(
     store: ConfidentialAssuranceStore, policy: AssuranceExposurePolicy, *, analysis_id: str | None = None,
 ) -> ExposedGraph:
     """The graph `policy` admits, of the whole store or of the analysis `analysis_id` authored."""
-    nodes, withheld = policy.filter_nodes(store.list_nodes(analysis_id=analysis_id))
+    nodes, held_back = policy.filter_nodes(store.list_nodes(analysis_id=analysis_id))
     node_ids = frozenset(str(node["node_id"]) for node in nodes)
-    limited = withheld > 0 if analysis_id is not None else policy.scope().visibility_limited
+    limited = held_back if analysis_id is not None else policy.scope().visibility_limited
     return ExposedGraph(nodes, policy.filter_edges(store.list_edges(), node_ids), limited)
 
 

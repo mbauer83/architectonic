@@ -18735,10 +18735,10 @@ export interface components {
             /** Total */
             total: number;
             /**
-             * Withheld
-             * @default 0
+             * Visibility Limited
+             * @default false
              */
-            withheld: number;
+            visibility_limited: boolean;
         };
         /**
          * SecurityComponentRecord
@@ -18778,10 +18778,10 @@ export interface components {
             /** Total */
             total: number;
             /**
-             * Withheld
-             * @default 0
+             * Visibility Limited
+             * @default false
              */
-            withheld: number;
+            visibility_limited: boolean;
         };
         /**
          * SecurityFindingRecord
@@ -20895,8 +20895,8 @@ export interface components {
             reason?: string | null;
             /** Status */
             status?: string | null;
-            /** Withheld Count */
-            withheld_count?: number | null;
+            /** Visibility Limited */
+            visibility_limited?: boolean | null;
         };
         /** WithdrawBody */
         WithdrawBody: {

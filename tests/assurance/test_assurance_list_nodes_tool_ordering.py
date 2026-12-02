@@ -96,7 +96,7 @@ def test_ordering_never_widens_what_an_agent_may_see(monkeypatch) -> None:
             result = list_nodes(sort=sort, order=order)
             assert {node["node_id"] for node in result["items"]} == {"LSS@1", "CON@3"}
             assert result["total"] == 2
-            assert result["withheld"] == 1
+            assert "withheld" not in result and result["visibility_limited"] is True
             assert _SECRET_NAME not in str(result)
 
 

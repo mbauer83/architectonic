@@ -147,8 +147,10 @@ reads exactly like a successful scan. The shipped generators always request one.
 classification ceiling are excluded from every count, maximum, and list — never
 filtered afterwards, which would let a hidden record influence a visible figure. A
 finding is withheld when its component is withheld, so the two never disagree.
-Where anything was withheld, the surface says so; a filtered result is never
-presented as a clean one.
+Where your ceiling is below `TLP:RED`, a list and the vulnerability impact carry
+`visibility_limited: true`: records above the ceiling may exist. They never say how
+many, and records of an engagement you do not read are not reflected at all. A
+filtered result is never presented as a clean one.
 
 **VEX is reported, not silently applied.** An entity assessed `not_affected` or
 `fixed` still appears, carrying that status — dropping it would make a

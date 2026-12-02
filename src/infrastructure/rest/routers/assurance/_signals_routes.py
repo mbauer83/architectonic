@@ -151,9 +151,11 @@ def security_components(arch_artifact_id: str, page: PageQuery) -> dict[str, Any
     snapshot_store = ctx.snapshot_store
     if snapshot_store is None:
         return {**records_page([], page, by=("component_id",)), "reason": _NO_SIGNALS_STORE}
-    components, withheld = list_active_components(
-        signal_anchor(arch_artifact_id), snapshot_store=snapshot_store, policy=pol)
-    return {**records_page(components, page, by=("component_id",)), "withheld": withheld}
+    components = list_active_components(signal_anchor(arch_artifact_id), snapshot_store=snapshot_store, policy=pol)
+    return {
+        **records_page(components, page, by=("component_id",)),
+        "visibility_limited": pol.scope().visibility_limited,
+    }
 
 
 @signals_router.get("/api/assurance/security-components/{component_id}",
@@ -177,7 +179,7 @@ def security_component(component_id: str) -> dict[str, Any]:
     row = snapshot_store.get_component(component_id)
     if row is None:
         raise _not_found(f"no security component {component_id!r}")
-    visible, _withheld = pol.filter_security_records([row])
+    visible = pol.filter_security_records([row]).visible
     if not visible:
         raise _not_found(f"no security component {component_id!r}")
     return {"component": visible[0]}
@@ -197,10 +199,13 @@ def security_findings(
     snapshot_store = ctx.snapshot_store
     if snapshot_store is None:
         return {**records_page([], page, by=("finding_id",)), "reason": _NO_SIGNALS_STORE}
-    findings, withheld = list_active_findings(
+    findings = list_active_findings(
         signal_anchor(arch_artifact_id), snapshot_store=snapshot_store, policy=pol,
         purl=purl, component_id=component_id)
-    return {**records_page(findings, page, by=("finding_id",)), "withheld": withheld}
+    return {
+        **records_page(findings, page, by=("finding_id",)),
+        "visibility_limited": pol.scope().visibility_limited,
+    }
 
 
 @signals_router.get("/api/assurance/security-stats", summary="Signal-snapshot aggregates",
@@ -353,7 +358,7 @@ def list_vex(
         canonical_component_id=canonical_component_id,
         canonical_vulnerability_id=canonical_vulnerability_id,
     )
-    visible, _withheld = pol.filter_security_records(rows)
+    visible = pol.filter_security_records(rows).visible
     return {**records_page(visible, page, by=_VEX_ORDER), "visibility_limited": pol.scope().visibility_limited}
 
 

@@ -28,7 +28,7 @@ _UNCLASSIFIED: dict[str, Any] = {"node_id": "N1", "node_type": "hazard", "name":
 def test_an_unclassified_node_is_withheld_below_red(ceiling: str) -> None:
     policy = AssuranceExposurePolicy(ceiling, True)
 
-    assert policy.filter_nodes([dict(_UNCLASSIFIED)]) == ([], 1)
+    assert policy.filter_nodes([dict(_UNCLASSIFIED)]) == ([], True)
     assert isinstance(policy.apply_node(dict(_UNCLASSIFIED)), NotFound)
 
 
@@ -37,7 +37,7 @@ def test_an_unclassified_analysis_is_withheld_below_red(ceiling: str) -> None:
     policy = AssuranceExposurePolicy(ceiling, True)
     analysis = {"analysis_id": "A1", "name": "Unclassified"}
 
-    assert policy.filter_analyses([analysis]) == ([], 1)
+    assert policy.filter_analyses([analysis]) == ([], True)
     assert isinstance(policy.apply_analysis(analysis), NotFound)
 
 
@@ -45,13 +45,13 @@ def test_an_unclassified_analysis_is_withheld_below_red(ceiling: str) -> None:
 def test_an_unclassified_security_record_is_withheld_below_red(ceiling: str) -> None:
     policy = AssuranceExposurePolicy(ceiling, True)
 
-    assert policy.filter_security_records([{"finding_id": "F1"}]) == ([], 1)
+    assert policy.filter_security_records([{"finding_id": "F1"}]) == ([], True)
 
 
 def test_a_red_reader_still_sees_unclassified_content() -> None:
     policy = AssuranceExposurePolicy(TLP_RED, True)
 
-    assert policy.filter_nodes([dict(_UNCLASSIFIED)]) == ([_UNCLASSIFIED], 0)
+    assert policy.filter_nodes([dict(_UNCLASSIFIED)]) == ([_UNCLASSIFIED], False)
     assert isinstance(policy.apply_node(dict(_UNCLASSIFIED)), Visible)
 
 

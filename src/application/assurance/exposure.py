@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any, NamedTuple, Protocol
 
 from src.application.assurance.reader_reach import current_reach
 from src.application.verification.assurance_issues import AssuranceVerificationResult
@@ -40,6 +40,19 @@ class PolicyScope:
     #: None: the reader is cleared for nothing in the store.
     ceiling: str | None
     visibility_limited: bool  # True when ceiling < TLP:RED
+
+
+class Admitted(NamedTuple):
+    """The records of a collection a reader may see, and whether clearance held any back.
+
+    ``limited`` is a yes or no and never a number: how many records a reader cannot see is itself
+    something they cannot see. It is decided over the engagements the reader reads only — a record of
+    another engagement is not counted towards it either, because that the other engagement holds
+    anything is that engagement's to know (`exposed_graph` and the one-analysis ``visibility_limited``).
+    """
+
+    visible: list[dict[str, Any]]
+    limited: bool
 
 
 @dataclass(frozen=True)
@@ -77,7 +90,7 @@ class AssuranceExposurePolicy:
         policy = exposure_policy_of(ctx)
         if locked := policy.check_locked():
             return _423(locked)            # HTTP or MCP locked envelope
-        nodes, withheld = policy.filter_nodes(store.list_nodes())
+        nodes, limited = policy.filter_nodes(store.list_nodes())
         ...
     """
 
@@ -114,23 +127,9 @@ class AssuranceExposurePolicy:
 
     # ── Collection filters ────────────────────────────────────────────────────
 
-    def filter_nodes(
-        self,
-        nodes: list[dict[str, Any]],
-    ) -> tuple[list[dict[str, Any]], int]:
-        """Return (visible_nodes, withheld_count).
-
-        Withheld count is safe to report (reveals no classified content).
-        A node without a level ranks as TLP:RED.
-        """
-        visible: list[dict[str, Any]] = []
-        withheld = 0
-        for node in nodes:
-            if self._withheld(node):
-                withheld += 1
-            else:
-                visible.append(node)
-        return visible, withheld
+    def filter_nodes(self, nodes: list[dict[str, Any]]) -> Admitted:
+        """The nodes this reader may see; a node without a level ranks as TLP:RED."""
+        return self._admitted(nodes)
 
     def filter_edges(
         self,
@@ -166,36 +165,18 @@ class AssuranceExposurePolicy:
         sealed_for = str(baseline.get("analysis_id") or "")
         return sealed_for in visible_analysis_ids if sealed_for else not self._withheld(baseline)
 
-    def filter_security_records(
-        self,
-        records: list[dict[str, Any]],
-    ) -> tuple[list[dict[str, Any]], int]:
-        """Filter BOM components and vulnerabilities by TLP ceiling.
+    def filter_security_records(self, records: list[dict[str, Any]]) -> Admitted:
+        """The BOM components and vulnerabilities this reader may see; one without a level ranks as TLP:RED."""
+        return self._admitted(records)
 
-        A record without a level ranks as TLP:RED.
-        """
-        visible: list[dict[str, Any]] = []
-        withheld = 0
-        for rec in records:
-            if self._withheld(rec):
-                withheld += 1
-            else:
-                visible.append(rec)
-        return visible, withheld
+    def filter_analyses(self, analyses: list[dict[str, Any]]) -> Admitted:
+        """The analyses this reader may see; one without a level ranks as TLP:RED."""
+        return self._admitted(analyses)
 
-    def filter_analyses(
-        self,
-        analyses: list[dict[str, Any]],
-    ) -> tuple[list[dict[str, Any]], int]:
-        """Return (visible_analyses, withheld_count). An analysis without a level ranks as TLP:RED."""
-        visible: list[dict[str, Any]] = []
-        withheld = 0
-        for analysis in analyses:
-            if self._withheld(analysis):
-                withheld += 1
-            else:
-                visible.append(analysis)
-        return visible, withheld
+    def _admitted(self, records: list[dict[str, Any]]) -> Admitted:
+        readable = [record for record in records if self.reads_engagement_of(record)]
+        visible = [record for record in readable if self.admits(record_tlp(record))]
+        return Admitted(visible, len(visible) < len(readable))
 
     def filter_groups(self, groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """Return the groups of an engagement the reader reads.

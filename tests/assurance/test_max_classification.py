@@ -81,9 +81,9 @@ class TestFilterByCeiling:
             {"tlp": "TLP:GREEN"},
             {"tlp": "TLP:AMBER"},
         ]
-        kept, withheld = pol.filter_security_records(records)
+        kept, limited = pol.filter_security_records(records)
         assert kept == records
-        assert withheld == 0
+        assert limited is False
 
     def test_red_withheld_at_amber_ceiling(self) -> None:
         from src.application.assurance.exposure import AssuranceExposurePolicy
@@ -93,10 +93,10 @@ class TestFilterByCeiling:
             {"id": 1, "tlp": "TLP:GREEN"},
             {"id": 2, "tlp": "TLP:RED"},
         ]
-        kept, withheld = pol.filter_security_records(records)
+        kept, limited = pol.filter_security_records(records)
         assert len(kept) == 1
         assert kept[0]["id"] == 1
-        assert withheld == 1
+        assert limited is True
 
     def test_all_withheld_at_white_ceiling(self) -> None:
         from src.application.assurance.exposure import AssuranceExposurePolicy
@@ -107,26 +107,26 @@ class TestFilterByCeiling:
             {"tlp": "TLP:AMBER"},
             {"tlp": "TLP:RED"},
         ]
-        kept, withheld = pol.filter_security_records(records)
+        kept, limited = pol.filter_security_records(records)
         assert kept == []
-        assert withheld == 3
+        assert limited is True
 
     def test_missing_tlp_is_withheld_below_red(self) -> None:
         from src.application.assurance.exposure import AssuranceExposurePolicy
 
         pol = AssuranceExposurePolicy("TLP:AMBER", True)
         records = [{"id": 1}]  # no tlp field → ranks as TLP:RED → above the ceiling
-        kept, withheld = pol.filter_security_records(records)
+        kept, limited = pol.filter_security_records(records)
         assert kept == []
-        assert withheld == 1
+        assert limited is True
 
     def test_empty_input(self) -> None:
         from src.application.assurance.exposure import AssuranceExposurePolicy
 
         pol = AssuranceExposurePolicy("TLP:AMBER", True)
-        kept, withheld = pol.filter_security_records([])
+        kept, limited = pol.filter_security_records([])
         assert kept == []
-        assert withheld == 0
+        assert limited is False
 
 
 # ── Context withheld_response ─────────────────────────────────────────────────

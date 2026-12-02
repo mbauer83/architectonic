@@ -39,7 +39,7 @@ def impact_payload(impact: VulnerabilityImpact) -> dict[str, Any]:
         "open_entity_count": impact.open_entity_count,
         "max_severity_band": impact.max_severity_band,
         "max_cvss_score": impact.max_cvss_score,
-        "withheld_count": impact.withheld_count,
+        "visibility_limited": impact.visibility_limited,
         "affected": [
             {
                 "anchor_entity_id": entity.anchor_entity_id,

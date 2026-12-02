@@ -99,11 +99,11 @@ def compute_security_metrics(
     snapshot_id = str(snapshot["snapshot_id"])
 
     # Filter BEFORE any aggregation.
-    visible_components, hidden_components = policy.filter_security_records(
+    visible_components, components_held_back = policy.filter_security_records(
         snapshot_store.list_snapshot_components(snapshot_id))
-    visible_findings, hidden_findings = policy.filter_security_records(
+    visible_findings, findings_held_back = policy.filter_security_records(
         snapshot_store.list_snapshot_findings(snapshot_id))
-    visible_vex, _hidden_vex = policy.filter_security_records([
+    visible_vex, _vex_held_back = policy.filter_security_records([
         row for row in vex_store.list_anchor_assessments(anchor_entity_id)
         if policy.engagement_of(row) == policy.engagement_of(snapshot)
     ])
@@ -157,8 +157,8 @@ def compute_security_metrics(
     # The flag means content was ACTUALLY withheld from THIS response — not merely
     # that the session ceiling sits below the top level. A read that returns everything
     # in the store must not carry a "some info hidden" caveat.
-    anything_hidden = bool(hidden_components or hidden_findings)
-    if not visible_components and (hidden_components or hidden_findings):
+    anything_hidden = components_held_back or findings_held_back
+    if not visible_components and anything_hidden:
         content_state: ContentState = "visibility_limited"
     elif not open_findings and not visible_findings:
         content_state = "visibility_limited" if anything_hidden else "no_findings"

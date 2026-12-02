@@ -242,7 +242,7 @@ def register_read_tools(server: MCPServer) -> None:
             if isinstance(outcome, Visible):
                 return {"analysis": outcome.value}
             return ctx.not_found_response(analysis_id)
-        exposed, _ = list_visible_analyses(
+        exposed = list_visible_analyses(
             ctx.store, policy, AnalysisFilter(method=method, status=status, unassigned=unassigned),
         )
         return project_page(records_page(

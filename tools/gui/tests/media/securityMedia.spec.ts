@@ -20,7 +20,7 @@ const metrics = {
 }
 
 const findings = {
-  total: 1, next_cursor: null, withheld: 0, items: [{
+  total: 1, next_cursor: null, visibility_limited: false, items: [{
     finding_id: 'SYNTHETIC-FINDING-001', canonical_vulnerability_id: 'CVE-2026-0001',
     severity_band: 'high', cvss_score: 8.1, applicability: 'applicable',
     provenance: '{"osv_id":"CVE-2026-0001"}', component_name: 'Architectonic Backend',
@@ -30,7 +30,7 @@ const findings = {
 
 const impact = {
   found: true, canonical_id: 'CVE-2026-0001', aliases: ['CVE-2026-0001'], affected_entity_count: 1,
-  open_entity_count: 1, max_severity_band: 'high', max_cvss_score: 8.1, withheld_count: 0,
+  open_entity_count: 1, max_severity_band: 'high', max_cvss_score: 8.1, visibility_limited: false,
   affected: [{
     anchor_entity_id: BACKEND, snapshot_activated_at: '2026-07-22T00:00:00Z', open_component_count: 1,
     components: [{

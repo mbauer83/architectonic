@@ -5,13 +5,11 @@ signal-snapshot / VEX signal stores via the store factory (workspace-keyed singl
 Adapters are selected by `storage.assurance` config; default: SQLCipher store
 + co-located confidential signals.
 
-Exposes `max_classification` (TLP ceiling) and `_exposure_log` for filtering and
-logging at the arch-assurance-read boundary.
+Exposes `max_classification` (TLP ceiling) for filtering at the arch-assurance-read boundary.
 """
 
 from __future__ import annotations
 
-import logging
 from pathlib import Path
 
 from src.application.assurance.exposed_graph import ExposedGraph, exposed_graph
@@ -23,7 +21,6 @@ from src.application.assurance.ports import (
 )
 from src.application.assurance.reader_reach import current_reach
 
-_exposure_log = logging.getLogger("arch-assurance-exposure")
 
 def assurance_workspace_root() -> Path:
     """The workspace the assurance bundle is keyed on, and which locates the non-SQLCipher backends.

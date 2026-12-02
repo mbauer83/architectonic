@@ -56,8 +56,6 @@ class EdgeFilter:
 @dataclass(frozen=True)
 class NodeListing:
     page: Page[Record]
-    #: How many nodes matched the filter and are above the reader's ceiling. Logged, never answered.
-    withheld: int
 
 
 @dataclass(frozen=True)
@@ -94,12 +92,11 @@ def list_visible_nodes(
         if narrowed_by.binding_status is None or str(node.get("binding_status") or "") == narrowed_by.binding_status
         if not narrowed_by.unassigned or records_no_engagement(node)
     ]
-    visible, withheld = policy.filter_nodes(matched)
+    visible, _held_back = policy.filter_nodes(matched)
     key = _node_key(column)
     ordered = sorted(visible, key=key, reverse=sort_order == "desc")
     return NodeListing(
         page=page_after(ordered, key=key, limit=page.limit, cursor=page.cursor, direction=_DIRECTIONS[sort_order]),
-        withheld=withheld,
     )
 
 

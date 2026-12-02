@@ -152,8 +152,6 @@ def list_assurance_nodes(
         sort=sort, order=order, page=page,
     )
     scope = pol.scope()
-    if listing.withheld:
-        logger.info("list_nodes: ceiling=%s withheld=%d", scope.ceiling, listing.withheld)
     # Degrees over the policy-filtered edge set, never the raw one: a count taken before the
     # filter would publish the existence of above-ceiling neighbours. See
     # `assurance_node_degrees`.

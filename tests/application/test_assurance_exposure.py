@@ -64,22 +64,22 @@ _NODES = [
 
 def test_filter_nodes_red_ceiling_returns_all() -> None:
     pol = AssuranceExposurePolicy("TLP:RED", True)
-    visible, withheld = pol.filter_nodes(_NODES)
+    visible, limited = pol.filter_nodes(_NODES)
     assert len(visible) == 3
-    assert withheld == 0
+    assert limited is False
 
 
 def test_filter_nodes_amber_ceiling_withholds_red() -> None:
     pol = AssuranceExposurePolicy("TLP:AMBER", True)
-    visible, withheld = pol.filter_nodes(_NODES)
-    assert withheld == 1
+    visible, limited = pol.filter_nodes(_NODES)
+    assert limited is True
     assert all(n["node_id"] != "N3" for n in visible)
 
 
 def test_filter_nodes_green_ceiling_withholds_amber_and_red() -> None:
     pol = AssuranceExposurePolicy("TLP:GREEN", True)
-    visible, withheld = pol.filter_nodes(_NODES)
-    assert withheld == 2
+    visible, limited = pol.filter_nodes(_NODES)
+    assert limited is True
     assert len(visible) == 1
     assert visible[0]["node_id"] == "N1"
 
@@ -229,8 +229,8 @@ def test_filter_security_records_defaults_to_amber() -> None:
         {"component_id": "C1"},  # no tlp → defaults TLP:AMBER → withheld
         {"component_id": "C2", "tlp": "TLP:WHITE"},
     ]
-    visible, withheld = pol.filter_security_records(recs)
-    assert withheld == 1
+    visible, limited = pol.filter_security_records(recs)
+    assert limited is True
     assert len(visible) == 1
     assert visible[0]["component_id"] == "C2"
 
@@ -244,8 +244,20 @@ def test_a_node_with_an_unrecognised_level_is_withheld_below_red() -> None:
         {"node_id": "c", "tlp": None},
     ]
 
-    visible, withheld = policy.filter_nodes(nodes)
+    visible, limited = policy.filter_nodes(nodes)
 
     assert [n["node_id"] for n in visible] == ["a"]
-    assert withheld == 2
+    assert limited is True
     assert isinstance(policy.apply_node(nodes[1]), NotFound)
+
+
+def test_a_record_of_another_engagement_does_not_make_the_view_limited() -> None:
+    """That another engagement holds anything is that engagement's to know: only a record of an engagement the
+    reader reads, held back by clearance, says the view is partial — and the answer is a yes or no, not a count."""
+    policy = AssuranceExposurePolicy("TLP:AMBER", True, reads_engagement=lambda engagement: engagement == "ENG-A")
+    theirs = {"node_id": "b", "tlp": "TLP:RED", "engagement": "ENG-B"}
+    mine = {"node_id": "a", "tlp": "TLP:AMBER", "engagement": "ENG-A"}
+
+    assert policy.filter_nodes([mine, theirs]) == ([mine], False)
+    assert policy.filter_nodes([mine, theirs, {**mine, "node_id": "c", "tlp": "TLP:RED"}]) == ([mine], True)
+    assert policy.filter_security_records([theirs, theirs]).limited is False

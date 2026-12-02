@@ -38,7 +38,8 @@ const anchorType = ref<string>('')
 const components = ref<BomComponent[]>([])
 const vulns = ref<VulnRecord[]>([])
 const severityFilter = ref<string>('')
-const withheld = ref(0)
+/** The reader's ceiling is below the store's top level, so the lists may be partial; never by how much. */
+const visibilityLimited = ref(false)
 const error = ref<string | null>(null)
 
 const fixedTypes = [...ADMISSIBLE_ANCHOR_TYPES]
@@ -74,17 +75,17 @@ function goToStep(key: string) {
 
 async function loadComponents() {
   if (!hasAnchor.value) return
-  const read = await walkEveryPage<BomComponent, PageEnvelope<BomComponent> & { withheld?: number }>(
+  const read = await walkEveryPage<BomComponent, PageEnvelope<BomComponent> & { visibility_limited?: boolean }>(
     apiUrl(`/api/assurance/arch-artifacts/${encodeURIComponent(anchorId.value)}/security-components`))
   if (!read.ok && read.status === 423) { error.value = 'Assurance signals are not available (store locked).'; return }
   if (!read.ok) { components.value = []; return }
   components.value = read.items
-  withheld.value = read.envelope.withheld ?? 0
+  visibilityLimited.value = read.envelope.visibility_limited === true
 }
 
 async function loadVulns() {
   if (!hasAnchor.value) return
-  const read = await walkEveryPage<ServedFinding, PageEnvelope<ServedFinding> & { withheld?: number }>(
+  const read = await walkEveryPage<ServedFinding, PageEnvelope<ServedFinding> & { visibility_limited?: boolean }>(
     apiUrl(`/api/assurance/arch-artifacts/${encodeURIComponent(anchorId.value)}/security-findings`))
   if (!read.ok && read.status === 423) { error.value = 'Assurance signals are not available (store locked).'; return }
   if (!read.ok) { vulns.value = []; return }
@@ -104,7 +105,7 @@ async function loadVulns() {
       summary: f.component_name ?? '',
     }
   })
-  withheld.value = read.envelope.withheld ?? 0
+  visibilityLimited.value = read.envelope.visibility_limited === true
 }
 
 </script>
@@ -229,10 +230,10 @@ async function loadVulns() {
         </span>
       </div>
       <p
-        v-if="withheld > 0"
+        v-if="visibilityLimited"
         class="hint-note"
       >
-        {{ withheld }} record(s) above your classification ceiling are not shown.
+        Records above your classification ceiling, if there are any, are not shown.
       </p>
       <p
         v-if="components.length === 0"
