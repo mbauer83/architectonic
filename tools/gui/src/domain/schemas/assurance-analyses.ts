@@ -41,12 +41,18 @@ export const AssuranceAnalysisListSchema = Schema.Struct({
 })
 export type AssuranceAnalysisList = typeof AssuranceAnalysisListSchema.Type
 
-/** How many analyses, nodes and edges that recorded no engagement were given `engagement`. */
+/**
+ * How many analyses and nodes, edges, security snapshots and VEX assessments that recorded no engagement were
+ * given `engagement` — or, on a dry run, would be.
+ */
 export const EngagementAssignmentSchema = Schema.Struct({
   engagement: Schema.String,
   assigned: Schema.Number,
   edges_assigned: Schema.Number,
+  snapshots_assigned: Schema.Number,
+  assessments_assigned: Schema.Number,
   outside_view: Schema.Number,
+  dry_run: Schema.Boolean,
   message: Schema.String,
 })
 export type EngagementAssignment = typeof EngagementAssignmentSchema.Type

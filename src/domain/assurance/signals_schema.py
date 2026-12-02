@@ -179,8 +179,9 @@ SIGNALS_MIGRATIONS: list[tuple[int, str]] = [
 
 SIGNALS_SCHEMA_VERSION = 4
 
-#: The signals tables whose rows record their engagement; every other signal row is read through one of them.
-SIGNALS_ENGAGEMENT_TABLES = ("security_signal_snapshots", "vex_assessments")
+#: The signals tables whose rows record their engagement, each with the column its id is in; every other signal
+#: row is read through one of them.
+SIGNALS_ENGAGEMENT_KEYS = (("security_signal_snapshots", "snapshot_id"), ("vex_assessments", "assessment_id"))
 
 #: The version that introduced the signal-snapshot tables. A store stamped at or beyond this must
 #: carry them, which is what makes a store stamped here but holding the pre-rename tables

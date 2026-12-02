@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from src.application.assurance.gsn import build_gsn_draft, record_publication
+from tests.support.exposed_graphs import whole_graph
 
 
 class _Store:
@@ -53,7 +54,7 @@ class _Archive:
 
 
 def test_build_gsn_draft_creates_argument_and_bindable_sources() -> None:
-    result = build_gsn_draft(_Store(), analysis_id="AN@1")
+    result = build_gsn_draft(_Store(), analysis_id="AN@1", graph=whole_graph(_Store()))
     assert result is not None
     assert result["effective_tlp"] == "TLP:GREEN"
     assert result["publishable"] is True
@@ -73,7 +74,27 @@ def test_record_publication_registers_source_bridge_and_audits() -> None:
         analysis_id="AN@1",
         diagram_id="GSN@1.case",
         source_bindings=[{"assurance_node_id": "H@1", "gsn_node_id": "G-H@1"}],
+        visible_node_ids=frozenset({"H@1"}),
     )
     assert result["status"] == "published"
     assert store.refs == [("H@1", "GSN@1.case#nodes/G-H@1", "gsn-source")]
     assert archive.entries[0][0] == "PUBLISH_GSN"
+
+
+def test_record_publication_binds_only_a_node_the_publisher_may_see() -> None:
+    """The count answered is of bindings made, so binding a node the publisher may not see would tell them
+    it exists."""
+    store = _Store()
+    result = record_publication(
+        store,
+        _Archive(),
+        analysis_id="AN@1",
+        diagram_id="GSN@1.case",
+        source_bindings=[
+            {"assurance_node_id": "H@1", "gsn_node_id": "G-H@1"},
+            {"assurance_node_id": "L@1", "gsn_node_id": "G-TOP"},
+        ],
+        visible_node_ids=frozenset({"H@1"}),
+    )
+    assert result["binding_count"] == 1
+    assert [ref[0] for ref in store.refs] == ["H@1"]

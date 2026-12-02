@@ -25,9 +25,17 @@ export const countUnassignedNodes = async (): Promise<{ readonly total: number, 
   return { total: page.total, limited: page.visibility_limited }
 }
 
+const assignment = async (engagement: string, dryRun: boolean): Promise<EngagementAssignment> => decoded(
+  await request(buildUrl('/assurance/assign-engagement'), 'POST', { engagement, dry_run: dryRun }),
+  EngagementAssignmentSchema,
+)
+
 /**
- * Give `engagement` to the analyses and nodes with no engagement that the caller may read, and to the edges with
- * none between two of its items; those above the caller's view are left as they are and only counted.
+ * Give `engagement` to the analyses, nodes, security snapshots and VEX assessments with no engagement that the
+ * caller may read, and to the edges with none between two of its items; those above the caller's view are left
+ * as they are and only counted.
  */
-export const assignUnassigned = async (engagement: string): Promise<EngagementAssignment> =>
-  decoded(await request(buildUrl('/assurance/assign-engagement'), 'POST', { engagement }), EngagementAssignmentSchema)
+export const assignUnassigned = (engagement: string): Promise<EngagementAssignment> => assignment(engagement, false)
+
+/** What `assignUnassigned` would give `engagement`, counted, with nothing written. */
+export const previewAssignment = (engagement: string): Promise<EngagementAssignment> => assignment(engagement, true)

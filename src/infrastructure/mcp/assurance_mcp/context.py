@@ -13,8 +13,8 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import NamedTuple
 
+from src.application.assurance.exposed_graph import ExposedGraph, exposed_graph
 from src.application.assurance.exposure import exposure_policy_of
 from src.application.assurance.ports import (
     AssuranceArchive,
@@ -76,18 +76,6 @@ ANALYSIS_SCOPE_HINT = (
     " Pass `analysis_id` to ask this of one analysis rather than the whole store: a store holding"
     " several otherwise answers with a total belonging to none of them in particular."
 )
-
-
-class ExposedGraph(NamedTuple):
-    """The nodes and edges one session may see, as a pair that cannot be read the wrong way round.
-
-    Two same-typed lists returned positionally are two lists a caller can swap silently, and every
-    consumer here passes them straight on as ``(nodes, edges)``. Naming the fields makes the swap a
-    type error while still unpacking as a tuple at the call sites that only want to forward them.
-    """
-
-    nodes: list[dict[str, object]]
-    edges: list[dict[str, object]]
 
 
 class AssuranceContext:
@@ -165,25 +153,11 @@ class AssuranceContext:
     def exposed_graph(self, *, analysis_id: str | None = None) -> ExposedGraph:
         """The store's nodes and edges as this session may see them — optionally one analysis' worth.
 
-        Three whole-store dashboard reads (``assurance_stats``, ``assurance_coverage``,
-        ``assurance_risk_register``) each assembled this themselves, in the same four lines. Nothing
-        held the copies equal, and none of them offered the ``analysis_id`` the store has taken all
-        along — so an agent could ask for a risk register or a coverage gap list of the whole store
-        and never of the analysis those registers are read per.
-
-        **Scoping is by node, and the edges follow.** ``analysis_id`` narrows the nodes, and the edge
-        filter keeps only edges whose *both* endpoints survived, so an edge leaving the analysis is
-        excluded without a second filter — the same mechanism that already hides an edge into a
-        node withheld by the classification ceiling. There is no ``analysis_id`` on ``list_edges``
-        and there should not be: an edge belongs to an analysis by way of its endpoints.
-
-        The withheld count is dropped deliberately. These three reads are aggregates, and reporting
-        "3 withheld" beside a total is how a count of what the ceiling hides leaks out of it.
+        The one graph every graph-shaped MCP answer is computed over (`application.assurance.exposed_graph`
+        owns it, and the REST routes read the same function), so an MCP check can name only what the
+        session could list.
         """
-        policy = exposure_policy_of(self)
-        nodes, _withheld = policy.filter_nodes(self.store.list_nodes(analysis_id=analysis_id))
-        node_ids = frozenset(str(node["node_id"]) for node in nodes)
-        return ExposedGraph(nodes, policy.filter_edges(self.store.list_edges(), node_ids))
+        return exposed_graph(self.store, exposure_policy_of(self), analysis_id=analysis_id)
 
     def locked_response(self) -> dict[str, object]:
         """The refusal every assurance tool can answer, in the shape every MCP refusal uses."""

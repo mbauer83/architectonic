@@ -7,11 +7,14 @@ separate so the route modules stay small and consistent.
 
 from __future__ import annotations
 
+from typing import NamedTuple
+
 from fastapi import Response, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from src.application.assurance.exposure import AssuranceExposurePolicy, exposure_policy_of
+from src.application.assurance.exposed_graph import ExposedGraph, exposed_graph
+from src.application.assurance.exposure import AssuranceExposurePolicy, NotFound, Visible, exposure_policy_of
 from src.infrastructure.mcp.assurance_mcp.context import AssuranceContext, get_assurance_context
 from src.infrastructure.rest.contracts.errors import ApiError
 
@@ -26,6 +29,24 @@ _LOCKED_MESSAGE = (
 def build_policy() -> tuple[AssuranceContext, AssuranceExposurePolicy]:
     ctx = get_assurance_context()
     return ctx, exposure_policy_of(ctx)
+
+
+class AnalysisView(NamedTuple):
+    """One analysis as this reader may see it: the analysis itself, and the graph it authored."""
+
+    ctx: AssuranceContext
+    policy: AssuranceExposurePolicy
+    analysis: Visible | NotFound
+    graph: ExposedGraph
+
+
+def analysis_view(analysis_id: str) -> AnalysisView:
+    """The analysis and its exposed graph (`exposed_graph`), for the routes that report on one analysis."""
+    ctx, policy = build_policy()
+    return AnalysisView(
+        ctx, policy, policy.apply_analysis(ctx.store.get_analysis(analysis_id)),
+        exposed_graph(ctx.store, policy, analysis_id=analysis_id),
+    )
 
 
 def store_locked() -> ApiError:

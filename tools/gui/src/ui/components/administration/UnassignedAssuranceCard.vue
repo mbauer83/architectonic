@@ -3,12 +3,13 @@
  * The assurance items that record no engagement — made before items recorded one — and the act that
  * gives the ones the administrator may read to one engagement. Until then, where several engagements are
  * served, only people who read every engagement see them. The act cannot be taken back: a recorded
- * engagement is never moved, so it is confirmed first.
+ * engagement is never moved, so it is confirmed first. Security snapshots and VEX assessments have no
+ * listing of their own here, so how many the act would give is asked of the act itself, as a dry run.
  */
 import { computed, onMounted, ref } from 'vue'
 import { refusalMessage } from '../../../adapters/http/accessClient'
 import {
-  assignUnassigned, countUnassignedNodes, listUnassignedAnalyses,
+  assignUnassigned, countUnassignedNodes, listUnassignedAnalyses, previewAssignment,
 } from '../../../adapters/http/assuranceEngagementClient'
 import { listEngagements } from '../../../adapters/http/engagementsClient'
 import type { AssuranceAnalysisRecord, EngagementAssignment } from '../../../domain/schemas/assurance-analyses'
@@ -16,6 +17,9 @@ import ConfirmDialog from '../ConfirmDialog.vue'
 
 const analyses = ref<readonly AssuranceAnalysisRecord[] | null>(null)
 const nodes = ref(0)
+/** Security snapshots and VEX assessments with no engagement within the administrator's view. */
+const snapshots = ref(0)
+const assessments = ref(0)
 /** The reader sees only part of the store: above their clearance, or above this connection's level. */
 const limited = ref(false)
 const engagements = ref<readonly string[]>([])
@@ -26,17 +30,33 @@ const busy = ref(false)
 const confirming = ref(false)
 
 const counted = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`
-const nothing = computed(() => analyses.value !== null && analyses.value.length === 0 && nodes.value === 0)
+const nothing = computed(() => analyses.value !== null && analyses.value.length === 0
+  && nodes.value + snapshots.value + assessments.value === 0)
+/** `count` of `one`/`many`, or nothing where there are none. */
+const some = (count: number, one: string, many: string): string[] => (count > 0 ? [counted(count, one, many)] : [])
+/** "a, b and c": the parts of one count, the last joined by "and". */
+const listed = (parts: readonly string[]): string => (parts.length < 2
+  ? parts.join('')
+  : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`)
 const summary = computed(() => (analyses.value === null
   ? ''
-  : `${counted(analyses.value.length, 'analysis', 'analyses')} and ${counted(nodes.value, 'node', 'nodes')}`
-    + ' record no engagement.'))
+  : `${listed([
+    ...some(analyses.value.length, 'analysis', 'analyses'), ...some(nodes.value, 'node', 'nodes'),
+    ...some(snapshots.value, 'security snapshot', 'security snapshots'),
+    ...some(assessments.value, 'VEX assessment', 'VEX assessments'),
+  ])} ${analyses.value.length + nodes.value + snapshots.value + assessments.value === 1 ? 'records' : 'record'}`
+    + ' no engagement.'))
 
 /** What the assignment did, including what it left because it lies above the administrator's own view. */
 const assignedSaying = (made: EngagementAssignment): string => {
-  const edges = made.edges_assigned > 0 ? ` and ${counted(made.edges_assigned, 'edge', 'edges')}` : ''
-  const given = made.assigned + made.edges_assigned > 0
-    ? `Gave ${counted(made.assigned, 'item', 'items')}${edges} to ${made.engagement}.`
+  const parts = [
+    ...some(made.assigned, 'item', 'items'),
+    ...some(made.snapshots_assigned, 'security snapshot', 'security snapshots'),
+    ...some(made.assessments_assigned, 'VEX assessment', 'VEX assessments'),
+    ...some(made.edges_assigned, 'edge', 'edges'),
+  ]
+  const given = made.assigned + made.edges_assigned + made.snapshots_assigned + made.assessments_assigned > 0
+    ? `Gave ${listed(parts)} to ${made.engagement}.`
     : `No item with no engagement is within your view, so nothing was given to ${made.engagement}.`
   const one = made.outside_view === 1
   const left = made.outside_view > 0
@@ -63,6 +83,9 @@ const load = async (): Promise<void> => {
       .map((engagement) => engagement.name)
     if (!engagements.value.includes(chosen.value)) chosen.value = engagements.value[0] ?? ''
   }
+  const previewed = chosen.value === '' ? null : await previewAssignment(chosen.value).catch(() => null)
+  snapshots.value = previewed?.snapshots_assigned ?? 0
+  assessments.value = previewed?.assessments_assigned ?? 0
 }
 
 const assign = async (): Promise<void> => {
@@ -92,8 +115,9 @@ onMounted(load)
       Items with no engagement
     </h2>
     <p class="unassigned__lead">
-      Analyses and nodes made before items recorded their engagement have none. Where several engagements are
-      served, only people who read every engagement see them until they are given to one.
+      Analyses, nodes, security snapshots and VEX assessments made before they recorded their engagement have
+      none. Where several engagements are served, only people who read every engagement see them until they are
+      given to one.
     </p>
     <p
       v-if="nothing"

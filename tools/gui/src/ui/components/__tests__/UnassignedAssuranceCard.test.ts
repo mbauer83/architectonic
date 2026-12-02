@@ -26,18 +26,31 @@ const engagement = (name: string, pendingUpgrade = false) => ({
   awaiting_merge: null, format_contract: '3', spaces: [], administrators: [], attached_at: 1, attached_by: null,
 })
 
-const mount = async (unassigned: { analyses: unknown[], nodes: number, limited?: boolean, outside?: number }) => {
+interface Unassigned {
+  analyses: unknown[]
+  nodes: number
+  snapshots?: number
+  assessments?: number
+  limited?: boolean
+  outside?: number
+}
+
+const mount = async (unassigned: Unassigned) => {
   const posted: unknown[] = []
   let left = unassigned
   vi.stubGlobal('fetch', vi.fn((input: string, init?: RequestInit) => {
     if (input.includes('/assurance/assign-engagement')) {
-      const body = JSON.parse(init?.body as string) as { engagement: string }
-      posted.push(body)
-      const assigned = left.analyses.length + left.nodes
-      left = { analyses: [], nodes: 0 }
-      return Promise.resolve(Response.json({
-        engagement: body.engagement, assigned, edges_assigned: 1, outside_view: unassigned.outside ?? 0, message: 'unused',
-      }))
+      const body = JSON.parse(init?.body as string) as { engagement: string, dry_run: boolean }
+      const answer = {
+        engagement: body.engagement, assigned: left.analyses.length + left.nodes, edges_assigned: 1,
+        snapshots_assigned: left.snapshots ?? 0, assessments_assigned: left.assessments ?? 0,
+        outside_view: unassigned.outside ?? 0, dry_run: body.dry_run, message: 'unused',
+      }
+      if (!body.dry_run) {
+        posted.push(body)
+        left = { analyses: [], nodes: 0 }
+      }
+      return Promise.resolve(Response.json(answer))
     }
     if (input.includes('/assurance/analyses')) {
       expect(input).toContain('unassigned=true')
@@ -88,7 +101,7 @@ describe('the assurance items with no engagement', () => {
 
     dialogButton('Give them to ENG-B')?.click()
     await settle()
-    expect(posted).toEqual([{ engagement: 'ENG-B' }])
+    expect(posted).toEqual([{ engagement: 'ENG-B', dry_run: false }])
     expect(host.querySelector('[role="status"]')?.textContent).toContain('Gave 3 items and 1 edge to ENG-B.')
     expect(host.querySelector('[data-testid="unassigned-none"]')).not.toBeNull()
   })
@@ -102,6 +115,24 @@ describe('the assurance items with no engagement', () => {
 
     expect(host.querySelector('[role="status"]')?.textContent)
       .toContain('Gave 1 item and 1 edge to ENG-A. 2 items above what you may read were left as they were.')
+  })
+
+  it('counts the security records with no engagement, and offers the act when they are all there is', async () => {
+    const posted = await mount({ analyses: [], nodes: 0, snapshots: 2, assessments: 1 })
+
+    expect(host.querySelector('[data-testid="unassigned-none"]')).toBeNull()
+    expect(host.querySelector('[data-testid="unassigned-count"]')?.textContent?.trim())
+      .toBe('2 security snapshots and 1 VEX assessment record no engagement.')
+    expect(posted).toEqual([])
+
+    host.querySelector<HTMLButtonElement>('.actions button')?.click()
+    await settle()
+    dialogButton('Give them to ENG-A')?.click()
+    await settle()
+
+    expect(host.querySelector('[role="status"]')?.textContent)
+      .toContain('Gave 2 security snapshots, 1 VEX assessment and 1 edge to ENG-A.')
+    expect(host.querySelector('[data-testid="unassigned-none"]')).not.toBeNull()
   })
 
   it('says so when every item records its engagement', async () => {

@@ -1451,6 +1451,9 @@ export interface paths {
          *
          *     The checks' verdicts and counts describe both reports whole; their gaps grow with the analysis
          *     and are one page of ``items``, the argument pass's checks named ``case.<key>``.
+         *
+         *     Both reports are over what the reader may see of the analysis (`exposed_graph`), so a gap names
+         *     only a node the reader could list; ``visibility_limited`` says whether any of it was withheld.
          */
         get: operations["assurance_read_analysis_completeness"];
         put?: never;
@@ -1623,7 +1626,8 @@ export interface paths {
          *
          *     The analysis is the address, so provenance is recorded by construction and there is no path
          *     left that creates a node without it. An analysis that does not exist is a 404 rather than a
-         *     node written with an unresolvable author.
+         *     node written with an unresolvable author. So is one the writer may not see — of another engagement,
+         *     or above their clearance — which is not told apart from one that does not exist.
          */
         post: operations["assurance_create_analysis_node"];
         delete?: never;
@@ -1851,12 +1855,14 @@ export interface paths {
         put?: never;
         /**
          * Give the assurance items no engagement was recorded for to one engagement
-         * @description The analyses and nodes that record no engagement and that the caller may read — at their level, under
-         *     the caller's own clearance and the transport's cap — are given `engagement`, which must be one this server
-         *     serves, and so are the edges with none between two of its items within view. An item that records an
-         *     engagement keeps it; one above the caller's view is left unassigned and counted, not named. For a system
-         *     administrator only. Until this is done on a server serving several engagements, such items are read only
-         *     by a principal who reads every engagement served.
+         * @description The analyses, nodes, security-signal snapshots and VEX assessments that record no engagement and that the
+         *     caller may read — at their level, under the caller's own clearance and the transport's cap — are given
+         *     `engagement`, which must be one this server serves, and so are the edges with none between two of its items
+         *     within view. A snapshot's components and findings are read with its engagement. A record that records an
+         *     engagement keeps it; one above the caller's view is left unassigned and counted, not named. With `dry_run`,
+         *     the default, the answer counts what would be given and nothing is written. For a system administrator only.
+         *     Until this is done on a server serving several engagements, such records are read only by a principal who
+         *     reads every engagement served.
          */
         post: operations["assurance_assign_engagement"];
         delete?: never;
@@ -1874,7 +1880,8 @@ export interface paths {
         };
         /**
          * List Baselines
-         * @description One page of the sealed baselines, newest first.
+         * @description One page of the sealed baselines this reader may see, newest first: each follows the analysis it
+         *     was sealed for (`exposed_baselines`).
          */
         get: operations["assurance_list_baselines"];
         put?: never;
@@ -12732,6 +12739,11 @@ export interface components {
         };
         /** EngagementAssignmentBody */
         EngagementAssignmentBody: {
+            /**
+             * Dry Run
+             * @default true
+             */
+            dry_run: boolean;
             /** Engagement */
             engagement: string;
         };
@@ -12740,8 +12752,12 @@ export interface components {
          * @description What the assignment did, within the caller's own view of the store.
          */
         EngagementAssignmentResponse: {
+            /** Assessments Assigned */
+            assessments_assigned: number;
             /** Assigned */
             assigned: number;
+            /** Dry Run */
+            dry_run: boolean;
             /** Edges Assigned */
             edges_assigned: number;
             /** Engagement */
@@ -12750,6 +12766,8 @@ export interface components {
             message: string;
             /** Outside View */
             outside_view: number;
+            /** Snapshots Assigned */
+            snapshots_assigned: number;
         };
         /**
          * EngagementCheckResponse

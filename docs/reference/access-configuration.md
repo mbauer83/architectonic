@@ -401,9 +401,10 @@ because which engagements' assurance work a holder reads comes from their ordina
 cannot classify a record above their own clearance, and a record above it cannot be edited or deleted
 by them.
 
-A system administrator holds no clearance of their own, and may give themselves one, directly or through
-a group they belong to. That is recorded in the change history like any other assignment, and every other
-system administrator is also told at their next login who cleared themselves, to which level and when.
+A system administrator holds no clearance of their own, and may give themselves one, directly, through
+a group they belong to, or by joining a group that holds one. That is recorded in the change history like
+any other change, and every other system administrator is also told at their next login who cleared
+themselves, to which level and when.
 
 What a reader is shown is the lowest of three levels: their clearance, the deployment's
 `storage.assurance.max_classification`, and, where accounts are served over plain HTTP, the
@@ -428,24 +429,37 @@ and no other. An edge joins items of one engagement, and an architecture referen
 engagement of the item it belongs to; both are refused otherwise. An engagement that is detached takes
 its items out of view until it is attached again.
 
+What is computed from the store is computed from what the reader may see. The STPA, CAST and GRC
+completeness checks, the argument-completeness check and the GSN draft, over the REST API and the MCP
+tools, report over the nodes and edges the reader is shown and name no other node. Their answer's
+`visibility_limited` says whether that is less than was asked about: for one analysis, whether any of its
+nodes was withheld; across the store, what the listings say, whether the reader is shown less than
+TLP:RED. Neither form says what
+or how much. A sealed baseline is listed only with the analysis it was sealed for; one sealed for no
+analysis is treated as TLP:RED content of no engagement. A node is created only in an analysis its writer
+may see.
+
 Security records are kept apart the same way. A security-signal snapshot records the engagement it was
 ingested in, and its components and vulnerability findings are read with it; a VEX assessment records its
 own. An ingest that would supersede another engagement's snapshot of the same anchor, and an assessment of
 it, are refused, and another engagement's snapshot cannot be deleted. The vulnerability identities and their
 aliases are public data and are shared.
 
-Items made before 0.13.0 record no engagement. On a server that serves one engagement, the store gives
-them that engagement when it opens, and the assignment is kept: attaching a second engagement later leaves
-them with the first. Attaching one also gives the first engagement anything made with no engagement since
-the store opened, such as by a command-line tool. On a server that serves several, nothing is written:
-such items are shown only to readers of every engagement served until a system administrator gives them
-to one, under **Administration › Assurance store**
-or with `POST /api/assurance/assign-engagement` (`{"engagement": "<name>"}`). Only items with no
-engagement are changed, and only those the administrator may read: an administrator is held to their own
-clearance and to the plain-HTTP cap like anyone else. The edges with no engagement between two items of
-that engagement within view are given it in the same act. The answer says how many items and edges were
-assigned and how many unassigned items are above the administrator's view, without naming them; where
-none was within view it says so.
+Items made before 0.13.0 record no engagement, and neither do security snapshots and VEX assessments
+recorded before then. On a server that serves one engagement, the store gives them that engagement when
+it opens, and the assignment is kept: attaching a second engagement later leaves them with the first.
+Attaching one also gives the first engagement anything made with no engagement since the store opened,
+such as by a command-line tool. On a server that serves several, nothing is written: such records are
+shown only to readers of every engagement served until a system administrator gives them to one, under
+**Administration › Assurance store** or with `POST /api/assurance/assign-engagement`
+(`{"engagement": "<name>", "dry_run": false}`). Only records with no engagement are changed, and only
+those the administrator may read: an administrator is held to their own clearance and to the plain-HTTP
+cap like anyone else. The act covers analyses, nodes, security snapshots and VEX assessments; a
+snapshot's components and vulnerability findings are read with its engagement. The edges with no
+engagement between two items of that engagement within view are given it in the same act. The answer
+says how many analyses and nodes, edges, snapshots and assessments were assigned and how many
+unassigned records are above the administrator's view, without naming them; where none was within view
+it says so. Without `"dry_run": false` nothing is written, and the answer says what would be assigned.
 
 `GET /api/assurance/analyses?unassigned=true` and `GET /api/assurance/nodes?unassigned=true` list the
 items that record none, as do `assurance_list_analyses` and `assurance_list_nodes` with

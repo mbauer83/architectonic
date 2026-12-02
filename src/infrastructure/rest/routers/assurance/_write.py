@@ -24,6 +24,7 @@ from pydantic import BaseModel, ConfigDict
 
 from src.application.assurance import model_bind as model_bind
 from src.application.assurance import mutations as mutations
+from src.application.assurance.exposure import Visible, exposure_policy_of
 from src.application.assurance.legacy_invalid import LegacyInvalidNode
 from src.application.assurance.provenance_assignment import (
     ProvenanceAnalysisNotFound,
@@ -269,12 +270,13 @@ def create_node(analysis_id: str, body: CreateNodeBody, response: Response) -> J
 
     The analysis is the address, so provenance is recorded by construction and there is no path
     left that creates a node without it. An analysis that does not exist is a 404 rather than a
-    node written with an unresolvable author.
+    node written with an unresolvable author. So is one the writer may not see — of another engagement,
+    or above their clearance — which is not told apart from one that does not exist.
     """
     ctx = get_assurance_context()
     if not ctx.is_available():
         raise _locked()
-    if ctx.store.get_analysis(analysis_id) is None:
+    if not isinstance(exposure_policy_of(ctx).apply_analysis(ctx.store.get_analysis(analysis_id)), Visible):
         raise _not_found(analysis_id)
     answer = _translate(run_write(lambda: mutations.create_node(
         ctx.store, ctx.archive,

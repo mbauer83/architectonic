@@ -15,7 +15,7 @@ import json
 from typing import TYPE_CHECKING, TypedDict
 
 if TYPE_CHECKING:
-    from src.application.assurance.ports import ConfidentialAssuranceStore
+    from src.application.assurance.exposed_graph import ExposedGraph
 
 class _CheckEntry(TypedDict):
     passed: bool
@@ -89,27 +89,13 @@ def _check(checks: dict[str, _CheckEntry], key: str, gaps: list[dict[str, str]])
     }
 
 
-def run_grc_complete(
-    store: ConfidentialAssuranceStore,
-    *,
-    analysis_id: str | None = None,
-) -> dict[str, object]:
-    """Run §17(B) grc-control-coverage-complete checks.
+def run_grc_complete(graph: ExposedGraph) -> dict[str, object]:
+    """Run §17(B) grc-control-coverage-complete checks over `graph`.
 
-    When ``analysis_id`` is given, only that analysis's nodes (and the edges and
-    accountability arch-refs between/for them) are checked, so the wizard reports
-    coverage for one unit of work.
+    The graph is what the reader may see, of one analysis or of the store (`exposed_graph`), so a gap
+    names only a node the reader could list.
     """
-    all_nodes = store.list_nodes(analysis_id=analysis_id)
-    if analysis_id is None:
-        all_edges = store.list_edges()
-        scoped_ids: set[str] | None = None
-    else:
-        scoped_ids = {str(n["node_id"]) for n in all_nodes}
-        all_edges = [
-            e for e in store.list_edges()
-            if str(e.get("source_id")) in scoped_ids and str(e.get("target_id")) in scoped_ids
-        ]
+    all_nodes, all_edges = graph.nodes, graph.edges
 
     checks: dict[str, _CheckEntry] = {}
 

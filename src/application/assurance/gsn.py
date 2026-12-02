@@ -5,10 +5,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
-from src.application.verification.case_draft import draft_gsn_from_records, draft_gsn_from_store
+from src.application.verification.case_draft import draft_gsn
 from src.domain.assurance.classification import TLP_ORDER, TLP_RED, is_publishable, most_sensitive, record_tlp
 
 if TYPE_CHECKING:
+    from src.application.assurance.exposed_graph import ExposedGraph
     from src.application.assurance.ports import AssuranceArchive, ConfidentialAssuranceStore
 
 
@@ -116,19 +117,14 @@ def build_gsn_draft(
     store: ConfidentialAssuranceStore,
     *,
     analysis_id: str,
-    visible_nodes: list[dict[str, object]] | None = None,
-    visible_edges: list[dict[str, object]] | None = None,
+    graph: ExposedGraph,
 ) -> dict[str, object] | None:
+    """The GSN draft of `analysis_id`, drawn from `graph` — what the reader may see of it."""
     analysis = store.get_analysis(analysis_id)
     if analysis is None:
         return None
-    nodes = visible_nodes if visible_nodes is not None else store.list_nodes(analysis_id=analysis_id)
-    draft = (
-        draft_gsn_from_records(nodes, visible_edges or [])
-        if visible_nodes is not None
-        else draft_gsn_from_store(store, analysis_id=analysis_id)
-    )
-    effective_tlp = _effective_tlp(analysis, nodes)
+    draft = draft_gsn(graph)
+    effective_tlp = _effective_tlp(analysis, graph.nodes)
     return {
         "analysis": analysis,
         "draft": draft,
@@ -146,17 +142,26 @@ def record_publication(
     analysis_id: str,
     diagram_id: str,
     source_bindings: list[dict[str, str]],
+    visible_node_ids: frozenset[str],
 ) -> dict[str, object]:
-    draft = build_gsn_draft(store, analysis_id=analysis_id)
-    if draft is None:
+    """Record that `analysis_id`'s argument was published to `diagram_id`.
+
+    Whether it may be published is decided over the whole analysis, not the publisher's view of it: an
+    argument drawn without a withheld node still reasons over it. A binding is made only to a node in
+    `visible_node_ids`, so the count answered cannot tell the publisher whether a node they may not
+    see exists.
+    """
+    analysis = store.get_analysis(analysis_id)
+    if analysis is None:
         return {"error": "analysis_not_found", "analysis_id": analysis_id}
-    if not bool(draft["publishable"]):
-        return {"error": "classification_not_publishable", "effective_tlp": draft["effective_tlp"]}
+    effective_tlp = _effective_tlp(analysis, store.list_nodes(analysis_id=analysis_id))
+    if not is_publishable(effective_tlp):
+        return {"error": "classification_not_publishable", "effective_tlp": effective_tlp}
     registered = 0
     for binding in source_bindings:
         assurance_id = binding.get("assurance_node_id", "")
         gsn_node_id = binding.get("gsn_node_id", "")
-        if not assurance_id or store.get_node(assurance_id) is None:
+        if assurance_id not in visible_node_ids:
             continue
         store.register_arch_ref(assurance_id, f"{diagram_id}#nodes/{gsn_node_id}", "gsn-source")
         registered += 1
@@ -165,7 +170,7 @@ def record_publication(
         payload={
             "analysis_id": analysis_id,
             "diagram_id": diagram_id,
-            "effective_tlp": draft["effective_tlp"],
+            "effective_tlp": effective_tlp,
             "binding_count": registered,
         },
     )

@@ -68,8 +68,7 @@ def _try_assurance_hits(q: str, limit: int) -> list[dict[str, Any]]:
         pol = exposure_policy_of(ctx)
         if pol.check_locked():
             return []
-        raw = ctx.store.search_nodes(q.strip(), limit=limit * 2)
-        visible, _ = pol.filter_nodes(raw)
+        visible, _ = pol.filter_nodes(ctx.store.search_nodes(q.strip(), limit=limit * 2))
         return [
             {
                 "score": 1.0,

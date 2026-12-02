@@ -144,6 +144,23 @@ class AssuranceExposurePolicy:
             and self.reads_engagement_of(e)
         ]
 
+    def filter_baselines(
+        self,
+        baselines: list[dict[str, Any]],
+        visible_analysis_ids: frozenset[str],
+    ) -> list[dict[str, Any]]:
+        """Return the baselines sealed for an analysis in the visible set.
+
+        A baseline carries no level or engagement of its own: it follows the analysis it was sealed
+        for. One sealed for no analysis seals the whole store, and is held to the rule for a record
+        that states neither — TLP:RED, and read only where an unassigned item is.
+        """
+        return [baseline for baseline in baselines if self._admits_baseline(baseline, visible_analysis_ids)]
+
+    def _admits_baseline(self, baseline: Mapping[str, Any], visible_analysis_ids: frozenset[str]) -> bool:
+        sealed_for = str(baseline.get("analysis_id") or "")
+        return sealed_for in visible_analysis_ids if sealed_for else not self._withheld(baseline)
+
     def filter_security_records(
         self,
         records: list[dict[str, Any]],

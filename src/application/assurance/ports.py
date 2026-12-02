@@ -179,8 +179,9 @@ class ConfidentialAssuranceStore(Protocol):
     def remove_edge(self, edge_id: str) -> None: ...
 
     def assign_unassigned(self, engagement: str, *, only: Collection[str] | None = None) -> int:
-        """Record `engagement` on every analysis, node and edge that records none — of those, only the ones
-        whose id is in `only` where it is given; how many were assigned.
+        """Record `engagement` on every analysis, node and edge that records none, and on every security-signal
+        snapshot and VEX assessment where the store holds them — of those, only the ones whose id is in `only`
+        where it is given; how many were assigned.
 
         A store written before items carried their engagement (7.5) holds such items. The store's upgrade on
         open assigns them all where one engagement is served; a system administrator assigns those within

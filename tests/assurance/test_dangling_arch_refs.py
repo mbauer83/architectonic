@@ -55,6 +55,10 @@ class _Lookup:
         return object() if artifact_id in self._present else None
 
 
+#: Every node the references below name, as a reader who may see them all.
+_SEEN = frozenset({"HAZ@1", "HAZ@2", "HAZ@3", "UCA@2"})
+
+
 def _ref(node: str, arch: str, kind: str = "analyses") -> dict[str, Any]:
     return {"assurance_node_id": node, "arch_artifact_id": arch, "ref_type": kind}
 
@@ -63,12 +67,12 @@ class TestItNeverWrites:
     def test_a_resolvable_reference_is_not_stamped(self) -> None:
         """The whole reason this is callable from a read tool."""
         store = _Store([_ref("HAZ@1", "APP@present")])
-        dangling_arch_refs(store, _Lookup({"APP@present"}))
+        dangling_arch_refs(store, _Lookup({"APP@present"}), visible_node_ids=_SEEN)
         assert store.writes == [], "a read surface must not write to the confidential store"
 
     def test_a_dangling_reference_is_not_stamped_either(self) -> None:
         store = _Store([_ref("HAZ@1", "APP@gone")])
-        dangling_arch_refs(store, _Lookup(set()))
+        dangling_arch_refs(store, _Lookup(set()), visible_node_ids=_SEEN)
         assert store.writes == []
 
 
@@ -77,31 +81,33 @@ class TestLockedIsNotClean:
         store = _Store([_ref("HAZ@1", "APP@gone")], unlocked=False)
         lookup = _Lookup(set())
 
-        out = dangling_arch_refs(store, lookup)
+        out = dangling_arch_refs(store, lookup, visible_node_ids=_SEEN)
 
         assert out["store"] == "locked"
         assert out["dangling_refs"] == []
         assert lookup.queried == [], "a locked store must not be read from at all"
 
     def test_an_unlocked_store_says_so(self) -> None:
-        out = dangling_arch_refs(_Store([]), _Lookup(set()))
+        out = dangling_arch_refs(_Store([]), _Lookup(set()), visible_node_ids=_SEEN)
         assert out["store"] == "unlocked"
 
 
 class TestWhatCountsAsDangling:
     def test_a_missing_entity_is_reported_with_its_reference_intact(self) -> None:
         ref = _ref("HAZ@1", "APP@gone", "analyses")
-        out = dangling_arch_refs(_Store([ref]), _Lookup(set()))
+        out = dangling_arch_refs(_Store([ref]), _Lookup(set()), visible_node_ids=_SEEN)
         assert out["dangling"] == 1
         assert out["dangling_refs"] == [ref], "the caller needs which node cited what, not just a count"
 
     def test_a_present_entity_is_not_reported(self) -> None:
-        out = dangling_arch_refs(_Store([_ref("HAZ@1", "APP@here")]), _Lookup({"APP@here"}))
+        out = dangling_arch_refs(
+            _Store([_ref("HAZ@1", "APP@here")]), _Lookup({"APP@here"}), visible_node_ids=_SEEN,
+        )
         assert out["dangling"] == 0 and out["dangling_refs"] == []
 
     def test_a_mixed_set_reports_only_the_missing_ones(self) -> None:
         refs = [_ref("HAZ@1", "APP@here"), _ref("HAZ@2", "APP@gone"), _ref("HAZ@3", "APP@also-gone")]
-        out = dangling_arch_refs(_Store(refs), _Lookup({"APP@here"}))
+        out = dangling_arch_refs(_Store(refs), _Lookup({"APP@here"}), visible_node_ids=_SEEN)
         assert out["checked"] == 3
         assert out["dangling"] == 2
         assert [r["arch_artifact_id"] for r in out["dangling_refs"]] == ["APP@gone", "APP@also-gone"]
@@ -109,16 +115,30 @@ class TestWhatCountsAsDangling:
     def test_every_reference_is_checked_not_just_the_first(self) -> None:
         refs = [_ref("HAZ@1", "APP@a"), _ref("HAZ@2", "APP@b"), _ref("HAZ@3", "APP@c")]
         lookup = _Lookup({"APP@a", "APP@b", "APP@c"})
-        dangling_arch_refs(_Store(refs), lookup)
+        dangling_arch_refs(_Store(refs), lookup, visible_node_ids=_SEEN)
         assert lookup.queried == ["APP@a", "APP@b", "APP@c"]
 
     def test_the_same_entity_cited_twice_is_reported_twice(self) -> None:
         """Two analyses resting on one deleted entity are two findings — deduplicating
         would hide that the second analysis is affected at all."""
         refs = [_ref("HAZ@1", "APP@gone"), _ref("UCA@2", "APP@gone")]
-        out = dangling_arch_refs(_Store(refs), _Lookup(set()))
+        out = dangling_arch_refs(_Store(refs), _Lookup(set()), visible_node_ids=_SEEN)
         assert out["dangling"] == 2
 
     def test_an_empty_store_is_reported_as_checked_nothing(self) -> None:
-        out = dangling_arch_refs(_Store([]), _Lookup(set()))
+        out = dangling_arch_refs(_Store([]), _Lookup(set()), visible_node_ids=_SEEN)
         assert out["checked"] == 0 and out["dangling"] == 0
+
+
+class TestOnlyWhatTheReaderMaySee:
+    def test_a_reference_of_a_withheld_node_is_neither_reported_nor_counted(self) -> None:
+        """A reference names its assurance node: reporting one of a node the reader may not see would name
+        it, and counting it would say it exists."""
+        refs = [_ref("HAZ@1", "APP@gone"), _ref("HAZ@WITHHELD", "APP@gone")]
+        lookup = _Lookup(set())
+
+        out = dangling_arch_refs(_Store(refs), lookup, visible_node_ids=frozenset({"HAZ@1"}))
+
+        assert (out["checked"], out["dangling"]) == (1, 1)
+        assert [r["assurance_node_id"] for r in out["dangling_refs"]] == ["HAZ@1"]
+        assert lookup.queried == ["APP@gone"]
