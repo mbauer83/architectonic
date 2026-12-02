@@ -33,6 +33,8 @@ const roles = ref<readonly Role[]>([])
 const answer = ref<AccessExplanation | null>(null)
 const failure = ref<string | null>(null)
 const giving = ref(false)
+/** The names, roles and default kind are loaded: before that, a check would ask about the whole grid. */
+const ready = ref(false)
 
 const chosenPlace = computed(() => places.value.find((candidate) => candidate.key === place.value))
 const decision = computed(() => answer.value?.decisions.find((candidate) => candidate.action === action.value) ?? null)
@@ -62,6 +64,7 @@ onMounted(async () => {
   const [, everyRole] = await Promise.all([names.load(), listRoles().catch(() => [])])
   roles.value = everyRole
   kind.value = kinds.value[0] ?? ''
+  ready.value = true
 })
 </script>
 
@@ -134,6 +137,7 @@ onMounted(async () => {
       <button
         type="submit"
         class="btn btn--primary"
+        :disabled="!ready"
       >
         Check
       </button>
