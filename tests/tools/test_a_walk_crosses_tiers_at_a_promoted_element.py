@@ -132,3 +132,26 @@ class TestATwoHopWalk:
 
         assert _sorted(scoped.find_neighbors(COMPONENT, max_hops=3)) == {
             "1": [FUNCTION], "2": [ORIGINAL], "3": [GOAL]}
+
+
+#: A reader of the engagement alone: the proxy is theirs to read, the enterprise original it stands for is not.
+ENGAGEMENT_ONLY = VisibilityScope.of(Readable("engagement", kind) for kind in ("entity", "connection"))
+
+
+class TestAReaderWhoCannotReadTheOriginal:
+    """Old behaviour: the walk named a visible proxy by its original's id even where the reader could not read the
+    original — an enterprise element named to a reader of the engagement alone. Now a proxy is read as its original
+    only where the reader reads the original; otherwise it is the element the reader sees, the proxy."""
+
+    def test_no_neighbourhood_names_an_element_the_reader_cannot_read(self, repo: ArtifactRepository) -> None:
+        scoped = repo.read_as(ENGAGEMENT_ONLY)
+
+        for start in (FUNCTION, COMPONENT, PROXY):
+            named = {found for hop in scoped.find_neighbors(start, max_hops=3).values() for found in hop}
+            assert named and all(scoped.get_entity(found) is not None for found in named), (start, named)
+            assert ORIGINAL not in named and GOAL not in named, start
+
+    def test_the_proxy_stands_in_for_the_original_it_cannot_name(self, repo: ArtifactRepository) -> None:
+        scoped = repo.read_as(ENGAGEMENT_ONLY)
+
+        assert _sorted(scoped.find_neighbors(FUNCTION, max_hops=1)) == {"1": sorted([COMPONENT, PROXY])}

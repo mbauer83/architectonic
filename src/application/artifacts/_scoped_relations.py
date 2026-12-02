@@ -138,12 +138,19 @@ class ScopedRelations(ScopedVisibility):
 
         Read as the reader's model reads (`artifact_index.element_view`): a promoted element is one element by
         its original id, so a relation its engagement holds at the proxy is the element's, a walk steps through
-        it to either tier, and no neighbour is named by a proxy's id."""
+        it to either tier, and no neighbour is named by a proxy's id.
+
+        Only where the reader reads the original, though: the walk never names an element its reader cannot
+        read. To a reader who sees the proxy and not the original, the proxy is the element."""
         if max_hops < 1 or not self._sees_entity_id(entity_id):
             return {}
-        proxies = proxied_targets(self._inner)
+        proxies = {
+            proxy: original for proxy, original in proxied_targets(self._inner).items()
+            if self._sees_entity_id(original)
+        }
         edges = element_adjacency(
             (self._all_connections[artifact_id] for artifact_id in self._connections), proxies, conn_type,
         )
-        start = through_proxy(entity_id, self._inner)[0]
+        original = through_proxy(entity_id, self._inner)[0]
+        start = original if self._sees_entity_id(original) else entity_id
         return neighbours_by_distance(start, max_hops, lambda at: edges.get(at, ()))
