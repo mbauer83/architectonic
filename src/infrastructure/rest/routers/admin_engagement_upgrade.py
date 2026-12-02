@@ -21,6 +21,7 @@ from src.application.engagements.upgrade import (
     attached_read_only,
     reject_upgrade,
 )
+from src.application.server_locations import without_locations
 from src.domain.clock import epoch_seconds
 from src.infrastructure.backend.engagement_attachments import ProcessServing, attachment_root
 from src.infrastructure.identity.runtime import AccessRuntime
@@ -30,7 +31,7 @@ from src.infrastructure.rest.contracts.wire_shape import Stated
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers import _served
 from src.infrastructure.rest.routers._openapi import error_response
-from src.infrastructure.workspace.engagement_sources import without_locations
+from src.infrastructure.workspace.engagement_sources import FOLDER
 from src.infrastructure.workspace.engagement_upgrade import GitUpgradePublisher, RepositoryUpgrade
 
 router = APIRouter(tags=["admin"])
@@ -82,7 +83,7 @@ def review_an_upgrade(name: str, request: Request, access: AccessRuntime = Depen
     try:
         return _review_shown(RepositoryUpgrade().review(name, root))
     except RuntimeError as failed:
-        raise ApiError(409, "conflict", without_locations(str(failed), root)) from failed
+        raise ApiError(409, "conflict", without_locations(str(failed), {root: FOLDER})) from failed
 
 
 @router.post(
@@ -117,7 +118,7 @@ def decide_an_upgrade(
     except AttachRefused as refused:
         raise ApiError(409, "conflict", str(refused)) from refused
     except RuntimeError as failed:  # applying, committing or pushing failed: said without where the repository is
-        raise ApiError(409, "conflict", without_locations(str(failed), root)) from failed
+        raise ApiError(409, "conflict", without_locations(str(failed), {root: FOLDER})) from failed
     return {
         "decision": "accept", "published": accepted.published, "branch": accepted.branch,
         "read_only": accepted.read_only,

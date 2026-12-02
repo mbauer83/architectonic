@@ -154,9 +154,10 @@ class TestCoalesceQueue:
         async def _run() -> None:
             bus = EventBus()
             q = await bus.subscribe()
-            q.put_nowait({"type": "artifact_write_completed", "repo": "/r"})
-            q.put_nowait({"type": "artifact_write_completed", "repo": "/r"})
-            await bus.publish({"type": "artifact_write_completed", "repo": "/r"})
+            # A repository is named on the stream by its tier (`events._placed`), so the queue holds tiers.
+            q.put_nowait({"type": "artifact_write_completed", "repo": "engagement"})
+            q.put_nowait({"type": "artifact_write_completed", "repo": "engagement"})
+            await bus.publish({"type": "artifact_write_completed", "repo": "engagement"})
             assert q.qsize() == 1
             await bus.unsubscribe(q)
 

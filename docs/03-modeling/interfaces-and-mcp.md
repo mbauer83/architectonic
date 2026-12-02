@@ -188,7 +188,9 @@ explicit `stdio` config avoids stale persisted transport state in the Inspector 
 `arch-backend` exposes the same capability set at `http://localhost:<backend-port>/api/`.
 Because the GUI is built on it, the REST surface covers querying, authoring, verification,
 promotion, grouping, and the save/submit/review sync lifecycle. A Server-Sent Events stream
-at `GET /api/events` carries sync progress and write-lock state.
+at `GET /api/events` carries sync progress and write-lock state. It names a repository by its
+tier (`engagement` or `enterprise`), and text it carries, such as a failed pull's error, quotes no
+location on the server's disk.
 
 &nbsp;
 

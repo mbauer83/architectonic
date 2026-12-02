@@ -20,6 +20,7 @@ from typing import NoReturn
 from src.application.artifacts.query import ArtifactRepository
 from src.application.engagements.attach import Attaching, AttachRefused
 from src.application.engagements.check import EngagementsDirectory
+from src.application.server_locations import without_locations
 from src.config.workspace_paths import configured_engagements, load_workspace_config
 from src.domain.repository.repo_layout import MODEL
 from src.infrastructure.backend._not_servable import RepositoryNotServable
@@ -28,7 +29,7 @@ from src.infrastructure.backend.served_engagements import ServingConditions, sta
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.routers import _served
 from src.infrastructure.workspace.engagement_inspector import inspect_repository
-from src.infrastructure.workspace.engagement_sources import HardenedGitFetcher, without_locations
+from src.infrastructure.workspace.engagement_sources import FOLDER, HardenedGitFetcher
 
 logger = logging.getLogger(__name__)
 
@@ -62,7 +63,7 @@ class ProcessServing:
             ))
             validate_served_repository(repo)
         except RepositoryNotServable as refused:
-            raise AttachRefused("not_servable", without_locations(str(refused), root)) from refused
+            raise AttachRefused("not_servable", without_locations(str(refused), {root: FOLDER})) from refused
         # The one engagement served so far keeps the assurance items that record none (`engagement_assignment`).
         from src.infrastructure.assurance import served_engagement_upgrade  # noqa: PLC0415
 
