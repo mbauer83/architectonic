@@ -45,6 +45,7 @@ from src.infrastructure.rest.contracts.errors import (
     ValidationErrorDetails,
     status_error_code,
 )
+from src.infrastructure.rest.routers._served import without_server_locations
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
@@ -91,10 +92,15 @@ def _envelope(
 
     ``extra`` goes first so ``no-store`` and the request id cannot be overridden by a caller: the
     confidentiality contract is not a refusal's to relax.
+
+    The message names no place on the server's disk (P2 item 15). Many raise sites hand on an exception's
+    own sentence — git's words, a write-path refusal naming the repository it looked in — and this is the
+    one place every one of them passes.
     """
+    told = body.model_copy(update={"message": without_server_locations(body.message)})
     return JSONResponse(
         status_code=status_code,
-        content=ErrorEnvelope(detail=body).model_dump(mode="json"),
+        content=ErrorEnvelope(detail=told).model_dump(mode="json"),
         headers={**(extra or {}), **_NO_STORE_HEADERS, REQUEST_ID_HEADER: request_id},
     )
 

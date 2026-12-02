@@ -8,6 +8,7 @@ from typing import Any
 
 from src.application.verification.artifact_verifier import ArtifactRegistry, ArtifactVerifier
 from src.infrastructure.mcp.artifact_mcp.write._common import _out
+from src.infrastructure.rest.routers._served import without_server_locations
 from src.infrastructure.write import artifact_write_ops
 
 from .common import strip_content
@@ -73,7 +74,7 @@ def apply_planned_deletes(
         except Exception as exc:  # noqa: BLE001
             results[index] = {
                 "op": op,
-                "error": str(exc),
+                "error": without_server_locations(str(exc)),
                 "wrote": False,
                 "dry_run": False,
                 "operation_id": operation_id,

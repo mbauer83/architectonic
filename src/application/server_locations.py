@@ -9,7 +9,10 @@ relative to it, as a verifier finding's does; and every other absolute path by `
 
 What counts as an absolute path is spelled once, here: a POSIX path from the root (`/srv/x`), a `file://`
 URL, a home-relative path (`~/x`) and a Windows drive path (`C:\\x`). A URL's path is not one: `/x` in
-`https://host/x` follows a host, not the start of a word.
+`https://host/x` follows a host, not the start of a word. Nor is an address the caller can reach: a refusal that
+says where to go instead (`GET /api/candidates`) names a route, and the caller hands the prefixes its own routes
+begin with as `addresses`, and a path segment after a placeholder (`/api/candidates/<id>/apply`) continues
+the address before it rather than starting a path of its own.
 """
 
 from __future__ import annotations
@@ -27,7 +30,7 @@ RELATIVE = ""
 _PATH_CHARS = r"[^\s'\"`<>|]"
 _LAST_CHAR = r"[^\s'\"`<>|.,;:!?)\]}]"
 _ABSOLUTE = re.compile(
-    rf"(?<![\w.~:/\\-])(?:(?:file://|~)?/{_PATH_CHARS}*{_LAST_CHAR}|[A-Za-z]:\\{_PATH_CHARS}*{_LAST_CHAR})"
+    rf"(?<![\w.~:/\\>-])(?:(?:file://|~)?/{_PATH_CHARS}*{_LAST_CHAR}|[A-Za-z]:\\{_PATH_CHARS}*{_LAST_CHAR})"
 )
 
 
@@ -46,12 +49,21 @@ def _named(label: str) -> Callable[[re.Match[str]], str]:
     return replacement
 
 
-def without_locations(text: str, named: Mapping[Path, str], *, elsewhere: str = ELSEWHERE) -> str:
+def _unless_an_address(addresses: tuple[str, ...], elsewhere: str) -> Callable[[re.Match[str]], str]:
+    def replacement(found: re.Match[str]) -> str:
+        return found.group(0) if found.group(0).startswith(addresses) else elsewhere
+    return replacement
+
+
+def without_locations(
+    text: str, named: Mapping[Path, str], *, elsewhere: str = ELSEWHERE, addresses: tuple[str, ...] = (),
+) -> str:
     """`text` with every location of `named` replaced by what it is, and every other absolute path by
-    `elsewhere`. The longest location first, so a repository inside another is named as itself; a location is
-    matched only as a whole path component, so `/srv/eng` does not name `/srv/eng2`."""
+    `elsewhere` — except one beginning with one of `addresses`, which is a route the caller can reach. The
+    longest location first, so a repository inside another is named as itself; a location is matched only as a
+    whole path component, so `/srv/eng` does not name `/srv/eng2`."""
     labels = {spelled: label for location, label in named.items() for spelled in _spellings(location)}
     for spelled in sorted(labels, key=len, reverse=True):
         location = re.compile(re.escape(spelled) + r"(?:(?P<separator>[/\\])|(?![\w.-]))")
         text = location.sub(_named(labels[spelled]), text)
-    return _ABSOLUTE.sub(elsewhere, text)
+    return _ABSOLUTE.sub(_unless_an_address(addresses, elsewhere), text)

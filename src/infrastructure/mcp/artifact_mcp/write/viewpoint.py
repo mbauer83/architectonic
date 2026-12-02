@@ -20,6 +20,7 @@ from src.domain.viewpoints.viewpoint_parsing import viewpoint_definition_from_ma
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.mcp.artifact_mcp.context import repo_cached, resolve_repo_roots, roots_key
 from src.infrastructure.mcp.tool_annotations import DESTRUCTIVE_LOCAL_WRITE
+from src.infrastructure.rest.routers._served import without_server_locations
 from src.infrastructure.viewpoint_declarations import (
     load_effective_viewpoint_catalog,
     load_viewpoint_catalog_file,
@@ -68,7 +69,7 @@ def artifact_viewpoint(
         try:
             parsed = viewpoint_definition_from_mapping(definition)
         except ValueError as exc:
-            return {"error": str(exc), "action": action}
+            return {"error": without_server_locations(str(exc)), "action": action}
         # The model generation is only recorded into fork lineage — plain creates/edits
         # never touch the repo index at all.
         index_generation = (

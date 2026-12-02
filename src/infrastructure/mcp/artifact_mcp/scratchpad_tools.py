@@ -48,6 +48,7 @@ from src.infrastructure.mcp.tool_annotations import (
     LOCAL_WRITE,
     READ_ONLY,
 )
+from src.infrastructure.rest.routers._served import without_server_locations
 from src.infrastructure.scratchpad.composition import scratchpad_service, served
 from src.infrastructure.scratchpad_wire import (
     LayoutPatchWire,
@@ -99,7 +100,7 @@ def _failure(exc: Exception) -> dict[str, Any]:
         else "invalid_request" if isinstance(exc, ValidationError)
         else "refused"
     )
-    return {"ok": False, "error": kind, "message": str(exc)}
+    return {"ok": False, "error": kind, "message": without_server_locations(str(exc))}
 
 
 def register_scratchpad_read_tools(mcp: MCPServer) -> None:

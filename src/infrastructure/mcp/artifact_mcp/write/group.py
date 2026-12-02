@@ -8,6 +8,7 @@ from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.infrastructure.mcp.artifact_mcp.write._common import resolve_repo_roots
 from src.infrastructure.mcp.tool_annotations import DESTRUCTIVE_LOCAL_WRITE
+from src.infrastructure.rest.routers._served import without_server_locations
 
 
 def artifact_group(
@@ -70,7 +71,7 @@ def artifact_group(
             dry_run=dry_run,
         )
     except GroupOpError as exc:
-        return {"error": str(exc), "action": action, "axis": kind, "target": target}
+        return {"error": without_server_locations(str(exc)), "action": action, "axis": kind, "target": target}
     # Refresh on what was written, not on which action was asked for: a preview changes nothing,
     # and a rename that moved a slug moves every file under it.
     wrote = bool(result.get("wrote"))

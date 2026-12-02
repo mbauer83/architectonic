@@ -20,6 +20,7 @@ from src.infrastructure.mcp.tool_annotations import (
     DESTRUCTIVE_OPEN_WORLD_WRITE,
     OPEN_WORLD_WRITE,
 )
+from src.infrastructure.rest.routers._served import without_server_locations
 
 
 def _failed(exc: ValueError | RuntimeError | GitCredentialsRequired) -> dict[str, object]:
@@ -28,7 +29,7 @@ def _failed(exc: ValueError | RuntimeError | GitCredentialsRequired) -> dict[str
         case GitCredentialsRequired():
             return {"ok": False, "error": git_credentials_refusal(exc)}
         case _:
-            return {"ok": False, "error": str(exc)}
+            return {"ok": False, "error": without_server_locations(str(exc))}
 
 
 def artifact_save_changes(
