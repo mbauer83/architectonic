@@ -12,29 +12,33 @@ credentials come from mounted secret files, never from a prompt.
 - [Secrets are files](#secrets-are-files)
 - [Assurance storage matrix](#assurance-storage-matrix)
 - [Intranet access and HTTPS](#intranet-access-and-https)
+- [Whom one deployment serves](#whom-one-deployment-serves)
 - [Resource limits](#resource-limits)
 - [Volumes and backup](#volumes-and-backup)
 - [Connecting MCP clients](#connecting-mcp-clients)
 - [Operations](#operations)
+- [Logs and retention](#logs-and-retention)
 
 &nbsp;
 
 ## Quick start
 
 ```bash
-cp .env.example .env                 # set ARCH_ALLOWED_HOSTS to the intranet host name
+cp .env.example .env                 # set ARCH_ALLOWED_HOSTS and ARCH_PUBLIC_ORIGIN
 $EDITOR arch-workspace.server.yaml   # point at your git repos
 install -d -m 0700 secrets           # one file per secret, see below
 printf '%s\n' '<personal-access-token>' > secrets/git-token
+head -c 48 /dev/urandom | base64 > secrets/identity-pepper
 sudo chown -R 10001:10001 secrets && sudo chmod 0400 secrets/*
-docker compose up -d --build         # GUI + MCP on :8000, plain HTTP, assurance OFF
+docker compose up -d --build         # GUI + MCP on :8000, plain HTTP, accounts, assurance OFF
+docker compose exec app arch-identity init-administrator --login <name>
 ```
 
-Open `http://<intranet-host>:8000` for the GUI; `curl http://<intranet-host>:8000/health`
-to check the backend. That default stack is a complete **no-assurance** deployment
-for an intranet reached through a VPN or from the office network.
-[Intranet access and HTTPS](#intranet-access-and-https) covers what guards it, and the
-move to HTTPS.
+Open `http://<intranet-host>:8000` and log in as that administrator; `curl
+http://<intranet-host>:8000/health` checks the backend. That default stack is a complete
+**no-assurance** deployment with accounts, for an intranet reached through a VPN or from the
+office network. [Intranet access and HTTPS](#intranet-access-and-https) covers what guards it,
+what plain HTTP leaves exposed, and the move to HTTPS.
 
 &nbsp;
 
@@ -103,15 +107,16 @@ Four layers, each with a clear job:
 
 | Layer | File | Holds |
 |---|---|---|
-| **Toggles** | `.env` (from `.env.example`) | profile selection, host names, ports, backend selection, file names of the secrets |
+| **Toggles** | `.env` (from `.env.example`) | profile selection, host names, ports, accounts (mode, transport, public origin), backend selection, file names of the secrets |
 | **Secrets** | `./secrets/` (mounted read-only at `/run/secrets`) | git token, SSH deploy key, assurance master password, identity pepper, single sign-on client secret, commit-signing key |
 | **Repositories** | `arch-workspace.server.yaml` (mounted read-only) | which git repos to clone & sync |
 | **Backend settings** | `config/settings.server.yaml` (baked into the image) | port, diagrams, TLP ceiling, storage defaults |
 
 The image carries `config/settings.server.yaml` as `/app/config/settings.yaml`, a
 template. On every start the entrypoint copies it to `/run/arch/settings.yaml`
-(`ARCH_SETTINGS_PATH`), applies the `.env` toggles there (assurance on or off, its storage
-backends, `ARCH_MAX_CLASSIFICATION`, `ARCH_SEMANTIC_SEARCH`), and the backend and every
+(`ARCH_SETTINGS_PATH`), applies the `.env` toggles there (the `auth` mode, transport, public
+origin, trusted proxies and client networks; assurance on or off, its storage backends,
+`ARCH_MAX_CLASSIFICATION`, `ARCH_SEMANTIC_SEARCH`), and the backend and every
 `docker compose exec app arch-…` command read that copy. Nothing written to it survives a
 restart, so `.env` stays authoritative. To replace the template, mount your own file
 read-only over it: uncomment the settings mount in `docker-compose.yml`.
@@ -125,7 +130,7 @@ Profiles add optional services. Combine them on the command line, or set
 
 | Profile | Adds | Use when |
 |---|---|---|
-| *(none)* | `app` only | the intranet setup: GUI + MCP over plain HTTP, **no assurance** — the default |
+| *(none)* | `app` only | the intranet setup: GUI + MCP over plain HTTP with accounts, **no assurance** — the default |
 | `https` | Caddy terminating TLS in front of the app | serving GUI + MCP over HTTPS ([below](#moving-to-https)) |
 | `pocketbase` | PocketBase service as the assurance store | a shared, multi-workstation assurance store |
 
@@ -324,23 +329,33 @@ The default stack serves plain HTTP on port 8000 to an intranet: clients reach i
 through the company VPN or from the office network, by a host name of its own (for
 example `arch.intranet.example`), which the intranet DNS resolves to the Docker host.
 
-The backend has no sign-in yet: whoever reaches the port can read and change the
-repositories it serves. It therefore refuses to listen beyond the container's loopback
-unless the deployment states that something else guards the address, and
-`docker-compose.yml` states it on the container's command line:
+**Accounts.** Every request needs a session or a personal access token. `.env` states the
+mode, the transport and the address browsers use, and the entrypoint writes them into the
+live settings document:
 
-```yaml
-    command: ["--allow-remote-without-auth"]
+```ini
+ARCH_AUTH_MODE=required          # the default
+ARCH_AUTH_TRANSPORT=http
+ARCH_PUBLIC_ORIGIN=http://arch.intranet.example:8000
+ARCH_IDENTITY_PEPPER_FILE=/run/secrets/identity-pepper
+# ARCH_CLIENT_NETWORKS=10.20.0.0/16,10.99.0.0/24   # optional: office and VPN ranges
 ```
 
-The image itself does not opt in, so a `docker run` of it without that flag stops at
-start with a message naming it. With this line, the network is the access boundary:
-the VPN, the office network's firewall, and the address the port is published on
-(`ARCH_APP_BIND`). When the backend gains `auth: required`, that setting replaces the
-flag and the line is removed.
+Because the backend authenticates every request, it may listen on all of the container's
+interfaces, and the compose file passes no `--allow-remote-without-auth`. The first system
+administrator is created inside the container, once:
 
-**Host names.** `ARCH_ALLOWED_HOSTS` in `.env` is required: compose refuses to start
-without it. Set it to the intranet host name, with any port:
+```bash
+docker compose exec app arch-identity init-administrator --login <name>
+```
+
+Everything else about accounts (roles, groups, tokens, single sign-on) is described in
+[Accounts and Access: Configuration](access-configuration.md).
+
+**A host name of its own.** Give the deployment a host name that no other web application
+uses. A browser keeps the session cookie per host name, whatever the port, so another
+application served under the same name could read it. `ARCH_ALLOWED_HOSTS` in `.env` is required, and compose refuses
+to start without it. Set it to that host name, with any port:
 
 ```ini
 ARCH_ALLOWED_HOSTS=arch.intranet.example:*
@@ -351,21 +366,36 @@ The backend answers only to those names and the loopback names, and refuses any 
 pointing a domain of its own at the address. Add an IP address (`10.0.0.5:*`) only if
 clients use it. `*` turns the check off.
 
-**Plain HTTP.** Over HTTP, everything between a client and the host, the repositories'
-content included, travels unencrypted inside the VPN or office network. Move to HTTPS
-as soon as a certificate is available; it changes nothing else in the deployment.
+**What plain HTTP leaves exposed.** Over HTTP, passwords, session cookies, personal access
+tokens and the repositories' content cross the network unencrypted. Anyone who can read the
+traffic between a client and the Docker host can read them and act as the person who sent
+them. A deployment that runs on plain HTTP accepts that risk, and should record the
+acceptance where it keeps its other risk decisions. It is reasonable only where the network
+itself is restricted to the people the deployment serves, as an office network and a VPN
+are. The product states the exposure and limits it:
+
+- the login page says that the connection is not encrypted and that the password must not be
+  one used anywhere else, and every page shows the transport;
+- the confidential assurance store serves nothing above TLP:GREEN over plain HTTP, whatever a
+  reader's clearance, until a system administrator lifts that cap
+  ([The assurance store and clearance](access-configuration.md#the-assurance-store-and-clearance));
+- MCP clients connect with personal access tokens, which a person can revoke at once and which
+  end by themselves after their lifetime.
+
+Move to HTTPS as soon as a certificate is available.
 
 ### Moving to HTTPS
 
 The `https` profile puts Caddy in front of the app. Caddy terminates TLS on port 443,
 redirects port 80 to it, and forwards GUI, REST, the event stream and MCP to the app,
-streaming preserved. Its certificate comes from its own internal certificate authority
-(`tls internal`), so no public CA has to reach the intranet:
+streaming preserved. `docker/Caddyfile` is the reference configuration.
 
 ```ini
 COMPOSE_PROFILES=https
 ARCH_SITE_ADDRESS=https://arch.intranet.example
 ARCH_ALLOWED_HOSTS=arch.intranet.example:*
+ARCH_AUTH_TRANSPORT=https
+ARCH_PUBLIC_ORIGIN=https://arch.intranet.example
 ARCH_APP_BIND=127.0.0.1          # clients reach the app only through Caddy
 ARCH_CADDY_TLS=internal
 ```
@@ -374,26 +404,99 @@ ARCH_CADDY_TLS=internal
 docker compose up -d
 ```
 
-1. **Distribute the internal root certificate.** Caddy creates its CA on first start.
-   Copy the root certificate out and add it to the clients' trust stores (by group
-   policy or your device management), or browsers warn on every visit:
-   ```bash
-   docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ./arch-internal-root.crt
-   ```
-   The CA lives in the `caddy-data` volume, which the backup script archives with the
-   others.
+1. **Choose the certificate.** Two sources suit an intranet:
+   - *A certificate from the corporate PKI.* Clients already trust its root. Put the
+     certificate (with its chain) and the key in a directory on the host, mount it into the
+     Caddy container, and replace the `tls` line in `docker/Caddyfile`:
+     ```yaml
+     # docker-compose.yml, under services.caddy.volumes
+     - ./tls:/etc/caddy/tls:ro
+     ```
+     ```text
+     tls /etc/caddy/tls/arch.crt /etc/caddy/tls/arch.key
+     ```
+   - *Caddy's internal certificate authority* (`ARCH_CADDY_TLS=internal`, the default). Caddy
+     creates the authority on first start and issues the certificate itself. Copy the root
+     certificate out and add it to the clients' trust stores (by group policy or your device
+     management), or browsers warn on every visit:
+     ```bash
+     docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ./arch-internal-root.crt
+     ```
+     The authority lives in the `caddy-data` volume, which the backup script archives with the
+     others.
+
+   For a name a public CA can reach, set `ARCH_CADDY_TLS` to an email address instead, and
+   Caddy obtains the certificate by ACME.
 2. **Close the plain-HTTP port.** `ARCH_APP_BIND=127.0.0.1` publishes port 8000 on the
    Docker host's loopback only, so it is no longer reachable from the network.
    Firewalling it does the same.
-3. **Point clients at `https://`.** Bookmarks, and the URLs in MCP client
+3. **State the transport.** `ARCH_AUTH_TRANSPORT=https` and the `https://` origin make the
+   session cookie secure-only and end the TLP:GREEN cap of plain HTTP. Everyone logs in again
+   after the change.
+4. **Point clients at `https://`.** Bookmarks, and the URLs in MCP client
    configurations, change from `http://arch.intranet.example:8000` to
    `https://arch.intranet.example`.
 
+**The client address behind the proxy.** The backend judges a request by the client's
+address (for `ARCH_CLIENT_NETWORKS`, and as the source shown on a token's page). Behind
+Caddy, the connection comes from Caddy, and Caddy reports the client in `X-Forwarded-For`.
+The backend believes that header only from Caddy's own address on the compose network:
+compose gives Caddy the fixed address `ARCH_CADDY_ADDRESS` (default `172.30.53.10`, in the
+subnet `ARCH_NETWORK_SUBNET`, default `172.30.53.0/24`) and names it as the one trusted
+proxy. A forwarding header from any other peer is ignored. If that subnet collides with a
+network on the Docker host, change both values in `.env`. `GET /api/access/me` answers the
+address the backend sees for the request, and the administration page shows it, so the
+setting can be checked from a client after the change.
+
 Caddy passes the client's `Host` header through unchanged, so `ARCH_ALLOWED_HOSTS` keeps
-naming the same host. A certificate from a corporate CA works too: mount the certificate
-and key into the Caddy container and replace the `tls` line in `docker/Caddyfile` with
-`tls /path/to/cert.pem /path/to/key.pem`. For a name a public CA can reach, set
-`ARCH_CADDY_TLS` to an email address instead, and Caddy obtains the certificate by ACME.
+naming the same host.
+
+**Another reverse proxy.** A proxy the organisation already runs works in place of Caddy.
+It must pass the `Host` header through, set `X-Forwarded-For`, and leave `/api/events` and
+`/mcp/` unbuffered. Name its address in `ARCH_TRUSTED_PROXIES`. For nginx:
+
+```nginx
+location / {
+    proxy_pass http://arch-host:8000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_http_version 1.1;
+    proxy_buffering off;          # the event stream and MCP stream their answers
+    proxy_read_timeout 1h;
+}
+```
+
+&nbsp;
+
+## Whom one deployment serves
+
+One deployment serves one organisation. It can serve several engagements from one server,
+each a repository of its own with its own readers and writers
+([Attaching an engagement](access-configuration.md#attaching-an-engagement)). Roles, groups
+and spaces decide who reads and writes what inside it. They are access control within one
+organisation's deployment. They do not isolate tenants from one another: every engagement
+is served by the same process, from the same volumes, and administered by the same system
+administrators. Clients whose work must stay confidential from each other get a deployment
+each: a compose project with its own volumes, secrets, identity pepper and host name.
+
+**System administrators are trusted with the assurance content.** A system administrator
+holds no clearance by default, and can give themselves one. The deployment's operators must
+therefore be people who may read the confidential assurance store. When an administrator
+clears themselves, directly or through a group, every other system administrator is told at
+their next login who did it, to which level and when.
+
+**One backend process.** The request limits (heavy operations in flight, writes per minute per
+credential and per account) are counted inside the backend process
+([`limits:`](configuration.md#limits--request-rates-where-accounts-are-served)). A deployment
+runs one `app` container with one backend process. Do not scale the `app` service to several
+replicas behind the published port: each would count on its own, and each would multiply the
+limits.
+
+**Process isolation.** The container runs the backend as the unprivileged user `arch`
+(uid 10001), with a read-only root filesystem, no Linux capabilities and `no-new-privileges`,
+as described under [What runs](#what-runs). Its healthcheck asks `/health`, which answers only
+whether the backend serves. A deployment for another client runs in a container and compose
+project of its own, never beside the first one's volumes.
 
 &nbsp;
 
@@ -491,6 +594,10 @@ journal recorded since the backup and ends every session and token: people log i
 new tokens. The revocation journal is restored only into an empty volume. A journal that survived
 holds the revocations made after the backup, and an older copy would undo them.
 
+Restore the identity store only this way. A store copied back into the volume by hand would bring
+back sessions and tokens that were ended after the backup; the backend refuses to start over one and
+names the command.
+
 Into a new Docker host or a new compose project, the same three commands work: the volumes are
 created by the restore. Restore with the same image version the backup was taken with (the
 `MANIFEST` records it), or a later one, whose entrypoint upgrades the formats on start.
@@ -581,6 +688,29 @@ template; it is never meaningful inside the container. See the
 mapping and worked report examples, and the
 [CLI reference](cli-and-backend.md#repository-maintenance) for flags and the
 `--json` report contract used for scripted checks.
+
+&nbsp;
+
+## Logs and retention
+
+The backend writes its log to standard output, so Docker's logging driver collects it:
+`docker compose logs app` reads it. `docker-compose.yml` sets the `json-file` driver to keep at most
+five files of 10 MB each, about the last 50 MB of log; change `logging.options` there, or point the
+driver at the organisation's log collector, to keep it longer.
+
+Three stores keep records about people, each with a retention of its own, set in the `auth` section
+([Every `auth.*` setting](access-configuration.md#every-auth-setting)):
+
+| Record | Setting | Default |
+|---|---|---|
+| The decision log: who was allowed or refused what, and when | `auth.decision_log_retention_days` | 180 days |
+| A disabled account's name, e-mail address and password hash | `auth.deactivated_retention_days` | 90 days after it was disabled |
+| The revocation journal (opaque ids only) | `auth.revocation_journal_retention_days` | as long as backups are kept |
+
+State how long backups of the identity store are kept with `auth.declared_backup_retention_days`.
+The backend warns at start when the journal is kept for less, because a restore from an older
+backup could then bring back a credential that was revoked. Only system administrators read the
+decision log.
 
 ---
 

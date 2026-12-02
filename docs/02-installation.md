@@ -386,16 +386,17 @@ rules, and `vue-tsc` / `tsc` for application and Vite config type-checking.
 
 A multi-stage image bundles the SPA, the Python backend, and the diagram runtime
 (Java, Graphviz, fonts). The whole stack — GUI, REST, and all MCP endpoints — runs as one
-container on port 8000, started fully non-interactively (git and assurance credentials come
-from the environment).
+container on port 8000, serving accounts, started fully non-interactively (git and assurance
+credentials come from mounted secret files).
 
 ```bash
-cp .env.example .env                 # secrets & toggles
+cp .env.example .env                 # toggles: host name, public origin, file names of secrets
 $EDITOR arch-workspace.server.yaml   # point at your git repos
 docker compose up -d --build         # → http://localhost:8000  (assurance OFF by default)
+docker compose exec app arch-identity init-administrator --login <name>
 ```
 
-Profiles add a TLS reverse proxy (`proxy`) and a PocketBase assurance store (`pocketbase`);
+Profiles add a TLS reverse proxy (`https`) and a PocketBase assurance store (`pocketbase`);
 assurance, storage backends, the TLP ceiling, and VPN/proxy setup are all configured
 declaratively. The full guide — profiles, the storage matrix, non-interactive secrets, and
 connecting MCP clients over the network — is in
@@ -485,17 +486,20 @@ team server ── arch-backend ── GUI clients (browsers)
                             └─ MCP agents (many concurrent)
 ```
 
-The backend has no authentication, so it listens on the loopback address unless told otherwise.
-To serve a team, put it behind something that guards the address (a VPN, a firewall or an
-authenticating reverse proxy) and opt in:
+Without accounts the backend serves one person, so it listens on the loopback address unless told
+otherwise. To serve a team, run it with accounts (`auth.mode: required`, described in
+[Accounts and Access: Configuration](reference/access-configuration.md)): every request then needs a
+session or a token, and the backend may listen on any address:
 
 ```bash
 ARCH_ALLOWED_HOSTS=arch.internal:*,10.0.0.5:* \
-  uv run arch-backend --host 0.0.0.0 --allow-remote-without-auth --daemon
+  uv run arch-backend --host 0.0.0.0 --daemon
 ```
 
-`--allow-remote-without-auth`, or `backend.allow_remote_without_auth: true` in
-`config/settings.yaml`, permits an address other than the loopback. `ARCH_ALLOWED_HOSTS` lists the
+Without accounts, an address other than the loopback needs an explicit opt-in,
+`--allow-remote-without-auth` or `backend.allow_remote_without_auth: true` in `config/settings.yaml`,
+and something else that guards it (a VPN, a firewall or an authenticating reverse proxy), because
+whoever reaches the port can then read and change the repositories. `ARCH_ALLOWED_HOSTS` lists the
 names clients use to reach it; a request addressed to any other name is refused with `421`, on the
 GUI, REST and MCP alike. See [CLI & backend](reference/cli-and-backend.md#backend)
 for the entry syntax, and [Docker Compose](reference/docker-compose.md#intranet-access-and-https)
