@@ -2,29 +2,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.application.document_links import references_from, references_to_entity
-from src.domain.ontology_representation.artifact_types import DocumentRecord, EntityRecord
+from src.application.document_links import links_by_target, references_from
+from src.domain.ontology_representation.artifact_types import DocumentRecord
 
 
-def test_references_to_entity_reports_document_section(tmp_path: Path) -> None:
+def test_a_documents_links_are_grouped_by_the_file_with_their_section(tmp_path: Path) -> None:
     entity_path = tmp_path / "model" / "motivation" / "requirement" / "REQ@1.a.target.md"
     doc_path = tmp_path / "docs" / "adr" / "ADR@1.b.decision.md"
-    entity = EntityRecord(
-        artifact_id="REQ@1.a.target",
-        artifact_type="requirement",
-        name="Target",
-        version="0.1.0",
-        status="active",
-        domain="motivation",
-        subdomain="",
-        path=entity_path,
-        keywords=(),
-        extra={},
-        content_text="",
-        display_blocks={},
-        display_label="Target",
-        display_alias="",
-    )
     doc = DocumentRecord(
         artifact_id="ADR@1.b.decision",
         doc_type="adr",
@@ -42,7 +26,7 @@ def test_references_to_entity_reports_document_section(tmp_path: Path) -> None:
         extra={},
     )
 
-    refs = references_to_entity(documents=[doc], entity=entity)
+    refs = links_by_target(doc)[entity_path.resolve()]
 
     assert [ref.to_dict((tmp_path,)) for ref in refs] == [
         {

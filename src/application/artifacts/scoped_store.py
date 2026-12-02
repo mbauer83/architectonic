@@ -31,6 +31,7 @@ from typing import Literal
 
 from src.application.artifacts._scoped_relations import ScopedRelations
 from src.application.artifacts.visibility import VisibilityScope
+from src.application.document_links import DocumentEntityReference
 from src.application.ports import Candidate, ReadableArtifactStore
 from src.application.read_models import ReadModelVersion
 from src.domain.icons.icon_record import IconRecord
@@ -143,6 +144,18 @@ class ScopedStore(ScopedRelations):
     ) -> list[DocumentRecord]:
         found = self._inner.list_documents(doc_type=doc_type, status=status, group=group)
         return [record for record in found if self._admits("document", record)]
+
+    def document_links_to_entity(self, entity: EntityRecord) -> list[DocumentEntityReference]:
+        """The links from documents the reader sees to an entity the reader sees: what reading every document the
+        reader is listed would find."""
+        if not self._sees_entity(entity):
+            return []
+        found = self._inner.document_links_to_entity(entity)
+        seen = {
+            document_id for document_id in {row.document_id for row in found}
+            if (document := self._inner.get_document(document_id)) is not None and self._admits("document", document)
+        }
+        return [row for row in found if row.document_id in seen]
 
     def list_icons(self) -> list[IconRecord]:
         return [record for record in self._inner.list_icons() if self._admits("icon", record)]

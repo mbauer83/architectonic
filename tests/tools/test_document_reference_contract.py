@@ -20,7 +20,7 @@ import pytest
 
 from src.application.artifacts.query import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
-from src.application.document_links import DocumentEntityReference, references_to_entity
+from src.application.document_links import DocumentEntityReference
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.contracts.entities import DocumentReference
 from src.infrastructure.rest.routers import state as gui_state
@@ -37,7 +37,7 @@ def test_the_dto_declares_exactly_the_fields_the_producer_emits() -> None:
     """The contract is a projection of the use-case output; a name it invents is a 500 in waiting."""
     produced = DocumentEntityReference(
         document_id=_DOCUMENT_ID, title="t", doc_type="adr", path=Path("/p"),
-        section="Decision", label="l", href="./x.md",
+        section="Decision", label="l", href="./x.md", start=0,
     ).to_dict(())
     assert set(DocumentReference.model_fields) == set(produced)
     # And the produced dict validates, so the *types* agree too and not only the names.
@@ -50,7 +50,7 @@ def test_a_reference_with_an_empty_section_still_validates() -> None:
     publish it as omittable and let a client treat "no section" as "field missing"."""
     produced = DocumentEntityReference(
         document_id=_DOCUMENT_ID, title="t", doc_type="adr", path=Path("/p"),
-        section="", label="l", href="./x.md",
+        section="", label="l", href="./x.md", start=0,
     ).to_dict(())
     assert DocumentReference.model_validate(produced).section == ""
 
@@ -111,7 +111,7 @@ def test_the_producer_finds_the_citation_in_the_fixture(cited_entity_client) -> 
     _client, repo = cited_entity_client
     entity = repo.get_entity(_ENTITY_ID)
     assert entity is not None
-    references = references_to_entity(documents=list(repo.list_documents()), entity=entity)
+    references = repo.document_links_to_entity(entity)
     assert [reference.document_id for reference in references] == [_DOCUMENT_ID]
 
 

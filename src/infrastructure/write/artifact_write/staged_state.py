@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Literal
 
 from src.application.artifacts.parsing import parse_diagram, parse_document, parse_entity, parse_outgoing_file
+from src.application.document_links import DocumentEntityReference
 from src.application.modeling.enterprise_reference import enterprise_target
 from src.application.ports import Candidate, ReadableArtifactStore
 from src.application.verification.artifact_verifier_types import entity_id_from_path
@@ -276,6 +277,12 @@ class StagedStore(CandidateListMixin):
         return [
             d for d in self._live.documents_referencing_entity(artifact_id)
             if d.artifact_id not in self._deleted_documents
+        ]
+
+    def document_links_to_entity(self, entity: EntityRecord) -> list[DocumentEntityReference]:
+        """The live links, less those of a document staged for deletion — for the reason the method above gives."""
+        return [
+            row for row in self._live.document_links_to_entity(entity) if row.document_id not in self._deleted_documents
         ]
 
     def scratchpads_referencing_artifact(self, artifact_id: str) -> list[ScratchpadRecord]:

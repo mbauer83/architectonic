@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Literal
 
+from src.application.document_links import DocumentEntityReference
 from src.application.ports import ReadableArtifactStore
 from src.application.read_models import EntityContextConnection
 from src.domain.ontology_representation.artifact_types import (
@@ -94,11 +95,24 @@ class CombinedGraphMixin:
         right = self._enterprise.grf_references_to_entity(artifact_id)
         return merge_sorted(left, right, lambda r: r.artifact_id)
 
+    def document_links_to_entity(self, entity: EntityRecord) -> list[DocumentEntityReference]:
+        """Either tier's documents may link to an entity of either: a link addresses a file, not a tier."""
+        left, right = dispatch_both(
+            lambda store: store.document_links_to_entity(entity), self._engagement, self._enterprise
+        )
+        return sorted([*left, *right], key=lambda row: (row.document_id, row.start))
+
     def documents_referencing_entity(self, artifact_id: str) -> list[DocumentRecord]:
-        left = self._engagement.documents_referencing_entity(artifact_id)
-        right = self._enterprise.documents_referencing_entity(artifact_id)
-        seen = {d.artifact_id for d in left}
-        return left + [d for d in right if d.artifact_id not in seen]
+        """The documents of both tiers linking to the entity's file — asked by its record, so the tier that
+        does not hold the entity is asked too, which asking each tier by the id could not do."""
+        entity = self._engagement.get_entity(artifact_id) or self._enterprise.get_entity(artifact_id)
+        if entity is None:
+            return []
+        linking = dict.fromkeys(row.document_id for row in self.document_links_to_entity(entity))
+        return [
+            found for document_id in linking
+            if (found := self._engagement.get_document(document_id) or self._enterprise.get_document(document_id))
+        ]
 
     def find_neighbors(
         self,

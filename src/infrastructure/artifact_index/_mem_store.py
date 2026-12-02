@@ -17,6 +17,8 @@ from src.domain.ontology_representation.artifact_types import (
     ScratchpadRecord,
 )
 
+from ._document_link_index import DocumentLinkIndex
+
 
 @dataclass
 class _MemStore:
@@ -45,9 +47,11 @@ class _MemStore:
     connections_by_diagram: dict[str, set[str]] = field(default_factory=dict)
     """diagram_id → set of diagram-owned connection artifact_ids (artifact_id contains '#conn/')."""
     diagrams_by_reference: dict[str, set[str]] = field(default_factory=dict)
+    """entity/connection artifact_id → set of diagram artifact_ids referencing it."""
     scratchpads_by_reference: dict[str, set[str]] = field(default_factory=dict)
     """canonical artifact id → the scratchpads whose notes point at it."""
-    """entity/connection artifact_id → set of diagram artifact_ids referencing it."""
+    document_links: DocumentLinkIndex = field(default_factory=DocumentLinkIndex)
+    """file a document links to → the documents linking it, and where in each."""
     grf_targets_by_entity: dict[str, set[str]] = field(default_factory=dict)
     """Enterprise target id → the reference entities naming it. Keyed by `enterprise_target`,
     which is the one reading of that field; see `application/modeling/enterprise_reference.py`."""
@@ -139,6 +143,8 @@ class _MemStore:
             "entities_by_diagram",
             "connections_by_diagram",
             "diagrams_by_reference",
+            "scratchpads_by_reference",
+            "document_links",
             "grf_targets_by_entity",
             "attribute_type_refs",
             "identity_candidates",
@@ -236,6 +242,7 @@ class _MemStore:
             for ref_id in _scratchpad_reference_ids(r):
                 self.scratchpads_by_reference.setdefault(ref_id, set()).add(r.artifact_id)
         self.document_by_path = {r.path.resolve(): r.artifact_id for r in self.documents.values()}
+        self.document_links.rebuild(self.documents.values())
         self.icon_by_path = {r.path.resolve(): r.artifact_id for r in self.icons.values()}
         notes_by_pad: dict[str, set[str]] = {}
         for r in self.scratchpad_notes.values():
@@ -316,6 +323,18 @@ class _MemStore:
             for pad in self.scratchpads.values()
             if (references := _scratchpad_reference_ids(pad))
         )
+
+    def index_document(self, rec: DocumentRecord) -> None:
+        """Store one document with its path and its links, replacing whatever it held under its id."""
+        self.unindex_document(rec.artifact_id)
+        self.documents[rec.artifact_id] = rec
+        self.document_by_path[rec.path.resolve()] = rec.artifact_id
+        self.document_links.index(rec)
+
+    def unindex_document(self, artifact_id: str) -> None:
+        if (old := self.documents.pop(artifact_id, None)) is not None:
+            self.document_by_path.pop(old.path.resolve(), None)
+        self.document_links.unindex(artifact_id)
 
     def index_diagram(self, rec: DiagramRecord) -> None:
         self.diagram_by_path[rec.path.resolve()] = rec.artifact_id

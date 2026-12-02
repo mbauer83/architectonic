@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any, cast
 
-from src.application.document_links import references_to_entity
+from src.application.document_links import DocumentEntityReference
 from src.domain.artifact_id import canonical_reference_key
 from src.domain.ontology_representation.artifact_types import (
     DiagramRecord,
@@ -44,19 +44,26 @@ class _ReverseReferenceQueries:
             refs = owner._mem.grf_targets_by_entity.get(artifact_id, set())
             return sorted((r for eid in refs if (r := owner._mem.entities.get(eid))), key=lambda r: r.artifact_id)
 
-    def documents_referencing_entity(self, artifact_id: str) -> list[DocumentRecord]:
-        """Documents linking to this entity's file.
+    def document_links_to_entity(self, entity: EntityRecord) -> list[DocumentEntityReference]:
+        """The links this repository's documents make to *entity*'s file, from the index's link map.
 
-        Read from the documents themselves rather than from an index: a document's reference is a
-        markdown link in its prose, not a modelled relation, and `references_to_entity` is where
-        that reading already lives — the entity context and the repository read both use it.
+        By the record, not the id: the file is what a link addresses, and an entity of the other tier is linked
+        to by this tier's documents as surely as one of its own.
         """
         owner = cast(Any, self)
         owner._ensure_loaded()
+        target = entity.path.resolve()
         with owner._lock.reading():
-            entity = owner._mem.entities.get(artifact_id)
-            if entity is None:
-                return []
-            documents = list(owner._mem.documents.values())
-        referencing = {ref.document_id for ref in references_to_entity(documents=documents, entity=entity)}
-        return sorted((d for d in documents if d.artifact_id in referencing), key=lambda d: d.artifact_id)
+            return owner._mem.document_links.links_to(target)
+
+    def documents_referencing_entity(self, artifact_id: str) -> list[DocumentRecord]:
+        """Documents linking to this entity's file: a lookup in the same link map as the entity read."""
+        owner = cast(Any, self)
+        owner._ensure_loaded()
+        with owner._lock.reading():
+            entity = owner._mem.entity(artifact_id)
+        if entity is None:
+            return []
+        linking = {row.document_id for row in self.document_links_to_entity(entity)}
+        with owner._lock.reading():
+            return [found for document_id in sorted(linking) if (found := owner._mem.documents.get(document_id))]

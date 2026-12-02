@@ -7,12 +7,11 @@ of the same two lines; each further kind would have doubled again. A reader of a
 "where does this appear", not three independently-maintained lists — and it is what gives MCP the same
 answer as the GUI for free, since `read_artifact` and the entity context now ask the same function.
 
-**The kinds are answered differently, and that is not an inconsistency.** A document reference carries
-*where inside* the document the link sits — a section and an href — so it is found by reading the
-documents' own links, which is what `document_links` owns. A diagram either draws the entity or does
-not, and a scratchpad note either holds a `model_ref` to it or does not; the index keeps a reverse map
-for both, so both are lookups. Making either scan every artifact to look symmetric with the document
-half would be slower and no truer.
+All three are lookups in a reverse map the index keeps. A document reference carries *where inside* the
+document the link sits — a section and an href — so its map holds each link as the one reader of a
+document's links (`document_links.links_by_target`) found it when the document was indexed. It used to
+be found by reading every document per question: ~12 ms alone, and ~3 s each when the graph view asked
+for 27 entities at once.
 """
 
 from __future__ import annotations
@@ -21,10 +20,9 @@ from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Protocol
 
-from src.application.document_links import reference_dicts_for_entity
+from src.application.document_links import DocumentEntityReference
 from src.domain.ontology_representation.artifact_types import (
     DiagramRecord,
-    DocumentRecord,
     EntityRecord,
     ScratchpadRecord,
 )
@@ -33,17 +31,13 @@ from src.domain.ontology_representation.artifact_types import (
 class ReferenceSource(Protocol):
     """What answering the question needs. Both the store and the repository facade satisfy it.
 
-    `list_documents` is declared with no parameters because this is the only thing asked of it: every
-    document, filtered here rather than by the source. It read `**kwargs: Any` while both callers
-    passed nothing, which demanded that an implementation accept arbitrary keywords — so the two real
-    implementations, which take named keyword-only filters, did not satisfy the port they were
-    passed to. A port states what the caller needs; anything wider is a claim nobody checked.
+    A port states what the caller needs; anything wider is a claim nobody checked.
     """
 
     @property
     def repo_roots(self) -> Sequence[Path]: ...
 
-    def list_documents(self) -> list[DocumentRecord]: ...
+    def document_links_to_entity(self, entity: EntityRecord) -> list[DocumentEntityReference]: ...
 
     def diagrams_referencing_artifact(self, artifact_id: str) -> list[DiagramRecord]: ...
 
@@ -100,9 +94,9 @@ def scratchpad_reference_dicts(scratchpads: Iterable[ScratchpadRecord]) -> list[
 def references_to(entity: EntityRecord, source: ReferenceSource) -> dict[str, Sequence[dict[str, str]]]:
     """Every kind, keyed as the entity contract names them."""
     return {
-        "referenced_in_documents": reference_dicts_for_entity(
-            documents=source.list_documents(), entity=entity, roots=source.repo_roots
-        ),
+        "referenced_in_documents": [
+            reference.to_dict(source.repo_roots) for reference in source.document_links_to_entity(entity)
+        ],
         "referenced_in_diagrams": diagram_reference_dicts(
             source.diagrams_referencing_artifact(entity.artifact_id)
         ),

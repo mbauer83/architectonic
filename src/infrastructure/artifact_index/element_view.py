@@ -28,6 +28,7 @@ from dataclasses import replace
 from typing import Literal
 
 from src.application.artifacts.neighbour_walk import element_adjacency, neighbours_by_distance
+from src.application.document_links import DocumentEntityReference
 from src.application.modeling.enterprise_reference import proxied_targets, through_proxy
 from src.application.ports import ReadableArtifactStore
 from src.application.read_models import (
@@ -36,7 +37,7 @@ from src.application.read_models import (
     EntityContextReadModel,
 )
 from src.domain.artifact_id import canonical_entity_key
-from src.domain.ontology_representation.artifact_types import ConnectionRecord
+from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 
 from .combined_index import CombinedArtifactView
 
@@ -143,6 +144,21 @@ class ElementView(CombinedArtifactView):
             "generation": sum(one["generation"] for one in every),
             "etag": ":".join(one["etag"] for one in every),
         }
+
+    def document_links_to_entity(self, entity: EntityRecord) -> list[DocumentEntityReference]:
+        """The links to the element `entity` is — itself or a proxy for it — and to each of its proxies: a link to a
+        proxy's file is a link to the element, as a relation held at the proxy is the element's relation."""
+        proxies = self._proxies()
+        if not proxies:
+            return super().document_links_to_entity(entity)
+        element = through_proxy(entity.artifact_id, self)[0]
+        identities = [element, *self._standing_for(element, proxies)]
+        records = {entity.artifact_id: entity} | {
+            found.artifact_id: found for identity in identities if (found := self.get_entity(identity)) is not None
+        }
+        held_at = super().document_links_to_entity
+        rows = (row for record in records.values() for row in held_at(record))
+        return sorted(dict.fromkeys(rows), key=lambda row: (row.document_id, row.start))
 
     # -- an explicit set of ids --------------------------------------------------------------------
 
