@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 
+from src.application.artifacts.document_schema import get_document_schema_object
 from src.application.artifacts.parsing import (
     parse_diagram,
     parse_document,
@@ -20,6 +21,7 @@ from src.application.repo_path_helpers import (
 )
 from src.application.repository_confinement import is_within
 from src.application.scratchpad.indexing import parse_scratchpad
+from src.application.stress_analysis.searched_text import text_as_searched
 from src.domain.ontology_representation.artifact_types import (
     ConnectionRecord,
     DiagramRecord,
@@ -112,7 +114,15 @@ def parse_document_for_path(path: Path, mounts: list[RepoMount]) -> DocumentReco
     if doc is None:
         return None
     mount = mount_for_path(path, mounts)
-    return replace(doc, group=group_fn_document(path, mount.root)) if mount is not None else doc
+    return document_as_mounted(doc, mount.root) if mount is not None else doc
+
+
+def document_as_mounted(doc: DocumentRecord, repo_root: Path) -> DocumentRecord:
+    """A parsed document as the mount at *repo_root* indexes it: in its group, and with the text
+    search reads as that repository's declaration of its type has it."""
+    grouped = replace(doc, group=group_fn_document(doc.path, repo_root))
+    schema = get_document_schema_object(repo_root, doc.doc_type)
+    return replace(grouped, searchable_text=text_as_searched(grouped, schema))
 
 
 def parse_scratchpad_for_path(

@@ -273,6 +273,88 @@ class TestVex:
         assert metrics["suppressed_finding_count"] == 1
 
 
+class TestOneElementInEitherSpelling:
+    """An element's short and full ids are one anchor: a VEX revision recorded under one is read under the other.
+
+    Old behaviour: an ordinary id was kept in the form it was given, so a snapshot ingested by the short id (stored
+    under the stable key) and a suppression the GUI recorded by the full id named one element twice, and the impact
+    read, looking VEX up by the snapshot's stored key, did not see the suppression.
+    """
+
+    @staticmethod
+    def _pair(rest: TestClient) -> dict[str, str]:
+        [finding] = rest.get(f"/api/assurance/arch-artifacts/{ORIGINAL_KEY}/security-findings").json()["items"]
+        return {
+            "canonical_component_id": finding["component_purl"],
+            "canonical_vulnerability_id": finding["canonical_vulnerability_id"],
+        }
+
+    @staticmethod
+    def _suppressed(impact: dict[str, Any]) -> list[bool]:
+        return [component["suppressed"] for entity in impact["affected"] for component in entity["components"]]
+
+    def test_a_suppression_recorded_by_the_full_id_shows_in_the_impact_of_a_short_id_ingest(
+        self, rest: TestClient, mcp: dict[str, Any],
+    ) -> None:
+        assert _ingest_by_rest(rest, ORIGINAL_KEY, "scan").status_code == 200
+        recorded = rest.post(
+            f"/api/assurance/arch-artifacts/{ORIGINAL}/vex-assessments",
+            json={**self._pair(rest), "vex_status": "not_affected", "justification": "code_not_reachable"},
+        )
+        assert recorded.status_code == 200, recorded.text
+
+        over_rest = rest.get(f"/api/assurance/vulnerabilities/{VULNERABILITY}/impact").json()
+        over_mcp = mcp["assurance_vulnerability_impact"](VULNERABILITY)
+
+        assert self._suppressed(over_rest) == self._suppressed(over_mcp) == [True]
+
+    def test_a_suppression_recorded_by_the_short_id_counts_in_the_full_ids_metrics(
+        self, rest: TestClient, mcp: dict[str, Any],
+    ) -> None:
+        assert _ingest_by_rest(rest, ORIGINAL, "scan").status_code == 200
+        recorded = rest.post(
+            f"/api/assurance/arch-artifacts/{ORIGINAL_KEY}/vex-assessments",
+            json={**self._pair(rest), "vex_status": "not_affected", "justification": "code_not_reachable"},
+        )
+        assert recorded.status_code == 200, recorded.text
+
+        metrics = rest.get(f"/api/assurance/arch-artifacts/{ORIGINAL}/security-metrics").json()
+
+        assert metrics["suppressed_finding_count"] == 1
+        assert mcp["assurance_security_metrics"](ORIGINAL)["suppressed_finding_count"] == 1
+
+    def test_a_revision_is_recorded_under_the_stable_key(self, rest: TestClient, ctx: _Context) -> None:
+        assert _ingest_by_rest(rest, ORIGINAL, "scan").status_code == 200
+        pair = self._pair(rest)
+
+        rest.post(f"/api/assurance/arch-artifacts/{ORIGINAL}/vex-assessments",
+                  json={**pair, "vex_status": "affected"})
+
+        assert [row["anchor_entity_id"] for row in ctx.vex_store.list_anchor_assessments(ORIGINAL_KEY)] == [
+            ORIGINAL_KEY]
+
+    def test_a_revision_stored_under_the_full_id_is_read_under_the_key_and_continued(
+        self, rest: TestClient, ctx: _Context,
+    ) -> None:
+        """A row an earlier version recorded under the id as given is read as the element's, not migrated."""
+        assert _ingest_by_rest(rest, ORIGINAL_KEY, "scan").status_code == 200
+        pair = self._pair(rest)
+        ctx.vex_store.record_vex_assessment(
+            anchor_entity_id=ORIGINAL, vex_status="not_affected", justification="code_not_reachable",
+            author="earlier", **pair,
+        )
+
+        impact = rest.get(f"/api/assurance/vulnerabilities/{VULNERABILITY}/impact").json()
+        again = rest.post(f"/api/assurance/arch-artifacts/{ORIGINAL_KEY}/vex-assessments",
+                          json={**pair, "vex_status": "affected"})
+        listed = rest.get(f"/api/assurance/arch-artifacts/{ORIGINAL_KEY}/vex-assessments", params=pair).json()
+
+        assert self._suppressed(impact) == [True]
+        assert again.json()["revision"] == 2
+        assert [(row["revision"], row["vex_status"]) for row in listed["items"]] == [
+            (1, "not_affected"), (2, "affected")]
+
+
 class TestDeletionByAnchor:
     def test_rest_deletion_by_proxy_id_removes_the_originals_snapshots(
         self, rest: TestClient, ctx: _Context,
@@ -324,12 +406,13 @@ class TestAnchoredElement:
     def test_a_proxy_id_is_the_element_described(self) -> None:
         from src.application.security_signals.anchor_element import anchored_element
 
-        assert anchored_element(PROXY, _Describes({PROXY: ORIGINAL})) == ORIGINAL
+        assert anchored_element(PROXY, _Describes({PROXY: ORIGINAL})) == ORIGINAL_KEY
 
-    def test_an_ordinary_id_keeps_the_form_it_was_given(self) -> None:
+    def test_an_ordinary_id_is_its_stable_key_in_either_spelling(self) -> None:
         from src.application.security_signals.anchor_element import anchored_element
 
-        assert anchored_element(ORIGINAL_KEY, _Describes({ORIGINAL_KEY: ORIGINAL})) == ORIGINAL_KEY
+        described = _Describes({ORIGINAL_KEY: ORIGINAL})
+        assert anchored_element(ORIGINAL_KEY, described) == anchored_element(ORIGINAL, described) == ORIGINAL_KEY
 
     def test_an_id_the_model_does_not_know_is_kept(self) -> None:
         from src.application.security_signals.anchor_element import anchored_element

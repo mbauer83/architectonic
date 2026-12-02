@@ -65,7 +65,7 @@ class _Store:
 def _document(content: str, path: Path) -> DocumentRecord:
     return DocumentRecord(
         artifact_id="ADR@1.d.decision", doc_type="adr", title="Decision", status="accepted", path=path,
-        keywords=(), sections=(), content_text=content, extra={},
+        keywords=(), sections=(), content_text=content, searchable_text=content, extra={},
     )
 
 

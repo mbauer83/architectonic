@@ -390,5 +390,8 @@ def parse_document(path: Path) -> DocumentRecord | None:
         sections=sections,
         content_text=body,
         extra={k: v for k, v in frontmatter.items() if k not in STANDARD_DOCUMENT_FIELDS},
+        # The whole body until the document's mount reads it (`mounted_readers.document_as_mounted`):
+        # what its type holds out of search is that repository's declaration to say.
+        searchable_text=body,
         last_updated=_canonical_stamp(frontmatter.get("last-updated")),
     )

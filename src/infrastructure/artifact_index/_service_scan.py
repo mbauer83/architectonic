@@ -22,6 +22,7 @@ from src.application._diagram_entity_extraction import (
     extract_diagram_entities as _extract_diagram_entities,
 )
 from src.application.artifacts.icon_parsing import parse_icon
+from src.application.artifacts.mounted_readers import document_as_mounted
 from src.application.artifacts.parsing import (
     parse_diagram,
     parse_document,
@@ -34,7 +35,6 @@ from src.application.repo_path_helpers import (
     diagram_source_root,
     docs_root,
     group_fn_diagram,
-    group_fn_document,
     group_fn_entity,
     group_fn_scratchpad,
     scratchpads_root,
@@ -155,8 +155,7 @@ def _scan_document_records(repo_root: Path, mem: _MemStore) -> None:
     for path in sorted(overlay_paths(doc_root, ("*.md",))):
         doc = parse_document(path)
         if doc is not None:
-            grp = group_fn_document(path, repo_root)
-            _insert_mounted(replace(doc, group=grp), "document", repo_root, mem.documents)
+            _insert_mounted(document_as_mounted(doc, repo_root), "document", repo_root, mem.documents)
 
 
 def _scan_scratchpad_records(repo_root: Path, mem: _MemStore) -> None:

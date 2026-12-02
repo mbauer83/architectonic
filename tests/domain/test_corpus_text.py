@@ -49,7 +49,8 @@ def _document(**overrides: object) -> DocumentRecord:
         "content_text": "Vectors come from a static model held within the deployment.",
         "extra": {},
     }
-    return DocumentRecord(**{**defaults, **overrides})  # type: ignore[arg-type]
+    merged = {**defaults, **overrides}
+    return DocumentRecord(**{"searchable_text": merged["content_text"], **merged})  # type: ignore[arg-type]
 
 
 def _diagram() -> DiagramRecord:

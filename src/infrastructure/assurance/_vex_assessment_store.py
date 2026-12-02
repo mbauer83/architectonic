@@ -5,6 +5,11 @@ canonical vulnerability), and each engagement assesses it for itself, so revisio
 are numbered per engagement. Revisions are immutable and append-only; each write
 lands its hash-chained audit row in the SAME transaction (the audited-mutation
 durability invariant).
+
+An anchor is its stable key (`anchor_key`), as a snapshot's is: a revision is
+recorded under it, and read under it whichever spelling a row was recorded in.
+Rows an earlier version recorded under a full id are read as their element's
+rather than rewritten, so their ids and audit records stand as they were.
 """
 
 from __future__ import annotations
@@ -12,6 +17,7 @@ from __future__ import annotations
 import hashlib
 from typing import Any, Callable
 
+from src.domain.assurance.security_signal_snapshot import anchor_key
 from src.domain.clock import utc_now_iso as _now_iso
 from src.infrastructure.assurance._archive import append_audit_row
 from src.infrastructure.assurance._signals_migrations import (
@@ -23,6 +29,21 @@ from src.infrastructure.assurance._signals_migrations import (
 def _stable_id(prefix: str, *parts: str) -> str:
     digest = hashlib.sha256("|".join(parts).encode()).hexdigest()[:16]
     return f"{prefix}@{digest}"
+
+
+#: Rows recorded under `anchor` in either spelling: its stable key, or a full id that extends it by a slug. The
+#: pattern is a prefilter (GLOB, with the key's own wildcard characters bracketed); `_of_anchor` decides.
+_ANCHOR_SQL = "(anchor_entity_id = ? OR anchor_entity_id GLOB ?)"
+
+
+def _anchor_params(key: str) -> tuple[str, str]:
+    literal = "".join(f"[{c}]" if c in "*?[" else c for c in key)
+    return key, f"{literal}.*"
+
+
+def _of_anchor(rows: list[Any], key: str) -> list[Any]:
+    """The rows whose anchor is `key`'s element, by the same key the snapshots are stored under."""
+    return [row for row in rows if anchor_key(str(row["anchor_entity_id"])) == key]
 
 
 class SQLCipherVexAssessmentStore:
@@ -58,16 +79,16 @@ class SQLCipherVexAssessmentStore:
         """Append one immutable VEX revision for the run-independent key, in `engagement` —
         revision number allocation, the row, and its audit record commit in
         ONE transaction. Revisions are numbered within the engagement."""
+        anchor_entity_id = anchor_key(anchor_entity_id)
         conn = self._conn()
         self._begin(conn)
         try:
-            row = conn.execute(
-                "SELECT COALESCE(MAX(revision), 0) + 1 AS next_rev FROM vex_assessments "
-                "WHERE anchor_entity_id=? AND canonical_component_id=? AND canonical_vulnerability_id=? "
-                "AND engagement IS ?",
-                (anchor_entity_id, canonical_component_id, canonical_vulnerability_id, engagement),
-            ).fetchone()
-            revision = int(row["next_rev"])
+            recorded = _of_anchor(conn.execute(
+                f"SELECT anchor_entity_id, revision FROM vex_assessments WHERE {_ANCHOR_SQL} "
+                "AND canonical_component_id=? AND canonical_vulnerability_id=? AND engagement IS ?",
+                (*_anchor_params(anchor_entity_id), canonical_component_id, canonical_vulnerability_id, engagement),
+            ).fetchall(), anchor_entity_id)
+            revision = max((int(row["revision"]) for row in recorded), default=0) + 1
             # An engagement's revision is named apart from another's of the same number; one recorded under none
             # keeps the id it had before revisions were numbered per engagement.
             assessment_id = _stable_id(
@@ -105,12 +126,13 @@ class SQLCipherVexAssessmentStore:
         canonical_component_id: str,
         canonical_vulnerability_id: str,
     ) -> list[dict[str, Any]]:
+        key = anchor_key(anchor_entity_id)
         conn = self._conn()
-        return conn.execute(
-            "SELECT * FROM vex_assessments WHERE anchor_entity_id=? AND "
-            "canonical_component_id=? AND canonical_vulnerability_id=? ORDER BY revision",
-            (anchor_entity_id, canonical_component_id, canonical_vulnerability_id),
-        ).fetchall()
+        return _of_anchor(conn.execute(
+            f"SELECT * FROM vex_assessments WHERE {_ANCHOR_SQL} AND "
+            "canonical_component_id=? AND canonical_vulnerability_id=? ORDER BY revision, assessment_id",
+            (*_anchor_params(key), canonical_component_id, canonical_vulnerability_id),
+        ).fetchall(), key)
 
     def list_unassigned_assessments(self) -> list[dict[str, Any]]:
         """Every revision that records no engagement: made before assessments recorded one, and given one by a
@@ -123,8 +145,9 @@ class SQLCipherVexAssessmentStore:
     def list_anchor_assessments(self, anchor_entity_id: str) -> list[dict[str, Any]]:
         """Every revision for the anchor — callers pick current revisions per
         key AFTER exposure filtering (visibility before suppression)."""
+        key = anchor_key(anchor_entity_id)
         conn = self._conn()
-        return conn.execute(
-            "SELECT * FROM vex_assessments WHERE anchor_entity_id=? ORDER BY revision",
-            (anchor_entity_id,),
-        ).fetchall()
+        return _of_anchor(conn.execute(
+            f"SELECT * FROM vex_assessments WHERE {_ANCHOR_SQL} ORDER BY revision, assessment_id",
+            _anchor_params(key),
+        ).fetchall(), key)

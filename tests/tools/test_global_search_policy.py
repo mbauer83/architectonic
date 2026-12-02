@@ -47,6 +47,7 @@ def test_model_entities_precede_diagram_owned_records() -> None:
         keywords=(),
         sections=(),
         content_text="",
+        searchable_text="",
         extra={},
     )
     hits = [
