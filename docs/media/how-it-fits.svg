@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 590" width="900" height="590" role="img" aria-labelledby="t d">
   <title id="t">How Architectonic fits an organisation</title>
-  <desc id="d">Planning, modelling and deciding feed forward into the architecture knowledge graph; building, running and assurance read guidance from it and feed their findings back. Every write, from anyone, goes through one write path behind the graph's interfaces (MCP, REST and the web interface) and is saved to an engagement repository or, as a promotion or proposed change, reaches the enterprise repository by pull request and review. Everyone reads.</desc>
+  <desc id="d">Planning, modelling and deciding feed forward into the architecture knowledge graph; building, running and assurance read guidance from it and feed findings and plan updates back. Every write, from anyone, goes through one write path behind the graph's interfaces (MCP, REST and the web interface) and is saved to an engagement repository or, as a promotion or proposed change, reaches the enterprise repository by pull request and review. Everyone reads.</desc>
   <style>
   svg { --surface: #ffffff; --fg: #1b2330; --muted: #5b6676; --line: #c9d0da; --graph: #eef3fb; --band: #dde7f7;
     --accent: #c2410c; --write: #1d4ed8; color: var(--fg);
@@ -66,10 +66,10 @@
       <rect class="zone" x="20" y="128" width="190" height="320" rx="6"/>
       <text class="h" x="115" y="154" text-anchor="middle">Plan, model &amp; decide</text>
       <text class="s" x="115" y="171" text-anchor="middle">feedforward into the graph</text>
-      <rect class="chip" x="40" y="186" width="150" height="30" rx="4"/><text class="t" x="115" y="206" text-anchor="middle">Strategy, capabilities</text>
-      <rect class="chip" x="40" y="224" width="150" height="30" rx="4"/><text class="t" x="115" y="244" text-anchor="middle">Team topology</text>
-      <rect class="chip" x="40" y="262" width="150" height="30" rx="4"/><text class="t" x="115" y="282" text-anchor="middle">Roadmap, features</text>
-      <rect class="chip" x="40" y="300" width="150" height="30" rx="4"/><text class="t" x="115" y="320" text-anchor="middle">Solution, specs, sign-off</text>
+      <rect class="chip" x="30" y="186" width="170" height="30" rx="4"/><text class="t" x="115" y="206" text-anchor="middle">Explore, gather, sketch</text>
+      <rect class="chip" x="30" y="224" width="170" height="30" rx="4"/><text class="t" x="115" y="244" text-anchor="middle">Model strategy to tech</text>
+      <rect class="chip" x="30" y="262" width="170" height="30" rx="4"/><text class="t" x="115" y="282" text-anchor="middle">Propose, compare, decide</text>
+      <rect class="chip" x="30" y="300" width="170" height="30" rx="4"/><text class="t" x="115" y="320" text-anchor="middle">Document, release, promote</text>
       <line class="ff" x1="212" y1="279" x2="370" y2="279" marker-end="url(#p-arW)"/>
       <text class="w" x="248" y="251" text-anchor="middle">plan, model,</text>
       <text class="w" x="248" y="266" text-anchor="middle">decide</text>
@@ -78,14 +78,14 @@
       <rect class="zone" x="690" y="128" width="190" height="320" rx="6"/>
       <text class="h" x="785" y="154" text-anchor="middle">Build, run &amp; assure</text>
       <text class="s" x="785" y="171" text-anchor="middle">feedback into the graph</text>
-      <rect class="chip" x="710" y="186" width="150" height="30" rx="4"/><text class="t" x="785" y="206" text-anchor="middle">Code, tests, reviews</text>
-      <rect class="chip" x="710" y="224" width="150" height="30" rx="4"/><text class="t" x="785" y="244" text-anchor="middle">Deploy, operate</text>
-      <rect class="chip" x="710" y="262" width="150" height="30" rx="4"/><text class="t" x="785" y="282" text-anchor="middle">Secure</text>
-      <rect class="chip" x="710" y="300" width="150" height="30" rx="4"/><text class="t" x="785" y="320" text-anchor="middle">Conform, audit</text>
+      <rect class="chip" x="700" y="186" width="170" height="30" rx="4"/><text class="t" x="785" y="206" text-anchor="middle">Code, tests, reviews</text>
+      <rect class="chip" x="700" y="224" width="170" height="30" rx="4"/><text class="t" x="785" y="244" text-anchor="middle">Deploy, operate</text>
+      <rect class="chip" x="700" y="262" width="170" height="30" rx="4"/><text class="t" x="785" y="282" text-anchor="middle">Secure</text>
+      <rect class="chip" x="700" y="300" width="170" height="30" rx="4"/><text class="t" x="785" y="320" text-anchor="middle">Conform, audit</text>
       <line class="ln" x1="582" y1="186" x2="688" y2="186" marker-end="url(#p-ar)"/>
       <text class="t" x="652" y="176" text-anchor="middle">guidance</text>
       <line class="fb" x1="688" y1="279" x2="530" y2="279" marker-end="url(#p-arA)"/>
-      <text class="a" x="652" y="266" text-anchor="middle">findings</text>
+      <text class="a" x="620" y="266" text-anchor="middle">findings, updates</text>
       <g>
         <line class="ff" x1="40" y1="500" x2="72" y2="500"/><text class="s" x="80" y="504">feedforward into the graph</text>
         <line class="ln" x1="270" y1="500" x2="302" y2="500"/><text class="s" x="310" y="504">read from the graph</text>
