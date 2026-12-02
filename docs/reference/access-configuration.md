@@ -445,9 +445,15 @@ may see.
 
 Security records are kept apart the same way. A security-signal snapshot records the engagement it was
 ingested in, and its components and vulnerability findings are read with it; a VEX assessment records its
-own. An ingest that would supersede another engagement's snapshot of the same anchor, and an assessment of
-it, are refused, and another engagement's snapshot cannot be deleted. The vulnerability identities and their
-aliases are public data and are shared.
+own. Each engagement holds its own active snapshot of an element: an ingest supersedes only its own
+engagement's active snapshot, so an element promoted to the enterprise and referenced by other engagements
+can be assessed by each of them, and VEX revisions are numbered within each engagement. Another
+engagement's snapshot is not shown and cannot be deleted. The lists of an element's components and
+findings, the security statistics and a vulnerability's impact show the snapshots of every engagement the
+reader reads, each labelled with its engagement (`engagement`); the security metrics are of the snapshot of
+the engagement the request addressed (`basis_engagement`). An ingest's `request_id` is unique per element
+across engagements, so a key another engagement used is refused without naming its snapshot. The
+vulnerability identities and their aliases are public data and are shared.
 
 Items made before 0.13.0 record no engagement, and neither do groups, security snapshots and VEX
 assessments recorded before then. On a server that serves one engagement, the store gives them that engagement when

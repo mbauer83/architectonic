@@ -34,11 +34,14 @@ class _FeedShaped(BaseModel):
 
 
 class SecurityComponentRecord(_FeedShaped):
-    """One component of the anchor's active snapshot."""
+    """One component of an active snapshot of the anchor, carrying the ``engagement`` of its snapshot: an element
+    has an active snapshot per engagement that assessed it, and a reader is listed those of the engagements they
+    read."""
 
 
 class SecurityFindingRecord(_FeedShaped):
-    """One vulnerability finding against a component of the anchor's active snapshot."""
+    """One vulnerability finding against a component of an active snapshot of the anchor, carrying the
+    ``engagement`` of its snapshot."""
 
 
 class VexRevisionRecord(_FeedShaped):
@@ -97,6 +100,9 @@ class SecurityMetricsResponse(Closed):
     visibility_limited: bool | None = None
     basis_snapshot_id: str | None = None
     basis_activated_at: str | None = None
+    #: The engagement whose snapshot this posture is of: the one the request addressed. Another engagement's
+    #: posture of the same element is read at that engagement's address.
+    basis_engagement: str | None = None
     computed_classification: str | None = None
     component_count: int | None = None
     finding_total: int | None = None
@@ -111,9 +117,12 @@ class SecurityMetricsResponse(Closed):
 
 
 class AssessedEntity(Closed):
-    """One architecture entity carrying an active snapshot, with that snapshot's sizes."""
+    """One architecture entity carrying an active snapshot, with that snapshot's sizes. An entity assessed in
+    several engagements the reader reads is listed once for each."""
 
     entity_id: str
+    #: The engagement the snapshot was ingested in; null on one that records none.
+    engagement: str | None
     snapshot_id: str
     bom_component_count: int
     finding_count: int
@@ -212,6 +221,9 @@ class AffectedEntity(Closed):
     """
 
     anchor_entity_id: str
+    #: The engagement whose active snapshot says so: an entity several engagements assess is listed once for
+    #: each the reader reads, judged by that engagement's VEX assessments. Null on a snapshot that records none.
+    engagement: str | None
     snapshot_activated_at: str
     #: Components whose finding is not suppressed by a current VEX assessment. Derived from
     #: ``components``, and carried because every caller needs it and the derivation is the VEX rule.

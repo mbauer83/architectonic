@@ -65,8 +65,11 @@ class SQLCipherSnapshotStore:
     def get_snapshot(self, snapshot_id: str) -> dict[str, Any] | None:
         return reads.get_snapshot(self._connection, snapshot_id)
 
-    def get_active_snapshot(self, anchor_entity_id: str) -> dict[str, Any] | None:
-        return reads.get_active_snapshot(self._connection, anchor_entity_id)
+    def get_active_snapshot(self, anchor_entity_id: str, *, engagement: str | None = None) -> dict[str, Any] | None:
+        return reads.get_active_snapshot(self._connection, anchor_entity_id, engagement=engagement)
+
+    def list_active_snapshots(self, anchor_entity_id: str) -> list[dict[str, Any]]:
+        return reads.list_active_snapshots(self._connection, anchor_entity_id)
 
     def list_snapshots(self, *, anchor_entity_id: str | None = None) -> list[dict[str, Any]]:
         return reads.list_snapshots(self._connection, anchor_entity_id=anchor_entity_id)

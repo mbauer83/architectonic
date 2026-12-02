@@ -21,6 +21,7 @@ const stats = (over: Partial<SecuritySignalStats> = {}): SecuritySignalStats => 
 
 const anchor = {
   entity_id: 'APP@1.aaaaaa.backend',
+  engagement: 'ENG-A',
   snapshot_id: 'SNP@1',
   bom_component_count: 74,
   finding_count: 3,

@@ -10,6 +10,7 @@ from collections.abc import Collection
 from typing import Any
 
 from src.domain.assurance.signals_schema import SIGNALS_ENGAGEMENT_KEYS
+from src.domain.clock import utc_now_iso
 from src.infrastructure.assurance._signals_migrations import apply_signals_migrations
 
 #: The tables whose rows record the engagement they were made in, each with the column its id is in.
@@ -26,6 +27,7 @@ def assign_unassigned(conn: Any, engagement: str, *, only: Collection[str] | Non
     keys = _ENGAGEMENT_KEYS
     if _holds_security_records(conn):
         apply_signals_migrations(conn)
+        _supersede_where_the_engagement_has_an_active_snapshot(conn, engagement, only)
         keys = (*keys, *SIGNALS_ENGAGEMENT_KEYS)
     if only is None:
         return sum(
@@ -41,6 +43,23 @@ def assign_unassigned(conn: Any, engagement: str, *, only: Collection[str] | Non
         ).rowcount
         for table, key in keys
     ) if ids else 0
+
+
+def _supersede_where_the_engagement_has_an_active_snapshot(
+    conn: Any, engagement: str, only: Collection[str] | None,
+) -> None:
+    """An active snapshot with no engagement, of an anchor `engagement` already holds an active snapshot of, is
+    superseded before it is given `engagement`: one active snapshot per element per engagement, and the one
+    recorded with its engagement is the one ingested since engagements were recorded."""
+    ids = sorted(only) if only is not None else None
+    within = "" if ids is None else f" AND snapshot_id IN ({','.join('?' * len(ids))})"
+    conn.execute(
+        "UPDATE security_signal_snapshots SET status = 'superseded', superseded_at = ? "
+        "WHERE engagement IS NULL AND status = 'active'" + within + " AND EXISTS (SELECT 1 FROM "
+        "security_signal_snapshots AS held WHERE held.anchor_entity_id = security_signal_snapshots.anchor_entity_id "
+        "AND held.engagement = ? AND held.status = 'active')",
+        (utc_now_iso(), *(ids or ()), engagement),
+    )
 
 
 def _holds_security_records(conn: Any) -> bool:

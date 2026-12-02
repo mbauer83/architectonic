@@ -96,15 +96,14 @@ def validate_bundle(bundle: IngestBundle) -> list[IngestValidationError]:
     return errors
 
 
-_ANOTHER_ENGAGEMENTS = (
-    "this anchor's security signals belong to another engagement than this one. Security records are kept "
-    "per engagement: an ingest supersedes the anchor's active snapshot, which only its own engagement may do."
+_REQUEST_ID_TAKEN = (
+    "request_id was already used for this element. Choose another request_id; nothing was written."
 )
 
 
 def _of_this_engagement(snapshot: Mapping[str, object] | None) -> bool:
-    """Whether an ingest made here may follow `snapshot`: there is none, or it is of the engagement the request
-    addressed (the system's own work, which addresses none, follows any)."""
+    """Whether a snapshot found under the ingest's request key is this engagement's to replay: there is none, or
+    it is of the engagement the request addressed (the system's own work, which addresses none, replays any)."""
     here = written_engagement()
     return snapshot is None or here is None or engagement_of(snapshot) == here
 
@@ -196,9 +195,11 @@ def ingest_security_signals(
 
     digest = bundle.payload_digest()
     existing = store.find_snapshot_by_request(bundle.anchor_entity_id, bundle.request_id)
-    active = store.get_active_snapshot(bundle.anchor_entity_id)
-    if not (_of_this_engagement(existing) and _of_this_engagement(active)):
-        return IngestInvalid(errors=(IngestValidationError("anchor_entity_id", _ANOTHER_ENGAGEMENTS),))
+    if not _of_this_engagement(existing):
+        # The request key is the element's, across engagements: another engagement's snapshot under it is
+        # neither replayed nor named, and this ingest needs a key of its own. An ingest no longer meets another
+        # engagement's active snapshot: it supersedes only its own engagement's (signals schema 5).
+        return IngestInvalid(errors=(IngestValidationError("request_id", _REQUEST_ID_TAKEN),))
     stored = None if existing is None else StoredSnapshotKey(
         snapshot_id=str(existing["snapshot_id"]),
         status=str(existing["status"]),

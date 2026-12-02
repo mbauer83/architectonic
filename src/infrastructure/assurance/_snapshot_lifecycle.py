@@ -3,9 +3,10 @@
 Every mutating function is ONE explicit transaction that also lands its
 hash-chained audit row (``append_audit_row``) — the audited-mutation durability
 invariant: no accepted signal mutation exists without its audit record committed
-in the same unit of work. Activation supersedes the previous active snapshot and
-activates the target in that same transaction; the partial unique index on
-(anchor, status='active') backs it with a database constraint.
+in the same unit of work. Activation supersedes the previous active snapshot of the
+same anchor and engagement and activates the target in that same transaction; the
+partial unique index on (anchor, engagement, status='active') backs it with a database
+constraint. Another engagement's active snapshot of the anchor is left as it is.
 
 Serialization across callers is the transport adapter's job (the existing write
 queue); this module owns atomicity, not scheduling.
@@ -186,7 +187,7 @@ def fail_snapshot(connection: SnapshotConnection, snapshot_id: str, *, reason: s
         raise
 
 def activate_snapshot(connection: SnapshotConnection, snapshot_id: str) -> dict[str, Any]:
-    """Supersede the anchor's current active snapshot and activate the target in
+    """Supersede the anchor's current active snapshot of the target's engagement and activate the target in
     ONE transaction. Re-activating an already-active snapshot is a no-op success."""
     conn = connection.open()
     snapshot = get_snapshot(connection, snapshot_id)
@@ -200,8 +201,9 @@ def activate_snapshot(connection: SnapshotConnection, snapshot_id: str) -> dict[
     connection.begin(conn)
     try:
         previous = conn.execute(
-            "SELECT snapshot_id FROM security_signal_snapshots WHERE anchor_entity_id=? AND status='active'",
-            (snapshot["anchor_entity_id"],),
+            "SELECT snapshot_id FROM security_signal_snapshots "
+            "WHERE anchor_entity_id=? AND status='active' AND engagement IS ?",
+            (snapshot["anchor_entity_id"], snapshot["engagement"]),
         ).fetchone()
         if previous is not None:
             conn.execute(

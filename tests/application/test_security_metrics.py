@@ -18,8 +18,8 @@ class FakeSnapshotReads:
                  findings: list[dict[str, Any]]) -> None:
         self._snapshot, self._components, self._findings = snapshot, components, findings
 
-    def get_active_snapshot(self, anchor_entity_id: str) -> dict[str, Any] | None:
-        return self._snapshot
+    def list_active_snapshots(self, anchor_entity_id: str) -> list[dict[str, Any]]:
+        return [] if self._snapshot is None else [self._snapshot]
 
     def list_snapshot_components(self, snapshot_id: str) -> list[dict[str, Any]]:
         return list(self._components)

@@ -171,13 +171,53 @@ ALTER TABLE security_signal_snapshots ADD COLUMN engagement TEXT;
 ALTER TABLE vex_assessments ADD COLUMN engagement TEXT;
 """
 
+#: One active snapshot per element per engagement, and VEX revisions numbered per engagement (0.13.0). An element an
+#: engagement promotes is referenced by others, and each engagement assesses it for itself: an ingest supersedes only
+#: its own engagement's active snapshot. The active-snapshot index moves from the anchor to (anchor, engagement); the
+#: VEX table is rebuilt to key its revisions by engagement too, which a table constraint cannot be altered to do (no
+#: table references it). A store held at most one active snapshot per anchor, so its rows convert as they are.
+_PER_ENGAGEMENT_DDL = """
+DROP INDEX IF EXISTS idx_one_active_snapshot_per_anchor;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_one_active_snapshot_per_anchor_and_engagement
+    ON security_signal_snapshots(anchor_entity_id, COALESCE(engagement, '')) WHERE status = 'active';
+CREATE TABLE vex_assessments_by_engagement (
+    assessment_id              TEXT PRIMARY KEY,
+    anchor_entity_id           TEXT NOT NULL,
+    canonical_component_id     TEXT NOT NULL,
+    canonical_vulnerability_id TEXT NOT NULL,
+    revision                   INTEGER NOT NULL,
+    vex_status                 TEXT NOT NULL,
+    justification              TEXT NOT NULL DEFAULT '',
+    author                     TEXT NOT NULL,
+    source                     TEXT NOT NULL DEFAULT '',
+    created_at                 TEXT NOT NULL,
+    tlp                        TEXT NOT NULL DEFAULT 'TLP:AMBER',
+    engagement                 TEXT
+);
+INSERT INTO vex_assessments_by_engagement (
+    assessment_id, anchor_entity_id, canonical_component_id, canonical_vulnerability_id, revision, vex_status,
+    justification, author, source, created_at, tlp, engagement
+) SELECT
+    assessment_id, anchor_entity_id, canonical_component_id, canonical_vulnerability_id, revision, vex_status,
+    justification, author, source, created_at, tlp, engagement
+FROM vex_assessments;
+DROP TABLE vex_assessments;
+ALTER TABLE vex_assessments_by_engagement RENAME TO vex_assessments;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_vex_revision_per_engagement ON vex_assessments(
+    anchor_entity_id, canonical_component_id, canonical_vulnerability_id, COALESCE(engagement, ''), revision
+);
+CREATE INDEX IF NOT EXISTS idx_vex_key
+    ON vex_assessments(anchor_entity_id, canonical_component_id, canonical_vulnerability_id);
+"""
+
 SIGNALS_MIGRATIONS: list[tuple[int, str]] = [
     (2, _SNAPSHOT_DDL),
     (3, _VEX_STATUS_RENAME_DDL),
     (4, _ENGAGEMENT_DDL),
+    (5, _PER_ENGAGEMENT_DDL),
 ]
 
-SIGNALS_SCHEMA_VERSION = 4
+SIGNALS_SCHEMA_VERSION = 5
 
 #: The signals tables whose rows record their engagement, each with the column its id is in; every other signal
 #: row is read through one of them.

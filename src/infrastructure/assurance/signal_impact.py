@@ -43,6 +43,7 @@ def impact_payload(impact: VulnerabilityImpact) -> dict[str, Any]:
         "affected": [
             {
                 "anchor_entity_id": entity.anchor_entity_id,
+                "engagement": entity.engagement,
                 "snapshot_activated_at": entity.snapshot_activated_at,
                 "open_component_count": entity.open_component_count,
                 "components": [

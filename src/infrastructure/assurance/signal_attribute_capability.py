@@ -64,15 +64,15 @@ class AssuranceSignalAttributeCapability:
                 vex_store=vex_store, exposure_ceiling=policy.ceiling,
             )
             tokens[entity_id] = token
-            if token.active_snapshot_id is None:
-                continue  # no active snapshot: absent values, never fabricated zeros
             metrics = compute_security_metrics(
                 entity_id, snapshot_store=snapshot_store, vex_store=vex_store, policy=policy,
             )
+            if metrics.basis_snapshot_id is None:
+                continue  # no active snapshot of this engagement: absent values, never fabricated zeros
             basis_snapshots.append(SignalBasisSnapshot(
                 anchor_entity_id=entity_id,
-                snapshot_id=token.active_snapshot_id,
-                activated_at=token.active_snapshot_activated_at or "",
+                snapshot_id=metrics.basis_snapshot_id,
+                activated_at=metrics.basis_activated_at or "",
             ))
             if metrics.computed_classification:
                 classifications.append(metrics.computed_classification)

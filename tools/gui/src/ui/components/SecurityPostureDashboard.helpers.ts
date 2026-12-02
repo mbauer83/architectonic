@@ -12,6 +12,8 @@ export interface SecurityMetricsPayload {
   visibility_limited?: boolean
   basis_snapshot_id?: string | null
   basis_activated_at?: string | null
+  /** The engagement whose snapshot the posture is of: the one this page is addressed in. */
+  basis_engagement?: string | null
   computed_classification?: string | null
   component_count?: number
   finding_total?: number

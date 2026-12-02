@@ -5884,6 +5884,8 @@ export interface components {
             anchor_entity_id: string;
             /** Components */
             components: components["schemas"]["AffectedComponent"][];
+            /** Engagement */
+            engagement: string | null;
             /** Open Component Count */
             open_component_count: number;
             /** Snapshot Activated At */
@@ -6497,11 +6499,14 @@ export interface components {
         };
         /**
          * AssessedEntity
-         * @description One architecture entity carrying an active snapshot, with that snapshot's sizes.
+         * @description One architecture entity carrying an active snapshot, with that snapshot's sizes. An entity assessed in
+         *     several engagements the reader reads is listed once for each.
          */
         AssessedEntity: {
             /** Bom Component Count */
             bom_component_count: number;
+            /** Engagement */
+            engagement: string | null;
             /** Entity Id */
             entity_id: string;
             /** Finding Count */
@@ -18736,7 +18741,9 @@ export interface components {
         };
         /**
          * SecurityComponentRecord
-         * @description One component of the anchor's active snapshot.
+         * @description One component of an active snapshot of the anchor, carrying the ``engagement`` of its snapshot: an element
+         *     has an active snapshot per engagement that assessed it, and a reader is listed those of the engagements they
+         *     read.
          */
         SecurityComponentRecord: {
             [key: string]: unknown;
@@ -18777,7 +18784,8 @@ export interface components {
         };
         /**
          * SecurityFindingRecord
-         * @description One vulnerability finding against a component of the anchor's active snapshot.
+         * @description One vulnerability finding against a component of an active snapshot of the anchor, carrying the
+         *     ``engagement`` of its snapshot.
          */
         SecurityFindingRecord: {
             [key: string]: unknown;
@@ -18801,6 +18809,8 @@ export interface components {
             availability: "available" | "unavailable";
             /** Basis Activated At */
             basis_activated_at?: string | null;
+            /** Basis Engagement */
+            basis_engagement?: string | null;
             /** Basis Snapshot Id */
             basis_snapshot_id?: string | null;
             /** Component Count */

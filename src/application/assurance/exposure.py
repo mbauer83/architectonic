@@ -83,11 +83,16 @@ class AssuranceExposurePolicy:
 
     def __init__(
         self, ceiling: str | None, is_unlocked: bool, *, reads_engagement: Callable[[object], bool] | None = None,
+        engagement_of: Callable[[object], str | None] | None = None, addressed: str | None = None,
     ) -> None:
         self._ceiling = ceiling
         self._unlocked = is_unlocked
         #: Whether an item recorded under an engagement is read here (7.5); None: every item is.
         self._reads_engagement = reads_engagement
+        #: The engagement an item recorded under an engagement belongs to here; None: the one it records.
+        self._engagement_of = engagement_of
+        #: The engagement the request addressed; None for work that addressed none (the system's own).
+        self._addressed = addressed
 
     # ── Store gate ────────────────────────────────────────────────────────────
 
@@ -229,6 +234,18 @@ class AssuranceExposurePolicy:
             return True
         return self._reads_engagement(record.get("engagement"))
 
+    def engagement_of(self, record: Mapping[str, Any]) -> str | None:
+        """The engagement `record` belongs to for this reader: its own, else — where it records none — the one
+        engagement served, if one is (`access.clearance.AssuranceReach.engagement_of`)."""
+        recorded = record.get("engagement")
+        if self._engagement_of is None:
+            return str(recorded) if recorded else None
+        return self._engagement_of(recorded)
+
+    def is_addressed(self, record: Mapping[str, Any]) -> bool:
+        """Whether `record` is of the engagement the request addressed; work that addressed none takes any."""
+        return self._addressed is None or self.engagement_of(record) == self._addressed
+
     # ── Aggregate redaction ───────────────────────────────────────────────────
 
     def redact_stats(
@@ -307,4 +324,7 @@ def exposure_policy_of(source: ExposureSource) -> AssuranceExposurePolicy:
     engagements the principal reads, which an analysis, a node and an edge each carry (7.5).
     """
     reach = current_reach(source.max_classification)
-    return AssuranceExposurePolicy(reach.ceiling, source.is_available(), reads_engagement=reach.reads)
+    return AssuranceExposurePolicy(
+        reach.ceiling, source.is_available(), reads_engagement=reach.reads, engagement_of=reach.engagement_of,
+        addressed=reach.engagement,
+    )
