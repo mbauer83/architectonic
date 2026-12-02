@@ -10,16 +10,13 @@ settings step is executed as the entrypoint runs it.
 
 from __future__ import annotations
 
-import os
-import re
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
 import yaml
 
 from src.infrastructure.bootstrap.embedding_model_asset import MODEL_RELPATH
+from tests.support.container_settings_step import run_settings_step
 
 ROOT = Path(__file__).resolve().parents[2]
 #: The start script as it runs: the entrypoint, then the settings library it sources.
@@ -51,21 +48,9 @@ def test_the_demo_turns_it_on_unless_told_otherwise() -> None:
     assert 'ARCH_SEMANTIC_SEARCH="${ARCH_SEMANTIC_SEARCH:-true}"' in ENTRYPOINT
 
 
-def _settings_step() -> str:
-    match = re.search(r"python - \"\$SETTINGS_PATH\" <<'PY'\n(.*?)\nPY\n", ENTRYPOINT, re.DOTALL)
-    assert match is not None
-    return match.group(1)
-
-
 def _run_settings_step(tmp_path: Path, semantic: str | None) -> dict:
-    settings = tmp_path / "settings.yaml"
-    settings.write_text(yaml.safe_dump({"storage": {"read_model": {"semantic_search": True}}}), encoding="utf-8")
-    env = {**os.environ, "ARCH_ASSURANCE_ON": "false"}
-    env.pop("ARCH_SEMANTIC_SEARCH", None)
-    if semantic is not None:
-        env["ARCH_SEMANTIC_SEARCH"] = semantic
-    subprocess.run([sys.executable, "-", str(settings)], input=_settings_step(), text=True, env=env, check=True)
-    return yaml.safe_load(settings.read_text(encoding="utf-8"))
+    stated = {} if semantic is None else {"ARCH_SEMANTIC_SEARCH": semantic}
+    return run_settings_step(tmp_path / "settings.yaml", {"storage": {"read_model": {"semantic_search": True}}}, stated)
 
 
 def test_unset_leaves_what_the_settings_document_says(tmp_path: Path) -> None:

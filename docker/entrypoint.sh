@@ -290,10 +290,11 @@ collect_verification_errors(root, include_diagrams=True)
 fi
 
 log "Starting arch-backend on 0.0.0.0:${ARCH_PORT:-8000}"
-# All interfaces, because a published port cannot reach the container's loopback. The backend
-# refuses this bind unless the deployment states that it guards the address itself. The image does
-# not: docker-compose.yml passes --allow-remote-without-auth as the container's command, which
-# arrives here as "$@", and a `docker run` without it stops at start with a message naming the flag.
+# All interfaces, because a published port cannot reach the container's loopback. The backend allows
+# this bind when it serves accounts (docker-compose.yml: ARCH_AUTH_MODE=required). Without accounts it
+# refuses unless the deployment states that it guards the address itself: the demo passes
+# --allow-remote-without-auth as the container's command, which arrives here as "$@", and a
+# `docker run` with neither stops at start with a message naming both.
 # shellcheck disable=SC2086
 exec arch-backend --host 0.0.0.0 ${ARCH_PORT:+--port "$ARCH_PORT"} \
     ${ARCH_READ_ONLY:+--read-only} \

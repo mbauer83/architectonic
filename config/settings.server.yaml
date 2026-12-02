@@ -10,9 +10,9 @@ backend:
   port: 8000
   # The container listens on all of its interfaces (docker/entrypoint.sh passes --host 0.0.0.0),
   # because a published port cannot reach a process listening on the container's loopback. The
-  # backend refuses that bind without authentication unless the deployment states that it guards
-  # the address itself. This template does not say so: docker-compose.yml passes
-  # --allow-remote-without-auth on the command line, where the choice is visible. See
+  # backend allows that bind when it serves accounts: docker-compose.yml states auth.mode, the
+  # transport and the public origin through .env, and the entrypoint writes them into the `auth`
+  # section below. This template does not opt in to a remote bind without accounts. See
   # docs/reference/docker-compose.md.
   min_log_level: INFO
   # No log_path: the container runs `arch-backend` in the FOREGROUND (see
