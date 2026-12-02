@@ -49,7 +49,7 @@ def _diagram(n: int) -> DiagramRecord:
 def _document(n: int) -> DocumentRecord:
     return DocumentRecord(
         artifact_id=f"ADR@{n}", doc_type="adr", title=f"document {n}", status="draft",
-        path=Path("c.md"), keywords=(), sections=(), content_text="", extra={},
+        path=Path("c.md"), keywords=(), sections=(), content_text="", searchable_text="", extra={},
     )
 
 

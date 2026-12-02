@@ -69,7 +69,8 @@ def _diagram(n: int, name: str) -> DiagramRecord:
 def _document(n: int, title: str, *, content: str | None = None) -> DocumentRecord:
     return DocumentRecord(
         artifact_id=f"ADR@{n}", doc_type="adr", title=title, status="draft", path=Path("c.md"),
-        keywords=(), sections=(), content_text=content if content is not None else title, extra={},
+        keywords=(), sections=(), content_text=content if content is not None else title,
+        searchable_text=content if content is not None else title, extra={},
     )
 
 

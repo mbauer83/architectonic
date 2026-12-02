@@ -38,6 +38,7 @@ def test_references_to_entity_reports_document_section(tmp_path: Path) -> None:
             "The [target](../../model/motivation/requirement/REQ@1.a.target.md) matters.\n"
             "Ignore [site](https://example.com).\n"
         ),
+        searchable_text="",
         extra={},
     )
 

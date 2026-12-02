@@ -158,6 +158,10 @@ class DocumentRecord:
     sections: tuple[str, ...]  # heading text of ## sections, in order
     content_text: str
     extra: Mapping[str, object]  # frontmatter fields beyond standard ones
+    searchable_text: str
+    """The body as search indexes it: every search path reads this, never `content_text`. The whole
+    body, except where the document's type holds part of it out of search (a stress analysis's test
+    set while the analysis is a draft, `src.application.stress_analysis.searched_text`)."""
     group: str = "uncategorized"
     last_updated: str | None = None
     """The `last-updated` frontmatter stamp (UTC ISO-8601); None when the file carries none."""

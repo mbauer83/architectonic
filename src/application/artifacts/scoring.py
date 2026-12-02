@@ -84,7 +84,7 @@ def score_document(rec: DocumentRecord, query_lc: str, tokens: list[str]) -> flo
     score += token_match_score(rec.artifact_id, query_lc, expanded, 2.5)
     score += token_match_score(rec.doc_type, query_lc, expanded, 2.0)
     score += token_match_score(" ".join(rec.keywords), query_lc, expanded, 1.5)
-    score += content_score(rec.content_text, expanded, 1.0)
+    score += content_score(rec.searchable_text, expanded, 1.0)
     return score
 
 

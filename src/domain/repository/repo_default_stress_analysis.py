@@ -14,6 +14,8 @@ architecture, or a candidate by id.
 STRESS_ANALYSIS = "stress-analysis"
 NAIVE_CANDIDATE = "naive-candidate"
 ANALYSIS_CONTEXT = "context"
+#: The status an analysis is worked in. Its test set is held out of search until it leaves it.
+DRAFT = "draft"
 
 #: The two sets a stressor belongs to.
 DESIGN_SET = "design"
@@ -36,7 +38,7 @@ STRESS_ANALYSIS_SCHEMA = {
         "required": ["title", "status"],
         "properties": {
             "title": {"type": "string"},
-            "status": {"type": "string", "enum": ["draft", "accepted", "rejected", "superseded"]},
+            "status": {"type": "string", "enum": [DRAFT, "accepted", "rejected", "superseded"]},
             NAIVE_CANDIDATE: {"type": "string"},
             ANALYSIS_CONTEXT: {"type": "string"},
         },

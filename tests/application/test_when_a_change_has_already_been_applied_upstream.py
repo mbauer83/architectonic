@@ -144,6 +144,7 @@ class TestDocuments:
             keywords=(),
             sections=(),
             content_text="",
+            searchable_text="",
             extra={},
         )
 

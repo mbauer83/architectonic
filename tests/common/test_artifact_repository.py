@@ -108,6 +108,7 @@ def _document(artifact_id: str, *, doc_type: str = "adr") -> DocumentRecord:
         keywords=(),
         sections=(),
         content_text="",
+        searchable_text="",
         extra={},
     )
 

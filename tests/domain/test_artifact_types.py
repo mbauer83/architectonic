@@ -79,6 +79,7 @@ def _document(**kw) -> DocumentRecord:
         keywords=(),
         sections=(),
         content_text="",
+        searchable_text="",
         extra={},
     )
     defaults.update(kw)

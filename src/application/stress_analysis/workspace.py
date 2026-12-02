@@ -9,9 +9,9 @@ from collections import Counter, defaultdict
 from itertools import combinations
 from typing import Any
 
-from src.application.artifacts.document_table_rows import DocumentTables, TypedRow
+from src.application.artifacts.document_table_rows import DocumentTables
 from src.application.change_sets.candidate_view import CandidateView
-from src.application.stress_analysis.rows import held_apart, rows_of
+from src.application.stress_analysis.rows import held_apart, held_apart_row, rows_of
 from src.domain.artifact_id import canonical_entity_key
 from src.domain.repository.repo_default_stress_perspectives import (
     STRESS_PERSPECTIVES,
@@ -26,24 +26,11 @@ def _incomplete_design_rows(tables: DocumentTables, held: frozenset[str]) -> lis
     return [
         {"table": table.spec.name, "row": row.row_id, "column": col.name}
         for table in tables.tables for row in table.rows
-        if not _held_apart_row(table.spec.name, row, held)
+        if not held_apart_row(table.spec.name, row, held)
         for col in table.spec.columns
         if (col.required and not row.cells[col.name].is_stated)
         or row.cells[col.name].unreadable or row.cells[col.name].unresolved
     ]
-
-
-def _held_apart_row(table: str, row: TypedRow, held: frozenset[str]) -> bool:
-    """Whether a row belongs to the test set: a verdict, a test stressor, or a tick of one."""
-    match table:
-        case "survival":
-            return True
-        case "stressors":
-            return row.row_id in held
-        case "incidence":
-            return "stressor" in row.cells and row.cells["stressor"].value in held
-        case _:
-            return False
 
 
 def analyse(

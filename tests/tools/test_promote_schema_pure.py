@@ -179,6 +179,7 @@ def _make_doc_record(artifact_id: str, doc_type: str) -> DocumentRecord:
         keywords=(),
         sections=(),
         content_text="",
+        searchable_text="",
         extra={},
     )
 

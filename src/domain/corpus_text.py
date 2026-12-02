@@ -37,7 +37,7 @@ def embeddable_text(record: CorpusRecord) -> str:
         case EntityRecord():
             return _joined(record.name, record.artifact_type, " ".join(record.keywords), record.content_text)
         case DocumentRecord():
-            return _joined(record.title, record.doc_type, " ".join(record.keywords), record.content_text)
+            return _joined(record.title, record.doc_type, " ".join(record.keywords), record.searchable_text)
         case DiagramRecord():
             return _joined(record.name, record.diagram_type)
 

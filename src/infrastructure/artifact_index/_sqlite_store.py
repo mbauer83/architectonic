@@ -222,7 +222,7 @@ class _SqliteStore:
                         rec.title,
                         rec.doc_type,
                         " ".join(rec.keywords),
-                        rec.content_text,
+                        rec.searchable_text,
                     ),
                 )
 
@@ -351,7 +351,7 @@ class _SqliteStore:
                 self._conn.executemany(
                     _INS_DOCFTS,
                     [
-                        (r.artifact_id, r.title, r.doc_type, " ".join(r.keywords), r.content_text)
+                        (r.artifact_id, r.title, r.doc_type, " ".join(r.keywords), r.searchable_text)
                         for r in self._mem.documents.values()
                     ],
                 )
