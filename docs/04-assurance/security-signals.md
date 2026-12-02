@@ -152,6 +152,11 @@ Where your ceiling is below `TLP:RED`, a list and the vulnerability impact carry
 many, and records of an engagement you do not read are not reflected at all. A
 filtered result is never presented as a clean one.
 
+The vulnerability impact answers whether a vulnerability is known, and by which
+identifiers, from the findings you may read, active or superseded. An identifier
+that only findings above your ceiling or of another engagement report answers as
+one no finding reports.
+
 **VEX is reported, not silently applied.** An entity assessed `not_affected` or
 `fixed` still appears, carrying that status — dropping it would make a
 consciously assessed entity indistinguishable from one that was never scanned.

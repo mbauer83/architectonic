@@ -90,8 +90,12 @@ def _opened(db: Path) -> SimpleNamespace:
     )
 
 
-def _ingested(opened: SimpleNamespace, engagement: str, components: dict[str, str]) -> None:
-    """An active snapshot of `engagement` for the anchor: one component per id at its level, each with a finding.
+def _ingested(
+    opened: SimpleNamespace, engagement: str, components: dict[str, str],
+    reported: dict[str, list[str]] | None = None,
+) -> None:
+    """An active snapshot of `engagement` for the anchor: one component per id at its level, each with a finding of
+    the vulnerability, reported under its `reported` identifiers where given.
 
     No write path sets a security record's level after ingest, so the levels are written here directly."""
     snapshots = opened.snapshot_store
@@ -106,7 +110,9 @@ def _ingested(opened: SimpleNamespace, engagement: str, components: dict[str, st
             {"component_id": cid, "name": f"lib-{cid}", "purl": f"pkg:pypi/lib-{cid}@1", "tlp": tlp}
             for cid, tlp in components.items()
         ],
-        findings=[{"component_id": cid, "external_ids": [VULNERABILITY]} for cid in components],
+        findings=[
+            {"component_id": cid, "external_ids": (reported or {}).get(cid, [VULNERABILITY])} for cid in components
+        ],
     )
     connection = opened.store._thread_conn_or_none()  # noqa: SLF001
     for cid, tlp in components.items():
@@ -208,3 +214,79 @@ def test_records_hidden_by_clearance_or_engagement_change_no_number_in_any_answe
     for surface in without:
         assert _shape(beside[surface]) == _shape(without[surface]), surface
         assert beside[surface].get("notes") == without[surface].get("notes"), surface
+
+
+#: Identifiers only records the reader cannot see report: an alias another engagement's scan used, an alias a
+#: finding above the clearance used, and a vulnerability only another engagement's scan found.
+ANOTHER_ENGAGEMENTS_ALIAS = "GHSA-OTHR-0000-0000"
+AN_ALIAS_ABOVE_THE_CLEARANCE = "PYSEC-2026-4242"
+ANOTHER_ENGAGEMENTS_VULNERABILITY = "CVE-2026-9999"
+NOTHING_REPORTS = "CVE-2099-0001"
+
+
+def _store_of_identifiers(tmp_path: Path, name: str, *, with_hidden: bool) -> SimpleNamespace:
+    """The reader's engagement reports the vulnerability under one identifier. With `with_hidden`, another
+    engagement's scan also reports it under a second and reports a second vulnerability, and a finding above the
+    reader's clearance reports it under a third: the store merges all three into one vulnerability."""
+    opened = _opened(tmp_path / name / "store.db")
+    here = {"C1": TLP_AMBER}
+    reported = {"C1": [VULNERABILITY]}
+    if with_hidden:
+        _ingested(opened, OTHER, {"C1": TLP_AMBER, "C3": TLP_AMBER}, {
+            "C1": [VULNERABILITY, ANOTHER_ENGAGEMENTS_ALIAS], "C3": [ANOTHER_ENGAGEMENTS_VULNERABILITY],
+        })
+        here["C2"] = TLP_RED
+        reported["C2"] = [VULNERABILITY, AN_ALIAS_ABOVE_THE_CLEARANCE]
+    _ingested(opened, ENGAGEMENT, here, reported)
+    return opened
+
+
+def _impacts(served: ServedAccounts, reader: Any) -> dict[str, Any]:
+    browser = served.client(origin=HTTPS)
+    assert served.log_in(browser, "bo").status_code == 200
+    answers: dict[str, Any] = {}
+    for identifier in (
+        VULNERABILITY, ANOTHER_ENGAGEMENTS_ALIAS, AN_ALIAS_ABOVE_THE_CLEARANCE, ANOTHER_ENGAGEMENTS_VULNERABILITY,
+        NOTHING_REPORTS,
+    ):
+        answer = browser.get(f"/api/assurance/vulnerabilities/{identifier}/impact")
+        body = answer.json()
+        if isinstance(body.get("detail"), dict):
+            body["detail"].pop("request_id", None)  # each request's own, whatever it asks
+        answers[f"REST {identifier}"] = (answer.status_code, body)
+        answers[f"MCP {identifier}"] = _tool(
+            served, reader, "assurance_vulnerability_impact", {"identifier": identifier})
+    return answers
+
+
+def test_an_identifier_only_hidden_records_report_answers_as_one_nothing_reports(
+    served: ServedAccounts, current: SimpleNamespace, tmp_path: Path,
+) -> None:
+    """Old behaviour: whether a vulnerability was known, and every identifier it was known by, were answered from
+    the store's alias table, which merges every engagement's and every classification's reports. A reader asking
+    by an identifier only another engagement's scan used was told it was known, with its affected list empty, and
+    the identifiers above their clearance were listed beside the one they asked by."""
+    reader = cleared(served.identity, account(served.identity, "bo", role=READER), TLP_AMBER)
+    stores = {
+        hidden: _store_of_identifiers(tmp_path, f"identifiers-{hidden}", with_hidden=hidden) for hidden in (False, True)
+    }
+    answers = {}
+    for hidden, opened in stores.items():
+        current.bundle = opened
+        answers[hidden] = _impacts(served, reader)
+        opened.store.lock()
+
+    without, beside = answers[False], answers[True]
+    unknown_rest, unknown_mcp = without[f"REST {NOTHING_REPORTS}"], without[f"MCP {NOTHING_REPORTS}"]
+    assert unknown_rest[0] == 404 and unknown_mcp["found"] is False
+    for identifier in (ANOTHER_ENGAGEMENTS_ALIAS, AN_ALIAS_ABOVE_THE_CLEARANCE, ANOTHER_ENGAGEMENTS_VULNERABILITY):
+        assert beside[f"REST {identifier}"] == unknown_rest, identifier
+        assert beside[f"MCP {identifier}"] == unknown_mcp, identifier
+    for transport in ("REST", "MCP"):
+        seen, hidden = without[f"{transport} {VULNERABILITY}"], beside[f"{transport} {VULNERABILITY}"]
+        if transport == "REST":
+            (seen_status, seen), (hidden_status, hidden) = seen, hidden
+            assert seen_status == hidden_status == 200
+        assert seen["found"] is hidden["found"] is True
+        assert hidden["aliases"] == seen["aliases"] == [VULNERABILITY], transport
+        assert _shape(hidden) == _shape(seen), transport

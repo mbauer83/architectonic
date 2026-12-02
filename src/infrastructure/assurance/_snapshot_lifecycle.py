@@ -139,12 +139,13 @@ def populate_snapshot(
                 "INSERT OR REPLACE INTO snapshot_vulnerability_findings "
                 "(finding_id, snapshot_id, component_id, canonical_vulnerability_id, "
                 "severity_band, cvss_score, cvss_vector, severity_source, "
-                "applicability, provenance) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                "applicability, provenance, external_ids) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                 (finding_id, snapshot_id, component_row_id, canonical_id,
                  finding.get("severity_band"), finding.get("cvss_score"),
                  finding.get("cvss_vector"), finding.get("severity_source"),
                  str(finding.get("applicability") or "applicable"),
-                 json.dumps(finding.get("provenance") or {})),
+                 json.dumps(finding.get("provenance") or {}),
+                 json.dumps(sorted({normalize_external_id(e) for e in external_ids}))),
             )
         # The audit row records BOTH counts: an auditor reading only the
         # submitted number could not tell an alias collapse from lost writes.

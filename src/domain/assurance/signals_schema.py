@@ -210,14 +210,24 @@ CREATE INDEX IF NOT EXISTS idx_vex_key
     ON vex_assessments(anchor_entity_id, canonical_component_id, canonical_vulnerability_id);
 """
 
+#: The identifiers a finding was reported under (0.13.0). The alias table merges every feed's identifiers for one
+#: vulnerability across the whole store, so it cannot say which snapshot reported which: a reader of one engagement
+#: asking by an identifier only another engagement's scan used would learn that the store had heard of it. A
+#: finding records its own, as a JSON list of normalised ids, and a reader is answered from the findings they may
+#: read. A finding written before this records none (`[]`) and is read as reporting the whole alias set, as before.
+_FINDING_IDENTIFIERS_DDL = """
+ALTER TABLE snapshot_vulnerability_findings ADD COLUMN external_ids TEXT NOT NULL DEFAULT '[]';
+"""
+
 SIGNALS_MIGRATIONS: list[tuple[int, str]] = [
     (2, _SNAPSHOT_DDL),
     (3, _VEX_STATUS_RENAME_DDL),
     (4, _ENGAGEMENT_DDL),
     (5, _PER_ENGAGEMENT_DDL),
+    (6, _FINDING_IDENTIFIERS_DDL),
 ]
 
-SIGNALS_SCHEMA_VERSION = 5
+SIGNALS_SCHEMA_VERSION = 6
 
 #: The signals tables whose rows record their engagement, each with the column its id is in; every other signal
 #: row is read through one of them.

@@ -283,11 +283,11 @@ class TestAnUnassignedActiveSnapshotIsGivenAnEngagement:
 
 
 def test_a_signals_store_of_schema_4_converts_as_it_is(tmp_path: Path) -> None:
-    """A store held at most one active snapshot per element: opened at schema 5, its rows are kept, the active
+    """A store held at most one active snapshot per element: opened at the current schema, its rows are kept, the active
     one stays active, and its VEX revisions keep their ids."""
     import sqlite3
 
-    from src.domain.assurance.signals_schema import SIGNALS_MIGRATIONS
+    from src.domain.assurance.signals_schema import SIGNALS_MIGRATIONS, SIGNALS_SCHEMA_VERSION
     from src.infrastructure.assurance._signals_migrations import apply_signals_migrations, signals_schema_version
 
     conn = sqlite3.connect(tmp_path / "signals.db")
@@ -311,8 +311,8 @@ def test_a_signals_store_of_schema_4_converts_as_it_is(tmp_path: Path) -> None:
     )
     conn.commit()
 
-    assert apply_signals_migrations(conn) == 5
-    assert signals_schema_version(conn) == 5
+    assert apply_signals_migrations(conn) == SIGNALS_SCHEMA_VERSION
+    assert signals_schema_version(conn) == SIGNALS_SCHEMA_VERSION
     assert [tuple(row) for row in conn.execute("SELECT snapshot_id, status FROM security_signal_snapshots")] == [
         ("SNAP@1", "active")]
     assert [row[0] for row in conn.execute("SELECT assessment_id FROM vex_assessments")] == ["VEX@kept"]
