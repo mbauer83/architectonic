@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 
 from src.application.identity.accounts import disable_account
+from src.application.identity.sessions import end_sessions_of
 from src.application.identity.tokens import mint_token, revoke_token
 from src.domain.identity.token_scope import TokenScope
 from src.infrastructure.backend.authentication import Authentication
@@ -169,13 +170,25 @@ async def _until(condition: Any, *, seconds: float = 5.0) -> None:
 
 
 class TestAnOpenStreamEndsWithItsCredential:
-    def test_the_event_stream_stops_delivering_and_closes_when_its_account_is_disabled(self, tmp_path: Path) -> None:
+    @pytest.mark.parametrize("ending", ["disabled", "session ended", "token revoked"])
+    def test_the_event_stream_stops_delivering_and_closes_when_its_credential_ends(
+        self, tmp_path: Path, ending: str,
+    ) -> None:
         served = serving_accounts(tmp_path)
         account(served.identity, "owner", administrator=True)
         ada = account(served.identity, "ada")
-        browser = served.client()
-        served.log_in(browser, "ada")
-        cookie = f"arch_session={browser.cookies.get('arch_session')}".encode()
+        token = mint_token(served.identity, ada.id, name="agent", scope=_SCOPE, now=NOW)
+        if ending == "token revoked":
+            credential = (b"authorization", f"Bearer {token.text}".encode())
+        else:
+            browser = served.client()
+            served.log_in(browser, "ada")
+            credential = (b"cookie", f"arch_session={browser.cookies.get('arch_session')}".encode())
+        end = {
+            "disabled": lambda: disable_account(served.identity, ada.id, now=NOW + 1),
+            "session ended": lambda: end_sessions_of(served.identity, ada.id),
+            "token revoked": lambda: revoke_token(served.identity, token.record.id, on_behalf_of=ada.id, now=NOW + 1),
+        }[ending]
         sent: list[dict[str, Any]] = []
 
         async def collect(message: dict[str, Any]) -> None:
@@ -186,14 +199,14 @@ class TestAnOpenStreamEndsWithItsCredential:
 
         async def scenario() -> BaseException | None:
             stream = asyncio.ensure_future(
-                served.app(_http_scope("/api/events", [(b"cookie", cookie)]), _never, collect)
+                served.app(_http_scope("/api/events", [credential]), _never, collect)
             )
             await _until(lambda: any(message["type"] == "http.response.start" for message in sent))
             await _until(lambda: len(event_bus._subscribers) > 0)
             await event_bus.publish({"type": "first_event"})
             await _until(lambda: b"first_event" in delivered())
 
-            disable_account(served.identity, ada.id, now=NOW + 1)
+            end()
             await event_bus.publish({"type": "second_event"})
 
             (outcome,) = await asyncio.wait_for(asyncio.gather(stream, return_exceptions=True), timeout=5)
@@ -202,7 +215,7 @@ class TestAnOpenStreamEndsWithItsCredential:
         asyncio.run(scenario())
 
         assert b"first_event" in delivered()
-        assert b"second_event" not in delivered(), "nothing is delivered after the disable"
+        assert b"second_event" not in delivered(), f"nothing is delivered once {ending}"
         bodies = [message for message in sent if message["type"] == "http.response.body"]
         assert bodies[-1].get("more_body", False) is False, "the stream was closed"
 

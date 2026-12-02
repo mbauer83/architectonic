@@ -172,10 +172,10 @@ class _AnotherEngineVersion:
     """The real engine as a later version of itself, answering one cell differently."""
 
     def __init__(self, policies: str, *, permits: frozenset[tuple[Cell, MaskAction]] = frozenset(),
-                 denies: frozenset[tuple[Cell, MaskAction]] = frozenset()) -> None:
+                 denies: frozenset[tuple[Cell, MaskAction]] = frozenset(), changed: str = "engine_version") -> None:
         self._engine = CedarAuthorizer(deployment_policies=policies)
         self._permits, self._denies = permits, denies
-        self.activation = replace(self._engine.activation, engine_version="next")
+        self.activation = replace(self._engine.activation, **{changed: "next"})
         self.activation_id = self.activation.id
 
     def answer(self, request: AccessRequest) -> PolicyAnswer:
@@ -229,11 +229,14 @@ class TestAChangeNoPersonMadeCannotWiden:
         assert again.authorizer.awaiting == frozenset()
         assert _notices(again) == []
 
-    def test_a_cell_the_change_widens_stays_denied_and_owners_are_told(self, tmp_path: Path) -> None:
+    @pytest.mark.parametrize("changed", ["engine_version", "schema_digest"])
+    def test_a_cell_the_change_widens_stays_denied_and_owners_are_told(self, tmp_path: Path, changed: str) -> None:
         served, ada = self._activated(tmp_path)
         widened = frozenset({(_ENTITIES, "write")})
 
-        after = _restarted(served, tmp_path, lambda policies: _AnotherEngineVersion(policies, permits=widened))
+        after = _restarted(
+            served, tmp_path, lambda policies: _AnotherEngineVersion(policies, permits=widened, changed=changed),
+        )
 
         assert after.authorizer.awaiting == widened
         assert not after.mask_of(ada).permits("write", _ENTITIES)
