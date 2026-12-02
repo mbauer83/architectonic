@@ -202,7 +202,7 @@ def ingest_security_signals(
     if not _of_this_engagement(existing):
         # The request key is the element's, across engagements: another engagement's snapshot under it is
         # neither replayed nor named, and this ingest needs a key of its own. An ingest no longer meets another
-        # engagement's active snapshot: it supersedes only its own engagement's (signals schema 5).
+        # engagement's active snapshot: it supersedes only its own engagement's (signals schema 4).
         return IngestInvalid(errors=(IngestValidationError("request_id", _REQUEST_ID_TAKEN),))
     stored = None if existing is None else StoredSnapshotKey(
         snapshot_id=str(existing["snapshot_id"]),

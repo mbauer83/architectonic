@@ -161,22 +161,26 @@ _VEX_STATUS_RENAME_DDL = """
 ALTER TABLE vex_assessments RENAME COLUMN disposition TO vex_status;
 """
 
-#: Separate the security records by engagement (0.13.0). A snapshot records the engagement it was ingested in;
-#: its components and findings are its own and are read through it. A VEX assessment is keyed by its anchor
-#: rather than by a snapshot and outlives any one scan, so it records its engagement itself. The canonical
-#: vulnerabilities and their aliases are public identifiers and stay shared. Nullable: a record made before
-#: this has none until the store's upgrade on open, or a system administrator, gives it one.
+#: The security records of 0.13.0, from the shape 0.12 wrote (version 3), in one step:
+#:
+#: * **by engagement.** A snapshot records the engagement it was ingested in; its components and findings are its
+#:   own and are read through it. A VEX assessment is keyed by its anchor rather than by a snapshot and outlives any
+#:   one scan, so it records its engagement itself. Nullable: a record made before this has none until the store's
+#:   upgrade on open, or a system administrator, gives it one. The canonical vulnerabilities and their aliases are
+#:   one identity per vulnerability, shared.
+#: * **one active snapshot per element per engagement, VEX revisions numbered per engagement.** An element an
+#:   engagement promotes is referenced by others, and each engagement assesses it for itself: an ingest supersedes
+#:   only its own engagement's active snapshot. The active-snapshot index moves from the anchor to (anchor,
+#:   engagement); the VEX table is rebuilt to key its revisions by engagement too, which a table constraint cannot be
+#:   altered to do (no table references it). A store held at most one active snapshot per anchor, so its rows
+#:   convert as they are.
+#: * **the identifiers a finding was reported under.** The alias table merges every feed's identifiers for one
+#:   vulnerability across the whole store, so it cannot say which snapshot reported which: a reader of one
+#:   engagement asking by an identifier only another engagement's scan used would learn that the store had heard of
+#:   it. A finding records its own, as a JSON list of normalised ids, and a reader is answered from the findings
+#:   they may read. A finding written before this records none (`[]`) and is read as reporting the whole alias set.
 _ENGAGEMENT_DDL = """
 ALTER TABLE security_signal_snapshots ADD COLUMN engagement TEXT;
-ALTER TABLE vex_assessments ADD COLUMN engagement TEXT;
-"""
-
-#: One active snapshot per element per engagement, and VEX revisions numbered per engagement (0.13.0). An element an
-#: engagement promotes is referenced by others, and each engagement assesses it for itself: an ingest supersedes only
-#: its own engagement's active snapshot. The active-snapshot index moves from the anchor to (anchor, engagement); the
-#: VEX table is rebuilt to key its revisions by engagement too, which a table constraint cannot be altered to do (no
-#: table references it). A store held at most one active snapshot per anchor, so its rows convert as they are.
-_PER_ENGAGEMENT_DDL = """
 DROP INDEX IF EXISTS idx_one_active_snapshot_per_anchor;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_one_active_snapshot_per_anchor_and_engagement
     ON security_signal_snapshots(anchor_entity_id, COALESCE(engagement, '')) WHERE status = 'active';
@@ -196,10 +200,10 @@ CREATE TABLE vex_assessments_by_engagement (
 );
 INSERT INTO vex_assessments_by_engagement (
     assessment_id, anchor_entity_id, canonical_component_id, canonical_vulnerability_id, revision, vex_status,
-    justification, author, source, created_at, tlp, engagement
+    justification, author, source, created_at, tlp
 ) SELECT
     assessment_id, anchor_entity_id, canonical_component_id, canonical_vulnerability_id, revision, vex_status,
-    justification, author, source, created_at, tlp, engagement
+    justification, author, source, created_at, tlp
 FROM vex_assessments;
 DROP TABLE vex_assessments;
 ALTER TABLE vex_assessments_by_engagement RENAME TO vex_assessments;
@@ -208,14 +212,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_vex_revision_per_engagement ON vex_assessm
 );
 CREATE INDEX IF NOT EXISTS idx_vex_key
     ON vex_assessments(anchor_entity_id, canonical_component_id, canonical_vulnerability_id);
-"""
-
-#: The identifiers a finding was reported under (0.13.0). The alias table merges every feed's identifiers for one
-#: vulnerability across the whole store, so it cannot say which snapshot reported which: a reader of one engagement
-#: asking by an identifier only another engagement's scan used would learn that the store had heard of it. A
-#: finding records its own, as a JSON list of normalised ids, and a reader is answered from the findings they may
-#: read. A finding written before this records none (`[]`) and is read as reporting the whole alias set, as before.
-_FINDING_IDENTIFIERS_DDL = """
 ALTER TABLE snapshot_vulnerability_findings ADD COLUMN external_ids TEXT NOT NULL DEFAULT '[]';
 """
 
@@ -223,14 +219,10 @@ SIGNALS_MIGRATIONS: list[tuple[int, str]] = [
     (2, _SNAPSHOT_DDL),
     (3, _VEX_STATUS_RENAME_DDL),
     (4, _ENGAGEMENT_DDL),
-    (5, _PER_ENGAGEMENT_DDL),
-    (6, _FINDING_IDENTIFIERS_DDL),
 ]
 
-SIGNALS_SCHEMA_VERSION = 6
+SIGNALS_SCHEMA_VERSION = 4
 
-#: The signals tables whose rows record their engagement, each with the column its id is in; every other signal
-#: row is read through one of them.
 SIGNALS_ENGAGEMENT_KEYS = (("security_signal_snapshots", "snapshot_id"), ("vex_assessments", "assessment_id"))
 
 #: The version that introduced the signal-snapshot tables. A store stamped at or beyond this must

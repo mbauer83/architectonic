@@ -282,38 +282,66 @@ class TestAnUnassignedActiveSnapshotIsGivenAnEngagement:
         assert snapshots.get_active_snapshot(ELEMENT, engagement=ENGAGEMENT)["snapshot_id"] == ours.snapshot_id
 
 
-def test_a_signals_store_of_schema_4_converts_as_it_is(tmp_path: Path) -> None:
-    """A store held at most one active snapshot per element: opened at the current schema, its rows are kept, the active
-    one stays active, and its VEX revisions keep their ids."""
+#: The signals schema the last release (0.12.2) wrote, frozen.
+PREVIOUS_RELEASE_SIGNALS = Path(__file__).parents[2] / "fixtures" / "previous_release" / "signals_v0_12_2.sql"
+
+
+def _shape(conn: Any) -> dict[str, Any]:
+    """Every table's columns and every index's definition: what a store is, without its rows."""
+    tables = [row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")]
+    return {
+        "columns": {
+            table: sorted(tuple(column)[1:] for column in conn.execute(f"PRAGMA table_info({table})"))
+            for table in tables
+        },
+        "indexes": sorted(
+            " ".join(str(row[1]).split())
+            for row in conn.execute("SELECT name, sql FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL")
+        ),
+    }
+
+
+def test_a_signals_store_the_last_release_wrote_opens_in_the_current_shape_with_its_rows(tmp_path: Path) -> None:
+    """A store 0.12.2 wrote (signals schema 3) upgrades in one step to exactly the shape a new store is created
+    with. It held at most one active snapshot per element: its rows are kept, the active one stays active, its VEX
+    revisions keep their ids, and its findings read as reporting no identifiers of their own."""
     import sqlite3
 
-    from src.domain.assurance.signals_schema import SIGNALS_MIGRATIONS, SIGNALS_SCHEMA_VERSION
+    from src.domain.assurance.signals_schema import SIGNALS_SCHEMA_VERSION
     from src.infrastructure.assurance._signals_migrations import apply_signals_migrations, signals_schema_version
 
     conn = sqlite3.connect(tmp_path / "signals.db")
-    conn.row_factory = sqlite3.Row
-    conn.execute("CREATE TABLE signals_schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
-    conn.execute("CREATE TABLE audit_log (seq INTEGER PRIMARY KEY)")
-    for version, ddl in SIGNALS_MIGRATIONS:
-        if version <= 4:
-            conn.executescript(ddl)
-    conn.execute("INSERT INTO signals_schema_meta VALUES ('schema_version', '4')")
+    conn.executescript(PREVIOUS_RELEASE_SIGNALS.read_text())
     conn.execute(
         "INSERT INTO security_signal_snapshots (snapshot_id, anchor_entity_id, request_id, request_payload_digest, "
-        "status, started_at, engagement) VALUES ('SNAP@1', ?, 'r', 'd', 'active', '2026-01-01', 'ENG-A')",
+        "status, started_at) VALUES ('SNAP@1', ?, 'r', 'd', 'active', '2026-01-01')",
         (ELEMENT,),
+    )
+    conn.execute("INSERT INTO snapshot_components (component_id, snapshot_id, name) VALUES ('C@1', 'SNAP@1', 'x')")
+    conn.execute(
+        "INSERT INTO snapshot_vulnerability_findings (finding_id, snapshot_id, component_id, "
+        "canonical_vulnerability_id) VALUES ('F@1', 'SNAP@1', 'C@1', ?)",
+        (VULNERABILITY,),
     )
     conn.execute(
         "INSERT INTO vex_assessments (assessment_id, anchor_entity_id, canonical_component_id, "
-        "canonical_vulnerability_id, revision, vex_status, author, created_at, engagement) "
-        "VALUES ('VEX@kept', ?, 'pkg:pypi/x@1', ?, 1, 'affected', 'a', '2026-01-01', 'ENG-A')",
+        "canonical_vulnerability_id, revision, vex_status, author, created_at) "
+        "VALUES ('VEX@kept', ?, 'pkg:pypi/x@1', ?, 1, 'affected', 'a', '2026-01-01')",
         (ELEMENT, VULNERABILITY),
     )
     conn.commit()
+    assert signals_schema_version(conn) == 3
 
-    assert apply_signals_migrations(conn) == SIGNALS_SCHEMA_VERSION
+    assert apply_signals_migrations(conn) == SIGNALS_SCHEMA_VERSION == 4
     assert signals_schema_version(conn) == SIGNALS_SCHEMA_VERSION
-    assert [tuple(row) for row in conn.execute("SELECT snapshot_id, status FROM security_signal_snapshots")] == [
-        ("SNAP@1", "active")]
-    assert [row[0] for row in conn.execute("SELECT assessment_id FROM vex_assessments")] == ["VEX@kept"]
+    fresh = sqlite3.connect(tmp_path / "fresh.db")
+    apply_signals_migrations(fresh)
+    assert _shape(conn) == _shape(fresh)
+    assert [tuple(row) for row in conn.execute(
+        "SELECT snapshot_id, status, engagement FROM security_signal_snapshots")] == [("SNAP@1", "active", None)]
+    findings = conn.execute("SELECT finding_id, external_ids FROM snapshot_vulnerability_findings")
+    assert [tuple(row) for row in findings] == [("F@1", "[]")]
+    assert [tuple(row) for row in conn.execute("SELECT assessment_id, engagement FROM vex_assessments")] == [
+        ("VEX@kept", None)]
+    fresh.close()
     conn.close()
