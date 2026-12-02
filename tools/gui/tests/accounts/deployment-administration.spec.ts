@@ -90,7 +90,7 @@ test('the plain-HTTP cap is raised after a confirmation and set back to the defa
   await expect(card).toContainText('The default, TLP:GREEN.')
 })
 
-test('the assurance items with no engagement are listed and given to one after a confirmation', async ({ page }) => {
+test('with one engagement served, the items made before engagements were recorded are its own', async ({ page }) => {
   await signedIn(page)
   const asThePage = (method: string, path: string, body?: unknown) => page.evaluate(async ({ verb, asked, sent }) => {
     const response = await fetch(asked, {
@@ -101,8 +101,9 @@ test('the assurance items with no engagement are listed and given to one after a
   }, { verb: method, asked: path, sent: body })
   const me = JSON.parse((await asThePage('GET', '/api/access/me')).body) as { principal: { id: string } }
   const clearance = { on: 'deployment', role: 'clearance-red', subject_kind: 'account', subject_id: me.principal.id }
-  // The fixture's content was made before items recorded an engagement; reading all of it over plain HTTP
-  // takes a clearance and the cap raised. Both are put back afterwards.
+  // The fixture's content was made before items recorded an engagement, and this run serves one engagement,
+  // so the store gave it to that one when it opened. Reading the fixture's items over plain HTTP takes a
+  // clearance and the cap raised. Both are put back afterwards.
   const cleared = await asThePage('POST', '/admin/api/access/changes', {
     changes: [{ kind: 'assign_role', ...clearance }],
   })
@@ -111,15 +112,6 @@ test('the assurance items with no engagement are listed and given to one after a
   try {
     await section(page, 'Assurance store')
     const card = page.getByTestId('unassigned-assurance')
-    await expect(card.getByTestId('unassigned-count')).toContainText('record no engagement')
-    await expect(card.getByTestId('unassigned-analyses').getByRole('listitem').first()).toBeVisible()
-    await shot(page, '09-a-unassigned')
-
-    await card.getByRole('button', { name: /^Give them to / }).click()
-    const dialog = page.getByRole('dialog')
-    await expect(dialog).toContainText('cannot be taken back')
-    await dialog.getByRole('button', { name: /^Give them to / }).click()
-    await expect(card.getByRole('status')).toContainText(/Gave \d+ items?( and \d+ edges?)? to /)
     await expect(card.getByTestId('unassigned-none')).toBeVisible()
   } finally {
     await asThePage('PUT', '/admin/api/access/assurance-transport', { level: null })

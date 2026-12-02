@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
  * The assurance items that record no engagement — made before items recorded one — and the act that
- * gives the ones the administrator may read to one engagement. Until then, where several engagements are served, only people who
- * read every engagement see them. The act cannot be taken back: a recorded engagement is never moved,
- * so it is confirmed first.
+ * gives the ones the administrator may read to one engagement. Until then, where several engagements are
+ * served, only people who read every engagement see them. The act cannot be taken back: a recorded
+ * engagement is never moved, so it is confirmed first.
  */
 import { computed, onMounted, ref } from 'vue'
 import { refusalMessage } from '../../../adapters/http/accessClient'
@@ -38,8 +38,10 @@ const assignedSaying = (made: EngagementAssignment): string => {
   const given = made.assigned + made.edges_assigned > 0
     ? `Gave ${counted(made.assigned, 'item', 'items')}${edges} to ${made.engagement}.`
     : `No item with no engagement is within your view, so nothing was given to ${made.engagement}.`
+  const one = made.outside_view === 1
   const left = made.outside_view > 0
-    ? ` ${counted(made.outside_view, 'item', 'items')} above what you may read ${made.outside_view === 1 ? 'was' : 'were'} left as ${made.outside_view === 1 ? 'it was' : 'they were'}.`
+    ? ` ${counted(made.outside_view, 'item', 'items')} above what you may read`
+      + ` ${one ? 'was left as it was' : 'were left as they were'}.`
     : ''
   return given + left
 }
