@@ -4,8 +4,8 @@ The one owner of that (row 9.1: a non-administrator sees no absolute path; owner
 answer, refusal or message about engagements names a location on the server's disk). Text a tool printed or
 a process wrote — git's words, a refusal's reason, an event's message — can quote where the deployment keeps
 a repository, or any other file. `without_locations` replaces each location the caller names by what it is
-(the repository's tier, "the engagement's folder"), so a path inside it stays readable relative to it, and
-every other absolute path by `ELSEWHERE`.
+(the repository's tier, "the engagement's folder"), or by nothing (`RELATIVE`) so that a path inside it reads
+relative to it, as a verifier finding's does; and every other absolute path by `ELSEWHERE`.
 
 What counts as an absolute path is spelled once, here: a POSIX path from the root (`/srv/x`), a `file://`
 URL, a home-relative path (`~/x`) and a Windows drive path (`C:\\x`). A URL's path is not one: `/x` in
@@ -15,11 +15,14 @@ URL, a home-relative path (`~/x`) and a Windows drive path (`C:\\x`). A URL's pa
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 
 #: What an absolute path no named location holds is replaced by.
 ELSEWHERE = "[a location on the server]"
+
+#: Name a location by this to show a path inside it relative to it (`docs/a.md`), and the location itself as `.`.
+RELATIVE = ""
 
 _PATH_CHARS = r"[^\s'\"`<>|]"
 _LAST_CHAR = r"[^\s'\"`<>|.,;:!?)\]}]"
@@ -29,14 +32,26 @@ _ABSOLUTE = re.compile(
 
 
 def _spellings(location: Path) -> set[str]:
-    """`location` as it may have been written into the text: as given, and resolved."""
-    return {str(location), str(location.resolve())}
+    """`location` as it may have been written into the text: as given, and resolved; without a trailing
+    separator, which is the path's own and not the location's."""
+    return {str(spelled).rstrip("/\\") or str(spelled) for spelled in (location, location.resolve())}
+
+
+def _named(label: str) -> Callable[[re.Match[str]], str]:
+    def replacement(found: re.Match[str]) -> str:
+        separator = found.group("separator")
+        if not separator:
+            return label or "."
+        return f"{label}{separator}" if label else ""
+    return replacement
 
 
 def without_locations(text: str, named: Mapping[Path, str], *, elsewhere: str = ELSEWHERE) -> str:
     """`text` with every location of `named` replaced by what it is, and every other absolute path by
-    `elsewhere`. The longest location first, so a repository inside another is named as itself."""
+    `elsewhere`. The longest location first, so a repository inside another is named as itself; a location is
+    matched only as a whole path component, so `/srv/eng` does not name `/srv/eng2`."""
     labels = {spelled: label for location, label in named.items() for spelled in _spellings(location)}
     for spelled in sorted(labels, key=len, reverse=True):
-        text = text.replace(spelled, labels[spelled])
+        location = re.compile(re.escape(spelled) + r"(?:(?P<separator>[/\\])|(?![\w.-]))")
+        text = location.sub(_named(labels[spelled]), text)
     return _ABSOLUTE.sub(elsewhere, text)

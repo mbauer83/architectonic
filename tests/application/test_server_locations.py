@@ -6,7 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from src.application.server_locations import ELSEWHERE, without_locations
+from src.application.server_locations import ELSEWHERE, RELATIVE, without_locations
+from src.application.verification._issue_serialization import diagnostic_text
 
 ROOT = Path("/srv/deploy/engagements/ENG-A")
 INNER = ROOT / "nested"
@@ -45,3 +46,15 @@ def test_a_named_location_is_recognised_as_resolved(tmp_path: Path) -> None:
     link = tmp_path / "link"
     link.symlink_to(real)
     assert without_locations(f"in {real}/x", {link: "engagement"}) == "in engagement/x"
+
+
+def test_a_location_named_relative_shows_a_path_inside_it_relative_to_it() -> None:
+    told = without_locations(f"{ROOT}/docs/a.md refers to {ROOT}; {ROOT}2/x is elsewhere", {ROOT: RELATIVE})
+    assert told == f"docs/a.md refers to .; {ELSEWHERE} is elsewhere"
+
+
+def test_a_diagnostic_names_no_absolute_path_outside_the_repositories() -> None:
+    """Old behaviour: the verifier's prose had the repository roots stripped and nothing else, so a finding that
+    quoted a file elsewhere — a temporary staging folder, the user's home — reached the caller as written."""
+    told = diagnostic_text(f"{ROOT}/docs/a.md links to /home/someone/notes.md and {ROOT}/b.md", [ROOT])
+    assert told == f"docs/a.md links to {ELSEWHERE} and b.md"
