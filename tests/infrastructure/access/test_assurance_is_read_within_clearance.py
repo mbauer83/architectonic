@@ -164,6 +164,20 @@ class TestTheConfidentialDiagramViewer:
         assert answer.status_code == 403, answer.text
 
 
+    def test_over_plain_http_a_reader_cleared_for_amber_gets_403_at_the_transport_cap(
+        self, tmp_path: Path, store: Any, amber_diagram: Path,
+    ) -> None:
+        """SC15 with SC16: the viewer applies the transport's cap too, not only the reader's clearance."""
+        over_http = serving_accounts(tmp_path / "over-http")
+        over_http.app.dependency_overrides[fresh_viewpoints_runtime_catalogs_dependency] = lambda: None
+        cleared(over_http.identity, account(over_http.identity, "ada"), TLP_AMBER)
+        assert store.is_unlocked()
+
+        answer = _browser(over_http, "ada").get(f"/api/diagrams/{_CONTROL_STRUCTURE}/svg")
+
+        assert answer.status_code == 403, answer.text
+
+
 class TestAWriteIsHeldToTheWritersClearance:
     def test_a_writer_cannot_classify_a_node_above_their_clearance(self, served: ServedAccounts, store: Any) -> None:
         cleared(served.identity, account(served.identity, "ada"), TLP_AMBER, writes=True)

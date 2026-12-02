@@ -72,6 +72,20 @@ class TestEachReadsTheirOwnEngagementAtItsAddress:
         assert bob.get(f"/e/{OTHER}/api/entities/{IN_OTHER}").status_code == 200
         assert bob.get(f"/e/{OTHER}/api/entities/{IN_FIRST}").status_code == 404
 
+    def test_a_tag_one_engagement_gave_does_not_answer_for_the_other(self, served: ServedAccounts) -> None:
+        """SC12: a conditional read's validator includes the engagement, so a reader of both is never told
+        that one engagement's answer is still current for the other."""
+        carol = account(served.identity, "carol", role=READER)
+        assign_role(served.identity, Grant("account", carol.id, READER, GrantScope(OTHER)), actor="t", now=NOW)
+        reader_of_both = _as(served, "carol")
+        tag = reader_of_both.get(f"/e/{ENGAGEMENT}/api/entities").headers["etag"]
+
+        same = reader_of_both.get(f"/e/{ENGAGEMENT}/api/entities", headers={"If-None-Match": tag})
+        other = reader_of_both.get(f"/e/{OTHER}/api/entities", headers={"If-None-Match": tag})
+
+        assert same.status_code == 304
+        assert other.status_code == 200 and IN_OTHER in other.text
+
     def test_the_role_that_counts_is_the_addressed_engagements(self, served: ServedAccounts) -> None:
         mask = _as(served, "bob").get(f"/e/{OTHER}/api/access/me").json()["mask"]
 

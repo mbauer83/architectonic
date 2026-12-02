@@ -41,6 +41,11 @@ _NO_DIAGRAM_WRITES = '''
 forbid(principal, action in Action::"write", resource)
 when { resource is Collection && resource.kind == ArtifactKind::"diagram" };
 '''
+_EVERYONE_WRITES_DIAGRAMS = '''
+@id("diagrams-are-everyones")
+permit(principal, action in Action::"write", resource)
+when { resource is Collection && resource.kind == ArtifactKind::"diagram" };
+'''
 _LOCKS_OWNERS_OUT = '''
 @id("nobody-administers")
 forbid(principal, action in Action::"administer", resource);
@@ -324,6 +329,19 @@ class TestWhatAnOwnerIsShownBeforeActivating:
         assert ("a writer of the engagement", "diagram", "write") in lost
         assert shown["gained"] == [] and shown["problems"] == []
         assert shown["lost_total"] == len(shown["lost"])
+        assert served.access.authorizer.policies == "", "nothing is in force that was not before"
+
+    def test_the_preview_names_a_cell_the_set_widens_and_changes_nothing(self, tmp_path: Path) -> None:
+        """SC09: the preview lists what a set would give, not only what it would take away."""
+        served = serving_accounts(tmp_path)
+        owner = _session(served, "owner", role=None, administrator=True)
+        grace = account(served.identity, "grace", role=READER)
+
+        shown = self._preview(owner, served, _EVERYONE_WRITES_DIAGRAMS).json()
+
+        gained = {(change["subject"], change["kind"], change["action"]) for change in shown["gained"]}
+        assert (f"account {grace.id}", "diagram", "write") in gained
+        assert shown["problems"] == []
         assert served.access.authorizer.policies == "", "nothing is in force that was not before"
 
     def test_a_set_that_could_not_be_activated_says_why_in_the_preview(self, tmp_path: Path) -> None:

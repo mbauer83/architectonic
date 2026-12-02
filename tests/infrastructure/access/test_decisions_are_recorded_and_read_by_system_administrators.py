@@ -17,6 +17,14 @@ from tests.support.access_fixtures import ENGAGEMENT, ServedAccounts, serving_ac
 from tests.support.identity_fixtures import NOW, account
 
 _DAY = 86400
+#: A forbid whose condition overflows when evaluated: in force only where it was activated before something
+#: under it changed, since activation refuses it (SC08).
+_ERRORS = '''
+@id("forbid-that-errors")
+forbid(principal, action, resource)
+when { resource is Collection && resource.kind == ArtifactKind::"diagram"
+       && 9223372036854775807 + (if resource.type == "" then 1 else 2) > 0 };
+'''
 _FORBID = '''
 @id("nobody-writes-diagrams")
 forbid(principal, action in Action::"write", resource)
@@ -63,6 +71,18 @@ class TestWhatIsRecorded:
         assert (entry.principal_id, entry.operation_id) == (ada_id, "diagrams_replace_diagram")
         assert entry.reason == "not_permitted"
         assert entry.determining == ("nobody-writes-diagrams",)
+
+    def test_a_denial_by_an_evaluation_error_records_the_policy_that_erred(self, tmp_path: Path) -> None:
+        """SC08: an evaluation error denies, and the decision log names the erroring policy."""
+        served = serving_accounts(tmp_path, deployment_policies=_ERRORS)
+        browser, ada_id = _session(served, "ada", role=WRITER)
+
+        refused = browser.put("/api/diagrams/ARC@1.x", json={}, headers=served.page_headers)
+
+        assert refused.status_code == 403
+        (entry,) = [found for found in _log(served).decisions().items if found.outcome == "deny"]
+        assert (entry.principal_id, entry.reason) == (ada_id, "policy_error")
+        assert any("forbid-that-errors" in determined for determined in entry.determining)
 
     def test_a_refused_read_is_recorded_in_full_too(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
