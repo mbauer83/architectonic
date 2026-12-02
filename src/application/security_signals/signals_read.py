@@ -1,11 +1,17 @@
-"""Read the ACTIVE signal snapshot's itemized signal data, exposure-filtered.
+"""Read the ACTIVE signal snapshots' itemized signal data, exposure-filtered.
 
 The single application read surface behind the signal LIST tools (MCP + REST):
-components of the active snapshot, and vulnerability findings (optionally scoped to one
+components of the active snapshots, and vulnerability findings (optionally scoped to one
 component / purl) — always filtered by the exposure policy BEFORE returning, with a
 finding only visible when its component is also visible (the same consistency rule
 ``compute_security_metrics`` applies). Aggregate counts read the snapshot model directly
 (operational view; no per-record exposure filter, mirroring the old store stats).
+
+**One active snapshot per element per engagement.** An element several engagements assess — one an engagement
+promoted to the enterprise, which others reference — has an active snapshot in each. A list read answers the
+active snapshots of every engagement the reader reads, each row carrying the ``engagement`` it was ingested in;
+a reader of one engagement sees only that engagement's. An answer about one posture — the metrics — is of the
+snapshot of the engagement the request addressed (`addressed_active_snapshot`).
 """
 
 from __future__ import annotations
@@ -18,38 +24,50 @@ from src.application.assurance.exposure import AssuranceExposurePolicy
 class SnapshotReadStore(Protocol):
     """The signal-snapshot read slice the signal LIST surface needs (segregated port)."""
 
-    def get_active_snapshot(self, anchor_entity_id: str) -> Mapping[str, Any] | None: ...
+    def list_active_snapshots(self, anchor_entity_id: str) -> list[dict[str, Any]]: ...
     def list_snapshot_components(self, snapshot_id: str) -> list[dict[str, Any]]: ...
     def list_snapshot_findings(self, snapshot_id: str) -> list[dict[str, Any]]: ...
     def list_snapshots(self, *, anchor_entity_id: str | None = None) -> list[dict[str, Any]]: ...
 
 
-def active_snapshot_read(
-    anchor_entity_id: str, snapshot_store: SnapshotReadStore, policy: AssuranceExposurePolicy,
-) -> Mapping[str, Any] | None:
-    """The anchor's active snapshot as this reader may know it: None where there is none, or where it is another
-    engagement's — whose components, findings and their number are that engagement's to read."""
-    snapshot = snapshot_store.get_active_snapshot(anchor_entity_id)
-    if snapshot is None or not policy.reads_engagement_of(snapshot):
-        return None
-    return snapshot
+class ActiveSnapshotListing(Protocol):
+    """The anchor's active snapshots, one per engagement that assessed it."""
+
+    def list_active_snapshots(self, anchor_entity_id: str) -> list[dict[str, Any]]: ...
 
 
-def _active_snapshot_id(
-    anchor_entity_id: str, snapshot_store: SnapshotReadStore, policy: AssuranceExposurePolicy,
-) -> str | None:
-    snapshot = active_snapshot_read(anchor_entity_id, snapshot_store, policy)
-    return str(snapshot["snapshot_id"]) if snapshot is not None else None
+def readable_active_snapshots(
+    anchor_entity_id: str, snapshot_store: ActiveSnapshotListing, policy: AssuranceExposurePolicy,
+) -> list[dict[str, Any]]:
+    """The anchor's active snapshots of the engagements the reader reads; another engagement's — its components,
+    findings, their number, and that there is one — are that engagement's to read."""
+    return [s for s in snapshot_store.list_active_snapshots(anchor_entity_id) if policy.reads_engagement_of(s)]
+
+
+def addressed_active_snapshot(
+    anchor_entity_id: str, snapshot_store: ActiveSnapshotListing, policy: AssuranceExposurePolicy,
+) -> dict[str, Any] | None:
+    """The anchor's active snapshot of the engagement the request addressed, where the reader reads it. Work that
+    addressed no engagement (the system's own) takes the one readable snapshot, where there is exactly one."""
+    readable = [
+        snapshot for snapshot in readable_active_snapshots(anchor_entity_id, snapshot_store, policy)
+        if policy.is_addressed(snapshot)
+    ]
+    return readable[0] if len(readable) == 1 else None
 
 
 def list_active_components(
     anchor_entity_id: str, *, snapshot_store: SnapshotReadStore, policy: AssuranceExposurePolicy,
 ) -> tuple[list[dict[str, Any]], int]:
-    """Visible components of the anchor's active snapshot + the withheld count."""
-    snapshot_id = _active_snapshot_id(anchor_entity_id, snapshot_store, policy)
-    if snapshot_id is None:
-        return [], 0
-    visible, withheld = policy.filter_security_records(snapshot_store.list_snapshot_components(snapshot_id))
+    """Visible components of the anchor's active snapshots, each with its ``engagement``, + the withheld count."""
+    visible: list[dict[str, Any]] = []
+    withheld = 0
+    for snapshot in readable_active_snapshots(anchor_entity_id, snapshot_store, policy):
+        shown, hidden = policy.filter_security_records(
+            snapshot_store.list_snapshot_components(str(snapshot["snapshot_id"])),
+        )
+        visible.extend(shown)
+        withheld += hidden
     return visible, withheld
 
 
@@ -61,12 +79,30 @@ def list_active_findings(
     purl: str | None = None,
     component_id: str | None = None,
 ) -> tuple[list[dict[str, Any]], int]:
-    """Visible findings of the anchor's active snapshot (optionally scoped to one component
-    by ``component_id`` or ``purl``), each enriched with its component name/purl. A
-    finding is withheld when its component is hidden, so the two stay consistent."""
-    snapshot = active_snapshot_read(anchor_entity_id, snapshot_store, policy)
-    if snapshot is None:
-        return [], 0
+    """Visible findings of the anchor's active snapshots (optionally scoped to one component
+    by ``component_id`` or ``purl``), each enriched with its component name/purl and carrying the
+    ``engagement`` of its snapshot. A finding is withheld when its component is hidden, so the two
+    stay consistent."""
+    out: list[dict[str, Any]] = []
+    withheld = 0
+    for snapshot in readable_active_snapshots(anchor_entity_id, snapshot_store, policy):
+        findings, hidden = _snapshot_findings(
+            snapshot, snapshot_store=snapshot_store, policy=policy, purl=purl, component_id=component_id,
+        )
+        out.extend(findings)
+        withheld += hidden
+    return out, withheld
+
+
+def _snapshot_findings(
+    snapshot: Mapping[str, Any],
+    *,
+    snapshot_store: SnapshotReadStore,
+    policy: AssuranceExposurePolicy,
+    purl: str | None,
+    component_id: str | None,
+) -> tuple[list[dict[str, Any]], int]:
+    """The visible findings of one active snapshot, as `list_active_findings` answers them."""
     snapshot_id = str(snapshot["snapshot_id"])
     # The anchor **as stored**, not as asked for. The store canonicalises an entity id to
     # `PREFIX@epoch.random`, so a caller passing the full slugged form used to get it echoed back
@@ -152,11 +188,12 @@ def signals_stats(*, snapshot_store: SnapshotReadStore, policy: AssuranceExposur
         findings += finding_count
         assessed_entities.append({
             "entity_id": str(snapshot["anchor_entity_id"]),
+            "engagement": snapshot.get("engagement"),
             "snapshot_id": snapshot_id,
             "bom_component_count": bom_component_count,
             "finding_count": finding_count,
         })
-    assessed_entities.sort(key=lambda r: r["entity_id"])
+    assessed_entities.sort(key=lambda r: (r["entity_id"], str(r["engagement"] or "")))
     return {
         "total_snapshots": len(snapshots),
         "active_snapshots": len(active),

@@ -29,6 +29,7 @@ const engagement = (name: string, pendingUpgrade = false) => ({
 interface Unassigned {
   analyses: unknown[]
   nodes: number
+  groups?: number
   snapshots?: number
   assessments?: number
   limited?: boolean
@@ -43,6 +44,7 @@ const mount = async (unassigned: Unassigned) => {
       const body = JSON.parse(init?.body as string) as { engagement: string, dry_run: boolean }
       const answer = {
         engagement: body.engagement, assigned: left.analyses.length + left.nodes, edges_assigned: 1,
+        groups_assigned: left.groups ?? 0,
         snapshots_assigned: left.snapshots ?? 0, assessments_assigned: left.assessments ?? 0,
         outside_view: unassigned.outside ?? 0, dry_run: body.dry_run, message: 'unused',
       }
@@ -133,6 +135,20 @@ describe('the assurance items with no engagement', () => {
     expect(host.querySelector('[role="status"]')?.textContent)
       .toContain('Gave 2 security snapshots, 1 VEX assessment and 1 edge to ENG-A.')
     expect(host.querySelector('[data-testid="unassigned-none"]')).not.toBeNull()
+  })
+
+  it('counts the groups with no engagement, and says they were given', async () => {
+    await mount({ analyses: [], nodes: 0, groups: 2 })
+
+    expect(host.querySelector('[data-testid="unassigned-count"]')?.textContent?.trim())
+      .toBe('2 groups record no engagement.')
+
+    host.querySelector<HTMLButtonElement>('.actions button')?.click()
+    await settle()
+    dialogButton('Give them to ENG-A')?.click()
+    await settle()
+
+    expect(host.querySelector('[role="status"]')?.textContent).toContain('Gave 2 groups and 1 edge to ENG-A.')
   })
 
   it('says so when every item records its engagement', async () => {

@@ -17,6 +17,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
+from src.application.assurance.element_identity import ElementIdentity, as_elements
 from src.application.assurance.fmea_architecture import ArchitectureBasis
 from src.application.assurance.fmea_occurrence_evidence import ElementSecurityBasis
 from src.application.verification import _assurance_rules_chain as chain
@@ -34,7 +35,6 @@ from src.application.verification.assurance_issues import (
     AssuranceVerificationResult,
     SeverityLiteral,
 )
-from src.domain.artifact_id import canonical_entity_key
 from src.domain.assurance.assurance_node_types import CONTROL_STRUCTURE_NODE
 from src.domain.assurance.obligation_citation import ReferenceProvisions
 
@@ -162,7 +162,7 @@ def verify_store(
                 result,
             )
 
-    _check_analysed_elements_are_examined(store, all_nodes, result)
+    _check_analysed_elements_are_examined(store, all_nodes, result, identity=basis.identity)
     append_two_way_findings(
         all_nodes=all_nodes,
         element_by_node=failure_modes.element_by_node,
@@ -177,9 +177,11 @@ def _check_analysed_elements_are_examined(
     store: ConfidentialAssuranceStore,
     all_nodes: list[dict[str, object]],
     result: AssuranceVerificationResult,
+    *,
+    identity: ElementIdentity,
 ) -> None:
-    """Elements the control structure names that no failure mode has examined."""
-    refs = store.list_arch_refs()
+    """Elements the control structure names that no failure mode has examined, each under its one identity."""
+    refs = as_elements(store.list_arch_refs(), identity)
     by_element: dict[str, list[str]] = {}
     failure_mode_elements: set[str] = set()
     node_types = {str(node["node_id"]): str(node.get("node_type", "")) for node in all_nodes}
@@ -190,7 +192,7 @@ def _check_analysed_elements_are_examined(
         # Stable form on both sides of the join. A control-structure node bound by the full id
         # and a failure mode bound by the short one describe the same element; compared raw, the
         # finding is reported once per spelling and no amount of analysis silences it.
-        element_id = canonical_entity_key(str(ref["arch_artifact_id"]))
+        element_id = str(ref["arch_artifact_id"])
         if node_types.get(node_id) == CONTROL_STRUCTURE_NODE:
             by_element.setdefault(element_id, []).append(node_id)
         elif node_types.get(node_id) == failures.FAILURE_MODE:

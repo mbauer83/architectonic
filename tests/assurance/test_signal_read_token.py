@@ -118,6 +118,6 @@ class TestSnapshotInvalidation:
 
     def test_first_run_appearing_invalidates_a_no_run_snapshot(self, env: dict[str, Any]) -> None:
         token = _take(env)
-        assert token.active_snapshot_id is None
+        assert token.active_snapshots == ()
         _ingest(env)
         assert not _valid(env, token)

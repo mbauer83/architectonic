@@ -45,7 +45,7 @@ def read_failure_mode_context(
     # Read before the early return: which element each node binds to is what tells the coverage pass
     # that an element has been looked at, and a store holding only a control structure — no failure
     # modes yet — is exactly the case where that pass has something to say.
-    element_by_node = bound_elements(store)
+    element_by_node = bound_elements(store, basis.identity)
     if not ids:
         return FailureModeContext({}, {}, {}, frozenset(), dict(element_by_node))
     assessments = store.read_fmea_assessments(ids)

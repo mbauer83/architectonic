@@ -104,6 +104,9 @@ onMounted(load)
               Entity
             </th>
             <th scope="col">
+              Engagement
+            </th>
+            <th scope="col">
               Components
             </th>
             <th scope="col">
@@ -125,6 +128,7 @@ onMounted(load)
                 <code>{{ anchor.entity_id }}</code>
               </RouterLink>
             </td>
+            <td>{{ anchor.engagement ?? '—' }}</td>
             <td>{{ anchor.bom_component_count }}</td>
             <td>{{ anchor.finding_count }}</td>
           </tr>

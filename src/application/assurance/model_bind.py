@@ -184,6 +184,7 @@ def model_and_bind(
         assurance_node_id=assurance_node_id,
         arch_artifact_id=arch_artifact_id,
         ref_type=_BIND_REF_TYPE,
+        elements=None,  # just created in the engagement: an element of its own, never a proxy
     )
     if not isinstance(ref_result, mutations.MutationOk):
         # Entity exists but the binding did not land — leave the node unbound-pending

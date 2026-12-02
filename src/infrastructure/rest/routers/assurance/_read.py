@@ -24,6 +24,7 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
 from src.application.assurance.edge_enrichment import enrich_edges, visible_nodes_by_id
+from src.application.assurance.element_identity import as_elements
 from src.application.assurance.exposed_graph import exposed_baselines, exposed_graph
 from src.application.assurance.exposure import AssuranceExposurePolicy, Visible, exposure_policy_of
 from src.application.assurance.fmea_lens import failure_mode_summary
@@ -39,7 +40,6 @@ from src.application.assurance.node_sorting import MOST_RECENTLY_UPDATED_FIRST
 from src.application.assurance.provenance import analyses_by_id, author_of, provenance
 from src.application.assurance.queries import coverage_page, risk_register_page
 from src.application.response_shaping import page_body, records_page
-from src.domain.artifact_id import canonical_entity_key
 from src.domain.paging import page_of_ranking, ranking_depth
 from src.infrastructure.assurance.architecture_basis import current_architecture_basis
 from src.infrastructure.mcp.assurance_mcp.context import AssuranceContext, get_assurance_context
@@ -305,10 +305,10 @@ def arch_lens(arch_artifact_id: str) -> dict[str, Any]:
 
     The id is canonicalised on the way in: the GUI navigates by the full slugged id while the
     store keys references on the stable form, and the filter below is an exact match. Compared
-    raw, an element with assurance findings shows none.
+    raw, an element with assurance findings shows none. A promoted element is one element under its
+    original id and its proxy's (`element_identity`).
     """
     ctx, pol = _policy()
-    element_key = canonical_entity_key(arch_artifact_id)
     if pol.check_locked():
         return {
             "arch_artifact_id": arch_artifact_id,
@@ -316,8 +316,10 @@ def arch_lens(arch_artifact_id: str) -> dict[str, Any]:
             "nodes": [],
             "count": 0,
         }
-    refs = ctx.store.list_arch_refs(arch_artifact_id=element_key)
-    node_ids = {str(r["assurance_node_id"]) for r in refs}
+    basis = current_architecture_basis()
+    element_key = basis.identity.key(arch_artifact_id)
+    refs = as_elements(ctx.store.list_arch_refs(), basis.identity)
+    node_ids = {str(r["assurance_node_id"]) for r in refs if r["arch_artifact_id"] == element_key}
     all_visible, _ = pol.filter_nodes(ctx.store.list_nodes())
     visible = [n for n in all_visible if str(n["node_id"]) in node_ids]
     scope = pol.scope()
@@ -328,7 +330,6 @@ def arch_lens(arch_artifact_id: str) -> dict[str, Any]:
         "count": len(visible),
         "visibility_limited": scope.visibility_limited,
         "failure_mode_summary": failure_mode_summary(
-            arch_artifact_id, store=ctx.store, policy=pol, nodes=all_visible,
-            basis=current_architecture_basis(),
+            arch_artifact_id, store=ctx.store, policy=pol, nodes=all_visible, basis=basis,
         ),
     }

@@ -77,8 +77,8 @@ class AssuranceGroupRecord(Closed):
     """One filing group: a name, a description, and when it was made.
 
     No classification of its own, which is what distinguishes a group from the analyses it holds —
-    the store's ceiling governs those, so there is nothing on this record to filter and the group
-    list is returned as stored.
+    the store's ceiling governs those. It belongs to the engagement it was made in, and is listed only
+    to readers of that engagement.
     """
 
     group_id: str
@@ -86,6 +86,8 @@ class AssuranceGroupRecord(Closed):
     description: str
     created_at: str
     updated_at: str
+    #: The engagement the group was made in; null on one made before groups recorded one.
+    engagement: str | None
 
 
 class AssuranceGroupListResponse(PageEnvelope):

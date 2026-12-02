@@ -12,6 +12,10 @@ suppresses a finding the caller can see.
 Vocabulary is unit-explicit: severity-band counts and per-directness counts
 are COMPONENT FINDINGS; ``distinct_open_vulnerabilities`` counts canonical
 vulnerability identities.
+
+One posture, of one engagement: an element has an active snapshot per engagement that assessed it, and the
+metrics are of the snapshot of the engagement the request addressed (``basis_engagement``), with that
+engagement's VEX assessments.
 """
 
 from __future__ import annotations
@@ -20,6 +24,7 @@ from dataclasses import dataclass
 from typing import Any, Literal, Mapping, Protocol, Sequence
 
 from src.application.assurance.exposure import AssuranceExposurePolicy
+from src.application.security_signals.signals_read import addressed_active_snapshot
 from src.domain.assurance.classification import most_sensitive, record_tlp
 from src.domain.assurance.vex_assessment import SUPPRESSING_VEX_STATUSES
 
@@ -29,7 +34,7 @@ _BAND_ORDER = ("none", "low", "medium", "high", "critical")
 
 
 class MetricsRunReads(Protocol):
-    def get_active_snapshot(self, anchor_entity_id: str) -> Mapping[str, Any] | None: ...
+    def list_active_snapshots(self, anchor_entity_id: str) -> list[dict[str, Any]]: ...
 
     def list_snapshot_components(self, snapshot_id: str) -> list[dict[str, Any]]: ...
 
@@ -47,6 +52,8 @@ class SecurityMetrics:
     visibility_limited: bool
     basis_snapshot_id: str | None
     basis_activated_at: str | None
+    #: The engagement whose snapshot the metrics are of; None where there is none (or it records none).
+    basis_engagement: str | None
     computed_classification: str | None
     component_count: int
     finding_total: int
@@ -82,14 +89,13 @@ def compute_security_metrics(
     policy: AssuranceExposurePolicy,
 ) -> SecurityMetrics:
     empty: dict[str, int] = {}
-    snapshot = snapshot_store.get_active_snapshot(anchor_entity_id)
-    if snapshot is not None and not policy.reads_engagement_of(snapshot):
-        snapshot = None  # another engagement's posture is not this reader's to see, nor that there is one
+    # Another engagement's posture is not this reader's to see here, nor that there is one.
+    snapshot = addressed_active_snapshot(anchor_entity_id, snapshot_store, policy)
     if snapshot is None:
         return SecurityMetrics(
             availability="available", content_state="no_active_snapshot",
             visibility_limited=False,
-            basis_snapshot_id=None, basis_activated_at=None, computed_classification=None,
+            basis_snapshot_id=None, basis_activated_at=None, basis_engagement=None, computed_classification=None,
             component_count=0, finding_total=0, open_component_findings=empty,
             distinct_open_vulnerabilities=0, severity_band_counts=empty,
             max_cvss_score=None, max_severity_band=None,
@@ -103,8 +109,10 @@ def compute_security_metrics(
         snapshot_store.list_snapshot_components(snapshot_id))
     visible_findings, hidden_findings = policy.filter_security_records(
         snapshot_store.list_snapshot_findings(snapshot_id))
-    visible_vex, _hidden_vex = policy.filter_security_records(
-        vex_store.list_anchor_assessments(anchor_entity_id))
+    visible_vex, _hidden_vex = policy.filter_security_records([
+        row for row in vex_store.list_anchor_assessments(anchor_entity_id)
+        if policy.engagement_of(row) == policy.engagement_of(snapshot)
+    ])
 
     visible_component_ids = {str(c["component_id"]) for c in visible_components}
     component_by_id = {str(c["component_id"]): c for c in visible_components}
@@ -169,6 +177,7 @@ def compute_security_metrics(
         visibility_limited=anything_hidden,
         basis_snapshot_id=snapshot_id,
         basis_activated_at=str(snapshot.get("activated_at") or ""),
+        basis_engagement=policy.engagement_of(snapshot),
         computed_classification=classification,
         component_count=len(visible_components),
         finding_total=len(visible_findings),

@@ -72,7 +72,9 @@ class ConfidentialAssuranceStore(Protocol):
     # against the control-structure nodes an STPA authored without copying them.
     # One value cannot answer both "who made this" and "who uses this".
 
-    def create_group(self, name: str, description: str = "") -> str: ...
+    def create_group(self, name: str, description: str = "", *, engagement: str | None = None) -> str:
+        """File a new group under `engagement`, the one the request addressed; None for the system's own."""
+        ...
 
     def get_group(self, group_id: str) -> dict[str, object] | None: ...
 
@@ -179,7 +181,7 @@ class ConfidentialAssuranceStore(Protocol):
     def remove_edge(self, edge_id: str) -> None: ...
 
     def assign_unassigned(self, engagement: str, *, only: Collection[str] | None = None) -> int:
-        """Record `engagement` on every analysis, node and edge that records none, and on every security-signal
+        """Record `engagement` on every group, analysis, node and edge that records none, and on every security-signal
         snapshot and VEX assessment where the store holds them — of those, only the ones whose id is in `only`
         where it is given; how many were assigned.
 

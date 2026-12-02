@@ -251,13 +251,14 @@ def author(anchor: str) -> dict[str, list[str]]:
             mutations.register_arch_ref(
                 store, archive,
                 assurance_node_id=node_id, arch_artifact_id=anchor, ref_type="binds-to",
+                elements=None,  # the fixture's anchor is an element of the model it seeds, never a proxy
             ),
             f"binds-to arch ref for {why}",
         )
     _ok(
         mutations.register_arch_ref(
             store, archive,
-            assurance_node_id=hazard, arch_artifact_id=anchor, ref_type="evidenced-by-artifact",
+            assurance_node_id=hazard, arch_artifact_id=anchor, ref_type="evidenced-by-artifact", elements=None,
         ),
         "arch ref",
     )

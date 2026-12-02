@@ -104,13 +104,13 @@ def update(conn: Any, analysis_id: str, attrs: dict[str, object]) -> None:
 # ── Grouping: filing above analyses ───────────────────────────────────────────
 
 
-def create_group(conn: Any, name: str, description: str = "") -> str:
+def create_group(conn: Any, name: str, description: str = "", *, engagement: str | None = None) -> str:
     group_id = make_group_id(name)
     now = now_iso()
     conn.execute(
-        "INSERT INTO assurance_groups (group_id, name, description, created_at, updated_at) "
-        "VALUES (?, ?, ?, ?, ?)",
-        (group_id, name, description, now, now),
+        "INSERT INTO assurance_groups (group_id, name, description, created_at, updated_at, engagement) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (group_id, name, description, now, now, engagement),
     )
     conn.commit()
     return group_id

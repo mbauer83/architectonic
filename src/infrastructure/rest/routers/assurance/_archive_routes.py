@@ -15,6 +15,8 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
 from src.application.assurance import mutations as mutations
+from src.application.assurance.exposure import Visible, exposure_policy_of
+from src.infrastructure.assurance.architecture_basis import shared_artifact_lookup
 from src.infrastructure.assurance.write_serialization import run_write
 from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context
 from src.infrastructure.rest.contracts.assurance_queries import (
@@ -27,6 +29,7 @@ from src.infrastructure.rest.routers.assurance._write import (
     RegisterArchRefBody,
     SealBaselineBody,
     _locked,
+    _not_found,
     _translate,
 )
 
@@ -40,10 +43,18 @@ archive_router = APIRouter(tags=[TAG_ASSURANCE_STORE])
     response_model=AssuranceBaselineSealedResponse)
 def seal_baseline(body: SealBaselineBody) -> JSONResponse:
     """Sealing *is* creating a baseline, so it posts to the collection rather than naming the act
-    in a trailing segment: there is no other way to make one, and no baseline to seal beforehand."""
+    in a trailing segment: there is no other way to make one, and no baseline to seal beforehand.
+
+    A baseline sealed for an analysis the caller may not see — of another engagement, or above their
+    clearance — is refused as one sealed for an analysis that does not exist (404), as node creation is.
+    """
     ctx = get_assurance_context()
     if not ctx.is_available():
         raise _locked()
+    if body.analysis_id is not None and not isinstance(
+        exposure_policy_of(ctx).apply_analysis(ctx.store.get_analysis(body.analysis_id)), Visible,
+    ):
+        raise _not_found(body.analysis_id)
     result = run_write(lambda: ctx.archive.seal_baseline(notes=body.notes, analysis_id=body.analysis_id))
     AssuranceBaselineSealedResponse.model_validate(result)
     return JSONResponse(content=result, headers={"Cache-Control": _NO_STORE})  # type: ignore[arg-type]
@@ -61,4 +72,5 @@ def register_arch_ref(body: RegisterArchRefBody) -> JSONResponse:
         assurance_node_id=body.assurance_node_id,
         arch_artifact_id=body.arch_artifact_id,
         ref_type=body.ref_type,
+        elements=shared_artifact_lookup(),
     )), AssuranceArchRefRegisteredResponse)

@@ -313,7 +313,6 @@ def record_vex(arch_artifact_id: str, body: RecordVexBody) -> dict[str, Any]:
             source=body.source,
         ),
         store=vex_store,
-        snapshots=snapshot_store,
     ))
     if isinstance(result, VexInvalid):
         raise ApiError(

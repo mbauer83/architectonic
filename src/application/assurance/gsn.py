@@ -150,13 +150,19 @@ def record_publication(
     argument drawn without a withheld node still reasons over it. A binding is made only to a node in
     `visible_node_ids`, so the count answered cannot tell the publisher whether a node they may not
     see exists.
+
+    A refusal states the level of what the publisher may see of the argument, where that alone forbids
+    publication, and no level where only content outside their view does: the level of the whole would
+    tell them how sensitive the content withheld from them is.
     """
     analysis = store.get_analysis(analysis_id)
     if analysis is None:
         return {"error": "analysis_not_found", "analysis_id": analysis_id}
-    effective_tlp = _effective_tlp(analysis, store.list_nodes(analysis_id=analysis_id))
+    nodes = store.list_nodes(analysis_id=analysis_id)
+    effective_tlp = _effective_tlp(analysis, nodes)
     if not is_publishable(effective_tlp):
-        return {"error": "classification_not_publishable", "effective_tlp": effective_tlp}
+        seen = _effective_tlp(analysis, [node for node in nodes if str(node.get("node_id")) in visible_node_ids])
+        return {"error": "classification_not_publishable", "effective_tlp": None if is_publishable(seen) else seen}
     registered = 0
     for binding in source_bindings:
         assurance_id = binding.get("assurance_node_id", "")

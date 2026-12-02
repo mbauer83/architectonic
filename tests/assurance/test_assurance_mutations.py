@@ -163,7 +163,7 @@ def test_delete_edge_locked() -> None:
 def test_register_arch_ref_locked() -> None:
     result = mut.register_arch_ref(_FakeStore(unlocked=False), _FakeArchive(),
                                    assurance_node_id="NOD@x",
-                                   arch_artifact_id="APP@y", ref_type="binds-to")
+                                   arch_artifact_id="APP@y", ref_type="binds-to", elements=None)
     assert isinstance(result, mut.MutationLocked)
 
 
@@ -208,7 +208,7 @@ def test_delete_edge_not_found() -> None:
 def test_register_arch_ref_node_not_found() -> None:
     result = mut.register_arch_ref(_FakeStore(), _FakeArchive(),
                                    assurance_node_id="NOD@missing",
-                                   arch_artifact_id="APP@x", ref_type="binds-to")
+                                   arch_artifact_id="APP@x", ref_type="binds-to", elements=None)
     assert isinstance(result, mut.MutationNotFound)
 
 
@@ -298,7 +298,7 @@ def test_register_arch_ref_success() -> None:
     store, archive = _FakeStore(), _FakeArchive()
     nid = store.create_node("control-structure-node", "App")
     result = mut.register_arch_ref(store, archive, assurance_node_id=nid,
-                                   arch_artifact_id="APP@123", ref_type="binds-to")
+                                   arch_artifact_id="APP@123", ref_type="binds-to", elements=None)
     assert isinstance(result, mut.MutationOk)
     assert result.payload["status"] == "registered"
     assert archive.entries[0]["operation"] == "ADD_ARCH_REF"

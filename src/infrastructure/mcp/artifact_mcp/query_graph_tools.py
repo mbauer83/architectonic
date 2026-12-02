@@ -2,6 +2,7 @@ from typing import Literal
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
+from src.application.modeling.enterprise_reference import through_proxy
 from src.application.response_shaping import hoisted_page_body
 from src.domain.ontology_representation.artifact_types import ConnectionRecord
 from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, SortKey, page_after
@@ -96,8 +97,13 @@ def register_query_graph_tools(mcp: MCPServer) -> None:
             if d is not None:
                 # A row names the connection; the machine-local file is the detail read's to state.
                 d.pop("path", None)
-                src_summary = repo.summarize_artifact(c.source)
-                tgt_summary = repo.summarize_artifact(c.target)
+                # Both ends as REST shows them: an end at a promoted element's proxy is the enterprise
+                # element it stands for, so no caller is handed the proxy's id.
+                source, _ = through_proxy(c.source, repo)
+                target, _ = through_proxy(c.target, repo)
+                d["source"], d["target"] = source, target
+                src_summary = repo.summarize_artifact(source)
+                tgt_summary = repo.summarize_artifact(target)
                 if src_summary is not None:
                     d["source_name"] = src_summary.name
                 if tgt_summary is not None:

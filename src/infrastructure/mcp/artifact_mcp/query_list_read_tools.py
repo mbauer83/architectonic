@@ -5,6 +5,8 @@ from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.artifacts._search import ALL_SEARCHABLE_KINDS
 from src.application.artifacts.document_table_rows import tables_of_stored_document
+from src.application.entity_type_predicates import is_internal_entity_type
+from src.application.modeling.enterprise_reference import through_proxy
 from src.application.modeling.proposal_standing import (
     standing_reader,
     standing_subject_by_id,
@@ -12,8 +14,10 @@ from src.application.modeling.proposal_standing import (
 from src.application.response_contract import Detail
 from src.application.response_shaping import hoisted_page_body
 from src.domain.baseline_standing import BASELINE_STANDING
+from src.domain.modules.catalogs import OntologyCatalog
 from src.domain.ontology_representation.artifact_types import ArtifactSummary
 from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, SortKey, page_after
+from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.document_part_wire import tables_as_served
 from src.infrastructure.mcp.artifact_mcp.context import (
     RepoScope,
@@ -67,6 +71,12 @@ def _include_flags(
         "diagrams" in selected,
         "documents" in selected,
     )
+
+
+def _names_an_internal_type(artifact_type: str | list[str] | None, ontology: OntologyCatalog) -> bool:
+    """Whether the listing was asked for an internal type by name."""
+    named = [artifact_type] if isinstance(artifact_type, str) else artifact_type or []
+    return any(is_internal_entity_type(name, ontology) for name in named)
 
 
 def register_query_list_read_tools(mcp: MCPServer) -> None:
@@ -134,6 +144,15 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
         # Apply group filter in-memory (list_artifacts is summary-only — group field available)
         if group is not None:
             summaries = [s for s in summaries if s.group == group]
+        # A promoted element's proxy is system-managed and stands for the enterprise element, which is listed
+        # under its own id: as REST lists entities, the proxy is not listed, so no caller is handed its id. A
+        # caller who names the internal type asks for the proxies themselves, and is given them.
+        ontology = process_runtime_catalogs().ontology
+        if not _names_an_internal_type(artifact_type, ontology):
+            summaries = [
+                s for s in summaries
+                if s.record_type != "entity" or not is_internal_entity_type(s.artifact_type, ontology)
+            ]
         page = page_after(
             sorted(summaries, key=_by_id), key=_by_id,
             limit=page_size("artifact_query_list_artifacts", limit), cursor=cursor,
@@ -192,6 +211,10 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
                 "error": f"Artifact '{artifact_id}' not found (scope {repo_scope})",
                 "repo_scope": repo_scope,
             }
+        if result.get("record_type") == "connection":
+            # Both ends as REST shows them: an end at a promoted element's proxy is the element it stands for.
+            for end in ("source", "target"):
+                result[end] = through_proxy(str(result.get(end) or ""), repo)[0]
         if result.get("record_type") == "diagram":
             extra = result.get("extra")
             if isinstance(extra, dict):

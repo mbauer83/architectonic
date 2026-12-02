@@ -16,12 +16,19 @@ it — so the write bought nothing and cost the function its only plausible call
 
 The one-way rule holds either way: this looks architecture ids up in the architecture
 store, and never writes an assurance reference into an architecture artifact.
+
+A reference can also resolve and still not name the element as the assurance store keys it: one
+made by a promoted element's proxy id (a `global-artifact-reference`) before binding resolved proxies
+names the proxy, not the element. Such references are reported beside the dangling ones, each with the
+enterprise id it stands for, which is the id a binding made now records (`element_identity`).
 """
 
 from __future__ import annotations
 
 import logging
 from typing import TYPE_CHECKING, Protocol
+
+from src.application.modeling.enterprise_reference import proxied_target
 
 if TYPE_CHECKING:
     from src.application.assurance.ports import ConfidentialAssuranceStore
@@ -47,7 +54,8 @@ def dangling_arch_refs(
     *,
     visible_node_ids: frozenset[str],
 ) -> dict[str, object]:
-    """Assurance references, of the nodes in `visible_node_ids`, whose architecture artifact cannot be found.
+    """Assurance references, of the nodes in `visible_node_ids`, whose architecture artifact cannot be found —
+    and those that name a promoted element's proxy, each with the enterprise id it stands for (`proxied_refs`).
 
     Never raises and never writes. A locked store reports itself as locked rather than as
     having no dangling references — the two are not the same answer, and reporting the
@@ -57,16 +65,22 @@ def dangling_arch_refs(
     assurance node, so one of a withheld node would name it, and counting it would say it exists.
     """
     if not assurance_store.is_unlocked():
-        return {"store": "locked", "checked": 0, "dangling": 0, "dangling_refs": []}
+        return {
+            "store": "locked", "checked": 0, "dangling": 0, "dangling_refs": [], "proxied": 0, "proxied_refs": [],
+        }
 
     refs = [
         ref for ref in assurance_store.list_arch_refs() if str(ref["assurance_node_id"]) in visible_node_ids
     ]
     dangling: list[dict[str, object]] = []
+    proxied: list[dict[str, object]] = []
 
     for ref in refs:
         arch_id = str(ref["arch_artifact_id"])
-        if artifact_store.get_entity(arch_id) is None:
+        record = artifact_store.get_entity(arch_id)
+        if (enterprise_id := proxied_target(record)) is not None:
+            proxied.append({**ref, "enterprise_id": enterprise_id})
+        if record is None:
             dangling.append(ref)
             logger.debug(
                 "Dangling assurance→arch ref: %s → %s (%s)",
@@ -86,4 +100,6 @@ def dangling_arch_refs(
         "checked": len(refs),
         "dangling": len(dangling),
         "dangling_refs": dangling,
+        "proxied": len(proxied),
+        "proxied_refs": proxied,
     }

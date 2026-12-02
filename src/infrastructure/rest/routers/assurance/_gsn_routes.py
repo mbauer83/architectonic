@@ -185,12 +185,12 @@ def record_gsn_publication(analysis_id: str, body: RecordGsnPublicationBody) -> 
     if error == "analysis_not_found":
         raise not_found_response()
     if error == "classification_not_publishable":
+        seen = result.get("effective_tlp")
         raise ApiError(
             409,
             "classification_not_publishable",
-            "The argument reasons over content too sensitive to publish.",
-            ClassificationNotPublishableDetails(
-                effective_tlp=str(result.get("effective_tlp") or ""),
-            ),
+            "The argument reasons over content too sensitive to publish."
+            if seen else "The argument reasons over content outside your view that is too sensitive to publish.",
+            ClassificationNotPublishableDetails(effective_tlp=str(seen) if seen else None),
         )
     return ok(result, GsnPublicationRecordedResponse)

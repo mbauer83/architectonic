@@ -20,7 +20,7 @@ same class of defect has now been fixed four times.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 from src.application.modeling.edit_field_catalogue import PROPOSABLE, ArtifactKind
 
@@ -56,6 +56,26 @@ def enterprise_target(fields: Mapping[str, object]) -> str | None:
     """
     target = fields.get(GLOBAL_ARTIFACT_ID)
     return stripped if isinstance(target, str) and (stripped := target.strip()) else None
+
+
+class EntityLookup(Protocol):
+    """The one architecture read resolving a proxy needs: the entity an id names, if any."""
+
+    def get_entity(self, artifact_id: str) -> "EntityRecord | None": ...
+
+
+def proxied_target(record: "EntityRecord | None") -> str | None:
+    """The enterprise artifact `record` stands for, where it is a global-artifact reference naming one; None
+    for any other record, and for none."""
+    if record is None or record.artifact_type != GLOBAL_ARTIFACT_REFERENCE_TYPE:
+        return None
+    return enterprise_target(record.extra)
+
+
+def through_proxy(artifact_id: str, elements: EntityLookup) -> tuple[str, bool]:
+    """`artifact_id`, or the enterprise artifact it stands for where it is a proxy's — and whether it was."""
+    target = proxied_target(elements.get_entity(artifact_id))
+    return (target, True) if target is not None else (artifact_id, False)
 
 
 def proxied_kind(fields: Mapping[str, object]) -> ArtifactKind | None:

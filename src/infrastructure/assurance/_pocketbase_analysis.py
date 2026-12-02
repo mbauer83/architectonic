@@ -14,6 +14,7 @@ from src.infrastructure.assurance._analysis_records import (
     as_analysis_record,
     new_analysis_record,
 )
+from src.infrastructure.assurance._grouping_records import GROUPS_COLLECTION
 
 FilterFn = Callable[..., dict[str, str]]
 
@@ -126,7 +127,8 @@ class RestAnalysisStoreMixin:
     def assign_unassigned(self, engagement: str, *, only: Collection[str] | None = None) -> int:
         client = self._require_unlocked()
         assigned = 0
-        for url, key in ((self._analysis_url(), "analysis_id"), (self._node_url(), "node_id"),
+        for url, key in ((f"/api/collections/{GROUPS_COLLECTION}/records", "group_id"),
+                         (self._analysis_url(), "analysis_id"), (self._node_url(), "node_id"),
                          (self._edge_url(), "edge_id")):
             unassigned: list[dict[str, object]] = []
             page = 1

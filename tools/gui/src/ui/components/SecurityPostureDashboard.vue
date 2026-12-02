@@ -108,6 +108,7 @@ async function submitVex() {
             class="classification-chip"
           >{{ metrics.computed_classification }}</span>
           <span class="basis">basis snapshot <code>{{ metrics.basis_snapshot_id }}</code>
+            <template v-if="metrics.basis_engagement">of {{ metrics.basis_engagement }}</template>
             · activated {{ metrics.basis_activated_at }}</span>
         </div>
         <dl class="metric-grid">

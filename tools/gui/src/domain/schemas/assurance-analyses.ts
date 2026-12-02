@@ -42,13 +42,14 @@ export const AssuranceAnalysisListSchema = Schema.Struct({
 export type AssuranceAnalysisList = typeof AssuranceAnalysisListSchema.Type
 
 /**
- * How many analyses and nodes, edges, security snapshots and VEX assessments that recorded no engagement were
- * given `engagement` — or, on a dry run, would be.
+ * How many analyses and nodes, edges, groups, security snapshots and VEX assessments that recorded no engagement
+ * were given `engagement` — or, on a dry run, would be.
  */
 export const EngagementAssignmentSchema = Schema.Struct({
   engagement: Schema.String,
   assigned: Schema.Number,
   edges_assigned: Schema.Number,
+  groups_assigned: Schema.Number,
   snapshots_assigned: Schema.Number,
   assessments_assigned: Schema.Number,
   outside_view: Schema.Number,
@@ -103,13 +104,18 @@ export const decodeSearchHits = (body: unknown): AssuranceSearchHit[] => [
   ...Schema.decodeUnknownSync(AssuranceSearchSchema)(body).items,
 ]
 
-/** A filing group. No classification of its own — the store's ceiling governs what is filed in it. */
+/**
+ * A filing group. No classification of its own — the store's ceiling governs what is filed in it. It
+ * belongs to the engagement it was made in, and is listed only to that engagement's readers.
+ */
 export const AssuranceGroupRecordSchema = Schema.Struct({
   group_id: Schema.String,
   name: Schema.String,
   description: Schema.String,
   created_at: Schema.String,
   updated_at: Schema.String,
+  // The engagement the group was made in; null on one made before groups recorded one.
+  engagement: Schema.NullOr(Schema.String),
 })
 export type AssuranceGroupRecord = typeof AssuranceGroupRecordSchema.Type
 

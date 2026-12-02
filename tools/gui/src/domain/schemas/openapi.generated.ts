@@ -1710,7 +1710,8 @@ export interface paths {
          *
          *     The id is canonicalised on the way in: the GUI navigates by the full slugged id while the
          *     store keys references on the stable form, and the filter below is an exact match. Compared
-         *     raw, an element with assurance findings shows none.
+         *     raw, an element with assurance findings shows none. A promoted element is one element under its
+         *     original id and its proxy's (`element_identity`).
          */
         get: operations["assurance_read_arch_lens"];
         put?: never;
@@ -1858,9 +1859,10 @@ export interface paths {
          * @description The analyses, nodes, security-signal snapshots and VEX assessments that record no engagement and that the
          *     caller may read — at their level, under the caller's own clearance and the transport's cap — are given
          *     `engagement`, which must be one this server serves, and so are the edges with none between two of its items
-         *     within view. A snapshot's components and findings are read with its engagement. A record that records an
-         *     engagement keeps it; one above the caller's view is left unassigned and counted, not named. With `dry_run`,
-         *     the default, the answer counts what would be given and nothing is written. For a system administrator only.
+         *     within view, and the groups with none that file analyses. A snapshot's components and findings are read with
+         *     its engagement. A record that records an engagement keeps it; one above the caller's view is left unassigned
+         *     and counted, not named. With `dry_run`, the default, the answer counts what would be given and nothing is
+         *     written. For a system administrator only.
          *     Until this is done on a server serving several engagements, such records are read only by a principal who
          *     reads every engagement served.
          */
@@ -1889,6 +1891,9 @@ export interface paths {
          * Seal Baseline
          * @description Sealing *is* creating a baseline, so it posts to the collection rather than naming the act
          *     in a trailing segment: there is no other way to make one, and no baseline to seal beforehand.
+         *
+         *     A baseline sealed for an analysis the caller may not see — of another engagement, or above their
+         *     clearance — is refused as one sealed for an analysis that does not exist (404), as node creation is.
          */
         post: operations["assurance_seal_baseline"];
         delete?: never;
@@ -5880,6 +5885,8 @@ export interface components {
             anchor_entity_id: string;
             /** Components */
             components: components["schemas"]["AffectedComponent"][];
+            /** Engagement */
+            engagement: string | null;
             /** Open Component Count */
             open_component_count: number;
             /** Snapshot Activated At */
@@ -6493,11 +6500,14 @@ export interface components {
         };
         /**
          * AssessedEntity
-         * @description One architecture entity carrying an active snapshot, with that snapshot's sizes.
+         * @description One architecture entity carrying an active snapshot, with that snapshot's sizes. An entity assessed in
+         *     several engagements the reader reads is listed once for each.
          */
         AssessedEntity: {
             /** Bom Component Count */
             bom_component_count: number;
+            /** Engagement */
+            engagement: string | null;
             /** Entity Id */
             entity_id: string;
             /** Finding Count */
@@ -7098,14 +7108,16 @@ export interface components {
          * @description One filing group: a name, a description, and when it was made.
          *
          *     No classification of its own, which is what distinguishes a group from the analyses it holds —
-         *     the store's ceiling governs those, so there is nothing on this record to filter and the group
-         *     list is returned as stored.
+         *     the store's ceiling governs those. It belongs to the engagement it was made in, and is listed only
+         *     to readers of that engagement.
          */
         AssuranceGroupRecord: {
             /** Created At */
             created_at: string;
             /** Description */
             description: string;
+            /** Engagement */
+            engagement: string | null;
             /** Group Id */
             group_id: string;
             /** Name */
@@ -9169,10 +9181,14 @@ export interface components {
          *
          *     The *argument's*, not the analysis's own — the most sensitive thing it reasons over. A caller who
          *     knows only that publication was refused cannot tell whether to reclassify a node or to stop.
+         *
+         *     Stated over what the caller may see of the argument, and null where only content outside their view
+         *     forbids publication: the level of the whole would tell them how sensitive the withheld content is.
+         *     Whether to publish is still decided over the whole argument.
          */
         ClassificationNotPublishableDetails: {
             /** Effective Tlp */
-            effective_tlp: string;
+            effective_tlp: string | null;
         };
         /** CleanupBrokenRefsBody */
         CleanupBrokenRefsBody: {
@@ -12762,6 +12778,8 @@ export interface components {
             edges_assigned: number;
             /** Engagement */
             engagement: string;
+            /** Groups Assigned */
+            groups_assigned: number;
             /** Message */
             message: string;
             /** Outside View */
@@ -18724,7 +18742,9 @@ export interface components {
         };
         /**
          * SecurityComponentRecord
-         * @description One component of the anchor's active snapshot.
+         * @description One component of an active snapshot of the anchor, carrying the ``engagement`` of its snapshot: an element
+         *     has an active snapshot per engagement that assessed it, and a reader is listed those of the engagements they
+         *     read.
          */
         SecurityComponentRecord: {
             [key: string]: unknown;
@@ -18765,7 +18785,8 @@ export interface components {
         };
         /**
          * SecurityFindingRecord
-         * @description One vulnerability finding against a component of the anchor's active snapshot.
+         * @description One vulnerability finding against a component of an active snapshot of the anchor, carrying the
+         *     ``engagement`` of its snapshot.
          */
         SecurityFindingRecord: {
             [key: string]: unknown;
@@ -18789,6 +18810,8 @@ export interface components {
             availability: "available" | "unavailable";
             /** Basis Activated At */
             basis_activated_at?: string | null;
+            /** Basis Engagement */
+            basis_engagement?: string | null;
             /** Basis Snapshot Id */
             basis_snapshot_id?: string | null;
             /** Component Count */

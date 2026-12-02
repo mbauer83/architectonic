@@ -27,6 +27,7 @@ REJECTED_FIELD: dict[str, str] = {
     "invalid_method": "method",
     "invalid_status": "status",
     "tlp_above_clearance": "tlp",
+    "group_of_another_engagement": "group_id",
 }
 
 #: The status and code each application-level invalid maps to. Exhaustive over what the use cases
@@ -38,6 +39,9 @@ INVALID_MAPPING: dict[str, tuple[int, ErrorCode]] = {
     # A level above the writer's clearance: a value they may not give, not a state conflict.
     "tlp_above_clearance": (422, "validation_error"),
     "group_not_found": (404, "not_found"),
+    # The group is there for the writer but of another engagement than the analysis: a value the request
+    # may not name here, as an edge across engagements is refused on `target_id`.
+    "group_of_another_engagement": (422, "validation_error"),
     "analysis_not_empty": (409, "analysis_not_empty"),
     # The analysis is already anchored, so nothing the caller sent is malformed — the aggregate is
     # in a state where this field no longer moves. The same reading as `invalid_binding_status`.

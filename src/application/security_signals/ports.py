@@ -12,8 +12,6 @@ from src.domain.assurance.security_signal_snapshot import AnchorDescriptor, Snap
 class SnapshotStore(Protocol):
     def find_snapshot_by_request(self, anchor_entity_id: str, request_id: str) -> Mapping[str, Any] | None: ...
 
-    def get_active_snapshot(self, anchor_entity_id: str) -> Mapping[str, Any] | None: ...
-
     def create_staging_snapshot(
         self,
         *,

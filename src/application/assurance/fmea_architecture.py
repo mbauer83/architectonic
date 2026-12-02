@@ -18,7 +18,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
-from src.domain.artifact_id import canonical_entity_key
+from src.application.assurance.element_identity import AS_GIVEN, ElementIdentity, identity_of
 from src.domain.assurance.fmea_structural_signals import TypedEdge, typed_edges
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.domain.ontology_representation.ontology_types import CONTAINMENT_KIND, ConnectionTypeInfo
@@ -90,13 +90,16 @@ class ArchitectureBasis:
     element is something to hold a judgement against, and a basis nobody could assemble is not. Both
     are otherwise the same empty object, which is how eleven judgements came to be recorded against
     the second and retire the instant anyone read them with the model in hand."""
+    identity: ElementIdentity = AS_GIVEN
+    """Which element each promoted element's proxy stands for, so a reference or a relation end at the proxy
+    is read as the element itself (`element_identity`). Every id in this basis is already read so."""
     analysable_element_ids: frozenset[str] = frozenset()
     """Elements a failure mode is a sensible question about — see
     `fmea_analysable_elements.can_bear_failure_modes`. Empty when no entity-type source was given,
     which is honest: without the ontology nothing here knows what kind of thing an element is."""
 
 
-def _connection_mapping(record: ConnectionRecord) -> Mapping[str, object]:
+def _connection_mapping(record: ConnectionRecord, identity: ElementIdentity) -> Mapping[str, object]:
     """A connection in the key shape the assurance side reads.
 
     `ConnectionRecord` names the type `conn_type`; every assurance consumer reads
@@ -110,8 +113,8 @@ def _connection_mapping(record: ConnectionRecord) -> Mapping[str, object]:
     """
     return {
         "artifact_id": record.artifact_id,
-        "source": canonical_entity_key(record.source),
-        "target": canonical_entity_key(record.target),
+        "source": identity.key(record.source),
+        "target": identity.key(record.target),
         CONNECTION_TYPE_KEY: record.conn_type,
     }
 
@@ -152,9 +155,13 @@ def read_architecture_basis(
     """
     if model is None or connection_types is None:
         return ArchitectureBasis()
-    connections = tuple(_connection_mapping(c) for c in model.list_connections())
+    listed = model.list_entities()
+    identity = identity_of(listed)
+    connections = tuple(_connection_mapping(c, identity) for c in model.list_connections())
+    # A proxy is not an element of its own: its id is read as the element it stands for, which is listed.
     entities = {
-        canonical_entity_key(e.artifact_id): _entity_mapping(e) for e in model.list_entities()
+        identity.key(e.artifact_id): _entity_mapping(e) for e in listed
+        if identity.original_of(e.artifact_id) is None
     }
     return ArchitectureBasis(
         edges=typed_edges(connections, dict(connection_types.all_connection_types())),
@@ -162,6 +169,7 @@ def read_architecture_basis(
         entities=entities,
         containment_types=_containment_types(connection_types),
         assembled=True,
+        identity=identity,
         analysable_element_ids=_analysable_ids(entities, entity_types),
     )
 

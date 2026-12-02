@@ -9,6 +9,9 @@ import { Schema } from 'effect'
  */
 export const AssessedEntitySchema = Schema.Struct({
   entity_id: Schema.String,
+  // The engagement the snapshot was ingested in: an entity assessed in several engagements the reader reads is
+  // listed once for each. Null on a snapshot that records none.
+  engagement: Schema.NullOr(Schema.String),
   snapshot_id: Schema.String,
   bom_component_count: Schema.Number,
   finding_count: Schema.Number,

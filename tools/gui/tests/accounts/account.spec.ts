@@ -95,7 +95,10 @@ test('connect an agent gives the addresses and leads to a token in two steps', a
   await expect(help).toContainText('/mcp/read')
   await expect(help).toContainText('/mcp/write')
   await shot(page, '01-n-help')
+  // The step offers a token already made or a link to make one, once the tokens are read; which of the two
+  // depends on whether an earlier spec left this account a token, so the spec waits for either.
   const make = help.getByRole('link', { name: 'Make a token' })
+  await expect(help.getByRole('combobox', { name: 'Token' }).or(make)).toBeVisible()
   if (await make.isVisible()) {
     await make.click()
     await expect(page.getByRole('button', { name: 'Make token' })).toBeVisible()

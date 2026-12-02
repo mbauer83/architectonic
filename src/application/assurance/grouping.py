@@ -14,6 +14,11 @@ lets an FMEA reason over an STPA's control structure without duplicating it.
 
 The typed outcomes are the analysis aggregate's, reused rather than restated: an adapter that
 already translates `AnalysisNotFound` into a 404 needs no second table of meanings.
+
+**A group belongs to the engagement it was made in**, as an analysis does: it is recorded from the
+request's engagement, never from an argument. It carries no level of its own, so read access to its
+engagement is the whole rule for seeing it — another engagement's group is not found, to list, to
+delete or to file into. An analysis is filed only into a group of its own engagement.
 """
 
 from __future__ import annotations
@@ -29,8 +34,15 @@ from src.application.assurance.analysis import (
     AnalysisResult,
 )
 from src.application.assurance.legacy_invalid import refuse_if_legacy_invalid
+from src.application.assurance.write_clearance import (
+    of_a_read_engagement,
+    of_one_engagement,
+    within_reach,
+    written_engagement,
+)
 
 if TYPE_CHECKING:
+    from src.application.assurance.exposure import AssuranceExposurePolicy
     from src.application.assurance.ports import AssuranceArchive, ConfidentialAssuranceStore
 
 
@@ -48,16 +60,17 @@ def create_group(
         return AnalysisLocked()
     if not name.strip():
         return AnalysisInvalid("missing_name", "A group requires a non-empty name.")
-    group_id = store.create_group(name, description)
+    group_id = store.create_group(name, description, engagement=written_engagement())
     archive.append("CREATE_GROUP", node_id=group_id, payload={"name": name})
     record = store.get_group(group_id)
     return AnalysisOk(payload=record or {"group_id": group_id})
 
 
-def list_groups(store: ConfidentialAssuranceStore) -> AnalysisResult:
+def list_groups(store: ConfidentialAssuranceStore, policy: AssuranceExposurePolicy) -> AnalysisResult:
+    """The groups of the engagements `policy`'s reader reads."""
     if not store.is_unlocked():
         return AnalysisLocked()
-    return AnalysisOk(payload={"groups": store.list_groups()})
+    return AnalysisOk(payload={"groups": policy.filter_groups(store.list_groups())})
 
 
 def delete_group(
@@ -66,18 +79,18 @@ def delete_group(
     *,
     group_id: str,
 ) -> AnalysisResult:
-    """Delete the group. Its analyses survive, unfiled — see the port's contract."""
+    """Delete the group. Its analyses survive, unfiled — see the port's contract. The answer names the
+    unfiled analyses the writer may see; the archive records them all."""
     if not store.is_unlocked():
         return AnalysisLocked()
-    if store.get_group(group_id) is None:
+    if not of_a_read_engagement(store.get_group(group_id)):
         return AnalysisNotFound(group_id)
-    unfiled = [
-        str(analysis["analysis_id"])
-        for analysis in store.list_analyses()
-        if str(analysis.get("group_id") or "") == group_id
-    ]
+    filed = [analysis for analysis in store.list_analyses() if str(analysis.get("group_id") or "") == group_id]
     store.delete_group(group_id)
-    archive.append("DELETE_GROUP", node_id=group_id, payload={"unfiled_analyses": unfiled})
+    archive.append(
+        "DELETE_GROUP", node_id=group_id, payload={"unfiled_analyses": [str(a["analysis_id"]) for a in filed]},
+    )
+    unfiled = [str(analysis["analysis_id"]) for analysis in filed if within_reach(analysis)]
     return AnalysisOk(payload={"group_id": group_id, "deleted": True, "unfiled_analyses": unfiled})
 
 
@@ -91,17 +104,27 @@ def file_analysis(
     """File the analysis into ``group_id``, or unfile it when that is None.
 
     Unfiling is a first-class outcome rather than an error: an analysis is worth recording before
-    anyone settles where it belongs, so it has to be possible to take it back out again.
+    anyone settles where it belongs, so it has to be possible to take it back out again. An analysis
+    or a group the writer may not see is not found; a group of another engagement than the
+    analysis's is refused, because each engagement's readers would see one half of the filing.
     """
     if not store.is_unlocked():
         return AnalysisLocked()
-    if store.get_analysis(analysis_id) is None:
+    analysis = store.get_analysis(analysis_id)
+    if analysis is None or not within_reach(analysis):
         return AnalysisNotFound(analysis_id)
-    if group_id is not None and store.get_group(group_id) is None:
+    group = None if group_id is None else store.get_group(group_id)
+    if group_id is not None and not of_a_read_engagement(group):
         return AnalysisInvalid(
             "group_not_found",
             f"No group {group_id!r} exists. Filing an analysis under an id nothing answers to "
             "would hide it from every view keyed by group.",
+        )
+    if group is not None and not of_one_engagement(group, analysis):
+        return AnalysisInvalid(
+            "group_of_another_engagement",
+            f"Group {group_id!r} belongs to another engagement than analysis {analysis_id!r}. An analysis "
+            "is filed only into a group of its own engagement.",
         )
     store.update_analysis(analysis_id, group_id=group_id)
     archive.append("FILE_ANALYSIS", node_id=analysis_id, payload={"group_id": group_id})

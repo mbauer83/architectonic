@@ -429,6 +429,10 @@ and no other. An edge joins items of one engagement, and an architecture referen
 engagement of the item it belongs to; both are refused otherwise. An engagement that is detached takes
 its items out of view until it is attached again.
 
+The groups that file analyses record their engagement too. A group has no level of its own, so it is
+listed to every reader of its engagement and to no one else; another engagement's group cannot be
+deleted or filed into. An analysis is filed only into a group of its own engagement.
+
 What is computed from the store is computed from what the reader may see. The STPA, CAST and GRC
 completeness checks, the argument-completeness check and the GSN draft, over the REST API and the MCP
 tools, report over the nodes and edges the reader is shown and name no other node. Their answer's
@@ -441,12 +445,18 @@ may see.
 
 Security records are kept apart the same way. A security-signal snapshot records the engagement it was
 ingested in, and its components and vulnerability findings are read with it; a VEX assessment records its
-own. An ingest that would supersede another engagement's snapshot of the same anchor, and an assessment of
-it, are refused, and another engagement's snapshot cannot be deleted. The vulnerability identities and their
-aliases are public data and are shared.
+own. Each engagement holds its own active snapshot of an element: an ingest supersedes only its own
+engagement's active snapshot, so an element promoted to the enterprise and referenced by other engagements
+can be assessed by each of them, and VEX revisions are numbered within each engagement. Another
+engagement's snapshot is not shown and cannot be deleted. The lists of an element's components and
+findings, the security statistics and a vulnerability's impact show the snapshots of every engagement the
+reader reads, each labelled with its engagement (`engagement`); the security metrics are of the snapshot of
+the engagement the request addressed (`basis_engagement`). An ingest's `request_id` is unique per element
+across engagements, so a key another engagement used is refused without naming its snapshot. The
+vulnerability identities and their aliases are public data and are shared.
 
-Items made before 0.13.0 record no engagement, and neither do security snapshots and VEX assessments
-recorded before then. On a server that serves one engagement, the store gives them that engagement when
+Items made before 0.13.0 record no engagement, and neither do groups, security snapshots and VEX
+assessments recorded before then. On a server that serves one engagement, the store gives them that engagement when
 it opens, and the assignment is kept: attaching a second engagement later leaves them with the first.
 Attaching one also gives the first engagement anything made with no engagement since the store opened,
 such as by a command-line tool. On a server that serves several, nothing is written: such records are
@@ -454,10 +464,11 @@ shown only to readers of every engagement served until a system administrator gi
 **Administration › Assurance store** or with `POST /api/assurance/assign-engagement`
 (`{"engagement": "<name>", "dry_run": false}`). Only records with no engagement are changed, and only
 those the administrator may read: an administrator is held to their own clearance and to the plain-HTTP
-cap like anyone else. The act covers analyses, nodes, security snapshots and VEX assessments; a
-snapshot's components and vulnerability findings are read with its engagement. The edges with no
-engagement between two items of that engagement within view are given it in the same act. The answer
-says how many analyses and nodes, edges, snapshots and assessments were assigned and how many
+cap like anyone else. The act covers analyses, nodes, groups, security snapshots and VEX assessments; a
+snapshot's components and vulnerability findings are read with its engagement. A group has no level, so
+every group with no engagement is given it. The edges with no engagement between two items of that
+engagement within view are given it in the same act. The answer says how many analyses and nodes, edges,
+groups, snapshots and assessments were assigned and how many
 unassigned records are above the administrator's view, without naming them; where none was within view
 it says so. Without `"dry_run": false` nothing is written, and the answer says what would be assigned.
 

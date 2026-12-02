@@ -7,8 +7,10 @@ assess it.
 
 Now a snapshot records the engagement it was ingested in, its components and findings are read through it,
 and a VEX assessment records its own. A read needs clearance at the record's level and read access to its
-engagement, decided by the one exposure policy. Writes into another engagement's snapshot chain, assessments
-of it and deletions of it are refused. The canonical vulnerability identities stay shared.
+engagement, decided by the one exposure policy. Another engagement's snapshot cannot be deleted; an ingest and an
+assessment are its own engagement's and never touch another's
+(`test_each_engagement_holds_its_own_active_snapshot_of_an_element`). The canonical vulnerability identities stay
+shared.
 
 Every store here is a scratch store under the test's own directory.
 """
@@ -34,7 +36,6 @@ from src.application.identity.roles import assign_role
 from src.application.security_signals.command import (
     IngestActivated,
     IngestBundle,
-    IngestInvalid,
     ingest_security_signals,
 )
 from src.domain.assurance.classification import TLP_AMBER, TLP_RED
@@ -259,30 +260,6 @@ class TestAWriteIsKeptToOneEngagement:
 
         assert isinstance(made, IngestActivated), made
         assert stores.snapshot_store.get_snapshot(made.snapshot_id)["engagement"] == ENGAGEMENT
-
-    def test_an_ingest_over_another_engagements_snapshot_is_refused(self, stores: SimpleNamespace) -> None:
-        theirs = _ingested(stores.snapshot_store, OTHER)
-
-        refused = self._as_a_writer_of_here(lambda: self._ingest(stores, self._bundle(ANCHOR[OTHER], "over")))
-
-        assert isinstance(refused, IngestInvalid)
-        assert [error.field for error in refused.errors] == ["anchor_entity_id"]
-        assert stores.snapshot_store.get_active_snapshot(ANCHOR[OTHER])["snapshot_id"] == theirs
-
-    def test_assessing_another_engagements_snapshot_is_refused(
-        self, served: ServedAccounts, stores: SimpleNamespace,
-    ) -> None:
-        _ingested(stores.snapshot_store, OTHER)
-        _writer_of_here(served)
-
-        refused = _browser(served, "ada").post(
-            f"/api/assurance/arch-artifacts/{ANCHOR[OTHER]}/vex-assessments", headers=served.page_headers,
-            json={"canonical_component_id": f"pkg:pypi/lib-{OTHER}@1", "canonical_vulnerability_id": VULNERABILITY,
-                  "vex_status": "under_investigation"},
-        )
-
-        assert refused.status_code == 422, refused.text
-        assert stores.vex_store.list_anchor_assessments(ANCHOR[OTHER]) == []
 
     def test_an_assessment_records_the_engagement_its_request_addressed(
         self, served: ServedAccounts, stores: SimpleNamespace,

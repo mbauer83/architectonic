@@ -1,7 +1,8 @@
 """SQLCipher/SQLite adapter for contextual VEX assessments.
 
 VEX is run-independent: the key is (anchor, canonical component incl. version,
-canonical vulnerability). Revisions are immutable and append-only; each write
+canonical vulnerability), and each engagement assesses it for itself, so revisions
+are numbered per engagement. Revisions are immutable and append-only; each write
 lands its hash-chained audit row in the SAME transaction (the audited-mutation
 durability invariant).
 """
@@ -54,21 +55,24 @@ class SQLCipherVexAssessmentStore:
         source: str = "",
         engagement: str | None = None,
     ) -> dict[str, Any]:
-        """Append one immutable VEX revision for the run-independent key —
+        """Append one immutable VEX revision for the run-independent key, in `engagement` —
         revision number allocation, the row, and its audit record commit in
-        ONE transaction."""
+        ONE transaction. Revisions are numbered within the engagement."""
         conn = self._conn()
         self._begin(conn)
         try:
             row = conn.execute(
                 "SELECT COALESCE(MAX(revision), 0) + 1 AS next_rev FROM vex_assessments "
-                "WHERE anchor_entity_id=? AND canonical_component_id=? AND canonical_vulnerability_id=?",
-                (anchor_entity_id, canonical_component_id, canonical_vulnerability_id),
+                "WHERE anchor_entity_id=? AND canonical_component_id=? AND canonical_vulnerability_id=? "
+                "AND engagement IS ?",
+                (anchor_entity_id, canonical_component_id, canonical_vulnerability_id, engagement),
             ).fetchone()
             revision = int(row["next_rev"])
+            # An engagement's revision is named apart from another's of the same number; one recorded under none
+            # keeps the id it had before revisions were numbered per engagement.
             assessment_id = _stable_id(
                 "VEX", anchor_entity_id, canonical_component_id,
-                canonical_vulnerability_id, str(revision),
+                canonical_vulnerability_id, str(revision), *(() if engagement is None else (engagement,)),
             )
             created_at = _now_iso()
             conn.execute(

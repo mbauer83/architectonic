@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
+from src.application.assurance.element_identity import ElementIdentity, as_elements
 from src.application.assurance.fmea_architecture import ArchitectureBasis
 from src.application.assurance.fmea_occurrence_evidence import (
     ElementSecurityBasis,
@@ -21,7 +22,6 @@ from src.application.verification.assurance_issues import (
     AssuranceVerificationResult,
 )
 from src.application.verification.assurance_two_way_coverage import two_way_findings
-from src.domain.artifact_id import canonical_entity_key
 from src.domain.assurance.assurance_node_types import CONTROL_STRUCTURE_NODE
 from src.domain.assurance.fmea_structural_signals import elements_within
 
@@ -29,15 +29,15 @@ BINDS_TO = "binds-to"
 FAILURE_MODE = "failure-mode"
 
 
-def bound_elements(store: ConfidentialAssuranceStore) -> Mapping[str, str]:
-    """Which architecture element each assurance node is bound to, canonically keyed.
+def bound_elements(store: ConfidentialAssuranceStore, identity: ElementIdentity) -> Mapping[str, str]:
+    """Which architecture element each assurance node is bound to, keyed by the element's one identity.
 
     Read once for the whole verification rather than per node: every failure-mode rule that needs
     the graph needs this same mapping, and the reference list does not change mid-run.
     """
     return {
-        str(ref["assurance_node_id"]): canonical_entity_key(str(ref.get("arch_artifact_id") or ""))
-        for ref in store.list_arch_refs()
+        str(ref["assurance_node_id"]): str(ref["arch_artifact_id"])
+        for ref in as_elements(store.list_arch_refs(), identity)
         if str(ref.get("ref_type")) == BINDS_TO
     }
 

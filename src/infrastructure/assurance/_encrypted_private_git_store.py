@@ -27,14 +27,13 @@ from src.domain.assurance.arch_ref_identity import refs_to_retarget
 from src.domain.assurance.assurance_node_types import NODE_UPDATABLE
 from src.domain.assurance.node_search import rank_node_matches
 from src.domain.clock import utc_now_iso as _now_iso
-from src.infrastructure.assurance._analysis_records import ANALYSES_DIR, FileAnalysisStoreMixin
+from src.infrastructure.assurance._analysis_records import ANALYSES_DIR, GROUPS_DIR, FileAnalysisStoreMixin
 from src.infrastructure.assurance._edge_records import as_arch_ref_records, as_edge_records
 from src.infrastructure.assurance._fmea_assessment_records import (
     FMEA_ASSESSMENTS_DIR,
     FileFmeaAssessmentMixin,
 )
 from src.infrastructure.assurance._grouping_records import (
-    GROUPS_DIR,
     MEMBERS_DIR,
     FileGroupingStoreMixin,
 )

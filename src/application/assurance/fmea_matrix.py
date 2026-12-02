@@ -26,6 +26,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
+from src.application.assurance.element_identity import as_elements
 from src.application.assurance.exposure import AssuranceExposurePolicy, Visible
 from src.application.assurance.fmea_architecture import ArchitectureBasis
 from src.application.assurance.fmea_cells import NEXT_ACTIONS
@@ -135,10 +136,14 @@ def matrix_of_analysis(
         if str(node.get("node_type", "")) != FAILURE_MODE
         or str(node.get("analysis_id") or "") == analysis_id
     ]
-    arch_refs = store.list_arch_refs()
+    basis = read_basis()
+    # Read under each element's one identity, so a reference made by a promoted element's proxy id counts
+    # with those made by its original id; an element asked for by its proxy id is that element too.
+    arch_refs = as_elements(store.list_arch_refs(), basis.identity)
+    only = None if page.only_elements is None else {basis.identity.key(e) for e in page.only_elements}
     offered = [
         candidate.element_id for candidate in candidates(nodes=scoped, arch_refs=arch_refs)
-        if page.only_elements is None or candidate.element_id in page.only_elements
+        if only is None or candidate.element_id in only
     ]
     paged = page_after(offered, key=lambda element: (element,), limit=page.limit, cursor=page.cursor)
     failure_mode_ids = [
@@ -153,7 +158,7 @@ def matrix_of_analysis(
             node_id: [FactorAssessment.from_row(row) for row in revisions]
             for node_id, revisions in stored.items()
         },
-        basis=read_basis(),
+        basis=basis,
         only_elements=frozenset(paged.items),
     )
     return AnalysisMatrix(

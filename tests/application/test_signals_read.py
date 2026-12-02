@@ -20,11 +20,8 @@ class _FakeStore:
         self._components = components
         self._findings = findings
 
-    def get_active_snapshot(self, anchor_entity_id: str) -> dict[str, Any] | None:
-        return next(
-            (r for r in self._snapshots if r["anchor_entity_id"] == anchor_entity_id and r["status"] == "active"),
-            None,
-        )
+    def list_active_snapshots(self, anchor_entity_id: str) -> list[dict[str, Any]]:
+        return [r for r in self._snapshots if r["anchor_entity_id"] == anchor_entity_id and r["status"] == "active"]
 
     def list_snapshot_components(self, snapshot_id: str) -> list[dict[str, Any]]:
         return list(self._components.get(snapshot_id, []))
@@ -103,7 +100,8 @@ class TestStats:
     def test_assessed_entities_enumerated(self) -> None:
         stats = signals_stats(snapshot_store=_store(), policy=_AMBER)
         assert stats["assessed_entities"] == [
-            {"entity_id": "APP@1", "snapshot_id": "R1", "bom_component_count": 2, "finding_count": 2},
+            {"entity_id": "APP@1", "engagement": None, "snapshot_id": "R1", "bom_component_count": 2,
+             "finding_count": 2},
         ]
 
 

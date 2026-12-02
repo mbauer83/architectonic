@@ -22,6 +22,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
+from src.application.assurance.element_identity import as_elements
 from src.application.assurance.exposure import AssuranceExposurePolicy, Visible
 from src.application.assurance.fmea_architecture import ArchitectureBasis
 from src.application.assurance.fmea_cells import FailureModeCell, failure_mode_cell, failure_mode_payload
@@ -114,7 +115,8 @@ def failure_mode_factors(
     node = outcome.value
     nodes, _withheld = policy.filter_nodes(store.list_nodes())
     visible_ids = frozenset(str(n["node_id"]) for n in nodes)
-    arch_refs = store.list_arch_refs()
+    basis = read_basis()
+    arch_refs = as_elements(store.list_arch_refs(), basis.identity)
     element = _bound_element(failure_mode_id, arch_refs)
     guideword = str(node.get("failure_type") or "")
     analysis_id = str(node.get("analysis_id") or "")
@@ -127,7 +129,7 @@ def failure_mode_factors(
             node_id: [FactorAssessment.from_row(row) for row in revisions]
             for node_id, revisions in stored.items()
         },
-        evidence=EvidenceTable(basis=read_basis()),
+        evidence=EvidenceTable(basis=basis),
     )
     return FailureModeFactors(
         failure_mode_id=failure_mode_id,
