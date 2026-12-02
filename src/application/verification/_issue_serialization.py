@@ -5,17 +5,15 @@ from pathlib import Path
 from typing import Any
 
 from src.application.repository_confinement import repository_path
+from src.application.server_locations import RELATIVE, without_locations
 from src.application.verification.artifact_verifier_types import VerificationResult
 from src.domain.verification_findings import Issue
 
 
 def diagnostic_text(text: str, roots: Sequence[Path]) -> str:
-    """Remove configured root prefixes from diagnostics that mention paths in prose."""
-    prefixes = sorted({str(root) for root in (*roots, *(root.resolve() for root in roots))}, key=len, reverse=True)
-    for prefix in prefixes:
-        separator = Path(prefix).anchor[-1:] or "/"
-        text = text.replace(prefix.rstrip(separator) + separator, "")
-    return text
+    """A diagnostic's prose as a caller is told it: a path inside one of `roots` relative to it, and any other
+    absolute path not at all (`server_locations`)."""
+    return without_locations(text, dict.fromkeys(roots, RELATIVE))
 
 
 def _served_issue(issue: dict[str, Any], roots: Sequence[Path]) -> dict[str, Any]:

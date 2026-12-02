@@ -451,9 +451,13 @@ can be assessed by each of them, and VEX revisions are numbered within each enga
 engagement's snapshot is not shown and cannot be deleted. The lists of an element's components and
 findings, the security statistics and a vulnerability's impact show the snapshots of every engagement the
 reader reads, each labelled with its engagement (`engagement`); the security metrics are of the snapshot of
-the engagement the request addressed (`basis_engagement`). An ingest's `request_id` is unique per element
-across engagements, so a key another engagement used is refused without naming its snapshot. The
-vulnerability identities and their aliases are public data and are shared.
+the engagement the request addressed (`basis_engagement`). A snapshot classified above the reader's
+clearance is not shown either, and the metrics then answer `no_active_snapshot`. The metrics'
+`visibility_limited`, and their `visibility_limited` content state, are the listings' ceiling notice: a
+reader shown less than TLP:RED is never told `complete` or `no_findings`. An ingest's `request_id` is unique
+per element across engagements, so a key another engagement used is refused without naming its snapshot.
+The store keeps one identity for a vulnerability across engagements, merging its aliases, but a reader is
+told whether a vulnerability is known, and by which identifiers, only from the findings they may read.
 
 Items made before 0.13.0 record no engagement, and neither do groups, security snapshots and VEX
 assessments recorded before then. On a server that serves one engagement, the store gives them that engagement when

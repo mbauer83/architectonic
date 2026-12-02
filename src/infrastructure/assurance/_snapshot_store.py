@@ -28,8 +28,8 @@ from src.infrastructure.assurance._snapshot_deletion_ops import (
 )
 from src.infrastructure.assurance._snapshot_lifecycle import SnapshotTransitionError
 from src.infrastructure.assurance._vulnerability_impact_ops import (
-    list_active_findings_for_vulnerability,
     list_aliases_for_canonical,
+    list_findings_for_vulnerability,
     resolve_canonical_id,
 )
 
@@ -151,8 +151,8 @@ class SQLCipherSnapshotStore:
     def resolve_canonical_id(self, identifier: str) -> str | None:
         return resolve_canonical_id(self._connection, identifier)
 
-    def list_active_findings_for_vulnerability(self, canonical_id: str) -> list[dict[str, Any]]:
-        return list_active_findings_for_vulnerability(self._connection, canonical_id)
+    def list_findings_for_vulnerability(self, canonical_id: str) -> list[dict[str, Any]]:
+        return list_findings_for_vulnerability(self._connection, canonical_id)
 
     def list_aliases_for_canonical(self, canonical_id: str) -> list[str]:
         return list_aliases_for_canonical(self._connection, canonical_id)

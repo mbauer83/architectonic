@@ -38,7 +38,7 @@ export const stateMessage = (payload: SecurityMetricsPayload): string | null => 
     case 'no_findings':
       return null // the zeroes are real
     case 'visibility_limited':
-      return 'Some contributing records are above your classification ceiling — every figure below covers visible records only.'
+      return 'Records above your classification ceiling, if there are any, are not reflected — every figure below covers visible records only.'
     default:
       return null
   }

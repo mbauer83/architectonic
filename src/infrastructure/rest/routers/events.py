@@ -14,6 +14,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
 
 from src.application.addressed_engagement import addressed_engagement
+from src.application.server_locations import without_locations
 from src.infrastructure.backend.shutdown import shutdown_signal
 from src.infrastructure.rest.dependencies import access_dependency, principal_of
 from src.infrastructure.rest.routers import _served
@@ -26,35 +27,32 @@ ENGAGEMENT = "_engagement"
 router = APIRouter(tags=[TAG_PLATFORM])
 
 
-def _places() -> dict[str, tuple[str, str | None]]:
-    """Every served repository's location on disk, as written and as resolved, with the tier it is named by on
-    the stream and the engagement it is (None for the enterprise repository, which every engagement reads)."""
-    places: dict[str, tuple[str, str | None]] = {}
+def _places() -> dict[Path, tuple[str, str | None]]:
+    """Every served repository's location on disk, with the tier it is named by on the stream and the engagement
+    it is (None for the enterprise repository, which every engagement reads)."""
+    places: dict[Path, tuple[str, str | None]] = {}
     for served in _served.served():
         for root, place in ((served.enterprise_root, ("enterprise", None)), (served.root, ("engagement", served.name))):
             if root is not None:
-                places |= {str(root): place, str(root.resolve()): place}
+                places[root] = place
     return places
 
 
 def _placed(event: dict[str, Any], repository: Path | None) -> dict[str, Any]:
     """`event` as the stream may carry it: the repository it is about named by its tier and marked with its
-    engagement, and any served repository's location quoted in its text replaced by that repository's tier.
+    engagement, and its text with no place on the server's disk in it — a served repository's location named by
+    its tier, any other absolute path by a neutral placeholder (`server_locations`).
 
-    Where a repository is on the server's disk is not a reader's to know (9.1). It stays here, in the bus."""
+    Where anything is on the server's disk is not a reader's to know (9.1). It stays here, in the bus."""
     places = _places()
-
-    def unplaced(value: Any) -> Any:
-        if not isinstance(value, str):
-            return value
-        for location in sorted(places, key=len, reverse=True):
-            value = value.replace(location, places[location][0])
-        return value
-
-    placed = {key: unplaced(value) for key, value in event.items()}
+    tiers = {root: tier for root, (tier, _engagement) in places.items()}
+    placed = {
+        key: without_locations(value, tiers) if isinstance(value, str) else value for key, value in event.items()
+    }
     if repository is None:
         return placed
-    tier, engagement = places.get(str(repository), places.get(str(repository.resolve()), (None, None)))
+    by_spelling = {spelled: place for root, place in places.items() for spelled in (str(root), str(root.resolve()))}
+    tier, engagement = by_spelling.get(str(repository), by_spelling.get(str(repository.resolve()), (None, None)))
     return {
         **placed, **({"repo": tier} if tier is not None else {}),
         **({ENGAGEMENT: engagement} if engagement is not None else {}),

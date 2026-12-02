@@ -41,9 +41,10 @@ class ActiveSnapshotListing(Protocol):
 def readable_active_snapshots(
     anchor_entity_id: str, snapshot_store: ActiveSnapshotListing, policy: AssuranceExposurePolicy,
 ) -> list[dict[str, Any]]:
-    """The anchor's active snapshots of the engagements the reader reads; another engagement's — its components,
-    findings, their number, and that there is one — are that engagement's to read."""
-    return [s for s in snapshot_store.list_active_snapshots(anchor_entity_id) if policy.reads_engagement_of(s)]
+    """The anchor's active snapshots the reader may see: of the engagements they read, within their clearance.
+    Another engagement's — its components, findings, their number, and that there is one — are that engagement's
+    to read, and one above the reader's clearance is not theirs to know of either."""
+    return policy.filter_security_records(snapshot_store.list_active_snapshots(anchor_entity_id)).visible
 
 
 def addressed_active_snapshot(

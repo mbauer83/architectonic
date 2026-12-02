@@ -36,8 +36,8 @@ class _FakeStore:
 def _store() -> _FakeStore:
     return _FakeStore(
         snapshots=[
-            {"snapshot_id": "R1", "anchor_entity_id": "APP@1", "status": "active"},
-            {"snapshot_id": "R0", "anchor_entity_id": "APP@1", "status": "superseded"},
+            {"snapshot_id": "R1", "anchor_entity_id": "APP@1", "status": "active", "tlp": "TLP:AMBER"},
+            {"snapshot_id": "R0", "anchor_entity_id": "APP@1", "status": "superseded", "tlp": "TLP:AMBER"},
         ],
         components={"R1": [
             {"component_id": "C1", "name": "requests", "purl": "pkg:pypi/requests@2",
@@ -105,8 +105,8 @@ class TestStats:
 def _two_entity_store() -> _FakeStore:
     return _FakeStore(
         snapshots=[
-            {"snapshot_id": "R1", "anchor_entity_id": "APP@backend", "status": "active"},
-            {"snapshot_id": "R2", "anchor_entity_id": "APP@gui", "status": "active"},
+            {"snapshot_id": "R1", "anchor_entity_id": "APP@backend", "status": "active", "tlp": "TLP:AMBER"},
+            {"snapshot_id": "R2", "anchor_entity_id": "APP@gui", "status": "active", "tlp": "TLP:AMBER"},
         ],
         components={
             "R1": [{"component_id": "C1", "name": "requests", "purl": "pkg:pypi/requests@2", "tlp": "TLP:AMBER"}],

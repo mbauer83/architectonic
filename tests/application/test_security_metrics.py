@@ -87,21 +87,29 @@ class TestContentStates:
         assert result.content_state == "complete"
         assert result.basis_snapshot_id == "SNAP@1"
 
-    def test_ceiling_below_top_is_not_visibility_limited_when_nothing_withheld(self) -> None:
-        # AMBER data at an AMBER ceiling: everything is returned, so the flag must be
-        # False even though the ceiling sits below the top level (no misleading banner).
-        result = _metrics(
-            [_component("a", tlp="TLP:AMBER")],
-            [_finding("a", "VID@1", tlp="TLP:AMBER")],
+    def test_a_ceiling_below_the_top_is_limited_whether_or_not_anything_was_withheld(self) -> None:
+        """The ceiling notice, as the listings give it: deciding by what this snapshot held back would tell an
+        AMBER reader, by the difference, that a record above their clearance exists."""
+        nothing_withheld = _metrics(
+            [_component("a", tlp="TLP:AMBER")], [_finding("a", "VID@1", tlp="TLP:AMBER")], ceiling="TLP:AMBER")
+        withheld = _metrics(
+            [_component("a", tlp="TLP:AMBER"), _component("b", tlp="TLP:RED")],
+            [_finding("a", "VID@1", tlp="TLP:AMBER"), _finding("b", "VID@2", tlp="TLP:RED")],
             ceiling="TLP:AMBER",
         )
-        assert result.content_state == "complete"
-        assert result.visibility_limited is False
+        assert nothing_withheld == withheld
+        assert withheld.content_state == "visibility_limited" and withheld.visibility_limited is True
 
-    def test_no_active_snapshot_is_not_visibility_limited(self) -> None:
+    def test_no_active_snapshot_carries_the_ceiling_notice(self) -> None:
         result = _metrics([], [], ceiling="TLP:AMBER", snapshot=None)
         assert result.content_state == "no_active_snapshot"
-        assert result.visibility_limited is False
+        assert result.visibility_limited is True
+        assert _metrics([], [], snapshot=None).visibility_limited is False
+
+    def test_a_snapshot_above_the_clearance_is_no_active_snapshot(self) -> None:
+        above = _metrics([_component("a")], [_finding("a", "VID@1")], ceiling="TLP:AMBER",
+                         snapshot={**RUN, "tlp": "TLP:RED"})
+        assert above == _metrics([], [], ceiling="TLP:AMBER", snapshot=None)
 
 
 class TestFilterBeforeAggregate:

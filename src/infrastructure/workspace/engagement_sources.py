@@ -12,6 +12,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from src.application.server_locations import without_locations
 from src.domain.repository.engagement_inspection import GitSource
 from src.infrastructure.artifact_index.bootstrap import close_shared_indexes_under
 from src.infrastructure.workspace.git_remote import run_git
@@ -25,13 +26,8 @@ HARDENED_CLONE: tuple[str, ...] = (
 )
 
 
-def without_locations(message: str, *roots: Path) -> str:
-    """`message` with every location of `roots` replaced by what it is: where the deployment keeps a
-    repository is said to nobody."""
-    for root in roots:
-        for spelled in {str(root), str(root.resolve())}:
-            message = message.replace(spelled, "the engagement's folder")
-    return message
+#: What an engagement's own folder is called where a message would have quoted it.
+FOLDER = "the engagement's folder"
 
 
 class FetchFailed(RuntimeError):
@@ -56,7 +52,7 @@ class HardenedGitFetcher:
         if result.returncode != 0:
             self.discard(into)
             said = result.stderr.strip() or f"git clone exited {result.returncode}"
-            raise FetchFailed(without_locations(said, into))
+            raise FetchFailed(without_locations(said, {into: FOLDER}))
 
     def discard(self, root: Path) -> None:
         """Remove a fetched repository that is not attached, and whatever was opened on it."""

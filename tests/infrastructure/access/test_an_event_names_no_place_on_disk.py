@@ -92,3 +92,21 @@ def test_a_location_quoted_in_an_events_text_is_named_by_its_tier(roots: Any) ->
     [event] = _streamed("ENG-A", failed)
 
     assert str(roots.a) not in event["error"] and "engagement" in event["error"]
+
+
+def test_an_absolute_path_no_served_repository_holds_is_not_quoted_on_the_stream(roots: Any) -> None:
+    """Old behaviour: only the served repositories' locations were replaced, so git's words quoting a file
+    elsewhere — its own configuration, a temporary folder, a home directory — reached the stream as written."""
+    elsewhere = ("/etc/gitconfig", "/tmp/arch-sync-1234/index.lock", "~/.ssh/id_ed25519", r"C:\deploy\repo")
+
+    async def failed() -> None:
+        await event_bus.publish(
+            {"type": "sync_pull_failed", "error": "fatal: " + ", ".join(f"'{path}'" for path in elsewhere),
+             "auto_unblock_in_seconds": 0},
+            repository=roots.a,
+        )
+
+    [event] = _streamed("ENG-A", failed)
+
+    assert not [path for path in elsewhere if path in event["error"]], event["error"]
+    assert event["error"].startswith("fatal: ")

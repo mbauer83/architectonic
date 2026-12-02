@@ -34,7 +34,7 @@ def get_active_snapshot(
     connection: SnapshotConnection, anchor_entity_id: str, *, engagement: str | None = None,
 ) -> dict[str, Any] | None:
     """The anchor's active snapshot recorded under `engagement` — under none, where that is None. One per element
-    per engagement (signals schema 5)."""
+    per engagement (signals schema 4)."""
     return connection.open().execute(
         "SELECT * FROM security_signal_snapshots WHERE anchor_entity_id=? AND status='active' AND engagement IS ?",
         (anchor_key(anchor_entity_id), engagement),
