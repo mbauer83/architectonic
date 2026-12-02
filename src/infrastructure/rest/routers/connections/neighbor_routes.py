@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.artifact_id import held_record_id
-from src.infrastructure.derived_neighbors import DerivationLimitError, derive_neighbors
+from src.infrastructure.derived_neighbors import DerivationLimitError, derive_neighbors, direct_neighbors
 from src.infrastructure.rest.contracts.entities import EntityNeighborhoodResponse
 from src.infrastructure.rest.dependencies import runtime_catalogs_dependency
 from src.infrastructure.rest.routers import state as s
@@ -82,8 +82,8 @@ def _neighbourhood(
         # from a real one with no neighbours, which is the wrong answer to give.
         raise HTTPException(404, f"Not found: {entity_id!r}")
     if traversal == "direct":
-        hops = repo.find_neighbors(entity_id, max_hops=max_hops or 1)
-        return {"traversal": "direct", "hops": {hop: sorted(ids) for hop, ids in hops.items()}}
+        hops = direct_neighbors(entity_id, max_hops=max_hops or 1, conn_type=None, graph=repo)
+        return {"traversal": "direct", "hops": hops}
     try:
         neighbors = derive_neighbors(
             entity_id,
