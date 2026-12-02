@@ -180,7 +180,7 @@ def _raw_status(repo: Path) -> str:
 def published_events(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
     seen: list[dict] = []
 
-    async def record(event: dict) -> None:
+    async def record(event: dict, *, repository: object = None) -> None:
         seen.append(event)
 
     monkeypatch.setattr(events.event_bus, "publish", record)

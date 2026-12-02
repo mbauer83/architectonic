@@ -7,6 +7,7 @@ import json
 import logging
 from collections import deque
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any, AsyncGenerator
 
 from fastapi import APIRouter, Request
@@ -23,6 +24,41 @@ logger = logging.getLogger(__name__)
 #: The key an event carries its engagement under between publisher and stream; never sent to a client.
 ENGAGEMENT = "_engagement"
 router = APIRouter(tags=[TAG_PLATFORM])
+
+
+def _places() -> dict[str, tuple[str, str | None]]:
+    """Every served repository's location on disk, as written and as resolved, with the tier it is named by on
+    the stream and the engagement it is (None for the enterprise repository, which every engagement reads)."""
+    places: dict[str, tuple[str, str | None]] = {}
+    for served in _served.served():
+        for root, place in ((served.enterprise_root, ("enterprise", None)), (served.root, ("engagement", served.name))):
+            if root is not None:
+                places |= {str(root): place, str(root.resolve()): place}
+    return places
+
+
+def _placed(event: dict[str, Any], repository: Path | None) -> dict[str, Any]:
+    """`event` as the stream may carry it: the repository it is about named by its tier and marked with its
+    engagement, and any served repository's location quoted in its text replaced by that repository's tier.
+
+    Where a repository is on the server's disk is not a reader's to know (9.1). It stays here, in the bus."""
+    places = _places()
+
+    def unplaced(value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
+        for location in sorted(places, key=len, reverse=True):
+            value = value.replace(location, places[location][0])
+        return value
+
+    placed = {key: unplaced(value) for key, value in event.items()}
+    if repository is None:
+        return placed
+    tier, engagement = places.get(str(repository), places.get(str(repository.resolve()), (None, None)))
+    return {
+        **placed, **({"repo": tier} if tier is not None else {}),
+        **({ENGAGEMENT: engagement} if engagement is not None else {}),
+    }
 
 
 class EventBus:
@@ -68,14 +104,16 @@ class EventBus:
         async with self._lock:
             self._subscribers.discard(q)
 
-    async def publish(self, event: dict[str, Any]) -> None:
+    async def publish(self, event: dict[str, Any], *, repository: Path | None = None) -> None:
         """Publish an event to all subscribers. Drops slow subscribers.
 
-        An event published by work that is about one engagement is marked with it, so a stream of another
-        engagement does not carry it. Work about none — a pull the server started, a process-wide state —
-        publishes to every stream, unless the event names a repository that is another engagement's.
+        An event about a `repository` is marked with that repository's engagement, and one published by work
+        about one engagement with that engagement, so a stream of another engagement does not carry it. Work
+        about none — a pull of the enterprise repository, a process-wide state — publishes to every stream.
+        The repository is named on the stream by its tier, never by where it is on disk (`_placed`).
         """
-        if (engagement := addressed_engagement()) is not None:
+        event = _placed(event, repository)
+        if ENGAGEMENT not in event and (engagement := addressed_engagement()) is not None:
             event = {**event, ENGAGEMENT: engagement}
         coalesce_key = self._coalesce_key(event)
         async with self._lock:
@@ -121,19 +159,14 @@ async def _next_event(
 def _is_for(event: dict[str, Any], engagement: _served.ServedEngagement | None) -> bool:
     """Whether a stream of `engagement` carries `event`.
 
-    By the mark its publisher's unit of work left, and otherwise by the repository it names: an event
-    naming the root of another served engagement is that engagement's. An event that names neither is
-    the process's and goes to everyone. A stream of no engagement in particular — the one stream of a
-    backend that serves one — carries everything.
+    By the mark the bus left: the engagement of the repository the event is about, or of the work that
+    published it. An unmarked event is the process's and goes to everyone. A stream of no engagement in
+    particular — the one stream of a backend that serves one — carries everything.
     """
     if engagement is None:
         return True
     marked = event.get(ENGAGEMENT)
-    if marked is not None:
-        return bool(marked == engagement.name)
-    named = event.get("repo")
-    others = {str(other.root) for other in _served.served() if other.name != engagement.name}
-    return not (isinstance(named, str) and named in others)
+    return marked is None or bool(marked == engagement.name)
 
 
 def _as_a_signal(event: dict[str, Any]) -> dict[str, Any]:

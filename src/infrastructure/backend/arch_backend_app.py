@@ -202,11 +202,9 @@ async def _on_repo_changed(repo_path: Path) -> None:
     from src.infrastructure.rest.routers.sync.status_cache import invalidate_sync_status_cache  # noqa: PLC0415
 
     invalidate_sync_status_cache(repo=repo_path)
-    await event_bus.publish({
-        "type": "sync_repository_updated",
-        "repo": str(repo_path),
-        "label": "Repository updated — refreshing view…",
-    })
+    await event_bus.publish(
+        {"type": "sync_repository_updated", "label": "Repository updated — refreshing view…"}, repository=repo_path,
+    )
 
 
 def _document_version() -> str:

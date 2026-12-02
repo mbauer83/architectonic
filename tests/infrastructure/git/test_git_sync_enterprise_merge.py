@@ -76,7 +76,7 @@ class _Bus:
     def __init__(self) -> None:
         self.events: list[dict] = []
 
-    async def publish(self, event: dict) -> None:
+    async def publish(self, event: dict, *, repository: object = None) -> None:
         self.events.append(event)
 
     def types(self) -> list[str]:

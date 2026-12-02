@@ -229,7 +229,6 @@ async def ent_on_main(sync: GitSyncManager, root: Path) -> bool:
         await sync._notify_sync_blocked(root, "local working tree has uncommitted changes — pull skipped")
         return True
 
-    root_label = str(root)
     gate = get_workspace_gate()
     if gate.block_reason == "read_only":
         return True
@@ -243,7 +242,7 @@ async def ent_on_main(sync: GitSyncManager, root: Path) -> bool:
 
     from src.infrastructure.git.git_sync_m4 import add_detached_worktree, run_m4_pull  # noqa: PLC0415
 
-    await event_bus.publish({"type": "sync_pull_started", "repo": root_label, "behind": behind})
+    await event_bus.publish({"type": "sync_pull_started", "behind": behind}, repository=root)
     try:
         with gate.blocking_writes("sync_in_progress"):
             worktree_path = await add_detached_worktree(sync._git, root, new_sha, timeout=_PULL_TIMEOUT_S)
@@ -254,14 +253,14 @@ async def ent_on_main(sync: GitSyncManager, root: Path) -> bool:
             await sync._git(root, "reset", "--mixed", "HEAD")
     except Exception as exc:
         from src.infrastructure.rest.routers.events import event_bus as _bus  # noqa: PLC0415
-        await _bus.publish({
-            "type": "sync_pull_failed", "repo": root_label, "error": str(exc),
-            "auto_unblock_in_seconds": int(_AUTO_UNBLOCK_S),
-        })
+        await _bus.publish(
+            {"type": "sync_pull_failed", "error": str(exc), "auto_unblock_in_seconds": int(_AUTO_UNBLOCK_S)},
+            repository=root,
+        )
         asyncio.create_task(sync._auto_unblock(root, _AUTO_UNBLOCK_S, False))
         return False  # transient pull failure: no typed reason, but never clear prior health
 
-    await event_bus.publish({"type": "sync_pull_completed", "repo": root_label, "commits_pulled": behind})
+    await event_bus.publish({"type": "sync_pull_completed", "commits_pulled": behind}, repository=root)
     await sync._notify_changed(root)
     return True
 
@@ -281,7 +280,7 @@ async def ent_accumulating(
     if await merged_without_submit(sync, root):
         await ent_switch_to_main(sync, root, state)
         return
-    await event_bus.publish({"type": "sync_enterprise_diverged", "repo": str(root), "commits_behind": behind})
+    await event_bus.publish({"type": "sync_enterprise_diverged", "commits_behind": behind}, repository=root)
 
 
 async def merged_without_submit(sync: GitSyncManager, root: Path) -> bool:
@@ -326,9 +325,8 @@ async def ent_switch_to_main(
     from src.infrastructure.rest.routers.events import event_bus
     from src.infrastructure.workspace.write_block_manager import block_repo, unblock_repo
 
-    root_label = str(root)
     block_repo(root)
-    await event_bus.publish({"type": "sync_enterprise_merging", "repo": root_label})
+    await event_bus.publish({"type": "sync_enterprise_merging"}, repository=root)
     try:
         rc, _, err = await sync._git(root, "checkout", "main", timeout=_PULL_TIMEOUT_S)
         if rc == 0:
@@ -339,9 +337,9 @@ async def ent_switch_to_main(
             await sync._git(root, "branch", "-D", state.branch)
         enterprise_sync_state.clear_lifecycle(root)
         unblock_repo(root)
-        await event_bus.publish({"type": "sync_enterprise_merged", "repo": root_label})
+        await event_bus.publish({"type": "sync_enterprise_merged"}, repository=root)
         await sync._notify_changed(root)
     except Exception as exc:
         logger.exception("enterprise merge transition failed for %s", root)
         unblock_repo(root)
-        await event_bus.publish({"type": "sync_enterprise_merge_failed", "repo": root_label, "error": str(exc)})
+        await event_bus.publish({"type": "sync_enterprise_merge_failed", "error": str(exc)}, repository=root)

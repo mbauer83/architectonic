@@ -46,7 +46,7 @@ def clone_pair(tmp_path: Path) -> tuple[Path, Path]:
 def quiet_bus(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, object]]:
     events: list[dict[str, object]] = []
 
-    async def capture(event: dict[str, object]) -> None:
+    async def capture(event: dict[str, object], *, repository: object = None) -> None:
         events.append(event)
 
     from src.infrastructure.rest.routers import events as events_module

@@ -230,7 +230,7 @@ class GitSyncManager:
         from src.infrastructure.rest.routers.events import event_bus  # noqa: PLC0415
 
         logger.warning("enterprise sync blocked for %s: %s", repo, reason)
-        await event_bus.publish({"type": "sync_blocked", "repo": str(repo), "reason": reason})
+        await event_bus.publish({"type": "sync_blocked", "reason": reason}, repository=repo)
 
     def _clear_block_reason(self, repo: Path) -> None:
         self._last_block_reason[repo] = None
@@ -261,7 +261,7 @@ class GitSyncManager:
             self._on_health_changed(repo)
         from src.infrastructure.rest.routers.events import event_bus  # noqa: PLC0415
 
-        await event_bus.publish({"type": "sync_status_changed", "repo": str(repo)})
+        await event_bus.publish({"type": "sync_status_changed"}, repository=repo)
 
     async def _notify_changed(self, repo: Path) -> None:
         if self._on_repo_changed:
@@ -274,7 +274,7 @@ class GitSyncManager:
             from src.infrastructure.workspace.write_block_manager import unblock_repo
 
             unblock_repo(repo)
-            await event_bus.publish({"type": "write_block_changed", "repo": str(repo), "blocked": False})
+            await event_bus.publish({"type": "write_block_changed", "blocked": False}, repository=repo)
             logger.info("auto-unblock completed for %s", repo)
 
     # ------------------------------------------------------------------
@@ -286,7 +286,7 @@ class GitSyncManager:
 
         if is_dirty != self._last_dirty_state.get(repo, False):
             self._last_dirty_state[repo] = is_dirty
-            await event_bus.publish({"type": "sync_status_changed", "repo": str(repo)})
+            await event_bus.publish({"type": "sync_status_changed"}, repository=repo)
 
     async def _sync_engagement(self, repo: Path) -> None:
         from src.infrastructure.rest.routers.events import event_bus  # noqa: PLC0415
@@ -327,14 +327,14 @@ class GitSyncManager:
             run_m4_pull,
         )
 
-        await event_bus.publish({"type": "sync_pull_started", "repo": str(repo), "behind": behind})
+        await event_bus.publish({"type": "sync_pull_started", "behind": behind}, repository=repo)
         try:
             with gate.blocking_writes("sync_in_progress"):
                 if ahead > 0:
                     rebase_result = await prepare_rebase_worktree(self._git, repo, old_sha, timeout=_PULL_TIMEOUT_S)
                     if rebase_result is None:
                         await event_bus.publish(
-                            {"type": "sync_conflict", "repo": str(repo), "error": "rebase conflict"}
+                            {"type": "sync_conflict", "error": "rebase conflict"}, repository=repo,
                         )
                         return
                     worktree_path, new_sha = rebase_result
@@ -351,15 +351,14 @@ class GitSyncManager:
             # Not a failure: nothing was written, and the remedy is the author's. Reported as the
             # conflict it is rather than logged as an error on every poll until they save.
             logger.info("skipping engagement pull %s: %s", repo, exc)
-            await event_bus.publish({"type": "sync_conflict", "repo": str(repo), "error": str(exc)})
+            await event_bus.publish({"type": "sync_conflict", "error": str(exc)}, repository=repo)
             return
         except Exception as exc:
             logger.exception("pull error for engagement %s", repo)
-            await event_bus.publish({
-                "type": "sync_pull_failed", "repo": str(repo), "error": str(exc),
-                "auto_unblock_in_seconds": 0,
-            })
+            await event_bus.publish(
+                {"type": "sync_pull_failed", "error": str(exc), "auto_unblock_in_seconds": 0}, repository=repo,
+            )
             return
 
-        await event_bus.publish({"type": "sync_pull_completed", "repo": str(repo), "commits_pulled": behind})
+        await event_bus.publish({"type": "sync_pull_completed", "commits_pulled": behind}, repository=repo)
         await self._notify_changed(repo)

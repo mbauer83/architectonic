@@ -204,7 +204,7 @@ class TestFailedPersistenceOrdering:
         invalidations: list[Path] = []
         published: list[dict[str, object]] = []
 
-        async def capture(event: dict[str, object]) -> None:
+        async def capture(event: dict[str, object], *, repository: object = None) -> None:
             published.append(event)
 
         from src.infrastructure.rest.routers import events as events_module
@@ -230,7 +230,7 @@ class TestFailedPersistenceOrdering:
         invalidations: list[Path] = []
         published: list[dict[str, object]] = []
 
-        async def capture(event: dict[str, object]) -> None:
+        async def capture(event: dict[str, object], *, repository: object = None) -> None:
             published.append(event)
 
         from src.infrastructure.rest.routers import events as events_module

@@ -65,7 +65,10 @@ class TestAStreamCarriesItsOwnEngagementsEvents:
     """[4b.1a] One bus serves every stream; an engagement's events reach that engagement's streams."""
 
     @staticmethod
-    def _delivered(tmp_path: Path, publish: list[tuple[str | None, dict[str, Any]]], to: str) -> list[dict[str, Any]]:
+    def _delivered(
+        tmp_path: Path, publish: list[tuple[str | None, dict[str, Any]]], to: str,
+        repositories: dict[int, Path] | None = None,
+    ) -> list[dict[str, Any]]:
         first = _served.ServedEngagement("ENG-A", None, tmp_path / "a")  # type: ignore[arg-type]
         other = _served.ServedEngagement("ENG-B", None, tmp_path / "b")  # type: ignore[arg-type]
         _served.serve(first)
@@ -73,9 +76,9 @@ class TestAStreamCarriesItsOwnEngagementsEvents:
 
         async def run() -> list[dict[str, Any]]:
             queue = await event_bus.subscribe()
-            for engagement, event in publish:
+            for index, (engagement, event) in enumerate(publish):
                 with addressing(engagement):
-                    await event_bus.publish(event)
+                    await event_bus.publish(event, repository=(repositories or {}).get(index))
             await event_bus.publish({"type": "the-end"})
             stream = _event_stream(queue, lambda: True, _served.find(to))
             got = []
@@ -106,11 +109,15 @@ class TestAStreamCarriesItsOwnEngagementsEvents:
 
         assert got == [written]
 
-    def test_an_unmarked_event_naming_another_engagements_repository_is_not_carried(self, tmp_path: Path) -> None:
-        theirs = {"type": "sync_pull_completed", "repo": str(tmp_path / "b"), "commits_pulled": 2}
-        mine = {"type": "sync_pull_completed", "repo": str(tmp_path / "a"), "commits_pulled": 1}
+    def test_an_event_about_another_engagements_repository_is_not_carried(self, tmp_path: Path) -> None:
+        theirs = {"type": "sync_pull_completed", "commits_pulled": 2}
+        mine = {"type": "sync_pull_completed", "commits_pulled": 1}
 
-        assert self._delivered(tmp_path, [(None, theirs), (None, mine)], to="ENG-A") == [mine]
+        got = self._delivered(
+            tmp_path, [(None, theirs), (None, mine)], to="ENG-A", repositories={0: tmp_path / "b", 1: tmp_path / "a"},
+        )
+
+        assert got == [{**mine, "repo": "engagement"}], "its own, named by its tier and not by its location"
 
     def test_an_event_of_the_process_reaches_every_stream(self, tmp_path: Path) -> None:
         shared = {"type": "sync_enterprise_merged", "repo": "enterprise"}
