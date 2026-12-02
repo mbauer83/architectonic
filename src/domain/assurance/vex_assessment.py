@@ -21,7 +21,7 @@ node carries.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal, Sequence
+from typing import Any, Literal, Mapping, Sequence
 
 VexStatus = Literal["affected", "not_affected", "fixed", "under_investigation"]
 
@@ -83,3 +83,21 @@ def current_revision(revisions: Sequence[VexRevision]) -> VexRevision | None:
 def suppresses_finding(revision: VexRevision | None) -> bool:
     """Whether the CURRENT visible revision suppresses the open finding."""
     return revision is not None and revision.vex_status in SUPPRESSING_VEX_STATUSES
+
+
+def assessed_component_key(purl: object, source_component_id: object) -> str:
+    """The component a VEX revision is keyed by, for a component of a snapshot: its purl, which carries the exact
+    version, else the id its BOM gave it. Every read that looks a revision up for a component asks this."""
+    return str(purl or source_component_id or "")
+
+
+def current_revisions(revisions: Sequence[Mapping[str, Any]]) -> dict[tuple[str, str], Mapping[str, Any]]:
+    """The highest revision of each (component, vulnerability) pair among *revisions*, which the caller has already
+    filtered to what the reader may see."""
+    current: dict[tuple[str, str], Mapping[str, Any]] = {}
+    for row in revisions:
+        key = (str(row["canonical_component_id"]), str(row["canonical_vulnerability_id"]))
+        held = current.get(key)
+        if held is None or int(row["revision"]) > int(held["revision"]):
+            current[key] = row
+    return current

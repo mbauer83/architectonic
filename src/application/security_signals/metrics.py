@@ -26,7 +26,11 @@ from typing import Any, Literal, Mapping, Protocol, Sequence
 from src.application.assurance.exposure import AssuranceExposurePolicy
 from src.application.security_signals.signals_read import addressed_active_snapshot
 from src.domain.assurance.classification import most_sensitive, record_tlp
-from src.domain.assurance.vex_assessment import SUPPRESSING_VEX_STATUSES
+from src.domain.assurance.vex_assessment import (
+    SUPPRESSING_VEX_STATUSES,
+    assessed_component_key,
+    current_revisions,
+)
 
 ContentState = Literal["complete", "visibility_limited", "no_active_snapshot", "no_findings"]
 
@@ -71,16 +75,6 @@ def _max_tlp(rows: Sequence[Mapping[str, Any]]) -> str | None:
     return most_sensitive(record_tlp(row) for row in rows)
 
 
-def _current_visible_vex(visible_revisions: Sequence[Mapping[str, Any]]) -> dict[tuple[str, str], Mapping[str, Any]]:
-    current: dict[tuple[str, str], Mapping[str, Any]] = {}
-    for row in visible_revisions:
-        key = (str(row["canonical_component_id"]), str(row["canonical_vulnerability_id"]))
-        held = current.get(key)
-        if held is None or int(row["revision"]) > int(held["revision"]):
-            current[key] = row
-    return current
-
-
 def compute_security_metrics(
     anchor_entity_id: str,
     *,
@@ -121,13 +115,13 @@ def compute_security_metrics(
         f for f in visible_findings if str(f["component_id"]) in visible_component_ids
     ]
 
-    current_vex = _current_visible_vex(visible_vex)
+    current_vex = current_revisions(visible_vex)
 
     open_findings: list[Mapping[str, Any]] = []
     suppressed = 0
     for finding in visible_findings:
         component = component_by_id[str(finding["component_id"])]
-        component_key = str(component.get("purl") or component.get("source_component_id") or "")
+        component_key = assessed_component_key(component.get("purl"), component.get("source_component_id"))
         vex_row = current_vex.get((component_key, str(finding["canonical_vulnerability_id"])))
         if vex_row is not None and str(vex_row["vex_status"]) in SUPPRESSING_VEX_STATUSES:
             suppressed += 1
