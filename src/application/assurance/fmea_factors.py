@@ -17,6 +17,7 @@ from dataclasses import dataclass
 
 from src.application.assurance.legacy_invalid import PERMITTED_OPERATION, is_legacy_invalid
 from src.application.assurance.ports import AssuranceArchive, ConfidentialAssuranceStore
+from src.application.assurance.write_clearance import within_reach
 from src.domain.assurance.fmea_factors import (
     FactorValidationError,
     is_grounded,
@@ -104,7 +105,8 @@ def record_factor_assessment(
         return FactorInvalid(errors=tuple(errors))
 
     node = store.get_node(request.node_id)
-    if node is None or str(node.get("node_type")) != FAILURE_MODE_NODE_TYPE:
+    if node is None or not within_reach(node) or str(node.get("node_type")) != FAILURE_MODE_NODE_TYPE:
+        # A failure mode the writer may not see is not there for them (`write_clearance`).
         return FactorNodeNotFound(request.node_id)
     if is_legacy_invalid(node):
         # A judgement is filed *by* an analysis against a failure mode that analysis owns. With no

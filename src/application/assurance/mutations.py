@@ -210,6 +210,9 @@ def create_node(
                 f"{', '.join(sorted(CREATABLE_NODE_TYPES))}"
             ),
         )
+    if analysis_id is not None and not clearance.within_reach(store.get_analysis(analysis_id)):
+        # Authored into an analysis the writer may not see: not there for them, on every transport.
+        return MutationNotFound(analysis_id)
     if not clearance.may_classify(tlp):
         return MutationRejected(field="tlp", value=tlp, message=clearance.above_clearance_message(tlp))
     accepted = accept_written_value(disposition)

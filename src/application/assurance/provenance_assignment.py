@@ -26,6 +26,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from src.application.assurance.ports import AssuranceArchive, ConfidentialAssuranceStore
+from src.application.assurance.write_clearance import within_reach
 
 
 @dataclass(frozen=True)
@@ -78,13 +79,16 @@ def assign_provenance(
     node_id: str,
     analysis_id: str,
 ) -> ProvenanceResult:
-    """Record which analysis produced a node, for a node that has no provenance yet."""
+    """Record which analysis produced a node, for a node that has no provenance yet.
+
+    A node or an analysis the writer may not see is not found (`write_clearance`).
+    """
     if not store.is_unlocked():
         return ProvenanceLocked()
     node = store.get_node(node_id)
-    if node is None:
+    if node is None or not within_reach(node):
         return ProvenanceNodeNotFound(node_id)
-    if store.get_analysis(analysis_id) is None:
+    if not within_reach(store.get_analysis(analysis_id)):
         # An analysis that does not exist is the state being repaired, not a new one to write.
         return ProvenanceAnalysisNotFound(analysis_id)
     current = str(node.get("analysis_id") or "")

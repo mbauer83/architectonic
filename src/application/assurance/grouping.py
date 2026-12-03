@@ -141,13 +141,16 @@ def add_participant(
     analysis_id: str,
     node_id: str,
 ) -> AnalysisResult:
-    """Draw an existing node into ``analysis_id`` without changing who authored it."""
+    """Draw an existing node into ``analysis_id`` without changing who authored it.
+
+    An analysis or a node the writer may not see is not found, whichever transport asked: above their
+    clearance or of an engagement they do not read, it is not there for them (`write_clearance`).
+    """
     if not store.is_unlocked():
         return AnalysisLocked()
-    if store.get_analysis(analysis_id) is None:
-        return AnalysisNotFound(analysis_id)
-    if store.get_node(node_id) is None:
-        return AnalysisNotFound(node_id)
+    unseen = _unseen_end(store, analysis_id=analysis_id, node_id=node_id)
+    if unseen is not None:
+        return unseen
     blocked = refuse_if_legacy_invalid(store, node_id)
     if blocked is not None:
         # A node awaiting provenance repair cannot be drawn into a second analysis: participation
@@ -174,13 +177,14 @@ def remove_participant(
     """Stop a node participating. The node itself is untouched.
 
     An absent membership is not an error: the caller asked for a state, and the state holds.
-    A missing *analysis* still is — it means the caller is addressing something that never
-    existed, which is worth telling them.
+    A missing *analysis* or *node* still is — it means the caller is addressing something that never
+    existed, or that is not there for them, which is worth telling them.
     """
     if not store.is_unlocked():
         return AnalysisLocked()
-    if store.get_analysis(analysis_id) is None:
-        return AnalysisNotFound(analysis_id)
+    unseen = _unseen_end(store, analysis_id=analysis_id, node_id=node_id)
+    if unseen is not None:
+        return unseen
     store.remove_analysis_member(analysis_id, node_id)
     archive.append(
         "REMOVE_ANALYSIS_MEMBER", node_id=node_id, payload={"analysis_id": analysis_id}
@@ -190,3 +194,14 @@ def remove_participant(
         "node_id": node_id,
         "participating": False,
     })
+
+
+def _unseen_end(
+    store: ConfidentialAssuranceStore, *, analysis_id: str, node_id: str,
+) -> AnalysisNotFound | None:
+    """The end of a participation the current writer may not see, as not found; None when both are there."""
+    if not within_reach(store.get_analysis(analysis_id)):
+        return AnalysisNotFound(analysis_id)
+    if not within_reach(store.get_node(node_id)):
+        return AnalysisNotFound(node_id)
+    return None
