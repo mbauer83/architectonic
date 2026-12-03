@@ -4,9 +4,11 @@ This guide arranges an ArchiMate diagram by hand, adds an element and a relation
 the result. Every key, menu item and preference it mentions is listed in the
 [Diagram canvas reference](../reference/diagram-canvas.md).
 
-The canvas edits ArchiMate diagrams of the engagement repository. For other diagrams **Edit** opens
-the diagram's editor page. A diagram whose PlantUML body is written by hand
-(`manual-layout`) is laid out automatically first; see
+The canvas edits ArchiMate, sequence, activity and data-type diagrams of the engagement repository.
+This guide walks through an ArchiMate diagram; what differs on the other three is in
+[Sequence, activity and data-type diagrams](#sequence-activity-and-data-type-diagrams). For every
+other diagram **Edit** opens the diagram's editor page. A diagram whose PlantUML body is written by
+hand (`manual-layout`) is laid out automatically first; see
 [A diagram with a hand-written body](#a-diagram-with-a-hand-written-body).
 
 &nbsp;
@@ -231,12 +233,62 @@ generated one. Its page also offers **Lay out automatically…** for that. Under
 
 &nbsp;
 
+## Sequence, activity and data-type diagrams
+
+**Edit**, or `E`, on a sequence, activity or data-type diagram of the engagement repository opens the
+same edit mode: the edit bar with **Undo**, **Redo**, the change count, **Discard** and **Save**,
+and **Done** or `Esc` to leave. These diagrams hold content of their own (lifelines and messages,
+lanes and steps, classifiers and fields), and the canvas edits that content. The picture is drawn
+again by the server after every step, so what you see is what **Save** would write.
+
+Adding happens at the pointer. A right-click, the `Menu` key or `Shift`+`F10` opens a menu for
+that place, and `N` opens it on what can be added there. The menu lists only what the diagram type
+admits at that place. Where something needs another part first, the menu offers both as one entry
+and one undo step, such as a lifeline to the right with a message to it. A **+** appears at the
+nearest place something can be inserted. **▤ Shapes** in the edit bar, or `Shift`+`P`, opens a
+panel of the kinds the type has; a kind dragged from it drops only where the menu at that place
+would offer it. A click selects, `F2` renames in place, `Delete` removes, and the Properties panel
+follows the selection.
+
+| Diagram | What the canvas edits | Arrangement |
+|---|---|---|
+| Sequence | Lifelines, messages (synchronous call, asynchronous, reply, return, self, found and lost messages), activations, fragments with their operands, notes, boxes around lifelines, dividers, delays, and references to other sequence diagrams | Order is the meaning: a lifeline's head is dragged sideways to reorder, a message up or down to move it in time. `Alt`+arrow keys do the same |
+| Activity | Lanes, actions, decisions with their branches, switches with their cases, forks, ends, object nodes, partitions, interruptible regions and notes | The flow is the layout: a step is inserted at a **+** on a flow, dragged to another **+** to move it, or dragged sideways into another lane. A lane's header is dragged to reorder the lanes |
+| Data type | Classifiers (class, data type, enumeration, primitive, interface), their fields and literals, keys, relations with multiplicities, n-ary associations, association classes, generalization sets and packages | Free: cards, packages and association diamonds are moved, resized, aligned and distributed by hand, and lines are shaped, as on an ArchiMate diagram |
+
+A relation between two classifiers is drawn by dragging from the edge of one card to the other; a
+message by dragging from one lifeline to another. On a sequence diagram a **reference** covers
+lifelines and names another sequence diagram, either a stored one or a new one that **Save**
+creates. In view mode the reference's name opens that diagram; in edit mode **Open ↗** on the
+selected reference does, and asks first when the session has unsaved changes.
+
+**What is refused.** Each of the three types declares its structure rules: what a part must live
+in, which ends a connection may join, what a kind must state. A step that would break a rule is
+not offered, and a drag over a place that does not take it shows why beside the pointer. Deleting
+something that other parts depend on asks first and names what goes with it; deleting a classifier
+that other diagrams use is refused and lists them. **Save** applies the session's steps as one
+write. The write is refused for a rule that the session's own changes break, with the rule's code;
+what the stored diagram already broke is marked on the picture with its code and does not block
+the save. An activity step that a deletion left without its flow is marked as a loose end and
+blocks **Save** until it is reconnected or the deletion is undone. The codes are listed under
+[Structure rules](diagramming.md#structure-rules-of-activity-sequence-and-data-type-diagrams).
+
+A diagram of these types whose body is written by hand (`manual-layout`) is not offered the
+canvas, as on ArchiMate. A diagram of the enterprise repository opens its editor page.
+
+&nbsp;
+
 ## From an agent
 
 The canvas and the MCP tools produce the same layout for the same command:
 `artifact_arrange_diagram` takes layout patches and intents (align, distribute, straighten, nest,
 group), and `artifact_replace_diagram` saves a whole diagram with its model commands. See
 [Arranging and saving a diagram](candidate-architectures.md#arranging-and-saving-a-diagram).
+
+The structure rules of a sequence, activity or data-type diagram are read with
+`artifact_authoring_guidance(diagram_type=…)` and `GET /api/diagram-types/{diagram_type}/structure`,
+and a diagram write through `artifact_edit_diagram` or `artifact_replace_diagram` is held to them
+as a canvas save is.
 
 ---
 

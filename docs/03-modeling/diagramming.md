@@ -157,9 +157,11 @@ the flow falls through.
 
 ## Sequence (UML)
 
-A UML sequence view with participants and ordered messages, linked by stable local ids. The
-GUI provides a bespoke editor (wired through the diagram type's `type_ui_slots`) for adding
-participants and messages without hand-editing frontmatter.
+A UML sequence view with lifelines and ordered messages, linked by stable local ids, with
+activations, fragments (`alt`, `opt`, `loop`, `par` and the other operators), notes, dividers, delays
+and references to other sequence diagrams. It is edited on its canvas; see
+[Sequence, activity and data-type diagrams](editing-diagrams.md#sequence-activity-and-data-type-diagrams).
+A reply that answers no earlier call is reported as an advice (**A450**).
 
 ![Sequence diagram](../media/diagram-sequence.png)
 
@@ -168,9 +170,11 @@ participants and messages without hand-editing frontmatter.
 ## Datatype (UML class)
 
 A restricted UML class diagram for modeling data structures and their relationships. The
-diagram owns five **diagram-only connection types** (`dt-association`, `dt-aggregation`,
-`dt-composition`, `dt-generalization`, `dt-dependency`) and five **classifier kinds**
-(`class`, `datatype`, `enumeration`, `variant`, `primitive`).
+diagram owns six **diagram-only relation types** (`dt-association`, `dt-aggregation`,
+`dt-composition`, `dt-generalization`, `dt-realization`, `dt-dependency`) and five
+**classifier kinds** (`class`, `datatype`, `enumeration`, `primitive`, `interface`). A class or a
+data type realizes an interface. Packages, generalization sets and n-ary associations are parts of
+the diagram as well.
 
 ![Datatype diagram of the artifact persistence model with the `Artifact.artifact_id` attribute selected, its identity role and type shown in the sidebar](../media/diagram-datatype-attribute.png)
 
@@ -209,6 +213,51 @@ Authoring via MCP: pass `diagram-type: datatype` to `artifact_create_diagram` or
 `artifact_edit_diagram`. Use `artifact_authoring_guidance(filter=["classifier"])` to see the
 accepted vocabulary. The legacy `er-*` connection types are deprecated; new diagrams should
 use the `dt-*` family.
+
+&nbsp;
+
+## Structure rules of activity, sequence and data-type diagrams
+
+Activity, sequence and data-type diagrams each declare the structure of their own content: which
+kinds a diagram holds, what each lives in, which ends a connection joins, and what a deletion
+takes with it. `GET /api/diagram-types/{diagram_type}/structure` and
+`artifact_authoring_guidance(diagram_type=…)` answer the declaration of one type.
+
+Every rule has one number and is reported under two letters. A write that would introduce a breach
+is refused with the **E** code: a canvas save, `artifact_edit_diagram`, `artifact_replace_diagram`
+and the REST writes alike. Verification reports a breach that a stored diagram already holds with
+the **W** code, so content stored before a rule existed never makes a repository invalid, and a
+later write of that diagram is refused only for what the write itself adds. A rule that a type
+declares as a warning is **W** on both paths; the table gives such a rule its **W** code alone where
+the shipped types declare it only so.
+
+| Code | Rule | Example |
+|---|---|---|
+| E430 / W430 | A part is not placed in what its kind lives in | An activity step in no lane; a message without a sender |
+| E431 / W431 | A part carries too few or too many of a connection | A fork with one branch; a step with two outgoing flows |
+| E432 / W432 | A connection joins kinds it does not permit | A flow that starts or ends at an activity partition |
+| E433 / W433 | A kind holds parts it does not admit | Fields on an enumeration |
+| W434 | The diagram holds fewer of a kind than it should | An activity with fewer than two lanes |
+| E435 / W435 | A field holds too few or too many items | An `opt` fragment with two operands |
+| E436 / W436 | A span does not run forward, or two spans overlap without nesting | Two sequence fragments that cross |
+| E437 / W437 | A field refers to a part the diagram does not hold | A note over a lifeline that was removed |
+| E438 / W438 | An occurrence is not first or last where it must be | A message to a lifeline after the message that destroys it |
+| E439 / W439 | A closing marker has nothing open to close | A message that closes an activation its sender does not have open |
+| E440 / W440 | A connection forms a cycle | A classifier that generalizes itself, directly or through others |
+| E441 / W441 | The kinds at the two ends of a connection do not go together | A primitive that realizes an interface |
+| E442 / W442 | A target is claimed by more than one source | A classifier that is the part of two compositions |
+| E443 / W443 | A multiplicity's upper bound is above what the connection allows | A composition whose whole end allows more than one |
+| E444 / W444 | A value is not written in the form its field takes | A multiplicity that does not read as one |
+| E445 / W445 | Two parts share what must be unique | Two fields of one classifier with the same name; two lifelines with the same name, which is a warning |
+| W446 | A flow has more than one place it begins | An activity with two steps that nothing leads to |
+| E447 | A deletion would leave something that depends on the deleted part | A lane deleted while it holds steps |
+| W448 | A part does not state a field its kind requires | A decision without a condition |
+| E449 / W449 | A kind or value the type declares and its renderer does not draw | No shipped type declares one |
+
+The examples illustrate each rule; which rules a type declares, and how hard each speaks, is in the
+type's declaration. Rules that a type's own module checks keep the codes they have always had:
+**W047**, **W049** and **W050** on activity diagrams, **E330**–**E339** on data-type diagrams, and the
+advice **A450** on sequence diagrams.
 
 &nbsp;
 
