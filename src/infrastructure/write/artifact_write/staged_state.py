@@ -22,7 +22,7 @@ from src.domain.ontology_representation.artifact_types import (
 )
 from src.domain.repository.artifact_location import artifact_kind_at, is_verified_kind, model_file_kind
 from src.infrastructure.write.artifact_write.staged_lists import CandidateListMixin
-from src.infrastructure.write.artifact_write.staged_workspace import stage_live_path
+from src.infrastructure.write.artifact_write.staged_workspace import stage_named_path
 
 
 class StagedStore(CandidateListMixin):
@@ -105,9 +105,11 @@ class StagedStore(CandidateListMixin):
             staged_path = self._staged_root / path.resolve().relative_to(self._live_root)
         except ValueError:
             return path
+        # By name, so that what the transaction has removed stays removed: reading a live record of an
+        # entity must not bring back the outgoing file an earlier item of the batch emptied.
         if model_file_kind(path) == "entity":
-            stage_live_path(staged_path.with_suffix(".outgoing.md"), path.with_suffix(".outgoing.md"))
-        return stage_live_path(staged_path, path)
+            stage_named_path(staged_path.with_suffix(".outgoing.md"))
+        return stage_named_path(staged_path)
 
     def _model_root_for(self, path: Path) -> Path | None:
         parts = self._rel_from_staged(path)

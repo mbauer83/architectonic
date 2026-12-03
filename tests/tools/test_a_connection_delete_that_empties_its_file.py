@@ -7,11 +7,15 @@ transaction can drop: the manifest is derived from the paths a write reported to
 unlinks without reporting would answer `wrote: true` in the staging copy and leave the file in the live
 repository, with the tool's own dependency check still seeing the connection afterwards.
 
-That was reported from use. It is not reproducible on this code — nine shapes were tried, including the
-reported one exactly, and the deletion propagates every time — but the invariant is worth holding
-because nothing else asserted it, and because the counts that look alarming in a report are normal:
-a batch of seven items verifies **six** files when one of them was deleted, since a deleted file is not
-a file to verify.
+That was reported from use twice. The first time nine shapes were tried and the deletion propagated
+every time; the counts that looked alarming in that report are normal, and a batch of seven items
+verifies **six** files when one of them was deleted, since a deleted file is not a file to verify.
+
+The second time it was the shape none of the nine had: something *reads the entity again* after its
+outgoing file was emptied — the diagram reconciliation of `auto_sync_diagrams`, here. The staged store
+answers a live record with its path in the stage, and brought the entity's outgoing file in beside it
+without asking whether the transaction had removed it. The copy came back identical to the live file,
+so the manifest found nothing to publish for it.
 
 The manifest is asserted directly, not only the filesystem. A test that checked the file was gone would
 pass on a build where the live repository is written directly and staging is bypassed, which is the one
@@ -130,6 +134,52 @@ class TestTheEmptiedFileIsRemovedFromTheLiveRepository:
 
         assert results[0]["wrote"] and results[0]["warnings"] == ["Deleted empty .outgoing.md file"]
         assert _outgoing(repo, lone) == []
+
+
+class TestTheEmptiedFileStaysRemovedWhenItsEntityIsReadAgain:
+    """A read of the entity after the removal, inside the same transaction."""
+
+    def _drawn(self, repo: Path) -> tuple[str, str, str]:
+        target, lone, busy = (_entity(repo, n) for n in ("Goal", "Lone", "Busy"))
+        _connect(repo, lone, target)
+        _connect(repo, busy, lone)
+        drawn = mcp.artifact_create_diagram(
+            diagram_type="archimate-motivation", name="Drawn", entity_ids=[target, lone, busy],
+            dry_run=False, repo_root=str(repo),
+        )
+        assert drawn["wrote"], drawn
+        return target, lone, busy
+
+    def _delete_and_reconcile(self, repo: Path, source: str, target: str) -> dict:
+        return artifact_bulk_delete(
+            items=[{"op": "delete_connection", "source_entity": source, "connection_type": DIRECTED,
+                    "target_entity": target}],
+            dry_run=False, auto_sync_diagrams=True, repo_root=str(repo),
+        )
+
+    def test_reconciling_a_diagram_that_draws_the_entity_does_not_bring_the_file_back(
+        self, repo: Path, manifest: dict,
+    ) -> None:
+        target, lone, _busy = self._drawn(repo)
+
+        payload = self._delete_and_reconcile(repo, lone, target)
+
+        assert payload["results"][0]["wrote"], payload
+        assert payload["batch_verification"]["auto_synced_diagrams"], payload
+        assert manifest["entries"][f"{lone}.outgoing.md"] == "delete"
+        assert _outgoing(repo, lone) == []
+
+    def test_the_entity_it_pointed_at_can_then_be_deleted(self, repo: Path) -> None:
+        target, lone, _busy = self._drawn(repo)
+
+        self._delete_and_reconcile(repo, lone, target)
+        deleted = artifact_bulk_delete(
+            items=[{"op": "delete_entity", "artifact_id": target}], dry_run=False, auto_sync_diagrams=True,
+            repo_root=str(repo),
+        )
+
+        assert [r.get("error") for r in deleted["results"]] == [None], deleted
+        assert deleted["results"][0]["wrote"], deleted
 
 
 def test_a_deleted_file_is_not_a_verified_file(repo: Path) -> None:
