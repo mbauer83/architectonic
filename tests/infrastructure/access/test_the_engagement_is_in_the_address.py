@@ -17,6 +17,7 @@ from src.application.access.grants import Grant
 from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.identity.roles import assign_role
+from src.config.repo_paths import DIAGRAM_CATALOG, RENDERED
 from src.domain.identity.grant_scope import GrantScope
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import _served
@@ -85,6 +86,29 @@ class TestEachReadsTheirOwnEngagementAtItsAddress:
 
         assert same.status_code == 304
         assert other.status_code == 200 and IN_OTHER in other.text
+
+    def test_a_rendered_image_is_served_from_the_addressed_engagement_only(
+        self, served: ServedAccounts, tmp_path: Path,
+    ) -> None:
+        """SC13: two engagements may hold an image of the same name. Each address serves its own, and an
+        engagement the caller does not read serves none, whichever name is asked for."""
+        name = "ADG@1000000403.Img.same-name.png"
+        for engagement in (ENGAGEMENT, OTHER):
+            write_file(
+                tmp_path / "engagements" / engagement / "architecture-repository"
+                / DIAGRAM_CATALOG / RENDERED / name,
+                f"picture of {engagement}",
+            )
+        carol = account(served.identity, "carol", role=READER)
+        assign_role(served.identity, Grant("account", carol.id, READER, GrantScope(OTHER)), actor="t", now=NOW)
+        reader_of_both, ada = _as(served, "carol"), _as(served, "ada")
+
+        pictures = {e: reader_of_both.get(f"/e/{e}/api/diagram-images/{name}") for e in (ENGAGEMENT, OTHER)}
+
+        assert {e: (a.status_code, a.text) for e, a in pictures.items()} == {
+            ENGAGEMENT: (200, f"picture of {ENGAGEMENT}"), OTHER: (200, f"picture of {OTHER}"),
+        }
+        assert ada.get(f"/e/{OTHER}/api/diagram-images/{name}").status_code == 404
 
     def test_the_role_that_counts_is_the_addressed_engagements(self, served: ServedAccounts) -> None:
         mask = _as(served, "bob").get(f"/e/{OTHER}/api/access/me").json()["mask"]

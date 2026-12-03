@@ -33,6 +33,8 @@ from src.infrastructure.identity.deployment import (
     open_identity,
 )
 from src.infrastructure.identity.runtime import AccessUnavailable
+from tests.support.access_fixtures import serving_accounts
+from tests.support.identity_fixtures import account, identity_in
 
 _PASSWORD = "seven grey herons at dawn"
 _SCOPE = TokenScope(engagements=frozenset({"ENG-A"}))
@@ -116,6 +118,25 @@ class TestRecovery:
         entry = identity.journal.entries()[-1]
         assert entry.kind == "administrator-recovered" and entry.subject["by"] == getpass.getuser()
         assert abs(entry.at - epoch_seconds()) < 60
+
+    def test_the_other_owner_is_told_at_their_next_login_and_only_then(self, deployment: Path) -> None:
+        """SC06, end to end: a recovery made at the console reaches another owner through the backend that
+        serves the same store, at that owner's next login, once."""
+        identity = identity_in(deployment)
+        account(identity, "lost", administrator=True, role=None)
+        account(identity, "other", administrator=True, role=None)
+        identity.store.close()  # type: ignore[attr-defined]
+
+        _run("recover-administrator", "--login", "lost", "--password-file", _password_file(deployment))
+
+        served = serving_accounts(deployment)
+        first = served.log_in(served.client(), "other").json()["notices"]
+        second = served.log_in(served.client(), "other").json()["notices"]
+
+        assert [(notice["kind"], getpass.getuser() in notice["detail"]) for notice in first] == [
+            ("administrator-recovered", True),
+        ]
+        assert second == []
 
     def test_recovery_creates_the_owner_where_there_is_no_such_account(self, deployment: Path) -> None:
         _run("recover-administrator", "--login", "rescue", "--password-file", _password_file(deployment))
