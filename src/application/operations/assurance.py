@@ -26,7 +26,7 @@ OPERATIONS = (
     Operation("assurance_read_gsn_draft", "read", r.analysis, cost="light"),
     Operation("assurance_read_gsn_render", "read", r.analysis, cost="heavy"),
     Operation("assurance_render_analysis_diagram", "read", r.analysis, cost="heavy"),
-    named_tool("assurance_list_nodes", "read", r.analysis_or_store, cost="light"),
+    named_tool("assurance_list_nodes", "read", r.analysis, cost="light"),
     named_tool("assurance_read_node", "read", r.node, cost="light"),
     Operation("assurance_read_node_records", "read", r.store, cost="light"),
     Operation("assurance_update_node", "write", r.node, "assurance_edit_node", cost="light"),
@@ -48,12 +48,12 @@ OPERATIONS = (
     # Whether the store is there, open, and whether the caller is cleared — no content: read by everyone
     # signed in, so a client can say "ask for clearance" rather than meet a refusal (owner, 2026-12-01).
     Operation("assurance_read_store_status", "read", r.deployment, "assurance_store_status", cost="light"),
-    Operation("assurance_read_stats", "read", r.analysis_or_store, "assurance_stats", cost="light"),
-    Operation("assurance_read_coverage", "read", r.analysis_or_store, "assurance_coverage", cost="light"),
-    Operation("assurance_read_risk_register", "read", r.analysis_or_store, "assurance_risk_register", cost="light"),
+    Operation("assurance_read_stats", "read", r.analysis, "assurance_stats", cost="light"),
+    Operation("assurance_read_coverage", "read", r.analysis, "assurance_coverage", cost="light"),
+    Operation("assurance_read_risk_register", "read", r.analysis, "assurance_risk_register", cost="light"),
     Operation("assurance_verify_store", "read", r.store, "assurance_verify", cost="heavy"),
     Operation("assurance_list_baselines", "read", r.store, cost="light"),
-    named_tool("assurance_seal_baseline", "write", r.analysis_or_store, cost="heavy"),
+    named_tool("assurance_seal_baseline", "write", r.analysis, cost="heavy"),
     named_tool("assurance_register_arch_ref", "write", r.node, cost="light"),
     Operation("assurance_reload_store", "administer", r.store, cost="light"),
     # Give the items no engagement was recorded for to one (7.5): a system administrator's, as unlock is.

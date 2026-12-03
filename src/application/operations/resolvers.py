@@ -20,11 +20,20 @@ type Resolver = Callable[[Arguments], ResourceReference]
 
 
 def _text(args: Arguments, *keys: str) -> str:
-    for key in keys:
-        value = args.get(key)
-        if isinstance(value, str) and value:
-            return value
-    raise ValueError(f"Expected an identity in {keys!r}")
+    found = _given(args, *keys)
+    if found is None:
+        raise ValueError(f"Expected an identity in {keys!r}")
+    return found
+
+
+def _given(args: Arguments, *keys: str) -> str | None:
+    """The first identity of `keys` the arguments carry, or None where they carry none.
+
+    An operation whose arguments do not name its item is about every item it could name: the kind's
+    collection, the store. That is the widest thing a call of it could be about, and what a tool listing
+    decides it on — so a principal is listed a tool exactly where some call of it would be decided their way.
+    """
+    return next((value for key in keys if isinstance(value := args.get(key), str) and value), None)
 
 
 def _scope(args: Arguments, default: RepositoryScope, parameter: str | None) -> RepositoryScope:
@@ -50,8 +59,9 @@ def repository(
     selection: str | None = None,
 ) -> Resolver:
     def resolve(args: Arguments) -> RepositoryResource:
+        named = _given(args, *identity)
         return RepositoryResource(
-            _scope(args, tier, selection), kind, canonical_reference_key(_text(args, *identity)) if identity else None
+            _scope(args, tier, selection), kind, canonical_reference_key(named) if named is not None else None
         )
 
     return resolve
@@ -81,36 +91,40 @@ def store(args: Arguments) -> AssuranceResource:
     return AssuranceResource()
 
 
+# An assurance operation that names no item is about the store as a whole, never the engagement repository,
+# which a principal with no clearance may read.
+
+
 def analysis(args: Arguments) -> AssuranceResource:
-    return AssuranceResource(analysis_id=_text(args, "analysis_id"))
-
-
-def analysis_or_store(args: Arguments) -> AssuranceResource:
-    return analysis(args) if args.get("analysis_id") else store(args)
+    return AssuranceResource(analysis_id=_given(args, "analysis_id"))
 
 
 def node(args: Arguments) -> AssuranceResource:
-    return AssuranceResource(node_id=_text(args, "node_id", "assurance_node_id"))
+    return AssuranceResource(node_id=_given(args, "node_id", "assurance_node_id"))
 
 
 def participant(args: Arguments) -> AssuranceResource:
-    return AssuranceResource(_text(args, "analysis_id"), _text(args, "node_id"))
+    return AssuranceResource(_given(args, "analysis_id"), _given(args, "node_id"))
 
 
 def store_item(kind: str, *keys: str) -> Resolver:
-    def resolve(args: Arguments) -> AssuranceStoreItem:
-        return AssuranceStoreItem(kind, _text(args, *keys))
+    def resolve(args: Arguments) -> AssuranceStoreItem | AssuranceResource:
+        identifier = _given(args, *keys)
+        return AssuranceStoreItem(kind, identifier) if identifier is not None else AssuranceResource()
 
     return resolve
 
 
 def connection(args: Arguments) -> RepositoryResource:
-    identity = (
-        _text(args, "connection_id")
-        if "connection_id" in args
-        else connection_id(_text(args, "source_entity"), _text(args, "target_entity"), _text(args, "connection_type"))
-    )
-    return RepositoryResource("engagement", "connection", canonical_reference_key(identity))
+    ends = (_given(args, "source_entity"), _given(args, "target_entity"), _given(args, "connection_type"))
+    match (_given(args, "connection_id"), ends):
+        case (str() as identity, _):
+            return RepositoryResource("engagement", "connection", canonical_reference_key(identity))
+        case (None, (str() as source, str() as target, str() as kind)):
+            identity = connection_id(source, target, kind)
+            return RepositoryResource("engagement", "connection", canonical_reference_key(identity))
+        case _:
+            return RepositoryResource("engagement", "connection")
 
 
 def group(args: Arguments) -> ConfigurationResource:
@@ -119,10 +133,10 @@ def group(args: Arguments) -> ConfigurationResource:
     return ConfigurationResource("engagement", "group", (axis, slug) if isinstance(slug, str) else (axis,))
 
 
-def snapshot_or_anchor(args: Arguments) -> AssuranceStoreItem:
+def snapshot_or_anchor(args: Arguments) -> AssuranceStoreItem | AssuranceResource:
     if args.get("snapshot_id"):
         return AssuranceStoreItem("snapshot", _text(args, "snapshot_id"))
-    return AssuranceStoreItem("architecture-anchor", _text(args, "anchor_entity_id"))
+    return store_item("architecture-anchor", "anchor_entity_id")(args)
 
 
 def viewpoint_query(args: Arguments) -> ResourceReference:
@@ -137,9 +151,7 @@ def viewpoint_edit(args: Arguments) -> ConfigurationResource:
     return ConfigurationResource("engagement", "viewpoint", (slug,) if isinstance(slug, str) else ())
 
 
-def findings(args: Arguments) -> ResourceReference:
-    anchor = args.get("assessed_entity_id")
-    return AssuranceStoreItem("architecture-anchor", anchor) if isinstance(anchor, str) and anchor else store(args)
+findings: Resolver = store_item("architecture-anchor", "assessed_entity_id")
 
 
 def reindex(args: Arguments) -> RepositoryResource:
