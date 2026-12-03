@@ -543,6 +543,12 @@ reverse proxy on the same host that was not declared there must now be named, fo
 `trusted_proxies: ["127.0.0.1"]`; otherwise the proxy's address is taken as the address of every
 client. The compose deployment names its Caddy container already.
 
+On a backend without accounts, `arch-assurance unlock` and `lock` and the git credential the GUI
+supplies are accepted only from the machine the backend runs on. A request that carries a header a
+proxy adds (`Forwarded`, `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto`, `X-Real-IP`,
+`Via`) is refused for them, also when the proxy runs on that machine: run the command line against
+the backend's own port, not through the proxy.
+
 ### Repositories
 
 - **Run `arch-repair upgrade --commit`** on every repository; the container does it on start.
