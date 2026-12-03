@@ -78,7 +78,8 @@ All notable changes to this project are documented here. The format follows
   to a plain-`http` remote.
 - No answer, refusal, event or verifier message names a location on the server's disk, and the repository
   roots are told to the local user or a system administrator only (`GET /api/backend-identity`).
-- A forwarding header is read only from the proxies `auth.trusted_proxies` names.
+- A forwarding header is read only from the proxies `auth.trusted_proxies` names, and a request a proxy
+  relayed is never taken for the local operator's.
 - What is computed from the assurance store is computed from what the reader may see, and a partial view is
   stated as `visibility_limited`, never as a count. An assurance write that names a record its writer may
   not see answers not found, over MCP as over REST. A VEX assessment is read and recorded only where its

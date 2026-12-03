@@ -51,7 +51,7 @@ storage:
     signals_backend: sqlcipher-colocated
     archive_backend: standard
     # TLP exposure ceiling — highest classification served over REST/MCP.
-    # TLP:WHITE | TLP:GREEN | TLP:AMBER | TLP:RED
+    # TLP:CLEAR | TLP:GREEN | TLP:AMBER | TLP:AMBER+STRICT | TLP:RED
     # This is the project's own FOSS dogfooding self-model — its assurance content
     # is public, so the ceiling is TLP:RED (nothing withheld). The code default
     # (src/config/settings.py) stays TLP:AMBER for real deployments.
