@@ -14,7 +14,7 @@ import pytest
 from src.application.identity.accounts import create_account, disable_account
 from src.application.identity.context import IdentityPeriods, IdentityRefused
 from src.application.identity.password_links import SECRET_PREFIX, greeting_of, issue_link, redeem_link
-from src.application.identity.sessions import log_in, principal_of_session
+from src.application.identity.sessions import LoggedIn, LoginRefused, log_in, principal_of_session
 from src.application.identity.tokens import mint_token, principal_of_token
 from src.domain.identity.token_scope import TokenScope
 from tests.support.identity_fixtures import ENGAGEMENT, NOW, PASSWORD, account, identity_in
@@ -36,7 +36,7 @@ def test_an_invited_account_sets_its_first_password_and_can_then_log_in(tmp_path
     greeting = greeting_of(identity, issued.secret, now=NOW + 1)
     assert greeting is not None and (greeting.kind, greeting.login) == ("invite", "ada")
     assert redeem_link(identity, issued.secret, password=NEW_PASSWORD, now=NOW + 2) == ada.id
-    assert log_in(identity, login="ada", password=NEW_PASSWORD, now=NOW + 3) is not None
+    assert isinstance(log_in(identity, login="ada", password=NEW_PASSWORD, now=NOW + 3), LoggedIn)
 
 
 def test_a_link_works_once(tmp_path: Path) -> None:
@@ -48,7 +48,7 @@ def test_a_link_works_once(tmp_path: Path) -> None:
     assert greeting_of(identity, issued.secret, now=NOW + 2) is None
     with _refused_with("link_unusable"):
         redeem_link(identity, issued.secret, password="twelve quiet barges at noon", now=NOW + 2)
-    assert log_in(identity, login="ada", password=NEW_PASSWORD, now=NOW + 3) is not None
+    assert isinstance(log_in(identity, login="ada", password=NEW_PASSWORD, now=NOW + 3), LoggedIn)
 
 
 def test_an_invitation_lasts_three_days_and_a_reset_one_hour(tmp_path: Path) -> None:
@@ -64,7 +64,7 @@ def test_an_invitation_lasts_three_days_and_a_reset_one_hour(tmp_path: Path) -> 
         assert greeting_of(identity, issued.secret, now=at) is None
         with _refused_with("link_unusable"):
             redeem_link(identity, issued.secret, password=NEW_PASSWORD, now=at)
-    assert log_in(identity, login="bo", password=PASSWORD, now=NOW + 2 * _HOUR) is not None
+    assert isinstance(log_in(identity, login="bo", password=PASSWORD, now=NOW + 2 * _HOUR), LoggedIn)
 
 
 def test_the_periods_are_the_deployments_to_set(tmp_path: Path) -> None:
@@ -90,33 +90,33 @@ def test_redeeming_ends_every_session_and_token_of_the_account(tmp_path: Path) -
     identity = identity_in(tmp_path)
     ada = account(identity, "ada")
     session = log_in(identity, login="ada", password=PASSWORD, now=NOW)
-    assert session is not None
+    assert isinstance(session, LoggedIn)
     token = mint_token(identity, ada.id, name="ci", scope=TokenScope(frozenset({ENGAGEMENT})), now=NOW)
     issued = issue_link(identity, ada.id, kind="reset", by="self", now=NOW + 1)
 
     # Asking for a link ends nothing: a stranger who types a login name locks nobody out.
     assert principal_of_session(identity, session.session_id, now=NOW + 2) is not None
-    assert log_in(identity, login="ada", password=PASSWORD, now=NOW + 2) is not None
+    assert isinstance(log_in(identity, login="ada", password=PASSWORD, now=NOW + 2), LoggedIn)
 
     redeem_link(identity, issued.secret, password=NEW_PASSWORD, now=NOW + 3)
 
     assert principal_of_session(identity, session.session_id, now=NOW + 4) is None
     assert principal_of_token(identity, token.text, source=None, now=NOW + 4) is None
-    assert log_in(identity, login="ada", password=PASSWORD, now=NOW + 4) is None
+    assert isinstance(log_in(identity, login="ada", password=PASSWORD, now=NOW + 4), LoginRefused)
 
 
 def test_a_reset_that_signs_out_ends_the_old_password_at_once(tmp_path: Path) -> None:
     identity = identity_in(tmp_path)
     ada = account(identity, "ada")
     session = log_in(identity, login="ada", password=PASSWORD, now=NOW)
-    assert session is not None
+    assert isinstance(session, LoggedIn)
 
     issued = issue_link(identity, ada.id, kind="reset", by="admin", now=NOW + 1, sign_out=True)
 
     assert principal_of_session(identity, session.session_id, now=NOW + 2) is None
-    assert log_in(identity, login="ada", password=PASSWORD, now=NOW + 2) is None
+    assert isinstance(log_in(identity, login="ada", password=PASSWORD, now=NOW + 2), LoginRefused)
     redeem_link(identity, issued.secret, password=NEW_PASSWORD, now=NOW + 3)
-    assert log_in(identity, login="ada", password=NEW_PASSWORD, now=NOW + 4) is not None
+    assert isinstance(log_in(identity, login="ada", password=NEW_PASSWORD, now=NOW + 4), LoggedIn)
 
 
 def test_a_password_that_is_refused_leaves_the_link_usable(tmp_path: Path) -> None:

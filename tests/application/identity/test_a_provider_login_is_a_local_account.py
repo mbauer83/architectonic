@@ -9,7 +9,7 @@ import pytest
 from src.application.identity.accounts import add_member, create_group, disable_account, purge_deactivated
 from src.application.identity.context import IdentityRefused
 from src.application.identity.records import DEPLOYMENT, SYSTEM_ADMINISTRATOR, RoleAssignment
-from src.application.identity.sessions import log_in, principal_of_session
+from src.application.identity.sessions import LoggedIn, LoginRefused, log_in, principal_of_session
 from src.application.identity.single_sign_on import GroupMapping, ProviderIdentity, sign_in
 from src.application.identity.system_administrators import groups_of, is_system_administrator, owner_assignment
 from src.domain.identity.principal import PrincipalId
@@ -185,8 +185,8 @@ class TestBreakGlass:
         account(identity, "owner", administrator=True)
         account(identity, "ada")
 
-        assert log_in(identity, login="Owner", password=PASSWORD, now=NOW) is not None
-        assert log_in(identity, login="ada", password=PASSWORD, now=NOW) is None
+        assert isinstance(log_in(identity, login="Owner", password=PASSWORD, now=NOW), LoggedIn)
+        assert isinstance(log_in(identity, login="ada", password=PASSWORD, now=NOW), LoginRefused)
 
     def test_a_refused_password_login_costs_what_a_wrong_password_costs(self, tmp_path: Path) -> None:
         from dataclasses import replace
@@ -203,7 +203,7 @@ class TestBreakGlass:
         identity = identity_in(tmp_path)
         account(identity, "ada")
 
-        assert log_in(identity, login="ada", password=PASSWORD, now=NOW) is not None
+        assert isinstance(log_in(identity, login="ada", password=PASSWORD, now=NOW), LoggedIn)
 
 
 def test_the_owner_assignment_helper_these_tests_rely_on_names_the_deployment() -> None:

@@ -30,6 +30,7 @@ from src.application.identity.password_links import (
 )
 from src.domain.clock import epoch_seconds
 from src.domain.identity.principal import PrincipalId
+from src.infrastructure.identity.login_log import log_login
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import (
     PasswordLinkIssuedResponse,
@@ -39,7 +40,7 @@ from src.infrastructure.rest.contracts.access import (
 from src.infrastructure.rest.contracts.errors import ApiError
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
 from src.infrastructure.rest.contracts.wire_shape import Stated
-from src.infrastructure.rest.dependencies import access_dependency, account_caller
+from src.infrastructure.rest.dependencies import access_dependency, account_caller, client_address_of
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS_SIGN_IN, error_response
 
 logger = logging.getLogger(__name__)
@@ -174,12 +175,17 @@ def read_a_password_link(
             responses={404: error_response("The link is unknown, used or expired; the answer does not say which"),
                        409: error_response("This backend has no password to set that way"),
                        422: error_response("The password is not acceptable; the link stays usable")})
-def replace_a_password_by_link(body: RedeemedLink, access: AccessRuntime = Depends(access_dependency)) -> None:
+def replace_a_password_by_link(
+    body: RedeemedLink, request: Request, access: AccessRuntime = Depends(access_dependency),
+) -> None:
     """Set the password of the link's account and use the link up. Every session, token and client grant
     of the account ends. Needs no login, and starts no session: the holder logs in with the new password."""
     if access.identity is None:
         raise ApiError(409, "conflict", _NO_ACCOUNTS)
+    client = client_address_of(request)
     try:
-        redeem_link(access.identity, body.link, password=body.password, now=epoch_seconds())
+        account = redeem_link(access.identity, body.link, password=body.password, now=epoch_seconds())
     except IdentityRefused as refused:
+        log_login("password-link", client=client, account=None, refused=refused.code)
         raise identity_refusal(refused) from refused
+    log_login("password-link", client=client, account=account)

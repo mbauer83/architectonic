@@ -698,6 +698,11 @@ The backend writes its log to standard output, so Docker's logging driver collec
 five files of 10 MB each, about the last 50 MB of log; change `logging.options` there, or point the
 driver at the organisation's log collector, to keep it longer.
 
+Every login is one entry in that log, a success at `INFO` and a refusal at `WARNING`. An entry names
+the method (`password`, `single-sign-on` or `password-link`), the account's opaque id, the client
+address and, for a refusal, its reason. Where the login names no account, the account is `unknown`.
+No entry carries a password, or what was typed for a login that names no account.
+
 Three stores keep records about people, each with a retention of its own, set in the `auth` section
 ([Every `auth.*` setting](access-configuration.md#every-auth-setting)):
 

@@ -17,7 +17,7 @@ import pytest
 from src.application.access.decision_log import RecordedDecision
 from src.application.identity.accounts import create_account, disable_account
 from src.application.identity.context import Identity
-from src.application.identity.sessions import log_in
+from src.application.identity.sessions import LoggedIn, log_in
 from src.application.identity.tokens import mint_token, principal_of_token
 from src.config import settings
 from src.config.auth_settings import auth_settings
@@ -77,7 +77,7 @@ class TestTheFirstOwner:
 
         logged_in = log_in(_identity(deployment), login="owner", password=_PASSWORD, now=epoch_seconds())
 
-        assert logged_in is not None
+        assert isinstance(logged_in, LoggedIn)
 
     def test_it_is_refused_once_an_owner_exists(self, deployment: Path, capsys: pytest.CaptureFixture[str]) -> None:
         _run("init-administrator", "--login", "owner", "--password-file", _password_file(deployment))
@@ -111,7 +111,7 @@ class TestRecovery:
         _run("recover-administrator", "--login", "lost", "--password-file", _password_file(deployment))
 
         identity = _identity(deployment)
-        assert log_in(identity, login="lost", password=_PASSWORD, now=epoch_seconds()) is not None
+        assert isinstance(log_in(identity, login="lost", password=_PASSWORD, now=epoch_seconds()), LoggedIn)
         with identity.store.reading() as view:
             (notice,) = view.notices_unseen_by(other.id)
         assert notice.kind == "administrator-recovered" and getpass.getuser() in notice.detail
@@ -141,7 +141,8 @@ class TestRecovery:
     def test_recovery_creates_the_owner_where_there_is_no_such_account(self, deployment: Path) -> None:
         _run("recover-administrator", "--login", "rescue", "--password-file", _password_file(deployment))
 
-        assert log_in(_identity(deployment), login="rescue", password=_PASSWORD, now=epoch_seconds()) is not None
+        rescued = log_in(_identity(deployment), login="rescue", password=_PASSWORD, now=epoch_seconds())
+        assert isinstance(rescued, LoggedIn)
 
     def test_recovery_does_not_act_on_a_store_that_is_behind_its_journal(self, deployment: Path) -> None:
         identity = _identity(deployment)
