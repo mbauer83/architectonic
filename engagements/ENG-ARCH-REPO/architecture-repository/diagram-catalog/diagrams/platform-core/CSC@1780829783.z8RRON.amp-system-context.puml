@@ -25,6 +25,8 @@ entity-ids-used:
 - APP@1781976554.AeU7V3.identifier-allocation-service
 - APP@1783872532.OZbaBh.repository-upgrade-framework
 - APP@1795678684.16bibUI.candidate-architecture-service
+- APP@1795678684.UYR1Fca.diagram-layout-composer
+- APP@1796315360.zcYQuXy.organisation-identity-provider
 connection-ids-used:
 - ACT@1712870400.Nn7Oo7.architect---APP@1776149382.lmO0mp.gui-authoring-tool@@archimate-association
 - ACT@1712870400.OLWiNc.devops-engineer---APP@1712870400.kjC6ex.repository-command-line@@archimate-association
@@ -51,23 +53,28 @@ connection-ids-used:
 - APP@1781976554.AeU7V3---APP@1776633697.SCKD2U@@archimate-serving
 - ROL@1776633082.udXPfB---APP@1780783708.Ne0utf@@archimate-association
 - APP@1783872532.OZbaBh---DOB@1780656431.p04R7k@@archimate-access
-- AIF@1712870400.KxvY-B---ACT@1712870400.Pp8Qq8@@archimate-association
-- AIF@1712870400.wuleEe---ACT@1712870400.Ut1Vv1@@archimate-association
-- AIF@1712870400.wuleEe---ROL@1776633082.udXPfB@@archimate-association
-- AIF@1776149386.Ua50xU---ACT@1712870400.Ut1Vv1@@archimate-association
-- AIF@1786793394.ZVeJv9r---ACT@1712870400.Pp8Qq8@@archimate-association
-- APP@1780783991.v6AXNw---AIF@1712870400.wuleEe@@archimate-association
 - AIF@1712870400.KxvY-B---ACT@1712870400.OLWiNc@@archimate-association
 - AIF@1712870400.wuleEe---ACT@1712870400.Rr9Ss9@@archimate-association
-- AIF@1776149386.Ua50xU---ACT@1712870400.Nn7Oo7@@archimate-association
-- AIF@1776149386.Ua50xU---ACT@1712870400.OLWiNc@@archimate-association
-- AIF@1776149386.Ua50xU---ACT@1712870400.Pp8Qq8@@archimate-association
+- AIF@1712870400.wuleEe---ROL@1776633082.udXPfB@@archimate-association
 - AIF@1776149386.Ua50xU---ACT@1712870400.Rr9Ss9@@archimate-association
 - AIF@1786793394.ZVeJv9r---ACT@1712870400.OLWiNc@@archimate-association
+- APP@1780783991.v6AXNw---AIF@1712870400.wuleEe@@archimate-association
 - APP@1777399925.HOOYAQ---APP@1795678684.16bibUI@@archimate-serving
 - APP@1795678684.16bibUI---APP@1795678684.aXwWH6O@@archimate-serving
 - ROL@1780656241.abNYhO---AIF@1780783714.bkIdu0@@archimate-association
 - ROL@1780656241.yswDMB---AIF@1780783714.bkIdu0@@archimate-association
+- AIF@1712870400.KxvY-B---ACT@1712870400.Pp8Qq8@@archimate-association
+- AIF@1712870400.wuleEe---ACT@1712870400.Ut1Vv1@@archimate-association
+- AIF@1776149386.Ua50xU---ACT@1712870400.Nn7Oo7@@archimate-association
+- AIF@1776149386.Ua50xU---ACT@1712870400.OLWiNc@@archimate-association
+- AIF@1776149386.Ua50xU---ACT@1712870400.Pp8Qq8@@archimate-association
+- AIF@1776149386.Ua50xU---ACT@1712870400.Ut1Vv1@@archimate-association
+- AIF@1786793394.ZVeJv9r---ACT@1712870400.Pp8Qq8@@archimate-association
+- APP@1777293136.yaxrWl---APP@1795678684.UYR1Fca@@archimate-serving
+- APP@1780783991.v6AXNw---AIF@1796315360.HoNhx_O@@archimate-association
+- APP@1795196233.qk3Is42---APP@1795678684.UYR1Fca@@archimate-serving
+- APP@1795678684.UYR1Fca---APP@1795678684.aXwWH6O@@archimate-serving
+- APP@1796315360.zcYQuXy---APP@1796315360.MzOK1k2@@archimate-serving
 diagram-entities: {}
 bindings:
 - id: bind-scope
@@ -76,7 +83,7 @@ bindings:
   correspondence_kind: scoped-by
   target:
     entity_id: APP@1780783671.hkrdtm.architecture-management-platform
-last-updated: '2026-12-03T16:20:47Z'
+last-updated: '2026-12-03T16:46:47Z'
 ---
 @startuml amp---system-context
 !include <C4/C4_Component>
@@ -100,6 +107,8 @@ System_Ext(APP_v6AXNw, "AI Agent Host")
 System_Ext(APP_Je9pmw, "Git Hosting")
 System_Ext(APP_JqIBPJ, "Supply-Chain Signal Sources")
 System_Ext(APP_16bibUI, "Candidate Architecture Service")
+System_Ext(APP_UYR1Fca, "Diagram Layout Composer")
+System_Ext(APP_zcYQuXy, "Organisation Identity Provider")
 Person(ROL_udXPfB, "AI Agent")
 Person(ROL_abNYhO, "Risk & Compliance Officer")
 Person(ROL_yswDMB, "Safety / Security Analyst")
@@ -110,11 +119,14 @@ ACT_Pp8Qq8 --> APP_hkrdtm
 ACT_Rr9Ss9 --> APP_hkrdtm
 ACT_Ut1Vv1 --> APP_hkrdtm
 ROL_udXPfB --> APP_hkrdtm
+APP_UYR1Fca --> APP_hkrdtm
 APP_16bibUI --> APP_hkrdtm
 APP_v6AXNw --> APP_hkrdtm
 APP_hkrdtm --> APP_Je9pmw
 APP_hkrdtm --> APP_JqIBPJ
 APP_hkrdtm --> APP_16bibUI
+APP_hkrdtm --> APP_UYR1Fca
+APP_hkrdtm --> APP_zcYQuXy
 ROL_abNYhO --> APP_hkrdtm
 ROL_yswDMB --> APP_hkrdtm
 
@@ -130,5 +142,7 @@ ROL_abNYhO -[hidden]right- ROL_yswDMB
 APP_v6AXNw -[hidden]right- APP_Je9pmw
 APP_Je9pmw -[hidden]right- APP_JqIBPJ
 APP_JqIBPJ -[hidden]right- APP_16bibUI
+APP_16bibUI -[hidden]right- APP_UYR1Fca
+APP_UYR1Fca -[hidden]right- APP_zcYQuXy
 
 @enduml

@@ -44,6 +44,9 @@ entity-ids-used:
 - APP@1786967678.R_K3YAQ.artifact-index-store
 - APP@1786967678.fvvCoDp.artifact-file-store
 - APP@1795678684.16bibUI.candidate-architecture-service
+- APP@1795678684.UYR1Fca.diagram-layout-composer
+- APP@1796315360.lujRaQn.identity-and-access-store
+- APP@1796315360.zcYQuXy.organisation-identity-provider
 connection-ids-used:
 - ACT@1712870400.Nn7Oo7.architect---APP@1776149382.lmO0mp.gui-authoring-tool@@archimate-association
 - ACT@1712870400.OLWiNc.devops-engineer---APP@1712870400.kjC6ex.repository-command-line@@archimate-association
@@ -75,10 +78,10 @@ connection-ids-used:
 - ROL@1776633082.udXPfB---APP@1780783708.Ne0utf@@archimate-association
 - APP@1783872532.OZbaBh---DOB@1780656431.p04R7k@@archimate-access
 - FNC@1780656241.3xVBUQ---SRV@1712870400.e5MCiF@@archimate-association
-- AIF@1712870400.KxvY-B---ACT@1712870400.Pp8Qq8@@archimate-association
-- AIF@1712870400.wuleEe---ACT@1712870400.Ut1Vv1@@archimate-association
+- AIF@1712870400.KxvY-B---ACT@1712870400.OLWiNc@@archimate-association
+- AIF@1712870400.wuleEe---ACT@1712870400.Rr9Ss9@@archimate-association
 - AIF@1712870400.wuleEe---ROL@1776633082.udXPfB@@archimate-association
-- AIF@1776149386.Ua50xU---ACT@1712870400.Ut1Vv1@@archimate-association
+- AIF@1776149386.Ua50xU---ACT@1712870400.Rr9Ss9@@archimate-association
 - APP@1780783991.v6AXNw---AIF@1712870400.wuleEe@@archimate-association
 - SRV@1712870400.Au1Th1---AIF@1712870400.wuleEe@@archimate-serving
 - SRV@1712870400.Qr8St8---AIF@1712870400.wuleEe@@archimate-serving
@@ -86,7 +89,7 @@ connection-ids-used:
 - SRV@1776633088.AIGnSY---AIF@1712870400.wuleEe@@archimate-serving
 - SRV@1776699451.J8ekRD---AIF@1712870400.XjbNQh@@archimate-serving
 - SRV@1776699512.vQKsM9---AIF@1712870400.XjbNQh@@archimate-serving
-- AIF@1786793394.ZVeJv9r---ACT@1712870400.Pp8Qq8@@archimate-association
+- AIF@1786793394.ZVeJv9r---ACT@1712870400.OLWiNc@@archimate-association
 - APP@1712870400.YOOEbL---APP@1777293133.OYEmP1@@archimate-serving
 - APP@1712870400.YOOEbL---APP@1786793392.Ir9SkCr@@archimate-serving
 - APP@1712870400.ca3vm7---APP@1712870400.yNhgdh@@archimate-serving
@@ -105,7 +108,7 @@ connection-ids-used:
 - APP@1777293133.OYEmP1---AIF@1780783713.Ik61W4@@archimate-serving
 - APP@1777293133.OYEmP1---AIF@1780783714.bkIdu0@@archimate-serving
 - APP@1777293133.OYEmP1---AIF@1780783715.qf_Jla@@archimate-serving
-- APP@1786967678.R_K3YAQ---APP@1712870400.v9LvfK@@archimate-serving
+- APP@1786967678.R_K3YAQ---APP@1712870400.yNhgdh@@archimate-serving
 - FNC@1777390460.3ZsfnT---APP@1776149382.lmO0mp@@archimate-association
 - FNC@1781705395.halAQt---APP@1776149382.lmO0mp@@archimate-association
 - FNC@1784532421.PILDZV---APP@1776149382.lmO0mp@@archimate-association
@@ -117,16 +120,23 @@ connection-ids-used:
 - APP@1786967678.R_K3YAQ---APP@1786793392.Ir9SkCr@@archimate-serving
 - APP@1786967678.fvvCoDp---APP@1786967678.R_K3YAQ@@archimate-serving
 - APP@1795678684.16bibUI---APP@1795678684.aXwWH6O@@archimate-serving
-- AIF@1712870400.KxvY-B---ACT@1712870400.OLWiNc@@archimate-association
-- AIF@1712870400.wuleEe---ACT@1712870400.Rr9Ss9@@archimate-association
+- ROL@1780656241.abNYhO---AIF@1780783714.bkIdu0@@archimate-association
+- ROL@1780656241.yswDMB---AIF@1780783714.bkIdu0@@archimate-association
+- AIF@1712870400.KxvY-B---ACT@1712870400.Pp8Qq8@@archimate-association
+- AIF@1712870400.wuleEe---ACT@1712870400.Ut1Vv1@@archimate-association
 - AIF@1776149386.Ua50xU---ACT@1712870400.Nn7Oo7@@archimate-association
 - AIF@1776149386.Ua50xU---ACT@1712870400.OLWiNc@@archimate-association
 - AIF@1776149386.Ua50xU---ACT@1712870400.Pp8Qq8@@archimate-association
-- AIF@1776149386.Ua50xU---ACT@1712870400.Rr9Ss9@@archimate-association
-- AIF@1786793394.ZVeJv9r---ACT@1712870400.OLWiNc@@archimate-association
-- APP@1786967678.R_K3YAQ---APP@1712870400.yNhgdh@@archimate-serving
-- ROL@1780656241.abNYhO---AIF@1780783714.bkIdu0@@archimate-association
-- ROL@1780656241.yswDMB---AIF@1780783714.bkIdu0@@archimate-association
+- AIF@1776149386.Ua50xU---ACT@1712870400.Ut1Vv1@@archimate-association
+- AIF@1786793394.ZVeJv9r---ACT@1712870400.Pp8Qq8@@archimate-association
+- APP@1777293136.yaxrWl---APP@1795678684.UYR1Fca@@archimate-serving
+- APP@1780783991.v6AXNw---AIF@1796315360.HoNhx_O@@archimate-association
+- APP@1786967678.R_K3YAQ---APP@1712870400.v9LvfK@@archimate-serving
+- APP@1795196233.qk3Is42---APP@1795678684.UYR1Fca@@archimate-serving
+- APP@1795678684.UYR1Fca---APP@1795678684.aXwWH6O@@archimate-serving
+- APP@1796315360.lujRaQn---APP@1796315360.2lH6Ty4@@archimate-serving
+- APP@1796315360.lujRaQn---APP@1796315360.MzOK1k2@@archimate-serving
+- APP@1796315360.zcYQuXy---APP@1796315360.MzOK1k2@@archimate-serving
 diagram-entities: {}
 bindings:
 - id: bind-scope
@@ -135,7 +145,7 @@ bindings:
   correspondence_kind: scoped-by
   target:
     entity_id: APP@1780783671.hkrdtm.architecture-management-platform
-last-updated: '2026-12-03T16:20:43Z'
+last-updated: '2026-12-03T16:46:45Z'
 ---
 @startuml amp---containers
 !include <C4/C4_Component>
@@ -156,12 +166,14 @@ System_Boundary(APP_hkrdtm, "Architecture Management Platform") {
   Container(APP_Ir9SkCr, "Workspace Administration Toolkit", "")
   ContainerDb(APP_R_K3YAQ, "Artifact Index Store", "SQLite Runtime")
   ContainerDb(APP_fvvCoDp, "Artifact File Store", "Git VCS, File System Service")
+  ContainerDb(APP_lujRaQn, "Identity and Access Store", "")
   APP_kjC6ex -[hidden]right- APP_lmO0mp
   APP_lmO0mp -[hidden]right- APP_OYEmP1
   APP_OYEmP1 -[hidden]right- APP_Ne0utf
   APP_Ne0utf -[hidden]right- APP_Ir9SkCr
   APP_Ir9SkCr -[hidden]right- APP_R_K3YAQ
   APP_R_K3YAQ -[hidden]right- APP_fvvCoDp
+  APP_fvvCoDp -[hidden]right- APP_lujRaQn
 
 }
 
@@ -174,6 +186,8 @@ System_Ext(APP_v6AXNw, "AI Agent Host")
 System_Ext(APP_Je9pmw, "Git Hosting")
 System_Ext(APP_JqIBPJ, "Supply-Chain Signal Sources")
 System_Ext(APP_16bibUI, "Candidate Architecture Service")
+System_Ext(APP_UYR1Fca, "Diagram Layout Composer")
+System_Ext(APP_zcYQuXy, "Organisation Identity Provider")
 Person(ROL_udXPfB, "AI Agent")
 Person(ROL_abNYhO, "Risk & Compliance Officer")
 Person(ROL_yswDMB, "Safety / Security Analyst")
@@ -194,6 +208,7 @@ APP_Ir9SkCr --> APP_OYEmP1
 APP_lmO0mp --> APP_OYEmP1
 APP_kjC6ex --> APP_OYEmP1
 APP_Ne0utf --> APP_OYEmP1
+APP_UYR1Fca --> APP_OYEmP1
 APP_16bibUI --> APP_OYEmP1
 APP_v6AXNw --> APP_OYEmP1
 APP_v6AXNw --> APP_Ne0utf
@@ -204,6 +219,9 @@ APP_Ir9SkCr --> APP_R_K3YAQ
 APP_OYEmP1 --> APP_fvvCoDp
 APP_R_K3YAQ --> APP_fvvCoDp
 APP_lmO0mp --> APP_16bibUI
+APP_lmO0mp --> APP_UYR1Fca
+APP_OYEmP1 --> APP_lujRaQn
+APP_OYEmP1 --> APP_zcYQuXy
 APP_OYEmP1 --> APP_lmO0mp
 ROL_udXPfB --> APP_Ne0utf
 ROL_abNYhO --> APP_OYEmP1
@@ -220,5 +238,7 @@ ROL_abNYhO -[hidden]right- ROL_yswDMB
 APP_v6AXNw -[hidden]right- APP_Je9pmw
 APP_Je9pmw -[hidden]right- APP_JqIBPJ
 APP_JqIBPJ -[hidden]right- APP_16bibUI
+APP_16bibUI -[hidden]right- APP_UYR1Fca
+APP_UYR1Fca -[hidden]right- APP_zcYQuXy
 
 @enduml

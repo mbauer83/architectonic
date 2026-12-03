@@ -393,7 +393,7 @@ diagram-entities:
   - source_id: rcli
     target_id: op
     conn_type: feedback
-last-updated: '2026-11-27T15:40:48Z'
+last-updated: '2026-12-03T16:47:41Z'
 ---
 @startuml STPA_Control_Structure_Confidential_Assurance_Store_Access
 title STPA Control Structure — Confidential Assurance Store Access

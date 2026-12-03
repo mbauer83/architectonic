@@ -54,7 +54,7 @@ entity-ids-used:
 - APP@1786967678.fvvCoDp.artifact-file-store
 connection-ids-used:
 - APP@1712870400.YOOEbL---APP@1777293133.OYEmP1@@archimate-serving
-- APP@1712870400.ca3vm7---APP@1712870400.YOOEbL@@archimate-serving
+- APP@1712870400.ca3vm7---APP@1712870400.yNhgdh@@archimate-serving
 - APP@1712870400.ca3vm7---APP@1776149382.lmO0mp@@archimate-serving
 - APP@1712870400.ca3vm7---APP@1777293133.OYEmP1@@archimate-serving
 - APP@1712870400.ca3vm7---APP@1777399925.HOOYAQ@@archimate-serving
@@ -105,7 +105,7 @@ connection-ids-used:
 - APP@1777293133.OYEmP1---AIF@1780783714.bkIdu0@@archimate-serving
 - APP@1777293133.OYEmP1---AIF@1780783715.qf_Jla@@archimate-serving
 - APP@1795196233.qk3Is42---APP@1712870400.ca3vm7@@archimate-serving
-- APP@1712870400.ca3vm7---APP@1712870400.yNhgdh@@archimate-serving
+- APP@1712870400.ca3vm7---APP@1712870400.YOOEbL@@archimate-serving
 diagram-entities:
   _direction: top_to_bottom
 connections: []
@@ -171,7 +171,7 @@ bindings:
   correspondence_kind: scoped-by
   target:
     entity_id: APP@1777293133.OYEmP1.architecture-backend
-last-updated: '2026-12-03T16:23:15Z'
+last-updated: '2026-12-03T16:46:49Z'
 ---
 @startuml architecture-backend---write-path
 !include <C4/C4_Component>

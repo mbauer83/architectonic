@@ -26,7 +26,12 @@ entity-ids-used:
 - ACT@1712870400.Pp8Qq8.developer
 - ROL@1776633082.udXPfB.ai-agent
 - OUT@1783330223.620dTh.engagements-plan-concurrently-against-a-shared-staged-baseline
-- GOL@1712870400.Lm2Bn2.enable-concurrent-staged-collaborative-planning
+- APP@1796315360.qxZfn9U.engagement-registry
+- SRV@1796315360.DK39ilG.engagement-hosting-service
+- PRC@1796315360.nAl41te.attach-an-engagement
+- EVT@1796315360.AiCdSjv.engagement-detached
+- REQ@1796315253.A7OpqmJ.serve-several-engagements-from-one-deployment
+- ROL@1796315360.lDMHYgK.system-administrator
 connection-ids-used:
 - ACT@1712870400.Nn7Oo7---BOB@1712870400.so7gfN@@archimate-assignment
 - ACT@1712870400.Pp8Qq8---BOB@1712870400.so7gfN@@archimate-assignment
@@ -44,6 +49,13 @@ connection-ids-used:
 - PRC@1712870400.0Rz5Ex---DOB@1777293141.4dO6js@@archimate-access
 - REQ@1712870400.kOU3al---OUT@1783330223.620dTh@@archimate-realization
 - OUT@1783330223.620dTh---GOL@1712870400.Lm2Bn2@@archimate-realization
+- APP@1796315360.qxZfn9U---SRV@1796315360.DK39ilG@@archimate-association
+- SRV@1796315360.DK39ilG---PRC@1796315360.nAl41te@@archimate-serving
+- ROL@1796315360.lDMHYgK---PRC@1796315360.nAl41te@@archimate-assignment
+- PRC@1796315360.nAl41te---EVT@1796315360.AiCdSjv@@archimate-triggering
+- APP@1796315360.qxZfn9U---REQ@1796315253.A7OpqmJ@@archimate-realization
+- SRV@1796315360.DK39ilG---REQ@1796315253.A7OpqmJ@@archimate-realization
+- REQ@1796315253.A7OpqmJ---OUT@1783330223.620dTh@@archimate-realization
 diagram-entities:
   occurrence:
   - id: occ-engagement-repository-team-b
@@ -83,134 +95,9 @@ bindings:
   correspondence_kind: represents
   target:
     entity_id: ROL@1776633082.udXPfB.ai-agent
-layout:
-  elements:
-    REQ@1712870400.kOU3al:
-      x: 108
-      y: 76
-    REQ@1712870400.Gg4Hh4:
-      x: 344
-      y: 76
-    OUT@1776629112.edEkJa:
-      x: 319
-      y: 194
-    OUT@1783330223.620dTh:
-      x: 24
-      y: 194
-    GOL@1776628205.kCcPph:
-      x: 321
-      y: 326
-    GOL@1712870400.Lm2Bn2:
-      x: 24
-      y: 326
-    PRC@1712870400.0Rz5Ex:
-      x: 679
-      y: 76
-    SRV@1712870400.Uv9Wx9:
-      x: 606
-      y: 201
-    BOB@1712870400.so7gfN:
-      x: 858
-      y: 333
-    ACT@1712870400.Nn7Oo7:
-      x: 632
-      y: 458
-    ACT@1712870400.Pp8Qq8:
-      x: 788
-      y: 458
-    ROL@1776633082.udXPfB:
-      x: 952
-      y: 458
-    occ-engagement-repository-team-b:
-      x: 1373
-      y: 333
-    occ-architect-team-b:
-      x: 1373
-      y: 458
-    occ-developer-team-b:
-      x: 1530
-      y: 458
-    occ-ai-agent-team-b:
-      x: 1692
-      y: 458
-    BOB@1712870400.6Uok0b:
-      x: 1140
-      y: 140
-    DOB@1777293141.4dO6js:
-      x: 1090
-      y: 458
-  relations:
-    BOB@1712870400.6Uok0b---BOB@1712870400.so7gfN@@archimate-association:
-      from:
-        side: left
-        at: 0.5
-      to:
-        side: top
-        at: 0.8441
-      via:
-      - - 1015
-        - 159
-      label:
-        at: 0.6
-        dx: 124
-        dy: 0
-    PRC@1712870400.0Rz5Ex---BOB@1712870400.6Uok0b@@archimate-access:
-      from:
-        side: right
-        at: 0.5
-      to:
-        side: top
-        at: 0.924
-      via:
-      - - 1298
-        - 95
-    PRC@1712870400.0Rz5Ex---BOB@1712870400.so7gfN@@archimate-access:
-      from:
-        side: right
-        at: 0.8421
-      to:
-        side: top
-        at: 0.414
-      via:
-      - - 935
-        - 108
-    DOB@1777293141.4dO6js---BOB@1712870400.6Uok0b@@archimate-association:
-      from:
-        side: top
-        at: 0.9375
-      to:
-        side: bottom
-        at: 0.848
-    DOB@1777293141.4dO6js---BOB@1712870400.so7gfN@@archimate-association:
-      from:
-        side: top
-        at: 0.0962
-      to:
-        side: right
-        at: 0.5
-      via:
-      - - 1110
-        - 352
-    PRC@1712870400.0Rz5Ex---DOB@1777293141.4dO6js@@archimate-access:
-      from:
-        side: right
-        at: 0.1579
-      to:
-        side: bottom
-        at: 0.2885
-      via:
-      - - 1343
-        - 82
-      - - 1343
-        - 540
-      - - 1150
-        - 540
-last-updated: '2026-11-29T12:35:02Z'
+last-updated: '2026-12-03T16:48:49Z'
 ---
-@startuml
-skinparam defaultTextAlignment center
-skinparam wrapWidth 240
-skinparam maxMessageSize 240
+@startuml one-enterprise-repository--many-engagements
 hide stereotype
 
 skinparam defaultFontName SansSerif
@@ -218,19 +105,66 @@ skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 4
 skinparam backgroundColor #FAFAFA
+skinparam defaultTextAlignment center
 
 skinparam linetype ortho
 skinparam nodesep 60
 skinparam ranksep 80
-!define Rel_Triggering(from, to, label) from --> to
-!define Rel_Realization(from, to, label) from ..|> to
-!define Rel_Realization_Up(from, to, label) from .up.|> to
-!define Rel_Serving(from, to, label) from --> to
+!define Rel_Access(from, to, label) from -[dotted]-> to
+!define Rel_Access_Up(from, to, label) from -[dotted]up-> to
+!define Rel_Access_Down(from, to, label) from -[dotted]down-> to
+!define Rel_Access_Left(from, to, label) from -[dotted]left-> to
+!define Rel_Access_Right(from, to, label) from -[dotted]right-> to
+!define Rel_Aggregation(from, to, label) from o-- to
+!define Rel_Aggregation_Up(from, to, label) from o-up- to
+!define Rel_Aggregation_Down(from, to, label) from o-down- to
+!define Rel_Aggregation_Left(from, to, label) from o-left- to
+!define Rel_Aggregation_Right(from, to, label) from o-right- to
+!define Rel_Assignment(from, to, label) from --> to
+!define Rel_Assignment_Up(from, to, label) from -up-> to
+!define Rel_Assignment_Down(from, to, label) from -down-> to
+!define Rel_Assignment_Left(from, to, label) from -left-> to
+!define Rel_Assignment_Right(from, to, label) from -right-> to
 !define Rel_Association(from, to, label) from -- to
+!define Rel_Association_Up(from, to, label) from -up- to
+!define Rel_Association_Down(from, to, label) from -down- to
 !define Rel_Association_Left(from, to, label) from -left- to
 !define Rel_Association_Right(from, to, label) from -right- to
-!define Rel_Access(from, to, label) from -[dotted]-> to
+!define Rel_Composition(from, to, label) from *-- to
+!define Rel_Composition_Up(from, to, label) from *-up- to
+!define Rel_Composition_Down(from, to, label) from *-down- to
+!define Rel_Composition_Left(from, to, label) from *-left- to
+!define Rel_Composition_Right(from, to, label) from *-right- to
+!define Rel_Flow(from, to, label) from ..> to
+!define Rel_Flow_Up(from, to, label) from .up.> to
+!define Rel_Flow_Down(from, to, label) from .down.> to
+!define Rel_Flow_Left(from, to, label) from .left.> to
+!define Rel_Flow_Right(from, to, label) from .right.> to
 !define Rel_Influence(from, to, label) from ..> to
+!define Rel_Influence_Up(from, to, label) from .up.> to
+!define Rel_Influence_Down(from, to, label) from .down.> to
+!define Rel_Influence_Left(from, to, label) from .left.> to
+!define Rel_Influence_Right(from, to, label) from .right.> to
+!define Rel_Realization(from, to, label) from ..|> to
+!define Rel_Realization_Up(from, to, label) from .up.|> to
+!define Rel_Realization_Down(from, to, label) from .down.|> to
+!define Rel_Realization_Left(from, to, label) from .left.|> to
+!define Rel_Realization_Right(from, to, label) from .right.|> to
+!define Rel_Serving(from, to, label) from --> to
+!define Rel_Serving_Up(from, to, label) from -up-> to
+!define Rel_Serving_Down(from, to, label) from -down-> to
+!define Rel_Serving_Left(from, to, label) from -left-> to
+!define Rel_Serving_Right(from, to, label) from -right-> to
+!define Rel_Specialization(from, to, label) from --|> to
+!define Rel_Specialization_Up(from, to, label) from -up-|> to
+!define Rel_Specialization_Down(from, to, label) from -down-|> to
+!define Rel_Specialization_Left(from, to, label) from -left-|> to
+!define Rel_Specialization_Right(from, to, label) from -right-|> to
+!define Rel_Triggering(from, to, label) from --> to
+!define Rel_Triggering_Up(from, to, label) from -up-> to
+!define Rel_Triggering_Down(from, to, label) from -down-> to
+!define Rel_Triggering_Left(from, to, label) from -left-> to
+!define Rel_Triggering_Right(from, to, label) from -right-> to
 skinparam rectangle<<ApplicationGrouping>> {
   BackgroundColor #DBEAEE
   BorderColor #353E41
@@ -247,6 +181,10 @@ skinparam rectangle<<MotivationGrouping>> {
   BackgroundColor #EAE0EF
   BorderColor #3F3842
 }
+skinparam rectangle<<application_component>> {
+  BackgroundColor #B0D0D9
+  BorderColor #353E41
+}
 skinparam rectangle<<business_actor>> {
   BackgroundColor #EDD779
   BorderColor #474124
@@ -258,6 +196,11 @@ skinparam rectangle<<business_object>> {
 skinparam rectangle<<data_object>> {
   BackgroundColor #B0D0D9
   BorderColor #353E41
+}
+skinparam rectangle<<event>> {
+  BackgroundColor #E5DFD3
+  BorderColor #45433F
+  RoundCorner 14
 }
 skinparam rectangle<<goal>> {
   BackgroundColor #D1BADC
@@ -288,96 +231,111 @@ skinparam rectangle<<service>> {
   BorderColor #45433F
   RoundCorner 14
 }
+sprite $archimate_application_component <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4 4.2h7.4v7.6H4z"  fill="#252327" stroke="none"/><path d="M2.30 4.95h1.70v1.30H2.30z" fill="#252327"/><path d="M2.30 7.35h1.70v1.30H2.30z" fill="#252327"/><path d="M2.30 9.75h1.70v1.30H2.30z" fill="#252327"/><path d="M11.40 4.95h1.40v1.30H11.40z" fill="#252327"/><path d="M11.40 7.35h1.40v1.30H11.40z" fill="#252327"/><path d="M11.40 9.75h1.40v1.30H11.40z" fill="#252327"/></svg>
 sprite $archimate_business_actor <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="4" r="1.9"  fill="none" stroke="#252327" stroke-width="1.3"/><path d="M7.35 5.90v4.10h1.30V5.90z" fill="#252327"/><path d="M5.68 13.54L4.72 12.66L7.52 9.56L8.48 10.44z" fill="#252327"/><path d="M7.52 10.44L8.48 9.56L11.28 12.66L10.32 13.54z" fill="#252327"/><path d="M5.00 7.45h6.00v1.30H5.00z" fill="#252327"/></svg>
 sprite $archimate_business_object <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.90 4.20h10.20v1.30H2.90z" fill="#252327"/><path d="M2.90 10.50h10.20v1.30H2.90z" fill="#252327"/><path d="M2.90 5.50v5.00h1.30V5.50z" fill="#252327"/><path d="M11.80 5.50v5.00h1.30V5.50z" fill="#252327"/><path d="M2.90 5.65h10.20v1.30H2.90z" fill="#252327"/></svg>
 sprite $archimate_data_object <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3.00 3.80h10.00v1.30H3.00z" fill="#252327"/><path d="M3.00 10.90h10.00v1.30H3.00z" fill="#252327"/><path d="M3.00 5.10v5.80h1.30V5.10z" fill="#252327"/><path d="M11.70 5.10v5.80h1.30V5.10z" fill="#252327"/><path d="M3.00 4.95h10.00v1.30H3.00z" fill="#252327"/></svg>
+sprite $archimate_event <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3.1 4h5.6a3.8 3.8 0 0 1 0 8H3.1l2.1-4z"  fill="#252327" stroke="none"/></svg>
 sprite $archimate_goal <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.8"  fill="none" stroke="#252327" stroke-width="1.3"/><circle cx="8" cy="8" r="2.9"  fill="none" stroke="#252327" stroke-width="1.3"/><circle cx="8" cy="8" r="1.3" fill="#252327" stroke="none"  stroke-width="1.3"/></svg>
 sprite $archimate_outcome <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="7.4" cy="8.6" r="4.3"  fill="none" stroke="#252327" stroke-width="1.3"/><circle cx="7.4" cy="8.6" r="2.2"  fill="none" stroke="#252327" stroke-width="1.3"/><path d="M10.18 6.93L9.42 5.87L12.52 3.67L13.28 4.73z" fill="#252327"/><path d="M10.20 7.25h2.50v1.30H10.20z" fill="#252327"/><circle cx="7.4" cy="8.6" r=".9" fill="#252327" stroke="none"  stroke-width="1.3"/></svg>
 sprite $archimate_process <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.6 4.1h6.3V2.8l4.5 5.2-4.5 5.2v-1.3H2.6z"  fill="#252327" stroke="none"/></svg>
 sprite $archimate_requirement <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4.4 4.2h8L10.8 11.8h-8z"  fill="#252327" stroke="none"/></svg>
 sprite $archimate_role <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3 3.5h7.8a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H3z"  fill="#252327" stroke="none"/></svg>
 sprite $archimate_service <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3.2 4.1h7.2a2.8 2.8 0 0 1 0 7.8H3.2a2.8 2.8 0 0 1 0-7.8z"  fill="#252327" stroke="none"/></svg>
-top to bottom direction
+skinparam wrapWidth 240
+skinparam maxMessageSize 240
 
 title One Enterprise Repository, Many Engagements
 
-rectangle "Motivation" <<MotivationGrouping>> {
-  rectangle "<$archimate_requirement{scale=1.2}> Two-Tiered Repository" <<requirement>> as REQ_kOU3al
-  rectangle "<$archimate_requirement{scale=1.2}> Promotion Mechanism" <<requirement>> as REQ_Gg4Hh4
-  rectangle "<$archimate_outcome{scale=1.2}> Proven Patterns Promoted and Adopted Across Engagements" <<outcome>> as OUT_edEkJa
-  rectangle "<$archimate_outcome{scale=1.2}> Engagements Plan Concurrently Against a Shared, Staged Baseline" <<outcome>> as OUT_620dTh
-  rectangle "<$archimate_goal{scale=1.2}> Enable Cross-Engagement Architectural Reuse" <<goal>> as GOL_kCcPph
-  rectangle "<$archimate_goal{scale=1.2}> Plan Collaboratively in a Unified, Staged Repository System" <<goal>> as GOL_Lm2Bn2
+rectangle "Motivation" <<MotivationGrouping>> as DOM_motivation {
+  rectangle "Goals" <<MotivationGrouping>> as GRPT_motivation_1 {
+    rectangle "<$archimate_goal{scale=1.2}> Enable Cross-Engagement Architectural Reuse" <<goal>> as GOL_kCcPph
+    rectangle "<$archimate_goal{scale=1.2}> Enable Concurrent, Staged Collaborative Planning" <<goal>> as GOL_Lm2Bn2
+  }
+  GOL_kCcPph -[hidden]right- GOL_Lm2Bn2
+
+  rectangle "Outcomes" <<MotivationGrouping>> as GRPT_motivation_2 {
+    rectangle "<$archimate_outcome{scale=1.2}> Proven Patterns Promoted and Adopted Across Engagements" <<outcome>> as OUT_edEkJa
+    rectangle "<$archimate_outcome{scale=1.2}> Engagements Plan Concurrently Against a Shared, Staged Baseline" <<outcome>> as OUT_620dTh
+  }
+  OUT_edEkJa -[hidden]right- OUT_620dTh
+
+  rectangle "Requirements" <<MotivationGrouping>> as GRPT_motivation_3 {
+    rectangle "<$archimate_requirement{scale=1.2}> Two-Tiered Repository" <<requirement>> as REQ_kOU3al
+    rectangle "<$archimate_requirement{scale=1.2}> Promotion Mechanism" <<requirement>> as REQ_Gg4Hh4
+    rectangle "<$archimate_requirement{scale=1.2}> Serve Several Engagements from One Deployment" <<requirement>> as REQ_A7OpqmJ
+  }
+  REQ_kOU3al -[hidden]right- REQ_Gg4Hh4
+  REQ_Gg4Hh4 -[hidden]right- REQ_A7OpqmJ
+
 }
 
-rectangle "Common" <<CommonGrouping>> {
-  rectangle "<$archimate_process{scale=1.2}> Promote Artifacts" <<process>> as PRC_0Rz5Ex
-  rectangle "<$archimate_service{scale=1.2}> Repository Promotion Service" <<service>> as SRV_Uv9Wx9
+rectangle "Business" <<BusinessGrouping>> as DOM_business {
+  rectangle "Business Objects" <<BusinessGrouping>> as GRPT_business_1 {
+    rectangle "<$archimate_business_object{scale=1.2}> Enterprise Repository" <<business_object>> as BOB_6Uok0b
+    rectangle "<$archimate_business_object{scale=1.2}> Engagement Repository" <<business_object>> as BOB_so7gfN
+  }
+  BOB_6Uok0b -[hidden]right- BOB_so7gfN
+
+  rectangle "Business Actors" <<BusinessGrouping>> as GRPT_business_2 {
+    rectangle "<$archimate_business_actor{scale=1.2}> Architect" <<business_actor>> as ACT_Nn7Oo7
+    rectangle "<$archimate_business_actor{scale=1.2}> Developer" <<business_actor>> as ACT_Pp8Qq8
+  }
+  ACT_Nn7Oo7 -[hidden]right- ACT_Pp8Qq8
+
+}
+DOM_motivation -[hidden]down- DOM_business
+
+rectangle "Common" <<CommonGrouping>> as DOM_common {
+  rectangle "<$archimate_process{scale=1.2}> Attach an Engagement\n«Business Process»" <<process>> as PRC_nAl41te
+  rectangle "<$archimate_event{scale=1.2}> Engagement Detached\n«Application Event»" <<event>> as EVT_AiCdSjv
+  PRC_nAl41te -[hidden]down- EVT_AiCdSjv
+
+  rectangle "<$archimate_service{scale=1.2}> Engagement Hosting Service\n«Application Service»" <<service>> as SRV_DK39ilG
+
+  rectangle "<$archimate_role{scale=1.2}> System Administrator\n«Business Role»" <<role>> as ROL_lDMHYgK
+  SRV_DK39ilG -[hidden]down- ROL_lDMHYgK
+
+  rectangle "<$archimate_service{scale=1.2}> Repository Promotion Service\n«Application Service»" <<service>> as SRV_Uv9Wx9
+
+  rectangle "<$archimate_process{scale=1.2}> Promote Artifacts\n«Business Process»" <<process>> as PRC_0Rz5Ex
+
+  rectangle "<$archimate_role{scale=1.2}> AI Agent\n«Business Role»" <<role>> as ROL_udXPfB
+  PRC_0Rz5Ex -[hidden]down- ROL_udXPfB
+
 }
 
-rectangle "Business" <<BusinessGrouping>> {
-  rectangle "<$archimate_business_object{scale=1.2}> Enterprise Repository" <<business_object>> as BOB_6Uok0b
-}
+rectangle "Application" <<ApplicationGrouping>> as DOM_application {
+  rectangle "<$archimate_application_component{scale=1.2}> Engagement Registry\n«Module»" <<application_component>> as APP_qxZfn9U
 
-rectangle "Team / Project A" <<BusinessGrouping>> {
-  rectangle "<$archimate_business_object{scale=1.2}> Engagement Repository" <<business_object>> as BOB_so7gfN
-  rectangle "<$archimate_business_actor{scale=1.2}> Architect" <<business_actor>> as ACT_Nn7Oo7
-  rectangle "<$archimate_business_actor{scale=1.2}> Developer" <<business_actor>> as ACT_Pp8Qq8
-  rectangle "<$archimate_role{scale=1.2}> AI Agent" <<role>> as ROL_udXPfB
-}
-
-rectangle "Team / Project B" <<BusinessGrouping>> {
-  rectangle "<$archimate_business_object{scale=1.2}> Engagement Repository" <<business_object>> as BOB_so7gfN__2
-  rectangle "<$archimate_business_actor{scale=1.2}> Architect" <<business_actor>> as ACT_Nn7Oo7__2
-  rectangle "<$archimate_business_actor{scale=1.2}> Developer" <<business_actor>> as ACT_Pp8Qq8__2
-  rectangle "<$archimate_role{scale=1.2}> AI Agent" <<role>> as ROL_udXPfB__2
-}
-
-rectangle "Application" <<ApplicationGrouping>> {
   rectangle "<$archimate_data_object{scale=1.2}> Global Entity Reference File" <<data_object>> as DOB_4dO6js
-}
+  APP_qxZfn9U -[hidden]down- DOB_4dO6js
 
-' --- Auto-layout: spread and position groupings ---
-REQ_kOU3al -[hidden]right- REQ_Gg4Hh4
-REQ_Gg4Hh4 -[hidden]right- OUT_edEkJa
-OUT_edEkJa -[hidden]right- OUT_620dTh
-OUT_620dTh -[hidden]right- GOL_kCcPph
-GOL_kCcPph -[hidden]right- GOL_Lm2Bn2
-PRC_0Rz5Ex -[hidden]right- SRV_Uv9Wx9
-BOB_so7gfN -[hidden]right- ACT_Nn7Oo7
-ACT_Nn7Oo7 -[hidden]right- ACT_Pp8Qq8
-ACT_Pp8Qq8 -[hidden]right- ROL_udXPfB
-BOB_so7gfN__2 -[hidden]right- ACT_Nn7Oo7__2
-ACT_Nn7Oo7__2 -[hidden]right- ACT_Pp8Qq8__2
-ACT_Pp8Qq8__2 -[hidden]right- ROL_udXPfB__2
-BOB_6Uok0b -[hidden]down- BOB_so7gfN
-BOB_so7gfN -[hidden]right- BOB_so7gfN__2
+}
 
 ' Connections
-ACT_Nn7Oo7 --> BOB_so7gfN
-ACT_Pp8Qq8 --> BOB_so7gfN
-PRC_0Rz5Ex -down-> BOB_6Uok0b
-BOB_6Uok0b -- BOB_so7gfN : 1 -> 1..* | An enterprise repository serves and receives promotions from one or more engagement repositories.
+ACT_Nn7Oo7 -up-> BOB_so7gfN
+ACT_Pp8Qq8 -up-> BOB_so7gfN
+PRC_0Rz5Ex -[dotted]up-> BOB_6Uok0b
+BOB_6Uok0b -- BOB_so7gfN : 1 -> 1..*
 DOB_4dO6js -up- BOB_6Uok0b
-PRC_0Rz5Ex -down-> BOB_so7gfN
+PRC_0Rz5Ex -[dotted]up-> BOB_so7gfN
 DOB_4dO6js -up- BOB_so7gfN
-ROL_udXPfB -down- BOB_so7gfN
-OUT_edEkJa ..|> GOL_kCcPph
-REQ_Gg4Hh4 ..|> OUT_edEkJa
-REQ_kOU3al ..|> OUT_edEkJa
-PRC_0Rz5Ex ..|> SRV_Uv9Wx9
+ROL_udXPfB -up- BOB_so7gfN
+OUT_edEkJa .up.|> GOL_kCcPph
+REQ_Gg4Hh4 .up.|> OUT_edEkJa
+REQ_kOU3al .up.|> OUT_edEkJa
+PRC_0Rz5Ex .up.|> SRV_Uv9Wx9
 SRV_Uv9Wx9 .up.|> REQ_Gg4Hh4
-
-' Team / Project B — same model entities as Team A, drawn at their occurrences
-ACT_Nn7Oo7__2 --> BOB_so7gfN__2
-ACT_Pp8Qq8__2 --> BOB_so7gfN__2
-ROL_udXPfB__2 -down- BOB_so7gfN__2
-BOB_6Uok0b -- BOB_so7gfN__2
-DOB_4dO6js -up- BOB_so7gfN__2
-' Promotion produces the per-engagement global entity reference files
-Rel_Access(PRC_0Rz5Ex, DOB_4dO6js, "")
-' Two-tier structure realizes concurrent planning, which realizes the collaborative-planning goal
-Rel_Realization(REQ_kOU3al, OUT_620dTh, "")
-Rel_Realization(OUT_620dTh, GOL_Lm2Bn2, "")
+PRC_0Rz5Ex -[dotted]down-> DOB_4dO6js
+REQ_kOU3al .up.|> OUT_620dTh
+OUT_620dTh .up.|> GOL_Lm2Bn2
+APP_qxZfn9U -up- SRV_DK39ilG
+SRV_DK39ilG --> PRC_nAl41te
+ROL_lDMHYgK --> PRC_nAl41te
+PRC_nAl41te --> EVT_AiCdSjv
+APP_qxZfn9U .up.|> REQ_A7OpqmJ
+SRV_DK39ilG .up.|> REQ_A7OpqmJ
+REQ_A7OpqmJ .up.|> OUT_620dTh
 
 @enduml

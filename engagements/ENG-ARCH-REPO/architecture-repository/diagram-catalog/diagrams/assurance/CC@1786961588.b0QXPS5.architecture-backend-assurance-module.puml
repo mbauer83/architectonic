@@ -102,7 +102,7 @@ bindings:
   correspondence_kind: scoped-by
   target:
     entity_id: APP@1777293133.OYEmP1.architecture-backend
-last-updated: '2026-12-03T16:23:14Z'
+last-updated: '2026-12-03T16:46:50Z'
 ---
 @startuml architecture-backend---assurance-module
 !include <C4/C4_Component>

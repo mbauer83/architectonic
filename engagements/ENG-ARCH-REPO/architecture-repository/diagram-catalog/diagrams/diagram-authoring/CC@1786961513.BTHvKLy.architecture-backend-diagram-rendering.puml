@@ -36,6 +36,8 @@ connection-ids-used:
 - APP@1777293133.OYEmP1---AIF@1780783713.Ik61W4@@archimate-serving
 - APP@1777293133.OYEmP1---AIF@1780783714.bkIdu0@@archimate-serving
 - APP@1777293133.OYEmP1---AIF@1780783715.qf_Jla@@archimate-serving
+- APP@1777293136.yaxrWl---APP@1795678684.UYR1Fca@@archimate-serving
+- APP@1795196233.qk3Is42---APP@1795678684.UYR1Fca@@archimate-serving
 diagram-entities: {}
 connections: []
 view_derivations:
@@ -97,7 +99,7 @@ bindings:
   correspondence_kind: scoped-by
   target:
     entity_id: APP@1777293133.OYEmP1.architecture-backend
-last-updated: '2026-12-03T16:20:45Z'
+last-updated: '2026-12-03T16:46:52Z'
 ---
 @startuml architecture-backend---diagram-rendering
 !include <C4/C4_Component>
@@ -112,7 +114,17 @@ title Architecture Backend — Diagram Rendering
 
 System_Boundary(APP_OYEmP1, "Architecture Backend") {
   Component(APP_AeU7V3, "Identifier Allocation Service", "")
+  Boundary(GRP_e0vtbVx, "Diagram Rendering", "group") {
+    Component(APP_SCKD2U, "Diagram Scaffolder", "")
+    Component(APP_yaxrWl, "PlantUML Renderer", "")
+    Component(APP_qk3Is42, "Rendered Geometry Reader", "")
+    APP_SCKD2U -[hidden]right- APP_yaxrWl
+    APP_yaxrWl -[hidden]right- APP_qk3Is42
+
+  }
+  APP_AeU7V3 -[hidden]right- GRP_e0vtbVx
 
 }
 
+APP_SCKD2U --> APP_AeU7V3
 @enduml

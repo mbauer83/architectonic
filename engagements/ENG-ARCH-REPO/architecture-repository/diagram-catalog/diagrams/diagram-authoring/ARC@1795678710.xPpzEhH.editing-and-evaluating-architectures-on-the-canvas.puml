@@ -16,6 +16,10 @@ entity-ids-used:
 - DOB@1795205132.Yy_f6ES.diagram-layout
 - DOB@1795548363.1MP0Ygs.candidate-architecture
 - DOB@1795678685.NUVUwrt.stress-analysis
+- APP@1781705596.n8Pikk.datatype-diagram-type-module
+- APP@1795183439.qZQBRYr.sequence-diagram-type-module
+- APP@1795183439.CIs6wyJ.activity-diagram-type-module
+- REQ@1795678685.0iGUiHR.edit-a-diagram-on-its-canvas
 connection-ids-used:
 - APP@1776149382.lmO0mp---APP@1795678684.aXwWH6O@@archimate-composition
 - APP@1777293136.yaxrWl---APP@1795678684.UYR1Fca@@archimate-serving
@@ -27,95 +31,10 @@ connection-ids-used:
 - APP@1795678684.UYR1Fca---DOB@1795205132.Yy_f6ES@@archimate-access
 - APP@1795678684.aXwWH6O---DOB@1795205132.Yy_f6ES@@archimate-access
 - DOB@1795678685.NUVUwrt---DOB@1795548363.1MP0Ygs@@archimate-association
-layout:
-  elements:
-    APP@1795678684.aXwWH6O:
-      x: 108
-      y: 141
-    APP@1776149382.lmO0mp:
-      x: 39
-      y: 83
-      w: 234
-      h: 120
-    APP@1795678684.UYR1Fca:
-      x: 424
-      y: 141
-    APP@1795196233.qk3Is42:
-      x: 309
-      y: 230
-    APP@1777293136.yaxrWl:
-      x: 580
-      y: 230
-    APP@1795678684.16bibUI:
-      x: 64
-      y: 320
-    APP@1777399925.HOOYAQ:
-      x: 52
-      y: 420
-    DOB@1795205132.Yy_f6ES:
-      x: 1035
-      y: 391
-    DOB@1795548363.1MP0Ygs:
-      x: 794
-      y: 391
-    DOB@1795678685.NUVUwrt:
-      x: 818
-      y: 516
-  relations:
-    APP@1795678684.UYR1Fca---APP@1795678684.aXwWH6O@@archimate-serving:
-      from:
-        side: left
-        at: 0.5
-      to:
-        side: right
-        at: 0.5
-    APP@1795196233.qk3Is42---APP@1795678684.UYR1Fca@@archimate-serving:
-      from:
-        side: top
-        at: 0.77
-      to:
-        side: bottom
-        at: 0.23
-    APP@1795678684.aXwWH6O---DOB@1795205132.Yy_f6ES@@archimate-access:
-      from:
-        side: bottom
-        at: 0.66
-      to:
-        side: top
-        at: 0.334
-      via:
-      - - 201
-        - 210
-      - - 1081
-        - 210
-    APP@1795678684.16bibUI---DOB@1795548363.1MP0Ygs@@archimate-access:
-      from:
-        side: right
-        at: 0.5
-      to:
-        side: top
-        at: 0.5
-      via:
-      - - 884
-        - 339
-    APP@1777293136.yaxrWl---APP@1795678684.UYR1Fca@@archimate-serving:
-      from:
-        side: top
-        at: 0.1465
-      to:
-        side: bottom
-        at: 0.8844
-    APP@1795678684.UYR1Fca---DOB@1795205132.Yy_f6ES@@archimate-access:
-      from:
-        side: right
-        at: 0.5
-      to:
-        side: top
-        at: 0.8
-      via:
-      - - 1145
-        - 160
-last-updated: '2026-11-28T22:10:45Z'
+- APP@1781705596.n8Pikk---REQ@1795678685.0iGUiHR@@archimate-realization
+- APP@1795183439.qZQBRYr---REQ@1795678685.0iGUiHR@@archimate-realization
+- APP@1795183439.CIs6wyJ---REQ@1795678685.0iGUiHR@@archimate-realization
+last-updated: '2026-12-03T16:48:47Z'
 ---
 @startuml editing-and-evaluating-architectures-on-the-canvas
 hide stereotype
@@ -189,6 +108,10 @@ skinparam rectangle<<ApplicationGrouping>> {
   BackgroundColor #DBEAEE
   BorderColor #353E41
 }
+skinparam rectangle<<MotivationGrouping>> {
+  BackgroundColor #EAE0EF
+  BorderColor #3F3842
+}
 skinparam rectangle<<application_component>> {
   BackgroundColor #B0D0D9
   BorderColor #353E41
@@ -197,38 +120,56 @@ skinparam rectangle<<data_object>> {
   BackgroundColor #B0D0D9
   BorderColor #353E41
 }
+skinparam rectangle<<requirement>> {
+  BackgroundColor #D1BADC
+  BorderColor #3F3842
+  DiagonalCorner 10
+}
 sprite $archimate_application_component <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4 4.2h7.4v7.6H4z"  fill="#252327" stroke="none"/><path d="M2.30 4.95h1.70v1.30H2.30z" fill="#252327"/><path d="M2.30 7.35h1.70v1.30H2.30z" fill="#252327"/><path d="M2.30 9.75h1.70v1.30H2.30z" fill="#252327"/><path d="M11.40 4.95h1.40v1.30H11.40z" fill="#252327"/><path d="M11.40 7.35h1.40v1.30H11.40z" fill="#252327"/><path d="M11.40 9.75h1.40v1.30H11.40z" fill="#252327"/></svg>
 sprite $archimate_data_object <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3.00 3.80h10.00v1.30H3.00z" fill="#252327"/><path d="M3.00 10.90h10.00v1.30H3.00z" fill="#252327"/><path d="M3.00 5.10v5.80h1.30V5.10z" fill="#252327"/><path d="M11.70 5.10v5.80h1.30V5.10z" fill="#252327"/><path d="M3.00 4.95h10.00v1.30H3.00z" fill="#252327"/></svg>
+sprite $archimate_requirement <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4.4 4.2h8L10.8 11.8h-8z"  fill="#252327" stroke="none"/></svg>
 skinparam wrapWidth 240
-top to bottom direction
-
 skinparam maxMessageSize 240
 
 title Editing and Evaluating Architectures on the Canvas
 
-rectangle "Application Components" <<ApplicationGrouping>> as GRPT_1 {
-  rectangle "<$archimate_application_component{scale=1.2}> GUI Authoring Tool\n«Service»" <<application_component>> as APP_lmO0mp {
-    rectangle "<$archimate_application_component{scale=1.2}> Diagram Canvas" <<application_component>> as APP_aXwWH6O
-  }
-  rectangle "<$archimate_application_component{scale=1.2}> Diagram Layout Composer" <<application_component>> as APP_UYR1Fca
-  rectangle "<$archimate_application_component{scale=1.2}> PlantUML Renderer\n«Module»" <<application_component>> as APP_yaxrWl
-  rectangle "<$archimate_application_component{scale=1.2}> Rendered Geometry Reader\n«Module»" <<application_component>> as APP_qk3Is42
-  rectangle "<$archimate_application_component{scale=1.2}> Candidate Architecture Service" <<application_component>> as APP_16bibUI
-  rectangle "<$archimate_application_component{scale=1.2}> Staged Write Transaction Manager\n«Module»" <<application_component>> as APP_HOOYAQ
-}
-APP_lmO0mp -[hidden]right- APP_UYR1Fca
-APP_UYR1Fca -[hidden]right- APP_yaxrWl
-APP_yaxrWl -[hidden]right- APP_qk3Is42
-APP_16bibUI -[hidden]right- APP_HOOYAQ
-APP_lmO0mp -[hidden]down- APP_16bibUI
+rectangle "Motivation" <<MotivationGrouping>> as DOM_motivation {
+  rectangle "<$archimate_requirement{scale=1.2}> Edit a Diagram on Its Canvas" <<requirement>> as REQ_0iGUiHR
 
-rectangle "Data Objects" <<ApplicationGrouping>> as GRPT_2 {
-  rectangle "<$archimate_data_object{scale=1.2}> Diagram Layout" <<data_object>> as DOB_Yy_f6ES
-  rectangle "<$archimate_data_object{scale=1.2}> Candidate Architecture" <<data_object>> as DOB_1MP0Ygs
-  rectangle "<$archimate_data_object{scale=1.2}> Stress Analysis" <<data_object>> as DOB_NUVUwrt
 }
-DOB_Yy_f6ES -[hidden]right- DOB_1MP0Ygs
-DOB_1MP0Ygs -[hidden]right- DOB_NUVUwrt
+
+rectangle "Application" <<ApplicationGrouping>> as DOM_application {
+  rectangle "Application Components" <<ApplicationGrouping>> as GRPT_application_1 {
+    rectangle "<$archimate_application_component{scale=1.2}> Datatype Diagram Type Module\n«Module»" <<application_component>> as APP_n8Pikk
+    rectangle "<$archimate_application_component{scale=1.2}> Sequence Diagram Type Module\n«Module»" <<application_component>> as APP_qZQBRYr
+    rectangle "<$archimate_application_component{scale=1.2}> Activity Diagram Type Module\n«Module»" <<application_component>> as APP_CIs6wyJ
+    rectangle "<$archimate_application_component{scale=1.2}> GUI Authoring Tool\n«Service»" <<application_component>> as APP_lmO0mp {
+      rectangle "<$archimate_application_component{scale=1.2}> Diagram Canvas" <<application_component>> as APP_aXwWH6O
+    }
+    rectangle "<$archimate_application_component{scale=1.2}> Diagram Layout Composer" <<application_component>> as APP_UYR1Fca
+    rectangle "<$archimate_application_component{scale=1.2}> PlantUML Renderer\n«Module»" <<application_component>> as APP_yaxrWl
+    rectangle "<$archimate_application_component{scale=1.2}> Rendered Geometry Reader\n«Module»" <<application_component>> as APP_qk3Is42
+    rectangle "<$archimate_application_component{scale=1.2}> Candidate Architecture Service" <<application_component>> as APP_16bibUI
+    rectangle "<$archimate_application_component{scale=1.2}> Staged Write Transaction Manager\n«Module»" <<application_component>> as APP_HOOYAQ
+  }
+  APP_n8Pikk -[hidden]right- APP_qZQBRYr
+  APP_qZQBRYr -[hidden]right- APP_CIs6wyJ
+  APP_CIs6wyJ -[hidden]right- APP_lmO0mp
+  APP_UYR1Fca -[hidden]right- APP_yaxrWl
+  APP_yaxrWl -[hidden]right- APP_qk3Is42
+  APP_qk3Is42 -[hidden]right- APP_16bibUI
+  APP_n8Pikk -[hidden]down- APP_UYR1Fca
+  APP_UYR1Fca -[hidden]down- APP_HOOYAQ
+
+  rectangle "Data Objects" <<ApplicationGrouping>> as GRPT_application_2 {
+    rectangle "<$archimate_data_object{scale=1.2}> Diagram Layout" <<data_object>> as DOB_Yy_f6ES
+    rectangle "<$archimate_data_object{scale=1.2}> Candidate Architecture" <<data_object>> as DOB_1MP0Ygs
+    rectangle "<$archimate_data_object{scale=1.2}> Stress Analysis" <<data_object>> as DOB_NUVUwrt
+  }
+  DOB_Yy_f6ES -[hidden]right- DOB_1MP0Ygs
+  DOB_1MP0Ygs -[hidden]right- DOB_NUVUwrt
+
+}
 
 ' Connections
 APP_yaxrWl --> APP_UYR1Fca
@@ -240,5 +181,8 @@ APP_UYR1Fca --> APP_aXwWH6O
 APP_UYR1Fca -[dotted]down-> DOB_Yy_f6ES
 APP_aXwWH6O -[dotted]-> DOB_Yy_f6ES
 DOB_NUVUwrt -- DOB_1MP0Ygs
+APP_n8Pikk .up.|> REQ_0iGUiHR
+APP_qZQBRYr .up.|> REQ_0iGUiHR
+APP_CIs6wyJ .up.|> REQ_0iGUiHR
 
 @enduml

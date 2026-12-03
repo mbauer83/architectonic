@@ -42,14 +42,14 @@ connection-ids-used:
 - APP@1780656430.m-U5S1---DOB@1780656431.ApaPcg@@archimate-access
 - APP@1780656431.E0fzqZ---DOB@1780656431.ApaPcg@@archimate-access
 - APP@1780656431.XFD85E---DOB@1780656431.ApaPcg@@archimate-access
-- APP@1780656431.e2zPs6---DOB@1780656431.dRnK-o@@archimate-access
+- APP@1780656431.e2zPs6---DOB@1780656431.p04R7k@@archimate-access
 - APP@1780783993.JqIBPJ---APP@1780656431.e2zPs6@@archimate-serving
 - APP@1782080499.KqDjXG---DOB@1780656431.ApaPcg@@archimate-access
-- APP@1783872532.OZbaBh---DOB@1780656431.ApaPcg@@archimate-access
+- APP@1783872532.OZbaBh---DOB@1780656431.p04R7k@@archimate-access
 - FNC@1784532421.PILDZV---APP@1776149382.lmO0mp@@archimate-association
 - FNC@1784532421.PILDZV---DOB@1784532438.IU4RE4@@archimate-access
 - FNC@1784532421.PILDZV---DOB@1784532443.6ruT_G@@archimate-access
-- APP@1780656431.E0fzqZ---APP@1780656431.e2zPs6@@archimate-serving
+- APP@1780656431.E0fzqZ---APP@1780656431.GnsLC8@@archimate-serving
 - FNC@1780656241.3xVBUQ---SRV@1712870400.e5MCiF@@archimate-association
 - FNC@1780656241.z9Ac33---DOB@1780656431.H-xFye@@archimate-access
 - FNC@1780656241.0hyhf0---DOB@1780656431.p04R7k@@archimate-access
@@ -60,9 +60,9 @@ connection-ids-used:
 - APP@1780656431.E0fzqZ---APP@1780656430.m-U5S1@@archimate-serving
 - APP@1780656431.E0fzqZ---FNC@1784502389.EhfOy5@@archimate-association
 - APP@1780656431.E0fzqZ---FNC@1784502392.wHsa2g@@archimate-association
-- APP@1780656431.E0fzqZ---APP@1780656431.GnsLC8@@archimate-serving
-- APP@1780656431.e2zPs6---DOB@1780656431.p04R7k@@archimate-access
-- APP@1783872532.OZbaBh---DOB@1780656431.p04R7k@@archimate-access
+- APP@1780656431.E0fzqZ---APP@1780656431.e2zPs6@@archimate-serving
+- APP@1780656431.e2zPs6---DOB@1780656431.dRnK-o@@archimate-access
+- APP@1783872532.OZbaBh---DOB@1780656431.ApaPcg@@archimate-access
 diagram-entities: {}
 bindings:
 - id: bind-scope
@@ -71,7 +71,7 @@ bindings:
   correspondence_kind: scoped-by
   target:
     entity_id: GRP@1780819145.rW_2nX.assurance-module
-last-updated: '2026-12-03T16:23:15Z'
+last-updated: '2026-12-03T16:46:51Z'
 ---
 @startuml assurance-module---components
 !include <C4/C4_Component>
