@@ -107,7 +107,7 @@ const target = useCandidateTargetState(svc, (write) => {
   }[write])
 })
 const applicable = computed(() => (summary.value?.state === 'draft' || summary.value?.state === 'candidate')
-  && !target.standing.value)
+  && target.standing.value === 'none')
 const applied = async (how: string) => {
   toast(`Applied ${summary.value?.name ?? candidateId.value} ${how}.`)
   await candidates.load()
@@ -190,7 +190,7 @@ onMounted(async () => {
           Apply as a target state…
         </PermittedButton>
         <button
-          v-if="summary"
+          v-if="summary && target.known.value"
           type="button"
           class="btn btn-sm"
           data-testid="abandon-candidate"

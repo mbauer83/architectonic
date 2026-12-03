@@ -5,8 +5,12 @@
  *
  * *onWritten* is told which write landed, before the confirmation closes, so the page that owns the
  * candidate can read it again: the confirmation is gone by the time it could say so.
+ *
+ * Where the target state stands has three answers, and the first is "not read yet": a page that offers
+ * *Abandon…* before the candidate's record is read would offer Reject and Delete without the "withdraw
+ * first" step for a candidate the model names, so nothing is offered on that answer.
  */
-import { ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { Effect } from 'effect'
 import type { ModelService } from '../../application/ModelService'
 import type { OperationStanding, TargetStateIds } from '../../domain/schemas/candidates'
@@ -17,6 +21,9 @@ export type CandidateTargetStateAccess = Pick<
   ModelService, 'applyCandidateAsTargetState' | 'moveCandidateIntoBaseline' | 'withdrawCandidateTargetState'
   | 'readCandidate'
 >
+
+/** Where a candidate's target state stands: not read yet, not in the model, or in it at these ids. */
+export type TargetStanding = 'unread' | 'none' | TargetStateIds
 
 /** Which of the three writes a confirmation is for. */
 export type TargetWrite = 'apply' | 'move' | 'withdraw'
@@ -39,8 +46,11 @@ type Answer = Omit<TargetPreview, 'write' | 'candidate'> & { readonly written: b
 export function useCandidateTargetState(
   svc: CandidateTargetStateAccess, onWritten: (write: TargetWrite) => void = () => {},
 ) {
-  /** Where the candidate's target state stands; null when it is not in the model as one. */
-  const standing = shallowRef<TargetStateIds | null>(null)
+  const standing = shallowRef<TargetStanding>('unread')
+  /** Whether it is known where the target state stands: what anything offered on that answer waits for. */
+  const known = computed(() => standing.value !== 'unread')
+  /** Where the target state stands in the model; null where it does not, or is not read yet. */
+  const ids = computed(() => (typeof standing.value === 'string' ? null : standing.value))
   const preview = shallowRef<TargetPreview | null>(null)
   const busy = ref(false)
   const error = ref<string | null>(null)
@@ -77,10 +87,11 @@ export function useCandidateTargetState(
   const ask = (write: TargetWrite, id: string, dryRun: boolean): Promise<Answer> =>
     Effect.runPromise(asked[write](id, dryRun))
 
-  /** Read where *id*'s target state stands. */
+  /** Read where *id*'s target state stands. Until the read answers, and where it fails, it is not known. */
   const load = async (id: string): Promise<void> => {
+    standing.value = 'unread'
     const read = await Effect.runPromise(svc.readCandidate(id)).catch(() => null)
-    standing.value = read ? targetStateOf(read.record) : null
+    if (read) standing.value = targetStateOf(read.record) ?? 'none'
   }
 
   /** Ask what *write* would do to *id*; nothing is written. */
@@ -109,7 +120,7 @@ export function useCandidateTargetState(
     return true
   }
 
-  return { standing, preview, busy, error, load, open, close, confirm }
+  return { standing, known, ids, preview, busy, error, load, open, close, confirm }
 }
 
 export type CandidateTargetState = ReturnType<typeof useCandidateTargetState>
