@@ -58,7 +58,7 @@ PARAPHRASES: tuple[tuple[str, str], ...] = (
     ("APP@1776633697.SCKD2U", "sets up the skeleton of a new drawing from a list of chosen elements"),
     ("APP@1777399924.5n_KQJ", "runs many creates and edits together as one all-or-nothing operation"),
     ("APP@1780656431.E0fzqZ", "the encrypted database holding safety and security analyses"),
-    ("APP@1780783708.Ne0utf", "the stdio process an agent host launches for query-only access through the backend"),
+    ("APP@1780783708.Ne0utf", "the local relay program an agent host launches to reach the backend's tool endpoints"),
     ("APP@1780783992.Je9pmw", "the remote service such as GitHub or GitLab where the shared copies live"),
     ("APP@1782080485.uTC8zx", "serialises every change to the encrypted safety database, one at a time"),
     ("APP@1784017465.SZJSV5", "works out indirect relations from chains of existing connections"),
