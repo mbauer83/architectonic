@@ -105,7 +105,7 @@ pepper. Before it:
 
 In a Docker deployment, `docker-compose.yml` mounts the identity store and the revocation journal on
 volumes of their own, `arch-identity` and `arch-identity-journal`. A compose file kept from 0.12
-lacks the second; take the current one, or add the volume as it does.
+has neither; take the current one, or add both volumes as it does.
 
 &nbsp;
 

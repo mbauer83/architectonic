@@ -48,13 +48,35 @@ uv run arch-backend --restart --daemon
 | Admin | `--admin-mode` | Direct enterprise authoring, exclusively through the admin operations surface (`/admin/api/*`); standard authoring tools stay engagement-only even here; GUI shows a banner |
 | Read-only | `--read-only` | Every architecture-repository mutation is denied on every interface (REST, MCP, GUI) by the server-side authorization policy — authoring, group and viewpoint writes, promotion, save/submit/discard |
 
-**Listening beyond this machine.** The backend listens on `127.0.0.1` and has no authentication:
-whoever reaches its port can read and change the repositories it serves. `--host` with any address
-other than a loopback one is refused unless you also pass `--allow-remote-without-auth`, or set
-`backend.allow_remote_without_auth: true` in `config/settings.yaml`. Opt in only where something
-else guards the address: a VPN, a firewall, or an authenticating reverse proxy. The Docker image does
-not opt in; the shipped `docker-compose.yml` passes the flag, for the reason given in
-[Docker Compose Deployment](docker-compose.md#intranet-access-and-https).
+**Listening beyond this machine.** The backend listens on `127.0.0.1`. Without accounts
+(`auth.mode: none`, the default) it has no authentication: whoever reaches its port can read and
+change the repositories it serves. `--host` with any address other than a loopback one is accepted
+when the backend serves accounts (`auth.mode: required`; see
+[Accounts and Access: Configuration](access-configuration.md)). Without accounts it is refused
+unless you also pass `--allow-remote-without-auth`, or set `backend.allow_remote_without_auth: true`
+in `config/settings.yaml`. Opt in only where something else guards the address: a VPN, a firewall,
+or an authenticating reverse proxy. The Docker image does not opt in, and the shipped
+`docker-compose.yml` serves accounts. A container serves without accounts only when `.env` sets
+both `ARCH_AUTH_MODE=none` and `ARCH_ALLOW_REMOTE_WITHOUT_AUTH=true`; `docker-compose.demo.yml`
+passes the flag itself. See [Docker Compose Deployment](docker-compose.md#the-intranet-setup).
+
+**Several engagements.** `--engagement NAME` serves a further engagement beside the one the backend
+starts with, and may be given more than once. `NAME` is an engagement that `arch-workspace.yaml`
+declares; a name it does not declare, or one that is served already, stops the start.
+
+```bash
+uv run arch-backend --daemon --engagement CLIENT-B --engagement CLIENT-C
+```
+
+Each engagement served is reached at an address of its own, `/e/<name>/`, for the GUI, REST and MCP
+alike: `/e/CLIENT-B/diagrams`, `/e/CLIENT-B/api/entities`, `/e/CLIENT-B/mcp/read`. With one
+engagement served, an address without the prefix means that engagement, as before. With several,
+none is the default: the GUI takes a reader whose address names no engagement to the same page of
+the first one they may open, and a REST or MCP request for repository content must name one. A name
+may hold letters, digits, `.`, `_` and `-`, up to 64 characters, and begins with a letter or digit.
+An engagement that is not served and one the caller reads nothing of are both answered as not
+found. A system administrator of a backend with accounts can also attach and detach engagements
+while it runs; see [Attaching an engagement](access-configuration.md#attaching-an-engagement).
 
 **The names it answers to.** Every request, to the GUI, REST and MCP alike, must be addressed to a
 loopback name (`localhost`, `127.0.0.1`, `[::1]`) or to one listed in `ARCH_ALLOWED_HOSTS`;
@@ -252,6 +274,7 @@ format, precedence, and empty-state behavior.
 | `arch-mcp-stdio-read` / `arch-mcp-stdio-write` | Architecture MCP servers (stdio bridges) |
 | `arch-mcp-stdio-assurance-read` / `arch-mcp-stdio-assurance-write` | Assurance MCP servers |
 | `arch-write-cli` | Command-line authoring against the write pipeline |
+| `arch-identity …` | The identity store of a backend with accounts: the first system administrator, recovery, backup and restore — see [Accounts and Access: Configuration](access-configuration.md#the-first-system-administrator) |
 | `arch-assurance …` | Assurance store/archive management — see [Assurance CLI](../04-assurance/storage-and-confidentiality.md#cli-reference) |
 | `tools/assurance/ingest_security_signals.py` | Generate an SBOM, acquire OSV data, and ingest one signal snapshot |
 
