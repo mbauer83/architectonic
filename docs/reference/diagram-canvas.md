@@ -11,8 +11,14 @@ for reading one, see [Reading a diagram](../03-modeling/diagramming.md#reading-a
 | Diagram | **Edit** opens |
 |---|---|
 | ArchiMate, in the engagement repository | edit mode on the canvas |
-| ArchiMate with a hand-written body (`manual-layout`) | nothing; the page offers **Lay out automatically…** first |
-| ArchiMate in the enterprise repository, and every other diagram type | the diagram's editor page |
+| Sequence, activity or data type, in the engagement repository | edit mode on the canvas, editing the diagram's own content; see [Sequence, activity and data-type diagrams](../03-modeling/editing-diagrams.md#sequence-activity-and-data-type-diagrams) |
+| Any of these with a hand-written body (`manual-layout`) | nothing; the page offers **Lay out automatically…** first |
+| A diagram in the enterprise repository, and every other diagram type | the diagram's editor page |
+
+The rest of this page describes the ArchiMate canvas. On a sequence, activity or data-type diagram
+the edit bar has **Undo**, **Redo**, **▤ Shapes**, the change list, **Discard** and **Save**; the
+layout items (**Automatic layout**, **Check layout**) appear on a data-type diagram only, whose cards
+are arranged freely.
 
 &nbsp;
 
