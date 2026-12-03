@@ -62,6 +62,10 @@ class _FakeStore:
     def update_analysis(self, analysis_id: str, **attrs: Any) -> None:
         self._analyses[analysis_id].update(attrs)
 
+    def list_analysis_members(self, analysis_id: str) -> list[str]:
+        """No analysis here draws in another's nodes; the port's read, answered as a store would."""
+        return []
+
     # nodes (for analysis-scoped count)
     def add_node(self, analysis_id: str, tlp: str = "TLP:WHITE") -> None:
         self._n += 1

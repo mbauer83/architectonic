@@ -40,6 +40,9 @@ class AnalysisWorkingSet(NamedTuple):
     nodes: list[dict[str, Any]]
     edges: list[dict[str, Any]]
     authored_node_ids: frozenset[str]
+    #: Whether a node the analysis authored or borrowed is withheld from this reader. Said, never
+    #: counted or named: a participant the reader may not see stays unseen.
+    visibility_limited: bool = False
 
     @property
     def node_ids(self) -> frozenset[str]:
@@ -52,7 +55,7 @@ def analysis_working_set(
     analysis_id: str,
 ) -> AnalysisWorkingSet:
     """Return the exposure-filtered nodes and edges ``analysis_id`` reasons over."""
-    authored, _withheld = policy.filter_nodes(store.list_nodes(analysis_id=analysis_id))
+    authored, authored_withheld = policy.filter_nodes(store.list_nodes(analysis_id=analysis_id))
     authored_ids = frozenset(str(node.get("node_id", "")) for node in authored)
 
     borrowed_ids = [
@@ -60,11 +63,14 @@ def analysis_working_set(
         if node_id not in authored_ids
     ]
     borrowed_records = [store.get_node(node_id) for node_id in borrowed_ids]
-    borrowed, _withheld_borrowed = policy.filter_nodes(
+    borrowed, borrowed_withheld = policy.filter_nodes(
         [record for record in borrowed_records if record is not None]
     )
 
     nodes = [*authored, *borrowed]
     node_ids = frozenset(str(node.get("node_id", "")) for node in nodes)
     edges = policy.filter_edges(store.list_edges(), node_ids)
-    return AnalysisWorkingSet(nodes=nodes, edges=edges, authored_node_ids=authored_ids)
+    return AnalysisWorkingSet(
+        nodes=nodes, edges=edges, authored_node_ids=authored_ids,
+        visibility_limited=bool(authored_withheld or borrowed_withheld),
+    )

@@ -95,7 +95,7 @@ def run_grc_complete(graph: ExposedGraph) -> dict[str, object]:
     The graph is what the reader may see, of one analysis or of the store (`exposed_graph`), so a gap
     names only a node the reader could list.
     """
-    all_nodes, all_edges = graph.nodes, graph.edges
+    all_nodes, all_edges = graph.own_nodes, graph.edges
 
     checks: dict[str, _CheckEntry] = {}
 

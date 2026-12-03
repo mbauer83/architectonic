@@ -58,7 +58,7 @@ def run_cast_complete(graph: ExposedGraph, baselines: list[dict[str, object]]) -
     `exposed_baselines`), so a gap names only a node the reader could list and the baseline count is
     of baselines the reader could list.
     """
-    all_nodes, all_edges = graph.nodes, graph.edges
+    all_nodes, all_edges = graph.own_nodes, graph.edges
 
     incidents = [n for n in all_nodes if str(n.get("node_type", "")) == "incident"]
     has_incidents = len(incidents) > 0

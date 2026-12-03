@@ -32,7 +32,7 @@ def build_policy() -> tuple[AssuranceContext, AssuranceExposurePolicy]:
 
 
 class AnalysisView(NamedTuple):
-    """One analysis as this reader may see it: the analysis itself, and the graph it authored."""
+    """One analysis as this reader may see it: the analysis itself, and the graph it reasons over."""
 
     ctx: AssuranceContext
     policy: AssuranceExposurePolicy
