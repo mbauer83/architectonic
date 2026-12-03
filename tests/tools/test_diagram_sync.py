@@ -504,7 +504,7 @@ class TestNestedGroupingsSurviveReconciliation:
             _reconciled_authored_groupings,
         )
 
-        return _reconciled_authored_groupings(fm, "@startuml\n@enduml\n", records)
+        return _reconciled_authored_groupings(fm, "@startuml\n@enduml\n", records, frozenset())
 
     def _record(self, artifact_id: str):
         from dataclasses import make_dataclass

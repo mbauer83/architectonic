@@ -27,11 +27,11 @@ from typing import NamedTuple
 
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.domain.diagrams.bindings import SCOPE_KEYS, scope_entity_ids
-from src.domain.diagrams.diagram_type_field import diagram_type_of, stated_diagram_type
-from src.domain.diagrams.relation_key import labels_by_relation
+from src.domain.diagrams.diagram_type_field import stated_diagram_type
 from src.infrastructure.rendering.diagram_selection import connections_among, resolve_diagram_selection
 
 from .coerce import as_optional_str_list
+from .diagram_generated_body import generated_body, instance_statements
 from .diagram_references import diagram_entities_are_authoritative, full_entity_spellings
 from .parse_existing import ParsedDiagram
 
@@ -127,6 +127,7 @@ def rendered_membership(
     connection_ids: list[str] | None,
     authored_groupings: list[dict[str, object]] | None = None,
     manual_layout: bool | None = None,
+    diagram_entities: dict[str, object] | None = None,
 ) -> RenderedMembership:
     """Resolve a stated membership into a body and the references that match it.
 
@@ -142,9 +143,11 @@ def rendered_membership(
     author had chosen not to draw. Raises ``ValueError`` with the alternative when the
     diagram's body is not the generator's to rewrite; ``manual_layout=False`` in the same edit hands
     it back.
+
+    ``diagram_entities`` is what the same edit states about the diagram's drawings, None where it
+    states nothing and the stored statements stand. Either way the body draws them (`generated_body`).
     """
     from src.application.repo_path_helpers import diagram_source_root  # noqa: PLC0415
-    from src.infrastructure.rendering.diagram_builder import generate_puml_body  # noqa: PLC0415
 
     from .named_diagram import diagram_a_write_names  # noqa: PLC0415
     from .parse_existing import parse_diagram_file  # noqa: PLC0415
@@ -180,13 +183,9 @@ def rendered_membership(
     # boxes it wants is stating them all, and merging would make a group impossible to delete.
     groupings = stored if authored_groupings is None else authored_groupings
     return RenderedMembership(
-        puml=generate_puml_body(
-            str(fm.get("name", "")),
-            entities,
-            connections,
-            diagram_type=diagram_type_of(fm),
-            edge_labels=labels_by_relation(fm.get("edge-labels")) or None,
-            authored_groupings=groupings or None,
+        puml=generated_body(
+            parsed, entities, connections, repo_root=repo_root, verifier=verifier, groupings=groupings,
+            instances=instance_statements(parsed, diagram_entities),
         ),
         entity_ids_used=entity_ids_used,
         connection_ids_used=connection_ids_used,

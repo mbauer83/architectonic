@@ -218,6 +218,84 @@ class TestStatingTheMembership:
         assert set(_frontmatter(path)["entity-ids-used"]) == {kept, dropped}
 
 
+class TestARegeneratedBodyDrawsWhatTheDiagramStatesAboutItsDrawings:
+    """A second drawing of an element, and a box that holds only second drawings, are the diagram's
+    own statements. Both writes that regenerate a stored body drew neither: the frontmatter went on
+    stating them, the picture lost them, and a reconcile then removed the box as emptied."""
+
+    _AGAIN = "goal-again"
+    _BOX = "Second Team"
+
+    def _with_a_second_drawing(self, repo: Path) -> tuple[str, Path, list[str], str]:
+        driver = _entity(repo, "driver", "Market Pressure")
+        goal = _entity(repo, "goal", "Answer Faster")
+        diagram_id, path = _diagram_of(repo, [driver, goal])
+        stated = mcp.artifact_edit_diagram(
+            artifact_id=diagram_id, entity_ids=[driver, goal],
+            diagram_entities={"occurrence": [{"id": self._AGAIN, "backing_entity_id": goal}]},
+            authored_groupings=[{"label": self._BOX, "entity-ids": [self._AGAIN]}],
+            dry_run=False, repo_root=str(repo),
+        )
+        assert stated["wrote"], stated
+        return diagram_id, path, [driver, goal], f"{_alias(goal)}__2"
+
+    def _boxes(self, path: Path) -> list[tuple[object, object]]:
+        stored = parse_diagram_file(path).frontmatter.get("authored-groupings") or []
+        return [(box.get("label"), box.get("entity-ids")) for box in stored]
+
+    def test_statements_made_beside_the_membership_are_drawn(self, repo: Path) -> None:
+        _diagram_id, path, _members, second_drawing = self._with_a_second_drawing(repo)
+
+        body = parse_diagram_file(path).puml_body
+
+        assert second_drawing in body
+        assert f'"{self._BOX}"' in body
+
+    def test_restating_the_membership_keeps_the_second_drawing_and_its_box(self, repo: Path) -> None:
+        diagram_id, path, members, second_drawing = self._with_a_second_drawing(repo)
+
+        result = mcp.artifact_edit_diagram(
+            artifact_id=diagram_id, entity_ids=members, dry_run=False, repo_root=str(repo)
+        )
+
+        assert result["wrote"], result
+        body = parse_diagram_file(path).puml_body
+        assert second_drawing in body
+        assert f'"{self._BOX}"' in body
+
+    def test_a_reconcile_keeps_the_second_drawing_and_its_box(self, repo: Path) -> None:
+        diagram_id, path, _members, second_drawing = self._with_a_second_drawing(repo)
+
+        synced = mcp.artifact_edit_diagram(
+            artifact_id=diagram_id, puml="auto-sync", dry_run=False, repo_root=str(repo)
+        )
+
+        assert synced["wrote"], synced
+        assert not [warning for warning in synced["warnings"] if "left the diagram" in warning]
+        assert self._boxes(path) == [(self._BOX, [self._AGAIN])]
+        body = parse_diagram_file(path).puml_body
+        assert second_drawing in body
+        assert f'"{self._BOX}"' in body
+
+    def test_a_second_drawing_of_a_member_that_left_goes_with_it(self, repo: Path) -> None:
+        """The box is kept for a drawing the diagram still makes, not for any id it once named."""
+        diagram_id, path, members, second_drawing = self._with_a_second_drawing(repo)
+        driver, _goal = members
+        narrowed = mcp.artifact_edit_diagram(
+            artifact_id=diagram_id, entity_ids=[driver], dry_run=False, repo_root=str(repo)
+        )
+        assert narrowed["wrote"], narrowed
+        assert second_drawing not in parse_diagram_file(path).puml_body
+
+        synced = mcp.artifact_edit_diagram(
+            artifact_id=diagram_id, puml="auto-sync", dry_run=False, repo_root=str(repo)
+        )
+
+        assert synced["wrote"], synced
+        assert self._boxes(path) == []
+        assert second_drawing not in parse_diagram_file(path).puml_body
+
+
 class TestWhenTheBodyIsNotTheGeneratorsToRewrite:
     def test_a_manual_layout_diagram_is_refused_with_the_alternative(self, repo: Path) -> None:
         kept = _entity(repo, "goal", "Kept Goal")

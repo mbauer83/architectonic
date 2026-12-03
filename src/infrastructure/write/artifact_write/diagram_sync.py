@@ -34,8 +34,6 @@ from src.application.repo_path_helpers import diagram_source_root
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.application.verification.drawn_relations import diagram_body_is_reconcile_owned
 from src.domain.artifact_id import stable_conn_id, stable_id
-from src.domain.diagrams.diagram_type_field import diagram_type_of
-from src.domain.diagrams.relation_key import labels_by_relation
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.domain.repository.frontmatter import parse_frontmatter
 from src.infrastructure.rendering.diagram_selection import connections_among
@@ -55,6 +53,7 @@ from ._sync_helpers import (
 from .boundary import assert_engagement_write_root
 from .coerce import as_optional_str_list
 from .diagram_edit import edit_diagram
+from .diagram_generated_body import further_drawings_of, generated_body, instance_statements
 from .diagram_membership import is_scope_bound
 from .parse_existing import ParsedDiagram, parse_diagram_file
 from .types import SyncDiagramToModelResult, WriteResult
@@ -206,8 +205,13 @@ def _reconciled_authored_groupings(
     fm: dict,
     puml_body: str,
     entity_records: list,
+    further_drawings: frozenset[str],
 ) -> tuple[list[dict[str, object]], list[str]]:
     """The diagram's authored groupings, reconciled against the surviving entities.
+
+    A member is an entity or one of its *further_drawings* — an occurrence the diagram states of an
+    entity that survives. Read against the entities alone, a box of second drawings lost every
+    member and was removed, with a warning that they had left a diagram still stating them.
 
     Frontmatter ``authored-groupings`` is authoritative once present. A diagram that
     predates the field migrates its hand-authored grouping rectangles out of the
@@ -227,7 +231,9 @@ def _reconciled_authored_groupings(
         source = _captured_authored_groupings(puml_body, entity_records, parse_labeled_groupings)
 
     surviving_short = {stable_id(record.artifact_id) for record in entity_records}
-    pruned = pruned_groupings(source, lambda member: stable_id(member) in surviving_short)
+    pruned = pruned_groupings(
+        source, lambda member: stable_id(member) in surviving_short or member in further_drawings,
+    )
     warnings = [
         f"authored grouping '{label}': member {member} left the diagram and was dropped"
         for label, member in pruned.dropped_members
@@ -328,8 +334,6 @@ def sync_diagram_to_model(
     Raises ValueError for scope-bound (model-backed) diagrams — use
     ``refresh_diagram`` for those.
     """
-    from src.infrastructure.rendering.diagram_builder import generate_puml_body  # noqa: PLC0415
-
     assert_engagement_write_root(repo_root)
 
     _find = verifier.registry.find_file_by_id if verifier.registry is not None else None
@@ -351,8 +355,6 @@ def sync_diagram_to_model(
 
     existing_entity_ids: list[str] = as_optional_str_list(fm.get("entity-ids-used")) or []
     existing_conn_ids: list[str] = as_optional_str_list(fm.get("connection-ids-used")) or []
-    diagram_type = diagram_type_of(fm)
-    name = str(fm.get("name", ""))
 
     fm_entity_records, removed_entity_ids = resolve_entities(existing_entity_ids, store)
     fm_conn_records, removed_conn_ids = resolve_connections(existing_conn_ids, store)
@@ -379,8 +381,10 @@ def sync_diagram_to_model(
             deleted_diagram=False,
         )
 
-    existing_edge_labels = labels_by_relation(fm.get("edge-labels")) or None
-    authored_groupings, grouping_warnings = _reconciled_authored_groupings(fm, parsed.puml_body, entity_records)
+    instances = instance_statements(parsed)
+    authored_groupings, grouping_warnings = _reconciled_authored_groupings(
+        fm, parsed.puml_body, entity_records, further_drawings_of(instances, entity_records),
+    )
     # Reported on both paths below: a hand-laid-out diagram goes out of date the same way, and
     # keeping its body verbatim is a reason to say so, not a reason to stay quiet.
     staleness_warnings = _undrawn_connection_report(store, entity_records, conn_records)
@@ -416,13 +420,9 @@ def sync_diagram_to_model(
             deleted_diagram=False,
         )
 
-    puml = generate_puml_body(
-        name,
-        entity_records,
-        conn_records,
-        diagram_type=diagram_type,
-        edge_labels=existing_edge_labels,
-        authored_groupings=authored_groupings or None,
+    puml = generated_body(
+        parsed, entity_records, conn_records, repo_root=repo_root, verifier=verifier,
+        groupings=authored_groupings, instances=instances,
     )
 
     write_result = edit_diagram(

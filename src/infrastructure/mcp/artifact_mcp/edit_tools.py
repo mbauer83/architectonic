@@ -285,7 +285,7 @@ def artifact_edit_diagram(
         puml, entity_ids, connection_ids, authored_groupings = artifact_write_ops.rendered_membership(
             repo_root=root, store=repo_cached(key), verifier=verifier, artifact_id=artifact_id,
             entity_ids=entity_ids, connection_ids=connection_ids, authored_groupings=authored_groupings,
-            manual_layout=manual_layout)
+            manual_layout=manual_layout, diagram_entities=diagram_entities)
 
     kwargs: dict[str, Any] = {
         k: v for k, v in (
