@@ -214,6 +214,27 @@ class TestWhenTheBodyIsNotTheGeneratorsToRewrite:
             )
 
 
+    def test_handing_the_body_back_and_naming_the_members_is_one_edit(self, repo: Path) -> None:
+        """`manual_layout=false` beside `entity_ids` was refused for being manual-layout, with the
+        advice to set `manual_layout=false`; the same two statements in two calls were accepted."""
+        kept = _entity(repo, "goal", "Kept Goal")
+        dropped = _entity(repo, "goal", "Dropped Goal")
+        diagram_id, path = _diagram_of(repo, [kept, dropped])
+        assert mcp.artifact_edit_diagram(
+            artifact_id=diagram_id, manual_layout=True, dry_run=False, repo_root=str(repo)
+        )["wrote"]
+
+        result = mcp.artifact_edit_diagram(
+            artifact_id=diagram_id, manual_layout=False, entity_ids=[kept], dry_run=False, repo_root=str(repo)
+        )
+
+        assert result["wrote"], result
+        stored = _frontmatter(path)
+        assert stored["entity-ids-used"] == [kept]
+        assert stored.get("manual-layout") is not True
+        assert _alias(dropped) not in _body(path)
+
+
 class TestSupplyingABodyIsADifferentRequest:
     def test_puml_with_entity_ids_still_takes_the_callers_body(self, repo: Path) -> None:
         """Unchanged behaviour: the caller supplies both the picture and the membership."""

@@ -68,12 +68,19 @@ def is_standalone(parsed: ParsedDiagram, verifier: ArtifactVerifier) -> bool:
     )
 
 
-def membership_refusal(parsed: ParsedDiagram, verifier: ArtifactVerifier) -> str | None:
+def membership_refusal(
+    parsed: ParsedDiagram, verifier: ArtifactVerifier, *, manual_layout: bool | None = None,
+) -> str | None:
     """Why this diagram's membership cannot be set through ``entity_ids``, or None if it can.
 
     Each message names the operation that *does* change what the diagram draws, because a refusal
     whose only content is "no" leaves the caller to guess — and guessing is what produced the
     delete-and-recreate workaround this operation exists to remove.
+
+    ``manual_layout`` is what the same edit states about the body's ownership, None where it states
+    nothing. False hands the body back to the generator, so an edit that says so and names the
+    members is one request; read against the stored flag alone it was refused with the advice to do
+    what it was doing.
     """
     if is_scope_bound(parsed):
         return (
@@ -87,7 +94,7 @@ def membership_refusal(parsed: ParsedDiagram, verifier: ArtifactVerifier) -> str
             "entity-ids-used only records what those entities reference. Pass diagram_entities to "
             "change what it draws."
         )
-    if parsed.frontmatter.get("manual-layout") is True:
+    if parsed.frontmatter.get("manual-layout") is True and manual_layout is not False:
         return (
             "This diagram is manual-layout: its body is kept verbatim, so a membership change alone "
             "would leave the removed entity drawn and the next sync would record it again. Pass puml "
@@ -119,6 +126,7 @@ def rendered_membership(
     entity_ids: list[str] | None,
     connection_ids: list[str] | None,
     authored_groupings: list[dict[str, object]] | None = None,
+    manual_layout: bool | None = None,
 ) -> RenderedMembership:
     """Resolve a stated membership into a body and the references that match it.
 
@@ -129,7 +137,8 @@ def rendered_membership(
     ``connection_ids`` omitted means "whatever the model connects these members with", the rule
     ``artifact_create_diagram`` already applies — not "keep the old list", which would retain
     connections to entities that just left. Raises ``ValueError`` with the alternative when the
-    diagram's body is not the generator's to rewrite.
+    diagram's body is not the generator's to rewrite; ``manual_layout=False`` in the same edit hands
+    it back.
     """
     from src.application.repo_path_helpers import diagram_source_root  # noqa: PLC0415
     from src.infrastructure.rendering.diagram_builder import generate_puml_body  # noqa: PLC0415
@@ -143,7 +152,7 @@ def rendered_membership(
         raise ValueError(f"Diagram '{artifact_id}' not found under {diagram_source_root(repo_root)}")
 
     parsed = parse_diagram_file(diagram_path)
-    refusal = membership_refusal(parsed, verifier)
+    refusal = membership_refusal(parsed, verifier, manual_layout=manual_layout)
     if refusal is not None:
         raise ValueError(refusal)
 
