@@ -9,6 +9,7 @@ from src.application.modeling.artifact_write import format_diagram_puml
 from src.application.modeling.artifact_write_layout import ensure_puml_layout, rebuild_puml_layout
 from src.application.repo_path_helpers import diagram_source_root
 from src.application.verification.artifact_verifier import ArtifactVerifier
+from src.domain.diagrams.bindings import scope_entity_ids
 from src.domain.diagrams.diagram_format_version import (
     FIRST_FORMAT_VERSION,
     newer_format_refusal,
@@ -198,7 +199,8 @@ def edit_diagram(
     eff_authored_groupings = stated_groupings if stated_groupings is not None else _existing_ag
     # A caller may name an entity by its short id; recorded beside the full id the body's inference
     # finds, it was listed twice (B83). Normalised here, where the caller's statement enters.
-    eff_entity_ids_used = full_entity_spellings(entity_ids_used, named_in)
+    stated_entity_ids_used = full_entity_spellings(entity_ids_used, named_in)
+    eff_entity_ids_used = stated_entity_ids_used
     if eff_entity_ids_used is None:
         eff_entity_ids_used = as_optional_str_list(fm.get("entity-ids-used"))
     # Kept apart on purpose. Merging a caller's own argument with what a new body draws is right;
@@ -275,6 +277,11 @@ def edit_diagram(
             elements, diagram_type=diagram_type, name=eff_name, repo_root=repo_root, verifier=verifier,
             edge_labels=eff_edge_labels,
         )
+        if scope_entity_ids(bound.bindings):
+            # A projection of a scope decides what the diagram draws, and so what it records: what was
+            # stored is what an earlier projection drew. Carried, an entity the model has since moved
+            # out of the scope stayed recorded on a picture that no longer drew it.
+            eff_entity_ids_used, stored_connection_ids_used = stated_entity_ids_used, None
     elif puml is not None:
         drawn = body_from_supplied_puml(
             puml, diagram_type=diagram_type, repo_root=repo_root,

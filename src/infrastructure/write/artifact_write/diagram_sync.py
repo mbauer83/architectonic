@@ -27,16 +27,17 @@ path only.  Model-backed (scope-bound) diagrams must be refreshed via
 raises ValueError.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 
 from src.application.repo_path_helpers import diagram_source_root
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.application.verification.drawn_relations import diagram_body_is_reconcile_owned
-from src.domain.artifact_id import stable_conn_id
+from src.domain.artifact_id import stable_conn_id, stable_id
 from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.relation_key import labels_by_relation
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
+from src.domain.repository.frontmatter import parse_frontmatter
 from src.infrastructure.rendering.diagram_selection import connections_among
 from src.infrastructure.write.artifact_write.named_diagram import diagram_a_write_names
 
@@ -56,7 +57,7 @@ from .coerce import as_optional_str_list
 from .diagram_edit import edit_diagram
 from .diagram_membership import is_scope_bound
 from .parse_existing import ParsedDiagram, parse_diagram_file
-from .types import SyncDiagramToModelResult
+from .types import SyncDiagramToModelResult, WriteResult
 
 
 def _refuse_stated_references_unless_body_is_kept(parsed: ParsedDiagram) -> None:
@@ -79,6 +80,24 @@ def _refuse_stated_references_unless_body_is_kept(parsed: ParsedDiagram) -> None
         "its body, and the reference lists follow what that body draws. Omit them and the sync "
         "records what it drew, or pass entity_ids/connection_ids with a literal puml to state both."
     )
+
+
+def _no_longer_recorded(stored: Mapping[str, object], written: WriteResult) -> tuple[list[str], list[str]]:
+    """The entities and connections a re-projection stopped recording, as the stored lists spelled them.
+
+    Reported the way the reconcile reports what it removed: a refresh may stop recording something, and
+    must not do it without saying so.
+    """
+    now = (
+        parse_frontmatter(written.content) if written.content is not None
+        else parse_diagram_file(written.path).frontmatter
+    )
+
+    def gone(key: str, identity: Callable[[str], str]) -> list[str]:
+        kept = {identity(reference) for reference in as_optional_str_list(now.get(key)) or []}
+        return [r for r in as_optional_str_list(stored.get(key)) or [] if identity(r) not in kept]
+
+    return gone("entity-ids-used", stable_id), gone("connection-ids-used", stable_conn_id)
 
 
 def _reconciled_from_the_model(parsed: ParsedDiagram, verifier: ArtifactVerifier) -> bool:
@@ -132,24 +151,32 @@ def refresh_diagram(
         #
         # Spellings only — `current_reference_spellings` returns the same ids in the same order, so
         # this adds no membership and removes none, which a refresh must never do.
+        #
+        # Not for a scope-bound diagram. Its lists are not an author's: the projection decides what it
+        # draws and the edit records that. Stated here, the stored lists read as the caller's own and
+        # were kept whole, so an entity that had left the scope stayed referenced and undeletable.
         fm = parsed.frontmatter
+        respelled = {} if is_scope_bound(parsed) else {
+            f"{kind}_ids_used": current_reference_spellings(
+                as_optional_str_list(fm.get(f"{kind}-ids-used")) or [], store
+            )
+            for kind in ("entity", "connection")
+        }
         write_result = edit_diagram(
         assert_write_root=assert_engagement_write_root,
             repo_root=repo_root,
             verifier=verifier,
             clear_repo_caches=clear_repo_caches,
             artifact_id=artifact_id,
-            entity_ids_used=current_reference_spellings(
-                as_optional_str_list(fm.get("entity-ids-used")) or [], store
-            ),
-            connection_ids_used=current_reference_spellings(
-                as_optional_str_list(fm.get("connection-ids-used")) or [], store
-            ),
+            **respelled,
             # A refresh is the user asking for the picture to be rebuilt, so the generated
             # ranking is recomputed here and only here. Hand-placed hidden links still
             # survive it — the optimizer replaces its own block, never anyone else's.
             rebuild_layout=True,
             dry_run=dry_run,
+        )
+        dropped_entities, dropped_connections = (
+            _no_longer_recorded(fm, write_result) if is_scope_bound(parsed) else ([], [])
         )
         return SyncDiagramToModelResult(
             wrote=write_result.wrote,
@@ -158,8 +185,8 @@ def refresh_diagram(
             content=write_result.content,
             warnings=write_result.warnings,
             verification=write_result.verification,
-            removed_entity_ids=[],
-            removed_connection_ids=[],
+            removed_entity_ids=dropped_entities,
+            removed_connection_ids=dropped_connections,
             deleted_diagram=False,
         )
 
