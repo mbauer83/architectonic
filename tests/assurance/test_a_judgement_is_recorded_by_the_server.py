@@ -110,32 +110,52 @@ class TestVexAssessment:
     _URL = "/api/assurance/arch-artifacts/APP@1/vex-assessments"
 
     @staticmethod
-    def _body(**extra: str) -> dict[str, str]:
+    def _finding(ctx: _Context) -> str:
+        """The canonical id of a vulnerability an active snapshot of the element reports in `pkg:pypi/a@1`."""
+        snapshots = ctx.snapshot_store
+        snapshots.create_staging_snapshot(
+            snapshot_id="SNAP@1", anchor_entity_id="APP@1", request_id="r-1", request_payload_digest="d-1",
+        )
+        snapshots.populate_snapshot(
+            "SNAP@1",
+            components=[{"component_id": "C1", "name": "a", "purl": "pkg:pypi/a@1", "tlp": "TLP:AMBER"}],
+            findings=[{"component_id": "C1", "external_ids": ["CVE-2026-1"], "tlp": "TLP:AMBER"}],
+        )
+        snapshots.complete_snapshot("SNAP@1")
+        snapshots.activate_snapshot("SNAP@1")
+        return str(snapshots.resolve_canonical_id("CVE-2026-1"))
+
+    @staticmethod
+    def _body(vulnerability: str, **extra: str) -> dict[str, str]:
         return {
-            "canonical_component_id": "pkg:pypi/a@1", "canonical_vulnerability_id": "VID@x",
+            "canonical_component_id": "pkg:pypi/a@1", "canonical_vulnerability_id": vulnerability,
             "vex_status": "not_affected", "justification": "code path unused", **extra,
         }
 
     @staticmethod
-    def _revisions(ctx: _Context) -> list[Any]:
+    def _revisions(ctx: _Context, vulnerability: str) -> list[Any]:
         return ctx.vex_store.list_vex_revisions(
             anchor_entity_id="APP@1", canonical_component_id="pkg:pypi/a@1",
-            canonical_vulnerability_id="VID@x",
+            canonical_vulnerability_id=vulnerability,
         )
 
     def test_a_body_naming_an_author_is_refused(self, ctx: _Context, client: TestClient) -> None:
-        response = client.post(self._URL, json=self._body(author="Someone Else"))
+        vulnerability = self._finding(ctx)
+
+        response = client.post(self._URL, json=self._body(vulnerability, author="Someone Else"))
 
         assert response.status_code == 422, response.text
-        assert self._revisions(ctx) == []
+        assert self._revisions(ctx, vulnerability) == []
 
     def test_the_assessment_is_recorded_by_the_configured_identity(
         self, ctx: _Context, client: TestClient,
     ) -> None:
-        response = client.post(self._URL, json=self._body())
+        vulnerability = self._finding(ctx)
+
+        response = client.post(self._URL, json=self._body(vulnerability))
 
         assert response.status_code == 200, response.text
-        [recorded] = self._revisions(ctx)
+        [recorded] = self._revisions(ctx, vulnerability)
         assert recorded["author"] == _RECORDER
 
 

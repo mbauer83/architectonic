@@ -120,11 +120,16 @@ def _ingested(snapshots: Any, engagement: str | None, *, anchor: str | None = No
     return snapshot_id
 
 
-def _assessed(vex: Any, engagement: str | None) -> None:
-    vex.record_vex_assessment(
+def _canonical(snapshots: Any) -> str:
+    """The canonical id of the vulnerability the fixtures' findings report, which an assessment is keyed by."""
+    return str(snapshots.resolve_canonical_id(VULNERABILITY))
+
+
+def _assessed(stores: SimpleNamespace, engagement: str | None) -> None:
+    stores.vex_store.record_vex_assessment(
         anchor_entity_id=ANCHOR[engagement or ENGAGEMENT], canonical_component_id=f"pkg:pypi/lib-{engagement}@1",
-        canonical_vulnerability_id=VULNERABILITY, vex_status="under_investigation", justification="",
-        author="analyst", engagement=engagement,
+        canonical_vulnerability_id=_canonical(stores.snapshot_store), vex_status="under_investigation",
+        justification="", author="analyst", engagement=engagement,
     )
 
 
@@ -192,19 +197,19 @@ class TestAReadNeedsTheRecordsEngagement:
     def test_another_engagements_vex_is_not_shown(self, served: ServedAccounts, stores: SimpleNamespace) -> None:
         for engagement in (ENGAGEMENT, OTHER):
             _ingested(stores.snapshot_store, engagement)
-            _assessed(stores.vex_store, engagement)
+            _assessed(stores, engagement)
         _reader_of_here(served)
         bo = _browser(served, "bo")
 
-        def revisions(engagement: str) -> list[dict[str, Any]]:
-            return _items(bo.get(
+        def revisions(engagement: str) -> Any:
+            return bo.get(
                 f"/api/assurance/arch-artifacts/{ANCHOR[engagement]}/vex-assessments",
                 params={"canonical_component_id": f"pkg:pypi/lib-{engagement}@1",
-                        "canonical_vulnerability_id": VULNERABILITY},
-            ))
+                        "canonical_vulnerability_id": _canonical(stores.snapshot_store)},
+            )
 
-        assert len(revisions(ENGAGEMENT)) == 1
-        assert revisions(OTHER) == []
+        assert len(_items(revisions(ENGAGEMENT))) == 1
+        assert revisions(OTHER).status_code == 404
 
     def test_mcp_answers_as_rest_does(self, served: ServedAccounts, stores: SimpleNamespace) -> None:
         for engagement in (ENGAGEMENT, OTHER):
@@ -270,7 +275,8 @@ class TestAWriteIsKeptToOneEngagement:
         made = _browser(served, "ada").post(
             f"/api/assurance/arch-artifacts/{ANCHOR[ENGAGEMENT]}/vex-assessments", headers=served.page_headers,
             json={"canonical_component_id": f"pkg:pypi/lib-{ENGAGEMENT}@1",
-                  "canonical_vulnerability_id": VULNERABILITY, "vex_status": "under_investigation"},
+                  "canonical_vulnerability_id": _canonical(stores.snapshot_store),
+                  "vex_status": "under_investigation"},
         )
 
         assert made.status_code == 200, made.text
@@ -304,7 +310,7 @@ class TestTheUpgrade:
         snapshots = SQLCipherSnapshotStore(store._thread_conn_or_none)  # noqa: SLF001
         vex = SQLCipherVexAssessmentStore(store._thread_conn_or_none)  # noqa: SLF001
         old = _ingested(snapshots, None)
-        _assessed(vex, None)
+        _assessed(SimpleNamespace(vex_store=vex, snapshot_store=snapshots), None)
         store.lock()
         _served.serve(_served.ServedEngagement(ENGAGEMENT, None, tmp_path / ENGAGEMENT))  # type: ignore[arg-type]
         try:
@@ -343,7 +349,7 @@ class TestAnAdministratorAssignsTheSecurityRecordsWithNone:
         self, served: ServedAccounts, stores: SimpleNamespace,
     ) -> None:
         old = _ingested(stores.snapshot_store, None)
-        _assessed(stores.vex_store, None)
+        _assessed(stores, None)
         cleared(served.identity, account(served.identity, "olga", administrator=True, role=None), TLP_AMBER)
         _reader_of_here(served)
 
@@ -375,7 +381,7 @@ class TestAnAdministratorAssignsTheSecurityRecordsWithNone:
         self, served: ServedAccounts, stores: SimpleNamespace,
     ) -> None:
         old = _ingested(stores.snapshot_store, None)
-        _assessed(stores.vex_store, None)
+        _assessed(stores, None)
         cleared(served.identity, account(served.identity, "olga", administrator=True, role=None), TLP_AMBER)
 
         answer = _assign(served, dry_run=True)
