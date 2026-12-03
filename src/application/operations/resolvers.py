@@ -136,7 +136,8 @@ def group(args: Arguments) -> ConfigurationResource:
 def snapshot_or_anchor(args: Arguments) -> AssuranceStoreItem | AssuranceResource:
     if args.get("snapshot_id"):
         return AssuranceStoreItem("snapshot", _text(args, "snapshot_id"))
-    return store_item("architecture-anchor", "anchor_entity_id")(args)
+    anchor = _given(args, "anchor_entity_id")
+    return AssuranceStoreItem("architecture-anchor", anchor) if anchor is not None else AssuranceResource()
 
 
 def viewpoint_query(args: Arguments) -> ResourceReference:

@@ -115,10 +115,11 @@ def list_vex_revisions(
     seen = readable_findings(findings.list_findings_for_vulnerability(canonical_vulnerability_id), policy)
     if not _of_the_pair(seen, anchor_entity_id, canonical_component_id):
         return VexNothingAssessed()
-    return list(policy.filter_security_records(list(store.list_vex_revisions(
+    revisions = store.list_vex_revisions(
         anchor_entity_id=anchor_entity_id, canonical_component_id=canonical_component_id,
         canonical_vulnerability_id=canonical_vulnerability_id,
-    ))).visible)
+    )
+    return list(policy.filter_security_records([dict(revision) for revision in revisions]).visible)
 
 
 def record_vex_assessment(
