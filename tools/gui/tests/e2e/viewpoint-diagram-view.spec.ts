@@ -69,6 +69,9 @@ test('a population past the renderer ceiling says so, and says what to do instea
 })
 
 test.describe('derived connections', () => {
+  /** An entity that derived relations reach. */
+  const ANCHOR = 'Synthesize & Deliver Implementation Guidance'
+
   // Mirrors the shipped `element-dependents` definition's query exactly (a single
   // entity-id anchor parameter, `traversal: derived` incoming inclusion, `max_hops: 4`) —
   // known to produce a small, fast, deterministic population against the dogfood repo —
@@ -101,8 +104,9 @@ test.describe('derived connections', () => {
   test('a derived connection arrow is selectable and shows its witness chain in the sidebar', async ({ page }) => {
     await page.goto('/viewpoints/diagram-view-derived-e2e/diagram')
     await expect(page.getByPlaceholder(/select an entity for anchor/i)).toBeVisible()
-    await page.getByPlaceholder(/select an entity for anchor/i).fill('Synthesize & Deliver Implementation Guidance')
-    await page.locator('[data-result]').first().click()
+    await page.getByPlaceholder(/select an entity for anchor/i).fill(ANCHOR)
+    // The result of that name: the list the field opens with on focus is shown until the search answers.
+    await page.locator('[data-result]', { hasText: ANCHOR }).first().click()
     await page.getByRole('button', { name: 'Run' }).click()
 
     await expect(page.getByText(/entities:\s*\d+/i)).toBeVisible({ timeout: 15000 })
