@@ -155,19 +155,18 @@ def refresh_diagram(
         # draws and the edit records that. Stated here, the stored lists read as the caller's own and
         # were kept whole, so an entity that had left the scope stayed referenced and undeletable.
         fm = parsed.frontmatter
-        respelled = {} if is_scope_bound(parsed) else {
-            f"{kind}_ids_used": current_reference_spellings(
-                as_optional_str_list(fm.get(f"{kind}-ids-used")) or [], store
-            )
-            for kind in ("entity", "connection")
-        }
+        respelled_entity_ids, respelled_connection_ids = (None, None) if is_scope_bound(parsed) else (
+            current_reference_spellings(as_optional_str_list(fm.get("entity-ids-used")) or [], store),
+            current_reference_spellings(as_optional_str_list(fm.get("connection-ids-used")) or [], store),
+        )
         write_result = edit_diagram(
         assert_write_root=assert_engagement_write_root,
             repo_root=repo_root,
             verifier=verifier,
             clear_repo_caches=clear_repo_caches,
             artifact_id=artifact_id,
-            **respelled,
+            entity_ids_used=respelled_entity_ids,
+            connection_ids_used=respelled_connection_ids,
             # A refresh is the user asking for the picture to be rebuilt, so the generated
             # ranking is recomputed here and only here. Hand-placed hidden links still
             # survive it — the optimizer replaces its own block, never anyone else's.

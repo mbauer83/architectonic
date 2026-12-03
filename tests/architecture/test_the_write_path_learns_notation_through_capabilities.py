@@ -17,9 +17,10 @@ _WRITE_PATH = REPO_ROOT / "src" / "infrastructure" / "write" / "artifact_write"
 #: (module, imported notation module). Shrink-only.
 _RECORDED: frozenset[tuple[str, str]] = frozenset({
     ("diagram_body_preparation.py", "src.infrastructure.rendering.archimate_relation_rendering"),
-    ("diagram_membership.py", "src.infrastructure.rendering.diagram_builder"),
+    # The one place the write path regenerates a stored body; it was two, one in each of
+    # `diagram_membership.py` and `diagram_sync.py`.
+    ("diagram_generated_body.py", "src.infrastructure.rendering.diagram_builder"),
     ("diagram_sync.py", "src.infrastructure.rendering.archimate_entity_declarations"),
-    ("diagram_sync.py", "src.infrastructure.rendering.diagram_builder"),
 })
 
 _NOTATION_MODULES = ("archimate", "diagram_builder")
