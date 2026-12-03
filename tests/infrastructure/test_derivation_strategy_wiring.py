@@ -1,6 +1,7 @@
-"""The composition-root closure for the ``viewpoint_execution`` strategy: proves
-``params["repo_roots"]`` threading actually resolves a real catalog/registries/read-access
-against a fixture repo on disk, registered exactly as ``app_bootstrap.py`` wires it."""
+"""The composition-root closure for the ``viewpoint_execution`` strategy resolves a real
+catalog, registries and read access against a fixture repo on disk, registered exactly as
+``app_bootstrap.py`` wires it — over the roots the refresh is querying, whatever roots the
+derivation's stored parameters name."""
 
 from __future__ import annotations
 
@@ -48,7 +49,7 @@ alias: AC_{artifact_id.split(".")[-1].replace("-", "_")}
 """
 
 
-def test_viewpoint_execution_derive_resolves_catalog_from_params_repo_roots(tmp_path: Path) -> None:
+def _derive(tmp_path: Path, parameters: dict[str, object]) -> tuple[str, frozenset[str]]:
     root = tmp_path / "engagements" / "ENG-DSW" / "architecture-repository"
     entity_id = "ARC@1000000000.EntDsw.wiring-entity"
     path = root / "model" / "application" / "application-component" / f"{entity_id}.md"
@@ -62,10 +63,21 @@ def test_viewpoint_execution_derive_resolves_catalog_from_params_repo_roots(tmp_
     derive_fn = catalog.lookup_derive_fn(SPEC.name, SPEC.version)
     assert derive_fn is not None
 
-    query_index = shared_artifact_index([root])
-    candidates = derive_fn(
-        {"query": {}, "repo_roots": [str(root)]},
-        SourceModelSnapshot(repo_scope="both"),
-        query_index,
-    )
-    assert entity_id in candidates.entity_ids
+    candidates = derive_fn(parameters, SourceModelSnapshot(repo_scope="both"), shared_artifact_index([root]))
+    return entity_id, frozenset(candidates.entity_ids)
+
+
+def test_viewpoint_execution_derive_reads_the_roots_the_refresh_is_querying(tmp_path: Path) -> None:
+    entity_id, derived = _derive(tmp_path, {"query": {}})
+
+    assert entity_id in derived
+
+
+def test_roots_stored_with_the_derivation_are_passed_over(tmp_path: Path) -> None:
+    """A diagram authored elsewhere stores that machine's path. Read from it, the refresh derived
+    from a directory that is not there and proposed removing everything the view holds."""
+    elsewhere = tmp_path / "another-machine" / "architecture-repository"
+
+    entity_id, derived = _derive(tmp_path, {"query": {}, "repo_roots": [str(elsewhere)]})
+
+    assert entity_id in derived
