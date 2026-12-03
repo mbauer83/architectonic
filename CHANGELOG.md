@@ -3,6 +3,107 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow [SemVer](https://semver.org/).
 
+## [0.13.0] — 2026-12-03
+
+**[Full detail → `changelog-assets/0.13.0-detail.md`](changelog-assets/0.13.0-detail.md)**
+
+### Added
+
+- **Accounts.** With `auth.mode: required` a backend serves several people over a network. Each signs in with a
+  password, through an OpenID Connect provider, or with a personal access token, and reads and changes an
+  engagement through a role (reader, writer, admin) given on the engagement, on a space in it, or in every
+  engagement, to the account or to a group. Content outside a reader's roles is answered as content that does
+  not exist, over the GUI, REST and MCP. An installation without accounts (`auth.mode: none`, the default)
+  works as before. See [Accounts and Access: Configuration](docs/reference/access-configuration.md).
+- **Account and administration pages.** `/account` holds a person's profile, password, sessions, tokens and
+  what they may do where; a token can be narrowed to spaces. `/administration` holds accounts, groups, roles,
+  policies, tokens, engagements, spaces and settings, previews a change before it is made, and reverts one
+  from the change history. A password is set by its holder through an invitation or reset link.
+- **The decision log** records every write, administrative act and refusal with the rule that decided it.
+- **MCP clients sign in** with a personal access token, or by OAuth over HTTPS, and `tools/list` names the
+  tools the caller may call. The stdio bridges and command-line tools read a token from `ARCH_TOKEN_FILE`.
+- **Several engagements from one backend.** `arch-backend --engagement NAME` serves further engagements, each
+  at `/e/<name>/` for the GUI, REST and MCP, and a system administrator attaches, upgrades and detaches
+  engagements while the backend runs. See [CLI & Backend](docs/reference/cli-and-backend.md#backend).
+- **Clearance for the assurance store.** With accounts, the store is read through a clearance and written
+  with `assurance-writer`. One store serves every engagement and keeps each engagement's records apart.
+- **Sequence, activity and data-type diagrams are edited on their canvas.** **Edit** opens the picture, menus
+  at the pointer offer what fits at that place, the picture is redrawn after every step, and **Save** lists
+  the changes first. Data-type cards are also arranged by hand, and a sequence reference opens the sequence
+  diagram it names. Each type declares its structure rules (E430–E449), served in `artifact_authoring_guidance`
+  and at `GET /api/diagram-types/{diagram_type}/structure`. See
+  [Editing diagrams](docs/03-modeling/editing-diagrams.md#sequence-activity-and-data-type-diagrams).
+- **Commits name who asked.** With accounts, a commit's author is the account that asked for the change, with
+  `Requested-by:`, `Changed-by:` and `Maintained-for:` trailers; `ARCH_GIT_SIGNING_KEY_FILE` signs commits.
+- **Request limits** where accounts are served (`limits:`); a request over one is refused with `429`.
+- A failure mode's factors (`GET /api/assurance/nodes/{node_id}/factors`, `assurance_fmea_factors`), several
+  node records in one request, and the chain behind a derived connection (`artifact_query_witness_chain`).
+
+### Changed
+
+- **The compose deployment serves accounts by default**, with a read-only root filesystem, no Linux
+  capabilities and every secret read from a file. [Docker Compose Deployment](docs/reference/docker-compose.md)
+  describes the intranet set-up, its move to HTTPS behind the shipped reverse proxy, backups and logs.
+- **Every collection read is paged.** REST lists and searches take `limit` and `cursor` and answer
+  `{items, next_cursor, total}`; the MCP list and search tools answer the same page. An answer larger than
+  its budget is refused with `422 response_too_large`, naming the arguments that make it smaller. See
+  [Response size](docs/reference/rest-api.md#response-size).
+- **A viewpoint execution is bounded** by an entity limit and a connection limit, states both and `truncated`,
+  and no longer carries witness chains. Over MCP it defaults to 10 entities and 20 connections.
+- **MCP tools take `detail`** in place of `mode` and `return_mode`, omit nulls, and list no path on rows.
+- **A setting the settings document does not define is refused** when the backend starts.
+- **The assurance store follows TLP 2.0**: `TLP:AMBER+STRICT` is a level between AMBER and RED, and `TLP:CLEAR`
+  names the lowest level; `TLP:WHITE` is still accepted.
+- **A promoted element reads as one element.** An entity read, its relations, its neighbourhood and the
+  documents that link it include what an engagement holds at its reference to the element.
+- A diagram write is refused for a structure rule that only the write breaks; what the stored diagram already
+  broke is a verifier warning. An activity partition is a grouping of consecutive steps.
+
+### Fixed
+
+- A classifier added to an existing data-type diagram is saved; the edit was refused with E335.
+- The save dialog lists an unsaved candidate architecture, where `GET /api/sync/changes` answered `500`, and
+  lists a promoted element once, under its own id.
+- `POST /api/connections` to an enterprise element answers the connection it wrote; it answered `500`.
+- `GET /api/entities/{id}` answers `404` for the id of a diagram or a document; it answered `500`.
+- The collection sidebars of the document and diagram lists count under the filters the list applies.
+- An FMEA cell lists every failure mode at its element and guideword; it kept one.
+- `arch-update` runs the in-image upgrade against the container's live settings.
+
+### Security
+
+- Every image is served under a sandboxing content security policy, so script in a stored diagram opened at
+  its own address does not run in the application's origin.
+- Git runs no hook and no file-system monitor that a repository names, and the git credential is never sent
+  to a plain-`http` remote.
+- No answer, refusal, event or verifier message names a location on the server's disk, and the repository
+  roots are told to the local user or a system administrator only (`GET /api/backend-identity`).
+- A forwarding header is read only from the proxies `auth.trusted_proxies` names.
+- What is computed from the assurance store is computed from what the reader may see, and a partial view is
+  stated as `visibility_limited`, never as a count. An assurance write that names a record its writer may
+  not see answers not found, over MCP as over REST. A VEX assessment is read and recorded only where its
+  finding is seen.
+- With accounts over plain HTTP, the assurance store serves nothing above TLP:GREEN until a system
+  administrator lifts the cap. Unlocking and locking the store belong to system administrators.
+- A new password has 15 to 128 characters; a common one, or one that contains the login name, is refused.
+
+### Upgrading
+
+- **Follow [Updating from 0.12.x](docs/reference/upgrade-guide.md#updating-from-012x)** for every step.
+- **Docker Compose serves accounts by default.** Take the release's `docker-compose.yml` and `.env.example`,
+  set `ARCH_PUBLIC_ORIGIN` and `ARCH_ALLOWED_HOSTS`, create `secrets/identity-pepper`, and after the first
+  start run `docker compose exec app arch-identity init-administrator --login <name>`. To keep serving
+  without accounts, set both `ARCH_AUTH_MODE=none` and `ARCH_ALLOW_REMOTE_WITHOUT_AUTH=true`.
+- Remove stray or misspelt keys from `config/settings.yaml`; the backend no longer starts over one.
+- Back up the assurance store and the security-signal store first; both are upgraded when first opened.
+- **Run `arch-repair upgrade --commit`** on every repository. Format 8 renames the sequence message key
+  `deactivate_target` to `deactivate_source`.
+- A reverse proxy on the backend's own host must be named in `auth.trusted_proxies`.
+- **REST clients**: list keys are `items` and `total`, rows carry no `path`, and `withheld` counts are
+  replaced by `visibility_limited`. **MCP clients**: reconnect, and send `detail` for `mode` or `return_mode`.
+- A VEX assessment whose component and vulnerability no remaining snapshot reports can be neither read nor
+  revised until a scan reports the pair again.
+
 ## [0.12.2] — 2026-11-27
 
 **[Full detail → `changelog-assets/0.12.2-detail.md`](changelog-assets/0.12.2-detail.md)**
@@ -1589,6 +1690,7 @@ never-requested operations is empty — the reason to trust a release which rena
 - Confidential assurance tier (STPA/CAST/GRC/FMEA/GSN) on an encrypted store with tamper-evident history
 - Viewpoint query engine with diagram/matrix/table representations
 
+[0.13.0]: https://github.com/mbauer83/architectonic/compare/v0.12.2...v0.13.0
 [0.12.2]: https://github.com/mbauer83/architectonic/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/mbauer83/architectonic/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/mbauer83/architectonic/compare/v0.11.5...v0.12.0
