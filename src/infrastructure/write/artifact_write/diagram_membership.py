@@ -32,7 +32,7 @@ from src.domain.diagrams.relation_key import labels_by_relation
 from src.infrastructure.rendering.diagram_selection import connections_among, resolve_diagram_selection
 
 from .coerce import as_optional_str_list
-from .diagram_references import diagram_entities_are_authoritative
+from .diagram_references import diagram_entities_are_authoritative, full_entity_spellings
 from .parse_existing import ParsedDiagram
 
 
@@ -148,7 +148,10 @@ def rendered_membership(
         raise ValueError(refusal)
 
     fm = parsed.frontmatter
-    members = entity_ids if entity_ids is not None else (as_optional_str_list(fm.get("entity-ids-used")) or [])
+    # In full, where the caller's statement enters: the model's connections are found by the ids their
+    # endpoints are recorded under, so members named in the short form drew no relation between them.
+    stated = full_entity_spellings(entity_ids, verifier.registry)
+    members = stated if stated is not None else (as_optional_str_list(fm.get("entity-ids-used")) or [])
     wanted_connections = connection_ids if connection_ids is not None else connections_among(store, members)
     entities, connections, entity_ids_used, connection_ids_used = resolve_diagram_selection(
         store, members, wanted_connections

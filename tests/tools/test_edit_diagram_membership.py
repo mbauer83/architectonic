@@ -22,7 +22,7 @@ from src.application.modeling.artifact_write import generate_diagram_id
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.write.artifact_write.diagram_membership import membership_refusal
-from src.infrastructure.write.artifact_write.parse_existing import ParsedDiagram
+from src.infrastructure.write.artifact_write.parse_existing import ParsedDiagram, parse_diagram_file
 
 
 @pytest.fixture()
@@ -54,6 +54,18 @@ def _body(path: Path) -> str:
 def _alias(artifact_id: str) -> str:
     prefix, rest = artifact_id.split("@", 1)
     return f"{prefix}_{rest.split('.')[1]}".replace("-", "_")
+
+
+def _connections_and_body(path: Path) -> tuple[list[str], str]:
+    """What the diagram records as drawn and the body that draws it, through the diagram's own reader:
+    a connection id holds the three dashes `_frontmatter` splits on."""
+    parsed = parse_diagram_file(path)
+    return list(parsed.frontmatter.get("connection-ids-used") or []), parsed.puml_body
+
+
+def _short(artifact_id: str) -> str:
+    """The id without its slug, the form every tool accepts beside the full one."""
+    return ".".join(artifact_id.split(".")[:2])
 
 
 def _diagram_of(repo: Path, entity_ids: list[str]) -> tuple[str, Path]:
@@ -112,6 +124,38 @@ class TestStatingTheMembership:
         assert result["wrote"], result
         assert set(_frontmatter(path)["entity-ids-used"]) == {first, second}
         assert _alias(second) in _body(path)
+
+    def test_members_named_by_their_short_ids_are_drawn_with_what_connects_them(self, repo: Path) -> None:
+        """Omitted `connection_ids` means what the model connects the members with, however they are
+        named. In the short form the edit recorded no connection and drew the members apart, where the
+        same members in the same form on create were drawn connected."""
+        driver = _entity(repo, "driver", "Market Pressure")
+        goal = _entity(repo, "goal", "Answer Faster")
+        outcome = _entity(repo, "outcome", "Shorter Waits")
+        for source, target in ((driver, goal), (goal, outcome)):
+            joined = mcp.artifact_add_connection(
+                source_entity=source, connection_type="archimate-influence", target_entity=target,
+                dry_run=False, repo_root=str(repo),
+            )
+            assert joined["wrote"], joined
+        diagram_id, path = _diagram_of(repo, [driver, goal])
+        in_full = [driver, goal, outcome]
+
+        named_in_full = mcp.artifact_edit_diagram(
+            artifact_id=diagram_id, entity_ids=in_full, dry_run=False, repo_root=str(repo)
+        )
+        assert named_in_full["wrote"], named_in_full
+        drawn_in_full = _connections_and_body(path)
+        mcp.artifact_edit_diagram(artifact_id=diagram_id, entity_ids=[driver], dry_run=False, repo_root=str(repo))
+
+        named_short = mcp.artifact_edit_diagram(
+            artifact_id=diagram_id, entity_ids=[_short(member) for member in in_full], dry_run=False,
+            repo_root=str(repo),
+        )
+
+        assert named_short["wrote"], named_short
+        assert len(drawn_in_full[0]) == 2
+        assert _connections_and_body(path) == drawn_in_full
 
     def test_it_composes_with_the_rest_of_the_edit(self, repo: Path) -> None:
         """A membership change is part of one write, so nothing else the call carries is dropped."""
