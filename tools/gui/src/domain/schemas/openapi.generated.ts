@@ -9343,6 +9343,41 @@ export interface components {
             remove_entities?: string[] | null;
         };
         /**
+         * ConnectionCreatedResponse
+         * @description What creating a connection wrote, and — where an end is an enterprise entity — the reference the
+         *     connection was routed through.
+         *
+         *     A connection from the engagement to an enterprise entity is stored against a global-artifact
+         *     reference in the engagement repository, created on first use. For each end routed that way the
+         *     answer names the reference (``gar_source_id``, ``gar_artifact_id``) and the enterprise entity the
+         *     caller asked for (``original_source``, ``original_target``), as the MCP tool does and as a connection
+         *     read names its target's reference. The keys are absent for an end that is an engagement entity.
+         */
+        ConnectionCreatedResponse: {
+            /** Artifact Id */
+            artifact_id: string;
+            /** Content */
+            content: string | null;
+            /** Gar Artifact Id */
+            gar_artifact_id?: string | null;
+            /** Gar Source Id */
+            gar_source_id?: string | null;
+            /** Original Source */
+            original_source?: string | null;
+            /** Original Target */
+            original_target?: string | null;
+            /**
+             * Path
+             * @description POSIX path relative to the repository that contains the artifact.
+             */
+            path: string;
+            verification: components["schemas"]["WriteVerificationResponse"] | null;
+            /** Warnings */
+            warnings: string[];
+            /** Wrote */
+            wrote: boolean;
+        };
+        /**
          * ConnectionCriteriaGroupNode
          * @description The connection-side group.
          *
@@ -31146,7 +31181,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WriteResultResponse"];
+                    "application/json": components["schemas"]["ConnectionCreatedResponse"];
                 };
             };
             /** @description Successful Response */
@@ -31155,7 +31190,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WriteResultResponse"];
+                    "application/json": components["schemas"]["ConnectionCreatedResponse"];
                 };
             };
             /** @description Validation error (bad or ambiguous write) */
