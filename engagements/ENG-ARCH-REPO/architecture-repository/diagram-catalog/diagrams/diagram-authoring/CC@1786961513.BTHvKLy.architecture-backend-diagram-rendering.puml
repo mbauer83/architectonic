@@ -18,16 +18,12 @@ entity-ids-used:
 - APP@1781976554.AeU7V3.identifier-allocation-service
 - APP@1795196233.qk3Is42.rendered-geometry-reader
 connection-ids-used:
-- APP@1712870400.JOmFWy---APP@1777293133.OYEmP1@@archimate-serving
 - APP@1712870400.YOOEbL---APP@1777293133.OYEmP1@@archimate-serving
 - APP@1712870400.ca3vm7---APP@1777293133.OYEmP1@@archimate-serving
 - APP@1712870400.v9LvfK---APP@1777293133.OYEmP1@@archimate-serving
 - APP@1712870400.yNhgdh---APP@1777293133.OYEmP1@@archimate-serving
 - APP@1777293133.OYEmP1---APP@1776149382.lmO0mp@@archimate-serving
 - APP@1777293133.OYEmP1---APP@1780783708.Ne0utf@@archimate-serving
-- APP@1777293133.OYEmP1---APP@1780783709.etTj9M@@archimate-serving
-- APP@1777293133.OYEmP1---APP@1780783710.iu_kKL@@archimate-serving
-- APP@1777293133.OYEmP1---APP@1780783711.js9xHR@@archimate-serving
 - APP@1777293136.yaxrWl---APP@1782080499.KqDjXG@@archimate-serving
 - APP@1780783992.Je9pmw---APP@1777293133.OYEmP1@@archimate-serving
 - APP@1780783993.JqIBPJ---APP@1777293133.OYEmP1@@archimate-serving
@@ -35,6 +31,11 @@ connection-ids-used:
 - APP@1789640743.3hRHTJT---APP@1777293133.OYEmP1@@archimate-association
 - APP@1790305394.r5k14Kq---APP@1777293136.yaxrWl@@archimate-serving
 - APP@1795196233.qk3Is42---APP@1712870400.ca3vm7@@archimate-serving
+- APP@1786967678.R_K3YAQ---APP@1777293133.OYEmP1@@archimate-serving
+- APP@1777293133.OYEmP1---AIF@1780783712.xJdQZ_@@archimate-serving
+- APP@1777293133.OYEmP1---AIF@1780783713.Ik61W4@@archimate-serving
+- APP@1777293133.OYEmP1---AIF@1780783714.bkIdu0@@archimate-serving
+- APP@1777293133.OYEmP1---AIF@1780783715.qf_Jla@@archimate-serving
 diagram-entities: {}
 connections: []
 view_derivations:
@@ -96,7 +97,7 @@ bindings:
   correspondence_kind: scoped-by
   target:
     entity_id: APP@1777293133.OYEmP1.architecture-backend
-last-updated: '2026-11-20T17:38:19Z'
+last-updated: '2026-12-03T16:20:45Z'
 ---
 @startuml architecture-backend---diagram-rendering
 !include <C4/C4_Component>
@@ -111,17 +112,7 @@ title Architecture Backend — Diagram Rendering
 
 System_Boundary(APP_OYEmP1, "Architecture Backend") {
   Component(APP_AeU7V3, "Identifier Allocation Service", "")
-  Boundary(GRP_e0vtbVx, "Diagram Rendering", "group") {
-    Component(APP_SCKD2U, "Diagram Scaffolder", "")
-    Component(APP_yaxrWl, "PlantUML Renderer", "")
-    Component(APP_qk3Is42, "Rendered Geometry Reader", "")
-    APP_SCKD2U -[hidden]right- APP_yaxrWl
-    APP_yaxrWl -[hidden]right- APP_qk3Is42
-
-  }
-  APP_AeU7V3 -[hidden]right- GRP_e0vtbVx
 
 }
 
-APP_SCKD2U --> APP_AeU7V3
 @enduml

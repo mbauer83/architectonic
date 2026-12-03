@@ -17,9 +17,7 @@ entity-ids-used:
 - EVT@1777399929.BKj6NZ.staged-repository-committed
 - EVT@1777390507.UCrh3V.architecture-repository-change-detected
 - EVT@1776633084.b6XB2D.repository-indexed
-- EVT@1777399928.diAYsj.bulk-write-requested
 - EVT@1777390504.hDF1Qz.artifacts-promoted
-- EVT@1777399929.m-E9P1.bulk-delete-requested
 - EVT@1777390505.tTktu8.artifact-write-requested
 - FNC@1777390460.3ZsfnT.broadcast-model-update
 - FNC@1776637537.YD31f3.enqueue-write-commands
@@ -35,10 +33,8 @@ connection-ids-used:
 - EVT@1777390504.hDF1Qz---FNC@1777390446.dxb6ru@@archimate-triggering
 - EVT@1777390505.tTktu8---FNC@1776637537.YD31f3@@archimate-triggering
 - EVT@1777390507.UCrh3V---FNC@1777390446.dxb6ru@@archimate-triggering
-- EVT@1777399928.diAYsj---FNC@1776637537.YD31f3@@archimate-triggering
 - PRC@1777399926.gtgYvQ---EVT@1777399929.BKj6NZ@@archimate-triggering
 - EVT@1777399929.BKj6NZ---FNC@1777390446.dxb6ru@@archimate-triggering
-- EVT@1777399929.m-E9P1---FNC@1776637537.YD31f3@@archimate-triggering
 - FNC@1776637537.YD31f3---PRC@1777399926.gtgYvQ@@archimate-triggering
 - FNC@1777390446.dxb6ru---FNC@1776633702.b3mOTJ@@archimate-triggering
 - PRC@1777409610.wqtZ0P---FNC@1777390460.3ZsfnT@@archimate-composition
@@ -53,15 +49,13 @@ authored-groupings:
   stereotype: ''
   entity-ids:
   - EVT@1777390505.tTktu8.artifact-write-requested
-  - EVT@1777399928.diAYsj.bulk-write-requested
-  - EVT@1777399929.m-E9P1.bulk-delete-requested
 - id: g-nsR4Ct
   label: Change Events
   stereotype: ''
   entity-ids:
   - EVT@1777390504.hDF1Qz.artifacts-promoted
   - EVT@1777390507.UCrh3V.architecture-repository-change-detected
-last-updated: '2026-08-15T19:07:51Z'
+last-updated: '2026-12-03T16:19:58Z'
 ---
 @startuml from-write-to-consistent-state
 hide stereotype
@@ -169,18 +163,13 @@ title From Write to Consistent State
 
 rectangle "Write Requests" <<CommonGrouping>> as GRPA_1 {
   rectangle "<$archimate_event{scale=1.2}> Artifact Write Requested\n«Application Event»" <<event>> as EVT_tTktu8
-  rectangle "<$archimate_event{scale=1.2}> Bulk Write Requested\n«Application Event»" <<event>> as EVT_diAYsj
-  rectangle "<$archimate_event{scale=1.2}> Bulk Delete Requested\n«Application Event»" <<event>> as EVT_m_E9P1
 }
-EVT_tTktu8 -[hidden]right- EVT_diAYsj
-EVT_diAYsj -[hidden]right- EVT_m_E9P1
 
 rectangle "Change Events" <<CommonGrouping>> as GRPA_2 {
   rectangle "<$archimate_event{scale=1.2}> Artifacts Promoted\n«Application Event»" <<event>> as EVT_hDF1Qz
   rectangle "<$archimate_event{scale=1.2}> Architecture Repository Change Detected\n«Application Event»" <<event>> as EVT_UCrh3V
 }
 EVT_hDF1Qz -[hidden]right- EVT_UCrh3V
-GRPA_1 -[hidden]down- GRPA_2
 
 rectangle "Common" <<CommonGrouping>> as DOM_common {
   rectangle "<$archimate_process{scale=1.2}> Coordinate Reads and Writes for Consistency\n«Application Process»" <<process>> as PRC_wqtZ0P {
@@ -216,10 +205,8 @@ EVT_b6XB2D --> FNC_3ZsfnT
 EVT_hDF1Qz --> FNC_dxb6ru
 EVT_tTktu8 --> FNC_YD31f3
 EVT_UCrh3V --> FNC_dxb6ru
-EVT_diAYsj --> FNC_YD31f3
 PRC_gtgYvQ --> EVT_BKj6NZ
 EVT_BKj6NZ --> FNC_dxb6ru
-EVT_m_E9P1 --> FNC_YD31f3
 FNC_YD31f3 --> PRC_gtgYvQ
 FNC_dxb6ru --> FNC_b3mOTJ
 
