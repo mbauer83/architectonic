@@ -81,8 +81,9 @@ def check_backend_not_serving(
     if identity is None:
         return BackendGuardResult(
             blocked=True,
-            reason="A backend responded but has no /api/backend-identity endpoint (an older "
-            "backend) — cannot confirm it isn't serving the target repo; refusing to commit.",
+            reason="A backend responded but /api/backend-identity did not say which repositories it serves "
+            "(an older backend, or one that tells them only to a system administrator) — cannot confirm it "
+            "isn't serving the target repo; refusing to commit.",
         )
     target = str(repo_root.resolve())
     served = {str(Path(r).resolve()) for r in identity.repo_roots}

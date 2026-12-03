@@ -46,6 +46,20 @@ def test_the_server_info_names_the_repository_roots_to_system_administrators_onl
     assert to_olga.json()["engagement_root"] is not None
 
 
+def test_the_backend_identity_names_the_repository_roots_to_system_administrators_only(
+    served: ServedAccounts, tmp_path: Path,
+) -> None:
+    """Old behaviour: every reader was told the absolute roots, which `/admin/api/server-info` already withheld."""
+    grace = _as(served, "grace", role=READER)
+    olga = _as(served, "olga", administrator=True, role=None)
+
+    to_grace, to_olga = grace.get("/api/backend-identity"), olga.get("/api/backend-identity")
+
+    assert to_grace.status_code == 200 and str(tmp_path) not in to_grace.text
+    assert to_grace.json()["repo_roots"] is None
+    assert to_olga.json()["repo_roots"], to_olga.text
+
+
 def test_health_says_only_that_the_backend_serves(served: ServedAccounts) -> None:
     answer = served.client().get("/health")
 

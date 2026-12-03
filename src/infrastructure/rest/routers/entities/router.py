@@ -32,7 +32,7 @@ from src.infrastructure.rest.contracts.entities import (
     EntityListResponse,
     EntitySchemaResponse,
 )
-from src.infrastructure.rest.dependencies import runtime_catalogs_dependency
+from src.infrastructure.rest.dependencies import caller_administers_the_deployment, runtime_catalogs_dependency
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers._openapi import (
     READ_RESPONSES,
@@ -87,12 +87,17 @@ def get_stats() -> dict[str, Any]:
 
 @router.get("/api/backend-identity", tags=[TAG_TAXONOMY], summary="Backend identity and workspace roots",
     response_model=BackendIdentityResponse)
-def get_backend_identity() -> dict[str, Any]:
+def get_backend_identity(request: Request) -> dict[str, Any]:
     """Realpath-normalized served repo roots + software version.
 
     Consumed by `arch-repair upgrade --commit`'s guard, which refuses to run against a repo a
     running backend is currently serving; `/api/stats` carries no repo roots, hence this
     dedicated endpoint.
+
+    The roots are where the repositories are on the server's disk, so they are told to a system
+    administrator only — the single local user of a backend without accounts, or an account that
+    administers the deployment — as `/admin/api/server-info` tells them (row 9.1). Anyone else is
+    answered null, which every consumer reads as "cannot confirm" and refuses on.
     """
     from importlib.metadata import PackageNotFoundError  # noqa: PLC0415
     from importlib.metadata import version as _pkg_version  # noqa: PLC0415
@@ -102,7 +107,9 @@ def get_backend_identity() -> dict[str, Any]:
     except PackageNotFoundError:
         software_version = "unknown"
     return {
-        "repo_roots": [str(root) for root in s.configured_roots()],
+        "repo_roots": (
+            [str(root) for root in s.configured_roots()] if caller_administers_the_deployment(request) else None
+        ),
         "software_version": software_version,
     }
 

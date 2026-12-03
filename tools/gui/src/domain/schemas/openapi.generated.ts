@@ -2522,6 +2522,11 @@ export interface paths {
          *     Consumed by `arch-repair upgrade --commit`'s guard, which refuses to run against a repo a
          *     running backend is currently serving; `/api/stats` carries no repo roots, hence this
          *     dedicated endpoint.
+         *
+         *     The roots are where the repositories are on the server's disk, so they are told to a system
+         *     administrator only — the single local user of a backend without accounts, or an account that
+         *     administers the deployment — as `/admin/api/server-info` tells them (row 9.1). Anyone else is
+         *     answered null, which every consumer reads as "cannot confirm" and refuses on.
          */
         get: operations["taxonomy_read_backend_identity"];
         put?: never;
@@ -8107,7 +8112,7 @@ export interface components {
          */
         BackendIdentityResponse: {
             /** Repo Roots */
-            repo_roots: string[];
+            repo_roots: string[] | null;
             /** Software Version */
             software_version: string;
         };
