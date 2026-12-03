@@ -96,8 +96,8 @@ repository to answer your questions.
   but this has not been independently verified;
 - you want **WYSIWYG-first freeform diagramming** — diagrams here are typed views over the
   model, rendered by PlantUML and with limited styling options;
-- you need a centralized modeling suite with fine-grained per-user accounts, **RBAC workflows**,
-  and live-cursor co-editing as the primary collaboration model.
+- you need **live co-editing with shared cursors** as the primary collaboration model — people
+  here work on one model through saved changes and reviewable commits.
 
 More on the audience in [Who it serves](docs/01-motivation.md#who-it-serves).
 
@@ -111,7 +111,7 @@ More on the audience in [Who it serves](docs/01-motivation.md#who-it-serves).
 | 🗺️ | **A typed architecture graph** | Entities and connections across motivation → strategy → business → application → technology, geared toward the ArchiMate 4.0 standard | 
 | 🔍 | **Browse and explore** | List, treemap, full-text search, and interactive graph navigation — *what connects to this, and how far to that?* Searching by meaning as well as by term is available where a deployment enables it |
 | 📐 | **Diagram families** | ArchiMate views, C4 (model-backed), UML activity, sequence & class (datatype), and relationship matrices |
-| 🖱️ | **Edit a diagram on its canvas** | Arrange an ArchiMate diagram by hand with grid snapping and alignment guides, create elements and relations where they belong, and save model changes and arrangement in one write, with undo throughout — [how-to](docs/03-modeling/editing-diagrams.md) |
+| 🖱️ | **Edit a diagram on its canvas** | Arrange an ArchiMate diagram by hand with grid snapping and alignment guides, create elements and relations where they belong, and save model changes and arrangement in one write, with undo throughout. Sequence, activity and data-type diagrams are edited on their canvas through menus at the pointer — [how-to](docs/03-modeling/editing-diagrams.md) |
 | 🔦 | **Read a diagram by focus and reach** | Select an element and see what it reaches in and out, one step or all the way, with the direction of flow animated and the reading kept in a link — [reading a diagram](docs/03-modeling/diagramming.md#reading-a-diagram) |
 | 🎨 | **Read a diagram your own way** | Colour and annotate any diagram by any attribute its elements declare, with colours you pick and a legend drawn into the image — for the length of a visit, changing nothing, and exported exactly as shown |
 | 🔀 | **Candidate architectures** | Named alternatives held as changes over the live model, sketched on a canvas, compared and integrated, and applied directly or as a target state beside the baseline — [candidate architectures](docs/03-modeling/candidate-architectures.md) |
@@ -120,6 +120,7 @@ More on the audience in [Who it serves](docs/01-motivation.md#who-it-serves).
 | 🧭 | **Impact analysis** | *What is affected if this changes?* — indirect relationships derived across real ones per the ArchiMate rules, as parameterized default viewpoints and ad-hoc graph exploration |
 | ✅ | **Always-on verification** | Schema, referential integrity, cross-repo rules, and PlantUML syntax checked on every write |
 | 🤖 | **AI-native access** | A split read/write MCP server exposes the model as typed tools; the same capability is in the GUI and REST API |
+| 👥 | **Accounts and access** | One backend serves several people and several engagements: password or single sign-on, personal access tokens for agents and scripts, roles (reader, writer, admin) given to accounts or groups on an engagement or a space in it, clearance for the assurance store, and a decision log. Without accounts it serves a single local user. Serving accounts is supported in two set-ups: on an intranet, and over HTTPS behind the reverse proxy the compose file ships — [configuration](docs/reference/access-configuration.md), [deployment](docs/reference/docker-compose.md#intranet-access-and-https) |
 | 🏢 | **Two-tier repositories** | Draft and manage local details in an engagement repo, promote curated content to a shared enterprise repo |
 | 📝 | **Propose changes to shared content** | An engagement cannot write what it does not own, so editing promoted content records a change instead. Hold them, see what each would alter, bring one onto a moved artifact, and submit the set for review on one branch |
 | 🛡️ | **First-class assurance** | Confidential STPA/CAST/GRC and FMEA analysis, linked to the model, with a tamper-evident archive. Failure modes attach to the hazards the analysis already states, so priority is derived rather than restated |
@@ -307,7 +308,7 @@ The agent can then `artifact_query_search_artifacts`, walk the graph with
 | 5 | [Extensibility](docs/05-extensibility/index.md) | Profiles, guidance, document types, ontology & diagram-type modules, hexagonal core |
 | 6 | [Showcase](docs/06-showcase.md) | The platform's own model, walked from strategy to assurance |
 | 7 | [First-model tutorial](docs/07-first-model.md) | From a running backend to a model that answers a real question |
-| — | [Reference](docs/reference/configuration.md) | Configuration, CLI, [upgrades](docs/reference/upgrade-guide.md), [updating](docs/reference/software-update.md), git sync & promotion, [Docker Compose](docs/reference/docker-compose.md), [REST API](docs/reference/rest-api.md), [licensing](docs/reference/licensing.md) |
+| — | [Reference](docs/reference/configuration.md) | Configuration, CLI, [upgrades](docs/reference/upgrade-guide.md), [updating](docs/reference/software-update.md), [accounts and access](docs/reference/access-configuration.md), git sync & promotion, [Docker Compose](docs/reference/docker-compose.md), [REST API](docs/reference/rest-api.md), [licensing](docs/reference/licensing.md) |
 
 &nbsp;
 
