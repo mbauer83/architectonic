@@ -33,6 +33,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from tools.mcp import write_walk  # noqa: E402
 from tools.mcp._answers import decoded as _decoded  # noqa: E402
+from tools.mcp._answers import error_text as _error_text  # noqa: E402
 from tools.mcp._answers import rows_of as _rows_of  # noqa: E402
 from tools.mcp._answers import text_of as _text_of  # noqa: E402
 
@@ -339,8 +340,8 @@ async def _walk_reads(url: str, report: Report, observe: AnswerObserver | None =
                     except Exception as exc:  # noqa: BLE001 - any transport error is this tool's failure
                         failures.append(f"{mount}/{name}: TOOL raised {type(exc).__name__}: {exc}")
                         continue
-                    if getattr(result, "isError", False):
-                        failures.append(f"{mount}/{name}: TOOL error result: {_text_of(result)[:300]}")
+                    if (refused := _error_text(result)) is not None:
+                        failures.append(f"{mount}/{name}: TOOL error result: {refused[:300]}")
                         continue
                     if observe is not None:
                         observe(mount, name, result)

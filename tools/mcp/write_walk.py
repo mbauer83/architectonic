@@ -33,7 +33,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from tools.mcp._answers import decoded, refusal, rows_of, text_of  # noqa: E402
+from tools.mcp._answers import decoded, error_text, refusal, rows_of, text_of  # noqa: E402
 from tools.quality.fixture_workspace import REGISTER_TABLE, FixtureWorkspace  # noqa: E402
 
 #: The repository write mount.
@@ -989,8 +989,8 @@ async def walk(
         except Exception as exc:  # noqa: BLE001 - any transport error is this tool's failure
             failures.append(f"{call.tool}: TOOL raised {type(exc).__name__}: {exc}")
             continue
-        if getattr(result, "isError", False):
-            failures.append(f"{call.tool}: TOOL error result: {text_of(result)[:400]}")
+        if (refused := error_text(result)) is not None:
+            failures.append(f"{call.tool}: TOOL error result: {refused[:400]}")
             continue
 
         text = text_of(result)

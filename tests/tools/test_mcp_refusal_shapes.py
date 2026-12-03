@@ -28,7 +28,9 @@ from __future__ import annotations
 
 import pytest
 
-from tools.mcp._answers import refusal
+from src.application.response_contract import ResponseTooLarge
+from src.infrastructure.mcp.call_tool_normalizer import _refused_as_too_large
+from tools.mcp._answers import error_text, refusal
 
 
 @pytest.mark.parametrize(
@@ -117,3 +119,26 @@ def test_a_success_is_not_read_as_a_refusal(payload: object, because: str) -> No
     which one.
     """
     assert refusal(payload) is None, because
+
+
+class TestAnErrorResultIsNotAnAnswer:
+    """A call refused in band arrives as an error result, and both walks read it through `error_text`.
+
+    Held against the result the server itself builds for an answer over its budget, because that is
+    the refusal the walks missed: they read a flag the result type does not have, so a read refused as
+    too large was measured as a small answer and the budget gate passed over it."""
+
+    def test_an_answer_refused_as_too_large_is_read_as_an_error(self) -> None:
+        refused = _refused_as_too_large(ResponseTooLarge(budget=32768, size=72475, narrow_by=()))
+
+        said = error_text(refused)
+
+        assert said is not None
+        assert "response_too_large" in said
+
+    def test_an_answer_is_not_an_error(self) -> None:
+        from mcp.types import CallToolResult, TextContent
+
+        answered = CallToolResult(content=[TextContent(type="text", text="items: []")])
+
+        assert error_text(answered) is None

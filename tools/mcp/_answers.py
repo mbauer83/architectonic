@@ -11,6 +11,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from mcp.types import CallToolResult
+
 from src.application.response_shaping import EVERY_ROW
 from src.domain.yaml_documents import parse_yaml
 
@@ -23,6 +25,19 @@ def text_of(result: Any) -> str:
         if isinstance(text, str):
             parts.append(text)
     return "\n".join(parts)
+
+
+def error_text(result: CallToolResult) -> str | None:
+    """What an error result says, or ``None`` when the call answered.
+
+    A tool that refuses in band — an answer over its response budget, an unknown argument — sends an
+    error result, not an exception, so a walk that looks only for a raised call reads the refusal as
+    the answer. Both walks did: they read the flag as ``isError`` through ``getattr`` with a default,
+    the result type names it ``is_error``, and the default answered for every call. A read refused as
+    too large was then measured as a 392-byte answer, within any budget. The attribute is read
+    directly here, so a result type that renames it again fails the walk instead of passing it.
+    """
+    return (text_of(result) or "an error result with no text") if result.is_error else None
 
 
 def decoded(text: str) -> object:
