@@ -18,6 +18,7 @@ Shorthand restrictions for ``binding:`` (per spec §1.2):
 from __future__ import annotations
 
 from src.domain.diagrams.bindings import (
+    BINDING_SHORTHAND_FORM,
     CORE_CORRESPONDENCE_KINDS,
     SCOPE_IDS_KEY,
     SCOPE_KEY,
@@ -232,7 +233,7 @@ def _normalize_shorthand(entity_type: str, element_id: str, shorthand: dict[str,
     if not isinstance(target_raw, dict):
         raise ValueError(
             f"Shorthand binding for '{element_id}' (type '{entity_type}'): "
-            f"'target' must be a dict, got {type(target_raw).__name__}"
+            f"'target' must be a dict, got {type(target_raw).__name__}. {BINDING_SHORTHAND_FORM}"
         )
     for multi_form in ("entity_ids", "connection_ids"):
         if target_raw.get(multi_form) is not None:

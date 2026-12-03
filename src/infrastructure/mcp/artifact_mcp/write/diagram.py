@@ -4,6 +4,7 @@ from typing import Literal
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
+from src.domain.diagrams.bindings import BINDING_SHORTHAND_FORM
 from src.infrastructure.mcp.artifact_mcp.edit_tool_descriptions import (
     GROUPING_RULES_AND_IDS,
     LAYOUT_ARGUMENT,
@@ -244,7 +245,7 @@ def register(mcp: MCPServer) -> None:
             "Diagram-owned views (activity, C4): omit puml and entity_ids; pass diagram_entities per the schema. "
             "PUML is generated automatically; diagram_entities is persisted for round-trip editing.\n\n"
             "Bindings: pass bindings=[...] for explicit top-level bindings, or put a nested binding: key on "
-            "diagram_entities items (single-target shorthand: entity_id, connection_id, or diagram_local). "
+            "diagram_entities items. " + BINDING_SHORTHAND_FORM + " "
             "Legacy entity_id on items and _scope_entity_id in diagram_entities are accepted as input shorthand "
             "and normalized to top-level bindings on write.\n\n"
             "tlp: classification (TLP:WHITE|GREEN|AMBER|RED) for assurance diagram types. TLP:WHITE/GREEN are "

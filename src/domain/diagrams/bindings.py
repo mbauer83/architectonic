@@ -184,6 +184,15 @@ BINDING_SHORTHAND_SCHEMA: dict[str, object] = {
     },
 }
 
+#: `BINDING_SHORTHAND_SCHEMA` in the words a refusal and a tool description both use. One wording,
+#: because the description once offered the shorthand as "single-target shorthand: entity_id,
+#: connection_id, or diagram_local", which reads as `binding: {entity_id: …}` — the form the schema, and
+#: so the write, turns away.
+BINDING_SHORTHAND_FORM = (
+    "The shorthand is binding: {target: {entity_id: '<id>'}} — target holds one of entity_id, "
+    "connection_id or diagram_local, and correspondence_kind beside it is optional (default 'represents')."
+)
+
 # ---------------------------------------------------------------------------
 # Parsing helpers
 # ---------------------------------------------------------------------------
