@@ -67,7 +67,7 @@ _BEARER = re.compile(r"Bearer +(\S+)", re.IGNORECASE)
 
 #: Everything under these needs a principal unless the route policy declares the operation public. What is
 #: outside them is the application's own files, which carry no repository content.
-PROTECTED_PREFIXES: tuple[str, ...] = ("/api/", "/admin/api/", "/mcp/", "/docs", "/redoc", "/openapi.json")
+PROTECTED_PREFIXES: tuple[str, ...] = (*_served.APPLICATION_ADDRESSES, "/docs", "/redoc", "/openapi.json")
 HEALTH_PATH = "/health"
 
 

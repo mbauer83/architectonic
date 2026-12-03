@@ -2,8 +2,9 @@
 # Architectonic — docker-compose deployment
 #
 # Default (no profiles): the intranet setup. A single `app` container serves GUI,
-# REST and MCP over plain HTTP on :8000, reached through the VPN or from the office
-# network, with assurance OFF. Opt into more via profiles and .env:
+# REST and MCP over plain HTTP on :8000 to accounts (auth.mode: required), reached
+# through the VPN or from the office network, with assurance OFF. Opt into more via
+# profiles and .env:
 #
 #   docker compose up -d                              # intranet, plain HTTP
 #   docker compose --profile https up -d              # + Caddy, HTTPS (tls internal)
@@ -24,15 +25,19 @@ services:
     restart: unless-stopped
     env_file:
       - .env
-    # ── Intranet, plain HTTP ────────────────────────────────────────────────────
-    # The backend has no sign-in yet, and it refuses to listen beyond the loopback
-    # unless the deployment states that it guards the address itself. This line is
-    # that statement: the network (VPN, office LAN, firewall, ARCH_APP_BIND) is the
-    # access boundary. It is here rather than in the image so the choice is visible
-    # where the deployment is configured. Once the backend runs with `auth: required`
-    # (0.13.0), that setting replaces this flag, and this line is removed.
-    command: ["--allow-remote-without-auth"]
+    # ── Accounts ────────────────────────────────────────────────────────────────
+    # Every request needs a session or a token (auth.mode: required), which is what
+    # lets the backend listen beyond the container's loopback. The entrypoint writes
+    # the three values below into the live settings document. Over plain HTTP the
+    # transport is `http`; with the https profile set ARCH_AUTH_TRANSPORT=https and an
+    # https:// origin. See docs/reference/docker-compose.md#the-intranet-setup.
     environment:
+      ARCH_AUTH_MODE: ${ARCH_AUTH_MODE:-required}
+      ARCH_AUTH_TRANSPORT: ${ARCH_AUTH_TRANSPORT:-http}
+      ARCH_PUBLIC_ORIGIN: ${ARCH_PUBLIC_ORIGIN:?set ARCH_PUBLIC_ORIGIN in .env to the address browsers use, e.g. http://arch.intranet.example:8000}
+      # The client address a request is judged by comes from the connection, or from
+      # Caddy's forwarding header when Caddy (at its fixed address below) is the peer.
+      ARCH_TRUSTED_PROXIES: ${ARCH_TRUSTED_PROXIES:-${ARCH_CADDY_ADDRESS:-172.30.53.10}}
       # Repos are resolved from the mounted workspace config (git-backed sync).
       ARCH_WORKSPACE_CONFIG: /app/arch-workspace.yaml
       ARCH_BACKEND_STATE_DIR: /app/.arch
@@ -46,10 +51,9 @@ services:
       # Escape hatch for a setup the composed flags do not fit; wins when set.
       ARCH_GIT_SSH_COMMAND: ${ARCH_GIT_SSH_COMMAND:-}
     ports:
-      # Direct access on the intranet. Without sign-in, this bind address is part of
-      # the access boundary. With the https profile, restrict it to the loopback
-      # (ARCH_APP_BIND=127.0.0.1) or firewall it, so clients reach the app only
-      # through Caddy.
+      # Direct access on the intranet. With the https profile, restrict it to the
+      # loopback (ARCH_APP_BIND=127.0.0.1) or firewall it, so clients reach the app
+      # only through Caddy.
       # ARCH_APP_PORT changes the PUBLISHED (host-side) port only; inside the
       # container the app always listens on :8000, which is why the healthcheck
       # below hardcodes it — it probes from inside the container's namespace.
@@ -97,6 +101,13 @@ services:
       - arch-identity-journal:/app/.arch-identity-journal  # revocation journal, apart from the store
       - arch-home:/home/arch               # credential vault ($HOME/.config/...), git/ssh state
       - arch-models:/app/models            # embedding model, fetched once (ARCH_SEMANTIC_SEARCH)
+    # The backend logs to stdout. Keep about the last 50 MB; point the driver at the
+    # organisation's log collector to keep it longer (docs/reference/docker-compose.md).
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     healthcheck:
       # Container-internal probe: :8000 here is intentionally NOT ARCH_APP_PORT.
       test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
@@ -126,6 +137,11 @@ services:
       - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
+    networks:
+      default:
+        # Fixed, because the app believes the forwarding header from this address only
+        # (ARCH_TRUSTED_PROXIES above).
+        ipv4_address: ${ARCH_CADDY_ADDRESS:-172.30.53.10}
 
   # ── Optional: PocketBase assurance store backend (profile: pocketbase) ──────
   # Set ARCH_ASSURANCE_STORE_BACKEND=pocketbase and ARCH_POCKETBASE_URL=http://pocketbase:8090
@@ -147,6 +163,14 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
+
+networks:
+  default:
+    ipam:
+      config:
+        # Change it if it collides with a network on the Docker host; keep
+        # ARCH_CADDY_ADDRESS inside it.
+        - subnet: ${ARCH_NETWORK_SUBNET:-172.30.53.0/24}
 
 volumes:
   arch-state:

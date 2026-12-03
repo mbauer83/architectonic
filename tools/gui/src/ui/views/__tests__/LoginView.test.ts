@@ -18,14 +18,15 @@ const settle = async () => {
   await nextTick()
 }
 
-const stateOf = (sso: unknown) => ({
+const stateOf = (sso: unknown, transport: 'http' | 'https') => ({
   password_rule: { minimum_length: 15, maximum_length: 128 },
-  mode: 'required', transport: 'https', authenticated: false, principal: null, client_address: null, notices: [],
+  mode: 'required', transport, authenticated: false, principal: null, client_address: null, notices: [],
   mask: null, sso, engagements: [], grants: null, engagement: null,
 })
 
-const shown = async (sso: unknown, address = '/login') => {
-  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify(stateOf(sso)), { status: 200 }))))
+const shown = async (sso: unknown, address = '/login', transport: 'http' | 'https' = 'https') => {
+  const answer = JSON.stringify(stateOf(sso, transport))
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(answer, { status: 200 }))))
   await loadAccess()
   const router = createRouter({
     history: createMemoryHistory(),
@@ -49,6 +50,22 @@ describe('a deployment without an identity provider', () => {
 
     expect(page.querySelector('[data-testid="sso-login"]')).toBeNull()
     expect(page.querySelector('input[name="password"]')).not.toBeNull()
+  })
+})
+
+describe('the connection the password crosses', () => {
+  // SC27: where the password crosses the network as typed, the page says so before anything is typed,
+  // and asks for a password used nowhere else.
+  const warning = (page: HTMLElement) => page.querySelector('[data-testid="unencrypted-warning"]')
+
+  it('over plain HTTP, says it is not encrypted and asks for a password used nowhere else', async () => {
+    const said = warning(await shown(null, '/login', 'http'))?.textContent?.replace(/\s+/g, ' ').trim()
+
+    expect(said).toBe('Not encrypted. Use a password you use nowhere else.')
+  })
+
+  it('over HTTPS, says neither', async () => {
+    expect(warning(await shown(null, '/login', 'https'))).toBeNull()
   })
 })
 

@@ -12,6 +12,7 @@ from src.domain.repository.groups import UNCATEGORIZED
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.mcp.artifact_mcp.context import expand_artifact_id
 from src.infrastructure.mcp.artifact_mcp.write._common import _out
+from src.infrastructure.rest.routers._served import without_server_locations
 from src.infrastructure.verification.verifier_factory import build_artifact_verifier
 from src.infrastructure.write import artifact_write_ops
 
@@ -37,7 +38,7 @@ def error_result(
 ) -> dict[str, object]:
     return {
         "op": op,
-        "error": str(exc),
+        "error": without_server_locations(str(exc)),
         "wrote": False,
         "dry_run": dry_run,
         "operation_id": operation_id,

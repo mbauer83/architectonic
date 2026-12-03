@@ -58,3 +58,12 @@ def test_a_diagnostic_names_no_absolute_path_outside_the_repositories() -> None:
     quoted a file elsewhere — a temporary staging folder, the user's home — reached the caller as written."""
     told = diagnostic_text(f"{ROOT}/docs/a.md links to /home/someone/notes.md and {ROOT}/b.md", [ROOT])
     assert told == f"docs/a.md links to {ELSEWHERE} and b.md"
+
+
+def test_an_address_the_caller_can_reach_is_kept_and_a_path_elsewhere_is_not() -> None:
+    """A refusal that says where to go instead names a route, not a place on the disk (P2 item 15)."""
+    told = without_locations(
+        "use POST /api/candidates/<id>/apply, or read /admin/api/server-info; not /srv/x", {},
+        addresses=("/api/", "/admin/api/"),
+    )
+    assert told == f"use POST /api/candidates/<id>/apply, or read /admin/api/server-info; not {ELSEWHERE}"

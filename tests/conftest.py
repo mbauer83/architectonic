@@ -260,6 +260,21 @@ def _each_test_draws_its_own_pictures():
     DRAWN.forget()
 
 
+@pytest.fixture(autouse=True)
+def _no_test_inherits_a_stopping_process():
+    """No test may leave the process announced as stopping for its successors.
+
+    Every backend lifespan that ends runs the teardown, whose first step is `shutdown_signal.begin()`.
+    The signal is process state, so after any test that ran a lifespan, an event stream opened by a
+    later test on the same worker said `shutdown` and closed before it was subscribed.
+    """
+    from src.infrastructure.backend.shutdown import shutdown_signal
+
+    shutdown_signal.reset()
+    yield
+    shutdown_signal.reset()
+
+
 @pytest.fixture
 def plantuml_syntax_check(monkeypatch: pytest.MonkeyPatch) -> None:
     """Let this test run the real PlantUML syntax check.

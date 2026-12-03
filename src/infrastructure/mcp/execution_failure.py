@@ -25,6 +25,7 @@ from src.domain.viewpoints.viewpoint_binding_evaluation import BindingCardinalit
 from src.infrastructure.git.credential_refusal import GitCredentialsRequired
 from src.infrastructure.mcp.refusal_details import RefusalDetails
 from src.infrastructure.rest.contracts.errors import ErrorCode
+from src.infrastructure.rest.routers._served import without_server_locations
 
 
 class InBandError(TypedDict):
@@ -55,9 +56,10 @@ def failure(
     Public because the assurance refusals are constructed in their own module — the vocabulary is
     shared, the list of refusals is not, and putting all of both here would make one file carry two
     surfaces' worth of reasons. Every refusal on every mount funnels through this function, which is
-    what lets ``test_mcp_error_vocabulary`` check the shape once rather than per call site.
+    what lets ``test_mcp_error_vocabulary`` check the shape once rather than per call site — and what lets
+    the message name no place on the server's disk (P2 item 15), as REST's envelope does.
     """
-    error = InBandError(code=code, path=path, message=message)
+    error = InBandError(code=code, path=path, message=without_server_locations(message))
     if details is not None:
         error["details"] = details
     return {"error": error}

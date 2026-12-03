@@ -23,6 +23,11 @@ from pathlib import Path
 
 from src.application.addressed_engagement import addressed_engagement, addressing
 from src.application.artifacts.query import ArtifactRepository
+from src.application.server_locations import without_locations
+
+#: Where this application's own routes begin. Text told to a caller may name one as the place to go instead,
+#: and that is an address, not a place on the server's disk.
+APPLICATION_ADDRESSES: tuple[str, ...] = ("/api/", "/admin/api/", "/mcp/")
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,3 +98,23 @@ def current() -> ServedEngagement | None:
         if name is not None:
             return _engagements.get(name)
         return next(iter(_engagements.values())) if len(_engagements) == 1 else None
+
+
+def places() -> dict[Path, tuple[str, str | None]]:
+    """Every served repository's location on disk, with the tier it is named by in text told to a caller and the
+    engagement it is (None for the enterprise repository, which every engagement reads)."""
+    found: dict[Path, tuple[str, str | None]] = {}
+    for engagement in served():
+        tiers = ((engagement.enterprise_root, ("enterprise", None)), (engagement.root, ("engagement", engagement.name)))
+        found.update({root: place for root, place in tiers if root is not None})
+    return found
+
+
+def without_server_locations(text: str) -> str:
+    """`text` as a caller may be told it: a served repository's location named by its tier, any other place on
+    the server's disk by a neutral placeholder, and this application's own routes kept (`server_locations`).
+
+    Where anything is on the server's disk is not a caller's to know (9.1; P2 item 15), administrators included
+    (owner decision 2026-11-30)."""
+    tiers = {root: tier for root, (tier, _engagement) in places().items()}
+    return without_locations(text, tiers, addresses=APPLICATION_ADDRESSES)

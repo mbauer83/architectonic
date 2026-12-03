@@ -15,6 +15,7 @@ from src.infrastructure.mcp.artifact_mcp.write._common import (
     verifier_for,
 )
 from src.infrastructure.mcp.tool_annotations import DESTRUCTIVE_LOCAL_WRITE, LOCAL_WRITE
+from src.infrastructure.rest.routers._served import without_server_locations
 
 
 def artifact_create_icon(
@@ -58,7 +59,7 @@ def artifact_delete_icon(*, artifact_id: str, dry_run: bool = True, repo_root: s
             clear_repo_caches=clear_repo_caches, artifact_id=artifact_id, dry_run=dry_run,
         )
     except (FileNotFoundError, artifact_write_ops.IconInUseError) as exc:
-        return {"ok": False, "error": str(exc)}
+        return {"ok": False, "error": without_server_locations(str(exc))}
     if result.wrote and not dry_run:
         mutation_context.finalize()
     return _out(result, roots=roots, dry_run=dry_run)
@@ -86,7 +87,7 @@ def artifact_edit_icon(
             applies_to=applies_to, default_style=default_style, tags=tags, status=status, dry_run=dry_run,
         )
     except FileNotFoundError as exc:
-        return {"ok": False, "error": str(exc)}
+        return {"ok": False, "error": without_server_locations(str(exc))}
     if result.wrote and not dry_run:
         mutation_context.finalize()
     return _out(result, roots=roots, dry_run=dry_run)
@@ -105,7 +106,7 @@ def artifact_replace_icon(
             dry_run=dry_run,
         )
     except (FileNotFoundError, ValueError) as exc:
-        return {"ok": False, "error": str(exc)}
+        return {"ok": False, "error": without_server_locations(str(exc))}
     if result.wrote and not dry_run:
         mutation_context.finalize()
     return _out(result, roots=roots, dry_run=dry_run)
@@ -130,7 +131,7 @@ def artifact_share_icon(
             attribution=attribution, tags=tags or (), dry_run=dry_run,
         )
     except FileNotFoundError as exc:
-        return {"ok": False, "error": str(exc)}
+        return {"ok": False, "error": without_server_locations(str(exc))}
     if result.wrote and not dry_run:
         mutation_context.finalize()
     return _out(result, roots=roots, dry_run=dry_run)

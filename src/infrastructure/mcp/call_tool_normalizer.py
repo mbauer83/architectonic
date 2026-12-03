@@ -18,6 +18,7 @@ from src.infrastructure.mcp.location_parameters import confined_arguments
 from src.infrastructure.mcp.read_tool_responses import is_read_tool, tool_response
 from src.infrastructure.mcp.refusal_details import ResponseTooLargeDetails
 from src.infrastructure.mcp.retired_argument_names import ConflictingArgumentNames, current_argument_names
+from src.infrastructure.rest.routers._served import without_server_locations
 
 logger = logging.getLogger(__name__)
 
@@ -133,7 +134,7 @@ def install_call_tool_normalizer(mcp: MCPServer) -> None:
             raise
         except LocationRefused as refused:
             logger.info("Tool %r refused a location: %r", params.name, str(refused))
-            return CallToolResult(content=[TextContent(type="text", text=str(refused))], is_error=True)
+            return _told(str(refused))
         except ToolError as failed:
             refusal = _refusal_in(failed)
             if refusal is None:
@@ -142,10 +143,10 @@ def install_call_tool_normalizer(mcp: MCPServer) -> None:
             else:
                 # %r keeps caller-supplied text on one line.
                 logger.info("Tool %r refused the call: %r", params.name, refusal)
-            return CallToolResult(content=[TextContent(type="text", text=refusal)], is_error=True)
-        except Exception as unexpected:
+            return _told(refusal)
+        except Exception:
             logger.exception("Tool %r raised an unexpected exception", params.name)
-            return CallToolResult(content=[TextContent(type="text", text=str(unexpected))], is_error=True)
+            return _told(f"Error executing tool {params.name}: the call could not be completed.")
 
     async def _answer(
         ctx: ServerRequestContext[Any], params: CallToolRequestParams
@@ -236,6 +237,12 @@ def _refused_as_too_large(refusal: ResponseTooLarge) -> CallToolResult:
         budget_bytes=refusal.budget, response_bytes=refusal.size, narrow_by=list(refusal.narrow_by),
     )
     return refused_in_band(failure("response_too_large", next(iter(refusal.narrow_by), ""), refusal.message, details))
+
+
+def _told(failed: str) -> CallToolResult:
+    """A failed call's sentence as its caller is told it: with no place on the server's disk in it (P2 item 15),
+    as REST's error envelope tells its message. A crash's own text is not told at all: it is logged."""
+    return CallToolResult(content=[TextContent(type="text", text=without_server_locations(failed))], is_error=True)
 
 
 def refused_in_band(refused: dict[str, object]) -> CallToolResult:

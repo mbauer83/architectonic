@@ -14,7 +14,6 @@ from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
 
 from src.application.addressed_engagement import addressed_engagement
-from src.application.server_locations import without_locations
 from src.infrastructure.backend.shutdown import shutdown_signal
 from src.infrastructure.rest.dependencies import access_dependency, principal_of
 from src.infrastructure.rest.routers import _served
@@ -27,27 +26,16 @@ ENGAGEMENT = "_engagement"
 router = APIRouter(tags=[TAG_PLATFORM])
 
 
-def _places() -> dict[Path, tuple[str, str | None]]:
-    """Every served repository's location on disk, with the tier it is named by on the stream and the engagement
-    it is (None for the enterprise repository, which every engagement reads)."""
-    places: dict[Path, tuple[str, str | None]] = {}
-    for served in _served.served():
-        for root, place in ((served.enterprise_root, ("enterprise", None)), (served.root, ("engagement", served.name))):
-            if root is not None:
-                places[root] = place
-    return places
-
-
 def _placed(event: dict[str, Any], repository: Path | None) -> dict[str, Any]:
     """`event` as the stream may carry it: the repository it is about named by its tier and marked with its
     engagement, and its text with no place on the server's disk in it — a served repository's location named by
     its tier, any other absolute path by a neutral placeholder (`server_locations`).
 
     Where anything is on the server's disk is not a reader's to know (9.1). It stays here, in the bus."""
-    places = _places()
-    tiers = {root: tier for root, (tier, _engagement) in places.items()}
+    places = _served.places()
     placed = {
-        key: without_locations(value, tiers) if isinstance(value, str) else value for key, value in event.items()
+        key: _served.without_server_locations(value) if isinstance(value, str) else value
+        for key, value in event.items()
     }
     if repository is None:
         return placed

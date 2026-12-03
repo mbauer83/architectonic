@@ -60,6 +60,11 @@ derive_settings_document() {
         ARCH_ASSURANCE_ON="$ASSURANCE_ON" \
         ARCH_MAX_CLASSIFICATION="${ARCH_MAX_CLASSIFICATION:-}" \
         ARCH_SEMANTIC_SEARCH="${ARCH_SEMANTIC_SEARCH:-}" \
+        ARCH_AUTH_MODE="${ARCH_AUTH_MODE:-}" \
+        ARCH_AUTH_TRANSPORT="${ARCH_AUTH_TRANSPORT:-}" \
+        ARCH_PUBLIC_ORIGIN="${ARCH_PUBLIC_ORIGIN:-}" \
+        ARCH_TRUSTED_PROXIES="${ARCH_TRUSTED_PROXIES:-}" \
+        ARCH_CLIENT_NETWORKS="${ARCH_CLIENT_NETWORKS:-}" \
         python - "$SETTINGS_PATH" <<'PY'
 import os, sys, yaml
 path = sys.argv[1]
@@ -77,6 +82,19 @@ if semantic:
     read_model = storage.get("read_model") or {}
     read_model["semantic_search"] = semantic not in {"0", "false", "no", "off"}
     storage["read_model"] = read_model
+# Accounts: each only when stated, so a mounted settings document that says it all is left alone.
+auth = data.get("auth") or {}
+for key, name in (("mode", "ARCH_AUTH_MODE"), ("transport", "ARCH_AUTH_TRANSPORT"),
+                  ("public_origin", "ARCH_PUBLIC_ORIGIN")):
+    stated = os.environ.get(name, "").strip()
+    if stated:
+        auth[key] = stated
+for key, name in (("trusted_proxies", "ARCH_TRUSTED_PROXIES"), ("client_networks", "ARCH_CLIENT_NETWORKS")):
+    stated = [part.strip() for part in os.environ.get(name, "").split(",") if part.strip()]
+    if stated:
+        auth[key] = stated
+if auth:
+    data["auth"] = auth
 with open(path, "w", encoding="utf-8") as fh:
     yaml.safe_dump(data, fh, default_flow_style=False, allow_unicode=True)
 PY

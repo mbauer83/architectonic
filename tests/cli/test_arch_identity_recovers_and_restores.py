@@ -1,5 +1,5 @@
 """`arch-identity`, and the backend's refusal to start over a store that is behind its journal
-(acceptance 1.1, 1.8a, 1.8b, 1.8c; SC04, SC05, SC06).
+(acceptance 1.1, 1.8a, 1.8b, 1.8c; SC04, SC05, SC06, SC25).
 
 Old behaviour: none — there was no identity store. The refusals are tested against the restore they guard:
 a store file copied back by hand used to be indistinguishable from the live one.
@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+from src.application.access.decision_log import RecordedDecision
 from src.application.identity.accounts import create_account, disable_account
 from src.application.identity.context import Identity
 from src.application.identity.sessions import log_in
@@ -28,9 +29,12 @@ from src.infrastructure.identity.deployment import (
     PEPPER_VARIABLE,
     identity_paths,
     open_access,
+    open_decision_log,
     open_identity,
 )
 from src.infrastructure.identity.runtime import AccessUnavailable
+from tests.support.access_fixtures import serving_accounts
+from tests.support.identity_fixtures import account, identity_in
 
 _PASSWORD = "seven grey herons at dawn"
 _SCOPE = TokenScope(engagements=frozenset({"ENG-A"}))
@@ -114,6 +118,25 @@ class TestRecovery:
         entry = identity.journal.entries()[-1]
         assert entry.kind == "administrator-recovered" and entry.subject["by"] == getpass.getuser()
         assert abs(entry.at - epoch_seconds()) < 60
+
+    def test_the_other_owner_is_told_at_their_next_login_and_only_then(self, deployment: Path) -> None:
+        """SC06, end to end: a recovery made at the console reaches another owner through the backend that
+        serves the same store, at that owner's next login, once."""
+        identity = identity_in(deployment)
+        account(identity, "lost", administrator=True, role=None)
+        account(identity, "other", administrator=True, role=None)
+        identity.store.close()  # type: ignore[attr-defined]
+
+        _run("recover-administrator", "--login", "lost", "--password-file", _password_file(deployment))
+
+        served = serving_accounts(deployment)
+        first = served.log_in(served.client(), "other").json()["notices"]
+        second = served.log_in(served.client(), "other").json()["notices"]
+
+        assert [(notice["kind"], getpass.getuser() in notice["detail"]) for notice in first] == [
+            ("administrator-recovered", True),
+        ]
+        assert second == []
 
     def test_recovery_creates_the_owner_where_there_is_no_such_account(self, deployment: Path) -> None:
         _run("recover-administrator", "--login", "rescue", "--password-file", _password_file(deployment))
@@ -350,3 +373,58 @@ class TestBackup:
             _run("backup", "--to", str(occupied))
         with pytest.raises(SystemExit, match="other than the identity directory"):
             _run("backup", "--to", str(identity_paths(auth_settings(), deployment)[0].parent))
+
+
+_DAY = 86400
+
+
+def _decided_at(at: int) -> RecordedDecision:
+    return RecordedDecision(
+        at=at, principal_id="acc_x", token_id=None, operation_id="entities_list_entities", action="read",
+        resource='Repository::"ENG-A"', outcome="allow", reason=None, determining=(),
+    )
+
+
+def _aged(deployment: Path) -> tuple[str, int]:
+    """A deployment holding a long-disabled account and two decisions either side of the 180-day default."""
+    now = epoch_seconds()
+    identity = _identity(deployment)
+    gone = create_account(identity, login="gone", password=_PASSWORD, actor="test", now=now - 100 * _DAY)
+    disable_account(identity, gone.id, now=now - 91 * _DAY)
+    log = open_decision_log(auth_settings(), deployment)
+    log.record(_decided_at(now - 181 * _DAY))
+    log.record(_decided_at(now - _DAY))
+    log.close()
+    return gone.id, now
+
+
+def _kept(deployment: Path, now: int) -> list[int]:
+    log = open_decision_log(auth_settings(), deployment)
+    try:
+        return [now - entry.at for entry in log.decisions().items if entry.principal_id == "acc_x"]
+    finally:
+        log.close()
+
+
+class TestRetentionIsApplied:
+    """[SC25] What the retention settings say is removed, by the command and at every start."""
+
+    def test_the_purge_command_removes_what_the_retention_periods_have_passed(self, deployment: Path) -> None:
+        gone, now = _aged(deployment)
+
+        _run("purge")
+
+        with _identity(deployment).store.reading() as view:
+            purged = view.account(gone)
+        assert purged is not None and (purged.state, purged.login) == ("purged", None)
+        assert _kept(deployment, now) == [_DAY]
+
+    def test_a_start_removes_it_too(self, deployment: Path) -> None:
+        gone, now = _aged(deployment)
+
+        open_access(auth_settings(), workspace=deployment, engagement=None)
+
+        with _identity(deployment).store.reading() as view:
+            purged = view.account(gone)
+        assert purged is not None and purged.state == "purged"
+        assert _kept(deployment, now) == [_DAY]
