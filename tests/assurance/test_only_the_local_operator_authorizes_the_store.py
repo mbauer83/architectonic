@@ -17,7 +17,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.infrastructure.assurance import store_factory
+from src.infrastructure.backend.arch_backend import server_config
 from src.infrastructure.backend.arch_backend_app import _build_app
+from src.infrastructure.rest.contracts.operator_request import PROXY_TRACE_HEADERS, operator_request_headers
+from tests.support.served_over_a_socket import served_over_a_socket
 
 _LOOPBACK_CLIENT = ("127.0.0.1", 50123)
 _REMOTE_CLIENT = ("10.20.20.99", 50123)
@@ -98,3 +101,44 @@ def test_a_plain_reload_is_gated_too(authorizations: list[str]) -> None:
     assert response.status_code == 403
     assert response.json()["detail"]["details"]["reason_code"] == "operator_request_required"
     assert authorizations == []
+
+
+@pytest.mark.parametrize("trace", PROXY_TRACE_HEADERS)
+def test_a_request_a_proxy_on_this_machine_relayed_is_refused(
+    monkeypatch: pytest.MonkeyPatch, authorizations: list[str], trace: str,
+) -> None:
+    """A reverse proxy on the backend's own host connects from the loopback, and relays whatever header its
+    caller sent. What it adds is what tells its request from the command line's."""
+    request = _cli_request(monkeypatch, authorize=True)
+    relayed = TestClient(_build_app(), base_url="http://127.0.0.1:8188", client=_LOOPBACK_CLIENT)
+
+    response = relayed.post(
+        "/api/assurance/reload", content=request.data,
+        headers={**dict(request.header_items()), trace: "203.0.113.9"},
+    )
+
+    assert response.status_code == 403
+    assert response.json()["detail"]["details"]["reason_code"] == "operator_request_required"
+    assert authorizations == []
+
+
+def test_the_products_own_server_refuses_a_relayed_request_from_the_loopback(authorizations: list[str]) -> None:
+    """Regression: the server used to rewrite a loopback peer from `X-Forwarded-For` before the application saw
+    it, which is what refused a request relayed by a proxy on this machine. With that rewriting off
+    (`server_config`), the gate saw the loopback and accepted it. Served as the product serves, over a real
+    connection, because a test client's peer is whatever the test says it is."""
+    import httpx
+
+    with served_over_a_socket(_build_app(), configured=server_config) as backend:
+        relayed = httpx.post(
+            f"{backend}/api/assurance/reload", json={"authorize": True},
+            headers={**operator_request_headers(), "X-Forwarded-For": "203.0.113.9"}, timeout=20,
+        )
+        direct = httpx.post(
+            f"{backend}/api/assurance/reload", json={"authorize": True},
+            headers=operator_request_headers(), timeout=20,
+        )
+
+    assert relayed.status_code == 403, relayed.text
+    assert direct.status_code == 200, direct.text
+    assert authorizations == ["authorize"]
