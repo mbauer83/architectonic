@@ -39,6 +39,11 @@ model-projects:
     change (public announcement, licensing or tier change) — never ordinary feature
     work. Strategy-layer content is deliberately low-volatility; new entries must
     pass the strategy-domain distinction litmus tests in the authoring guidance.'
+- slug: identity-and-access
+  id: GRP@1796315162.V42Qub
+  name: Identity and Access
+  description: Who a request runs as, what that principal may read and change, and
+    how engagements and spaces bound it on a shared deployment.
 diagram-collections:
 - slug: meta-ontology
   id: GRP@1782086787.3BRrmg
@@ -74,6 +79,10 @@ diagram-collections:
 - slug: strategy-and-value
   id: GRP@1784488671.LTdR3m
   name: Strategy And Value
+- slug: identity-and-access
+  id: GRP@1796315162.0iXLqD
+  name: Identity and Access
+  description: Views of sign-in, credentials, access decisions and their administration.
 document-collections:
 - slug: platform-core
   id: GRP@1783198413.qrAOwZ
@@ -89,4 +98,9 @@ document-collections:
 - slug: motivation-narrative
   id: GRP@1784370259.CwFXGq
   name: Motivation Narrative
+- slug: identity-and-access
+  id: GRP@1796315162.1g2r0X
+  name: Identity and Access
+  description: Decisions on identity, authorization, spaces, engagements, attribution
+    and intranet hosting.
 analysis-collections: []
