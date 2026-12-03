@@ -54,9 +54,11 @@ connection-ids-used:
 - NOD@1796315360.qvjchlz---ART@1796315360.2fKKCjo@@archimate-assignment
 - NOD@1796315360.Z3ufRXF---ART@1796315360.OWGEvbD@@archimate-assignment
 - NOD@1786915205.Yx71j_C---ART@1796315360.sSimeJf@@archimate-aggregation
-last-updated: '2026-12-03T16:48:45Z'
+last-updated: '2026-12-03T17:00:59Z'
 ---
-@startuml amp---team-serving-infrastructure
+@startuml amp-team-serving-infrastructure
+skinparam wrapWidth 240
+skinparam maxMessageSize 240
 hide stereotype
 
 skinparam defaultFontName SansSerif
@@ -124,10 +126,6 @@ skinparam ranksep 80
 !define Rel_Triggering_Down(from, to, label) from -down-> to
 !define Rel_Triggering_Left(from, to, label) from -left-> to
 !define Rel_Triggering_Right(from, to, label) from -right-> to
-skinparam rectangle<<TechnologyGrouping>> {
-  BackgroundColor #E1EEDB
-  BorderColor #384134
-}
 skinparam rectangle<<artifact>> {
   BackgroundColor #BCD9AE
   BorderColor #384134
@@ -148,63 +146,51 @@ sprite $archimate_artifact <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 
 sprite $archimate_system_software <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="7.2" cy="8" r="3.3"  fill="none" stroke="#252327" stroke-width="1.3"/><circle cx="9.8" cy="8.8" r="3.3"  fill="none" stroke="#252327" stroke-width="1.3"/></svg>
 sprite $archimate_technology_interface <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.80 7.35h3.60v1.30H2.80z" fill="#252327"/><circle cx="9.6" cy="8" r="3.4"  fill="none" stroke="#252327" stroke-width="1.3"/></svg>
 sprite $archimate_technology_node <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4 4.6h6.8v6.6H4z"  fill="#252327" stroke="none"/><path d="M10.37 5.08L11.23 4.12L13.23 5.92L12.37 6.88z" fill="#252327"/><path d="M12.15 6.40v6.60h1.30V6.40z" fill="#252327"/><path d="M12.37 12.52L13.23 13.48L11.23 15.28L10.37 14.32z" fill="#252327"/><path d="M3.57 11.68L4.43 10.72L6.43 12.52L5.57 13.48z" fill="#252327"/><path d="M6.00 12.35h6.80v1.30H6.00z" fill="#252327"/><path d="M10.15 4.60v6.60h1.30V4.60z" fill="#252327"/></svg>
-skinparam wrapWidth 240
-top to bottom direction
-
-skinparam maxMessageSize 240
-
 title AMP — Team-Serving Infrastructure
-
-rectangle "Artifacts" <<TechnologyGrouping>> as GRPT_1 {
-  rectangle "<$archimate_artifact{scale=1.2}> SQLite Database" <<artifact>> as ART_FtioFJ
-  rectangle "<$archimate_artifact{scale=1.2}> Assurance Credential Vault" <<artifact>> as ART_zOM8gAP
-  rectangle "<$archimate_artifact{scale=1.2}> Embedding Model Files" <<artifact>> as ART_2um_Tr3
-  rectangle "<$archimate_artifact{scale=1.2}> Identity and Access Databases" <<artifact>> as ART_2fKKCjo
-  rectangle "<$archimate_artifact{scale=1.2}> Revocation Journal File" <<artifact>> as ART_OWGEvbD
-}
-ART_FtioFJ -[hidden]right- ART_zOM8gAP
-ART_zOM8gAP -[hidden]right- ART_2um_Tr3
-ART_2um_Tr3 -[hidden]right- ART_2fKKCjo
-ART_FtioFJ -[hidden]down- ART_OWGEvbD
 
 rectangle "<$archimate_technology_node{scale=1.2}> Team-Serving Deployment" <<technology_node>> as NOD_7xNYBF {
   rectangle "<$archimate_technology_node{scale=1.2}> App Container" <<technology_node>> as NOD_Yx71j_C {
     rectangle "<$archimate_artifact{scale=1.2}> Architectonic Container Image" <<artifact>> as ART_j7ySGgZ
-    rectangle "<$archimate_technology_interface{scale=1.2}> Platform HTTP Endpoint" <<technology_interface>> as TIF_cpBZx0u
     rectangle "<$archimate_artifact{scale=1.2}> Deployment Secret Files" <<artifact>> as ART_sSimeJf
-    ART_j7ySGgZ -[hidden]right- TIF_cpBZx0u
-    TIF_cpBZx0u -[hidden]right- ART_sSimeJf
+    rectangle "<$archimate_technology_interface{scale=1.2}> Platform HTTP Endpoint" <<technology_interface>> as TIF_cpBZx0u
+    ART_j7ySGgZ -[hidden]down- ART_sSimeJf
+    ART_sSimeJf -[hidden]down- TIF_cpBZx0u
   }
   rectangle "<$archimate_technology_node{scale=1.2}> Repository Data Volume" <<technology_node>> as NOD_THkLB12 {
     rectangle "<$archimate_artifact{scale=1.2}> Git Repository" <<artifact>> as ART_YsLpM8
   }
+  rectangle "<$archimate_technology_node{scale=1.2}> Backend State Volume" <<technology_node>> as NOD_l1ntGpZ {
+    rectangle "<$archimate_artifact{scale=1.2}> SQLite Database" <<artifact>> as ART_FtioFJ
+  }
+  rectangle "<$archimate_technology_node{scale=1.2}> Embedding Model Volume" <<technology_node>> as NOD_9Xx6q1f {
+    rectangle "<$archimate_artifact{scale=1.2}> Embedding Model Files" <<artifact>> as ART_2um_Tr3
+  }
+  rectangle "<$archimate_technology_node{scale=1.2}> Identity Store Volume" <<technology_node>> as NOD_qvjchlz {
+    rectangle "<$archimate_artifact{scale=1.2}> Identity and Access Databases" <<artifact>> as ART_2fKKCjo
+  }
+  rectangle "<$archimate_technology_node{scale=1.2}> Revocation Journal Volume" <<technology_node>> as NOD_Z3ufRXF {
+    rectangle "<$archimate_artifact{scale=1.2}> Revocation Journal File" <<artifact>> as ART_OWGEvbD
+  }
   rectangle "<$archimate_technology_node{scale=1.2}> Assurance Store Volume" <<technology_node>> as NOD_pVqArvF {
     rectangle "<$archimate_artifact{scale=1.2}> Encrypted Assurance Database" <<artifact>> as ART_tkNvK_
   }
-  rectangle "<$archimate_technology_node{scale=1.2}> Backend State Volume" <<technology_node>> as NOD_l1ntGpZ
-  rectangle "<$archimate_technology_node{scale=1.2}> Credential Vault Volume" <<technology_node>> as NOD_IwBEhEm
-  rectangle "<$archimate_technology_node{scale=1.2}> Embedding Model Volume" <<technology_node>> as NOD_9Xx6q1f
+  rectangle "<$archimate_technology_node{scale=1.2}> Credential Vault Volume" <<technology_node>> as NOD_IwBEhEm {
+    rectangle "<$archimate_artifact{scale=1.2}> Assurance Credential Vault" <<artifact>> as ART_zOM8gAP
+  }
   rectangle "<$archimate_technology_node{scale=1.2}> TLS Reverse Proxy" <<technology_node>> as NOD_yVcsZO4
   rectangle "<$archimate_system_software{scale=1.2}> PocketBase" <<system_software>> as SSW_kIOyT2
-  rectangle "<$archimate_technology_node{scale=1.2}> Identity Store Volume" <<technology_node>> as NOD_qvjchlz
-  rectangle "<$archimate_technology_node{scale=1.2}> Revocation Journal Volume" <<technology_node>> as NOD_Z3ufRXF
-  NOD_Yx71j_C -[hidden]down- NOD_THkLB12
-  NOD_THkLB12 -[hidden]down- NOD_pVqArvF
-  NOD_pVqArvF -[hidden]down- NOD_l1ntGpZ
-  NOD_IwBEhEm -[hidden]down- NOD_9Xx6q1f
-  NOD_9Xx6q1f -[hidden]down- NOD_yVcsZO4
+  NOD_yVcsZO4 -[hidden]right- NOD_Yx71j_C
+  NOD_Yx71j_C -[hidden]right- NOD_THkLB12
+  NOD_THkLB12 -[hidden]right- NOD_l1ntGpZ
+  NOD_l1ntGpZ -[hidden]right- NOD_9Xx6q1f
+  NOD_qvjchlz -[hidden]right- NOD_Z3ufRXF
+  NOD_Z3ufRXF -[hidden]right- NOD_pVqArvF
+  NOD_pVqArvF -[hidden]right- NOD_IwBEhEm
+  NOD_THkLB12 -[hidden]down- NOD_qvjchlz
+  NOD_l1ntGpZ -[hidden]down- NOD_Z3ufRXF
+  NOD_9Xx6q1f -[hidden]down- NOD_pVqArvF
   NOD_yVcsZO4 -[hidden]down- SSW_kIOyT2
-  NOD_qvjchlz -[hidden]down- NOD_Z3ufRXF
-  NOD_Yx71j_C -[hidden]right- NOD_IwBEhEm
-  NOD_IwBEhEm -[hidden]right- NOD_qvjchlz
 }
-
 ' Connections
-NOD_yVcsZO4 -- TIF_cpBZx0u
-NOD_l1ntGpZ --> ART_FtioFJ
-NOD_9Xx6q1f --> ART_2um_Tr3
-NOD_IwBEhEm --> ART_zOM8gAP
-NOD_qvjchlz --> ART_2fKKCjo
-NOD_Z3ufRXF --> ART_OWGEvbD
-
+NOD_yVcsZO4 -right- TIF_cpBZx0u
 @enduml
