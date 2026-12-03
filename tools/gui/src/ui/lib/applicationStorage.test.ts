@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { STORAGE_KEYS, clearApplicationStorage } from './applicationStorage'
+import { PREFERENCE_KEYS, STORAGE_KEYS, WORK_KEYS, forgetTheReadersWork } from './applicationStorage'
 
 /**
  * Signing out clears what the application kept in the browser, which it can only do for keys it knows.
@@ -53,13 +53,18 @@ describe('the keys the application keeps in the browser', () => {
     expect(new Set(keys).size).toBe(keys.length)
   })
 
-  it('clears every listed key and leaves what another page wrote', () => {
+  it('puts each key in one kind', () => {
+    const work = new Set<string>(Object.values(WORK_KEYS))
+    expect(Object.values(PREFERENCE_KEYS).filter((key) => work.has(key))).toEqual([])
+  })
+
+  it('clears what the reader worked on, and keeps their preferences and what another page wrote', () => {
     const store = new MemoryStore()
     for (const key of Object.values(STORAGE_KEYS)) store.held.set(key, 'x')
     store.held.set('another-page', 'kept')
 
-    clearApplicationStorage([store])
+    forgetTheReadersWork([store])
 
-    expect([...store.held.keys()]).toEqual(['another-page'])
+    expect(new Set(store.held.keys())).toEqual(new Set(['another-page', ...Object.values(PREFERENCE_KEYS)]))
   })
 })

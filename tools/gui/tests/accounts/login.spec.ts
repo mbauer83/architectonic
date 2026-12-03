@@ -52,6 +52,7 @@ test('logging out leaves the login page and nothing else', async ({ page }) => {
   await page.evaluate(() => {
     localStorage.setItem('arch_group_model-project', 'a-project')
     sessionStorage.setItem('arch.diagram-return', '{}')
+    localStorage.setItem('arch.preferences.theme', 'dark')
     localStorage.setItem('another-page-on-this-origin', 'kept')
   })
 
@@ -61,8 +62,8 @@ test('logging out leaves the login page and nothing else', async ({ page }) => {
   await expect(page.getByTestId('sign-in-reason')).toHaveText('Signed out.')
   expect(await page.evaluate(() => [
     localStorage.getItem('arch_group_model-project'), sessionStorage.getItem('arch.diagram-return'),
-    localStorage.getItem('another-page-on-this-origin'),
-  ])).toEqual([null, null, 'kept'])
+    localStorage.getItem('arch.preferences.theme'), localStorage.getItem('another-page-on-this-origin'),
+  ])).toEqual([null, null, 'dark', 'kept'])
   await page.goto('/entities')
   await expect(page).toHaveURL(/\/login\?next=/)
   expect((await getFromThePage(page, '/api/entities')).status).toBe(401)

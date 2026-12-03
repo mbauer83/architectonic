@@ -109,12 +109,13 @@ describe('logging in and out', () => {
     expect(assign).toHaveBeenCalledWith('/login?reason=signed-out')
   })
 
-  it('forgets what the application kept in this browser, and nothing another page wrote', async () => {
+  it('forgets what the reader worked on in this browser, and keeps their preferences and what another page wrote', async () => {
     serving(undefined)
     vi.stubGlobal('location', { ...window.location, assign: vi.fn() })
     localStorage.setItem(STORAGE_KEYS.syncStatusCache, '{"status":"clean"}')
     localStorage.setItem(STORAGE_KEYS.groupModelProject, 'secret-project')
     sessionStorage.setItem(STORAGE_KEYS.diagramReturn, '{"diagramId":"DIA@1.x"}')
+    localStorage.setItem(STORAGE_KEYS.themePreference, 'dark')
     localStorage.setItem('another-page-on-this-origin', 'kept')
 
     await useAccess().signOut()
@@ -122,6 +123,7 @@ describe('logging in and out', () => {
     expect(localStorage.getItem(STORAGE_KEYS.syncStatusCache)).toBeNull()
     expect(localStorage.getItem(STORAGE_KEYS.groupModelProject)).toBeNull()
     expect(sessionStorage.getItem(STORAGE_KEYS.diagramReturn)).toBeNull()
+    expect(localStorage.getItem(STORAGE_KEYS.themePreference)).toBe('dark')
     expect(localStorage.getItem('another-page-on-this-origin')).toBe('kept')
     localStorage.clear()
   })

@@ -1,13 +1,17 @@
 /**
- * Every key this application writes to the browser's storage, `localStorage` and `sessionStorage` alike.
+ * Every key this application writes to the browser's storage, `localStorage` and `sessionStorage` alike,
+ * in two kinds.
  *
- * A writer takes its key from here, so signing out can clear exactly what the application left in this
- * browser — a sync status, where a reader was on a diagram and what was selected, the groups each list
- * was narrowed to, the reader's own preferences — and nothing another page of the same origin wrote.
- * The helpers that store a choice under a caller's key accept only these keys, and
+ * What a reader worked on (a sync status, where they were on a diagram and what was selected, the groups each
+ * list was narrowed to, a wizard's unfinished answers) tells the next person at this browser something about
+ * the model, so signing out clears it. A preference (the theme, editing choices, which panels are open) tells
+ * nobody anything about the model, so it outlasts signing out and the reader keeps their settings.
+ *
+ * A writer takes its key from here, so signing out clears exactly the first kind and nothing another page of
+ * the same origin wrote. The helpers that store a choice under a caller's key accept only these keys, and
  * `applicationStorage.test.ts` holds every direct writer to the list.
  */
-export const STORAGE_KEYS = {
+export const WORK_KEYS = {
   /** `useSyncCoordination`: the last sync status, shared between tabs, and which tab asks for it. */
   syncStatusCache: 'arch.gui.sync-status.cache.v1',
   syncStatusLease: 'arch.gui.sync-status.lease.v1',
@@ -22,7 +26,11 @@ export const STORAGE_KEYS = {
   wizardSession: 'arch.model-wizard.session.v2',
   /** `iconFiles` (this tab only): the attribution typed for the last icon. */
   iconAttribution: 'arch.icons.lastAttribution',
-  /** `canvasTypeList`: the model types used last on a canvas. */
+} as const
+
+/** The reader's settings, which say nothing about the model. */
+export const PREFERENCE_KEYS = {
+  /** `canvasTypeList`: the model types used last on a canvas (types of the ontology, not the model's content). */
   recentModelTypes: 'diagram-recent-model-types',
   /** `useEditPanel` and `useDiagramReader`: the edit panel, and reading a diagram as a flow. */
   editPanel: 'arch_diagram_edit_panel',
@@ -38,6 +46,8 @@ export const STORAGE_KEYS = {
   themePreference: 'arch.preferences.theme',
 } as const
 
+export const STORAGE_KEYS = { ...WORK_KEYS, ...PREFERENCE_KEYS } as const
+
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS]
 
 type Clearable = Pick<Storage, 'removeItem'>
@@ -50,10 +60,10 @@ const browserStores = (): Clearable[] => {
   return stores
 }
 
-/** Remove every key of this application from the browser's storage, and nothing else. */
-export const clearApplicationStorage = (stores: readonly Clearable[] = browserStores()): void => {
+/** Remove what the reader worked on from the browser's storage: no preference, and nothing another page wrote. */
+export const forgetTheReadersWork = (stores: readonly Clearable[] = browserStores()): void => {
   for (const store of stores) {
-    for (const key of Object.values(STORAGE_KEYS)) {
+    for (const key of Object.values(WORK_KEYS)) {
       try { store.removeItem(key) } catch { /* a store that refuses keeps nothing to clear */ }
     }
   }
