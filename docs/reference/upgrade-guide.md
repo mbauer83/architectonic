@@ -639,7 +639,7 @@ the backend's own port, not through the proxy.
 ### MCP clients
 
 - Restart or reconnect MCP clients after the update to pick up the new tools and arguments.
-- With accounts, `tools/list` names the tools the caller may call at that address, so a client's
+- With accounts, the tool listing names the tools the caller may call at that address, so a client's
   tool list depends on who it signs in as: an account without clearance is listed no assurance
   tools.
 - `detail` replaces `mode` on `artifact_query_read_artifact` and `assurance_fmea_matrix`, and
