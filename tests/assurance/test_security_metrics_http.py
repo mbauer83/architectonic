@@ -186,12 +186,14 @@ class TestEndToEnd:
 
     def test_vex_revision_listing(self, ctx: Any) -> None:
         client = _client(ctx)
-        client.post(_vex_url("APP@1"), json=_vex_body(vuln_canonical="VID@x"))
+        canonical = ctx.snapshot_store.list_snapshot_findings(_ingest(ctx, "APP@1"))[0][
+            "canonical_vulnerability_id"]
+        client.post(_vex_url("APP@1"), json=_vex_body(vuln_canonical=canonical))
         client.post(_vex_url("APP@1"), json=_vex_body(
-            vuln_canonical="VID@x", vex_status="affected"))
+            vuln_canonical=canonical, vex_status="affected"))
         resp = client.get(
-            "/api/assurance/arch-artifacts/APP@1/vex-assessments"
-            "?canonical_component_id=pkg:pypi/a@1&canonical_vulnerability_id=VID@x"
+            "/api/assurance/arch-artifacts/APP@1/vex-assessments",
+            params={"canonical_component_id": "pkg:pypi/a@1", "canonical_vulnerability_id": canonical},
         )
         body = resp.json()
         assert body["total"] == 2

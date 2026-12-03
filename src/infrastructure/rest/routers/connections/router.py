@@ -47,12 +47,29 @@ class _Body(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class ConnectionCreatedResponse(WriteResultResponse):
+    """What creating a connection wrote, and — where an end is an enterprise entity — the reference the
+    connection was routed through.
+
+    A connection from the engagement to an enterprise entity is stored against a global-artifact
+    reference in the engagement repository, created on first use. For each end routed that way the
+    answer names the reference (``gar_source_id``, ``gar_artifact_id``) and the enterprise entity the
+    caller asked for (``original_source``, ``original_target``), as the MCP tool does and as a connection
+    read names its target's reference. The keys are absent for an end that is an engagement entity.
+    """
+
+    gar_source_id: str | None = None
+    original_source: str | None = None
+    gar_artifact_id: str | None = None
+    original_target: str | None = None
+
+
 #: A create answers 201 and names the resource in ``Location``; a dry run created nothing, so it
 #: answers 200 with its plan. Both are declared, because a status a handler can return that the
 #: document does not mention is a contract no client can rely on.
 _CREATE_RESPONSES: dict[int | str, Any] = {
     **WRITE_RESPONSES,
-    200: {"model": WriteResultResponse, "description": "Dry-run plan; nothing was created"},
+    200: {"model": ConnectionCreatedResponse, "description": "Dry-run plan; nothing was created"},
 }
 
 #: A detail route can also answer 404, because a malformed or absent composite id is an
@@ -110,7 +127,7 @@ def _reject_if_non_entity_gar(artifact_id: str, role: str, catalogs: RuntimeCata
 
 
 @router.post("/api/connections", tags=[TAG_CONNECTIONS], summary="Add a connection between two entities",
-    response_model=WriteResultResponse, responses=_CREATE_RESPONSES,
+    response_model=ConnectionCreatedResponse, response_model_exclude_unset=True, responses=_CREATE_RESPONSES,
     status_code=status.HTTP_201_CREATED)
 def add_connection(
     body: AddConnectionBody,

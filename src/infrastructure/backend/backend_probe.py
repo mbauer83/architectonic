@@ -113,8 +113,9 @@ def probe_backend(port: int, *, timeout_s: float = 1.0) -> bool:
 def probe_backend_identity(base_url: str, *, timeout_s: float = 1.0) -> BackendIdentity | None:
     """What the backend at `base_url` says it serves, via `GET /api/backend-identity`.
 
-    None on any failure — nothing there, an older backend without the endpoint, or a response that
-    is not an identity. Every caller must treat that as "cannot confirm", never as "not ours" or
+    None on any failure — nothing there, an older backend without the endpoint, a backend that tells its
+    roots only to a system administrator (`repo_roots: null`), or a response that is not an identity.
+    Every caller must treat that as "cannot confirm", never as "not ours" or
     "ours": both the upgrade guard and the endpoint planner fail closed on it, for the same reason.
     """
     req = Request(

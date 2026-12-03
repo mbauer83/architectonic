@@ -13,7 +13,7 @@ import {
   listTokens, markTokenAddressesSeen, readClientConfiguration, refusalMessage, revokeToken, type TokenRequest,
 } from '../../adapters/http/accessClient'
 import type { ClientSnippet, MintedToken, Token } from '../../domain/schemas/access'
-import { stillListed } from '../../domain/accessTokens'
+import { readableSpaces, stillListed } from '../../domain/accessTokens'
 import { nowInSeconds } from '../../domain/posixTime'
 import { useAccess } from '../composables/useAccess'
 import TokenTable from '../components/tokens/TokenTable.vue'
@@ -36,6 +36,7 @@ const engagements = computed(() => {
   const here = state.value?.engagement
   return here ? [here, ...all.filter((name) => name !== here)] : all
 })
+const spaces = computed(() => readableSpaces(state.value?.mask?.cells ?? [], engagements.value))
 const listed = computed(() => (tokens.value ?? []).filter((token) => stillListed(token, now.value)))
 
 const attempt = async (act: () => Promise<void>): Promise<void> => {
@@ -77,7 +78,7 @@ const seen = (token: Token) => attempt(async () => {
 
 const replace = (token: Token): void => {
   startFrom.value = {
-    name: token.name, engagements: token.scope.engagements, write: token.scope.write,
+    name: token.name, engagements: token.scope.engagements, spaces: token.scope.spaces, write: token.scope.write,
     assurance: token.scope.assurance, destructive: token.scope.destructive, lifetime_days: 30,
   }
   formOpen.value = true
@@ -127,6 +128,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onUnload))
       v-if="formOpen"
       :key="startFrom?.name ?? 'new'"
       :engagements="engagements"
+      :spaces="spaces"
       :start-from="startFrom"
       @made="made"
       @cancel="formOpen = false"

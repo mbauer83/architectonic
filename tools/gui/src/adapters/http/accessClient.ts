@@ -46,6 +46,8 @@ export interface TokenRequest {
   readonly name: string
   /** The engagements it reaches; null reaches every engagement its owner reaches. */
   readonly engagements: readonly string[] | null
+  /** The spaces it is narrowed to; empty reaches every space of its engagements. */
+  readonly spaces: readonly string[]
   readonly write: boolean
   readonly assurance: boolean
   readonly destructive: boolean

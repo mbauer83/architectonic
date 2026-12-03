@@ -191,7 +191,9 @@ that writes it. See [Storage and confidentiality](storage-and-confidentiality.md
 A snapshot and a VEX assessment belong to the engagement they were made in, and are
 read only by readers of that engagement who are cleared for their level. An ingest
 over another engagement's active snapshot of the same anchor, an assessment of it,
-and its deletion are refused. See
+and its deletion are refused. A VEX assessment is read and recorded only by someone
+who sees a finding of that vulnerability in that component at the anchor; for anyone
+else the request answers `404`, as it does for a pair no snapshot reports. See
 [The assurance store and clearance](../reference/access-configuration.md#the-assurance-store-and-clearance).
 
 In the default co-located backend the signals share a database file with the

@@ -43,7 +43,9 @@ class BackendIdentityResponse(Closed):
     roots are realpath-normalised, so the comparison is not defeated by a symlinked working copy.
     """
 
-    repo_roots: list[str]
+    #: Null for a caller who does not administer the deployment: where the repositories are on the
+    #: server's disk is not everyone's to know, and a consumer that cannot confirm the roots refuses.
+    repo_roots: list[str] | None
     #: The installed distribution's version, or ``"unknown"`` when running from a tree that was never
     #: installed. Reported rather than omitted: "which build" with no answer is still the answer.
     software_version: str

@@ -6,7 +6,10 @@ it for the principal of that message:
 * `tools/call` is refused unless the principal may perform the tool's operation, and where the tool
   writes and its arguments carry a personal access token;
 * `tools/list` answers with the tools the principal could call at all, so a token is never shown an
-  administration tool and a read-only token is shown no write tool. Every call is still decided.
+  administration tool and a read-only token is shown no write tool. Each tool is decided on what a call
+  of it at this address is about before its arguments say more (`_unaddressed`) — the engagement the
+  message addressed, or the store — so a role given on one engagement lists the tools it may call there.
+  Every call is still decided.
 
 The principal is read from the HTTP request each message arrived in — the authentication layer put it
 there — and bound as the acting principal while the message is handled. It is read per message, not per
@@ -45,7 +48,7 @@ from src.application.identity.leaked_tokens import CREDENTIAL_IN_CONTENT, REFUSA
 from src.application.operations import CATALOG
 from src.application.operations.entry import Operation
 from src.domain.identity.principal import Principal
-from src.domain.operation_resource import Deployment, ResourceReference
+from src.domain.operation_resource import ResourceReference
 from src.infrastructure.mcp.read_tool_responses import read_tool_response
 
 #: The JSON-RPC error a refused call is answered with; `data` carries the code and reason REST carries.
@@ -84,6 +87,13 @@ def _served_by(ctx: ServerRequestContext[Any, Any]) -> tuple[Principal, _DecideF
     return principal, access.decide, access.would_permit, scopes
 
 
+def _unaddressed(operation: Operation) -> Callable[[], ResourceReference]:
+    """What a call of `operation` is about before its arguments name anything: its resolver with none — the
+    collection of the kind it works on, the store. Not the deployment, which a role given on an engagement
+    does not reach and every principal reads."""
+    return lambda: operation.resolve({})
+
+
 def _refuse(decision: Denied) -> MCPError:
     return MCPError(ACCESS_REFUSED, decision.message, {"code": "forbidden", "reason_code": decision.reason})
 
@@ -112,7 +122,7 @@ async def _enforced(ctx: ServerRequestContext[Any, Any], call_next: CallNext) ->
     if ctx.method == "tools/list":
         with acting_as(principal), reading_with(reads):
             listed = await call_next(ctx)
-        return _only_the_reachable(listed, lambda operation: would_permit(principal, operation, Deployment))
+        return _only_the_reachable(listed, lambda tool: would_permit(principal, tool, _unaddressed(tool)))
     params: Mapping[str, Any] = ctx.params or {}
     operation = CATALOG.by_tool.get(str(params.get("name", "")))
     if operation is None:

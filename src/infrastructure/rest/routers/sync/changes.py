@@ -5,6 +5,10 @@ changed — frontmatter, body, connections, or content — with an outgoing-conn
 its source entity's record. Content that is no artifact, such as the repository's configuration,
 is listed as the file it is.
 
+A reference to an enterprise artifact is listed as the artifact it stands for, under that artifact's
+id and type: the reference's own id is one no architecture read answers to. The element a promotion
+replaced with a reference is therefore one row, not a deleted element and an added reference.
+
 **Every changed content file ends up in a row**, because the list is what the author confirms: it
 left scratchpads out on purpose and everything outside the artifact layout by default, so the
 dialog could read "no tracked changes" over a save that then committed some. Which files are
@@ -19,11 +23,17 @@ import subprocess
 from pathlib import Path
 
 from src.application.git_process_environment import git_process_environment
+from src.application.modeling.enterprise_reference import (
+    GLOBAL_ARTIFACT_ENTITY_TYPE,
+    GLOBAL_ARTIFACT_KIND,
+    GLOBAL_ARTIFACT_REFERENCE_TYPE,
+    enterprise_target,
+)
 from src.config.repo_paths import DIAGRAM_CATALOG
 from src.domain.diagrams.diagram_type_field import stated_diagram_type
 from src.domain.repository.artifact_location import artifact_kind_at
 from src.domain.repository.frontmatter import Frontmatter, read_frontmatter
-from src.domain.repository.repo_layout import SCRATCHPAD_SUFFIX
+from src.domain.repository.repo_layout import OUTGOING_SUFFIX, SCRATCHPAD_SUFFIX
 from src.domain.yaml_documents import parse_yaml
 from src.infrastructure.git.git_repository_state import UNCOMMITTED_CONTENT_QUERY
 
@@ -148,6 +158,19 @@ def _diff_changes(old: str, new: str, kind: str) -> list[str]:
     return changes or ["content"]
 
 
+def _as_a_reader_names_it(fm: dict, own_id: str) -> tuple[str, object]:
+    """The id and the type an artifact is listed under: its own, or — for a reference to an enterprise
+    artifact — those of the artifact it stands for."""
+    if fm.get("artifact-type") != GLOBAL_ARTIFACT_REFERENCE_TYPE:
+        return own_id, fm.get("artifact-type") or stated_diagram_type(fm) or fm.get("doc-type")
+    return enterprise_target(fm) or own_id, fm.get(GLOBAL_ARTIFACT_ENTITY_TYPE) or fm.get(GLOBAL_ARTIFACT_KIND)
+
+
+def _current_or_committed(repo: Path, rel: str, git_path: str) -> str:
+    path = repo / rel
+    return path.read_text("utf-8", errors="replace") if path.exists() else _git_show(repo, git_path) or ""
+
+
 # ─── Per-file handlers ────────────────────────────────────────────────────────
 
 
@@ -166,9 +189,8 @@ def _handle_artifact(
     head = _git_show(repo, git_path) if file_status != "added" else None
     fm = _parse_fm(curr or head or "")
 
-    artifact_id = str(fm.get("artifact-id") or Path(rel).stem)
+    artifact_id, artifact_type = _as_a_reader_names_it(fm, str(fm.get("artifact-id") or Path(rel).stem))
     name = str(fm.get("name") or fm.get("title") or artifact_id)
-    artifact_type = fm.get("artifact-type") or stated_diagram_type(fm) or fm.get("doc-type")
 
     if file_status in ("added", "deleted"):
         changes: list[str] = []
@@ -176,8 +198,12 @@ def _handle_artifact(
         changes = _diff_changes(head or "", curr or "", kind)
 
     if artifact_id in entries:
-        combined = list(set(entries[artifact_id]["changes"] + changes))
-        entries[artifact_id]["changes"] = combined
+        listed = entries[artifact_id]
+        listed["changes"] = list(set(listed["changes"] + changes))
+        if listed["file_status"] != file_status:
+            # One artifact in two files of different fates — an element deleted where its reference was
+            # added, a file moved: it is still there, and it changed.
+            listed["file_status"] = "modified"
     else:
         entries[artifact_id] = {
             "artifact_id": artifact_id,
@@ -207,6 +233,10 @@ def _handle_outgoing(
     source_id = str(fm.get("source-entity") or "")
     if not source_id:
         return
+    # The entity the relations start at is the file beside this one; where that is a reference, the
+    # relations are listed with the artifact it stands for.
+    beside = (rel.removesuffix(OUTGOING_SUFFIX) + ".md", git_path.removesuffix(OUTGOING_SUFFIX) + ".md")
+    source_id, _type = _as_a_reader_names_it(_parse_fm(_current_or_committed(repo, *beside)), source_id)
 
     if source_id in entries:
         if "connections" not in entries[source_id]["changes"]:

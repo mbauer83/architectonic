@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from src.application.assurance import mutations as mutations
+from src.application.assurance.write_clearance import within_reach
 
 if TYPE_CHECKING:
     from src.application.assurance.ports import AssuranceArchive, ConfidentialAssuranceStore
@@ -152,7 +153,8 @@ def model_and_bind(
     if not store.is_unlocked():
         return BindLocked()
     node = store.get_node(assurance_node_id)
-    if node is None:
+    if node is None or not within_reach(node):
+        # Not there for this writer (`write_clearance`): neither its name in a task nor an entity made for it.
         return BindNotFound(assurance_node_id)
     binding_status = str(node.get("binding_status") or "")
     if binding_status != "unbound-pending":

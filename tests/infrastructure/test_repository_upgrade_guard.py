@@ -3,8 +3,11 @@ plus the informational (never-blocking) dirty-file-overlap helper."""
 
 from __future__ import annotations
 
+import json
 import subprocess
 from pathlib import Path
+
+import pytest
 
 from src.infrastructure.repository_upgrade import guard
 
@@ -90,3 +93,31 @@ def test_check_backend_not_serving_does_not_block_unrelated_backend(tmp_path: Pa
     identity = guard.BackendIdentity(repo_roots=(str(other),), software_version="9.9.9")
     result = guard.check_backend_not_serving(tmp_path, backend_responding=True, identity=identity)
     assert result.blocked is False
+
+
+def test_a_backend_that_withholds_its_roots_blocks_the_commit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A backend under accounts tells its roots to a system administrator only and answers anyone else
+    `repo_roots: null`. The guard must read that as "cannot confirm" and refuse, never as "serves nothing"."""
+    from src.infrastructure.backend import backend_probe  # noqa: PLC0415
+
+    class _Withheld:
+        status = 200
+
+        def read(self) -> bytes:
+            return json.dumps({"repo_roots": None, "software_version": "0.13.0"}).encode()
+
+        def __enter__(self) -> _Withheld:
+            return self
+
+        def __exit__(self, *_exc: object) -> bool:
+            return False
+
+    monkeypatch.setattr(backend_probe, "urlopen", lambda *_a, **_k: _Withheld())
+
+    identity = guard.probe_backend_identity("http://127.0.0.1:1")
+    result = guard.check_backend_not_serving(tmp_path, backend_responding=True, identity=identity)
+
+    assert result.blocked is True
+    assert "system administrator" in (result.reason or "")

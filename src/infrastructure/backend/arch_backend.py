@@ -341,8 +341,8 @@ class _AnnouncingServer(uvicorn.Server):
         super().handle_exit(sig, frame)  # type: ignore[arg-type]
 
 
-def _serve(app: "Callable[..., Any]", *, host: str, port: int) -> None:
-    """Run the ASGI app under the shutdown contract in `backend.shutdown`.
+def server_config(app: "Callable[..., Any]", *, host: str, port: int) -> uvicorn.Config:
+    """How uvicorn serves the ASGI app, under the shutdown contract in `backend.shutdown`.
 
     `timeout_graceful_shutdown` is not optional: uvicorn's default is to wait for open connections
     for ever, and one abandoned event stream is enough to make that never end.
@@ -352,12 +352,21 @@ def _serve(app: "Callable[..., Any]", *, host: str, port: int) -> None:
     middleware, plus uvicorn's access line, which is a second rendering of the same event carrying
     less (no duration). The SPA polls continuously, so the third of the volume this drops is the
     third that said nothing new: `/api/sync/status` alone appeared 7,238 times in one window.
+
+    `proxy_headers=False` because a forwarding header has one reader, `ClientNetworks`, which believes
+    it only from the peers `auth.trusted_proxies` names. uvicorn's default reads `X-Forwarded-For`
+    itself for a peer on the loopback and replaces the connection's address with what the header
+    says before the application sees it, so a loopback peer chose its own address with no proxy
+    declared.
     """
-    config = uvicorn.Config(
+    return uvicorn.Config(
         app, host=host, port=port, log_level=backend_min_log_level().lower(),
-        timeout_graceful_shutdown=DRAIN_SECONDS, access_log=False,
+        timeout_graceful_shutdown=DRAIN_SECONDS, access_log=False, proxy_headers=False,
     )
-    _AnnouncingServer(config).run()
+
+
+def _serve(app: "Callable[..., Any]", *, host: str, port: int) -> None:
+    _AnnouncingServer(server_config(app, host=host, port=port)).run()
 
 
 # ── Foreground server ─────────────────────────────────────────────────────────

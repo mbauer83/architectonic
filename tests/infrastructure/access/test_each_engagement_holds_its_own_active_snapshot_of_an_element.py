@@ -223,14 +223,16 @@ class TestEachReaderSeesTheirEngagementsSnapshots:
 
 class TestVexIsAssessedPerEngagement:
     def test_each_engagement_numbers_its_own_revisions_and_reads_only_its_own(self, stores: SimpleNamespace) -> None:
-        _both_ingested(stores)
+        for name in (ENGAGEMENT, OTHER):
+            assert isinstance(_ingest(stores, name, f"scan-{name}", "shared"), IngestActivated)
+        vulnerability = stores.snapshot_store.resolve_canonical_id(VULNERABILITY)
 
         def assessed(engagement: str) -> Any:
             return _in(engagement, lambda: record_vex_assessment(RecordVexRequest(
                 anchor_entity_id=ELEMENT, canonical_component_id="pkg:pypi/shared@1",
-                canonical_vulnerability_id=VULNERABILITY, vex_status="under_investigation", justification="",
+                canonical_vulnerability_id=vulnerability, vex_status="under_investigation", justification="",
                 author="analyst",
-            ), store=stores.vex_store))
+            ), store=stores.vex_store, findings=stores.snapshot_store))
 
         mine, theirs, mine_again = assessed(ENGAGEMENT), assessed(OTHER), assessed(ENGAGEMENT)
 

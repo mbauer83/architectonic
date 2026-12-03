@@ -25,6 +25,8 @@ from src.application.security_signals.read_token import AvailabilityState, evalu
 from src.application.security_signals.vex import (
     RecordVexRequest,
     VexInvalid,
+    VexNothingAssessed,
+    list_vex_revisions,
     record_vex_assessment,
 )
 from src.config.git_identity import recording_identity
@@ -321,8 +323,10 @@ def record_vex(arch_artifact_id: str, body: RecordVexBody) -> dict[str, Any]:
             author=recording_identity(),
             source=body.source,
         ),
-        store=vex_store,
+        store=vex_store, findings=snapshot_store,
     ))
+    if isinstance(result, VexNothingAssessed):
+        raise _not_found(result.message)
     if isinstance(result, VexInvalid):
         raise ApiError(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -350,15 +354,15 @@ def list_vex(
     page: PageQuery,
 ) -> dict[str, Any]:
     ctx, pol = _readable_context()
-    vex_store = ctx.vex_store
-    if vex_store is None:
+    vex_store, snapshot_store = ctx.vex_store, ctx.snapshot_store
+    if vex_store is None or snapshot_store is None:
         return {**records_page([], page, by=_VEX_ORDER), "visibility_limited": pol.scope().visibility_limited}
-    rows = vex_store.list_vex_revisions(
-        anchor_entity_id=signal_anchor(arch_artifact_id),
-        canonical_component_id=canonical_component_id,
-        canonical_vulnerability_id=canonical_vulnerability_id,
+    visible = list_vex_revisions(
+        signal_anchor(arch_artifact_id), canonical_component_id, canonical_vulnerability_id,
+        store=vex_store, findings=snapshot_store, policy=pol,
     )
-    visible = pol.filter_security_records(rows).visible
+    if isinstance(visible, VexNothingAssessed):
+        raise _not_found(visible.message)
     return {**records_page(visible, page, by=_VEX_ORDER), "visibility_limited": pol.scope().visibility_limited}
 
 
