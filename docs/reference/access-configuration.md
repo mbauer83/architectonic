@@ -182,6 +182,10 @@ Passwords have at least 15 characters. No character classes are required.
 A value the backend cannot act on stops it at start with a message naming the setting. It is not
 replaced by a default.
 
+**Sessions.** One account may hold any number of sessions at a time, one per browser it logs in from.
+The **Sessions** tab of the account page lists them and ends any one of them or all but the present one.
+A system administrator can end every session of an account, and a password change ends them all.
+
 &nbsp;
 
 ## Outbound e-mail
@@ -577,6 +581,12 @@ provider only with `auth.oidc_may_grant_system_administration: true`.
 **Keeping a password login.** Set `auth.password_login: break_glass` and name at least one system
 administrator in `auth.break_glass_logins`. Those accounts keep logging in with their password, including
 while the provider is unreachable; everyone else uses the provider.
+
+**Sessions after single sign-on.** A login through the provider starts a session of this deployment,
+under the same idle and absolute limits as a password login. The provider's own session neither
+extends nor ends it. Logging out here does not log the person out at the provider, and logging out
+at the provider leaves this session running until it ends here. To end someone's access at once,
+disable the account here or end its sessions.
 
 **Clocks.** An ID token is valid for a few minutes. `auth.oidc_leeway_seconds` (120 at most) is the
 clock difference tolerated. `GET /admin/api/access/sso` shows a system administrator the provider in use and
