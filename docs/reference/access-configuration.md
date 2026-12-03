@@ -136,7 +136,11 @@ names one account: one that another account already has is refused when an accou
 changed, and an identity provider's first sign-in with such an address creates no account. An address
 that is another account's login name signs neither in; each still signs in with its login name.
 
-Passwords have at least 15 characters. No character classes are required.
+Passwords have 15 to 128 characters. No character classes are required. A password is refused if it
+is one of the most common passwords (a bundled list of about 11,000), or if it contains the account's
+login name, its display name, the product's name or the host name of `auth.public_origin`. Case does
+not matter, and a word shorter than four characters is not looked for. The pages that set a password
+state these conditions under the field.
 
 &nbsp;
 

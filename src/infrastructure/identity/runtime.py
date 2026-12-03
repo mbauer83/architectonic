@@ -11,7 +11,6 @@ import functools
 import logging
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
-from urllib.parse import urlsplit
 
 from src.application.access.acting import CommitAttribution
 from src.application.access.activation import (
@@ -278,7 +277,7 @@ class AccessRuntime:
         with self.identity.store.reading() as view:
             account = view.account(principal.id)
         login = _one_line(account.login if account and account.login else principal.id)
-        host = urlsplit(self.settings.public_origin or "").hostname or "localhost"
+        host = self.settings.public_host or "localhost"
         via = f' via token "{_one_line(principal.token.name)}"' if principal.token is not None else ""
         return CommitAttribution(
             author_name=_one_line(account.display_name if account and account.display_name else login),

@@ -17,6 +17,8 @@ RefusalCode = Literal[
     "login_taken",
     "email_taken",
     "password_unacceptable",
+    "password_common",
+    "password_contains_context_word",
     "reset_link_validity",
     "invitation_link_validity",
     "assurance_transport_level",
@@ -102,6 +104,9 @@ class Identity:
     #: The login names that may log in with a password; None admits every account. Set where a deployment
     #: keeps passwords for its break-glass administrators only and sends everyone else through its identity provider.
     password_logins: frozenset[str] | None = None
+    #: The host name the deployment is reached by: a word no password here may contain. None where the
+    #: deployment states no public origin.
+    host_name: str | None = None
 
     def admits_a_password_for(self, login: str) -> bool:
         return self.password_logins is None or login.strip().casefold() in self.password_logins

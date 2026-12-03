@@ -104,7 +104,7 @@ def serving_accounts(
     if provider is not None:
         stated = {"oidc_issuer": provider.issuer, "oidc_client_id": CLIENT_ID, **stated}
     settings = auth_settings_from(stated)
-    identity = identity_in(directory, periods=periods)
+    identity = replace(identity_in(directory, periods=periods), host_name=settings.public_host)
     if settings.password_login == "break_glass":
         identity = replace(
             identity, password_logins=frozenset(login.casefold() for login in settings.break_glass_logins),

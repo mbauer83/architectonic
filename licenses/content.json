@@ -1,7 +1,7 @@
 {
   "ecosystem": "content",
   "description": "Third-party *content* this project ships in its own source — templates, vocabularies and structures taken from a published work — as distinct from the dependencies a build assembles. The license gate introspects package manifests and sees none of this, so this file is the reviewed source of truth. Each entry states what is reproduced, what is this project's own, and what a redistributor must carry.",
-  "count": 1,
+  "count": 2,
   "components": [
     {
       "name": "arc42 section structure",
@@ -15,6 +15,19 @@
       "license_text": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
       "attribution": "arc42 by Dr. Gernot Starke and Dr. Peter Hruschka, licensed CC BY-SA 4.0.",
       "obligation": "CC BY-SA 4.0 asks for attribution and, where a work is *adapted*, that the adaptation carry the same license. The attribution is carried three ways: in this file, in the generated THIRD-PARTY-NOTICES.md, and on the document type itself — `attribution` is served with the schema and shown on the create form, so an author writing an arc42 document sees it. ShareAlike does not reach this project's MIT-licensed code: a list of chapter titles is the structure rather than the expression, and no arc42 prose is reproduced. If YOU add arc42's own guidance text to a shipped template, that file becomes an adaptation and §3(b) applies to it."
+    },
+    {
+      "name": "SecLists common-password list",
+      "version": "master, Passwords/Common-Credentials/xato-net-10-million-passwords-1000000.txt (fetched 2026-12-03)",
+      "license": "MIT",
+      "bucket": "allow",
+      "ships_in": "src/domain/identity/common_passwords.txt, read by the password rule (src/domain/identity/password_rule.py)",
+      "reproduced": "The entries of 15 to 128 characters, case-folded, de-duplicated and sorted: 10,898 of the list's 1,000,000.",
+      "own_work": "The selection by length, the comment header, and the rule that reads the list.",
+      "source_url": "https://github.com/danielmiessler/SecLists",
+      "license_text": "licenses/texts/SecLists-MIT.txt",
+      "attribution": "SecLists, Copyright (c) 2018 Daniel Miessler, licensed MIT.",
+      "obligation": "MIT asks that the copyright notice and the permission notice travel with copies of the work. Both are in the data file's own header, so they travel wherever the file does, and in licenses/texts/SecLists-MIT.txt."
     }
   ]
 }

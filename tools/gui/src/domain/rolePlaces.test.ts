@@ -4,7 +4,7 @@ import { assignmentOf, removalOf, rolePlaces } from './rolePlaces'
 
 const state = (systemAdministrator: boolean, roles: string[]): AccessState => ({
   mode: 'required', transport: 'http', authenticated: true, client_address: null, notices: [], sso: null,
-  engagements: ['ENG'], engagement: 'ENG', password_rule: { minimum_length: 15, maximum_length: 1024 },
+  engagements: ['ENG'], engagement: 'ENG', password_rule: { minimum_length: 15, maximum_length: 1024, conditions: [] },
   principal: {
     id: 'usr_1', login: 'ada', display_name: null, system_administrator: systemAdministrator, credential: 'session',
     password_change_required: false, profile: null,

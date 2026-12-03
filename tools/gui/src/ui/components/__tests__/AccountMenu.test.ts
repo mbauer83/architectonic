@@ -24,7 +24,7 @@ const shown = async (roles: string[], systemAdministrator = false, mode = 'requi
     ? answer({ items: [], next_cursor: null, total: 0 })
     : answer({
       mode, transport: 'http', authenticated: true, client_address: null, notices: [], mask: null, sso: null,
-      engagements: ['ENG-A'], engagement: 'ENG-A', password_rule: { minimum_length: 15, maximum_length: 1024 },
+      engagements: ['ENG-A'], engagement: 'ENG-A', password_rule: { minimum_length: 15, maximum_length: 1024, conditions: [] },
       principal: {
         id: 'acc_1', login: 'ada@example.org', display_name: 'Ada Brandt', system_administrator: systemAdministrator,
         credential: 'session', password_change_required: false, profile: null,

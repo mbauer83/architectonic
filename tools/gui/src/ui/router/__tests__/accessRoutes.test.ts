@@ -7,7 +7,7 @@ import { loginRedirect } from '../accessRoutes'
  */
 
 const access = (over: Partial<AccessState>): AccessState => ({
-  password_rule: { minimum_length: 15, maximum_length: 128 },
+  password_rule: { minimum_length: 15, maximum_length: 128, conditions: [] },
   mode: 'required', transport: 'http', authenticated: false, principal: null, client_address: null, notices: [],
   mask: null,
   sso: null,

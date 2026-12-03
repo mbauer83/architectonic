@@ -232,7 +232,7 @@ What follows is a disclosure inventory, for two purposes: to say what a build as
 | python:3.14-slim-trixie (runtime base image) | 3.14-slim-trixie | PSF-2.0 (Python) + Debian trixie main (DFSG-free) |
 | potion-base-8M (embedding model weights) | revision bf8b056651a2c21b8d2565580b8569da283cab23 | MIT |
 
-## Shipped content (1)
+## Shipped content (2)
 
 Not dependencies: structures and vocabularies taken from a published work and shipped inside this project's own source. A package-manifest scan sees none of it, so `licenses/content.json` is the reviewed inventory and this section is generated from it.
 
@@ -245,6 +245,16 @@ Not dependencies: structures and vocabularies taken from a published work and sh
 - License text: https://creativecommons.org/licenses/by-sa/4.0/legalcode
 - Attribution: arc42 by Dr. Gernot Starke and Dr. Peter Hruschka, licensed CC BY-SA 4.0.
 - Obligation: CC BY-SA 4.0 asks for attribution and, where a work is *adapted*, that the adaptation carry the same license. The attribution is carried three ways: in this file, in the generated THIRD-PARTY-NOTICES.md, and on the document type itself — `attribution` is served with the schema and shown on the create form, so an author writing an arc42 document sees it. ShareAlike does not reach this project's MIT-licensed code: a list of chapter titles is the structure rather than the expression, and no arc42 prose is reproduced. If YOU add arc42's own guidance text to a shipped template, that file becomes an adaptation and §3(b) applies to it.
+
+### SecLists common-password list — MIT
+- Version: master, Passwords/Common-Credentials/xato-net-10-million-passwords-1000000.txt (fetched 2026-12-03)
+- Ships in: src/domain/identity/common_passwords.txt, read by the password rule (src/domain/identity/password_rule.py)
+- Reproduced: The entries of 15 to 128 characters, case-folded, de-duplicated and sorted: 10,898 of the list's 1,000,000.
+- This project's own: The selection by length, the comment header, and the rule that reads the list.
+- Source: https://github.com/danielmiessler/SecLists
+- License text: licenses/texts/SecLists-MIT.txt
+- Attribution: SecLists, Copyright (c) 2018 Daniel Miessler, licensed MIT.
+- Obligation: MIT asks that the copyright notice and the permission notice travel with copies of the work. Both are in the data file's own header, so they travel wherever the file does, and in licenses/texts/SecLists-MIT.txt.
 
 ## If you publish a built image
 

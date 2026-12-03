@@ -76,6 +76,8 @@ export type Grant = typeof GrantSchema.Type
 export const PasswordRuleSchema = Schema.Struct({
   minimum_length: Schema.Number,
   maximum_length: Schema.Number,
+  /** What a password must be beyond its length, each a sentence to show as it is. */
+  conditions: Schema.Array(Schema.String),
 })
 export type PasswordRule = typeof PasswordRuleSchema.Type
 
