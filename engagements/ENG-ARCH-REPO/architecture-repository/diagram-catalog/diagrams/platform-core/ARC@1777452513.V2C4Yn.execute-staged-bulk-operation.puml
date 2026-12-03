@@ -13,10 +13,7 @@ keywords:
 - idempotency
 diagram-type: archimate-application
 entity-ids-used:
-- APP@1777399924.5n_KQJ.bulk-write-handler
 - APP@1777399925.HOOYAQ.staged-write-transaction-manager
-- APP@1777399926.PDJI8F.operation-registry
-- APP@1777399925.WK_78v.bulk-delete-handler
 - DOB@1777399930.hExrX3.operation-record
 - DOB@1777399929.hhYsiw.staged-repository
 - EVT@1777399929.BKj6NZ.staged-repository-committed
@@ -27,10 +24,7 @@ entity-ids-used:
 - FNC@1777399928.tRAV0x.commit-staged-repository
 - PRC@1777399926.gtgYvQ.execute-staged-write-transaction
 connection-ids-used:
-- APP@1777399924.5n_KQJ---PRC@1777399926.gtgYvQ@@archimate-assignment
 - APP@1777399925.HOOYAQ---PRC@1777399926.gtgYvQ@@archimate-assignment
-- APP@1777399925.WK_78v---PRC@1777399926.gtgYvQ@@archimate-assignment
-- APP@1777399926.PDJI8F---PRC@1777399926.gtgYvQ@@archimate-assignment
 - FNC@1777399927.hbgFU3---DOB@1777399929.hhYsiw@@archimate-access
 - FNC@1777399926.DrKMhV---DOB@1777399930.hExrX3@@archimate-access
 - FNC@1777399928.tRAV0x---EVT@1777399929.BKj6NZ@@archimate-triggering
@@ -50,19 +44,15 @@ authored-groupings:
   stereotype: ''
   entity-ids:
   - APP@1777399925.HOOYAQ.staged-write-transaction-manager
-  - APP@1777399924.5n_KQJ.bulk-write-handler
-  - APP@1777399925.WK_78v.bulk-delete-handler
-  - APP@1777399926.PDJI8F.operation-registry
 - id: g-xcF2X9
   label: State
   stereotype: ''
   entity-ids:
   - DOB@1777399930.hExrX3.operation-record
   - DOB@1777399929.hhYsiw.staged-repository
-last-updated: '2026-08-13T19:36:16Z'
+last-updated: '2026-12-03T16:20:00Z'
 ---
 @startuml execute-staged-write-transaction
-skinparam defaultTextAlignment center
 hide stereotype
 
 skinparam defaultFontName SansSerif
@@ -70,6 +60,7 @@ skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 4
 skinparam backgroundColor #FAFAFA
+skinparam defaultTextAlignment center
 
 skinparam linetype ortho
 skinparam nodesep 60
@@ -172,20 +163,13 @@ title Execute Staged Write Transaction
 
 rectangle "Performed By" <<ApplicationGrouping>> as GRPA_1 {
   rectangle "<$archimate_application_component{scale=1.2}> Staged Write Transaction Manager\n«Module»" <<application_component>> as APP_HOOYAQ
-  rectangle "<$archimate_application_component{scale=1.2}> Bulk Write Handler\n«Module»" <<application_component>> as APP_5n_KQJ
-  rectangle "<$archimate_application_component{scale=1.2}> Bulk Delete Handler\n«Module»" <<application_component>> as APP_WK_78v
-  rectangle "<$archimate_application_component{scale=1.2}> Operation Registry\n«Module»" <<application_component>> as APP_PDJI8F
 }
-APP_HOOYAQ -[hidden]right- APP_5n_KQJ
-APP_5n_KQJ -[hidden]right- APP_WK_78v
-APP_WK_78v -[hidden]right- APP_PDJI8F
 
 rectangle "State" <<ApplicationGrouping>> as GRPA_2 {
   rectangle "<$archimate_data_object{scale=1.2}> Operation Record" <<data_object>> as DOB_hExrX3
   rectangle "<$archimate_data_object{scale=1.2}> Staged Repository" <<data_object>> as DOB_hhYsiw
 }
 DOB_hExrX3 -[hidden]right- DOB_hhYsiw
-GRPA_1 -[hidden]down- GRPA_2
 
 rectangle "Common" <<CommonGrouping>> as DOM_common {
   rectangle "<$archimate_process{scale=1.2}> Execute Staged Write Transaction\n«Application Process»" <<process>> as PRC_gtgYvQ {
@@ -205,10 +189,7 @@ rectangle "Common" <<CommonGrouping>> as DOM_common {
 }
 
 ' Connections
-APP_5n_KQJ --> PRC_gtgYvQ
 APP_HOOYAQ --> PRC_gtgYvQ
-APP_WK_78v --> PRC_gtgYvQ
-APP_PDJI8F --> PRC_gtgYvQ
 FNC_hbgFU3 -[dotted]-> DOB_hhYsiw
 FNC_DrKMhV -[dotted]-> DOB_hExrX3
 FNC_tRAV0x --> EVT_BKj6NZ

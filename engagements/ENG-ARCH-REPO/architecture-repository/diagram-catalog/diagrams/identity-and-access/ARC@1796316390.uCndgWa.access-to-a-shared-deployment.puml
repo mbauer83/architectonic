@@ -1,0 +1,455 @@
+---
+artifact-id: ARC@1796316390.uCndgWa.access-to-a-shared-deployment
+artifact-type: diagram
+name: Access to a Shared Deployment
+version: 0.1.0
+status: active
+diagram-type: archimate-layered
+stakeholders:
+- System Administrators
+- Engagement Administrators
+- Operators of a shared deployment
+concerns:
+- Who may do what, and where that is decided
+entity-ids-used:
+- ROL@1796315360.lDMHYgK.system-administrator
+- ROL@1796315360.84NY3FJ.engagement-administrator
+- PRC@1796315360.rXtghXF.give-a-person-and-their-agents-access-to-an-engagement
+- PRC@1796315360.5fGnQHX.activate-a-policy-set
+- PRC@1796315360.HfOeSde.restore-or-recover-the-identity-store
+- SRV@1796315360.9zNYDJn.sign-in-and-credential-service
+- SRV@1796315360.3M6tThe.access-decision-service
+- SRV@1796315360.62QVGL5.access-administration-service
+- FNC@1796315360.PK50VH8.establish-the-request-s-principal
+- FNC@1796315360.uAVAeYY.decide-an-operation
+- FNC@1796315360.zdiFBxe.issue-and-revoke-credentials
+- EVT@1796315360.LF8cVV7.access-revoked
+- EVT@1796315360.VeBgl4M.policy-set-activated
+- AIF@1776149386.Ua50xU.web-interface
+- AIF@1712870400.XjbNQh.rest-interface
+- AIF@1712870400.wuleEe.mcp-interface
+- AIF@1796315360.HoNhx_O.mcp-client-authorization-interface
+- APP@1796315360.MzOK1k2.credential-authority
+- APP@1796315360.2lH6Ty4.authorizer
+- APP@1796315360.lujRaQn.identity-and-access-store
+- DOB@1796315360.4RsaVoV.identity-records
+- DOB@1796315360.Z4XWOWg.access-policy-set
+- DOB@1796315360.Zbfh_OC.decision-log
+- DOB@1796315360.ZY5mpJB.revocation-journal
+- APP@1796315360.zcYQuXy.organisation-identity-provider
+- SSW@1796315360.Xj5TurT.cedar-policy-engine
+connection-ids-used:
+- AIF@1776149386.Ua50xU---AIF@1712870400.XjbNQh@@archimate-association
+- APP@1796315360.MzOK1k2---AIF@1796315360.HoNhx_O@@archimate-assignment
+- APP@1796315360.lujRaQn---APP@1796315360.2lH6Ty4@@archimate-serving
+- SSW@1796315360.Xj5TurT---APP@1796315360.2lH6Ty4@@archimate-serving
+- APP@1796315360.2lH6Ty4---DOB@1796315360.4RsaVoV@@archimate-access
+- APP@1796315360.2lH6Ty4---DOB@1796315360.Z4XWOWg@@archimate-access
+- APP@1796315360.2lH6Ty4---DOB@1796315360.Zbfh_OC@@archimate-access
+- APP@1796315360.2lH6Ty4---FNC@1796315360.uAVAeYY@@archimate-assignment
+- APP@1796315360.2lH6Ty4---SRV@1796315360.62QVGL5@@archimate-association
+- APP@1796315360.lujRaQn---APP@1796315360.MzOK1k2@@archimate-serving
+- APP@1796315360.zcYQuXy---APP@1796315360.MzOK1k2@@archimate-serving
+- APP@1796315360.MzOK1k2---DOB@1796315360.4RsaVoV@@archimate-access
+- APP@1796315360.MzOK1k2---DOB@1796315360.ZY5mpJB@@archimate-access
+- APP@1796315360.MzOK1k2---FNC@1796315360.PK50VH8@@archimate-assignment
+- APP@1796315360.MzOK1k2---FNC@1796315360.zdiFBxe@@archimate-assignment
+- APP@1796315360.MzOK1k2---SRV@1796315360.62QVGL5@@archimate-association
+- APP@1796315360.lujRaQn---DOB@1796315360.4RsaVoV@@archimate-association
+- APP@1796315360.lujRaQn---DOB@1796315360.Z4XWOWg@@archimate-association
+- APP@1796315360.lujRaQn---DOB@1796315360.Zbfh_OC@@archimate-association
+- FNC@1796315360.zdiFBxe---DOB@1796315360.4RsaVoV@@archimate-access
+- PRC@1796315360.HfOeSde---DOB@1796315360.4RsaVoV@@archimate-access
+- FNC@1796315360.uAVAeYY---DOB@1796315360.Z4XWOWg@@archimate-access
+- FNC@1796315360.zdiFBxe---DOB@1796315360.ZY5mpJB@@archimate-access
+- PRC@1796315360.HfOeSde---DOB@1796315360.ZY5mpJB@@archimate-access
+- FNC@1796315360.uAVAeYY---DOB@1796315360.Zbfh_OC@@archimate-access
+- FNC@1796315360.zdiFBxe---EVT@1796315360.LF8cVV7@@archimate-triggering
+- EVT@1796315360.LF8cVV7---FNC@1796315360.uAVAeYY@@archimate-triggering
+- PRC@1796315360.5fGnQHX---EVT@1796315360.VeBgl4M@@archimate-triggering
+- EVT@1796315360.VeBgl4M---FNC@1796315360.uAVAeYY@@archimate-triggering
+- FNC@1796315360.PK50VH8---FNC@1796315360.uAVAeYY@@archimate-triggering
+- FNC@1796315360.PK50VH8---SRV@1796315360.9zNYDJn@@archimate-realization
+- FNC@1796315360.uAVAeYY---SRV@1796315360.3M6tThe@@archimate-realization
+- FNC@1796315360.zdiFBxe---SRV@1796315360.9zNYDJn@@archimate-realization
+- ROL@1796315360.lDMHYgK---PRC@1796315360.5fGnQHX@@archimate-assignment
+- SRV@1796315360.62QVGL5---PRC@1796315360.5fGnQHX@@archimate-serving
+- ROL@1796315360.lDMHYgK---PRC@1796315360.HfOeSde@@archimate-assignment
+- ROL@1796315360.84NY3FJ---PRC@1796315360.rXtghXF@@archimate-assignment
+- ROL@1796315360.lDMHYgK---PRC@1796315360.rXtghXF@@archimate-assignment
+- SRV@1796315360.62QVGL5---PRC@1796315360.rXtghXF@@archimate-serving
+- SRV@1796315360.9zNYDJn---PRC@1796315360.rXtghXF@@archimate-serving
+authored-groupings:
+- id: g-coSw6g
+  label: Business
+  entity-ids:
+  - ROL@1796315360.lDMHYgK
+  - ROL@1796315360.84NY3FJ
+  - PRC@1796315360.rXtghXF
+  - PRC@1796315360.5fGnQHX
+  - PRC@1796315360.HfOeSde
+- id: g-D3h7Vs
+  label: Application Behaviour
+  entity-ids:
+  - SRV@1796315360.9zNYDJn
+  - SRV@1796315360.3M6tThe
+  - SRV@1796315360.62QVGL5
+  - FNC@1796315360.PK50VH8
+  - FNC@1796315360.uAVAeYY
+  - FNC@1796315360.zdiFBxe
+  - EVT@1796315360.LF8cVV7
+  - EVT@1796315360.VeBgl4M
+- id: g-fAQRow
+  label: Application Structure
+  entity-ids:
+  - AIF@1776149386.Ua50xU
+  - AIF@1712870400.XjbNQh
+  - AIF@1712870400.wuleEe
+  - AIF@1796315360.HoNhx_O
+  - APP@1796315360.MzOK1k2
+  - APP@1796315360.2lH6Ty4
+  - APP@1796315360.lujRaQn
+  - APP@1796315360.zcYQuXy
+  - DOB@1796315360.4RsaVoV
+  - DOB@1796315360.Z4XWOWg
+  - DOB@1796315360.Zbfh_OC
+  - DOB@1796315360.ZY5mpJB
+- id: g-IFRNok
+  label: Technology
+  entity-ids:
+  - SSW@1796315360.Xj5TurT
+layout:
+  elements:
+    ROL@1796315360.84NY3FJ:
+      x: 370
+      y: 80
+    ROL@1796315360.lDMHYgK:
+      x: 700
+      y: 80
+    PRC@1796315360.rXtghXF:
+      x: 370
+      y: 200
+    PRC@1796315360.5fGnQHX:
+      x: 700
+      y: 207
+    PRC@1796315360.HfOeSde:
+      x: 960
+      y: 200
+    SRV@1796315360.9zNYDJn:
+      x: 220
+      y: 340
+    SRV@1796315360.62QVGL5:
+      x: 520
+      y: 340
+    EVT@1796315360.VeBgl4M:
+      x: 800
+      y: 340
+    SRV@1796315360.3M6tThe:
+      x: 1020
+      y: 340
+    FNC@1796315360.zdiFBxe:
+      x: 80
+      y: 470
+    FNC@1796315360.PK50VH8:
+      x: 370
+      y: 470
+    FNC@1796315360.uAVAeYY:
+      x: 1020
+      y: 470
+    EVT@1796315360.LF8cVV7:
+      x: 760
+      y: 575
+    AIF@1796315360.HoNhx_O:
+      x: 80
+      y: 697
+    APP@1796315360.MzOK1k2:
+      x: 370
+      y: 690
+    APP@1796315360.zcYQuXy:
+      x: 640
+      y: 697
+    APP@1796315360.2lH6Ty4:
+      x: 1050
+      y: 690
+    AIF@1712870400.wuleEe:
+      x: 80
+      y: 797
+    AIF@1776149386.Ua50xU:
+      x: 240
+      y: 797
+    AIF@1712870400.XjbNQh:
+      x: 400
+      y: 797
+    APP@1796315360.lujRaQn:
+      x: 640
+      y: 790
+    DOB@1796315360.ZY5mpJB:
+      x: 80
+      y: 910
+    DOB@1796315360.4RsaVoV:
+      x: 330
+      y: 910
+    DOB@1796315360.Z4XWOWg:
+      x: 760
+      y: 910
+    DOB@1796315360.Zbfh_OC:
+      x: 1200
+      y: 910
+    SSW@1796315360.Xj5TurT:
+      x: 1115
+      y: 1040
+  relations:
+    SSW@1796315360.Xj5TurT---APP@1796315360.2lH6Ty4@@archimate-serving:
+      from:
+        side: top
+        at: 0.112
+      to:
+        side: bottom
+        at: 0.799
+      via:
+      - - 1133
+        - 900
+last-updated: '2026-12-03T17:05:14Z'
+---
+@startuml access-to-a-shared-deployment
+
+top to bottom direction
+hide stereotype
+
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundcorner 4
+skinparam backgroundColor #FAFAFA
+skinparam defaultTextAlignment center
+
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 80
+!define Rel_Access(from, to, label) from -[dotted]-> to
+!define Rel_Access_Up(from, to, label) from -[dotted]up-> to
+!define Rel_Access_Down(from, to, label) from -[dotted]down-> to
+!define Rel_Access_Left(from, to, label) from -[dotted]left-> to
+!define Rel_Access_Right(from, to, label) from -[dotted]right-> to
+!define Rel_Aggregation(from, to, label) from o-- to
+!define Rel_Aggregation_Up(from, to, label) from o-up- to
+!define Rel_Aggregation_Down(from, to, label) from o-down- to
+!define Rel_Aggregation_Left(from, to, label) from o-left- to
+!define Rel_Aggregation_Right(from, to, label) from o-right- to
+!define Rel_Assignment(from, to, label) from --> to
+!define Rel_Assignment_Up(from, to, label) from -up-> to
+!define Rel_Assignment_Down(from, to, label) from -down-> to
+!define Rel_Assignment_Left(from, to, label) from -left-> to
+!define Rel_Assignment_Right(from, to, label) from -right-> to
+!define Rel_Association(from, to, label) from -- to
+!define Rel_Association_Up(from, to, label) from -up- to
+!define Rel_Association_Down(from, to, label) from -down- to
+!define Rel_Association_Left(from, to, label) from -left- to
+!define Rel_Association_Right(from, to, label) from -right- to
+!define Rel_Composition(from, to, label) from *-- to
+!define Rel_Composition_Up(from, to, label) from *-up- to
+!define Rel_Composition_Down(from, to, label) from *-down- to
+!define Rel_Composition_Left(from, to, label) from *-left- to
+!define Rel_Composition_Right(from, to, label) from *-right- to
+!define Rel_Flow(from, to, label) from ..> to
+!define Rel_Flow_Up(from, to, label) from .up.> to
+!define Rel_Flow_Down(from, to, label) from .down.> to
+!define Rel_Flow_Left(from, to, label) from .left.> to
+!define Rel_Flow_Right(from, to, label) from .right.> to
+!define Rel_Influence(from, to, label) from ..> to
+!define Rel_Influence_Up(from, to, label) from .up.> to
+!define Rel_Influence_Down(from, to, label) from .down.> to
+!define Rel_Influence_Left(from, to, label) from .left.> to
+!define Rel_Influence_Right(from, to, label) from .right.> to
+!define Rel_Realization(from, to, label) from ..|> to
+!define Rel_Realization_Up(from, to, label) from .up.|> to
+!define Rel_Realization_Down(from, to, label) from .down.|> to
+!define Rel_Realization_Left(from, to, label) from .left.|> to
+!define Rel_Realization_Right(from, to, label) from .right.|> to
+!define Rel_Serving(from, to, label) from --> to
+!define Rel_Serving_Up(from, to, label) from -up-> to
+!define Rel_Serving_Down(from, to, label) from -down-> to
+!define Rel_Serving_Left(from, to, label) from -left-> to
+!define Rel_Serving_Right(from, to, label) from -right-> to
+!define Rel_Specialization(from, to, label) from --|> to
+!define Rel_Specialization_Up(from, to, label) from -up-|> to
+!define Rel_Specialization_Down(from, to, label) from -down-|> to
+!define Rel_Specialization_Left(from, to, label) from -left-|> to
+!define Rel_Specialization_Right(from, to, label) from -right-|> to
+!define Rel_Triggering(from, to, label) from --> to
+!define Rel_Triggering_Up(from, to, label) from -up-> to
+!define Rel_Triggering_Down(from, to, label) from -down-> to
+!define Rel_Triggering_Left(from, to, label) from -left-> to
+!define Rel_Triggering_Right(from, to, label) from -right-> to
+skinparam rectangle<<ApplicationGrouping>> {
+  BackgroundColor #DBEAEE
+  BorderColor #353E41
+}
+skinparam rectangle<<CommonGrouping>> {
+  BackgroundColor #F3F1EB
+  BorderColor #45433F
+}
+skinparam rectangle<<TechnologyGrouping>> {
+  BackgroundColor #E1EEDB
+  BorderColor #384134
+}
+skinparam rectangle<<application_component>> {
+  BackgroundColor #B0D0D9
+  BorderColor #353E41
+}
+skinparam rectangle<<application_interface>> {
+  BackgroundColor #B0D0D9
+  BorderColor #353E41
+}
+skinparam rectangle<<data_object>> {
+  BackgroundColor #B0D0D9
+  BorderColor #353E41
+}
+skinparam rectangle<<event>> {
+  BackgroundColor #E5DFD3
+  BorderColor #45433F
+  RoundCorner 14
+}
+skinparam rectangle<<function>> {
+  BackgroundColor #E5DFD3
+  BorderColor #45433F
+  RoundCorner 14
+}
+skinparam rectangle<<process>> {
+  BackgroundColor #E5DFD3
+  BorderColor #45433F
+  RoundCorner 14
+}
+skinparam rectangle<<role>> {
+  BackgroundColor #E5DFD3
+  BorderColor #45433F
+}
+skinparam rectangle<<service>> {
+  BackgroundColor #E5DFD3
+  BorderColor #45433F
+  RoundCorner 14
+}
+skinparam rectangle<<system_software>> {
+  BackgroundColor #BCD9AE
+  BorderColor #384134
+}
+sprite $archimate_application_component <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4 4.2h7.4v7.6H4z"  fill="#252327" stroke="none"/><path d="M2.30 4.95h1.70v1.30H2.30z" fill="#252327"/><path d="M2.30 7.35h1.70v1.30H2.30z" fill="#252327"/><path d="M2.30 9.75h1.70v1.30H2.30z" fill="#252327"/><path d="M11.40 4.95h1.40v1.30H11.40z" fill="#252327"/><path d="M11.40 7.35h1.40v1.30H11.40z" fill="#252327"/><path d="M11.40 9.75h1.40v1.30H11.40z" fill="#252327"/></svg>
+sprite $archimate_application_interface <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.80 7.35h3.60v1.30H2.80z" fill="#252327"/><circle cx="9.6" cy="8" r="3.4"  fill="none" stroke="#252327" stroke-width="1.3"/></svg>
+sprite $archimate_data_object <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3.00 3.80h10.00v1.30H3.00z" fill="#252327"/><path d="M3.00 10.90h10.00v1.30H3.00z" fill="#252327"/><path d="M3.00 5.10v5.80h1.30V5.10z" fill="#252327"/><path d="M11.70 5.10v5.80h1.30V5.10z" fill="#252327"/><path d="M3.00 4.95h10.00v1.30H3.00z" fill="#252327"/></svg>
+sprite $archimate_event <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3.1 4h5.6a3.8 3.8 0 0 1 0 8H3.1l2.1-4z"  fill="#252327" stroke="none"/></svg>
+sprite $archimate_function <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.9 11.7V5.4L8 3.1l5.1 2.3v6.3L8 9.2z"  fill="#252327" stroke="none"/></svg>
+sprite $archimate_process <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.6 4.1h6.3V2.8l4.5 5.2-4.5 5.2v-1.3H2.6z"  fill="#252327" stroke="none"/></svg>
+sprite $archimate_role <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3 3.5h7.8a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H3z"  fill="#252327" stroke="none"/></svg>
+sprite $archimate_service <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3.2 4.1h7.2a2.8 2.8 0 0 1 0 7.8H3.2a2.8 2.8 0 0 1 0-7.8z"  fill="#252327" stroke="none"/></svg>
+sprite $archimate_system_software <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="7.2" cy="8" r="3.3"  fill="none" stroke="#252327" stroke-width="1.3"/><circle cx="9.8" cy="8.8" r="3.3"  fill="none" stroke="#252327" stroke-width="1.3"/></svg>
+skinparam wrapWidth 240
+skinparam maxMessageSize 240
+
+title Access to a Shared Deployment
+
+rectangle "Business" <<CommonGrouping>> as GRPA_1 {
+  rectangle "<$archimate_role{scale=1.2}> System Administrator\n«Business Role»" <<role>> as ROL_lDMHYgK
+  rectangle "<$archimate_role{scale=1.2}> Engagement Administrator\n«Business Role»" <<role>> as ROL_84NY3FJ
+  rectangle "<$archimate_process{scale=1.2}> Give a Person and Their Agents Access to an Engagement\n«Business Process»" <<process>> as PRC_rXtghXF
+  rectangle "<$archimate_process{scale=1.2}> Activate a Policy Set\n«Business Process»" <<process>> as PRC_5fGnQHX
+  rectangle "<$archimate_process{scale=1.2}> Restore or Recover the Identity Store\n«Business Process»" <<process>> as PRC_HfOeSde
+}
+
+rectangle "Application Behaviour" <<CommonGrouping>> as GRPA_2 {
+  rectangle "<$archimate_service{scale=1.2}> Sign-In and Credential Service\n«Application Service»" <<service>> as SRV_9zNYDJn
+  rectangle "<$archimate_service{scale=1.2}> Access Decision Service\n«Application Service»" <<service>> as SRV_3M6tThe
+  rectangle "<$archimate_service{scale=1.2}> Access Administration Service\n«Application Service»" <<service>> as SRV_62QVGL5
+  rectangle "<$archimate_function{scale=1.2}> Establish the Request's Principal\n«Application Function»" <<function>> as FNC_PK50VH8
+  rectangle "<$archimate_function{scale=1.2}> Decide an Operation\n«Application Function»" <<function>> as FNC_uAVAeYY
+  rectangle "<$archimate_function{scale=1.2}> Issue and Revoke Credentials\n«Application Function»" <<function>> as FNC_zdiFBxe
+  rectangle "<$archimate_event{scale=1.2}> Access Revoked\n«Application Event»" <<event>> as EVT_LF8cVV7
+  rectangle "<$archimate_event{scale=1.2}> Policy Set Activated\n«Application Event»" <<event>> as EVT_VeBgl4M
+}
+
+rectangle "Application Structure" <<ApplicationGrouping>> as GRPA_3 {
+  rectangle "<$archimate_application_interface{scale=1.2}> Web Interface" <<application_interface>> as AIF_Ua50xU
+  rectangle "<$archimate_application_interface{scale=1.2}> REST Interface" <<application_interface>> as AIF_XjbNQh
+  rectangle "<$archimate_application_interface{scale=1.2}> MCP Interface" <<application_interface>> as AIF_wuleEe
+  rectangle "<$archimate_application_interface{scale=1.2}> MCP Client Authorization Interface" <<application_interface>> as AIF_HoNhx_O
+  rectangle "<$archimate_application_component{scale=1.2}> Credential Authority\n«Module»" <<application_component>> as APP_MzOK1k2
+  rectangle "<$archimate_application_component{scale=1.2}> Authorizer\n«Module»" <<application_component>> as APP_2lH6Ty4
+  rectangle "<$archimate_application_component{scale=1.2}> Identity and Access Store\n«Data Store»" <<application_component>> as APP_lujRaQn
+  rectangle "<$archimate_application_component{scale=1.2}> Organisation Identity Provider" <<application_component>> as APP_zcYQuXy
+  rectangle "<$archimate_data_object{scale=1.2}> Identity Records" <<data_object>> as DOB_4RsaVoV
+  rectangle "<$archimate_data_object{scale=1.2}> Access Policy Set" <<data_object>> as DOB_Z4XWOWg
+  rectangle "<$archimate_data_object{scale=1.2}> Decision Log" <<data_object>> as DOB_Zbfh_OC
+  rectangle "<$archimate_data_object{scale=1.2}> Revocation Journal" <<data_object>> as DOB_ZY5mpJB
+}
+
+rectangle "Technology" <<TechnologyGrouping>> as GRPA_4 {
+  rectangle "<$archimate_system_software{scale=1.2}> Cedar Policy Engine" <<system_software>> as SSW_Xj5TurT
+}
+
+' --- Auto-layout: spread elements within groupings ---
+ROL_lDMHYgK -[hidden]right- ROL_84NY3FJ
+ROL_84NY3FJ -[hidden]right- PRC_5fGnQHX
+PRC_5fGnQHX -[hidden]right- PRC_HfOeSde
+PRC_HfOeSde -[hidden]right- PRC_rXtghXF
+SRV_62QVGL5 -[hidden]right- FNC_PK50VH8
+FNC_PK50VH8 -[hidden]right- FNC_zdiFBxe
+FNC_zdiFBxe -[hidden]right- EVT_VeBgl4M
+EVT_VeBgl4M -[hidden]right- SRV_9zNYDJn
+SRV_9zNYDJn -[hidden]right- EVT_LF8cVV7
+EVT_LF8cVV7 -[hidden]right- FNC_uAVAeYY
+FNC_uAVAeYY -[hidden]right- SRV_3M6tThe
+APP_lujRaQn -[hidden]right- APP_zcYQuXy
+APP_zcYQuXy -[hidden]right- APP_MzOK1k2
+APP_MzOK1k2 -[hidden]right- APP_2lH6Ty4
+APP_2lH6Ty4 -[hidden]right- AIF_HoNhx_O
+AIF_HoNhx_O -[hidden]right- DOB_4RsaVoV
+DOB_4RsaVoV -[hidden]right- DOB_ZY5mpJB
+DOB_ZY5mpJB -[hidden]right- DOB_Z4XWOWg
+DOB_Z4XWOWg -[hidden]right- DOB_Zbfh_OC
+DOB_Zbfh_OC -[hidden]right- AIF_Ua50xU
+AIF_Ua50xU -[hidden]right- AIF_XjbNQh
+AIF_XjbNQh -[hidden]right- AIF_wuleEe
+
+
+' Connections
+AIF_Ua50xU -right- AIF_XjbNQh
+APP_MzOK1k2 -left-> AIF_HoNhx_O
+APP_lujRaQn -left-> APP_2lH6Ty4
+SSW_Xj5TurT -up-> APP_2lH6Ty4
+APP_2lH6Ty4 -[dotted]right-> DOB_4RsaVoV
+APP_2lH6Ty4 -[dotted]right-> DOB_Z4XWOWg
+APP_2lH6Ty4 -[dotted]right-> DOB_Zbfh_OC
+APP_2lH6Ty4 -up-> FNC_uAVAeYY
+APP_2lH6Ty4 -up- SRV_62QVGL5
+APP_lujRaQn -left-> APP_MzOK1k2
+APP_zcYQuXy -left-> APP_MzOK1k2
+APP_MzOK1k2 -[dotted]right-> DOB_4RsaVoV
+APP_MzOK1k2 -[dotted]right-> DOB_ZY5mpJB
+APP_MzOK1k2 -up-> FNC_PK50VH8
+APP_MzOK1k2 -up-> FNC_zdiFBxe
+APP_MzOK1k2 -up- SRV_62QVGL5
+APP_lujRaQn -right- DOB_4RsaVoV
+APP_lujRaQn -right- DOB_Z4XWOWg
+APP_lujRaQn -right- DOB_Zbfh_OC
+FNC_zdiFBxe -[dotted]down-> DOB_4RsaVoV
+PRC_HfOeSde -[dotted]down-> DOB_4RsaVoV
+FNC_uAVAeYY -[dotted]down-> DOB_Z4XWOWg
+FNC_zdiFBxe -[dotted]down-> DOB_ZY5mpJB
+PRC_HfOeSde -[dotted]down-> DOB_ZY5mpJB
+FNC_uAVAeYY -[dotted]down-> DOB_Zbfh_OC
+FNC_zdiFBxe -right-> EVT_LF8cVV7
+EVT_LF8cVV7 -left-> FNC_uAVAeYY
+PRC_5fGnQHX -down-> EVT_VeBgl4M
+EVT_VeBgl4M -left-> FNC_uAVAeYY
+FNC_PK50VH8 -right-> FNC_uAVAeYY
+FNC_PK50VH8 .left.|> SRV_9zNYDJn
+FNC_uAVAeYY .left.|> SRV_3M6tThe
+FNC_zdiFBxe .left.|> SRV_9zNYDJn
+ROL_lDMHYgK -right-> PRC_5fGnQHX
+SRV_62QVGL5 -up-> PRC_5fGnQHX
+ROL_lDMHYgK -right-> PRC_HfOeSde
+ROL_84NY3FJ -right-> PRC_rXtghXF
+ROL_lDMHYgK -right-> PRC_rXtghXF
+SRV_62QVGL5 -up-> PRC_rXtghXF
+SRV_9zNYDJn -up-> PRC_rXtghXF
+
+@enduml

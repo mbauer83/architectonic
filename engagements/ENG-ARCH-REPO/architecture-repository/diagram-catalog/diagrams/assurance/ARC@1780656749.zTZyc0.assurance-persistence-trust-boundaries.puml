@@ -12,20 +12,21 @@ keywords:
 - encryption
 - SQLCipher
 diagram-type: archimate-layered
-manual-layout: true
 entity-ids-used:
+- APP@1796315360.2lH6Ty4.authorizer
 - APP@1780656431.E0fzqZ.confidential-assurance-store
 - APP@1780656431.GnsLC8.assurance-archive
 - APP@1780656431.e2zPs6.supply-chain-vulnerability-connector
-- ART@1780656477.X7EfZb.security-signals-database
-- ART@1780656477.tkNvK_.encrypted-assurance-database
 - DOB@1780656431.ApaPcg.assurance-knowledge-base
 - DOB@1780656431.H-xFye.assurance-audit-log
 - DOB@1780656431.p04R7k.security-signals-store
+- ART@1780656477.tkNvK_.encrypted-assurance-database
+- ART@1780656477.X7EfZb.security-signals-database
 - SSW@1780656477.OCX11y.os-keychain
-- SSW@1780656477.kIOyT2.pocketbase
 - SSW@1780656477.nhzGvk.sqlcipher
+- SSW@1780656477.kIOyT2.pocketbase
 connection-ids-used:
+- APP@1796315360.2lH6Ty4---APP@1780656431.E0fzqZ@@archimate-serving
 - SSW@1780656477.OCX11y---APP@1780656431.E0fzqZ@@archimate-serving
 - SSW@1780656477.kIOyT2---APP@1780656431.E0fzqZ@@archimate-serving
 - SSW@1780656477.nhzGvk---APP@1780656431.E0fzqZ@@archimate-serving
@@ -35,14 +36,137 @@ connection-ids-used:
 - ART@1780656477.X7EfZb---DOB@1780656431.p04R7k@@archimate-realization
 - ART@1780656477.tkNvK_---DOB@1780656431.ApaPcg@@archimate-realization
 - ART@1780656477.tkNvK_---DOB@1780656431.H-xFye@@archimate-realization
-last-updated: '2026-08-15T18:41:15Z'
+authored-groupings:
+- id: g-lqlxP9
+  label: Application
+  rule:
+    domain: application
+- id: g-FvShR0
+  label: Technology
+  rule:
+    domain: technology
+layout:
+  elements:
+    APP@1796315360.2lH6Ty4:
+      x: 60
+      y: 90
+      w: 104
+      h: 52
+    APP@1780656431.E0fzqZ:
+      x: 60
+      y: 220
+      w: 420
+      h: 52
+    APP@1780656431.GnsLC8:
+      x: 1066
+      y: 220
+    APP@1780656431.e2zPs6:
+      x: 1300
+      y: 213
+    DOB@1780656431.ApaPcg:
+      x: 780
+      y: 380
+    DOB@1780656431.H-xFye:
+      x: 1060
+      y: 380
+    DOB@1780656431.p04R7k:
+      x: 1320
+      y: 380
+    ART@1780656477.tkNvK_:
+      x: 860
+      y: 560
+    ART@1780656477.X7EfZb:
+      x: 1308
+      y: 560
+    SSW@1780656477.OCX11y:
+      x: 60
+      y: 560
+      w: 118
+      h: 38
+    SSW@1780656477.nhzGvk:
+      x: 210
+      y: 560
+      w: 106
+      h: 38
+    SSW@1780656477.kIOyT2:
+      x: 350
+      y: 560
+      w: 112
+      h: 38
+  relations:
+    APP@1796315360.2lH6Ty4---APP@1780656431.E0fzqZ@@archimate-serving:
+      from:
+        side: bottom
+        at: 0.5
+      to:
+        side: top
+        at: 0.1238
+      via:
+      - - 112
+        - 180
+    SSW@1780656477.OCX11y---APP@1780656431.E0fzqZ@@archimate-serving:
+      from:
+        side: top
+        at: 0.5
+      to:
+        side: bottom
+        at: 0.1405
+      via:
+      - - 119
+        - 420
+    SSW@1780656477.nhzGvk---APP@1780656431.E0fzqZ@@archimate-serving:
+      from:
+        side: top
+        at: 0.5
+      to:
+        side: bottom
+        at: 0.4833
+      via:
+      - - 263
+        - 420
+    SSW@1780656477.kIOyT2---APP@1780656431.E0fzqZ@@archimate-serving:
+      from:
+        side: top
+        at: 0.5
+      to:
+        side: bottom
+        at: 0.8238
+      via:
+      - - 406
+        - 420
+    APP@1780656431.E0fzqZ---DOB@1780656431.ApaPcg@@archimate-access:
+      from:
+        side: right
+        at: 0.5
+      to:
+        side: top
+        at: 0.5
+      via:
+      - - 883
+        - 246
+    ART@1780656477.tkNvK_---DOB@1780656431.ApaPcg@@archimate-realization:
+      from:
+        side: top
+        at: 0.1
+      to:
+        side: bottom
+        at: 0.5
+      via:
+      - - 883
+        - 480
+    ART@1780656477.tkNvK_---DOB@1780656431.H-xFye@@archimate-realization:
+      from:
+        side: right
+        at: 0.5
+      to:
+        side: bottom
+        at: 0.5
+      via:
+      - - 1142
+        - 579
+last-updated: '2026-12-03T17:16:04Z'
 ---
 @startuml assurance-persistence---trust-boundaries
-skinparam defaultTextAlignment center
-skinparam wrapWidth 240
-skinparam maxMessageSize 240
-
-top to bottom direction
 hide stereotype
 
 skinparam defaultFontName SansSerif
@@ -50,19 +174,66 @@ skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 4
 skinparam backgroundColor #FAFAFA
+skinparam defaultTextAlignment center
 
 skinparam linetype ortho
 skinparam nodesep 60
 skinparam ranksep 80
-!define Rel_Triggering(from, to, label) from --> to
-!define Rel_Realization(from, to, label) from ..|> to
-!define Rel_Realization_Up(from, to, label) from .up.|> to
-!define Rel_Serving(from, to, label) from --> to
+!define Rel_Access(from, to, label) from -[dotted]-> to
+!define Rel_Access_Up(from, to, label) from -[dotted]up-> to
+!define Rel_Access_Down(from, to, label) from -[dotted]down-> to
+!define Rel_Access_Left(from, to, label) from -[dotted]left-> to
+!define Rel_Access_Right(from, to, label) from -[dotted]right-> to
+!define Rel_Aggregation(from, to, label) from o-- to
+!define Rel_Aggregation_Up(from, to, label) from o-up- to
+!define Rel_Aggregation_Down(from, to, label) from o-down- to
+!define Rel_Aggregation_Left(from, to, label) from o-left- to
+!define Rel_Aggregation_Right(from, to, label) from o-right- to
+!define Rel_Assignment(from, to, label) from --> to
+!define Rel_Assignment_Up(from, to, label) from -up-> to
+!define Rel_Assignment_Down(from, to, label) from -down-> to
+!define Rel_Assignment_Left(from, to, label) from -left-> to
+!define Rel_Assignment_Right(from, to, label) from -right-> to
 !define Rel_Association(from, to, label) from -- to
+!define Rel_Association_Up(from, to, label) from -up- to
+!define Rel_Association_Down(from, to, label) from -down- to
 !define Rel_Association_Left(from, to, label) from -left- to
 !define Rel_Association_Right(from, to, label) from -right- to
-!define Rel_Access(from, to, label) from -[dotted]-> to
+!define Rel_Composition(from, to, label) from *-- to
+!define Rel_Composition_Up(from, to, label) from *-up- to
+!define Rel_Composition_Down(from, to, label) from *-down- to
+!define Rel_Composition_Left(from, to, label) from *-left- to
+!define Rel_Composition_Right(from, to, label) from *-right- to
+!define Rel_Flow(from, to, label) from ..> to
+!define Rel_Flow_Up(from, to, label) from .up.> to
+!define Rel_Flow_Down(from, to, label) from .down.> to
+!define Rel_Flow_Left(from, to, label) from .left.> to
+!define Rel_Flow_Right(from, to, label) from .right.> to
 !define Rel_Influence(from, to, label) from ..> to
+!define Rel_Influence_Up(from, to, label) from .up.> to
+!define Rel_Influence_Down(from, to, label) from .down.> to
+!define Rel_Influence_Left(from, to, label) from .left.> to
+!define Rel_Influence_Right(from, to, label) from .right.> to
+!define Rel_Realization(from, to, label) from ..|> to
+!define Rel_Realization_Up(from, to, label) from .up.|> to
+!define Rel_Realization_Down(from, to, label) from .down.|> to
+!define Rel_Realization_Left(from, to, label) from .left.|> to
+!define Rel_Realization_Right(from, to, label) from .right.|> to
+!define Rel_Serving(from, to, label) from --> to
+!define Rel_Serving_Up(from, to, label) from -up-> to
+!define Rel_Serving_Down(from, to, label) from -down-> to
+!define Rel_Serving_Left(from, to, label) from -left-> to
+!define Rel_Serving_Right(from, to, label) from -right-> to
+!define Rel_Specialization(from, to, label) from --|> to
+!define Rel_Specialization_Up(from, to, label) from -up-|> to
+!define Rel_Specialization_Down(from, to, label) from -down-|> to
+!define Rel_Specialization_Left(from, to, label) from -left-|> to
+!define Rel_Specialization_Right(from, to, label) from -right-|> to
+!define Rel_Triggering(from, to, label) from --> to
+!define Rel_Triggering_Up(from, to, label) from -up-> to
+!define Rel_Triggering_Down(from, to, label) from -down-> to
+!define Rel_Triggering_Left(from, to, label) from -left-> to
+!define Rel_Triggering_Right(from, to, label) from -right-> to
 skinparam rectangle<<ApplicationGrouping>> {
   BackgroundColor #DBEAEE
   BorderColor #353E41
@@ -91,45 +262,50 @@ sprite $archimate_application_component <svg xmlns="http://www.w3.org/2000/svg" 
 sprite $archimate_artifact <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4 3.5h5.8l2.2 2.2v6.8H4z"  fill="#252327" stroke="none"/><path d="M9.15 3.50v2.20h1.30V3.50z" fill="#252327"/><path d="M9.80 5.05h2.20v1.30H9.80z" fill="#252327"/></svg>
 sprite $archimate_data_object <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3.00 3.80h10.00v1.30H3.00z" fill="#252327"/><path d="M3.00 10.90h10.00v1.30H3.00z" fill="#252327"/><path d="M3.00 5.10v5.80h1.30V5.10z" fill="#252327"/><path d="M11.70 5.10v5.80h1.30V5.10z" fill="#252327"/><path d="M3.00 4.95h10.00v1.30H3.00z" fill="#252327"/></svg>
 sprite $archimate_system_software <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="7.2" cy="8" r="3.3"  fill="none" stroke="#252327" stroke-width="1.3"/><circle cx="9.8" cy="8.8" r="3.3"  fill="none" stroke="#252327" stroke-width="1.3"/></svg>
+skinparam wrapWidth 240
+skinparam maxMessageSize 240
 
 title Assurance Persistence & Trust Boundaries
 
-rectangle "Application" <<ApplicationGrouping>> {
+rectangle "Application" <<ApplicationGrouping>> as GRPA_1 {
+  rectangle "<$archimate_application_component{scale=1.2}> Authorizer\n«Module»" <<application_component>> as APP_2lH6Ty4
   rectangle "<$archimate_application_component{scale=1.2}> Confidential Assurance Store\n«Module»" <<application_component>> as APP_E0fzqZ
   rectangle "<$archimate_application_component{scale=1.2}> Assurance Archive\n«Module»" <<application_component>> as APP_GnsLC8
   rectangle "<$archimate_application_component{scale=1.2}> Supply-Chain & Vulnerability Connector\n«Module»" <<application_component>> as APP_e2zPs6
+  APP_2lH6Ty4 -[hidden]right- APP_E0fzqZ
+  APP_E0fzqZ -[hidden]right- APP_GnsLC8
+  APP_GnsLC8 -[hidden]right- APP_e2zPs6
+
   rectangle "<$archimate_data_object{scale=1.2}> Assurance Knowledge Base" <<data_object>> as DOB_ApaPcg
   rectangle "<$archimate_data_object{scale=1.2}> Assurance Audit Log" <<data_object>> as DOB_H_xFye
   rectangle "<$archimate_data_object{scale=1.2}> Security Signals Store" <<data_object>> as DOB_p04R7k
+  DOB_ApaPcg -[hidden]right- DOB_H_xFye
+  DOB_H_xFye -[hidden]right- DOB_p04R7k
+
 }
 
-rectangle "Technology" <<TechnologyGrouping>> {
-  rectangle "<$archimate_artifact{scale=1.2}> Security Signals Database" <<artifact>> as ART_X7EfZb
-  rectangle "<$archimate_artifact{scale=1.2}> Encrypted Assurance Database" <<artifact>> as ART_tkNvK_
+rectangle "Technology" <<TechnologyGrouping>> as GRPA_2 {
   rectangle "<$archimate_system_software{scale=1.2}> OS Keychain" <<system_software>> as SSW_OCX11y
-  rectangle "<$archimate_system_software{scale=1.2}> PocketBase" <<system_software>> as SSW_kIOyT2
   rectangle "<$archimate_system_software{scale=1.2}> SQLCipher" <<system_software>> as SSW_nhzGvk
+  rectangle "<$archimate_system_software{scale=1.2}> PocketBase" <<system_software>> as SSW_kIOyT2
+  SSW_OCX11y -[hidden]down- SSW_nhzGvk
+  SSW_nhzGvk -[hidden]down- SSW_kIOyT2
+
+  rectangle "<$archimate_artifact{scale=1.2}> Encrypted Assurance Database" <<artifact>> as ART_tkNvK_
+  rectangle "<$archimate_artifact{scale=1.2}> Security Signals Database" <<artifact>> as ART_X7EfZb
+  ART_tkNvK_ -[hidden]down- ART_X7EfZb
+  SSW_kIOyT2 -[hidden]down- ART_tkNvK_
+
 }
-
-' --- Auto-layout: spread elements within groupings ---
-APP_E0fzqZ -[hidden]right- APP_GnsLC8
-APP_GnsLC8 -[hidden]right- APP_e2zPs6
-APP_e2zPs6 -[hidden]right- DOB_ApaPcg
-DOB_ApaPcg -[hidden]right- DOB_H_xFye
-DOB_H_xFye -[hidden]right- DOB_p04R7k
-ART_X7EfZb -[hidden]right- ART_tkNvK_
-ART_tkNvK_ -[hidden]right- SSW_OCX11y
-SSW_OCX11y -[hidden]right- SSW_kIOyT2
-SSW_kIOyT2 -[hidden]right- SSW_nhzGvk
-
 
 ' Connections
+APP_2lH6Ty4 --> APP_E0fzqZ
 SSW_OCX11y -up-> APP_E0fzqZ
 SSW_kIOyT2 -up-> APP_E0fzqZ
 SSW_nhzGvk -up-> APP_E0fzqZ
-APP_E0fzqZ --> DOB_ApaPcg
-APP_GnsLC8 --> DOB_H_xFye
-APP_e2zPs6 --> DOB_p04R7k
+APP_E0fzqZ -[dotted]down-> DOB_ApaPcg
+APP_GnsLC8 -down- DOB_H_xFye
+APP_e2zPs6 -[dotted]down-> DOB_p04R7k
 ART_X7EfZb .up.|> DOB_p04R7k
 ART_tkNvK_ .up.|> DOB_ApaPcg
 ART_tkNvK_ .up.|> DOB_H_xFye

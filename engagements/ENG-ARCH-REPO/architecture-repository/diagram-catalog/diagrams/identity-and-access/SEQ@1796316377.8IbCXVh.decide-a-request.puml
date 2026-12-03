@@ -1,0 +1,219 @@
+---
+artifact-id: SEQ@1796316377.8IbCXVh.decide-a-request
+artifact-type: diagram
+name: Decide a Request
+version: 0.1.0
+status: active
+diagram-type: sequence
+entity-ids-used:
+- APP@1796315360.MzOK1k2
+- APP@1796315360.2lH6Ty4
+diagram-entities:
+  lifeline:
+  - id: client
+    label: Person or Agent
+    participant_type: actor
+  - id: surface
+    label: REST / MCP Surface
+    participant_type: boundary
+  - id: credauth
+    label: Credential Authority
+    participant_type: control
+  - id: authz
+    label: Authorizer
+    participant_type: control
+  - id: dlog
+    label: Authorization Decision Log
+    participant_type: database
+  - id: handler
+    label: Operation Handler
+    participant_type: participant
+  message:
+  - id: m1
+    label: request with a session or a token
+    arrow: sync
+  - id: m2
+    label: establish the request's principal
+    arrow: sync
+    activate_target: true
+  - id: m3
+    label: one principal, or none
+    arrow: reply
+    deactivate_source: true
+  - id: m4
+    label: decide this operation for the principal
+    arrow: sync
+    activate_target: true
+  - id: m5
+    label: record the decision
+    arrow: async
+  - id: m6
+    label: allowed within a scope, or refused
+    arrow: reply
+    deactivate_source: true
+  - id: m7
+    label: run within the scope
+    arrow: sync
+    activate_target: true
+  - id: m8
+    label: result, filtered at the source
+    arrow: reply
+    deactivate_source: true
+  - id: m9
+    label: answer
+    arrow: reply
+  - id: m10
+    label: refusal; nothing else is answered
+    arrow: reply
+  grouping:
+  - id: g1
+    kind: alt
+    operands:
+    - guard: allowed
+      start_message_id: m7
+      end_message_id: m9
+    - guard: refused, no principal, or an evaluation error
+      start_message_id: m10
+      end_message_id: m10
+  note:
+  - id: n1
+    text: No answer precedes the decision, a conditional read answered from its validator
+      included.
+    placement: over
+    lifeline_ids:
+    - surface
+    - authz
+    after_message_id: m4
+  participant_box:
+  - id: b1
+    label: Architecture Backend
+    first_lifeline_id: surface
+    last_lifeline_id: handler
+connections:
+- id: c1
+  conn_type: seq-from
+  source: m1
+  target: client
+- id: c2
+  conn_type: seq-to
+  source: m1
+  target: surface
+- id: c3
+  conn_type: seq-from
+  source: m2
+  target: surface
+- id: c4
+  conn_type: seq-to
+  source: m2
+  target: credauth
+- id: c5
+  conn_type: seq-from
+  source: m3
+  target: credauth
+- id: c6
+  conn_type: seq-to
+  source: m3
+  target: surface
+- id: c7
+  conn_type: seq-from
+  source: m4
+  target: surface
+- id: c8
+  conn_type: seq-to
+  source: m4
+  target: authz
+- id: c9
+  conn_type: seq-from
+  source: m5
+  target: authz
+- id: c10
+  conn_type: seq-to
+  source: m5
+  target: dlog
+- id: c11
+  conn_type: seq-from
+  source: m6
+  target: authz
+- id: c12
+  conn_type: seq-to
+  source: m6
+  target: surface
+- id: c13
+  conn_type: seq-from
+  source: m7
+  target: surface
+- id: c14
+  conn_type: seq-to
+  source: m7
+  target: handler
+- id: c15
+  conn_type: seq-from
+  source: m8
+  target: handler
+- id: c16
+  conn_type: seq-to
+  source: m8
+  target: surface
+- id: c17
+  conn_type: seq-from
+  source: m9
+  target: surface
+- id: c18
+  conn_type: seq-to
+  source: m9
+  target: client
+- id: c19
+  conn_type: seq-from
+  source: m10
+  target: surface
+- id: c20
+  conn_type: seq-to
+  source: m10
+  target: client
+bindings:
+- id: bind-credauth
+  subject:
+    kind: entity
+    id: credauth
+  correspondence_kind: represents
+  target:
+    entity_id: APP@1796315360.MzOK1k2
+- id: bind-authz
+  subject:
+    kind: entity
+    id: authz
+  correspondence_kind: represents
+  target:
+    entity_id: APP@1796315360.2lH6Ty4
+last-updated: '2026-12-03T16:46:17Z'
+---
+@startuml decide-a-request
+skinparam wrapWidth 240
+skinparam maxMessageSize 240
+title Decide a Request
+
+actor "Person or Agent" as client
+box "Architecture Backend"
+boundary "REST / MCP Surface" as surface
+control "Credential Authority" as credauth
+control "Authorizer" as authz
+database "Authorization Decision Log" as dlog
+participant "Operation Handler" as handler
+end box
+
+client -> surface: request with a session or a token
+surface -> credauth ++: establish the request's principal
+credauth --> surface --: one principal, or none
+surface -> authz ++: decide this operation for the principal
+note over surface, authz: No answer precedes the decision, a conditional read answered from its validator included.
+authz ->> dlog: record the decision
+authz --> surface --: allowed within a scope, or refused
+alt allowed
+surface -> handler ++: run within the scope
+handler --> surface --: result, filtered at the source
+surface --> client: answer
+else refused, no principal, or an evaluation error
+surface --> client: refusal; nothing else is answered
+end
+
+@enduml

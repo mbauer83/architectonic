@@ -1,0 +1,224 @@
+---
+artifact-id: ARC@1796316336.Zk6WNUj.why-access-is-decided-per-person
+artifact-type: diagram
+name: Why Access Is Decided per Person
+version: 0.1.0
+status: active
+diagram-type: archimate-motivation
+stakeholders:
+- Reviewers of the security constraints
+concerns:
+- ref: ASS@1796315253.h9y33Po
+entity-ids-used:
+- DRV@1776628131.GR9prv.ai-assisted-and-agentic-development-as-a-dominant-production-mode
+- DRV@1780655839.52-qYT.safety-security-grc-capability-gap-for-small-teams
+- DRV@1712870400.Rt6Yu2.increasing-demand-for-more-autonomy-of-teams-systems
+- ASS@1796315253.h9y33Po.a-shared-deployment-without-accounts-lets-everyone-who-reaches-it-read-and
+- GOL@1712870400.Gh3Jk1.provide-governed-self-service-read-access-to-architecture-for-teams-agents
+- GOL@1780655839.AoatzG.provide-first-class-assurance-integrated-with-the-architecture-model
+- PRI@1796315253.CIqsv50.decide-every-request-once-for-one-principal-failing-closed
+- REQ@1796315253.gTbxSyo.authenticate-every-remote-request-as-one-principal
+- REQ@1796315253.I4iSI0v.a-token-reaches-no-further-than-its-holder-and-its-scope
+- REQ@1796315253.eyGgboa.revocation-takes-effect-at-the-next-request-and-survives-a-restore
+- REQ@1796315253.hMSNJkn.administration-stays-possible-deliberate-and-scoped
+- REQ@1796315253.Dpts26c.every-operation-is-decided-before-anything-answers
+- REQ@1796315253.GvnkDiA.each-principal-reads-and-writes-only-within-its-engagements-and-spaces
+- REQ@1796315253.1C92wEY.repository-access-acts-for-a-named-person-under-a-confined-service-credential
+- REQ@1796315253.R7xzy8a.assurance-is-read-within-the-reader-s-clearance-engagement-and-transport
+- REQ@1796315253.bECNX9D.stored-content-never-acts-in-a-client
+- REQ@1796315253.7iFWyP9.personal-data-about-users-is-read-by-system-administrators-only-and-kept-only
+connection-ids-used:
+- DRV@1712870400.Rt6Yu2---ASS@1796315253.h9y33Po@@archimate-influence
+- DRV@1776628131.GR9prv---ASS@1796315253.h9y33Po@@archimate-influence
+- DRV@1780655839.52-qYT---ASS@1796315253.h9y33Po@@archimate-influence
+- ASS@1796315253.h9y33Po---GOL@1712870400.Gh3Jk1@@archimate-influence
+- DRV@1712870400.Rt6Yu2---GOL@1712870400.Gh3Jk1@@archimate-influence
+- DRV@1776628131.GR9prv---DRV@1712870400.Rt6Yu2@@archimate-association
+- PRI@1796315253.CIqsv50---GOL@1712870400.Gh3Jk1@@archimate-influence
+- REQ@1796315253.gTbxSyo---GOL@1712870400.Gh3Jk1@@archimate-influence
+- PRI@1796315253.CIqsv50---GOL@1780655839.AoatzG@@archimate-influence
+- REQ@1796315253.R7xzy8a---GOL@1780655839.AoatzG@@archimate-influence
+- REQ@1796315253.1C92wEY---PRI@1796315253.CIqsv50@@archimate-realization
+- REQ@1796315253.7iFWyP9---PRI@1796315253.CIqsv50@@archimate-realization
+- REQ@1796315253.Dpts26c---PRI@1796315253.CIqsv50@@archimate-realization
+- REQ@1796315253.GvnkDiA---PRI@1796315253.CIqsv50@@archimate-realization
+- REQ@1796315253.I4iSI0v---PRI@1796315253.CIqsv50@@archimate-realization
+- REQ@1796315253.R7xzy8a---PRI@1796315253.CIqsv50@@archimate-realization
+- REQ@1796315253.bECNX9D---PRI@1796315253.CIqsv50@@archimate-realization
+- REQ@1796315253.eyGgboa---PRI@1796315253.CIqsv50@@archimate-realization
+- REQ@1796315253.gTbxSyo---PRI@1796315253.CIqsv50@@archimate-realization
+- REQ@1796315253.hMSNJkn---PRI@1796315253.CIqsv50@@archimate-realization
+last-updated: '2026-12-03T16:45:36Z'
+---
+@startuml why-access-is-decided-per-person
+hide stereotype
+
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundcorner 4
+skinparam backgroundColor #FAFAFA
+skinparam defaultTextAlignment center
+
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 80
+!define Rel_Access(from, to, label) from -[dotted]-> to
+!define Rel_Access_Up(from, to, label) from -[dotted]up-> to
+!define Rel_Access_Down(from, to, label) from -[dotted]down-> to
+!define Rel_Access_Left(from, to, label) from -[dotted]left-> to
+!define Rel_Access_Right(from, to, label) from -[dotted]right-> to
+!define Rel_Aggregation(from, to, label) from o-- to
+!define Rel_Aggregation_Up(from, to, label) from o-up- to
+!define Rel_Aggregation_Down(from, to, label) from o-down- to
+!define Rel_Aggregation_Left(from, to, label) from o-left- to
+!define Rel_Aggregation_Right(from, to, label) from o-right- to
+!define Rel_Assignment(from, to, label) from --> to
+!define Rel_Assignment_Up(from, to, label) from -up-> to
+!define Rel_Assignment_Down(from, to, label) from -down-> to
+!define Rel_Assignment_Left(from, to, label) from -left-> to
+!define Rel_Assignment_Right(from, to, label) from -right-> to
+!define Rel_Association(from, to, label) from -- to
+!define Rel_Association_Up(from, to, label) from -up- to
+!define Rel_Association_Down(from, to, label) from -down- to
+!define Rel_Association_Left(from, to, label) from -left- to
+!define Rel_Association_Right(from, to, label) from -right- to
+!define Rel_Composition(from, to, label) from *-- to
+!define Rel_Composition_Up(from, to, label) from *-up- to
+!define Rel_Composition_Down(from, to, label) from *-down- to
+!define Rel_Composition_Left(from, to, label) from *-left- to
+!define Rel_Composition_Right(from, to, label) from *-right- to
+!define Rel_Flow(from, to, label) from ..> to
+!define Rel_Flow_Up(from, to, label) from .up.> to
+!define Rel_Flow_Down(from, to, label) from .down.> to
+!define Rel_Flow_Left(from, to, label) from .left.> to
+!define Rel_Flow_Right(from, to, label) from .right.> to
+!define Rel_Influence(from, to, label) from ..> to
+!define Rel_Influence_Up(from, to, label) from .up.> to
+!define Rel_Influence_Down(from, to, label) from .down.> to
+!define Rel_Influence_Left(from, to, label) from .left.> to
+!define Rel_Influence_Right(from, to, label) from .right.> to
+!define Rel_Realization(from, to, label) from ..|> to
+!define Rel_Realization_Up(from, to, label) from .up.|> to
+!define Rel_Realization_Down(from, to, label) from .down.|> to
+!define Rel_Realization_Left(from, to, label) from .left.|> to
+!define Rel_Realization_Right(from, to, label) from .right.|> to
+!define Rel_Serving(from, to, label) from --> to
+!define Rel_Serving_Up(from, to, label) from -up-> to
+!define Rel_Serving_Down(from, to, label) from -down-> to
+!define Rel_Serving_Left(from, to, label) from -left-> to
+!define Rel_Serving_Right(from, to, label) from -right-> to
+!define Rel_Specialization(from, to, label) from --|> to
+!define Rel_Specialization_Up(from, to, label) from -up-|> to
+!define Rel_Specialization_Down(from, to, label) from -down-|> to
+!define Rel_Specialization_Left(from, to, label) from -left-|> to
+!define Rel_Specialization_Right(from, to, label) from -right-|> to
+!define Rel_Triggering(from, to, label) from --> to
+!define Rel_Triggering_Up(from, to, label) from -up-> to
+!define Rel_Triggering_Down(from, to, label) from -down-> to
+!define Rel_Triggering_Left(from, to, label) from -left-> to
+!define Rel_Triggering_Right(from, to, label) from -right-> to
+skinparam rectangle<<MotivationGrouping>> {
+  BackgroundColor #EAE0EF
+  BorderColor #3F3842
+}
+skinparam rectangle<<assessment>> {
+  BackgroundColor #D1BADC
+  BorderColor #3F3842
+  DiagonalCorner 10
+}
+skinparam rectangle<<driver>> {
+  BackgroundColor #D1BADC
+  BorderColor #3F3842
+  DiagonalCorner 10
+}
+skinparam rectangle<<goal>> {
+  BackgroundColor #D1BADC
+  BorderColor #3F3842
+  DiagonalCorner 10
+}
+skinparam rectangle<<principle>> {
+  BackgroundColor #D1BADC
+  BorderColor #3F3842
+  DiagonalCorner 10
+}
+skinparam rectangle<<requirement>> {
+  BackgroundColor #D1BADC
+  BorderColor #3F3842
+  DiagonalCorner 10
+}
+sprite $archimate_assessment <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.5 3h11a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H6l-2 3 1-3H2.5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"  fill="#252327" stroke="none"/></svg>
+sprite $archimate_driver <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.6"  fill="none" stroke="#252327" stroke-width="1.3"/><circle cx="8" cy="8" r="1.7"  fill="none" stroke="#252327" stroke-width="1.3"/><path d="M7.35 2.30v3.00h1.30V2.30z" fill="#252327"/><path d="M7.35 10.70v3.00h1.30V10.70z" fill="#252327"/><path d="M2.30 7.35h3.00v1.30H2.30z" fill="#252327"/><path d="M10.70 7.35h3.00v1.30H10.70z" fill="#252327"/><path d="M3.54 4.46L4.46 3.54L6.56 5.64L5.64 6.56z" fill="#252327"/><path d="M9.44 10.36L10.36 9.44L12.46 11.54L11.54 12.46z" fill="#252327"/><path d="M11.54 3.54L12.46 4.46L10.36 6.56L9.44 5.64z" fill="#252327"/><path d="M5.64 9.44L6.56 10.36L4.46 12.46L3.54 11.54z" fill="#252327"/></svg>
+sprite $archimate_goal <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.8"  fill="none" stroke="#252327" stroke-width="1.3"/><circle cx="8" cy="8" r="2.9"  fill="none" stroke="#252327" stroke-width="1.3"/><circle cx="8" cy="8" r="1.3" fill="#252327" stroke="none"  stroke-width="1.3"/></svg>
+sprite $archimate_principle <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3.40 2.90h9.20v1.30H3.40z" fill="#252327"/><path d="M3.40 11.80h9.20v1.30H3.40z" fill="#252327"/><path d="M3.40 4.20v7.60h1.30V4.20z" fill="#252327"/><path d="M11.30 4.20v7.60h1.30V4.20z" fill="#252327"/><path d="M7.35 5.30v4.30h1.30V5.30z" fill="#252327"/></svg>
+sprite $archimate_requirement <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4.4 4.2h8L10.8 11.8h-8z"  fill="#252327" stroke="none"/></svg>
+skinparam wrapWidth 240
+top to bottom direction
+
+skinparam maxMessageSize 240
+
+title Why Access Is Decided per Person
+
+rectangle "Drivers" <<MotivationGrouping>> as GRPT_1 {
+  rectangle "<$archimate_driver{scale=1.2}> AI-Assisted and Agentic Development as a Dominant Production Mode" <<driver>> as DRV_GR9prv
+  rectangle "<$archimate_driver{scale=1.2}> Safety, Security & GRC Capability Gap for Small Teams" <<driver>> as DRV_52_qYT
+  rectangle "<$archimate_driver{scale=1.2}> Increasing Demand for More Autonomy of Teams & Systems" <<driver>> as DRV_Rt6Yu2
+}
+DRV_GR9prv -[hidden]right- DRV_52_qYT
+DRV_52_qYT -[hidden]right- DRV_Rt6Yu2
+
+rectangle "<$archimate_principle{scale=1.2}> Decide Every Request Once, for One Principal, Failing Closed" <<principle>> as PRI_CIqsv50
+
+rectangle "<$archimate_assessment{scale=1.2}> A Shared Deployment Without Accounts Lets Everyone Who Reaches It Read and Change Everything\n«Gap»" <<assessment>> as ASS_h9y33Po
+
+rectangle "Requirements" <<MotivationGrouping>> as GRPT_2 {
+  rectangle "<$archimate_requirement{scale=1.2}> Authenticate Every Remote Request as One Principal" <<requirement>> as REQ_gTbxSyo
+  rectangle "<$archimate_requirement{scale=1.2}> A Token Reaches No Further Than Its Holder and Its Scope" <<requirement>> as REQ_I4iSI0v
+  rectangle "<$archimate_requirement{scale=1.2}> Revocation Takes Effect at the Next Request and Survives a Restore" <<requirement>> as REQ_eyGgboa
+  rectangle "<$archimate_requirement{scale=1.2}> Administration Stays Possible, Deliberate and Scoped" <<requirement>> as REQ_hMSNJkn
+  rectangle "<$archimate_requirement{scale=1.2}> Every Operation Is Decided Before Anything Answers\n«Constraint»" <<requirement>> as REQ_Dpts26c
+  rectangle "<$archimate_requirement{scale=1.2}> Each Principal Reads and Writes Only Within Its Engagements and Spaces" <<requirement>> as REQ_GvnkDiA
+  rectangle "<$archimate_requirement{scale=1.2}> Repository Access Acts for a Named Person under a Confined Service Credential" <<requirement>> as REQ_1C92wEY
+  rectangle "<$archimate_requirement{scale=1.2}> Assurance Is Read Within the Reader's Clearance, Engagement and Transport" <<requirement>> as REQ_R7xzy8a
+  rectangle "<$archimate_requirement{scale=1.2}> Stored Content Never Acts in a Client\n«Constraint»" <<requirement>> as REQ_bECNX9D
+  rectangle "<$archimate_requirement{scale=1.2}> Personal Data About Users Is Read by System Administrators Only and Kept Only for a Stated Time" <<requirement>> as REQ_7iFWyP9
+}
+REQ_gTbxSyo -[hidden]right- REQ_I4iSI0v
+REQ_I4iSI0v -[hidden]right- REQ_eyGgboa
+REQ_eyGgboa -[hidden]right- REQ_hMSNJkn
+REQ_Dpts26c -[hidden]right- REQ_GvnkDiA
+REQ_GvnkDiA -[hidden]right- REQ_1C92wEY
+REQ_1C92wEY -[hidden]right- REQ_R7xzy8a
+REQ_bECNX9D -[hidden]right- REQ_7iFWyP9
+REQ_gTbxSyo -[hidden]down- REQ_Dpts26c
+REQ_Dpts26c -[hidden]down- REQ_bECNX9D
+
+rectangle "Goals" <<MotivationGrouping>> as GRPT_3 {
+  rectangle "<$archimate_goal{scale=1.2}> Provide Governed Self-Service Read Access to Architecture for Teams & Agents" <<goal>> as GOL_Gh3Jk1
+  rectangle "<$archimate_goal{scale=1.2}> Provide First-Class Assurance Integrated with the Architecture Model" <<goal>> as GOL_AoatzG
+}
+GOL_Gh3Jk1 -[hidden]right- GOL_AoatzG
+
+' Connections
+DRV_Rt6Yu2 .down.> ASS_h9y33Po : <color:#15803d><b>+</b></color>
+DRV_GR9prv .down.> ASS_h9y33Po : <color:#15803d><b>+</b></color>
+DRV_52_qYT .down.> ASS_h9y33Po : <color:#15803d><b>+</b></color>
+ASS_h9y33Po .down.> GOL_Gh3Jk1 : <color:#b91c1c><b>-</b></color>
+DRV_Rt6Yu2 .down.> GOL_Gh3Jk1
+DRV_GR9prv -- DRV_Rt6Yu2
+PRI_CIqsv50 .down.> GOL_Gh3Jk1 : <color:#15803d><b>+</b></color>
+REQ_gTbxSyo .down.> GOL_Gh3Jk1 : <color:#15803d><b>+</b></color>
+PRI_CIqsv50 .down.> GOL_AoatzG : <color:#15803d><b>+</b></color>
+REQ_R7xzy8a .down.> GOL_AoatzG : <color:#15803d><b>+</b></color>
+REQ_1C92wEY .up.|> PRI_CIqsv50
+REQ_7iFWyP9 .up.|> PRI_CIqsv50
+REQ_Dpts26c .up.|> PRI_CIqsv50
+REQ_GvnkDiA .up.|> PRI_CIqsv50
+REQ_I4iSI0v .up.|> PRI_CIqsv50
+REQ_R7xzy8a .up.|> PRI_CIqsv50
+REQ_bECNX9D .up.|> PRI_CIqsv50
+REQ_eyGgboa .up.|> PRI_CIqsv50
+REQ_gTbxSyo .up.|> PRI_CIqsv50
+REQ_hMSNJkn .up.|> PRI_CIqsv50
+
+@enduml

@@ -11,7 +11,6 @@ keywords:
 - goals
 - outcomes
 diagram-type: archimate-motivation
-manual-layout: true
 entity-ids-used:
 - ASS@1780655839.6cIRhr.regulated-teams-need-traceable-assurance-records
 - ASS@1780655839.Cu2Joe.assurance-cannot-keep-pace-with-agentic-development-velocity
@@ -74,7 +73,127 @@ authored-groupings:
   entity-ids:
   - GOL@1780220699.FCfDuc.sustain-unity-of-effort-at-agentic-velocity
   - PRI@1784845187.E3_ttJ.governance-is-proportional-to-impact-and-risk
-last-updated: '2026-08-13T19:35:46Z'
+layout:
+  elements:
+    DRV@1780655839.AcMaI1:
+      x: 60
+      y: 80
+      w: 240
+      h: 56
+    DRV@1780655839.52-qYT:
+      x: 360
+      y: 80
+      w: 240
+      h: 56
+    DRV@1776628131.GR9prv:
+      x: 660
+      y: 80
+      w: 240
+      h: 56
+    ASS@1780655839.6cIRhr:
+      x: 60
+      y: 230
+      w: 240
+      h: 56
+    ASS@1780655839.pZWwv1:
+      x: 360
+      y: 230
+      w: 240
+      h: 56
+    ASS@1780655839.Cu2Joe:
+      x: 660
+      y: 230
+      w: 240
+      h: 56
+    GOL@1780655839.AoatzG:
+      x: 210
+      y: 380
+      w: 240
+      h: 56
+    GOL@1780655839.kE3Tte:
+      x: 660
+      y: 380
+      w: 240
+      h: 56
+    OUT@1780655839._FOogJ:
+      x: 60
+      y: 530
+      w: 240
+      h: 56
+    OUT@1780655839.Vhhne7:
+      x: 360
+      y: 530
+      w: 240
+      h: 56
+    OUT@1780655839.CiC0ku:
+      x: 660
+      y: 530
+      w: 240
+      h: 56
+    GOL@1780220699.FCfDuc:
+      x: 510
+      y: 690
+      w: 240
+      h: 56
+    PRI@1784845187.E3_ttJ:
+      x: 830
+      y: 690
+      w: 240
+      h: 56
+  relations:
+    GOL@1780655839.kE3Tte---GOL@1780220699.FCfDuc@@archimate-influence:
+      from:
+        side: left
+        at: 0.5
+      to:
+        side: top
+        at: 0.5
+      via:
+      - - 630
+        - 408
+    PRI@1784845187.E3_ttJ---GOL@1780655839.kE3Tte@@archimate-influence:
+      from:
+        side: top
+        at: 0.5
+      to:
+        side: right
+        at: 0.5
+      via:
+      - - 950
+        - 408
+    DRV@1780655839.52-qYT---ASS@1780655839.Cu2Joe@@archimate-influence:
+      from:
+        side: right
+        at: 0.5
+      to:
+        side: left
+        at: 0.5
+      via:
+      - - 630
+        - 108
+      - - 630
+        - 258
+    DRV@1780655839.52-qYT---ASS@1780655839.pZWwv1@@archimate-influence:
+      from:
+        side: bottom
+        at: 0.167
+      to:
+        side: top
+        at: 0.167
+      via:
+      - - 400
+        - 180
+    OUT@1780655839.Vhhne7---GOL@1780655839.AoatzG@@archimate-realization:
+      from:
+        side: top
+        at: 0.0625
+      to:
+        side: bottom
+        at: 0.6875
+      via:
+      - - 375
+        - 480
+last-updated: '2026-12-03T17:08:26Z'
 ---
 @startuml
 skinparam defaultTextAlignment center

@@ -24,6 +24,7 @@ entity-ids-used:
 - PRC@1786821070.9ybAn48.upgrade-repository-format
 - PRC@1776633074.Tz_a_O.initialize-workspace
 - PRC@1776635640.U4aAdh.architecture-modelling-planning
+- ROL@1796315360.lDMHYgK.system-administrator
 connection-ids-used:
 - AIF@1786793394.ZVeJv9r---ACT@1712870400.OLWiNc@@archimate-association
 - AIF@1786793394.ZVeJv9r---ACT@1712870400.Pp8Qq8@@archimate-association
@@ -40,7 +41,8 @@ connection-ids-used:
 - PRC@1786821070.9ybAn48---JNO@1786821070.BJebiKN@@archimate-triggering
 - PRC@1786821069.1fMslbs---PRC@1776633074.Tz_a_O@@archimate-composition
 - PRC@1786821069.1fMslbs---PRC@1786821070.9ybAn48@@archimate-composition
-last-updated: '2026-08-26T10:11:49Z'
+- ACT@1712870400.OLWiNc---ROL@1796315360.lDMHYgK@@archimate-assignment
+last-updated: '2026-12-03T16:48:46Z'
 ---
 @startuml setting-up-a-workspace
 hide stereotype
@@ -144,11 +146,16 @@ skinparam rectangle<<process>> {
   BorderColor #45433F
   RoundCorner 14
 }
+skinparam rectangle<<role>> {
+  BackgroundColor #E5DFD3
+  BorderColor #45433F
+}
 sprite $archimate_application_component <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4 4.2h7.4v7.6H4z"  fill="#252327" stroke="none"/><path d="M2.30 4.95h1.70v1.30H2.30z" fill="#252327"/><path d="M2.30 7.35h1.70v1.30H2.30z" fill="#252327"/><path d="M2.30 9.75h1.70v1.30H2.30z" fill="#252327"/><path d="M11.40 4.95h1.40v1.30H11.40z" fill="#252327"/><path d="M11.40 7.35h1.40v1.30H11.40z" fill="#252327"/><path d="M11.40 9.75h1.40v1.30H11.40z" fill="#252327"/></svg>
 sprite $archimate_application_interface <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.80 7.35h3.60v1.30H2.80z" fill="#252327"/><circle cx="9.6" cy="8" r="3.4"  fill="none" stroke="#252327" stroke-width="1.3"/></svg>
 sprite $archimate_business_actor <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="4" r="1.9"  fill="none" stroke="#252327" stroke-width="1.3"/><path d="M7.35 5.90v4.10h1.30V5.90z" fill="#252327"/><path d="M5.68 13.54L4.72 12.66L7.52 9.56L8.48 10.44z" fill="#252327"/><path d="M7.52 10.44L8.48 9.56L11.28 12.66L10.32 13.54z" fill="#252327"/><path d="M5.00 7.45h6.00v1.30H5.00z" fill="#252327"/></svg>
 sprite $archimate_function <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.9 11.7V5.4L8 3.1l5.1 2.3v6.3L8 9.2z"  fill="#252327" stroke="none"/></svg>
 sprite $archimate_process <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.6 4.1h6.3V2.8l4.5 5.2-4.5 5.2v-1.3H2.6z"  fill="#252327" stroke="none"/></svg>
+sprite $archimate_role <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3 3.5h7.8a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H3z"  fill="#252327" stroke="none"/></svg>
 skinparam wrapWidth 240
 skinparam maxMessageSize 240
 
@@ -166,7 +173,7 @@ rectangle "Business" <<BusinessGrouping>> as DOM_business {
 rectangle "Common" <<CommonGrouping>> as DOM_common {
   rectangle "<$archimate_process{scale=1.2}> Set Up a Workspace" <<process>> as PRC_1fMslbs {
     rectangle "<$archimate_function{scale=1.2}> Load Guidance Content\n«Application Function»" <<function>> as FNC_MlO3ST
-    circle " " as JNO_BJebiKN
+    circle " " as JNO_BJebiKN #FFFFFF
     rectangle "<$archimate_process{scale=1.2}> Upgrade Repository Format" <<process>> as PRC_9ybAn48
     rectangle "<$archimate_process{scale=1.2}> Initialize Workspace\n«Application Process»" <<process>> as PRC_Tz_a_O
     PRC_9ybAn48 -[hidden]right- PRC_Tz_a_O
@@ -178,8 +185,10 @@ rectangle "Common" <<CommonGrouping>> as DOM_common {
 
   rectangle "<$archimate_process{scale=1.2}> Architecture Modelling & Planning\n«Business Process»" <<process>> as PRC_U4aAdh
 
+  rectangle "<$archimate_role{scale=1.2}> System Administrator\n«Business Role»" <<role>> as ROL_lDMHYgK
+  PRC_U4aAdh -[hidden]down- ROL_lDMHYgK
+
 }
-DOM_business -[hidden]down- DOM_common
 
 rectangle "Application" <<ApplicationGrouping>> as DOM_application {
   rectangle "<$archimate_application_interface{scale=1.2}> Workspace Administration Interface" <<application_interface>> as AIF_ZVeJv9r
@@ -204,5 +213,6 @@ JNO_BJebiKN --> FNC_MlO3ST
 FNC_MlO3ST --> PRC_U4aAdh
 PRC_Tz_a_O --> JNO_BJebiKN
 PRC_9ybAn48 --> JNO_BJebiKN
+ACT_OLWiNc -down-> ROL_lDMHYgK
 
 @enduml
