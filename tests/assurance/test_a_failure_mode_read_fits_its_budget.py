@@ -17,12 +17,7 @@ from types import SimpleNamespace
 from typing import Any
 from unittest.mock import patch
 
-import anyio
 import pytest
-import yaml  # type: ignore[import-untyped]
-from mcp import ClientSession
-from mcp.shared.memory import create_client_server_memory_streams
-from mcp.types import TextContent
 from starlette.testclient import TestClient
 
 from src.application.assurance.fmea_architecture import ArchitectureBasis
@@ -31,6 +26,7 @@ from src.application.response_contract import CLASS_BUDGETS
 from src.domain.assurance.fmea_structural_signals import TypedEdge
 from src.infrastructure.mcp.mcp_assurance_server import mcp_assurance_read
 from tests.support.api_app import build_api_app
+from tests.support.mcp_client_session import answer_as_a_client
 
 pytest.importorskip("sqlcipher3", reason="sqlcipher3 not installed")
 
@@ -87,30 +83,7 @@ def failure_mode_on_a_hub(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> An
 
 
 def _call(tool: str, **arguments: object) -> dict[str, Any]:
-    """The answer as a client is sent it: through a session, where the response budget is applied —
-    `server.call_tool` bypasses the handler that applies it. A refusal answers `{"error": …}`."""
-    answered: dict[str, Any] = {}
-
-    async def session() -> None:
-        lowlevel = mcp_assurance_read._lowlevel_server  # noqa: SLF001
-        async with create_client_server_memory_streams() as (client_streams, server_streams):
-            async with anyio.create_task_group() as group:
-                group.start_soon(
-                    lambda: lowlevel.run(
-                        server_streams[0], server_streams[1], lowlevel.create_initialization_options(),
-                    ),
-                )
-                async with ClientSession(client_streams[0], client_streams[1]) as client:
-                    await client.initialize()
-                    answered["result"] = await client.call_tool(tool, arguments)
-                group.cancel_scope.cancel()
-
-    anyio.run(session)
-    result = answered["result"]
-    if result.is_error:
-        text = next(block.text for block in result.content if isinstance(block, TextContent))
-        return dict(yaml.safe_load(text))
-    return dict(result.structured_content)
+    return answer_as_a_client(mcp_assurance_read, tool, **arguments)
 
 
 def _digests(report: dict[str, Any]) -> dict[str, str]:

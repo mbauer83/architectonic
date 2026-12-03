@@ -25,7 +25,7 @@ from src.application.assurance.exposure import exposure_policy_of
 from src.application.assurance.reader_reach import is_cleared
 from src.application.response_shaping import project_page, records_page
 from src.domain.identity.principal import LOCAL_USER
-from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, PageRequest
+from src.domain.paging import MAX_LIMIT, PageRequest
 from src.infrastructure.assurance.architecture_basis import current_architecture_basis
 from src.infrastructure.mcp.assurance_mcp.completeness_tools import register_completeness_tools
 from src.infrastructure.mcp.assurance_mcp.context import (
@@ -36,7 +36,7 @@ from src.infrastructure.mcp.assurance_mcp.dashboard_tools import register_dashbo
 from src.infrastructure.mcp.assurance_mcp.fmea_read_tools import register_fmea_read_tools
 from src.infrastructure.mcp.assurance_mcp.node_list_tools import register_node_list_tools
 from src.infrastructure.mcp.assurance_mcp.security_read_tools import register_security_read_tools
-from src.infrastructure.mcp.read_tool_responses import FIELDS_HINT, PAGE_HINT, page_size
+from src.infrastructure.mcp.read_tool_responses import FIELDS_HINT, PAGE_HINT, VERIFICATION_PAGE_SIZE, page_size
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
 
 FAILURE_MODE_NODE_TYPE = "failure-mode"
@@ -158,7 +158,7 @@ def register_read_tools(server: MCPServer) -> None:
             "see. valid and the error/warning/info counts describe every finding; items is one page "
             "of them, errors first. Each finding names its sentence by message_key, and messages "
             "states each key's sentence once. "
-            f"limit per answer (default {DEFAULT_LIMIT}, at most {MAX_LIMIT}); next_cursor, when not "
+            f"limit per answer (default {VERIFICATION_PAGE_SIZE}, at most {MAX_LIMIT}); next_cursor, when not "
             "null, is passed back as cursor for the next page. " + FIELDS_HINT +
             "Also emits W501 modeling-gap findings for unbound-pending control-structure-nodes."
         ),

@@ -37,6 +37,13 @@ FIELDS_HINT = (
 #: content), so 25 rows were 52 KB; 15 rows leave room for longer names than the fixture's.
 FMEA_MATRIX_PAGE_SIZE = 15
 
+#: The verification page that fits 32 KB over both halves of a tool result. A finding about the
+#: architecture graph names its subject and the relationships it rests on, 0.7 to 1.1 KB as the
+#: transport frames it, so the house page of fifty was 35 KB on a store with that many findings and
+#: the call made with no arguments was refused. The counts and the verdict are of every finding
+#: whatever the page holds, and `limit` asks for more of them at once.
+VERIFICATION_PAGE_SIZE = 25
+
 #: A search answers its best hits first, each with the hit's whole summary; ten is what the tool
 #: answered before it paged, and a reader who wants the eleventh follows the cursor.
 SEARCH_PAGE_SIZE = 10
@@ -115,7 +122,7 @@ READ_TOOL_RESPONSES: Mapping[str, ResponseContract] = MappingProxyType({
     "assurance_list_nodes": PAGE,
     "assurance_read_node": FAILURE_MODE_READ,
     "assurance_list_edges": PAGE,
-    "assurance_verify": PAGE,
+    "assurance_verify": PAGE.with_page_size(VERIFICATION_PAGE_SIZE),
     "assurance_risk_register": PAGE,
     "assurance_coverage": PAGE,
     "assurance_case_completeness": PAGE,
