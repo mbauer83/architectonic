@@ -79,9 +79,141 @@ connection-ids-used:
 - ROL@1796315360.lDMHYgK---PRC@1796315360.rXtghXF@@archimate-assignment
 - SRV@1796315360.62QVGL5---PRC@1796315360.rXtghXF@@archimate-serving
 - SRV@1796315360.9zNYDJn---PRC@1796315360.rXtghXF@@archimate-serving
-last-updated: '2026-12-03T16:46:30Z'
+authored-groupings:
+- id: g-coSw6g
+  label: Business
+  entity-ids:
+  - ROL@1796315360.lDMHYgK
+  - ROL@1796315360.84NY3FJ
+  - PRC@1796315360.rXtghXF
+  - PRC@1796315360.5fGnQHX
+  - PRC@1796315360.HfOeSde
+- id: g-D3h7Vs
+  label: Application Behaviour
+  entity-ids:
+  - SRV@1796315360.9zNYDJn
+  - SRV@1796315360.3M6tThe
+  - SRV@1796315360.62QVGL5
+  - FNC@1796315360.PK50VH8
+  - FNC@1796315360.uAVAeYY
+  - FNC@1796315360.zdiFBxe
+  - EVT@1796315360.LF8cVV7
+  - EVT@1796315360.VeBgl4M
+- id: g-fAQRow
+  label: Application Structure
+  entity-ids:
+  - AIF@1776149386.Ua50xU
+  - AIF@1712870400.XjbNQh
+  - AIF@1712870400.wuleEe
+  - AIF@1796315360.HoNhx_O
+  - APP@1796315360.MzOK1k2
+  - APP@1796315360.2lH6Ty4
+  - APP@1796315360.lujRaQn
+  - APP@1796315360.zcYQuXy
+  - DOB@1796315360.4RsaVoV
+  - DOB@1796315360.Z4XWOWg
+  - DOB@1796315360.Zbfh_OC
+  - DOB@1796315360.ZY5mpJB
+- id: g-IFRNok
+  label: Technology
+  entity-ids:
+  - SSW@1796315360.Xj5TurT
+layout:
+  elements:
+    ROL@1796315360.84NY3FJ:
+      x: 370
+      y: 80
+    ROL@1796315360.lDMHYgK:
+      x: 700
+      y: 80
+    PRC@1796315360.rXtghXF:
+      x: 370
+      y: 200
+    PRC@1796315360.5fGnQHX:
+      x: 700
+      y: 207
+    PRC@1796315360.HfOeSde:
+      x: 960
+      y: 200
+    SRV@1796315360.9zNYDJn:
+      x: 220
+      y: 340
+    SRV@1796315360.62QVGL5:
+      x: 520
+      y: 340
+    EVT@1796315360.VeBgl4M:
+      x: 800
+      y: 340
+    SRV@1796315360.3M6tThe:
+      x: 1020
+      y: 340
+    FNC@1796315360.zdiFBxe:
+      x: 80
+      y: 470
+    FNC@1796315360.PK50VH8:
+      x: 370
+      y: 470
+    FNC@1796315360.uAVAeYY:
+      x: 1020
+      y: 470
+    EVT@1796315360.LF8cVV7:
+      x: 760
+      y: 575
+    AIF@1796315360.HoNhx_O:
+      x: 80
+      y: 697
+    APP@1796315360.MzOK1k2:
+      x: 370
+      y: 690
+    APP@1796315360.zcYQuXy:
+      x: 640
+      y: 697
+    APP@1796315360.2lH6Ty4:
+      x: 1050
+      y: 690
+    AIF@1712870400.wuleEe:
+      x: 80
+      y: 797
+    AIF@1776149386.Ua50xU:
+      x: 240
+      y: 797
+    AIF@1712870400.XjbNQh:
+      x: 400
+      y: 797
+    APP@1796315360.lujRaQn:
+      x: 640
+      y: 790
+    DOB@1796315360.ZY5mpJB:
+      x: 80
+      y: 910
+    DOB@1796315360.4RsaVoV:
+      x: 330
+      y: 910
+    DOB@1796315360.Z4XWOWg:
+      x: 760
+      y: 910
+    DOB@1796315360.Zbfh_OC:
+      x: 1200
+      y: 910
+    SSW@1796315360.Xj5TurT:
+      x: 1115
+      y: 1040
+  relations:
+    SSW@1796315360.Xj5TurT---APP@1796315360.2lH6Ty4@@archimate-serving:
+      from:
+        side: top
+        at: 0.112
+      to:
+        side: bottom
+        at: 0.799
+      via:
+      - - 1133
+        - 900
+last-updated: '2026-12-03T17:05:14Z'
 ---
 @startuml access-to-a-shared-deployment
+
+top to bottom direction
 hide stereotype
 
 skinparam defaultFontName SansSerif
@@ -215,125 +347,109 @@ skinparam maxMessageSize 240
 
 title Access to a Shared Deployment
 
-rectangle "Common" <<CommonGrouping>> as DOM_common {
+rectangle "Business" <<CommonGrouping>> as GRPA_1 {
+  rectangle "<$archimate_role{scale=1.2}> System Administrator\n«Business Role»" <<role>> as ROL_lDMHYgK
+  rectangle "<$archimate_role{scale=1.2}> Engagement Administrator\n«Business Role»" <<role>> as ROL_84NY3FJ
+  rectangle "<$archimate_process{scale=1.2}> Give a Person and Their Agents Access to an Engagement\n«Business Process»" <<process>> as PRC_rXtghXF
   rectangle "<$archimate_process{scale=1.2}> Activate a Policy Set\n«Business Process»" <<process>> as PRC_5fGnQHX
+  rectangle "<$archimate_process{scale=1.2}> Restore or Recover the Identity Store\n«Business Process»" <<process>> as PRC_HfOeSde
+}
 
-  rectangle "Functions" <<CommonGrouping>> as GRPT_common_1 {
-    rectangle "<$archimate_function{scale=1.2}> Establish the Request's Principal\n«Application Function»" <<function>> as FNC_PK50VH8
-    rectangle "<$archimate_function{scale=1.2}> Issue and Revoke Credentials\n«Application Function»" <<function>> as FNC_zdiFBxe
-  }
-  FNC_PK50VH8 -[hidden]right- FNC_zdiFBxe
-  PRC_5fGnQHX -[hidden]down- GRPT_common_1
-
+rectangle "Application Behaviour" <<CommonGrouping>> as GRPA_2 {
+  rectangle "<$archimate_service{scale=1.2}> Sign-In and Credential Service\n«Application Service»" <<service>> as SRV_9zNYDJn
+  rectangle "<$archimate_service{scale=1.2}> Access Decision Service\n«Application Service»" <<service>> as SRV_3M6tThe
+  rectangle "<$archimate_service{scale=1.2}> Access Administration Service\n«Application Service»" <<service>> as SRV_62QVGL5
+  rectangle "<$archimate_function{scale=1.2}> Establish the Request's Principal\n«Application Function»" <<function>> as FNC_PK50VH8
+  rectangle "<$archimate_function{scale=1.2}> Decide an Operation\n«Application Function»" <<function>> as FNC_uAVAeYY
+  rectangle "<$archimate_function{scale=1.2}> Issue and Revoke Credentials\n«Application Function»" <<function>> as FNC_zdiFBxe
   rectangle "<$archimate_event{scale=1.2}> Access Revoked\n«Application Event»" <<event>> as EVT_LF8cVV7
   rectangle "<$archimate_event{scale=1.2}> Policy Set Activated\n«Application Event»" <<event>> as EVT_VeBgl4M
-  EVT_LF8cVV7 -[hidden]down- EVT_VeBgl4M
-
-  rectangle "Services" <<CommonGrouping>> as GRPT_common_2 {
-    rectangle "<$archimate_service{scale=1.2}> Sign-In and Credential Service\n«Application Service»" <<service>> as SRV_9zNYDJn
-    rectangle "<$archimate_service{scale=1.2}> Access Decision Service\n«Application Service»" <<service>> as SRV_3M6tThe
-    rectangle "<$archimate_service{scale=1.2}> Access Administration Service\n«Application Service»" <<service>> as SRV_62QVGL5
-  }
-  SRV_9zNYDJn -[hidden]right- SRV_3M6tThe
-  SRV_3M6tThe -[hidden]right- SRV_62QVGL5
-  EVT_VeBgl4M -[hidden]down- GRPT_common_2
-
-  rectangle "Processes" <<CommonGrouping>> as GRPT_common_3 {
-    rectangle "<$archimate_process{scale=1.2}> Give a Person and Their Agents Access to an Engagement\n«Business Process»" <<process>> as PRC_rXtghXF
-    rectangle "<$archimate_process{scale=1.2}> Restore or Recover the Identity Store\n«Business Process»" <<process>> as PRC_HfOeSde
-  }
-  PRC_rXtghXF -[hidden]right- PRC_HfOeSde
-
-  rectangle "<$archimate_function{scale=1.2}> Decide an Operation\n«Application Function»" <<function>> as FNC_uAVAeYY
-  GRPT_common_3 -[hidden]down- FNC_uAVAeYY
-
-  rectangle "Roles" <<CommonGrouping>> as GRPT_common_4 {
-    rectangle "<$archimate_role{scale=1.2}> System Administrator\n«Business Role»" <<role>> as ROL_lDMHYgK
-    rectangle "<$archimate_role{scale=1.2}> Engagement Administrator\n«Business Role»" <<role>> as ROL_84NY3FJ
-  }
-  ROL_lDMHYgK -[hidden]right- ROL_84NY3FJ
-  FNC_uAVAeYY -[hidden]down- GRPT_common_4
-
 }
 
-rectangle "Application" <<ApplicationGrouping>> as DOM_application {
-  rectangle "Application Interfaces" <<ApplicationGrouping>> as GRPT_application_1 {
-    rectangle "<$archimate_application_interface{scale=1.2}> MCP Interface" <<application_interface>> as AIF_wuleEe
-    rectangle "<$archimate_application_interface{scale=1.2}> Web Interface" <<application_interface>> as AIF_Ua50xU
-    rectangle "<$archimate_application_interface{scale=1.2}> REST Interface" <<application_interface>> as AIF_XjbNQh
-    rectangle "<$archimate_application_interface{scale=1.2}> MCP Client Authorization Interface" <<application_interface>> as AIF_HoNhx_O
-  }
-  AIF_wuleEe -[hidden]right- AIF_Ua50xU
-  AIF_Ua50xU -[hidden]right- AIF_XjbNQh
-  AIF_XjbNQh -[hidden]right- AIF_HoNhx_O
-
-  rectangle "Application Components" <<ApplicationGrouping>> as GRPT_application_2 {
-    rectangle "<$archimate_application_component{scale=1.2}> Credential Authority\n«Module»" <<application_component>> as APP_MzOK1k2
-    rectangle "<$archimate_application_component{scale=1.2}> Authorizer\n«Module»" <<application_component>> as APP_2lH6Ty4
-    rectangle "<$archimate_application_component{scale=1.2}> Identity and Access Store\n«Data Store»" <<application_component>> as APP_lujRaQn
-    rectangle "<$archimate_application_component{scale=1.2}> Organisation Identity Provider" <<application_component>> as APP_zcYQuXy
-  }
-  APP_MzOK1k2 -[hidden]right- APP_2lH6Ty4
-  APP_2lH6Ty4 -[hidden]right- APP_lujRaQn
-  APP_lujRaQn -[hidden]right- APP_zcYQuXy
-
-  rectangle "Data Objects" <<ApplicationGrouping>> as GRPT_application_3 {
-    rectangle "<$archimate_data_object{scale=1.2}> Identity Records" <<data_object>> as DOB_4RsaVoV
-    rectangle "<$archimate_data_object{scale=1.2}> Access Policy Set" <<data_object>> as DOB_Z4XWOWg
-    rectangle "<$archimate_data_object{scale=1.2}> Decision Log" <<data_object>> as DOB_Zbfh_OC
-    rectangle "<$archimate_data_object{scale=1.2}> Revocation Journal" <<data_object>> as DOB_ZY5mpJB
-  }
-  DOB_4RsaVoV -[hidden]right- DOB_Z4XWOWg
-  DOB_Z4XWOWg -[hidden]right- DOB_Zbfh_OC
-  DOB_Zbfh_OC -[hidden]right- DOB_ZY5mpJB
-
+rectangle "Application Structure" <<ApplicationGrouping>> as GRPA_3 {
+  rectangle "<$archimate_application_interface{scale=1.2}> Web Interface" <<application_interface>> as AIF_Ua50xU
+  rectangle "<$archimate_application_interface{scale=1.2}> REST Interface" <<application_interface>> as AIF_XjbNQh
+  rectangle "<$archimate_application_interface{scale=1.2}> MCP Interface" <<application_interface>> as AIF_wuleEe
+  rectangle "<$archimate_application_interface{scale=1.2}> MCP Client Authorization Interface" <<application_interface>> as AIF_HoNhx_O
+  rectangle "<$archimate_application_component{scale=1.2}> Credential Authority\n«Module»" <<application_component>> as APP_MzOK1k2
+  rectangle "<$archimate_application_component{scale=1.2}> Authorizer\n«Module»" <<application_component>> as APP_2lH6Ty4
+  rectangle "<$archimate_application_component{scale=1.2}> Identity and Access Store\n«Data Store»" <<application_component>> as APP_lujRaQn
+  rectangle "<$archimate_application_component{scale=1.2}> Organisation Identity Provider" <<application_component>> as APP_zcYQuXy
+  rectangle "<$archimate_data_object{scale=1.2}> Identity Records" <<data_object>> as DOB_4RsaVoV
+  rectangle "<$archimate_data_object{scale=1.2}> Access Policy Set" <<data_object>> as DOB_Z4XWOWg
+  rectangle "<$archimate_data_object{scale=1.2}> Decision Log" <<data_object>> as DOB_Zbfh_OC
+  rectangle "<$archimate_data_object{scale=1.2}> Revocation Journal" <<data_object>> as DOB_ZY5mpJB
 }
 
-rectangle "Technology" <<TechnologyGrouping>> as DOM_technology {
+rectangle "Technology" <<TechnologyGrouping>> as GRPA_4 {
   rectangle "<$archimate_system_software{scale=1.2}> Cedar Policy Engine" <<system_software>> as SSW_Xj5TurT
-
 }
+
+' --- Auto-layout: spread elements within groupings ---
+ROL_lDMHYgK -[hidden]right- ROL_84NY3FJ
+ROL_84NY3FJ -[hidden]right- PRC_5fGnQHX
+PRC_5fGnQHX -[hidden]right- PRC_HfOeSde
+PRC_HfOeSde -[hidden]right- PRC_rXtghXF
+SRV_62QVGL5 -[hidden]right- FNC_PK50VH8
+FNC_PK50VH8 -[hidden]right- FNC_zdiFBxe
+FNC_zdiFBxe -[hidden]right- EVT_VeBgl4M
+EVT_VeBgl4M -[hidden]right- SRV_9zNYDJn
+SRV_9zNYDJn -[hidden]right- EVT_LF8cVV7
+EVT_LF8cVV7 -[hidden]right- FNC_uAVAeYY
+FNC_uAVAeYY -[hidden]right- SRV_3M6tThe
+APP_lujRaQn -[hidden]right- APP_zcYQuXy
+APP_zcYQuXy -[hidden]right- APP_MzOK1k2
+APP_MzOK1k2 -[hidden]right- APP_2lH6Ty4
+APP_2lH6Ty4 -[hidden]right- AIF_HoNhx_O
+AIF_HoNhx_O -[hidden]right- DOB_4RsaVoV
+DOB_4RsaVoV -[hidden]right- DOB_ZY5mpJB
+DOB_ZY5mpJB -[hidden]right- DOB_Z4XWOWg
+DOB_Z4XWOWg -[hidden]right- DOB_Zbfh_OC
+DOB_Zbfh_OC -[hidden]right- AIF_Ua50xU
+AIF_Ua50xU -[hidden]right- AIF_XjbNQh
+AIF_XjbNQh -[hidden]right- AIF_wuleEe
+
 
 ' Connections
-AIF_Ua50xU -- AIF_XjbNQh
-APP_MzOK1k2 -up-> AIF_HoNhx_O
-APP_lujRaQn --> APP_2lH6Ty4
+AIF_Ua50xU -right- AIF_XjbNQh
+APP_MzOK1k2 -left-> AIF_HoNhx_O
+APP_lujRaQn -left-> APP_2lH6Ty4
 SSW_Xj5TurT -up-> APP_2lH6Ty4
-APP_2lH6Ty4 -[dotted]down-> DOB_4RsaVoV
-APP_2lH6Ty4 -[dotted]down-> DOB_Z4XWOWg
-APP_2lH6Ty4 -[dotted]down-> DOB_Zbfh_OC
+APP_2lH6Ty4 -[dotted]right-> DOB_4RsaVoV
+APP_2lH6Ty4 -[dotted]right-> DOB_Z4XWOWg
+APP_2lH6Ty4 -[dotted]right-> DOB_Zbfh_OC
 APP_2lH6Ty4 -up-> FNC_uAVAeYY
 APP_2lH6Ty4 -up- SRV_62QVGL5
-APP_lujRaQn --> APP_MzOK1k2
-APP_zcYQuXy --> APP_MzOK1k2
-APP_MzOK1k2 -[dotted]down-> DOB_4RsaVoV
-APP_MzOK1k2 -[dotted]down-> DOB_ZY5mpJB
+APP_lujRaQn -left-> APP_MzOK1k2
+APP_zcYQuXy -left-> APP_MzOK1k2
+APP_MzOK1k2 -[dotted]right-> DOB_4RsaVoV
+APP_MzOK1k2 -[dotted]right-> DOB_ZY5mpJB
 APP_MzOK1k2 -up-> FNC_PK50VH8
 APP_MzOK1k2 -up-> FNC_zdiFBxe
 APP_MzOK1k2 -up- SRV_62QVGL5
-APP_lujRaQn -down- DOB_4RsaVoV
-APP_lujRaQn -down- DOB_Z4XWOWg
-APP_lujRaQn -down- DOB_Zbfh_OC
+APP_lujRaQn -right- DOB_4RsaVoV
+APP_lujRaQn -right- DOB_Z4XWOWg
+APP_lujRaQn -right- DOB_Zbfh_OC
 FNC_zdiFBxe -[dotted]down-> DOB_4RsaVoV
 PRC_HfOeSde -[dotted]down-> DOB_4RsaVoV
 FNC_uAVAeYY -[dotted]down-> DOB_Z4XWOWg
 FNC_zdiFBxe -[dotted]down-> DOB_ZY5mpJB
 PRC_HfOeSde -[dotted]down-> DOB_ZY5mpJB
 FNC_uAVAeYY -[dotted]down-> DOB_Zbfh_OC
-FNC_zdiFBxe --> EVT_LF8cVV7
-EVT_LF8cVV7 --> FNC_uAVAeYY
-PRC_5fGnQHX --> EVT_VeBgl4M
-EVT_VeBgl4M --> FNC_uAVAeYY
-FNC_PK50VH8 --> FNC_uAVAeYY
-FNC_PK50VH8 ..|> SRV_9zNYDJn
-FNC_uAVAeYY ..|> SRV_3M6tThe
-FNC_zdiFBxe ..|> SRV_9zNYDJn
-ROL_lDMHYgK --> PRC_5fGnQHX
-SRV_62QVGL5 --> PRC_5fGnQHX
-ROL_lDMHYgK --> PRC_HfOeSde
-ROL_84NY3FJ --> PRC_rXtghXF
-ROL_lDMHYgK --> PRC_rXtghXF
-SRV_62QVGL5 --> PRC_rXtghXF
-SRV_9zNYDJn --> PRC_rXtghXF
+FNC_zdiFBxe -right-> EVT_LF8cVV7
+EVT_LF8cVV7 -left-> FNC_uAVAeYY
+PRC_5fGnQHX -down-> EVT_VeBgl4M
+EVT_VeBgl4M -left-> FNC_uAVAeYY
+FNC_PK50VH8 -right-> FNC_uAVAeYY
+FNC_PK50VH8 .left.|> SRV_9zNYDJn
+FNC_uAVAeYY .left.|> SRV_3M6tThe
+FNC_zdiFBxe .left.|> SRV_9zNYDJn
+ROL_lDMHYgK -right-> PRC_5fGnQHX
+SRV_62QVGL5 -up-> PRC_5fGnQHX
+ROL_lDMHYgK -right-> PRC_HfOeSde
+ROL_84NY3FJ -right-> PRC_rXtghXF
+ROL_lDMHYgK -right-> PRC_rXtghXF
+SRV_62QVGL5 -up-> PRC_rXtghXF
+SRV_9zNYDJn -up-> PRC_rXtghXF
 
 @enduml
