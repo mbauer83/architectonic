@@ -134,9 +134,12 @@ def rendered_membership(
     everything else one edit call may carry — a rename, a status change, a group move — instead of
     being a separate write that silently drops them.
 
-    ``connection_ids`` omitted means "whatever the model connects these members with", the rule
-    ``artifact_create_diagram`` already applies — not "keep the old list", which would retain
-    connections to entities that just left. Raises ``ValueError`` with the alternative when the
+    ``connection_ids`` omitted beside stated ``entity_ids`` means "whatever the model connects these
+    members with", the rule ``artifact_create_diagram`` already applies — not "keep the old list",
+    which would retain connections to entities that just left. Where ``entity_ids`` is omitted too,
+    the edit states nothing about what is drawn — it is regrouping the same picture — and both stored
+    lists are kept: read as "whatever the model connects", a new box adopted every relation the
+    author had chosen not to draw. Raises ``ValueError`` with the alternative when the
     diagram's body is not the generator's to rewrite; ``manual_layout=False`` in the same edit hands
     it back.
     """
@@ -161,7 +164,12 @@ def rendered_membership(
     # endpoints are recorded under, so members named in the short form drew no relation between them.
     stated = full_entity_spellings(entity_ids, verifier.registry)
     members = stated if stated is not None else (as_optional_str_list(fm.get("entity-ids-used")) or [])
-    wanted_connections = connection_ids if connection_ids is not None else connections_among(store, members)
+    if connection_ids is not None:
+        wanted_connections = connection_ids
+    elif stated is None:
+        wanted_connections = as_optional_str_list(fm.get("connection-ids-used")) or []
+    else:
+        wanted_connections = connections_among(store, members)
     entities, connections, entity_ids_used, connection_ids_used = resolve_diagram_selection(
         store, members, wanted_connections
     )

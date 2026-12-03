@@ -157,6 +157,39 @@ class TestStatingTheMembership:
         assert len(drawn_in_full[0]) == 2
         assert _connections_and_body(path) == drawn_in_full
 
+    def test_regrouping_alone_keeps_the_relations_the_diagram_draws(self, repo: Path) -> None:
+        """An edit that names no members states nothing about what is drawn. A box added to a diagram
+        whose author drew none of the model's relations adopted all of them."""
+        driver = _entity(repo, "driver", "Market Pressure")
+        goal = _entity(repo, "goal", "Answer Faster")
+        joined = mcp.artifact_add_connection(
+            source_entity=driver, connection_type="archimate-influence", target_entity=goal,
+            dry_run=False, repo_root=str(repo),
+        )
+        assert joined["wrote"], joined
+        diagram_id, path = _diagram_of(repo, [driver, goal])
+        undrawn = mcp.artifact_edit_diagram(
+            artifact_id=diagram_id, entity_ids=[driver, goal], connection_ids=[], dry_run=False,
+            repo_root=str(repo),
+        )
+        assert undrawn["wrote"], undrawn
+        assert _connections_and_body(path)[0] == []
+
+        boxed = mcp.artifact_edit_diagram(
+            artifact_id=diagram_id, authored_groupings=[{"label": "Both", "entity-ids": [driver, goal]}],
+            dry_run=False, repo_root=str(repo),
+        )
+
+        assert boxed["wrote"], boxed
+        recorded, body = _connections_and_body(path)
+        assert recorded == []
+        assert '"Both"' in body
+        drawn_between = [
+            line for line in body.splitlines()
+            if _alias(driver) in line and _alias(goal) in line and "[hidden]" not in line
+        ]
+        assert drawn_between == []
+
     def test_it_composes_with_the_rest_of_the_edit(self, repo: Path) -> None:
         """A membership change is part of one write, so nothing else the call carries is dropped."""
         kept = _entity(repo, "goal", "Kept Goal")
