@@ -602,7 +602,9 @@ test('SVG node and edge click populates the detail sidebar (C4 + GSN)', async ({
   const c4Edge = page.locator('.svg-wrap [data-conn-id]').first()
   const c4EdgeCount = await c4Edge.count()
   if (c4EdgeCount > 0) {
-    await c4Edge.click()
+    // Fired on the edge itself: two relations between one pair of elements are drawn along one line, and
+    // a press at the middle of the first lands on the second.
+    await c4Edge.dispatchEvent('click')
     await expect(page.locator('.conn-flow')).toBeVisible()
   }
 
