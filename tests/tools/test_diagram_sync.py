@@ -500,11 +500,11 @@ class TestNestedGroupingsSurviveReconciliation:
     """
 
     def _reconcile(self, fm: dict, records: list) -> tuple[list[dict], list[str]]:
-        from src.infrastructure.write.artifact_write.diagram_sync import (
-            _reconciled_authored_groupings,
+        from src.infrastructure.write.artifact_write.diagram_reconciled_groupings import (
+            reconciled_authored_groupings,
         )
 
-        return _reconciled_authored_groupings(fm, "@startuml\n@enduml\n", records, frozenset())
+        return reconciled_authored_groupings(fm, "@startuml\n@enduml\n", records, frozenset())
 
     def _record(self, artifact_id: str):
         from dataclasses import make_dataclass

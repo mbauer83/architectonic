@@ -55,6 +55,7 @@ from .coerce import as_optional_str_list
 from .diagram_edit import edit_diagram
 from .diagram_generated_body import further_drawings_of, generated_body, instance_statements
 from .diagram_membership import is_scope_bound
+from .diagram_reconciled_groupings import reconciled_authored_groupings
 from .parse_existing import ParsedDiagram, parse_diagram_file
 from .types import SyncDiagramToModelResult, WriteResult
 
@@ -200,78 +201,6 @@ def refresh_diagram(
     )
 
 
-def _reconciled_authored_groupings(
-    fm: dict,
-    puml_body: str,
-    entity_records: list,
-    further_drawings: frozenset[str],
-) -> tuple[list[dict[str, object]], list[str]]:
-    """The diagram's authored groupings, reconciled against the surviving entities.
-
-    A member is an entity or one of its *further_drawings* — an occurrence the diagram states of an
-    entity that survives. Read against the entities alone, a box of second drawings lost every
-    member and was removed, with a warning that they had left a diagram still stating them.
-
-    Frontmatter ``authored-groupings`` is authoritative once present. A diagram that
-    predates the field migrates its hand-authored grouping rectangles out of the
-    body — labeled, alias-less rectangles whose label is NOT one the generator
-    produces (element-type plurals, domain titles). Members that left the diagram
-    are dropped WITH a warning; an emptied grouping is removed with a warning,
-    never silently.
-    """
-    from src.application.puml_grouping_parsing import parse_labeled_groupings  # noqa: PLC0415
-    from src.domain.artifact_id import stable_id  # noqa: PLC0415
-    from src.domain.diagrams.recorded_references import pruned_groupings  # noqa: PLC0415
-
-    raw = fm.get("authored-groupings")
-    if isinstance(raw, list):
-        source: list[dict[str, object]] = [dict(group) for group in raw if isinstance(group, dict)]
-    else:
-        source = _captured_authored_groupings(puml_body, entity_records, parse_labeled_groupings)
-
-    surviving_short = {stable_id(record.artifact_id) for record in entity_records}
-    pruned = pruned_groupings(
-        source, lambda member: stable_id(member) in surviving_short or member in further_drawings,
-    )
-    warnings = [
-        f"authored grouping '{label}': member {member} left the diagram and was dropped"
-        for label, member in pruned.dropped_members
-    ] + [
-        f"authored grouping '{label}' removed — all its members left the diagram"
-        for label in pruned.emptied_labels
-    ]
-    return pruned.groupings, warnings
-
-
-def _captured_authored_groupings(puml_body: str, entity_records: list, parse) -> list[dict[str, object]]:
-    """Migrate hand-authored grouping rectangles from a body into structured form."""
-    from src.application.artifacts.parsing import normalize_puml_alias  # noqa: PLC0415
-    from src.domain.diagrams.recorded_references import GROUPING_MEMBERS_KEY  # noqa: PLC0415
-    from src.infrastructure.app_bootstrap import get_module_registry  # noqa: PLC0415
-    from src.infrastructure.rendering.archimate_entity_declarations import (  # noqa: PLC0415
-        ordered_entity_type_groups,
-    )
-
-    generated_labels = {label for label, _ in ordered_entity_type_groups(list(entity_records), get_module_registry())}
-    generated_labels |= {str(getattr(record, "domain", "") or "").title() for record in entity_records}
-    id_by_alias = {
-        normalize_puml_alias(record.display_alias): record.artifact_id
-        for record in entity_records
-        if record.display_alias
-    }
-    captured: list[dict[str, object]] = []
-    for grouping in parse(puml_body):
-        if grouping.label in generated_labels:
-            continue
-        member_ids = [id_by_alias[alias] for alias in grouping.member_aliases if alias in id_by_alias]
-        if member_ids:
-            captured.append(
-                {"label": grouping.label, "stereotype": grouping.stereotype,
-                 GROUPING_MEMBERS_KEY: member_ids}
-            )
-    return captured
-
-
 def _undrawn_connection_report(
     store: LookupStore,
     entity_records: list[EntityRecord],
@@ -381,7 +310,7 @@ def sync_diagram_to_model(
         )
 
     instances = instance_statements(parsed)
-    authored_groupings, grouping_warnings = _reconciled_authored_groupings(
+    authored_groupings, grouping_warnings = reconciled_authored_groupings(
         fm, parsed.puml_body, entity_records, further_drawings_of(instances, entity_records),
     )
     # Reported on both paths below: a hand-laid-out diagram goes out of date the same way, and
