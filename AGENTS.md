@@ -121,15 +121,18 @@ that gets skipped without saying so. Run one at a time, never concurrently.
 
 ### The gates
 
-1. `uv run pytest -n 6 --tb=short -q tests --ignore=tests/tools`, then
-   `uv run pytest -n 6 --tb=short -q tests/tools` — together the full suite; each must be 0 failures,
+1. `uv run pytest -n 8 --tb=short -q tests --ignore=tests/tools`, then
+   `uv run pytest -n 8 --tb=short -q tests/tools` — together the full suite; each must be 0 failures,
    and 0 warnings: `filterwarnings` makes an unrecognised warning an error, with each exception
    narrowed to one message and a reason. Not `python -m pytest`: `pyproject.toml` sets
    `addopts = "-n auto"`, and only `uv run` resolves pytest-xdist, so the bare form dies with
    `error: unrecognized arguments: -n` before running anything. On a developer box, run the two
-   halves at `-n 6` rather than the whole suite at `-n auto`: the single full-width run stalled a
-   16 GB WSL machine four times under ordinary load, while the halves run clean. CI's sharded jobs
-   are unaffected.
+   halves rather than the whole suite: the single full-width run stalled a 16 GB WSL machine four
+   times under ordinary load, and at `-n 8` on 20 GB it finishes but breaks the timing budgets in
+   `tests/tools/test_a_single_write_stays_fast.py`. `-n 8` needs about 13 GB for the first half
+   (measured 2026-12-03: 514 s and 273 s, against 1,003 s and 397 s at `-n 6` on 16 GB); with less
+   memory, use `-n 6`. Keep the default distribution: `--dist worksteal` gains a little on the
+   first half and doubles the second. CI's sharded jobs are unaffected.
    **A green run is not proof that a capability-gated path works.** The module registry is
    `lru_cache`d per process, so whether the assurance modules are registered depends on which test
    built it first in an xdist worker — and CI's pytest job has no confidential store at all (only
