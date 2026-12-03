@@ -302,7 +302,7 @@ class AccessRuntime:
     ) -> Decision:
         """Whether `principal` could perform `operation` here — asked to decide what to offer, and not logged."""
         decision = self._decided(principal, operation, resource)
-        if isinstance(decision, Denied) and decision.reason == "not_permitted" and _is_placed_in_a_space(operation):
+        if isinstance(decision, Denied) and decision.reason in _PLACED_AGAIN and _is_placed_in_a_space(operation):
             return self._within_a_space(principal, operation, resource, decision)
         return decision
 
@@ -382,6 +382,11 @@ class AccessRuntime:
                 now=epoch_seconds(),
             )
         return decision
+
+
+#: The refusals of an operation on the engagement as a whole that are decided again for each of its spaces:
+#: a role that reaches only some of them, and a token narrowed to some of them.
+_PLACED_AGAIN = frozenset({"not_permitted", "token_space"})
 
 
 def _is_placed_in_a_space(operation: Operation) -> bool:

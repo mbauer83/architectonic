@@ -139,7 +139,8 @@ class TokenScopeResponse(Closed):
 
     engagements: list[str]
     write: bool
-    #: Empty means every space of the token's engagements.
+    #: Empty: not narrowed. Otherwise the token reaches what these spaces hold of its engagements, and the
+    #: baseline, and nothing else of them: not content in no space, nor an engagement's configuration.
     spaces: list[str]
     assurance: bool
     destructive: bool

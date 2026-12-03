@@ -3,8 +3,9 @@
 The decision is a composition, in a fixed order, of things that answer different questions:
 
 1. **The credential's ceiling.** A personal access token never administers, writes only if its scope says
-   so, works only in the engagements it names, reaches the assurance store only when opted in, and deletes
-   what no history can restore only with a second opt-in. None of this is policy: no policy can lift it.
+   so, works only in the engagements it names — and in them only in the spaces it names, where it names
+   any — reaches the assurance store only when opted in, and deletes what no history can restore only
+   with a second opt-in. None of this is policy: no policy can lift it.
 2. **Self-service.** Logging out, changing one's own password and managing one's own tokens need no role.
 3. **The administrator floor.** A system administrator always reaches the administration operations. This is outside the
    policy language on purpose, so that no policy — and no absent or broken policy set — can lock every
@@ -25,13 +26,21 @@ from typing import Literal, Protocol
 from src.application.access.grants import Grant
 from src.application.operations.entry import ActionGroup, Operation
 from src.domain.identity.principal import Principal, PrincipalId, SessionCredential, TokenCredential
-from src.domain.operation_resource import AssuranceResource, AssuranceStoreItem, ResourceReference
+from src.domain.identity.token_scope import TokenScope
+from src.domain.operation_resource import (
+    AssuranceResource,
+    AssuranceStoreItem,
+    ConfigurationResource,
+    RepositoryResource,
+    ResourceReference,
+)
 
 DenialReason = Literal[
     "token_never_administers",
     "session_required",
     "token_scope",
     "token_engagement",
+    "token_space",
     "token_assurance",
     "token_destructive",
     "not_permitted",
@@ -134,13 +143,41 @@ def _token_ceiling(
         return Denied("token_scope", f"This token may not {operation.action}.")
     if engagement is None or not scope.admits_engagement(engagement):
         return Denied("token_engagement", "This token is not for the engagement this address serves.")
-    if reaches_assurance(operation, resource) and not scope.assurance:
-        return Denied("token_assurance", "This token does not reach the assurance store.")
+    if reaches_assurance(operation, resource):
+        if not scope.assurance:
+            return Denied("token_assurance", "This token does not reach the assurance store.")
+    elif not _within_its_spaces(scope, resource):
+        return Denied("token_space", "This token reaches only the spaces it names, and this is outside them.")
     if operation.irreversible and not scope.destructive:
         return Denied(
             "token_destructive", "This deletes what no version history can restore; the token was not made for that.",
         )
     return None
+
+
+def _within_its_spaces(scope: TokenScope, resource: Callable[[], ResourceReference]) -> bool:
+    """Whether what `resource` resolves to is in the spaces the token names. A token that names none is not
+    narrowed. One that does reaches the engagement's content in those spaces, and the baseline, which is in
+    no space; not the engagement as a whole, its configuration, or content in no space.
+
+    A request about the engagement's content names no space — a resource is resolved before anything is
+    looked up — so it is refused here and decided again for each space (`AccessRuntime._within_a_space`).
+    One named in its body cannot be placed before the decision, and is refused."""
+    if not scope.spaces:
+        return True
+    try:
+        reference = resource()
+    except ValueError:
+        return False
+    match reference:
+        case RepositoryResource(scope="enterprise") | ConfigurationResource(scope="enterprise"):
+            return True
+        case RepositoryResource(space_id=space):
+            return scope.admits_space(space)
+        case ConfigurationResource():
+            return False
+        case _:
+            return True
 
 
 def decide(

@@ -43,6 +43,12 @@ class TokenScope:
     def admits_engagement(self, engagement: str) -> bool:
         return engagement in self.engagements
 
+    def admits_space(self, space: str | None) -> bool:
+        """Whether the token reaches an engagement's content in `space` — None for content in no space, or
+        for the engagement as a whole. A token named no spaces is not narrowed; one that names some reaches
+        those and nothing of the engagement outside them."""
+        return not self.spaces or space in self.spaces
+
     def to_record(self) -> dict[str, object]:
         return {
             "engagements": sorted(self.engagements),

@@ -48,6 +48,7 @@ class TokenRequest(Stated):
     name: str = Field(min_length=1, max_length=120)
     #: Omitted: the engagement this address serves, and only that one.
     engagements: list[str] | None = Field(default=None, max_length=64)
+    #: Omitted or empty: not narrowed to spaces (`TokenScope.admits_space`).
     spaces: list[str] = Field(default_factory=list, max_length=256)
     write: bool = False
     assurance: bool = False
