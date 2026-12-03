@@ -67,6 +67,7 @@ def test_after_access_is_removed_the_same_tag_gets_a_refusal_and_the_refusal_is_
     ] == [("entities_list_entities", "deny")]
 
 
+@pytest.mark.verifies("REQ@1796315253.Dpts26c")
 def test_a_principal_without_read_who_presents_a_valid_tag_gets_no_304(served: ServedAccounts) -> None:
     reader, _ = _reader(served, "ada")
     tag = reader.get(_LIST).headers["etag"]
@@ -94,6 +95,7 @@ def test_a_refused_request_is_given_no_tag(served: ServedAccounts) -> None:
     assert "etag" not in outsider.get(_LIST).headers
 
 
+@pytest.mark.verifies("REQ@1796315253.Dpts26c")
 def test_the_304_is_decided_after_enforcement_whatever_the_tag_covers(served: ServedAccounts) -> None:
     """The tag's binding to the reader already refuses a stale tag; the order is what holds if a later
     change to the tag does not."""

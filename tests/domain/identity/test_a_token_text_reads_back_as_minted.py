@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import zlib
 
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -21,6 +22,7 @@ def _well_formed(middle: str) -> str:
     return f"{body}_{zlib.crc32(body.encode()):08x}"
 
 
+@pytest.mark.verifies("REQ@1796315253.I4iSI0v")
 def test_a_minted_token_is_read_as_one() -> None:
     minted = mint_token_text()
 

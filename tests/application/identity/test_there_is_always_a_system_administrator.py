@@ -26,6 +26,7 @@ def _owners(identity, now: int = NOW) -> frozenset[str]:  # type: ignore[no-unty
         return frozenset(system_administrators(view, now))
 
 
+@pytest.mark.verifies("REQ@1796315253.hMSNJkn")
 def test_the_last_owner_cannot_be_demoted(tmp_path: Path) -> None:
     identity = identity_in(tmp_path)
     owner = account(identity, "owner", administrator=True)
@@ -37,6 +38,7 @@ def test_the_last_owner_cannot_be_demoted(tmp_path: Path) -> None:
     assert _owners(identity) == {owner.id}
 
 
+@pytest.mark.verifies("REQ@1796315253.hMSNJkn")
 def test_the_last_owner_cannot_be_disabled_and_keeps_what_it_held(tmp_path: Path) -> None:
     from src.application.identity.sessions import log_in, principal_of_session
     from tests.support.identity_fixtures import PASSWORD
@@ -109,6 +111,7 @@ def test_an_owner_through_a_group_counts_and_removing_the_membership_is_guarded(
     assert _owners(identity) == {ada.id}
 
 
+@pytest.mark.verifies("REQ@1796315253.hMSNJkn")
 def test_an_expired_assignment_or_membership_no_longer_makes_an_owner(tmp_path: Path) -> None:
     identity = identity_in(tmp_path)
     ada, grace = account(identity, "ada"), account(identity, "grace")

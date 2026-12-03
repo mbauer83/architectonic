@@ -117,6 +117,7 @@ class TestWhoWritesPolicies:
         assert read["awaiting_reactivation"] == []
 
 
+@pytest.mark.verifies("REQ@1796315253.hMSNJkn")
 class TestWhatActivationRefuses:
     def test_a_set_that_would_deny_owners_administration_is_refused_and_does_not_take_effect(
         self, tmp_path: Path,
@@ -210,6 +211,7 @@ def _notices(access: AccessRuntime) -> list[str]:
         return [notice.detail for notice in change.notices_unseen_by(PrincipalId("nobody"))]
 
 
+@pytest.mark.verifies("REQ@1796315253.hMSNJkn")
 class TestAChangeNoPersonMadeCannotWiden:
     """[3.7a] The same policies under another engine or schema are asked the same questions again."""
 
@@ -312,6 +314,7 @@ class TestAChangeNoPersonMadeCannotWiden:
         assert record.snapshot, "the grid snapshot is taken at activation"
 
 
+@pytest.mark.verifies("REQ@1796315253.hMSNJkn")
 class TestWhatAnOwnerIsShownBeforeActivating:
     """[6.3] Activation is a person's decision, taken on what it would change."""
 

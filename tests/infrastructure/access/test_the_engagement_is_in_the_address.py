@@ -62,6 +62,7 @@ def _entities(browser: TestClient, engagement: str) -> set[str]:
     return {item["artifact_id"] for item in answer.json()["items"]}
 
 
+@pytest.mark.verifies("REQ@1796315253.A7OpqmJ")
 class TestEachReadsTheirOwnEngagementAtItsAddress:
     def test_the_address_decides_which_repository_answers(self, served: ServedAccounts) -> None:
         assert _entities(_as(served, "ada"), ENGAGEMENT) == {IN_FIRST}
@@ -175,6 +176,7 @@ class TestAnAddressWithoutAnEngagement:
         assert ada.get("/api/entities").status_code == 404
         assert ada.get("/api/access/me").status_code == 200
 
+    @pytest.mark.verifies("REQ@1796315253.A7OpqmJ")
     def test_where_one_is_served_it_means_that_one_and_so_does_its_own_address(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path / "accounts")
         _served.serve(_engagement(tmp_path, ENGAGEMENT, IN_FIRST))

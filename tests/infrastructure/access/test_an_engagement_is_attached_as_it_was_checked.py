@@ -113,6 +113,7 @@ class TestTheCheck:
 
 
 class TestTheAdd:
+    @pytest.mark.verifies("REQ@1796315253.A7OpqmJ")
     def test_attaches_what_was_checked_and_serves_it_at_its_address(
         self, served: ServedAccounts, tmp_path: Path,
     ) -> None:
@@ -199,6 +200,7 @@ class TestTheAdd:
         assert taken.json()["detail"]["details"]["field_errors"][0]["field"] == "name"
 
 
+    @pytest.mark.verifies("REQ@1796315253.A7OpqmJ")
     def test_attaches_one_too_old_to_open_pending_its_upgrade_and_opens_it_once_accepted(
         self, served: ServedAccounts, tmp_path: Path,
     ) -> None:
@@ -265,6 +267,7 @@ class TestDetaching:
         assert attached.delete(f"{_ENGAGEMENTS}/ENG-B", headers=served.page_headers).status_code == 422
         assert "ENG-B" in _names(attached)
 
+    @pytest.mark.verifies("REQ@1796315253.A7OpqmJ")
     def test_stops_serving_it_and_leaves_its_repository(
         self, attached: TestClient, served: ServedAccounts, tmp_path: Path,
     ) -> None:

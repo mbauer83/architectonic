@@ -82,6 +82,7 @@ def _listed(browser: Any) -> set[str]:
     return {item["node_id"] for item in answer.json()["items"]}
 
 
+@pytest.mark.verifies("REQ@1796315253.R7xzy8a")
 class TestAReadIsFilteredByClearance:
     def test_an_under_cleared_reader_is_shown_nothing_above_their_clearance(
         self, served: ServedAccounts, store: Any,
@@ -129,6 +130,7 @@ class TestAReadIsFilteredByClearance:
         assert _browser(served, "olga").get("/api/assurance/nodes").status_code == 403
 
 
+@pytest.mark.verifies("REQ@1796315253.R7xzy8a")
 class TestTheConfidentialDiagramViewer:
     """Acceptance 7.1: with the store unlocked, a user without clearance gets 403 on an AMBER control
     structure's SVG."""
@@ -234,6 +236,7 @@ def _tool_listing(served: ServedAccounts, principal: Principal) -> set[str]:
     return {item["node_id"] for item in structured.get("items", [])}
 
 
+@pytest.mark.verifies("REQ@1796315253.R7xzy8a")
 def test_an_mcp_read_answers_within_the_same_ceiling_as_rest(served: ServedAccounts, store: Any) -> None:
     nodes = _nodes(store)
     ada = cleared(served.identity, account(served.identity, "ada"), TLP_GREEN)

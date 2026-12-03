@@ -41,6 +41,7 @@ def two(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Path]:
 
 
 class TestTheDefaultRoot:
+    @pytest.mark.verifies("REQ@1796315253.A7OpqmJ")
     def test_is_the_addressed_engagements(self, two: dict[str, Path]) -> None:
         with addressing("ENG-B"):
             assert context.default_engagement_repo_root() == two["ENG-B"]

@@ -25,6 +25,7 @@ _SCOPE = TokenScope(engagements=frozenset({"ENG-A"}))
 _DAY = 86400
 
 
+@pytest.mark.verifies("REQ@1796315253.I4iSI0v")
 def test_a_token_resolves_to_its_owner_with_its_scope(tmp_path: Path) -> None:
     identity = identity_in(tmp_path)
     ada = account(identity, "ada")
@@ -38,6 +39,7 @@ def test_a_token_resolves_to_its_owner_with_its_scope(tmp_path: Path) -> None:
     assert not principal.in_session
 
 
+@pytest.mark.verifies("REQ@1796315253.I4iSI0v")
 def test_without_a_stated_lifetime_a_token_lives_thirty_days(tmp_path: Path) -> None:
     identity = identity_in(tmp_path)
     ada = account(identity, "ada")

@@ -52,6 +52,7 @@ def test_the_configured_origin_gets_the_username_and_the_token(askpass: Path) ->
     assert _answer(askpass, "Password for 'https://me@git.example.com': ", credentials) == _TOKEN
 
 
+@pytest.mark.verifies("REQ@1796315253.1C92wEY")
 def test_another_host_gets_nothing(askpass: Path) -> None:
     credentials = _held("https://git.example.com/team/repo.git")
     assert _answer(askpass, "Password for 'https://me@attacker.example.net': ", credentials) == ""

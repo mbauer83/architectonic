@@ -74,6 +74,7 @@ def _read_only(tool: Any) -> bool:
     return tool.annotations is not None and bool(tool.annotations.read_only_hint)
 
 
+@pytest.mark.verifies("REQ@1796315253.JvFm5gD")
 class TestEveryReadDeclaresAClass:
     def test_every_read_declares_a_class(self, document: dict[str, Any]) -> None:
         """R.7 — the REST half over what is served, the MCP half over what is registered."""
@@ -110,6 +111,7 @@ class TestEveryReadDeclaresAClass:
         assert all(len(override.reason) >= 20 for override in overrides.values()), overrides
 
 
+@pytest.mark.verifies("REQ@1796315253.JvFm5gD")
 class TestEveryPageTakesALimitAndACursor:
     def _rest_pages_without(self, document: dict[str, Any]) -> set[str]:
         return {

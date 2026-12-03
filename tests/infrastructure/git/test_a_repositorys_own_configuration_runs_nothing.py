@@ -66,6 +66,7 @@ def test_the_fixture_does_run_both_under_an_ordinary_git(crafted: tuple[Path, Pa
     assert hooked.exists(), "git no longer runs pre-commit: the fixture proves nothing"
 
 
+@pytest.mark.verifies("REQ@1796315253.1C92wEY")
 def test_neither_runs_under_the_products_git_environment(crafted: tuple[Path, Path, Path]) -> None:
     repository, monitored, hooked = crafted
     ours = git_process_environment(_plain())

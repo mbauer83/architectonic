@@ -268,6 +268,7 @@ class TestWhoReadsIt:
         assert answer.json()["items"]
 
     @pytest.mark.parametrize("path", ["/admin/api/access/decisions", "/admin/api/access/read-counts"])
+    @pytest.mark.verifies("REQ@1796315253.7iFWyP9")
     def test_nobody_else_does_not_even_an_admin_of_the_engagement(self, tmp_path: Path, path: str) -> None:
         served = serving_accounts(tmp_path)
         admin, _ = _session(served, "admin", role=ADMIN)
@@ -287,6 +288,7 @@ class TestWhoReadsIt:
 
 
 class TestRetention:
+    @pytest.mark.verifies("REQ@1796315253.7iFWyP9")
     def test_entries_older_than_the_retention_are_removed_and_newer_ones_kept(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
         with frozen_now(NOW):

@@ -219,6 +219,7 @@ def _asked(served: tuple[ServedAccounts, Path, Any], method: str, address: str, 
 @pytest.mark.parametrize(
     "row", [row for row in _WRITES if "{" in row.template], ids=lambda row: row.operation_id,
 )
+@pytest.mark.verifies("REQ@1796315253.GvnkDiA")
 def test_a_write_addressed_to_another_space_finds_nothing_there(
     served: tuple[ServedAccounts, Path, Any], row: Any, dry_run: bool,
 ) -> None:

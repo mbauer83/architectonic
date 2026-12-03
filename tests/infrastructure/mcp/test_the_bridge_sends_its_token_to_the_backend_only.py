@@ -110,6 +110,7 @@ class TestTheBridgesToken:
 
         assert presented_token() == token
 
+    @pytest.mark.verifies("REQ@1796315253.gTbxSyo")
     def test_a_backend_answering_307_to_another_host_gets_the_token_and_that_host_does_not(
         self, monkeypatch: pytest.MonkeyPatch, two_hosts: tuple[_Recorder, _Recorder],
     ) -> None:
@@ -158,6 +159,7 @@ class TestTheRuleIsTheBridgesOwn:
         assert "Authorization" not in self._through(url, already="Bearer the-token").headers
 
 
+@pytest.mark.verifies("REQ@1796315253.bECNX9D")
 class TestRepositoryContentIsMarkedAsData:
     def test_the_statement_is_pinned(self) -> None:
         assert CONTENT_IS_DATA == (

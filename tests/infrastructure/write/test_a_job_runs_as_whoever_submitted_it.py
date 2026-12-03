@@ -100,6 +100,7 @@ def _request(repository: Path) -> MutationRequest:
     return MutationRequest("engagement_authoring", RepositoryWrite(repository))
 
 
+@pytest.mark.verifies("REQ@1796315253.1C92wEY")
 def test_two_principals_interleaved_through_the_queue_each_get_their_own_author_and_trailer(
     repository: Path, executor: AuthorizedMutationExecutor,
 ) -> None:
@@ -240,6 +241,7 @@ class TestWhatAnAccountIsAttributedAs:
         assert served.access.attribution_of(SYSTEM) is None
 
 
+@pytest.mark.verifies("REQ@1796315253.GvnkDiA")
 class TestTheScopesTravelWithTheJob:
     """[4.6] The worker is another thread, where nothing is bound: what a job may see and change is carried
     with it, as who it acts for is."""

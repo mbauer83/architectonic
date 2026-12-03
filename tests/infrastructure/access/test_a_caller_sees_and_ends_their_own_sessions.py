@@ -44,6 +44,7 @@ def _admitted(browser: Any) -> bool:
     return bool(browser.get("/api/access/me").json()["authenticated"])
 
 
+@pytest.mark.verifies("REQ@1796315253.x2Sg1yy")
 def test_the_list_is_the_callers_own_and_says_which_one_this_is(served: ServedAccounts) -> None:
     at_work, at_home, _bens = _logged_in(served, "ada"), _logged_in(served, "ada"), _logged_in(served, "ben")
 
@@ -66,6 +67,7 @@ def test_a_sessions_name_is_not_its_credential(served: ServedAccounts) -> None:
     assert not _admitted(stranger)
 
 
+@pytest.mark.verifies("REQ@1796315253.x2Sg1yy")
 def test_one_is_ended_by_name_and_its_browser_is_logged_out(served: ServedAccounts) -> None:
     at_work, at_home = _logged_in(served, "ada"), _logged_in(served, "ada")
     [homes] = [session for session in _listed(at_home) if session["current"]]

@@ -12,6 +12,8 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
+
 from src.application.access.activation import ActivePolicySet, PolicyEngine
 from src.application.access.authorization import PolicyAnswer, PrincipalFacts
 from src.application.access.default_policies import READER, WRITER
@@ -113,6 +115,7 @@ class TestWhatAMaskSays:
         assert (engine.grids, first) == (1, second)
 
 
+@pytest.mark.verifies("REQ@1796315253.Dpts26c")
 class TestItNeverAnswersForAStateTheStoreHasLeft:
     def test_a_an_assignment_that_expires_with_no_write_is_gone_a_second_later(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
@@ -145,6 +148,7 @@ class TestItNeverAnswersForAStateTheStoreHasLeft:
         assert engine.grids == 2
         assert len(access.masks) == 1, "the mask of the store before the restore is not kept"
 
+    @pytest.mark.verifies("REQ@1796315253.I4iSI0v")
     def test_c_a_session_and_a_read_only_token_of_one_account_get_different_masks(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
         ada = account(served.identity, "ada", role=WRITER)
@@ -181,6 +185,7 @@ class TestItNeverAnswersForAStateTheStoreHasLeft:
         assert after.key.generation > overtaken.key.generation
         assert engine.grids == 2
 
+    @pytest.mark.verifies("REQ@1796315253.eyGgboa")
     def test_e_a_membership_that_is_removed_narrows_the_next_request(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
         ada = account(served.identity, "ada", role=None)
@@ -208,6 +213,7 @@ class TestItNeverAnswersForAStateTheStoreHasLeft:
         assert cache.get(mask(7).key, NOW) is not None
 
 
+@pytest.mark.verifies("REQ@1796315253.Dpts26c")
 class TestAnEvaluationErrorDenies:
     """[3.7b] Cedar skips a policy whose evaluation fails, a `forbid` included."""
 

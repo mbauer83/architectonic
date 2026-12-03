@@ -11,6 +11,8 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+import pytest
+
 from tests.support.source_paths import REPO_ROOT, SRC, python_sources
 
 _OWNER = SRC / "application" / "git_process_environment.py"
@@ -51,6 +53,7 @@ def _passes_the_allow_list(call: ast.Call) -> bool:
     return _ALLOW_LIST in names
 
 
+@pytest.mark.verifies("REQ@1796315253.1C92wEY")
 def test_every_call_that_starts_git_passes_the_allow_listed_environment() -> None:
     spawning = {path: _git_spawns(path) for path in python_sources(SRC)}
     found = {path: calls for path, calls in spawning.items() if calls}

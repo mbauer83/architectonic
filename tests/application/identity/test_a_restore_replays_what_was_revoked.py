@@ -6,6 +6,8 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
+import pytest
+
 from src.application.identity.accounts import (
     create_account,
     demote_system_administrator,
@@ -70,6 +72,7 @@ def test_a_store_copied_back_by_hand_is_not_served(tmp_path: Path) -> None:
     assert "older than revocations already made" in (_behind(copied) or "")
 
 
+@pytest.mark.verifies("REQ@1796315253.eyGgboa")
 def test_restoring_refuses_every_credential_and_keeps_what_was_revoked(tmp_path: Path) -> None:
     """Back up; mint T2; revoke T1; disable X; restore: T1, T2 and every session are refused, X stays disabled."""
     identity = identity_in(tmp_path)
@@ -163,6 +166,7 @@ def test_the_restore_is_shown_to_owners_and_journaled(tmp_path: Path) -> None:
     assert identity.journal.entries()[-1].kind == "restored"
 
 
+@pytest.mark.verifies("REQ@1796315253.7iFWyP9")
 def test_a_deactivated_account_is_purged_after_the_period_and_its_journal_entries_remain(tmp_path: Path) -> None:
     identity = identity_in(tmp_path, periods=IdentityPeriods(deactivated_retention_days=90))
     account(identity, "owner", administrator=True)

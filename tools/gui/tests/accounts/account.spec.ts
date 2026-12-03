@@ -2,6 +2,8 @@
  * Your account (acceptance SS.1–SS.7, SS.10, SS.11): one tab per need at its own address, the name edited
  * in place, sessions with *Sign out everywhere*, tokens, what the account may do here and why, and how to
  * connect an agent.
+ *
+ * @verifies REQ@1796315253.x2Sg1yy
  */
 import { accountControl, chooseInAccountMenu, expect, shot, signedIn, test } from './deployment'
 

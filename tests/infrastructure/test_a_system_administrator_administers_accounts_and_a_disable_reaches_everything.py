@@ -31,6 +31,7 @@ def _owner(served: ServedAccounts) -> Any:
     return browser
 
 
+@pytest.mark.verifies("REQ@1796315253.x2Sg1yy")
 class TestAdministeringAccounts:
     def test_an_owner_creates_an_account_that_can_then_log_in(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path, initial_password="allowed")
@@ -114,6 +115,7 @@ class TestAdministeringAccounts:
         assert served.log_in(served.client(), "ada", new).status_code == 200
 
 
+@pytest.mark.verifies("REQ@1796315253.eyGgboa")
 class TestDisablingIsOneActionAndTakesEffectAtTheNextRequest:
     def test_within_one_request_of_the_disable_a_token_and_a_session_are_refused(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
@@ -169,6 +171,7 @@ async def _until(condition: Any, *, seconds: float = 5.0) -> None:
             await asyncio.sleep(0.01)
 
 
+@pytest.mark.verifies("REQ@1796315253.eyGgboa")
 class TestAnOpenStreamEndsWithItsCredential:
     @pytest.mark.parametrize("ending", ["disabled", "session ended", "token revoked"])
     def test_the_event_stream_stops_delivering_and_closes_when_its_credential_ends(

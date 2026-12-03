@@ -62,6 +62,7 @@ def _places(answer: Any) -> set[tuple[str, str | None, str | None]]:
     return {(row["subject_id"], row["engagement"], row["space"]) for row in answer.json()["items"]}
 
 
+@pytest.mark.verifies("REQ@1796315253.hMSNJkn")
 class TestAssignments:
     def test_an_admin_of_the_engagement_reads_its_own_and_its_spaces(self, served: ServedAccounts) -> None:
         who = _given(served)

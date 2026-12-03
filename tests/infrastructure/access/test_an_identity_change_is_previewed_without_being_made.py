@@ -50,6 +50,7 @@ def _of(changes: Any, who: str) -> set[tuple[str, str]]:
     return {(change.cell.kind, change.action) for change in changes if change.subject == who}
 
 
+@pytest.mark.verifies("REQ@1796315253.x2Sg1yy")
 def test_taking_a_role_away_shows_what_its_holder_would_lose_and_takes_nothing(served: ServedAccounts) -> None:
     ada = account(served.identity, "ada", role=WRITER)
     ben = account(served.identity, "ben", role=READER)

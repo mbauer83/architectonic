@@ -31,6 +31,7 @@ def _mint(served: ServedAccounts, browser: Any, **request: Any) -> Any:
     return browser.post("/api/access/tokens", json={"name": "agent", **request}, headers=served.page_headers)
 
 
+@pytest.mark.verifies("REQ@1796315253.x2Sg1yy")
 class TestMakingAToken:
     def test_a_token_made_without_choosing_reads_one_engagement_for_thirty_days(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
@@ -124,6 +125,7 @@ class TestATokenDoesNotMakeOrRevokeTokens:
         assert served.client().get("/api/access/tokens", headers=bearer).status_code == 200
 
 
+@pytest.mark.verifies("REQ@1796315253.x2Sg1yy")
 class TestRevoking:
     def test_the_owner_revokes_and_the_token_is_refused_at_the_next_request(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
@@ -163,6 +165,7 @@ class TestRevoking:
         assert served.client().get("/api/modules", headers=bearer).status_code == 401
 
 
+@pytest.mark.verifies("REQ@1796315253.I4iSI0v")
 class TestAUseFromANewAddressIsShown:
     def test_the_second_address_is_flagged_to_the_owner_and_to_admins_until_acknowledged(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
@@ -202,6 +205,7 @@ class TestASingleUserBackendHasNoTokens:
         assert listed.json()["detail"]["code"] == "not_configured"
 
 
+@pytest.mark.verifies("REQ@1796315253.I4iSI0v")
 class TestATokenIsNotStoredAsContent:
     """Acceptance 1.4a. Old behaviour: any text was stored."""
 

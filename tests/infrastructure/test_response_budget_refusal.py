@@ -64,6 +64,7 @@ def _rest(monkeypatch: pytest.MonkeyPatch, budget: int) -> TestClient:
 
 
 class TestRest:
+    @pytest.mark.verifies("REQ@1796315253.JvFm5gD")
     def test_over_budget_is_the_envelope_naming_what_narrows_it(self, monkeypatch: pytest.MonkeyPatch) -> None:
         answered = _rest(monkeypatch, 512).get(_NODES.template)
 
@@ -141,6 +142,7 @@ def _call(server: MCPServer) -> Any:
 
 
 class TestMcp:
+    @pytest.mark.verifies("REQ@1796315253.JvFm5gD")
     def test_over_budget_is_refused_in_band_naming_what_narrows_it(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(call_tool_normalizer, "tool_response", lambda _name: _tight(512))
 

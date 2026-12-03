@@ -78,6 +78,7 @@ async def _stats_through_the_bridge(configuration: dict[str, Any], token_file: P
         return tools, bool(called.is_error)
 
 
+@pytest.mark.verifies("REQ@1796315253.x2Sg1yy")
 def test_the_generated_configuration_connects_and_carries_no_token(tmp_path: Path) -> None:
     with fixture_backend(serving_accounts=True) as backend:
         assert httpx.get(f"{backend.base_url}/api/stats").status_code == 401

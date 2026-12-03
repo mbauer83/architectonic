@@ -19,6 +19,7 @@ _scopes = st.builds(
 )
 
 
+@pytest.mark.verifies("REQ@1796315253.I4iSI0v")
 def test_a_scope_stating_only_its_engagement_reads_and_nothing_more() -> None:
     scope = TokenScope(engagements=frozenset({"ENG-A"}))
 
@@ -29,6 +30,7 @@ def test_a_scope_stating_only_its_engagement_reads_and_nothing_more() -> None:
 
 
 @given(_scopes)
+@pytest.mark.verifies("REQ@1796315253.I4iSI0v")
 def test_no_scope_admits_administration(scope: TokenScope) -> None:
     assert not scope.admits_action("administer")
 

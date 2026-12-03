@@ -3,6 +3,8 @@
  * own navigation by what the caller administers, accounts made with roles and an invitation, roles added
  * after a preview and removed with Undo, a removal reverted from Changes, a membership previewed with
  * what it widens, and the bulk bar.
+ *
+ * @verifies REQ@1796315253.x2Sg1yy
  */
 import type { Page } from '@playwright/test'
 import { accountControl, chooseInAccountMenu, expect, shot, signOut, signedIn, test } from './deployment'

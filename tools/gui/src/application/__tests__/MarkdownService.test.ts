@@ -18,6 +18,8 @@ import { renderMarkdown } from '../MarkdownService'
  *
  * The sanitiser stays the authority on what is markup. This only changes what happens to what it
  * rejects: escaped and kept, instead of removed.
+ *
+ * @verifies REQ@1796315253.bECNX9D
  */
 
 describe('a tag the sanitiser does not allow', () => {

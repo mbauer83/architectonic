@@ -75,6 +75,7 @@ def _decided_and_let_through(response: Any) -> bool:
     }
 
 
+@pytest.mark.verifies("REQ@1796315253.I4iSI0v")
 class TestATokenOverRest:
     def test_a_token_reads(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
@@ -174,6 +175,7 @@ class TestASession:
         assert _decided_and_let_through(response), (response.status_code, response.text)
 
 
+@pytest.mark.verifies("REQ@1796315253.gTbxSyo")
 class TestNothingIsPrivilegedByClientAddress:
     """Acceptance 1.10: where accounts are served, the loopback operator gate decides nothing."""
 
@@ -218,6 +220,7 @@ class TestNothingIsPrivilegedByClientAddress:
         assert not (response.status_code == 403 and "operator_request_required" in response.text)
 
 
+@pytest.mark.verifies("REQ@1796315253.Dpts26c")
 class TestEveryRouteRunsBehindTheDecision:
     def test_the_dependency_is_on_every_api_route_of_the_application(self, tmp_path: Path) -> None:
         """Read from the served routes, where the application's dependencies are resolved per route."""
@@ -267,6 +270,7 @@ def _listing(served: ServedAccounts, mount: str, principal: Any) -> set[str]:
 
 class TestAnMcpTool:
     @pytest.mark.parametrize("mount", sorted(_SERVERS))
+    @pytest.mark.verifies("REQ@1796315253.Dpts26c")
     def test_every_mount_runs_the_decision(self, mount: str) -> None:
         assert enforce_tool_access in _SERVERS[mount].middleware
 

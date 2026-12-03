@@ -76,6 +76,7 @@ def _mcp_parameters() -> list[tuple[str, str]]:
     })
 
 
+@pytest.mark.verifies("REQ@1796315253.GvnkDiA")
 def test_every_mcp_location_parameter_is_confined_or_explained() -> None:
     undecided = [
         (tool, parameter) for tool, parameter in _mcp_parameters()
@@ -154,6 +155,7 @@ def _is_explained(where: str, located_in: str, name: str) -> bool:
     )
 
 
+@pytest.mark.verifies("REQ@1796315253.GvnkDiA")
 def test_every_rest_location_parameter_declares_the_segment_pattern(
     rest_parameters: list[tuple[str, str, str, dict[str, Any]]],
 ) -> None:

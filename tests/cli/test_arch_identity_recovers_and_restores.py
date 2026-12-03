@@ -97,6 +97,7 @@ class TestTheFirstOwner:
         assert "15 characters" in str(refused.value)
 
 
+@pytest.mark.verifies("REQ@1796315253.hMSNJkn")
 class TestRecovery:
     def test_an_owner_whose_password_is_lost_is_reset_and_every_owner_is_told(self, deployment: Path) -> None:
         identity = _identity(deployment)

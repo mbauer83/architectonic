@@ -119,6 +119,7 @@ def _made(store: Any, node_type: str, name: str, engagement: str) -> str:
     return str(store.create_node(node_type, name, tlp=TLP_AMBER, analysis_id=analysis, engagement=engagement))
 
 
+@pytest.mark.verifies("REQ@1796315253.R7xzy8a")
 class TestAReadNeedsTheItemsEngagement:
     def test_a_reader_of_one_engagement_is_not_shown_anothers_node_on_rest_or_mcp(
         self, served: ServedAccounts, store: Any,

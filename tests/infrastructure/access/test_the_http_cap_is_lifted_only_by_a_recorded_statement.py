@@ -53,6 +53,7 @@ def _levels(store: Any) -> dict[str, str]:
     return {level: store.create_node("hazard", f"A {level} hazard", tlp=level) for level in (TLP_GREEN, TLP_AMBER)}
 
 
+@pytest.mark.verifies("REQ@1796315253.R7xzy8a")
 def test_over_http_an_amber_node_is_withheld_from_a_reader_cleared_to_amber(
     served: ServedAccounts, store: Any,
 ) -> None:
@@ -64,6 +65,7 @@ def test_over_http_an_amber_node_is_withheld_from_a_reader_cleared_to_amber(
     assert _listed(_browser(served, "bo")) == {nodes[TLP_GREEN]}
 
 
+@pytest.mark.verifies("REQ@1796315253.R7xzy8a")
 def test_a_system_administrator_lifts_the_cap_and_the_statement_names_who_and_when(
     served: ServedAccounts, store: Any,
 ) -> None:
@@ -82,6 +84,7 @@ def test_a_system_administrator_lifts_the_cap_and_the_statement_names_who_and_wh
     assert _listed(_browser(served, "bo")) == {nodes[TLP_GREEN], nodes[TLP_AMBER]}
 
 
+@pytest.mark.verifies("REQ@1796315253.R7xzy8a")
 def test_the_lift_stays_below_the_readers_own_clearance(served: ServedAccounts, store: Any) -> None:
     nodes = _levels(store)
     cleared(served.identity, account(served.identity, "ada"), TLP_GREEN)

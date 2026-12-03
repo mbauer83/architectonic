@@ -105,6 +105,7 @@ def _leaks(served: ServedAccounts, login: str, template: str) -> list[str]:
 
 
 @pytest.mark.parametrize("row", _READS, ids=lambda row: row.operation_id)
+@pytest.mark.verifies("REQ@1796315253.GvnkDiA")
 def test_a_read_names_nothing_of_another_space(reader: tuple[ServedAccounts, Path], row: object) -> None:
     served, root = reader
     _serve(root)

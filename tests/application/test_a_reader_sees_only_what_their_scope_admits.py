@@ -74,6 +74,7 @@ def test_lists_hold_the_readers_own_content_and_nothing_else(reader: ArtifactRep
     assert _ids(reader.list_documents()) == {OPEN_DOC}
 
 
+@pytest.mark.verifies("REQ@1796315253.GvnkDiA")
 def test_a_relation_with_a_hidden_end_is_not_shown_from_the_visible_one(reader: ArtifactRepository) -> None:
     assert _ids(reader.list_connections()) == {INSIDE}
     assert _ids(reader.find_connections_for(OPEN_B)) == {INSIDE}

@@ -29,6 +29,7 @@ def _reason(response) -> str:  # type: ignore[no-untyped-def]
     return str(response.json()["detail"]["details"]["reason_code"])
 
 
+@pytest.mark.verifies("REQ@1796315253.gTbxSyo")
 class TestWithoutACredential:
     @pytest.mark.parametrize("path", _PROTECTED)
     def test_a_protected_address_answers_401(self, tmp_path: Path, path: str) -> None:
@@ -327,6 +328,7 @@ class TestTheClientNetwork:
 
         assert elsewhere.get("/api/modules").status_code == 403
 
+    @pytest.mark.verifies("REQ@1796315253.gTbxSyo")
     def test_a_forwarding_header_from_an_undeclared_peer_is_not_believed(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path, client_networks=self._RANGES)
         account(served.identity, "ada")

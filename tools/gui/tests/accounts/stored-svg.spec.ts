@@ -6,6 +6,8 @@
  * `Content-Security-Policy: sandbox`. This serves a hostile body under the headers the backend really
  * sends for a diagram's picture and watches for the request its script would make — and, as a
  * control, shows that the same body without those headers does make it.
+ *
+ * @verifies REQ@1796315253.bECNX9D
  */
 import type { Page } from '@playwright/test'
 

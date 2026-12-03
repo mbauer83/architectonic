@@ -4,6 +4,8 @@
  * The reader is told that the connection is not encrypted before they type anything, and on every
  * page after; a wrong password says nothing about which half was wrong; logging out leaves nothing
  * of the application reachable.
+ *
+ * @verifies REQ@1796315253.gTbxSyo
  */
 import { accountControl, administrator, chooseInAccountMenu, expect, getFromThePage, logIn, signOut, test } from './deployment'
 

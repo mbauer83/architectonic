@@ -39,6 +39,7 @@ class TestTheConfiguration:
         assert over_http["arch-repo-read"]["url"] == "https://arch.example/mcp/read"
         assert _servers(snippets, "mcp-stdio")["arch-repo-read"]["env"]["ARCH_MCP_BACKEND_URL"] == "https://arch.example"
 
+    @pytest.mark.verifies("REQ@1796315253.A7OpqmJ")
     def test_of_several_names_each_engagement_at_its_own_address(self) -> None:
         addresses = (
             EngagementAddress("ENG-A", "https://arch.example/e/ENG-A"),

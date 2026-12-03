@@ -34,6 +34,7 @@ def test_the_application_policy_is_on_every_response(client: TestClient, path: s
     assert response.headers["x-frame-options"] == "DENY"
 
 
+@pytest.mark.verifies("REQ@1796315253.bECNX9D")
 def test_the_policy_admits_no_inline_or_foreign_script_and_no_framing() -> None:
     directives = dict(
         (part.split(" ", 1)[0], part.split(" ", 1)[1]) for part in APPLICATION_POLICY.split("; ")
@@ -82,6 +83,7 @@ def _serving(media_type: str, body: bytes, *, own_policy: str | None = None) -> 
     return TestClient(SecurityHeaders(app, is_documentation=lambda _path: False))
 
 
+@pytest.mark.verifies("REQ@1796315253.bECNX9D")
 class TestAServedImageCannotRunScript:
     """Acceptance 1.11 (SC18). Old behaviour: an SVG opened from its own address got the application
     policy, under which its `<script>` and its `onload` handler are this origin's own script."""
