@@ -37,7 +37,7 @@ diagram-entities:
     role: controller
     binding_status: bound
   - node_id: so
-    name: System owner
+    name: System Administrator
     node_type: control-structure-node
     role: controller
     binding_status: bound
@@ -189,7 +189,7 @@ diagram-entities:
     name: Restore the identity store from a backup
     node_type: control-action
   - node_id: ca-recover
-    name: Create or reset a system owner offline
+    name: Create or reset a System Administrator offline
     node_type: control-action
   - node_id: ca-rcli
     name: Rewrite the identity store offline
@@ -393,7 +393,7 @@ diagram-entities:
   - source_id: rcli
     target_id: op
     conn_type: feedback
-last-updated: '2026-12-03T16:47:41Z'
+last-updated: '2026-12-03T17:13:22Z'
 ---
 @startuml STPA_Control_Structure_Confidential_Assurance_Store_Access
 title STPA Control Structure — Confidential Assurance Store Access

@@ -19,6 +19,7 @@ entity-ids-used:
 - FNC@1784502392.wHsa2g.traverse-assurance-neighbor-graph
 - FNC@1784502400.xBRahY.serve-assurance-edge-catalog
 - GRP@1780819145.rW_2nX.assurance-module
+- APP@1796315360.2lH6Ty4.authorizer
 connection-ids-used:
 - APP@1712870400.YOOEbL---APP@1777293133.OYEmP1@@archimate-serving
 - APP@1712870400.ca3vm7---APP@1777293133.OYEmP1@@archimate-serving
@@ -43,6 +44,10 @@ connection-ids-used:
 - APP@1780656431.E0fzqZ---APP@1780656430.m-U5S1@@archimate-serving
 - APP@1780656431.E0fzqZ---FNC@1784502389.EhfOy5@@archimate-association
 - APP@1780656431.E0fzqZ---FNC@1784502392.wHsa2g@@archimate-association
+- APP@1796315360.2lH6Ty4---APP@1712870400.v9LvfK@@archimate-serving
+- APP@1796315360.2lH6Ty4---APP@1780656430.m-U5S1@@archimate-serving
+- APP@1796315360.lujRaQn---APP@1796315360.2lH6Ty4@@archimate-serving
+- APP@1796315360.2lH6Ty4---APP@1712870400.kRZYOA@@archimate-serving
 diagram-entities: {}
 connections: []
 view_derivations:
@@ -90,11 +95,10 @@ view_derivations:
     included_entity_ids:
     - GRP@1780819145.rW_2nX.assurance-module
     - APP@1780656430.m-U5S1.assurance-mcp-endpoint-adapter
-    - APP@1782080485.uTC8zx.assurance-write-queue
-    - APP@1782080489.XWVKAX.assurance-read-connection-pool
     - FNC@1784502389.EhfOy5.resolve-assurance-edge-endpoints
     - FNC@1784502392.wHsa2g.traverse-assurance-neighbor-graph
     - FNC@1784502400.xBRahY.serve-assurance-edge-catalog
+    - APP@1796315360.2lH6Ty4.authorizer
 bindings:
 - id: bind-scope
   subject:
@@ -102,7 +106,7 @@ bindings:
   correspondence_kind: scoped-by
   target:
     entity_id: APP@1777293133.OYEmP1.architecture-backend
-last-updated: '2026-12-03T16:46:50Z'
+last-updated: '2026-12-03T17:10:23Z'
 ---
 @startuml architecture-backend---assurance-module
 !include <C4/C4_Component>
@@ -116,6 +120,7 @@ skinparam maxMessageSize 240
 title Architecture Backend — Assurance Module
 
 System_Boundary(APP_OYEmP1, "Architecture Backend") {
+  Component(APP_2lH6Ty4, "Authorizer", "")
   Boundary(GRP_rW_2nX, "Assurance Module", "group") {
     Component(APP_m_U5S1, "Assurance MCP Endpoint Adapter", "")
     Component(FNC_EhfOy5, "Resolve Assurance Edge Endpoints", "")
@@ -126,7 +131,9 @@ System_Boundary(APP_OYEmP1, "Architecture Backend") {
     FNC_wHsa2g -[hidden]right- FNC_xBRahY
 
   }
+  APP_2lH6Ty4 -[hidden]right- GRP_rW_2nX
 
 }
 
+APP_m_U5S1 --> APP_2lH6Ty4
 @enduml

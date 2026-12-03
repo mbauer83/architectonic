@@ -52,9 +52,10 @@ entity-ids-used:
 - ROL@1776633082.udXPfB.ai-agent
 - GRP@1786958823.Rc3mGTi.write-pipeline
 - APP@1786967678.fvvCoDp.artifact-file-store
+- APP@1796315360.2lH6Ty4.authorizer
 connection-ids-used:
 - APP@1712870400.YOOEbL---APP@1777293133.OYEmP1@@archimate-serving
-- APP@1712870400.ca3vm7---APP@1712870400.yNhgdh@@archimate-serving
+- APP@1712870400.ca3vm7---APP@1712870400.YOOEbL@@archimate-serving
 - APP@1712870400.ca3vm7---APP@1776149382.lmO0mp@@archimate-serving
 - APP@1712870400.ca3vm7---APP@1777293133.OYEmP1@@archimate-serving
 - APP@1712870400.ca3vm7---APP@1777399925.HOOYAQ@@archimate-serving
@@ -105,7 +106,11 @@ connection-ids-used:
 - APP@1777293133.OYEmP1---AIF@1780783714.bkIdu0@@archimate-serving
 - APP@1777293133.OYEmP1---AIF@1780783715.qf_Jla@@archimate-serving
 - APP@1795196233.qk3Is42---APP@1712870400.ca3vm7@@archimate-serving
-- APP@1712870400.ca3vm7---APP@1712870400.YOOEbL@@archimate-serving
+- APP@1796315360.2lH6Ty4---APP@1712870400.v9LvfK@@archimate-serving
+- APP@1796315360.2lH6Ty4---APP@1780656430.m-U5S1@@archimate-serving
+- APP@1796315360.lujRaQn---APP@1796315360.2lH6Ty4@@archimate-serving
+- APP@1712870400.ca3vm7---APP@1712870400.yNhgdh@@archimate-serving
+- APP@1796315360.2lH6Ty4---APP@1712870400.kRZYOA@@archimate-serving
 diagram-entities:
   _direction: top_to_bottom
 connections: []
@@ -157,13 +162,11 @@ view_derivations:
     - APP@1712870400.kRZYOA.architecture-mcp-endpoint-adapter
     - APP@1776637531.a9k_mJ.write-request-queue
     - APP@1777293134.tY3JIK.git-sync-service
-    - APP@1777399924.5n_KQJ.bulk-write-handler
     - APP@1777399925.HOOYAQ.staged-write-transaction-manager
-    - APP@1777399925.WK_78v.bulk-delete-handler
-    - APP@1777399926.PDJI8F.operation-registry
     - APP@1781976554.AeU7V3.identifier-allocation-service
     - FNC@1777390460.3ZsfnT.broadcast-model-update
     - APP@1786967678.fvvCoDp.artifact-file-store
+    - APP@1796315360.2lH6Ty4.authorizer
 bindings:
 - id: bind-scope
   subject:
@@ -171,7 +174,7 @@ bindings:
   correspondence_kind: scoped-by
   target:
     entity_id: APP@1777293133.OYEmP1.architecture-backend
-last-updated: '2026-12-03T16:46:49Z'
+last-updated: '2026-12-03T17:09:57Z'
 ---
 @startuml architecture-backend---write-path
 !include <C4/C4_Component>
@@ -185,6 +188,7 @@ skinparam maxMessageSize 240
 title Architecture Backend — Write Path
 
 System_Boundary(APP_OYEmP1, "Architecture Backend") {
+  Component(APP_2lH6Ty4, "Authorizer", "")
   Boundary(GRP_Rc3mGTi, "Write Pipeline", "group") {
     Component(APP_ca3vm7, "Model Verifier", "")
     Component(APP_kRZYOA, "Architecture MCP Endpoint Adapter", "")
@@ -201,6 +205,7 @@ System_Boundary(APP_OYEmP1, "Architecture Backend") {
     APP_AeU7V3 -[hidden]right- FNC_3ZsfnT
 
   }
+  APP_2lH6Ty4 -[hidden]right- GRP_Rc3mGTi
 
 }
 
@@ -212,6 +217,7 @@ APP_kRZYOA --> APP_HOOYAQ
 APP_a9k_mJ --> APP_HOOYAQ
 APP_tY3JIK --> APP_fvvCoDp
 APP_HOOYAQ --> APP_fvvCoDp
+APP_kRZYOA --> APP_2lH6Ty4
 
 
 @enduml

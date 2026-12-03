@@ -32,6 +32,7 @@ entity-ids-used:
 - FNC@1784502389.EhfOy5.resolve-assurance-edge-endpoints
 - FNC@1784502392.wHsa2g.traverse-assurance-neighbor-graph
 - FNC@1784502400.xBRahY.serve-assurance-edge-catalog
+- APP@1796315360.2lH6Ty4.authorizer
 connection-ids-used:
 - APP@1780656430.m-U5S1.assurance-mcp-endpoint-adapter---DOB@1780656431.ApaPcg.assurance-knowledge-base@@archimate-access
 - APP@1780656431.E0fzqZ.confidential-assurance-store---DOB@1780656431.ApaPcg.assurance-knowledge-base@@archimate-access
@@ -60,9 +61,11 @@ connection-ids-used:
 - APP@1780656431.E0fzqZ---APP@1780656430.m-U5S1@@archimate-serving
 - APP@1780656431.E0fzqZ---FNC@1784502389.EhfOy5@@archimate-association
 - APP@1780656431.E0fzqZ---FNC@1784502392.wHsa2g@@archimate-association
+- APP@1796315360.2lH6Ty4---APP@1780656430.m-U5S1@@archimate-serving
 - APP@1780656431.E0fzqZ---APP@1780656431.e2zPs6@@archimate-serving
 - APP@1780656431.e2zPs6---DOB@1780656431.dRnK-o@@archimate-access
 - APP@1783872532.OZbaBh---DOB@1780656431.ApaPcg@@archimate-access
+- APP@1796315360.2lH6Ty4---APP@1780656431.E0fzqZ@@archimate-serving
 diagram-entities: {}
 bindings:
 - id: bind-scope
@@ -71,7 +74,7 @@ bindings:
   correspondence_kind: scoped-by
   target:
     entity_id: GRP@1780819145.rW_2nX.assurance-module
-last-updated: '2026-12-03T16:46:51Z'
+last-updated: '2026-12-03T17:16:13Z'
 ---
 @startuml assurance-module---components
 !include <C4/C4_Component>
@@ -113,6 +116,7 @@ Container(APP_lmO0mp, "GUI Authoring Tool", "TypeScript, Vue")
 System_Ext(APP_JqIBPJ, "Supply-Chain Signal Sources")
 Component(APP_KqDjXG, "Unified Assurance Diagram Surface", "")
 Component(APP_OZbaBh, "Repository Upgrade Framework", "")
+Component(APP_2lH6Ty4, "Authorizer", "")
 
 APP_m_U5S1 --> DOB_ApaPcg : accesses
 APP_m_U5S1 --> APP_E0fzqZ
@@ -128,6 +132,8 @@ APP_e2zPs6 --> APP_JqIBPJ
 APP_KqDjXG --> DOB_ApaPcg : accesses
 APP_OZbaBh --> DOB_ApaPcg : accesses
 APP_OZbaBh --> DOB_p04R7k : accesses
+APP_m_U5S1 --> APP_2lH6Ty4
+APP_E0fzqZ --> APP_2lH6Ty4
 FNC_EhfOy5 --> DOB_ApaPcg : accesses
 FNC_wHsa2g --> DOB_ApaPcg : accesses
 APP_lmO0mp --> APP_e2zPs6
@@ -135,5 +141,6 @@ APP_lmO0mp --> APP_e2zPs6
 APP_lmO0mp -[hidden]right- APP_JqIBPJ
 APP_JqIBPJ -[hidden]right- APP_KqDjXG
 APP_KqDjXG -[hidden]right- APP_OZbaBh
+APP_OZbaBh -[hidden]right- APP_2lH6Ty4
 
 @enduml
