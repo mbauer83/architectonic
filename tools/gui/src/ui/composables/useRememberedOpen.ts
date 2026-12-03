@@ -3,8 +3,9 @@
  * and Properties panels), so a storage that refuses (a private window) only means the panel opens as `initially`.
  */
 import { ref } from 'vue'
+import type { StorageKey } from '../lib/applicationStorage'
 
-const read = (key: string, initially: boolean): boolean => {
+const read = (key: StorageKey, initially: boolean): boolean => {
   try {
     const stored = window.localStorage.getItem(key)
     return stored === null ? initially : stored === 'open'
@@ -13,7 +14,7 @@ const read = (key: string, initially: boolean): boolean => {
   }
 }
 
-const remember = (key: string, open: boolean) => {
+const remember = (key: StorageKey, open: boolean) => {
   try {
     window.localStorage.setItem(key, open ? 'open' : 'closed')
   } catch {
@@ -21,7 +22,7 @@ const remember = (key: string, open: boolean) => {
   }
 }
 
-export function useRememberedOpen(key: string, initially: boolean) {
+export function useRememberedOpen(key: StorageKey, initially: boolean) {
   const open = ref(read(key, initially))
   const set = (value: boolean) => {
     open.value = value

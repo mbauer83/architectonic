@@ -1,8 +1,9 @@
 import { computed, ref } from 'vue'
 import { rememberFlag, rememberedFlag } from '../lib/rememberedFlag'
+import { STORAGE_KEYS } from '../lib/applicationStorage'
 
 /** Remembered per browser: a reader who closes the panel to arrange wants it closed next time too. */
-const PANEL_KEY = 'arch_diagram_edit_panel'
+const PANEL_KEY = STORAGE_KEYS.editPanel
 
 /**
  * The edit mode's panel beside the canvas (owner, Q22): open or closed from the panel icon at the end

@@ -14,6 +14,7 @@ import {
   KEY_SCHEME_CHOICES, type DetectedScheme, type KeySchemeChoice, detectKeyScheme,
 } from '../lib/keyboardScheme'
 import { rememberChoice, rememberedChoice } from '../lib/rememberedChoice'
+import { STORAGE_KEYS, type StorageKey } from '../lib/applicationStorage'
 
 /** When Save shows the list of changes first: only when the model changes (default), or always (Q3). */
 export type SaveListChoice = 'model' | 'always'
@@ -24,14 +25,14 @@ export const SAVE_LIST_CHOICES: readonly SaveListChoice[] = ['model', 'always']
 
 /** Where each preference is kept in this browser. */
 export const PREFERENCE_KEYS = {
-  rectangle: 'arch.preferences.rectangle',
-  snapping: 'arch.preferences.snapping',
-  keys: 'arch.preferences.keys',
-  saveList: 'arch.preferences.save-list',
+  rectangle: STORAGE_KEYS.rectanglePreference,
+  snapping: STORAGE_KEYS.snappingPreference,
+  keys: STORAGE_KEYS.keysPreference,
+  saveList: STORAGE_KEYS.saveListPreference,
 } as const
 
 /** One preference: its value, read back from this browser, and setting it, which remembers it. */
-const preference = <Choice extends string>(key: string, choices: readonly Choice[], fallback: Choice) => {
+const preference = <Choice extends string>(key: StorageKey, choices: readonly Choice[], fallback: Choice) => {
   const value = shallowRef<Choice>(rememberedChoice(key, choices) ?? fallback)
   const set = (choice: Choice) => {
     value.value = choice

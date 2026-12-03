@@ -15,8 +15,9 @@ import { diagramListParams, savedGroupToMerge } from './listRequestParams'
 import { collectionOf, countedCollections } from '../lib/collectionCounts'
 import { useQuery } from './useQuery'
 import { useTierFacet } from './useTierFacet'
+import { STORAGE_KEYS } from '../lib/applicationStorage'
 
-const STORAGE_KEY = 'arch_group_diagram-collection'
+const STORAGE_KEY = STORAGE_KEYS.groupDiagramCollection
 
 const matchesFilter = (d: DiagramSummary, filterKey: string): boolean => {
   if (!filterKey) return true

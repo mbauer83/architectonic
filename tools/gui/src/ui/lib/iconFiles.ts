@@ -1,4 +1,5 @@
 import type { IconUploadForDiagram } from './diagramIcons'
+import { STORAGE_KEYS } from './applicationStorage'
 
 /**
  * A chosen image file as an icon upload: its content base64-encoded, its format from its media type,
@@ -11,7 +12,7 @@ const FORMATS: Readonly<Record<string, IconUploadForDiagram['source_format']>> =
 
 export const ICON_FILE_TYPES = Object.keys(FORMATS).join(',')
 
-const ATTRIBUTION_KEY = 'arch.icons.lastAttribution'
+const ATTRIBUTION_KEY = STORAGE_KEYS.iconAttribution
 
 /** The attribution last given in this session, so adding a vendor's set asks for it once. */
 export const rememberedAttribution = (): string => {

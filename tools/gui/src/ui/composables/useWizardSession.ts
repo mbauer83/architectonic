@@ -1,4 +1,5 @@
 import { reactive, watch } from 'vue'
+import { STORAGE_KEYS } from '../lib/applicationStorage'
 
 export interface WizardCreatedEntity {
   readonly artifactId: string
@@ -51,7 +52,7 @@ export interface WizardStorage {
 // v2: added createdConnections + commit-ready suggestion fields (sourceId/connectionType/
 // targetId/etc.) — a v1 session would render suggestions with no way to commit them, so the
 // key bumps rather than silently coexisting with the old shape.
-export const WIZARD_SESSION_STORAGE_KEY = 'arch.model-wizard.session.v2'
+export const WIZARD_SESSION_STORAGE_KEY = STORAGE_KEYS.wizardSession
 
 export const initialWizardSessionState = (): WizardSessionState => ({
   activeDomain: null,

@@ -8,11 +8,12 @@
  * Storage can refuse — a private window, blocked site data — and then the choice holds for this page
  * only. The diagram paper is not the theme's: it stays light whatever is chosen here.
  */
+import { STORAGE_KEYS } from './applicationStorage'
 export type ThemeChoice = 'system' | 'light' | 'dark'
 
 export const THEME_CHOICES: readonly ThemeChoice[] = ['system', 'light', 'dark']
 
-export const THEME_STORAGE_KEY = 'arch.preferences.theme'
+export const THEME_STORAGE_KEY = STORAGE_KEYS.themePreference
 
 const isChoice = (value: unknown): value is ThemeChoice =>
   typeof value === 'string' && (THEME_CHOICES as readonly string[]).includes(value)
