@@ -11,7 +11,6 @@ import functools
 import logging
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
-from urllib.parse import urlsplit
 
 from src.application.access.acting import CommitAttribution
 from src.application.access.activation import (
@@ -278,7 +277,7 @@ class AccessRuntime:
         with self.identity.store.reading() as view:
             account = view.account(principal.id)
         login = _one_line(account.login if account and account.login else principal.id)
-        host = urlsplit(self.settings.public_origin or "").hostname or "localhost"
+        host = self.settings.public_host or "localhost"
         via = f' via token "{_one_line(principal.token.name)}"' if principal.token is not None else ""
         return CommitAttribution(
             author_name=_one_line(account.display_name if account and account.display_name else login),
@@ -302,7 +301,7 @@ class AccessRuntime:
     ) -> Decision:
         """Whether `principal` could perform `operation` here — asked to decide what to offer, and not logged."""
         decision = self._decided(principal, operation, resource)
-        if isinstance(decision, Denied) and decision.reason == "not_permitted" and _is_placed_in_a_space(operation):
+        if isinstance(decision, Denied) and decision.reason in _PLACED_AGAIN and _is_placed_in_a_space(operation):
             return self._within_a_space(principal, operation, resource, decision)
         return decision
 
@@ -382,6 +381,11 @@ class AccessRuntime:
                 now=epoch_seconds(),
             )
         return decision
+
+
+#: The refusals of an operation on the engagement as a whole that are decided again for each of its spaces:
+#: a role that reaches only some of them, and a token narrowed to some of them.
+_PLACED_AGAIN = frozenset({"not_permitted", "token_space"})
 
 
 def _is_placed_in_a_space(operation: Operation) -> bool:

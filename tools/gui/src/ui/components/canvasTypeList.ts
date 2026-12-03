@@ -5,6 +5,7 @@
  * filter narrowing it as one types. The layer's colour is the ontology's (`ui/lib/domains`), never here.
  */
 import { FRAMEWORK_GROUPS, getDomainLabel } from '../lib/domains'
+import { STORAGE_KEYS } from '../lib/applicationStorage'
 
 export interface TypeRow {
   readonly type: string
@@ -67,7 +68,7 @@ export const typeSections = (
 }
 
 /** Where this browser keeps the types it used last; the key the canvas has always used. */
-export const RECENT_TYPES_KEY = 'diagram-recent-model-types'
+export const RECENT_TYPES_KEY = STORAGE_KEYS.recentModelTypes
 /** How many recent types the list offers. */
 export const RECENT_TYPES_SHOWN = 5
 

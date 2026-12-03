@@ -17,6 +17,8 @@ _FIELDS: dict[RefusalCode, str] = {
     "login_taken": "login",
     "email_taken": "email",
     "password_unacceptable": "password",
+    "password_common": "password",
+    "password_contains_context_word": "password",
     "token_lifetime": "lifetime_days",
     "token_name": "name",
     "unknown_role": "role",

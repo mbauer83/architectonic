@@ -53,7 +53,7 @@ def decided_cell(
     """The mask's answer for `action` on `cell`, with what decided it."""
     answer = authorizer.answer_cells(principal.id, facts, (cell,))[(cell, action)]
     links = {grant.link_id: grant for grant in facts.grants}
-    reason = _refusal(answer.permitted, answer.errors, within_the_credential(principal, action, engagement))
+    reason = _refusal(answer.permitted, answer.errors, within_the_credential(principal, action, engagement, cell))
     return CellDecision(
         action=action, permitted=reason is None, reason=reason,
         policies=answer.errors or tuple(policy for policy in answer.determining if policy not in links),

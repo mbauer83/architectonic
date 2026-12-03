@@ -16917,10 +16917,12 @@ export interface components {
         /**
          * PasswordRuleResponse
          * @description What a new password must be, as the server checks it — for a page to say under the field before
-         *     anything is typed. Beyond its length, a password is refused that is among the first anyone would try,
-         *     or that is the account's own name; the refusal says which.
+         *     anything is typed: its length, and each further condition as a sentence to show as it is. A refusal
+         *     names the condition it applied.
          */
         PasswordRuleResponse: {
+            /** Conditions */
+            conditions: string[];
             /** Maximum Length */
             maximum_length: number;
             /** Minimum Length */

@@ -28,11 +28,12 @@ import type { DataTableColumn, SortDirection } from '../components/DataTable.typ
 import { domainStyle, friendlyEntityId, getDomainLabel, getEntityConnectionTotal } from '../lib/domains'
 import { formatLastModified, lastModifiedTitle } from '../lib/lastModified'
 import { entityCreateRoute, entityDetailRoute, filtersToEntityCriteriaMapping, isServerSortKey, sortEntityRows } from './EntitiesView.helpers'
+import { STORAGE_KEYS } from '../lib/applicationStorage'
 
 type ViewMode = 'table' | 'treemap'
 
 const PAGE_SIZE = 50
-const STORAGE_KEY = 'arch_group_model-project'
+const STORAGE_KEY = STORAGE_KEYS.groupModelProject
 
 const svc = inject(modelServiceKey)!
 const route = useRoute()

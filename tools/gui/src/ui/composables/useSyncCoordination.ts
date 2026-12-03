@@ -13,11 +13,12 @@ import {
   isWriteBlockChangedEvent,
   parseEventData,
 } from '../lib/syncEvents'
+import { STORAGE_KEYS } from '../lib/applicationStorage'
 
 type Toast = (message: string, type?: 'info' | 'warn' | 'error', durationMs?: number) => void
 
-const SYNC_STATUS_CACHE_KEY = 'arch.gui.sync-status.cache.v1'
-const SYNC_STATUS_LEASE_KEY = 'arch.gui.sync-status.lease.v1'
+const SYNC_STATUS_CACHE_KEY = STORAGE_KEYS.syncStatusCache
+const SYNC_STATUS_LEASE_KEY = STORAGE_KEYS.syncStatusLease
 const SYNC_STATUS_LEASE_MS = 90_000
 const SYNC_STATUS_LEASE_RENEW_MS = 30_000
 const SYNC_STATUS_RECONCILE_MS = 120_000

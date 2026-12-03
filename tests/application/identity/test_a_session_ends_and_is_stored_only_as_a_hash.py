@@ -7,7 +7,7 @@ import sqlite3
 from pathlib import Path
 
 from src.application.identity.context import IdentityPeriods
-from src.application.identity.sessions import log_in, log_out, principal_of_session
+from src.application.identity.sessions import LoggedIn, LoginRefused, log_in, log_out, principal_of_session
 from tests.support.identity_fixtures import NOW, PASSWORD, account, identity_in
 
 _PERIODS = IdentityPeriods(session_idle_seconds=30 * 60, session_absolute_seconds=12 * 3600)
@@ -19,7 +19,7 @@ def test_a_login_gives_a_session_for_that_account(tmp_path: Path) -> None:
 
     logged_in = log_in(identity, login="ada", password=PASSWORD, now=NOW)
 
-    assert logged_in is not None
+    assert isinstance(logged_in, LoggedIn)
     assert logged_in.principal.id == ada.id and logged_in.principal.in_session
     assert principal_of_session(identity, logged_in.session_id, now=NOW + 5) == logged_in.principal
 
@@ -28,7 +28,7 @@ def test_the_login_name_is_matched_without_regard_to_case(tmp_path: Path) -> Non
     identity = identity_in(tmp_path)
     account(identity, "Ada")
 
-    assert log_in(identity, login=" ADA ", password=PASSWORD, now=NOW) is not None
+    assert isinstance(log_in(identity, login=" ADA ", password=PASSWORD, now=NOW), LoggedIn)
 
 
 def test_a_session_ends_when_idle_too_long(tmp_path: Path) -> None:
@@ -58,11 +58,11 @@ def test_logging_in_again_ends_the_session_the_browser_held(tmp_path: Path) -> N
     identity = identity_in(tmp_path)
     account(identity, "ada")
     first = log_in(identity, login="ada", password=PASSWORD, now=NOW)
-    assert first is not None
+    assert isinstance(first, LoggedIn)
 
     second = log_in(identity, login="ada", password=PASSWORD, replacing_session_id=first.session_id, now=NOW + 1)
 
-    assert second is not None and second.session_id != first.session_id
+    assert isinstance(second, LoggedIn) and second.session_id != first.session_id
     assert principal_of_session(identity, first.session_id, now=NOW + 2) is None
     assert principal_of_session(identity, second.session_id, now=NOW + 2) is not None
 
@@ -71,9 +71,10 @@ def test_a_failed_login_also_ends_the_session_the_browser_held(tmp_path: Path) -
     identity = identity_in(tmp_path)
     account(identity, "ada")
     first = log_in(identity, login="ada", password=PASSWORD, now=NOW)
-    assert first is not None
+    assert isinstance(first, LoggedIn)
 
-    assert log_in(identity, login="ada", password="wrong", replacing_session_id=first.session_id, now=NOW + 1) is None
+    refused = log_in(identity, login="ada", password="wrong", replacing_session_id=first.session_id, now=NOW + 1)
+    assert isinstance(refused, LoginRefused)
     assert principal_of_session(identity, first.session_id, now=NOW + 2) is None
 
 
@@ -104,7 +105,7 @@ def test_a_copy_of_the_store_yields_no_usable_session_id(tmp_path: Path) -> None
     the deployment accepts: every value in the `sessions` table, presented as a session id, is refused."""
     identity = identity_in(tmp_path / "live")
     account(identity, "ada")
-    assert log_in(identity, login="ada", password=PASSWORD, now=NOW) is not None
+    assert isinstance(log_in(identity, login="ada", password=PASSWORD, now=NOW), LoggedIn)
     identity.store.close()  # type: ignore[attr-defined]
     shutil.copytree(tmp_path / "live", tmp_path / "copy")
 

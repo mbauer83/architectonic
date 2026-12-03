@@ -9,6 +9,7 @@ import type { GroupAxis, GroupList, ModuleSummary } from '../../domain'
 import type { RepoError } from '../../ports/ModelRepository'
 import EntityGroupNavTree from '../components/EntityGroupNavTree.vue'
 import GroupSelector from '../components/GroupSelector.vue'
+import { STORAGE_KEYS } from '../lib/applicationStorage'
 
 type Axis = GroupAxis
 
@@ -19,11 +20,11 @@ const router = useRouter()
 const groupsState = useQuery<GroupList, RepoError>()
 const modulesState = useQuery<readonly ModuleSummary[], RepoError>()
 
-const STORAGE_KEYS: Record<Axis, string> = {
-  'model-project': 'arch_group_model-project',
-  'diagram-collection': 'arch_group_diagram-collection',
-  'document-collection': 'arch_group_document-collection',
-  'analysis-collection': 'arch_group_analysis-collection',
+const REMEMBERED_GROUP_KEYS: Record<Axis, string> = {
+  'model-project': STORAGE_KEYS.groupModelProject,
+  'diagram-collection': STORAGE_KEYS.groupDiagramCollection,
+  'document-collection': STORAGE_KEYS.groupDocumentCollection,
+  'analysis-collection': STORAGE_KEYS.groupAnalysisCollection,
 }
 const BROWSE_PATHS: Record<Axis, string> = {
   'model-project': '/entities',
@@ -55,7 +56,7 @@ const sidebarGroups = computed(() =>
 
 const onSidebarSelectGroup = (slug: string) => {
   if (!slug) return
-  localStorage.setItem(STORAGE_KEYS[props.axis], slug)
+  localStorage.setItem(REMEMBERED_GROUP_KEYS[props.axis], slug)
   void router.push({ path: BROWSE_PATHS[props.axis], query: { group: slug } })
 }
 const availableTypes = ref<string[]>([])
@@ -193,12 +194,12 @@ const toggleType = (target: string[], type: string) => {
 }
 
 const browseTo = () => {
-  localStorage.setItem(STORAGE_KEYS[props.axis], '')
+  localStorage.setItem(REMEMBERED_GROUP_KEYS[props.axis], '')
   void router.push(BROWSE_PATHS[props.axis])
 }
 
 const browseToGroup = (slug: string) => {
-  localStorage.setItem(STORAGE_KEYS[props.axis], slug)
+  localStorage.setItem(REMEMBERED_GROUP_KEYS[props.axis], slug)
   void router.push({ path: BROWSE_PATHS[props.axis], query: { group: slug } })
 }
 

@@ -22,8 +22,10 @@ const PROVIDER_PROFILE = {
   expires_at: null, groups: [],
 }
 
+const CONDITIONS = ['Not one of the most common passwords.', 'Not containing your login name.']
+
 const stateOf = (required: boolean, profile: unknown = null) => ({
-  password_rule: { minimum_length: 15, maximum_length: 128 },
+  password_rule: { minimum_length: 15, maximum_length: 128, conditions: CONDITIONS },
   mode: 'required', transport: 'https', authenticated: true, client_address: null, notices: [], mask: null,
   sso: null, engagements: [], grants: null, engagement: null,
   principal: {
@@ -66,6 +68,13 @@ describe('changing a password', () => {
     await shown(false, [])
 
     expect(host.querySelector('[data-testid="password-rule"]')?.textContent).toBe('Between 15 and 128 characters.')
+  })
+
+  it('states each further condition under the length, as the server words it', async () => {
+    await shown(false, [])
+
+    const said = [...host.querySelectorAll('[data-testid="password-condition"]')].map((one) => one.textContent)
+    expect(said).toEqual(CONDITIONS)
   })
 
   it('tells an account from the identity provider where its password is managed, and offers no form', async () => {

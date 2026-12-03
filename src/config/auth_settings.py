@@ -136,6 +136,11 @@ class AuthSettings:
         return self.mode == "required"
 
     @property
+    def public_host(self) -> str | None:
+        """The host name of `public_origin`: what browsers reach this deployment by; None where none is stated."""
+        return urlsplit(self.public_origin).hostname if self.public_origin else None
+
+    @property
     def serves_mcp_oauth(self) -> bool:
         """An authorization server's endpoints are served over HTTPS or not at all: a code or a token
         crossing a network in clear is a credential anyone on that network can take."""

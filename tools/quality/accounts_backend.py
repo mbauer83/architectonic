@@ -14,9 +14,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import signal
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -24,7 +26,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from tools.quality.fixture_backend import FixtureBackend, fixture_backend  # noqa: E402
-from tools.quality.fixture_workspace import ENGAGEMENT  # noqa: E402
+from tools.quality.fixture_workspace import ENGAGEMENT, assurance_child_env  # noqa: E402
 
 ADMINISTRATOR_LOGIN = "admin"
 #: Not a secret: the deployment it opens is this run's own and is deleted with it.
@@ -43,6 +45,22 @@ def _create_administrator(backend: FixtureBackend) -> None:
         raise RuntimeError(f"arch-identity init-administrator failed:\n{created.stderr}")
 
 
+def pin_this_process(root: Path) -> None:
+    """Point this process's own assurance seams inside `root`, as its children's already are.
+
+    The launcher builds the fixture in-process, through the product's own write tools, and those reach
+    the module registry, which probes the default assurance store and the credential store. Only the
+    children were handed `fixture_child_env`, so without this the launcher itself looked at the
+    developer's real `~/.config/arch-assurance`. Called before anything builds the registry; the same
+    definition as the children's, so parent and children name one store."""
+    os.environ.update(assurance_child_env(root))
+
+
+def _pinned(root: Path) -> Path:
+    pin_this_process(root)
+    return root
+
+
 def _stop(_signal: int, _frame: object) -> None:
     raise SystemExit(0)
 
@@ -55,8 +73,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     signal.signal(signal.SIGTERM, _stop)
-    with fixture_backend(
-        serving_accounts=True, public_host=args.public_host, second_engagement=args.second_engagement,
+    with tempfile.TemporaryDirectory(prefix="arch-fixture-") as directory, fixture_backend(
+        _pinned(Path(directory)), serving_accounts=True, public_host=args.public_host,
+        second_engagement=args.second_engagement,
     ) as backend:
         _create_administrator(backend)
         public_origin = f"http://{args.public_host}:{backend.port}" if args.public_host else backend.base_url

@@ -8,6 +8,7 @@ import { derivedOf, notDrawnOf } from '../../domain/diagramReadingLists'
 import { paintReading, type FlowOf } from '../lib/diagramReadingPaint'
 import { onReducedMotionChange, readerPrefersReducedMotion } from '../lib/motionPreference'
 import { rememberFlag, rememberedFlag } from '../lib/rememberedFlag'
+import { STORAGE_KEYS } from '../lib/applicationStorage'
 
 /** What the reader needs of the picture's selection: the selected entities and what everything is drawn as. */
 export interface ReaderSelection {
@@ -18,7 +19,7 @@ export interface ReaderSelection {
 }
 
 /** The flow toggle is remembered per browser: a reader who wants it on wants it on everywhere. */
-const FLOW_KEY = 'arch_diagram_reading_flow'
+const FLOW_KEY = STORAGE_KEYS.readingFlow
 
 /**
  * The diagram reader (B97) on a diagram page in view mode: select, and the rest steps back.

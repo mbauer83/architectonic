@@ -21,7 +21,7 @@ from src.application.identity.ports import IdentityChange, IdentityView
 from src.application.identity.records import Account, Group, GroupScope, Membership
 from src.application.identity.self_clearance import clearance_joined
 from src.application.identity.system_administrators import keeping_an_owner, owner_assignment
-from src.domain.identity.password_rule import password_refusal
+from src.domain.identity.password_rule import PasswordContext, password_refusal
 from src.domain.identity.principal import PrincipalId, new_principal_id
 
 
@@ -85,9 +85,11 @@ def refuse_an_address_of_another(view: IdentityView, email: str | None, account_
         raise IdentityRefused("email_taken", "That e-mail address is another account's.")
 
 
-def acceptable_password(password: str, login: str) -> None:
-    if refusal := password_refusal(password, account_name=login):
-        raise IdentityRefused("password_unacceptable", refusal)
+def acceptable_password(identity: Identity, password: str, *, login: str, display_name: str | None) -> None:
+    """Refuse `password` for the account named so, in this deployment, where the password rule does."""
+    context = PasswordContext(login=login, display_name=display_name, host=identity.host_name)
+    if refusal := password_refusal(password, context):
+        raise IdentityRefused(refusal.code, refusal.message)
 
 
 def create_account(
@@ -112,7 +114,7 @@ def create_account(
     """
     name = login.strip()
     if password is not None:
-        acceptable_password(password, name)
+        acceptable_password(identity, password, login=name, display_name=display_name)
     account = Account(
         id=account_id or new_principal_id(), login=name, display_name=display_name, email=email,
         password_hash=identity.hasher.hash(password) if password is not None else None,
@@ -135,7 +137,7 @@ def set_password(identity: Identity, principal_id: PrincipalId, password: str) -
     """Replace the account's password and end its sessions: whoever knew the old one is logged out."""
     with identity.store.writing() as change:
         account = existing_account(change, principal_id)
-        acceptable_password(password, account.login or "")
+        acceptable_password(identity, password, login=account.login or "", display_name=account.display_name)
         change.replace_account(replace(account, password_hash=identity.hasher.hash(password)))
         change.delete_sessions_of(principal_id)
         change.clear_login_failures(principal_id)

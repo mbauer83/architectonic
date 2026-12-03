@@ -16,7 +16,7 @@ from src.application.identity.accounts import (
 )
 from src.application.identity.context import Identity, IdentityPeriods
 from src.application.identity.restoration import restore, store_behind_journal
-from src.application.identity.sessions import log_in, principal_of_session
+from src.application.identity.sessions import LoggedIn, LoginRefused, log_in, principal_of_session
 from src.application.identity.system_administrators import system_administrators
 from src.application.identity.tokens import mint_token, principal_of_token, revoke_token
 from src.domain.identity.token_scope import TokenScope
@@ -77,14 +77,14 @@ def test_restoring_refuses_every_credential_and_keeps_what_was_revoked(tmp_path:
     x = account(identity, "x")
     t1 = mint_token(identity, owner.id, name="t1", scope=_SCOPE, now=NOW)
     session_before = log_in(identity, login="owner", password=PASSWORD, now=NOW)
-    assert session_before is not None
+    assert isinstance(session_before, LoggedIn)
     backup = _back_up(identity, tmp_path)
 
     t2 = mint_token(identity, owner.id, name="t2", scope=_SCOPE, now=NOW + 1)
     revoke_token(identity, t1.record.id, on_behalf_of=owner.id, now=NOW + 2)
     disable_account(identity, x.id, now=NOW + 3)
     session_after = log_in(identity, login="owner", password=PASSWORD, now=NOW + 4)
-    assert session_after is not None
+    assert isinstance(session_after, LoggedIn)
 
     restored = _copy_back(identity, tmp_path, backup)
     # In the backup T1 is not revoked and X is active: without a replay both would work again.
@@ -101,8 +101,8 @@ def test_restoring_refuses_every_credential_and_keeps_what_was_revoked(tmp_path:
     with restored.store.reading() as view:
         assert view.account(x.id).state == "disabled"  # type: ignore[union-attr]
         assert view.token(t1.record.id).revoked_at is not None  # type: ignore[union-attr]
-    assert log_in(restored, login="x", password=PASSWORD, now=NOW + 102) is None
-    assert log_in(restored, login="owner", password=PASSWORD, now=NOW + 102) is not None
+    assert isinstance(log_in(restored, login="x", password=PASSWORD, now=NOW + 102), LoginRefused)
+    assert isinstance(log_in(restored, login="owner", password=PASSWORD, now=NOW + 102), LoggedIn)
 
 
 def test_a_token_that_was_never_revoked_also_ends_at_a_restore(tmp_path: Path) -> None:
@@ -237,4 +237,4 @@ def test_disable_purge_then_restore_an_older_backup_leaves_the_account_disabled_
     with restored.store.reading() as view:
         after = view.account(ada.id)
     assert after is not None and after.state == "purged" and after.login is None and after.email is None
-    assert log_in(restored, login="ada", password=PASSWORD, now=NOW + 92 * _DAY + 1) is None
+    assert isinstance(log_in(restored, login="ada", password=PASSWORD, now=NOW + 92 * _DAY + 1), LoginRefused)

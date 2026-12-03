@@ -44,6 +44,19 @@ def test_a_scope_reaches_only_the_engagements_it_names() -> None:
     assert not scope.admits_engagement("ENG-B")
 
 
+def test_a_scope_naming_spaces_reaches_those_and_nothing_outside_them() -> None:
+    scope = TokenScope(engagements=frozenset({"ENG-A"}), spaces=frozenset({"front"}))
+
+    assert scope.admits_space("front")
+    assert not scope.admits_space("back")
+    assert not scope.admits_space(None), "content in no space is the engagement's, which the token is not for"
+
+
+@given(st.one_of(st.none(), st.text(max_size=12)))
+def test_a_scope_naming_no_space_is_not_narrowed(space: str | None) -> None:
+    assert TokenScope(engagements=frozenset({"ENG-A"})).admits_space(space)
+
+
 @pytest.mark.parametrize("engagements", [frozenset(), frozenset({""})])
 def test_a_scope_naming_no_engagement_is_refused(engagements: frozenset[str]) -> None:
     with pytest.raises(TokenScopeInvalid):

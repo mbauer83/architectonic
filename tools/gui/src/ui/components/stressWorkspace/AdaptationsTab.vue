@@ -162,7 +162,7 @@ const create = async () => {
     <template v-if="chosen">
       <div class="chosen-acts">
         <button
-          v-if="!abandoning"
+          v-if="!abandoning && target.known.value"
           type="button"
           class="btn btn-sm"
           data-testid="abandon-candidate"

@@ -9,7 +9,7 @@ import {
 /** The access surface's client: what it asks for, what it decodes, and how a refusal reaches a page. */
 
 const state = {
-  password_rule: { minimum_length: 15, maximum_length: 128 },
+  password_rule: { minimum_length: 15, maximum_length: 128, conditions: [] },
   mode: 'required', transport: 'http', authenticated: true, client_address: '10.20.1.5', notices: [],
   mask: null,
   sso: null,

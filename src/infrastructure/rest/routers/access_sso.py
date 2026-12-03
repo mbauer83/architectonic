@@ -13,11 +13,12 @@ from src.application.identity.context import IdentityRefused
 from src.application.identity.single_sign_on import GroupMapping, sign_in
 from src.domain.clock import epoch_seconds
 from src.infrastructure.backend.session_cookie import set_session_cookie
+from src.infrastructure.identity.login_log import log_login
 from src.infrastructure.identity.oidc_client import SignOnRefused, SingleSignOn
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import SingleSignOnStateResponse
 from src.infrastructure.rest.contracts.errors import ApiError, NotConfiguredDetails
-from src.infrastructure.rest.dependencies import access_dependency, account_caller
+from src.infrastructure.rest.dependencies import access_dependency, account_caller, client_address_of
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS_SIGN_IN, error_response, media_response
 
 logger = logging.getLogger(__name__)
@@ -108,9 +109,15 @@ async def complete_single_sign_on(
             ),
             now=now,
         )
-    except (SignOnRefused, IdentityRefused) as refused:
-        logger.warning("Single sign-on refused: %s", refused)
+    except IdentityRefused as refused:
+        log_login("single-sign-on", client=client_address_of(request), account=None, refused=refused.code,
+                  detail=str(refused))
         return _onward(REFUSED_PATH, provider.forget_cookie())
+    except SignOnRefused as refused:
+        log_login("single-sign-on", client=client_address_of(request), account=None, refused="provider_answer_refused",
+                  detail=str(refused))
+        return _onward(REFUSED_PATH, provider.forget_cookie())
+    log_login("single-sign-on", client=client_address_of(request), account=logged_in.principal.id)
     return _onward(
         onward,
         provider.forget_cookie(),

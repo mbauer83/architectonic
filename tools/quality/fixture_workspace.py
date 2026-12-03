@@ -54,6 +54,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from src.domain.deployment.layout import ENV_SIGNALS_DB_PATH  # noqa: E402
 from src.infrastructure.workspace.engagement_repo_template import (  # noqa: E402
     ensure_arch_repo_defaults,
 )
@@ -348,11 +349,16 @@ def assurance_db_path(root: Path) -> Path:
     return root / ".arch-assurance" / "store.db"
 
 
+def signals_db_path(root: Path) -> Path:
+    """The security-signal store beside the assurance store: left unset, it resolves into the source tree."""
+    return root / ".arch-assurance" / "security-signals.db"
+
+
 def assurance_child_env(root: Path, base: Mapping[str, str] | None = None) -> dict[str, str]:
     """`base` (default `os.environ`) with every assurance seam pointed inside `root`.
 
     One definition and two kinds of caller — the `arch-assurance` children that build the store, and
-    the backend child that serves it. They have to agree on all four: the credential *directory* is
+    the backend child that serves it. They have to agree on all of them: the credential *directory* is
     what makes the activation gate the builder writes the same gate the server reads, and two
     spellings of it would produce a store the server cannot open for a reason neither side reports.
 
@@ -372,6 +378,7 @@ def assurance_child_env(root: Path, base: Mapping[str, str] | None = None) -> di
     env.update({
         "ARCH_SETTINGS_PATH": str(assurance_settings_document(root)),
         "ARCH_ASSURANCE_DB_PATH": str(assurance_db_path(root)),
+        ENV_SIGNALS_DB_PATH: str(signals_db_path(root)),
         "ARCH_ASSURANCE_CREDENTIALS_DIR": str(credentials),
         "ARCH_ASSURANCE_MASTER_PASSWORD": FIXTURE_MASTER_PASSWORD,
         "ARCH_BACKEND_STATE_DIR": str(state_dir(root)),
@@ -382,7 +389,7 @@ def assurance_child_env(root: Path, base: Mapping[str, str] | None = None) -> di
 def fixture_child_env(root: Path, engagement: Path, enterprise: Path) -> dict[str, str]:
     """The complete environment for any child that must stay inside this fixture.
 
-    The repository roots on top of `assurance_child_env`'s four assurance seams and the state
+    The repository roots on top of `assurance_child_env`'s assurance seams and the state
     directory. One definition for all three kinds of child — the `arch-assurance` CLI, the content
     author, and the served backend — because they have to agree about every one of them: the store
     they open, the vault holding its gate, the settings that decide whether it opens at all, and the

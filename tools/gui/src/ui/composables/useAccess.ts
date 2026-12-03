@@ -3,6 +3,7 @@ import type { AccessNotice, AccessState, MaskCell } from '../../domain/schemas/a
 import { logIn, logOut, readAccessState } from '../../adapters/http/accessClient'
 import { engagementBase } from '../../adapters/http/apiAddress'
 import { ACCOUNT_ADDRESSES } from '../router/accountAddresses'
+import { forgetTheReadersWork } from '../lib/applicationStorage'
 
 /**
  * Who is using this page and how the deployment is reached — one state for the whole application.
@@ -112,8 +113,13 @@ export const useAccess = () => {
     reading = Promise.resolve(read)
   }
 
+  /**
+   * End the session, forget what the reader worked on in this browser (not their preferences), and reload at the
+   * login page.
+   */
   const signOut = async (): Promise<void> => {
     await logOut().catch(() => undefined)
+    forgetTheReadersWork()
     window.location.assign(`${engagementBase()}${LOGIN_PATH}?reason=signed-out`)
   }
 

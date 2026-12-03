@@ -32,7 +32,7 @@ const state = {
     id: 'usr_1', login: 'ada', display_name: 'Ada', system_administrator: false, credential: 'session',
     password_change_required: false, profile: null,
   },
-  password_rule: { minimum_length: 15, maximum_length: 1024 },
+  password_rule: { minimum_length: 15, maximum_length: 1024, conditions: [] },
 }
 
 /** The page, its server answering the access state and then `answers` in order. */

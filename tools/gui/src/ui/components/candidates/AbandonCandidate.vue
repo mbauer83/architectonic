@@ -18,7 +18,7 @@ const props = defineProps<{
 const emit = defineEmits<{ rejected: []; deleted: []; close: [] }>()
 
 const busy = ref(false)
-const held = computed(() => props.target.standing.value !== null)
+const held = computed(() => props.target.ids.value !== null)
 /** Rejecting is a move of the work's state, open to a draft or an offered candidate. */
 const rejectable = computed(() => props.state === 'draft' || props.state === 'candidate')
 

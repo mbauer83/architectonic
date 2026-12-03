@@ -44,7 +44,7 @@ describe('useCandidateTargetState', () => {
     const told: TargetWrite[] = []
     const target = useCandidateTargetState(access, (write) => told.push(write))
     await target.load('CAND-1')
-    expect(target.standing.value).toBeNull()
+    expect(target.standing.value).toBe('none')
 
     await target.open('apply', 'CAND-1')
     expect(target.preview.value?.ids).toEqual(IDS)
@@ -57,6 +57,26 @@ describe('useCandidateTargetState', () => {
     expect(target.preview.value).toBeNull()
   })
 
+  it('does not know where the target state stands until the read answers, nor where it fails', async () => {
+    const { access } = fakeAccess()
+    let answer: (read: { record: Record<string, unknown>; version: string }) => void = () => {}
+    const pending = new Promise<{ record: Record<string, unknown>; version: string }>((resolve) => { answer = resolve })
+    const target = useCandidateTargetState({ ...access, readCandidate: () => Effect.promise(() => pending) })
+    expect([target.standing.value, target.known.value]).toEqual(['unread', false])
+
+    const loading = target.load('CAND-1')
+    expect(target.known.value).toBe(false)
+    answer({ record: { id: 'CAND-1', 'target-state': IDS }, version: 'v' })
+    await loading
+    expect([target.known.value, target.ids.value]).toEqual([true, IDS])
+
+    const failing = useCandidateTargetState({
+      ...access, readCandidate: () => Effect.fail(new NetworkError({ status: 503, message: 'down' })),
+    })
+    await failing.load('CAND-1')
+    expect([failing.standing.value, failing.known.value, failing.ids.value]).toEqual(['unread', false, null])
+  })
+
   it('moves into the baseline, after which nothing stands', async () => {
     const { access, calls } = fakeAccess()
     const target = useCandidateTargetState(access)
@@ -65,7 +85,7 @@ describe('useCandidateTargetState', () => {
     await target.open('move', 'CAND-1')
     expect(await target.confirm()).toBe(true)
     expect(calls.slice(-2)).toEqual(['preview move CAND-1', 'write move CAND-1'])
-    expect(target.standing.value).toBeNull()
+    expect(target.standing.value).toBe('none')
   })
 
   it('keeps a refused move open and says why', async () => {
@@ -88,7 +108,7 @@ describe('useCandidateTargetState', () => {
     expect(await target.confirm()).toBe(true)
     expect(calls.slice(-2)).toEqual(['preview withdraw CAND-1', 'write withdraw CAND-1'])
     expect(told).toEqual(['apply', 'withdraw'])
-    expect(target.standing.value).toBeNull()
+    expect(target.standing.value).toBe('none')
   })
 
   it('shows what holds on to a target state and writes nothing', async () => {

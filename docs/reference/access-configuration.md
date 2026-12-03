@@ -136,7 +136,11 @@ names one account: one that another account already has is refused when an accou
 changed, and an identity provider's first sign-in with such an address creates no account. An address
 that is another account's login name signs neither in; each still signs in with its login name.
 
-Passwords have at least 15 characters. No character classes are required.
+Passwords have 15 to 128 characters. No character classes are required. A password is refused if it
+is one of the most common passwords (a bundled list of about 11,000), or if it contains the account's
+login name, its display name, the product's name or the host name of `auth.public_origin`. Case does
+not matter, and a word shorter than four characters is not looked for. The pages that set a password
+state these conditions under the field.
 
 &nbsp;
 
@@ -613,6 +617,9 @@ A client presents either a personal access token or a token it obtained by OAuth
 
 **Personal access tokens** work on every deployment with accounts, over HTTP and HTTPS. A person
 makes one on the **Access tokens** page, which also shows the client configuration to paste.
+A token made through the API may also name spaces. It then reaches only what those spaces hold of
+its engagements, and the enterprise baseline. Content in no space, the engagement's configuration
+and its candidate architectures are outside it, even where its owner reads them.
 
 **OAuth** is available where the deployment is served over HTTPS (`auth.transport: https`). A client
 that supports MCP authorization needs only the address: it is told where to obtain a token, opens

@@ -15,8 +15,9 @@ import { documentListParams, savedGroupToMerge } from './listRequestParams'
 import { collectionOf, countedCollections } from '../lib/collectionCounts'
 import { useQuery } from './useQuery'
 import { useTierFacet } from './useTierFacet'
+import { STORAGE_KEYS } from '../lib/applicationStorage'
 
-const STORAGE_KEY = 'arch_group_document-collection'
+const STORAGE_KEY = STORAGE_KEYS.groupDocumentCollection
 
 /**
  * Documents list state: tier facet (URL-backed), type/title filters, and the

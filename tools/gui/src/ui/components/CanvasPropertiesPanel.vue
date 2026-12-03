@@ -18,6 +18,7 @@ import type { PartCommand } from '../../ports/diagramWriteBodies'
 import { useRememberedOpen } from '../composables/useRememberedOpen'
 import EntityBindingPicker from './EntityBindingPicker.vue'
 import TypedPropertyInput from './TypedPropertyInput.vue'
+import { STORAGE_KEYS } from '../lib/applicationStorage'
 
 const props = defineProps<{
   sheet: PropertiesSheet | null
@@ -27,7 +28,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ apply: [commands: readonly PartCommand[]]; ask: [question: Confirmation] }>()
 /** Collapsible beside the picture, remembered in this browser like the Shapes panel (coordinator, part 2 Q2). */
-const panel = useRememberedOpen('arch.canvas.properties-panel', true)
+const panel = useRememberedOpen(STORAGE_KEYS.propertiesPanel, true)
 
 const said = computed(() => (props.node === null ? []
   : props.findings.filter((one) => one.severity !== 'error' && one.subjects.includes(props.node ?? ''))))

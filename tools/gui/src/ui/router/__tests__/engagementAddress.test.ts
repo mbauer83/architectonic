@@ -8,7 +8,7 @@ import { addressIn, engagementRedirect, navigationFrom, offersAChoice } from '..
  */
 
 const stateOf = (over: Partial<AccessState>): AccessState => ({
-  password_rule: { minimum_length: 15, maximum_length: 128 },
+  password_rule: { minimum_length: 15, maximum_length: 128, conditions: [] },
   mode: 'required', transport: 'https', authenticated: true, principal: null, client_address: null,
   notices: [], mask: null, sso: null, engagements: [], grants: null, engagement: null, ...over,
 })

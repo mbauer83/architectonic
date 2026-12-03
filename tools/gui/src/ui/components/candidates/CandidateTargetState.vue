@@ -18,7 +18,7 @@ import FieldChangeView from './FieldChangeView.vue'
 
 const props = defineProps<{ target: CandidateTargetState; candidateId: string; name: string }>()
 
-const standing = computed(() => props.target.standing.value)
+const standing = computed(() => props.target.ids.value)
 const preview = computed(() => {
   const shown = props.target.preview.value
   return shown?.candidate === props.candidateId ? shown : null

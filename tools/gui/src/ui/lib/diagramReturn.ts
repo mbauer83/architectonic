@@ -1,4 +1,5 @@
 import type { ReadingView } from '../../domain/diagramReading'
+import { STORAGE_KEYS } from './applicationStorage'
 
 /**
  * Where a reader was on a diagram when a link took them to another (owner OD-ref, SQ-ref4): so that Back comes
@@ -9,7 +10,7 @@ import type { ReadingView } from '../../domain/diagramReading'
  * returns to, where it came back from (`history.state.forward`), and that must be the page the link opened. A
  * storage that refuses leaves Back plain.
  */
-const KEY = 'arch.diagram-return'
+const KEY = STORAGE_KEYS.diagramReturn
 
 export interface ReturnPoint {
   readonly diagramId: string

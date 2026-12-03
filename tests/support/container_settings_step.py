@@ -28,11 +28,35 @@ def settings_step() -> str:
     return match.group(1)
 
 
+def _stated(stated: Mapping[str, str]) -> dict[str, str]:
+    """The environment with `stated` as the only `.env` values, and assurance off."""
+    env = {name: value for name, value in os.environ.items() if not name.startswith("ARCH_")}
+    return {**env, "ARCH_ASSURANCE_ON": "false", **stated}
+
+
 def run_settings_step(settings: Path, document: Mapping[str, Any], stated: Mapping[str, str]) -> dict[str, Any]:
     """Write `document` to `settings`, run the step with the `.env` values `stated` (every other toggle the step
     reads unset, and assurance off), and answer the document it leaves."""
     settings.write_text(yaml.safe_dump(dict(document)), encoding="utf-8")
-    env = {name: value for name, value in os.environ.items() if not name.startswith("ARCH_")}
-    env = {**env, "ARCH_ASSURANCE_ON": "false", **stated}
-    subprocess.run([sys.executable, "-", str(settings)], input=settings_step(), text=True, env=env, check=True)
+    subprocess.run(
+        [sys.executable, "-", str(settings)], input=settings_step(), text=True, env=_stated(stated), check=True,
+    )
     return yaml.safe_load(settings.read_text(encoding="utf-8"))
+
+
+def settings_step_refusal(settings: Path, document: Mapping[str, Any], stated: Mapping[str, str]) -> str:
+    """What the step says when it stops the start for `stated`; it must stop."""
+    settings.write_text(yaml.safe_dump(dict(document)), encoding="utf-8")
+    ran = subprocess.run(
+        [sys.executable, "-", str(settings)], input=settings_step(), text=True, env=_stated(stated),
+        capture_output=True, check=False,
+    )
+    assert ran.returncode != 0, "the settings step let the start go on"
+    return ran.stderr
+
+
+def remote_without_auth_flag(stated: Mapping[str, str]) -> str:
+    """What the library's `remote_without_auth_flag` gives the backend for the `.env` values `stated`."""
+    script = f'. "{REPO_ROOT / "docker" / "container-settings.sh"}"; remote_without_auth_flag'
+    ran = subprocess.run(["sh", "-c", script], text=True, env=_stated(stated), capture_output=True, check=True)
+    return ran.stdout.strip()

@@ -342,8 +342,8 @@ ARCH_IDENTITY_PEPPER_FILE=/run/secrets/identity-pepper
 ```
 
 Because the backend authenticates every request, it may listen on all of the container's
-interfaces, and the compose file passes no `--allow-remote-without-auth`. The first system
-administrator is created inside the container, once:
+interfaces. With accounts on, the start stops with a message naming `ARCH_PUBLIC_ORIGIN` when it
+is not set. The first system administrator is created inside the container, once:
 
 ```bash
 docker compose exec app arch-identity init-administrator --login <name>
@@ -351,6 +351,18 @@ docker compose exec app arch-identity init-administrator --login <name>
 
 Everything else about accounts (roles, groups, tokens, single sign-on) is described in
 [Accounts and Access: Configuration](access-configuration.md).
+
+**Without accounts.** A deployment that served its intranet before accounts existed, on a network
+that guards the address itself, can keep doing so. Set both lines in `.env`:
+
+```ini
+ARCH_AUTH_MODE=none
+ARCH_ALLOW_REMOTE_WITHOUT_AUTH=true
+```
+
+Every request is then served without sign-in to anyone who can reach the address, and
+`ARCH_PUBLIC_ORIGIN` is not needed. Either line alone leaves the backend refusing to serve
+beyond the container's loopback.
 
 **A host name of its own.** Give the deployment a host name that no other web application
 uses. A browser keeps the session cookie per host name, whatever the port, so another
@@ -365,6 +377,18 @@ The backend answers only to those names and the loopback names, and refuses any 
 `Host` with `421` on the GUI, REST and MCP alike, so a web page cannot reach it by
 pointing a domain of its own at the address. Add an IP address (`10.0.0.5:*`) only if
 clients use it. `*` turns the check off.
+
+**An intranet without a DNS name.** Where the deployment cannot be given a host name, it may be
+addressed by the Docker host's IPv4 address:
+
+```ini
+ARCH_PUBLIC_ORIGIN=http://10.20.30.40:8000
+ARCH_ALLOWED_HOSTS=10.20.30.40:*
+```
+
+That address must then serve no other web application on any port, because a browser scopes
+cookies to the host and not to the port. Everyone uses that one address: a session started
+there is not sent to the same machine under another name.
 
 **What plain HTTP leaves exposed.** Over HTTP, passwords, session cookies, personal access
 tokens and the repositories' content cross the network unencrypted. Anyone who can read the
@@ -695,8 +719,13 @@ mapping and worked report examples, and the
 
 The backend writes its log to standard output, so Docker's logging driver collects it:
 `docker compose logs app` reads it. `docker-compose.yml` sets the `json-file` driver to keep at most
-five files of 10 MB each, about the last 50 MB of log; change `logging.options` there, or point the
+three files of 10 MB each, about the last 30 MB of log; change `logging.options` there, or point the
 driver at the organisation's log collector, to keep it longer.
+
+Every login is one entry in that log, a success at `INFO` and a refusal at `WARNING`. An entry names
+the method (`password`, `single-sign-on` or `password-link`), the account's opaque id, the client
+address and, for a refusal, its reason. Where the login names no account, the account is `unknown`.
+No entry carries a password, or what was typed for a login that names no account.
 
 Three stores keep records about people, each with a retention of its own, set in the `auth` section
 ([Every `auth.*` setting](access-configuration.md#every-auth-setting)):

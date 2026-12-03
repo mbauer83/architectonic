@@ -11,10 +11,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 import yaml  # type: ignore[import-untyped]
 
+from src.config.allowed_hosts import ENV_ALLOWED_HOSTS, allowed_hosts
 from src.config.auth_settings import auth_settings_from
-from tests.support.container_settings_step import run_settings_step
+from tests.support.container_settings_step import remote_without_auth_flag, run_settings_step, settings_step_refusal
 from tests.support.source_paths import REPO_ROOT
 
 _TEMPLATE = yaml.safe_load((REPO_ROOT / "config" / "settings.server.yaml").read_text(encoding="utf-8"))
@@ -56,3 +58,51 @@ def test_the_trusted_proxy_is_the_address_compose_gives_caddy() -> None:
 
     assert caddy == "${ARCH_CADDY_ADDRESS:-172.30.53.10}"
     assert app["ARCH_TRUSTED_PROXIES"] == "${ARCH_TRUSTED_PROXIES:-" + caddy + "}"
+
+
+def test_with_accounts_a_missing_public_origin_stops_the_start_and_names_the_variable(tmp_path: Path) -> None:
+    """Compose no longer refuses the whole file for it (`:?`): the way back without accounts needs none."""
+    said = settings_step_refusal(
+        tmp_path / "settings.yaml", _TEMPLATE, {"ARCH_AUTH_MODE": "required", "ARCH_AUTH_TRANSPORT": "http"},
+    )
+
+    assert "ARCH_PUBLIC_ORIGIN" in said and "ARCH_ALLOW_REMOTE_WITHOUT_AUTH" in said
+    assert "ARCH_PUBLIC_ORIGIN:?" not in (REPO_ROOT / "docker-compose.yml").read_text(encoding="utf-8")
+
+
+def test_without_accounts_no_public_origin_is_needed(tmp_path: Path) -> None:
+    live = run_settings_step(tmp_path / "settings.yaml", _TEMPLATE, {"ARCH_AUTH_MODE": "none"})
+
+    assert auth_settings_from(live["auth"]).required is False
+
+
+@pytest.mark.parametrize(
+    ("stated", "flag"),
+    [
+        ({"ARCH_AUTH_MODE": "none", "ARCH_ALLOW_REMOTE_WITHOUT_AUTH": "true"}, "--allow-remote-without-auth"),
+        ({"ARCH_AUTH_MODE": "none"}, ""),
+        ({"ARCH_AUTH_MODE": "none", "ARCH_ALLOW_REMOTE_WITHOUT_AUTH": "false"}, ""),
+        ({"ARCH_AUTH_MODE": "required", "ARCH_ALLOW_REMOTE_WITHOUT_AUTH": "true"}, ""),
+        ({"ARCH_ALLOW_REMOTE_WITHOUT_AUTH": "true"}, ""),
+    ],
+)
+def test_the_backend_serves_beyond_the_loopback_without_accounts_only_where_both_are_stated(
+    stated: dict[str, str], flag: str,
+) -> None:
+    assert remote_without_auth_flag(stated) == flag
+
+
+def test_compose_states_the_way_back_and_keeps_three_log_files_of_ten_megabytes() -> None:
+    app = _COMPOSE["services"]["app"]
+
+    assert app["environment"]["ARCH_ALLOW_REMOTE_WITHOUT_AUTH"] == "${ARCH_ALLOW_REMOTE_WITHOUT_AUTH:-false}"
+    assert app["logging"]["options"] == {"max-size": "10m", "max-file": "3"}
+
+
+def test_an_intranet_without_a_dns_name_is_served_at_its_ipv4_address(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = auth_settings_from({"mode": "required", "transport": "http", "public_origin": "http://10.20.30.40:8000"})
+    monkeypatch.setenv(ENV_ALLOWED_HOSTS, "10.20.30.40:*")
+
+    assert (settings.public_origin, settings.public_host) == ("http://10.20.30.40:8000", "10.20.30.40")
+    assert allowed_hosts().permits("10.20.30.40:8000")
+    assert not allowed_hosts().permits("10.20.30.41:8000")

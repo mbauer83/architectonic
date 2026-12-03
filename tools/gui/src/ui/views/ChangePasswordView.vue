@@ -17,6 +17,7 @@ import { AccessRefused, refusalMessage, replaceOwnPassword } from '../../adapter
 import { engagementBase } from '../../adapters/http/apiAddress'
 import { LOGIN_PATH, mustReplacePassword, useAccess } from '../composables/useAccess'
 import { repeatedPasswordProblem } from '../lib/passwordForm'
+import PasswordRuleNote from '../components/PasswordRuleNote.vue'
 
 const { state, principal, unencrypted, signOut } = useAccess()
 const required = computed(() => state.value !== null && mustReplacePassword(state.value))
@@ -120,11 +121,10 @@ const submit = async () => {
           required
           :aria-invalid="refusedField === 'new'"
         >
-        <span
+        <PasswordRuleNote
           v-if="rule"
-          class="change-password-rule"
-          data-testid="password-rule"
-        >Between {{ rule.minimum_length }} and {{ rule.maximum_length }} characters.</span>
+          :rule="rule"
+        />
         <span
           v-if="failure && refusedField === 'new'"
           class="change-password-failure"
@@ -187,7 +187,6 @@ const submit = async () => {
 }
 .change-password-failure { font-size: 13px; color: #dc2626; margin: 0; }
 .change-password-note { font-size: 13px; color: var(--text-2); margin: 0; }
-.change-password-rule { font-size: 12px; color: var(--muted); }
 .change-password-submit {
   padding: 8px 12px; font-size: 14px; font-weight: 600; color: #fff; background: var(--accent);
   border: 0; border-radius: 4px; cursor: pointer;

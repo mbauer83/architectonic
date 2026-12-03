@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { can, loadAccess, mustLogIn, resetAccessForTest, useAccess, useCan } from '../useAccess'
+import { STORAGE_KEYS } from '../../lib/applicationStorage'
 
 /**
  * The page's one access state: what it says about the transport, and that logging out leaves nothing
@@ -8,7 +9,7 @@ import { can, loadAccess, mustLogIn, resetAccessForTest, useAccess, useCan } fro
  */
 
 const stateOf = (over: Record<string, unknown>) => ({
-  password_rule: { minimum_length: 15, maximum_length: 128 },
+  password_rule: { minimum_length: 15, maximum_length: 128, conditions: [] },
   mode: 'required', transport: 'http', authenticated: false, principal: null, client_address: null, notices: [],
   mask: null,
   sso: null,
@@ -106,6 +107,25 @@ describe('logging in and out', () => {
 
     expect(fetched.mock.calls[0]?.[1]).toMatchObject({ method: 'DELETE' })
     expect(assign).toHaveBeenCalledWith('/login?reason=signed-out')
+  })
+
+  it('forgets what the reader worked on in this browser, and keeps their preferences and what another page wrote', async () => {
+    serving(undefined)
+    vi.stubGlobal('location', { ...window.location, assign: vi.fn() })
+    localStorage.setItem(STORAGE_KEYS.syncStatusCache, '{"status":"clean"}')
+    localStorage.setItem(STORAGE_KEYS.groupModelProject, 'secret-project')
+    sessionStorage.setItem(STORAGE_KEYS.diagramReturn, '{"diagramId":"DIA@1.x"}')
+    localStorage.setItem(STORAGE_KEYS.themePreference, 'dark')
+    localStorage.setItem('another-page-on-this-origin', 'kept')
+
+    await useAccess().signOut()
+
+    expect(localStorage.getItem(STORAGE_KEYS.syncStatusCache)).toBeNull()
+    expect(localStorage.getItem(STORAGE_KEYS.groupModelProject)).toBeNull()
+    expect(sessionStorage.getItem(STORAGE_KEYS.diagramReturn)).toBeNull()
+    expect(localStorage.getItem(STORAGE_KEYS.themePreference)).toBe('dark')
+    expect(localStorage.getItem('another-page-on-this-origin')).toBe('kept')
+    localStorage.clear()
   })
 
   it('reloads even when the server could not be told', async () => {

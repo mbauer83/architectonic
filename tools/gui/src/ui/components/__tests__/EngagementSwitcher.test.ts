@@ -13,7 +13,7 @@ let host: HTMLElement = document.createElement('div')
 
 const shown = async (engagements: string[], engagement: string | null) => {
   vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({
-    password_rule: { minimum_length: 15, maximum_length: 128 },
+    password_rule: { minimum_length: 15, maximum_length: 128, conditions: [] },
     mode: 'required', transport: 'https', authenticated: true, principal: null, client_address: null,
     notices: [], mask: null, sso: null, engagements, grants: null, engagement,
   }), { status: 200 }))))

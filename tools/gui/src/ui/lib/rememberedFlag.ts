@@ -3,9 +3,10 @@
  * time. Storage can be refused (a private window, blocked site data); the choice then holds for this
  * page only, and reads back as never made.
  */
+import type { StorageKey } from './applicationStorage'
 
 /** The choice stored under *key*, or null where none is. */
-export const rememberedFlag = (key: string): boolean | null => {
+export const rememberedFlag = (key: StorageKey): boolean | null => {
   try {
     const value = localStorage.getItem(key)
     return value === null ? null : value === '1'
@@ -13,6 +14,6 @@ export const rememberedFlag = (key: string): boolean | null => {
 }
 
 /** Store the choice under *key*. */
-export const rememberFlag = (key: string, on: boolean): void => {
+export const rememberFlag = (key: StorageKey, on: boolean): void => {
   try { localStorage.setItem(key, on ? '1' : '0') } catch { /* refused: remembered for this page only */ }
 }

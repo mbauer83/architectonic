@@ -102,6 +102,7 @@ def open_identity(settings: AuthSettings, workspace: Path) -> Identity:
         journal=JsonlRevocationJournal(journal_directory),
         hasher=Argon2idHasher(),
         pepper=read_pepper(),
+        host_name=settings.public_host,
         password_logins=(
             frozenset(login.casefold() for login in settings.break_glass_logins)
             if settings.password_login == "break_glass" else None

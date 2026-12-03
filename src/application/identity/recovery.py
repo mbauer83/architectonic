@@ -12,23 +12,17 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from src.application.identity.accounts import record
+from src.application.identity.accounts import acceptable_password, record
 from src.application.identity.context import Identity, IdentityRefused
 from src.application.identity.records import Account
 from src.application.identity.restoration import replay
 from src.application.identity.system_administrators import owner_assignment, system_administrators
-from src.domain.identity.password_rule import password_refusal
 from src.domain.identity.principal import new_principal_id
-
-
-def _acceptable(password: str, login: str) -> None:
-    if refusal := password_refusal(password, account_name=login):
-        raise IdentityRefused("password_unacceptable", refusal)
 
 
 def create_first_owner(identity: Identity, *, login: str, password: str, by: str, now: int) -> Account:
     """The deployment's first system administrator. Refused once one exists: that is what recovery is for."""
-    _acceptable(password, login)
+    acceptable_password(identity, password, login=login, display_name=None)
     hashed = identity.hasher.hash(password)
     with identity.store.writing() as change:
         if system_administrators(change, now):
@@ -49,7 +43,7 @@ def create_first_owner(identity: Identity, *, login: str, password: str, by: str
 
 def recover_administrator(identity: Identity, *, login: str, password: str, by: str, now: int) -> Account:
     """Make `login` a system administrator that can log in with `password`: reset the account, or create it."""
-    _acceptable(password, login)
+    acceptable_password(identity, password, login=login, display_name=None)
     hashed = identity.hasher.hash(password)
     with identity.store.writing() as change:
         replay(change, identity.journal.entries())

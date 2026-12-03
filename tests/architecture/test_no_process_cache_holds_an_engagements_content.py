@@ -52,6 +52,8 @@ DEPLOYMENT_WIDE = {
     "infrastructure/search/provider.py::_process_encoder",
     # The access runtime of a backend without accounts: no engagement is named in it.
     "infrastructure/identity/runtime.py::single_user_access",
+    # The common-password list the password rule reads: shipped with the product.
+    "domain/identity/password_rule.py::_common",
 }
 
 

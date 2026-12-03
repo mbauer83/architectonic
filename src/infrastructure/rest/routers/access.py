@@ -12,13 +12,14 @@ from src.application.identity.context import IdentityRefused
 from src.application.identity.profile import Profile, change_profile, profile_of
 from src.application.identity.records import Notice
 from src.application.identity.roles import grants_held_by
-from src.application.identity.sessions import log_in, log_out
+from src.application.identity.sessions import LoginRefused, log_in, log_out
 from src.application.identity.system_administrators import is_system_administrator
 from src.domain.clock import epoch_seconds
-from src.domain.identity.password_rule import MAXIMUM_LENGTH, MINIMUM_LENGTH
+from src.domain.identity.password_rule import CONDITIONS, MAXIMUM_LENGTH, MINIMUM_LENGTH
 from src.domain.identity.principal import Principal, SessionCredential, TokenCredential
 from src.infrastructure.backend._access_startup import readable_engagements
 from src.infrastructure.backend.session_cookie import clear_session_cookie, session_id_in, set_session_cookie
+from src.infrastructure.identity.login_log import log_login
 from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access import AccessStateResponse
 from src.infrastructure.rest.contracts.errors import ApiError
@@ -107,7 +108,9 @@ def _state(
         "engagements": readable_engagements(access, principal) if principal is not None else [],
         "grants": _own_grants(access, principal),
         "engagement": engagement.name if (engagement := _served.current()) is not None else None,
-        "password_rule": {"minimum_length": MINIMUM_LENGTH, "maximum_length": MAXIMUM_LENGTH},
+        "password_rule": {
+            "minimum_length": MINIMUM_LENGTH, "maximum_length": MAXIMUM_LENGTH, "conditions": list(CONDITIONS),
+        },
     }
 
 
@@ -192,8 +195,11 @@ def log_in_to_a_session(
         access.identity, login=body.login, password=body.password,
         replacing_session_id=session_id_in(request.headers.get("cookie"), transport), now=now,
     )
-    if logged_in is None:
+    client = client_address_of(request)
+    if isinstance(logged_in, LoginRefused):
+        log_login("password", client=client, account=logged_in.account, refused=logged_in.reason)
         raise ApiError(401, "unauthenticated", _LOGIN_REFUSED, headers={"Set-Cookie": clear_session_cookie(transport)})
+    log_login("password", client=client, account=logged_in.principal.id)
     response.headers["Set-Cookie"] = set_session_cookie(
         transport, logged_in.session_id, max_age_seconds=access.settings.session_absolute_seconds,
     )

@@ -5,10 +5,11 @@
 import { onBeforeUnmount, onMounted } from 'vue'
 import { isTypingIn } from '../lib/keyboardScheme'
 import { useRememberedOpen } from './useRememberedOpen'
+import { STORAGE_KEYS } from '../lib/applicationStorage'
 
 /** `Shift`+`P` toggles the panel while *active* (edit mode), unless focus is in a text field. */
 export function useShapesPanel(active: () => boolean) {
-  const { open, toggle, close } = useRememberedOpen('arch.canvas.shapes-panel', false)
+  const { open, toggle, close } = useRememberedOpen(STORAGE_KEYS.shapesPanel, false)
   const onKey = (event: KeyboardEvent) => {
     if (!active() || isTypingIn(event.target) || !event.shiftKey || event.ctrlKey || event.metaKey || event.altKey)
       return

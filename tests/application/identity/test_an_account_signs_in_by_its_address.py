@@ -15,7 +15,7 @@ import pytest
 from src.application.identity.accounts import create_account
 from src.application.identity.context import Identity
 from src.application.identity.recovery import create_first_owner
-from src.application.identity.sessions import log_in
+from src.application.identity.sessions import LoginRefused, log_in
 from tests.support.identity_fixtures import (
     NOW,
     PASSWORD,
@@ -33,7 +33,7 @@ def identity(tmp_path: Path) -> Identity:
 
 def _signs_in(identity: Identity, typed: str) -> str | None:
     logged_in = log_in(identity, login=typed, password=PASSWORD, now=NOW)
-    return None if logged_in is None else str(logged_in.principal.id)
+    return None if isinstance(logged_in, LoginRefused) else str(logged_in.principal.id)
 
 
 def _local(identity: Identity, login: str, email: str) -> str:
@@ -107,8 +107,8 @@ def test_an_unknown_and_an_ambiguous_address_fail_alike_and_cost_alike(identity:
     assert isinstance(hasher, CountingHasher)
     spent = hasher.verifications
 
-    assert log_in(identity, login="nobody@example.org", password=PASSWORD, now=NOW) is None
+    assert isinstance(log_in(identity, login="nobody@example.org", password=PASSWORD, now=NOW), LoginRefused)
     after_unknown = hasher.verifications
-    assert log_in(identity, login="team@example.org", password=PASSWORD, now=NOW) is None
+    assert isinstance(log_in(identity, login="team@example.org", password=PASSWORD, now=NOW), LoginRefused)
 
     assert after_unknown - spent == hasher.verifications - after_unknown == 1

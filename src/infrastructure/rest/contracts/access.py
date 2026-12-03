@@ -95,11 +95,12 @@ class SingleSignOnOfferResponse(Closed):
 
 class PasswordRuleResponse(Closed):
     """What a new password must be, as the server checks it — for a page to say under the field before
-    anything is typed. Beyond its length, a password is refused that is among the first anyone would try,
-    or that is the account's own name; the refusal says which."""
+    anything is typed: its length, and each further condition as a sentence to show as it is. A refusal
+    names the condition it applied."""
 
     minimum_length: int
     maximum_length: int
+    conditions: list[str]
 
 
 class AccessStateResponse(Closed):
@@ -139,7 +140,8 @@ class TokenScopeResponse(Closed):
 
     engagements: list[str]
     write: bool
-    #: Empty means every space of the token's engagements.
+    #: Empty: not narrowed. Otherwise the token reaches what these spaces hold of its engagements, and the
+    #: baseline, and nothing else of them: not content in no space, nor an engagement's configuration.
     spaces: list[str]
     assurance: bool
     destructive: bool

@@ -173,7 +173,7 @@ def redeem_link(identity: Identity, secret: str, *, password: str, now: int) -> 
         account = change.account(link.principal_id) if link is not None else None
         if link is None or account is None or not link.usable_at(now) or not account.usable_at(now):
             raise IdentityRefused("link_unusable", _UNUSABLE)
-        acceptable_password(password, account.login or "")
+        acceptable_password(identity, password, login=account.login or "", display_name=account.display_name)
         change.replace_account(replace(account, password_hash=identity.hasher.hash(password)))
         change.use_password_link(link.id, now)
         change.clear_login_failures(account.id)
