@@ -115,6 +115,11 @@ def _message(node_id: str, sender: str, receiver: str, **fields: object) -> Crea
         EndLink("seq-from", sender, f"{node_id}-from"), EndLink("seq-to", receiver, f"{node_id}-to")))
 
 
+def _fragment(node_id: str, kind: str, *operands: tuple[str, str]) -> CreatePart:
+    return CreatePart(node_id, "grouping", {"kind": kind, "operands": [
+        {"start_message_id": first, "end_message_id": last} for first, last in operands]})
+
+
 class TestSequence:
     def test_s1_a_message_needs_its_lifelines_first(self) -> None:
         refusal = _refusal(sequence, DiagramContent(), CreatePart("m1", "message", {"arrow": "sync"}))
@@ -172,6 +177,77 @@ class TestSequence:
         found = findings(content, sequence.structure, sequence.structure_checks())
 
         assert [(f.code, f.severity) for f in found] == [("A450", "advice")]
+
+    def test_s9_each_operand_of_an_alternative_may_answer_the_call_made_before_it(self) -> None:
+        """Read along the page, the first operand's reply consumed the call and the second's found none."""
+        content = _built(sequence, [
+            *_lifelines("client", "surface"),
+            _message("m1", "client", "surface"),
+            _message("m2", "surface", "client", arrow="reply"),
+            _message("m3", "surface", "client", arrow="reply"),
+            _fragment("g", "alt", ("m2", "m2"), ("m3", "m3")),
+        ])
+
+        assert self._advised(content) == []
+
+    def test_s9_a_reply_after_an_alternative_that_answered_in_every_operand_is_advice(self) -> None:
+        content = _built(sequence, [
+            *_lifelines("client", "surface"),
+            _message("m1", "client", "surface"),
+            _message("m2", "surface", "client", arrow="reply"),
+            _message("m3", "surface", "client", arrow="reply"),
+            _message("m4", "surface", "client", arrow="reply"),
+            _fragment("g", "alt", ("m2", "m2"), ("m3", "m3")),
+        ])
+
+        assert self._advised(content) == ["m4"]
+
+    def test_s9_a_call_one_operand_leaves_open_may_be_answered_after_the_alternative(self) -> None:
+        content = _built(sequence, [
+            *_lifelines("client", "surface"),
+            _message("m1", "client", "surface"),
+            _message("m2", "surface", "client", arrow="reply"),
+            _message("m3", "client", "surface", arrow="async"),
+            _message("m4", "surface", "client", arrow="reply"),
+            _fragment("g", "alt", ("m2", "m2"), ("m3", "m3")),
+        ])
+
+        assert self._advised(content) == []
+
+    def test_s9_a_reply_inside_an_option_leaves_the_call_open_for_the_way_that_skips_it(self) -> None:
+        content = _built(sequence, [
+            *_lifelines("client", "surface"),
+            _message("m1", "client", "surface"),
+            _message("m2", "surface", "client", arrow="reply"),
+            _message("m3", "surface", "client", arrow="reply"),
+            _fragment("g", "opt", ("m2", "m2")),
+        ])
+
+        assert self._advised(content) == []
+
+    def test_s9_an_alternative_inside_an_operand_starts_from_what_that_operand_left_open(self) -> None:
+        """The outer alternative's second operand makes its own call; the inner one answers it twice,
+        once per operand, and a third reply after it answers nothing."""
+        content = _built(sequence, [
+            *_lifelines("client", "surface"),
+            _message("m1", "client", "surface"),
+            _message("m2", "surface", "client", arrow="reply"),
+            _message("m3", "client", "surface"),
+            _message("m4", "surface", "client", arrow="reply"),
+            _message("m5", "surface", "client", arrow="reply"),
+            _message("m6", "surface", "client", arrow="reply"),
+            _message("m7", "surface", "client", arrow="reply"),
+            _fragment("outer", "alt", ("m2", "m2"), ("m3", "m7")),
+            _fragment("inner", "alt", ("m4", "m4"), ("m5", "m5")),
+        ])
+
+        assert self._advised(content) == ["m7"]
+
+    @staticmethod
+    def _advised(content: DiagramContent) -> list[str]:
+        found = findings(content, sequence.structure, sequence.structure_checks())
+        assert {finding.code for finding in found} <= {"A450"}, found
+        return [subject for finding in found for subject in finding.subjects]
 
     def test_a_message_inserted_between_two_is_ordered_there(self) -> None:
         content = _built(sequence, [*_lifelines("a", "b"), _message("m1", "a", "b"), _message("m3", "a", "b")])

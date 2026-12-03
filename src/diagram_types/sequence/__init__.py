@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +14,7 @@ from src.domain.diagrams.diagram_ontology_loader import DiagramOntology
 from src.domain.diagrams.diagram_ontology_merge import merge_ontology_into_diagram_only_types
 from src.domain.diagrams.diagram_type_config import puml_notes_from_config
 from src.domain.diagrams.structure.declaration import ModuleRuleCheck, StructureDeclaration
+from src.domain.diagrams.structure.facets import Span
 from src.domain.modules.bridges import BridgeDeclaration
 from src.domain.modules.module_types import ConnectionTypeName, DiagramTypeName, EntityTypeName, FreeOntology
 from src.domain.ontology_representation.ontology_protocol import (
@@ -81,7 +83,8 @@ class _SequenceDiagramType(DiagramTypeBase):
         return self._ontology.structure
 
     def structure_checks(self) -> Mapping[str, ModuleRuleCheck]:
-        return {REPLY_ANSWERS_A_CALL: replies_answering_no_call}
+        fragments = next((span for span in self.structure.of_type(Span) if span.over == "message"), None)
+        return {REPLY_ANSWERS_A_CALL: partial(replies_answering_no_call, fragments=fragments)}
 
     @property
     def renderer(self) -> DiagramRenderer:
