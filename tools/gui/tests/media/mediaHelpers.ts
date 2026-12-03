@@ -1,35 +1,20 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { recordCapture, type CaptureProvenance } from './manifest'
+
+export type { CaptureProvenance } from './manifest'
+
 export type Problem = { kind: string; detail: string }
 export type DiagramSummary = { artifact_id: string; name: string; diagram_type: string }
 type DiagramList = { items: DiagramSummary[] }
 
-export interface CaptureProvenance {
-  test_name: string
-  artifact_ids: readonly string[]
-  viewpoint_slug?: string
-  parameters?: Readonly<Record<string, string | readonly string[]>>
-  synthetic_augmentation: boolean
-}
-
-interface ManifestEntry extends Omit<CaptureProvenance, 'viewpoint_slug' | 'parameters'> {
-  viewpoint_slug: string | null
-  parameters: Readonly<Record<string, string | readonly string[]>>
-  viewport: { width: 1440; height: 900; device_scale_factor: 2 }
-  capture_tool_version: string
-  output_path: string
-  sha256: string
-}
-
 const here = path.dirname(fileURLToPath(import.meta.url))
 const mediaDir = path.resolve(here, '../../../../docs/media')
-const manifestPath = path.join(mediaDir, 'manifest.json')
 const playwrightMetadata = JSON.parse(fs.readFileSync(
   path.resolve(here, '../../node_modules/@playwright/test/package.json'), 'utf8',
 )) as { version: string }
@@ -39,38 +24,8 @@ export function mediaPath(fileName: string): string {
   return path.join(mediaDir, fileName)
 }
 
-/**
- * Whether this process has already begun rewriting the manifest.
- *
- * The reset used to happen in the global preflight, guarded on the media project being present in
- * `config.projects` — which lists every *configured* project, not the selected one. So
- * `playwright test --project=chromium` cleared the committed manifest to `[]` and rewrote none of
- * it, losing the provenance of forty-three figures, which is the exact thing that guard's own
- * comment said must not happen.
- *
- * Truncating at the first capture instead needs no knowledge of which project was selected: a run
- * that captures nothing never touches the file.
- */
-let manifestStarted = false
-
 function record(fileName: string, provenance: CaptureProvenance): void {
-  const bytes = fs.readFileSync(mediaPath(fileName))
-  const current = manifestStarted && fs.existsSync(manifestPath)
-    ? JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as ManifestEntry[]
-    : []
-  manifestStarted = true
-  const entry: ManifestEntry = {
-    ...provenance,
-    viewpoint_slug: provenance.viewpoint_slug ?? null,
-    parameters: provenance.parameters ?? {},
-    viewport: { width: 1440, height: 900, device_scale_factor: 2 },
-    capture_tool_version: `Playwright ${playwrightMetadata.version}`,
-    output_path: `docs/media/${fileName}`,
-    sha256: createHash('sha256').update(bytes).digest('hex'),
-  }
-  const merged = [...current.filter((item) => item.output_path !== entry.output_path), entry]
-    .sort((left, right) => left.output_path.localeCompare(right.output_path))
-  fs.writeFileSync(manifestPath, `${JSON.stringify(merged, null, 2)}\n`)
+  recordCapture(mediaDir, fileName, provenance, `Playwright ${playwrightMetadata.version}`)
 }
 
 export function watch(page: Page): Problem[] {

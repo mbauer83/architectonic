@@ -1,6 +1,5 @@
 /**
- * Run-wide setup: fail immediately when the target stack cannot support the run, and reset the media
- * manifest once.
+ * Run-wide setup: fail immediately when the target stack cannot support the run.
  *
  * Without this, an unreachable base URL is the quietest possible failure: every `page.goto` waits out
  * its own navigation timeout, so a run against nothing takes minutes, prints nothing until the end,
@@ -9,11 +8,9 @@
  *
  * One probe, before any test starts, naming the URL it tried and the two ways to fix it.
  *
- * The manifest reset lives here rather than in a spec's `beforeAll` for a reason found the hard way:
- * it used to sit in `media.spec.ts`, so it ran *between* spec files. Playwright takes them in
- * filename order, and a new spec sorting before `media.spec.ts` had its entries written and then
- * wiped — the figure appeared on disk while the manifest denied it existed. Resetting once, before
- * any spec, makes the order irrelevant.
+ * Nothing here touches the media manifest. It was once reset here, and before that in a spec's
+ * `beforeAll`; both lost records, and a capture now adds to what is recorded instead
+ * (`tests/media/manifest.ts`).
  */
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'

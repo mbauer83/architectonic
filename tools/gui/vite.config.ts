@@ -99,7 +99,9 @@ export default defineConfig({
   ],
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    // The second pattern is the media tooling's own logic. Playwright takes `*.spec.ts` there, so a
+    // `*.test.ts` beside the specs is a unit test and runs here.
+    include: ['src/**/*.test.ts', 'tests/media/**/*.test.ts'],
     coverage: {
       provider: 'v8',
       // text for the CI log; lcov for the Codecov upload; json-summary for local glances.

@@ -6,19 +6,22 @@ CI**: nothing else looks at it, so a manifest that loses entries ships silently.
 
 **It has lost them twice, two different ways.** The first was a preflight reset guarded on the media
 project being *configured* rather than selected, which cleared the file to `[]` on any run of another
-project — forty-three figures' provenance, gone. The fix truncates at the first capture instead, so a
-run that captures nothing never touches the file. That is correct for a whole-project run and wrong
-for a filtered one: `playwright test --project=media -g "one test"` captures something, truncates, and
-writes back the single entry it took. Thirty-five records replaced by one, with the figures themselves
-untouched and nothing to notice.
+project — forty-three figures' provenance, gone. The second was the fix for that, which started the
+file again at a run's first capture: correct for one run that shoots everything and wrong for a
+filtered one, where `playwright test --project=media -g "one test"` left a single record in place of
+thirty-six, with the figures themselves untouched and nothing to notice.
 
-So the invariant lives here rather than in the writer's guard. Hand-authored figures — diagrams drawn
-for the docs rather than screenshotted from the product — have no capture to record and are named
-below; everything else must be accounted for.
+The writer now adds a capture to what is recorded (`tools/gui/tests/media/manifest.ts`), because the
+figures come from more than one run: the single-user backend for most, a deployment that serves
+accounts for the pages only it has. A record carried over from an earlier run is only as good as its
+digest, so the invariants live here. Hand-authored figures — diagrams drawn for the docs rather than
+screenshotted from the product — have no capture to record and are named below; everything else must
+be accounted for, and every record must be of the bytes on disk.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -55,9 +58,8 @@ def test_every_captured_figure_has_its_provenance() -> None:
     missing = sorted(_figures() - _HAND_AUTHORED - set(_recorded()))
 
     assert missing == [], (
-        "these figures have no provenance record. A filtered media run rewrites the manifest with "
-        "only what it captured — re-shoot the whole set with `npm run media` rather than adding "
-        f"entries by hand: {missing}"
+        "these figures have no provenance record. Shoot them with the media spec that owns them "
+        f"rather than adding entries by hand: {missing}"
     )
 
 
@@ -96,3 +98,19 @@ def test_each_record_carries_what_makes_it_provenance() -> None:
     )
 
     assert thin == [], f"these records carry no digest or no path: {thin}"
+
+
+def test_each_record_is_of_the_bytes_on_disk() -> None:
+    """A capture adds to the manifest and leaves the other records alone, so a record outlives the run
+    that wrote it. It stays true only while the file is the one that run shot: a figure replaced by
+    hand, or by a tool that does not record, keeps a record of a picture that no longer exists."""
+    stale = sorted(
+        name for name, entry in _recorded().items()
+        if (_MEDIA / name).is_file()
+        and hashlib.sha256((_MEDIA / name).read_bytes()).hexdigest() != entry.get("sha256")
+    )
+
+    assert stale == [], (
+        "these figures are not the files their records describe. Shoot them again with the media "
+        f"spec that owns them: {stale}"
+    )
