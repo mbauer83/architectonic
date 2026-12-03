@@ -1,5 +1,59 @@
 [
   {
+    "test_name": "a new access token, narrowed to spaces",
+    "artifact_ids": [],
+    "parameters": {
+      "route": "/account/tokens",
+      "deployment": "accounts fixture"
+    },
+    "synthetic_augmentation": false,
+    "viewpoint_slug": null,
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "device_scale_factor": 2
+    },
+    "capture_tool_version": "Playwright 1.65.0",
+    "output_path": "docs/media/account-access-token-spaces.png",
+    "sha256": "bf9644a1982e5005e79b80618d776ea69dae68fde44c22894823d3e25d81be7d"
+  },
+  {
+    "test_name": "the assurance store page of Administration",
+    "artifact_ids": [],
+    "parameters": {
+      "route": "/administration/assurance-store",
+      "deployment": "accounts fixture"
+    },
+    "synthetic_augmentation": false,
+    "viewpoint_slug": null,
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "device_scale_factor": 2
+    },
+    "capture_tool_version": "Playwright 1.65.0",
+    "output_path": "docs/media/administration-assurance-store.png",
+    "sha256": "09eca21304db36a68edcdad6111f05ad867ae6deb7f18d30eab6eb67fb6ac5de"
+  },
+  {
+    "test_name": "the roles of an engagement, by person and place",
+    "artifact_ids": [],
+    "parameters": {
+      "route": "/administration/roles",
+      "deployment": "accounts fixture"
+    },
+    "synthetic_augmentation": false,
+    "viewpoint_slug": null,
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "device_scale_factor": 2
+    },
+    "capture_tool_version": "Playwright 1.65.0",
+    "output_path": "docs/media/administration-roles.png",
+    "sha256": "2afe4025066408dffe75fb316c011aa8bb10d9f3e5d64acce369ce15f7d6c7f2"
+  },
+  {
     "test_name": "re-shoot assurance bowtie",
     "artifact_ids": [
       "STPA@1784721732.pflr.3e4395"
@@ -275,6 +329,40 @@
     "sha256": "e698985fb9d7163013f2f14f109144ee23f54de8d727b61cb3294d15af0ac3ad"
   },
   {
+    "test_name": "an activity diagram in edit mode, with an insertion point on a flow",
+    "artifact_ids": [
+      "ACT@1786234873.w_H9LsR.working-in-a-scratchpad-area"
+    ],
+    "synthetic_augmentation": false,
+    "viewpoint_slug": null,
+    "parameters": {},
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "device_scale_factor": 2
+    },
+    "capture_tool_version": "Playwright 1.65.0",
+    "output_path": "docs/media/diagram-edit-activity-insert.png",
+    "sha256": "4b601074402902f9d8d211dfb853dd94f4a2dbe7fcf670cbcae5c9d11e4a1a49"
+  },
+  {
+    "test_name": "a data-type diagram in edit mode, with a card held mid-drag",
+    "artifact_ids": [
+      "DATATY@1782085920.9Nrbqf.artifact-persistence-model"
+    ],
+    "synthetic_augmentation": false,
+    "viewpoint_slug": null,
+    "parameters": {},
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "device_scale_factor": 2
+    },
+    "capture_tool_version": "Playwright 1.65.0",
+    "output_path": "docs/media/diagram-edit-datatype-drag.png",
+    "sha256": "4b243ce805071f2b872fb994ac38a24759903625e4c12502290268ade0a7b0e6"
+  },
+  {
     "test_name": "a diagram mid-drag, with its guides and the change list",
     "artifact_ids": [
       "ARC@1795678710.xPpzEhH.editing-and-evaluating-architectures-on-the-canvas"
@@ -307,6 +395,23 @@
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/diagram-edit-mode.png",
     "sha256": "d980364c5f0920d9df607ead003d3172bbba6e3b7dbe43c078d4652aaf4c5fae"
+  },
+  {
+    "test_name": "a sequence diagram in edit mode, with the menu at the pointer",
+    "artifact_ids": [
+      "SEQ@1781338373.XPtsGv.from-a-write-to-a-consistent-broadcast-state"
+    ],
+    "synthetic_augmentation": false,
+    "viewpoint_slug": null,
+    "parameters": {},
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "device_scale_factor": 2
+    },
+    "capture_tool_version": "Playwright 1.65.0",
+    "output_path": "docs/media/diagram-edit-sequence-menu.png",
+    "sha256": "874f20ee25adc5fef52225fb996182db2450304dc8396e11c7a7b85ef227b04c"
   },
   {
     "test_name": "re-shoot matrix diagram",
@@ -358,6 +463,24 @@
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/diagram-sequence.png",
     "sha256": "4dd1dbd9b39daced66e51dcaab1321e60d23f33c65805b518b2bc472c3dd1f24"
+  },
+  {
+    "test_name": "the engagement switch, with two engagements",
+    "artifact_ids": [],
+    "parameters": {
+      "route": "/entities",
+      "deployment": "accounts fixture"
+    },
+    "synthetic_augmentation": false,
+    "viewpoint_slug": null,
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "device_scale_factor": 2
+    },
+    "capture_tool_version": "Playwright 1.65.0",
+    "output_path": "docs/media/engagement-switch.png",
+    "sha256": "68f0918a6147cbb57a21a5e524f73decbb42ada91d0f6e9e0c2bb8b82604feb2"
   },
   {
     "test_name": "application entities catalog",

@@ -376,6 +376,8 @@ engagement. On a space's part of one engagement it covers that part only. Conten
 group nobody has placed, and files in no group — is reached only through a role on the whole
 engagement. A space that roles are given on cannot be renamed or removed until those roles are.
 
+![Administration › Roles for one engagement: a row for each group and person, a column for the whole engagement and one for the space payments, and the role held in each cell, with a reader in every engagement marked as such](../media/administration-roles.png)
+
 A role that writes on a space lets its holder create, edit and delete the entities, relations,
 diagrams and documents that the space holds. Content outside the space is answered as content that
 does not exist, in reads and in writes. Operations on the whole engagement need a role on the
@@ -425,6 +427,8 @@ it, or by stating another level with `PUT /admin/api/access/assurance-transport`
 the access store with the account that made it and when, and `GET` on the same address answers both.
 It holds from the next request. Each reader is still held to their clearance and to
 `max_classification`.
+
+![Administration › Assurance store: the level served over plain HTTP, here raised to TLP:RED, with Save and Use the default, and below it the items that record no engagement with the button that gives them to one](../media/administration-assurance-store.png)
 
 Unlocking and locking the store are for system administrators only. A policy text that gives
 another account a role over the store does not change that.
@@ -497,6 +501,11 @@ restart. The repository comes from a git address (`https://` or `ssh://`), clone
 deployment's machine account into `engagements/<name>/architecture-repository` of the workspace, or
 from a folder already inside the workspace's `engagements/` folder. Nothing outside that folder is
 read.
+
+Where an account reads several engagements, the navigation bar names the one the page is in and
+opens a menu of the others; a system administrator also finds **Manage engagements** there.
+
+![The engagement menu in the navigation bar, open on two engagements with the current one marked and Manage engagements at its foot](../media/engagement-switch.png)
 
 Attaching is two steps. `POST /admin/api/engagements?check=true` looks at the repository and answers
 its format against the format contract this product writes, what it carries, and a digest; a remote
@@ -620,6 +629,8 @@ makes one on the **Access tokens** page, which also shows the client configurati
 A token may also name spaces. It then reaches only what those spaces hold of
 its engagements, and the enterprise baseline. Content in no space, the engagement's configuration
 and its candidate architectures are outside it, even where its owner reads them.
+
+![The New token form on the Access tokens page: the engagements the token reaches, the group Only these spaces with payments chosen and storefront left, and the line above Make token restating the reach](../media/account-access-token-spaces.png)
 
 **OAuth** is available where the deployment is served over HTTPS (`auth.transport: https`). A client
 that supports MCP authorization needs only the address: it is told where to obtain a token, opens

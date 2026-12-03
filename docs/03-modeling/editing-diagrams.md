@@ -250,11 +250,17 @@ panel of the kinds the type has; a kind dragged from it drops only where the men
 would offer it. A click selects, `F2` renames in place, `Delete` removes, and the Properties panel
 follows the selection.
 
+![A sequence diagram in edit mode with the menu at the pointer open on a lifeline between two messages: messages from that lifeline, notes, a reference, a divider, a delay and a lifeline to its right](../media/diagram-edit-sequence-menu.png)
+
 | Diagram | What the canvas edits | Arrangement |
 |---|---|---|
 | Sequence | Lifelines, messages (synchronous call, asynchronous, reply, return, self, found and lost messages), activations, fragments with their operands, notes, boxes around lifelines, dividers, delays, and references to other sequence diagrams | Order is the meaning: a lifeline's head is dragged sideways to reorder, a message up or down to move it in time. `Alt`+arrow keys do the same |
 | Activity | Lanes, actions, decisions with their branches, switches with their cases, forks, ends, object nodes, partitions, interruptible regions and notes | The flow is the layout: a step is inserted at a **+** on a flow, dragged to another **+** to move it, or dragged sideways into another lane. A lane's header is dragged to reorder the lanes |
 | Data type | Classifiers (class, data type, enumeration, primitive, interface), their fields and literals, keys, relations with multiplicities, n-ary associations, association classes, generalization sets and packages | Free: cards, packages and association diamonds are moved, resized, aligned and distributed by hand, and lines are shaped, as on an ArchiMate diagram |
+
+![An activity diagram in edit mode: a blue + on the flow below a step marks where a step can be inserted](../media/diagram-edit-activity-insert.png)
+
+![A data-type diagram in edit mode with a card held mid-drag: an outline shows where it would land, labelled with the move](../media/diagram-edit-datatype-drag.png)
 
 A relation between two classifiers is drawn by dragging from the edge of one card to the other; a
 message by dragging from one lifeline to another. On a sequence diagram a **reference** covers
