@@ -92,7 +92,7 @@ def register_read_tools(server: MCPServer) -> None:
         description=(
             "Read a single assurance entity by node_id. Returns all attributes and content. "
             "For a failure-mode it also returns factor_report, the same answer as "
-            "assurance_fmea_factors: each factor's effective value, whether it is derived or "
+            "assurance_fmea_factors gives by default: each factor's effective value, whether it is derived or "
             "asserted, and the basis_digest that a judgement must be recorded against — pass that "
             "digest to assurance_set_fmea_factor, which is the only way an assertion applies. Plus "
             "the action priority, whether an occurrence is being asked for at all, the single next "
@@ -133,7 +133,7 @@ def register_read_tools(server: MCPServer) -> None:
                 node_id, store=ctx.store, policy=policy, read_basis=current_architecture_basis,
             )
             payload["factor_report"] = (
-                report.payload() if isinstance(report, FailureModeFactors) else None
+                report.summary() if isinstance(report, FailureModeFactors) else None
             )
         return payload
 

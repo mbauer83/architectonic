@@ -125,6 +125,9 @@ def register_fmea_read_tools(server: MCPServer) -> None:
             "pass that digest to assurance_set_fmea_factor. Also its action priority, whether an "
             "occurrence is being asked for at all, the single next action that would advance it, "
             "and the occurrence evidence: the facts the architecture model holds about its element. "
+            "detail='summary' (default) states the first facts of each kind and counts the rest in "
+            "capped_kinds; detail='full' states every fact. The factors and digests are the same "
+            "at either detail. "
             "Answers for every failure mode, including one no matrix shows; placement says where it "
             "stands — in-grid (shares_cell_with names the other failure modes of its analysis at "
             "the same element and guideword), unbound (bound to no element), no-guideword (its "
@@ -133,7 +136,7 @@ def register_fmea_read_tools(server: MCPServer) -> None:
         ),
         annotations=READ_ONLY,
     )
-    def assurance_fmea_factors(node_id: str) -> dict[str, object]:
+    def assurance_fmea_factors(node_id: str, detail: Detail = "summary") -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
         outcome = failure_mode_factors(
@@ -146,7 +149,7 @@ def register_fmea_read_tools(server: MCPServer) -> None:
             case NotAFailureMode():
                 return _refusals.not_a_failure_mode(node_id)
             case FailureModeFactors() as factors:
-                return factors.payload()
+                return factors.payload() if detail == "full" else factors.summary()
 
 
 def _rendered(matrix: AnalysisMatrix, detail: Detail) -> dict[str, object]:

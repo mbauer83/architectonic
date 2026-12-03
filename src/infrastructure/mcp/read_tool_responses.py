@@ -41,6 +41,13 @@ FMEA_MATRIX_PAGE_SIZE = 15
 #: answered before it paged, and a reader who wants the eleventh follows the cursor.
 SEARCH_PAGE_SIZE = 10
 
+#: A failure mode's read states its factors and the occurrence evidence about its element. The evidence
+#: is the part that grows with the element's neighbourhood, and both reads state it capped — at most
+#: `fmea_evidence_table.FACTS_PER_KIND` facts of each kind, the rest counted — so the answer grows to
+#: that cap and no further. `assurance_fmea_factors` asked with detail='full' states every fact, and
+#: is held to the item budget like any other answer.
+FAILURE_MODE_READ = ITEM.sized_by_what("sized by one failure mode's occurrence evidence, capped per kind of fact")
+
 #: Authoring guidance asked about nothing answers the type index, a few kilobytes. Asked about a
 #: domain or several types, it answers each type's creation guidance, its composed context and the
 #: connection-type guidance, which is ontology-sized rather than model-sized: the largest shipped
@@ -106,7 +113,7 @@ READ_TOOL_RESPONSES: Mapping[str, ResponseContract] = MappingProxyType({
     "assurance_guidance": CATALOG,
     "assurance_list_analyses": PAGE,
     "assurance_list_nodes": PAGE,
-    "assurance_read_node": ITEM,
+    "assurance_read_node": FAILURE_MODE_READ,
     "assurance_list_edges": PAGE,
     "assurance_verify": PAGE,
     "assurance_risk_register": PAGE,
@@ -117,7 +124,7 @@ READ_TOOL_RESPONSES: Mapping[str, ResponseContract] = MappingProxyType({
     "assurance_grc_complete": PAGE,
     "assurance_draft_gsn": PAGE,
     "assurance_fmea_matrix": PAGE.with_page_size(FMEA_MATRIX_PAGE_SIZE),
-    "assurance_fmea_factors": ITEM,
+    "assurance_fmea_factors": FAILURE_MODE_READ,
     "assurance_list_bom_components": PAGE,
     "assurance_list_vulnerabilities": PAGE,
     "assurance_vulnerability_impact": ITEM,

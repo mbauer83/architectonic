@@ -59,8 +59,22 @@ class FailureModeFactors:
     cell: FailureModeCell
 
     def payload(self) -> dict[str, object]:
+        """The whole report: every fact of the evidence, as the recording form quotes it."""
+        cited = self.cell.evidence
+        return self._reported(None if cited is None else {"key": cited.key, **cited.payload()})
+
+    def summary(self) -> dict[str, object]:
+        """The report with its evidence as a matrix page states it: the first facts of each kind.
+
+        The evidence is the one part that grows with the element's neighbourhood — a hub's runs to
+        hundreds of lines — so this is the form a surface with a small answer budget sends. The
+        factors and their digests are whole in both: a digest is of every fact, stated or not.
+        """
+        cited = self.cell.evidence
+        return self._reported(None if cited is None else {"key": cited.key, **cited.summary()})
+
+    def _reported(self, evidence: dict[str, object] | None) -> dict[str, object]:
         reported = failure_mode_payload(self.cell)
-        evidence = self.cell.evidence
         return {
             "failure_mode_id": self.failure_mode_id,
             "analysis_id": self.analysis_id,
@@ -74,9 +88,7 @@ class FailureModeFactors:
             "next_action": self.cell.next_action,
             # Inline rather than by key: this answer is one failure mode, so there is one piece of
             # evidence and nothing to state twice.
-            "occurrence_evidence": None if evidence is None else {
-                "key": evidence.key, **evidence.payload(),
-            },
+            "occurrence_evidence": evidence,
         }
 
 
