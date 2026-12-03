@@ -1,9 +1,33 @@
+/**
+ * Membership on the diagram editor's canvas: an addition is previewed and undone before saving, a new model
+ * element is confirmed before it is written, and a picture drawn by hand refuses a saved addition.
+ *
+ * The preview is driven on a diagram of its own, made and removed here: whether an addition finds a clear
+ * place is a matter of the arrangement it joins, and the self-model's arrangements are authored freely.
+ */
 import { expect, test } from '@playwright/test'
 
 const diagram = 'ARC@1783185029.4Ayzz3.one-enterprise-repository-many-engagements'
+const MEMBERS = ['PRC@1712870400.0Rz5Ex.promote-artifacts', 'SRV@1712870400.Uv9Wx9.repository-promotion-service']
+let own = ''
+/** An element the hand-drawn diagram does not draw. */
+const ADDED = 'Reviewer'
+
+test.beforeAll(async ({ request }) => {
+  const made = await request.post('/api/diagrams', { data: {
+    diagram_type: 'archimate-layered', name: 'Canvas membership', entity_ids: MEMBERS, connection_ids: [],
+    dry_run: false,
+  } })
+  expect(made.ok(), await made.text()).toBe(true)
+  own = (await made.json()).artifact_id
+})
+
+test.afterAll(async ({ request }) => {
+  if (own) await request.delete(`/api/diagrams/${encodeURIComponent(own)}?dry_run=false`)
+})
 
 test('adding a neighbour previews its drawing and can be undone before saving', async ({ page }) => {
-  await page.goto(`/diagrams/${encodeURIComponent(diagram)}`)
+  await page.goto(`/diagrams/${encodeURIComponent(own)}`)
   await page.getByTestId('diagram-edit').click()
   const picker = page.getByRole('region', { name: 'Add from model' })
   const member = picker.locator('button[draggable=true]').first()
@@ -66,9 +90,15 @@ test('a body written by hand keeps its boxes: the page says so, and a save of an
   await details.locator('summary').click()
   await expect(notice.getByText('Box "Team / Project A"')).toBeVisible()
   expect(await notice.innerText()).not.toMatch(/[A-Z]{2,4}_\w+__\d/)
-  const member = page.getByRole('region', { name: 'Add from model' }).locator('button[draggable=true]').first()
+  // An element by name, not the first one offered: this picture's routes are stated by hand, and an
+  // addition that finds no place clear of them is refused before there is anything to save.
+  const picker = page.getByRole('region', { name: 'Add from model' })
+  await picker.getByTestId('edit-panel-search').fill(ADDED)
+  const member = picker.getByTitle(`Add ${ADDED} to the diagram`, { exact: true })
+  const preview = page.waitForResponse(response => response.url().endsWith('/layout/geometry/preview'))
   await member.focus()
   await member.press('Enter')
+  expect((await preview).ok(), await (await preview).text()).toBe(true)
   await page.getByTestId('edit-save').click()
   const confirm = page.getByRole('button', { name: 'Confirm and save' })
   if (await confirm.isVisible()) await confirm.click()
