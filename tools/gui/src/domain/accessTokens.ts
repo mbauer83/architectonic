@@ -9,6 +9,8 @@ export interface TokenStanding {
   readonly revoked_at: number | null
   readonly scope: {
     readonly engagements: readonly string[]
+    /** The spaces it is narrowed to; none means every space of its engagements. */
+    readonly spaces: readonly string[]
     readonly write: boolean
     readonly assurance: boolean
     readonly destructive: boolean
@@ -46,6 +48,22 @@ export const tokenReach = (token: Pick<TokenStanding, 'scope'>): string =>
     token.scope.destructive ? 'irreversible deletes' : null,
   ].filter((part): part is string => part !== null).join(', ')
 
-/** Where the token reaches: its engagements, or every engagement the owner reaches. */
-export const tokenPlaces = (token: Pick<TokenStanding, 'scope'>): string =>
-  token.scope.engagements.length === 0 ? 'every engagement' : token.scope.engagements.join(', ')
+/** Where the token reaches: its engagements, or every engagement the owner reaches — and, where it is
+ * narrowed to spaces, which. */
+export const tokenPlaces = (token: Pick<TokenStanding, 'scope'>): string => {
+  const engagements = token.scope.engagements.length === 0 ? 'every engagement' : token.scope.engagements.join(', ')
+  return token.scope.spaces.length === 0 ? engagements : `${engagements} (${spacesPhrase(token.scope.spaces)})`
+}
+
+/** The spaces a token is narrowed to, in words: "space front only", "spaces back, front only". */
+export const spacesPhrase = (spaces: readonly string[]): string =>
+  `${spaces.length === 1 ? 'space' : 'spaces'} ${[...spaces].sort((a, b) => a.localeCompare(b)).join(', ')} only`
+
+/** The spaces of `engagements` the mask says its holder reads, by name: what a token can be narrowed to. */
+export const readableSpaces = (
+  cells: readonly { readonly repository: string, readonly space: string | null, readonly read: boolean }[],
+  engagements: readonly string[],
+): readonly string[] =>
+  [...new Set(cells.flatMap((cell) =>
+    (cell.read && cell.space !== null && engagements.includes(cell.repository) ? [cell.space] : [])))]
+    .sort((a, b) => a.localeCompare(b))

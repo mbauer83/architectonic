@@ -35,10 +35,21 @@ const state = {
   password_rule: { minimum_length: 15, maximum_length: 1024, conditions: [] },
 }
 
+/** The mask of an account that reads the engagement's spaces `front` and `back`, and not `closed`. */
+const maskWithSpaces = {
+  version: 'm1',
+  cells: [
+    { repository: 'ENG-A', space: null, kind: 'entity', type: '', read: true, write: true },
+    { repository: 'ENG-A', space: 'front', kind: 'entity', type: '', read: true, write: true },
+    { repository: 'ENG-A', space: 'back', kind: 'entity', type: '', read: true, write: false },
+    { repository: 'ENG-A', space: 'closed', kind: 'entity', type: '', read: false, write: false },
+  ],
+}
+
 /** The page, its server answering the access state and then `answers` in order. */
-const shown = async (answers: Response[]) => {
+const shown = async (answers: Response[], access: Record<string, unknown> = state) => {
   const fetched = vi.fn<(address: string, init?: RequestInit) => Promise<Response>>()
-  fetched.mockResolvedValueOnce(json(200, state))
+  fetched.mockResolvedValueOnce(json(200, access))
   for (const answer of answers) fetched.mockResolvedValueOnce(answer)
   vi.stubGlobal('fetch', fetched)
   await loadAccess()
@@ -100,6 +111,42 @@ describe('the token page', () => {
     expect(host.querySelector('[data-testid="token-text"]')?.textContent).toBe('arch_pat_secret')
     expect(document.activeElement?.textContent?.trim()).toBe('Copy')
     expect(host.querySelector('[data-snippet="rest"]')?.textContent).not.toContain('arch_pat_secret')
+  })
+
+  it('offers no spaces where the account reads none', async () => {
+    await shown([page.items([])])
+
+    expect(host.querySelector('[data-testid="token-spaces"]')).toBeNull()
+  })
+
+  it('narrows a new token to the spaces chosen, and restates them', async () => {
+    const fetched = await shown([
+      page.items([]),
+      json(201, { token: 'arch_pat_secret', record: token() }),
+      json(200, { snippets: [] }),
+      page.items([token()]),
+    ], { ...state, mask: maskWithSpaces })
+    const offered = [...host.querySelectorAll<HTMLInputElement>('[data-testid="token-spaces"] input')]
+    expect(offered.map((input) => input.value)).toEqual(['back', 'front'])
+
+    const front = offered.find((input) => input.value === 'front')
+    if (front) { front.checked = true; front.dispatchEvent(new Event('change')) }
+    await settle()
+    expect(host.querySelector('[data-testid="token-summary"]')?.textContent)
+      .toContain('Reads in ENG-A (space front only), for 30 days.')
+    host.querySelector<HTMLFormElement>('[data-testid="token-form"]')?.dispatchEvent(new Event('submit'))
+    await settle()
+
+    const sent = fetched.mock.calls.find(([, init]) => init?.method === 'POST')
+    expect(JSON.parse(sent?.[1]?.body as string)).toMatchObject({ engagements: ['ENG-A'], spaces: ['front'] })
+  })
+
+  it('shows the spaces a listed token is narrowed to', async () => {
+    await shown([page.items([token({
+      scope: { engagements: ['ENG-A'], write: true, spaces: ['front'], assurance: false, destructive: false },
+    })])])
+
+    expect(host.textContent).toContain('ENG-A (space front only) · read and write')
   })
 
   it('keeps a token that expired lately, greyed, with a replacement offered', async () => {

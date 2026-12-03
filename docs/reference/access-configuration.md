@@ -617,7 +617,7 @@ A client presents either a personal access token or a token it obtained by OAuth
 
 **Personal access tokens** work on every deployment with accounts, over HTTP and HTTPS. A person
 makes one on the **Access tokens** page, which also shows the client configuration to paste.
-A token made through the API may also name spaces. It then reaches only what those spaces hold of
+A token may also name spaces. It then reaches only what those spaces hold of
 its engagements, and the enterprise baseline. Content in no space, the engagement's configuration
 and its candidate architectures are outside it, even where its owner reads them.
 

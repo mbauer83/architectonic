@@ -7,10 +7,13 @@
 import { computed, ref } from 'vue'
 import { AccessRefused, createToken, type TokenRequest } from '../../../adapters/http/accessClient'
 import type { MintedToken } from '../../../domain/schemas/access'
+import { spacesPhrase } from '../../../domain/accessTokens'
 
 const props = defineProps<{
   /** The engagements the caller reads, to choose from; the first is the page's own. */
   engagements: readonly string[]
+  /** The spaces the caller reads, to narrow the token to; with none there is nothing to narrow. */
+  spaces: readonly string[]
   /** A token to start from, for a replacement. */
   startFrom?: TokenRequest | null
 }>()
@@ -19,6 +22,7 @@ const emit = defineEmits<{ made: [minted: MintedToken], cancel: [] }>()
 const start = props.startFrom
 const name = ref(start?.name ?? '')
 const places = ref<string[]>([...(start?.engagements ?? props.engagements.slice(0, 1))])
+const within = ref<string[]>([...(start?.spaces ?? [])])
 const write = ref(start?.write ?? false)
 const assurance = ref(start?.assurance ?? false)
 const destructive = ref(start?.destructive ?? false)
@@ -26,8 +30,13 @@ const lifetimeDays = ref(start?.lifetime_days ?? 30)
 const failure = ref<{ field: string | null, message: string } | null>(null)
 const busy = ref(false)
 
+/** A replacement keeps the spaces of the token it replaces, whether or not the caller still reads them. */
+const offered = computed(() =>
+  [...new Set([...props.spaces, ...(start?.spaces ?? [])])].sort((a, b) => a.localeCompare(b)))
+
 const summary = computed(() => {
-  const where = places.value.length === 0 ? 'no engagement' : places.value.join(', ')
+  const engagements = places.value.length === 0 ? 'no engagement' : places.value.join(', ')
+  const where = within.value.length === 0 ? engagements : `${engagements} (${spacesPhrase(within.value)})`
   const may = [write.value ? 'reads and writes' : 'reads', assurance.value ? 'reaches assurance' : null,
     assurance.value && destructive.value ? 'may delete assurance content' : null].filter(Boolean).join(', ')
   return `${may.charAt(0).toUpperCase()}${may.slice(1)} in ${where}, for ${lifetimeDays.value} days.`
@@ -39,7 +48,8 @@ const make = async (): Promise<void> => {
   failure.value = null
   try {
     emit('made', await createToken({
-      name: name.value, engagements: places.value, write: write.value, assurance: assurance.value,
+      name: name.value, engagements: places.value, spaces: within.value, write: write.value,
+      assurance: assurance.value,
       destructive: assurance.value && destructive.value, lifetime_days: lifetimeDays.value,
     }))
   } catch (error) {
@@ -94,6 +104,30 @@ const make = async (): Promise<void> => {
         >
         {{ engagement }}
       </label>
+    </fieldset>
+    <fieldset
+      v-if="offered.length > 0"
+      class="field token-form__places"
+      data-testid="token-spaces"
+    >
+      <legend>Only these spaces</legend>
+      <label
+        v-for="space in offered"
+        :key="space"
+        class="check"
+      >
+        <input
+          v-model="within"
+          type="checkbox"
+          name="spaces"
+          :value="space"
+        >
+        {{ space }}
+      </label>
+      <span class="field-hint">
+        With none chosen it reaches every space you do. With some, it reaches those and the enterprise
+        baseline, and nothing of the engagement outside them.
+      </span>
     </fieldset>
     <label class="check">
       <input
