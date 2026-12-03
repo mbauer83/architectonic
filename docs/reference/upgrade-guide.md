@@ -19,6 +19,7 @@ how to run an upgrade safely and what the reports mean.
 - [Reading a report](#reading-a-report)
 - [What a clean report does and does not mean](#what-a-clean-report-does-and-does-not-mean)
 - [Updating from 0.11.x](#updating-from-011x)
+- [Updating from 0.12.x](#updating-from-012x)
 
 &nbsp;
 
@@ -435,9 +436,232 @@ still set, naming the command in step 5.
 
 ## Updating from 0.12.x
 
-0.13.0 adds accounts. An installation updated from 0.12.x keeps running without them
-(`auth.mode: none`) and needs nothing new. Before the first start with `auth.mode: required`, create
-the identity pepper and name it in `ARCH_IDENTITY_PEPPER_FILE`; a backend with accounts does not
-start without it. [An installation updated from 0.12](access-configuration.md#an-installation-updated-from-012)
-lists the steps, and [Docker Compose Deployment](docker-compose.md#secrets-are-files) the secret
-file for a container.
+0.13.0 adds accounts. An installation without them keeps running without them: `auth.mode` stays
+`none`, the single local user owns everything, and nothing below about roles, clearance or request
+limits applies to it. The exception is the Docker Compose deployment, which serves accounts by
+default from this release.
+
+- [Before you update](#before-you-update)
+- [Docker Compose](#docker-compose)
+- [Turning accounts on in any other installation](#turning-accounts-on-in-any-other-installation)
+- [Behind a reverse proxy](#behind-a-reverse-proxy)
+- [Repositories](#repositories)
+- [The assurance store](#the-assurance-store)
+- [REST clients](#rest-clients)
+- [MCP clients](#mcp-clients)
+- [Development builds of 0.13.0](#development-builds-of-0130)
+
+### Before you update
+
+- Back up the assurance store (`arch-assurance backup`) and the security-signal store. 0.13.0
+  upgrades both when it first opens them, and an earlier release is not supported on an upgraded
+  store.
+- Read your `config/settings.yaml` for stray or misspelt keys. A section or setting that the
+  settings document does not define is refused when the backend starts, and by every command that
+  reads the settings; the message names the key and the setting it most resembles.
+  `arch-backend --status` and `--stop` report the fault and still work.
+
+### Docker Compose
+
+- **Accounts are served by default.** Take the release's `docker-compose.yml` and `.env.example`.
+  Before the first start, set `ARCH_PUBLIC_ORIGIN` in `.env` to the address browsers use, create
+  `secrets/identity-pepper`, and name it with
+  `ARCH_IDENTITY_PEPPER_FILE=/run/secrets/identity-pepper`. After the first start, create the first
+  system administrator with `docker compose exec app arch-identity init-administrator --login <name>`.
+  With accounts on, the start stops with a message when `ARCH_PUBLIC_ORIGIN` is not set. See
+  [The intranet setup](docker-compose.md#the-intranet-setup).
+- **To keep serving without accounts**, on a network that guards the address itself, set both
+  `ARCH_AUTH_MODE=none` and `ARCH_ALLOW_REMOTE_WITHOUT_AUTH=true` in `.env`. `ARCH_PUBLIC_ORIGIN` is
+  then not needed. With the release's files, either line alone leaves the backend refusing to
+  listen beyond the container's loopback.
+- **The image's settings no longer opt in** to listening beyond the loopback without accounts
+  (`backend.allow_remote_without_auth` is gone from the image's `settings.yaml`). A compose file of
+  your own on the 0.13.0 image must state one of the two set-ups above, or the container stops at
+  start with a message naming both. A settings file of your own, mounted over the image's, that
+  keeps `backend.allow_remote_without_auth: true` still opts in while `auth.mode` is `none`; the
+  release's compose file sets `ARCH_AUTH_MODE=required` over it unless `.env` says `none`.
+- `ARCH_ALLOWED_HOSTS` is required: compose refuses to start without it.
+- **Secrets are files.** Put each secret in `./secrets`, readable by uid 10001, and name it in
+  `.env` with the variable ending in `_FILE` (`ARCH_GIT_HTTPS_TOKEN_FILE`,
+  `ARCH_GIT_HTTPS_PASSWORD_FILE`, `ARCH_GIT_SSH_PASSWORD_FILE`,
+  `ARCH_ASSURANCE_MASTER_PASSWORD_FILE`). The inline variables still work, and the entrypoint logs
+  a warning for each one set. `ARCH_ASSURANCE_MASTER_PASSWORD` together with its `_FILE` form is
+  refused. A `_FILE` variable that names an unreadable or empty file stops the start. See
+  [Secrets are files](docker-compose.md#secrets-are-files).
+- The container's root filesystem is read-only. The live settings document is
+  `/run/arch/settings.yaml`, written on every start from the template at
+  `/app/config/settings.yaml` and the `.env` toggles; a settings file of your own is mounted
+  read-only over the template.
+- A compose file kept from 0.12 has neither of the volumes `arch-identity` and
+  `arch-identity-journal`, which hold the identity store and the revocation journal. Take the
+  current file or add both.
+- The compose network has a fixed subnet (`172.30.53.0/24`) and Caddy a fixed address in it
+  (`172.30.53.10`), the one proxy whose forwarding header is believed. Change
+  `ARCH_NETWORK_SUBNET` and `ARCH_CADDY_ADDRESS` if the subnet collides with a network on the
+  Docker host. Another reverse proxy is named in `ARCH_TRUSTED_PROXIES`.
+- The Caddy profile is called `https`; `proxy` still selects it.
+- The container is limited to `ARCH_MEMORY_LIMIT` (default `3g`). The image caps each PlantUML
+  process at a 512 MB heap (`ARCH_PLANTUML_MAX_HEAP`) and stops an idle one after 60 seconds
+  (`ARCH_PLANTUML_IDLE_SECONDS`); a diagram that needs more heap is reported as not drawn. See
+  [Resource limits](docker-compose.md#resource-limits).
+- The app's log keeps three files of 10 MB. Point Docker's log driver at your collector to keep
+  more.
+- **Backups.** `docker/backup-volumes.sh backup <directory>` backs up a serving deployment and
+  `restore` puts it back. Add `./secrets` to your own backup, the identity pepper included: without
+  the pepper every session and token stops working. Restore an identity store only through the
+  script or `arch-identity restore`; the backend does not start over one that was copied back by
+  hand. See [Volumes and backup](docker-compose.md#volumes-and-backup).
+
+### Turning accounts on in any other installation
+
+- Create the identity pepper, set `ARCH_IDENTITY_PEPPER_FILE`, set `auth.mode: required` with
+  `auth.transport` and `auth.public_origin`, start the backend, and run
+  `arch-identity init-administrator`. A backend with accounts does not start without the pepper.
+  See [An installation updated from 0.12](access-configuration.md#an-installation-updated-from-012).
+- Ordinary roles and system administrators do not reach the assurance store. Give a clearance
+  (`clearance-green`, `clearance-amber`, `clearance-amber-strict` or `clearance-red`) and, for
+  writing, `assurance-writer`, in every engagement, to the people who work in the store; giving
+  either on one engagement or space is refused (`422`, `deployment_only_role`). See
+  [The assurance store and clearance](access-configuration.md#the-assurance-store-and-clearance).
+- Over plain HTTP with accounts, the store serves nothing above TLP:GREEN until a system
+  administrator states another level under **Administration › Assurance store** or with
+  `PUT /admin/api/access/assurance-transport`.
+- Command-line tools and stdio bridges that reach a backend with accounts need a personal access
+  token in `ARCH_TOKEN_FILE`. `GET /api/backend-identity` tells the backend's repository roots
+  only to an account that administers the deployment, and answers `repo_roots: null` to anyone
+  else. A tool that confirms which backend it reaches by those roots refuses when it is not told
+  them: `arch-repair upgrade --commit` while a backend answers on the configured port, and
+  `arch-write-cli` unless `ARCH_MCP_BACKEND_URL` names its backend. With a system administrator's
+  token both are told the roots.
+- Back up the identity store with `arch-identity backup`, and with it the revocation journal and
+  the pepper file, which that command does not copy.
+
+### Behind a reverse proxy
+
+The backend reads a forwarding header only from the proxies named in `auth.trusted_proxies`. A
+reverse proxy on the same host that was not declared there must now be named, for example
+`trusted_proxies: ["127.0.0.1"]`; otherwise the proxy's address is taken as the address of every
+client. The compose deployment names its Caddy container already.
+
+### Repositories
+
+- **Run `arch-repair upgrade --commit`** on every repository; the container does it on start.
+  Format 8 renames the sequence message key `deactivate_target` to `deactivate_source` in stored
+  sequence diagrams. Clients that write sequence messages must send `deactivate_source`.
+- Activity, sequence and data-type diagrams declare structure rules. The verifier reports a stored
+  diagram that breaks one as a warning (W430–W449), and a write of such a diagram is refused only
+  for a rule the write itself breaks. See
+  [Structure rules](../03-modeling/diagramming.md#structure-rules-of-activity-sequence-and-data-type-diagrams).
+- An activity partition is a grouping of the steps it names with `step-contains`, and no flow
+  starts or ends at one. A stored diagram with a flow at a partition is reported with W432, and no
+  upgrade step rewrites it: name each grouped step with `step-contains` and let the flow run
+  between the steps.
+- Activity diagrams whose decision arms have no label are drawn without "yes" and "no" at their
+  next render.
+- Git hooks and a `core.fsmonitor` program configured in a served repository are no longer run by
+  the backend.
+- Where the backend holds a git credential, a repository whose origin is plain `http://` is not
+  fetched, pulled or pushed (`409` over REST). Use an `https://` or SSH remote.
+- `arch-init` no longer regenerates the diagram include files of an enterprise repository the
+  deployment only pulls. A deployment that maintains the enterprise repository passes
+  `--admin-mode` (the container does when `ARCH_ADMIN_MODE` is set).
+
+### The assurance store
+
+- The store (schema 7) and the security-signal store (schema 4) upgrade when first opened.
+  Analyses, nodes, edges, groups, security snapshots and VEX assessments gain the engagement they
+  belong to.
+- On a server that serves one engagement, the store writes that engagement into every record that
+  has none when it opens, and the assignment is kept. On a server that serves several, such records
+  are shown only to readers of every engagement until a system administrator gives them to one,
+  under **Administration › Assurance store** or with `POST /api/assurance/assign-engagement`
+  (`{"engagement": "<name>", "dry_run": false}`).
+- `TLP:AMBER+STRICT` is a level of its own between AMBER and RED. 0.12 did not know the level and
+  treated content that carried it as TLP:RED. `TLP:CLEAR` names the lowest level and `TLP:WHITE` is
+  still accepted. `storage.assurance.max_classification` takes the same names.
+- **A VEX assessment is read and recorded only where its finding is seen.** The list and the
+  record of the assessments of a component and vulnerability answer `404` unless a snapshot the
+  caller may read reports that vulnerability in that component at that element. An assessment whose
+  pair no remaining snapshot reports, for example after its snapshots were deleted, can be neither
+  read nor revised until a scan reports the pair again. An assessment is recorded under the
+  canonical vulnerability id that the findings list answers, not under an external identifier such
+  as a CVE number.
+- `arch-assurance backup` writes one file and refuses a target that exists.
+
+### REST clients
+
+- Lists and searches are paged: `limit` (default 50, at most 200) and `cursor`, answered as
+  `{items, next_cursor, total}`. This covers entities, documents, connections, diagrams and a
+  diagram's entities and connections, the searches, changes, candidates, scratchpads, icons, and
+  the assurance lists (analyses, nodes, edges, groups, baselines, diagrams, publications,
+  verification, coverage, risk register, completeness gaps, security components, findings and VEX
+  revisions). A list key that had its own name (`usages`, `changes`, `candidates`, …) is `items`,
+  and `count` is `total`. The entity and document lists no longer take `offset`. See
+  [Response size](rest-api.md#response-size).
+- List and search rows no longer carry `path`; detail reads keep it, relative to the repository
+  that holds the file. A reference-search hit's `path` is relative too.
+- `GET /api/assurance/nodes` rows no longer carry `attributes_json`, `content_text` or
+  `created_at`; read them from `GET /api/assurance/nodes/{id}` or
+  `GET /api/assurance/node-records?node_id=…` (at most 50 ids).
+- The FMEA matrix is paged by element (`{rows, next_cursor, total}`); each failure mode names its
+  occurrence evidence by `evidence_key` in a table stated once, and a cell lists every failure mode
+  it holds.
+- `GET /api/authoring-guidance` with no parameter answers `{type_index: …}`; with `domain=`,
+  entries omit `permitted_connections`, which a request naming the type returns.
+- `POST /api/viewpoints/execute` no longer answers `entity_ids`, `connection_ids`, `witness_steps`
+  or an aggregation edge's `member_connection_ids`; it takes and answers `connection_limit`, capped
+  by the new setting `viewpoints.execution_max_connections` (1000).
+  `POST /api/viewpoints/execute-projection` answers only what an execution with the same limits
+  returns, with the counts and `truncated`.
+- A read whose answer exceeds its budget is refused with `422 response_too_large`; the details name
+  `budget_bytes`, `response_bytes` and `narrow_by`.
+- Security component and finding lists answer `visibility_limited` (boolean) in place of
+  `withheld`, and the vulnerability impact answers it in place of `withheld_count`. Their rows
+  carry `engagement`; the security metrics carry `basis_engagement`.
+- A refused GSN publication may answer `effective_tlp: null`.
+- Sync events name a repository as `"engagement"` or `"enterprise"` in `repo`, where they carried
+  its path.
+- `GET /api/entities/{id}` answers `404` for an id that is not an entity's.
+- `GET /api/backend-identity` may answer `repo_roots: null`; see above.
+- `POST /api/connections` to an enterprise element answers `201` or `200`, where it answered `500`,
+  and its answer may carry `gar_source_id`, `original_source`, `gar_artifact_id` and
+  `original_target`: the reference the connection was written through, and the element it stands
+  for.
+- `GET /api/sync/changes` lists a promoted element in one row, under its own id and type, where it
+  listed the engagement's reference to it under an id of the reference's own.
+
+### MCP clients
+
+- Restart or reconnect MCP clients after the update to pick up the new tools and arguments.
+- With accounts, `tools/list` names the tools the caller may call at that address, so a client's
+  tool list depends on who it signs in as: an account without clearance is listed no assurance
+  tools.
+- `detail` replaces `mode` on `artifact_query_read_artifact` and `assurance_fmea_matrix`, and
+  `return_mode` on `artifact_verify` and `artifact_bulk_write`; the answer key follows. The old
+  names are accepted for this release, and a call naming both is refused.
+- List and search tools answer `{items, next_cursor, total}`, default 50 rows
+  (`assurance_fmea_matrix` 15, `artifact_query_search_artifacts` 10). A field every row of a page
+  shares is stated once under `every_row`. Rows no longer carry the file path or `repo_scope`;
+  `artifact_query_read_artifact` states the path.
+- Nulls are omitted from every tool answer, except a page's `next_cursor` and keys the output
+  schema requires.
+- `artifact_query_viewpoint(action='execute')` defaults to 10 entities and 20 connections (was 200
+  entities; settings `viewpoints.execution_default_entity_limit_mcp` and
+  `execution_default_connection_limit_mcp`), drops `entity_ids`, `connection_ids` and
+  `witness_steps`, and includes the aggregation only with `detail='full'`. Read a chain with
+  `artifact_query_witness_chain`.
+- `artifact_query_viewpoint(action='list')` answers summary rows; `action='read'` answers one
+  viewpoint whole.
+- `artifact_authoring_guidance` with no argument answers `type_index`.
+- An answer over its budget (32 KB for most tools) is refused in band with `response_too_large`.
+- `assurance_list_nodes`, `assurance_list_bom_components`, `assurance_list_vulnerabilities` and the
+  vulnerability impact answer `visibility_limited` in place of `withheld` or `withheld_count`.
+- `artifact_query_list_artifacts` lists no enterprise-reference proxies unless their type is asked
+  for. Neighbour and connection reads name a promoted element by its original id to a reader who
+  reads the original.
+
+### Development builds of 0.13.0
+
+A security-signal store at schema 4, 5 or 6 and an assurance store stamped "8", written by a
+development build of 0.13.0, must be recreated. No upgrade path is provided for a shape no release
+wrote. Stores written by 0.12.2 upgrade in one step.
