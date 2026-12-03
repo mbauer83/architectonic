@@ -54,7 +54,7 @@ from src.domain.ontology_representation.artifact_types import (
 from src.domain.repository.artifact_location import artifact_kind_at, model_file_kind, source_globs
 from src.domain.repository.repo_layout import DIAGRAM_CATALOG, ICONS, SCRATCHPAD_SUFFIX
 from src.infrastructure.candidates.repository import KIND, read_candidate_path
-from src.infrastructure.write.artifact_write.staged_workspace import overlay_paths
+from src.infrastructure.write.artifact_write.staged_workspace import materialize_directory_skeleton, overlay_paths
 
 from ._mem_store import _MemStore
 
@@ -189,6 +189,12 @@ def scan_mount(
     record_scopes: Mapping[str, HeldRecordScope] | None = None,
     attr_type_ref_fn: _AttrTypeRefFn | None = None,
 ) -> None:
+    # An index of a transaction's stage is an index of the repository as the stage leaves it, and a
+    # stage holds only the directories something has written into. Which model roots a repository has
+    # is read off its directories (`all_model_roots`), so an index built after a batch's first write
+    # held that write's group alone, and stayed that way: the files under a root are listed through
+    # `overlay_paths`, the roots themselves were not. Outside a stage this does nothing.
+    materialize_directory_skeleton(mount.root)
     _scan_model_records(mount, mem, domain_names=domain_names)
     _scan_diagram_records(mount.root, mem, record_scopes=record_scopes, attr_type_ref_fn=attr_type_ref_fn)
     _scan_document_records(mount.root, mem)

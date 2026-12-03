@@ -29,7 +29,6 @@ from src.application.artifacts.write_effects import LeavesHiddenContentInconsist
 from src.application.verification.artifact_verifier import ArtifactRegistry
 from src.domain.artifact_id import stable_id
 from src.infrastructure.write.artifact_write.single_write import left_referring, maintaining
-from src.infrastructure.write.artifact_write.staged_workspace import materialize_directory_skeleton
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,8 +126,6 @@ def reconcile_hidden_diagrams(
 
     from .diagram_sync import refresh_diagram  # noqa: PLC0415 — imports this package's operations
 
-    # A reconcile reads the model as the stage has it now, and an index of a stage needs its directories.
-    materialize_directory_skeleton(repo_root)
     index = shared_artifact_index([repo_root])
     kept_whole: set[str] = set()
     with maintaining(), _or_refused_in_the_fixed_sentence():
