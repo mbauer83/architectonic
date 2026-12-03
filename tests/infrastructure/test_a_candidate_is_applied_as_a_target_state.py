@@ -21,6 +21,7 @@ from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.modeling.artifact_write import generate_entity_id
 from src.domain.artifact_id import stable_id
 from src.infrastructure.artifact_index import shared_artifact_index
+from src.infrastructure.candidate_wire import CandidatePatch
 from src.infrastructure.mcp import mcp_artifact_server as model
 from src.infrastructure.mcp.artifact_mcp import candidate_tools as mcp
 from src.infrastructure.mcp.artifact_mcp.bulk import write as bulk_write
@@ -236,6 +237,25 @@ def test_a_move_over_an_original_changed_meanwhile_is_refused_until_re_based(
     moved = client.post(f"/api/candidates/{ref}/move-into-baseline", json={"dry_run": False})
     assert moved.status_code == 200, moved.text
     assert _entities(root)[ledger].name == "Ledger service"
+
+
+def test_a_candidate_in_the_model_is_neither_rejected_nor_deleted_over_either_transport(
+    root: Path, client: TestClient, scene: dict[str, str],
+) -> None:
+    """The guard a page's Abandon relies on is the server's: rejecting or deleting what the model names as a
+    target state is refused over REST and MCP alike, whatever a client offered."""
+    ref = scene["candidate"]
+    assert client.post(f"/api/candidates/{ref}/apply-as-target-state", json={"dry_run": False}).status_code == 200
+    version = _record(client, ref)["version"]
+
+    rejected = client.patch(f"/api/candidates/{ref}", json={"based_on": version, "patch": {"state": "rejected"}})
+
+    assert rejected.status_code == 409 and "target state" in rejected.text, rejected.text
+    with pytest.raises(ValueError, match="target state"):
+        mcp.candidate_edit(ref, version, CandidatePatch(state="rejected"), repo_root=str(root))
+    with pytest.raises(ValueError, match="target state"):
+        mcp.candidate_delete(ref, dry_run=False, repo_root=str(root))
+    assert _record(client, ref)["version"] == version
 
 
 def test_both_transports_answer_alike(root: Path, client: TestClient, scene: dict[str, str]) -> None:
