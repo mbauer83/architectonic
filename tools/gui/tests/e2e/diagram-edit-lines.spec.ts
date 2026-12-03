@@ -76,6 +76,22 @@ const entersInside = (course: readonly XY[], [x, y, w, h]: Rect): boolean =>
       && Math.max(ay, by) > y + 2 && Math.min(ay, by) < y + h - 2
   })
 
+/**
+ * The lines whose bends the diagram states, by their place on the picture. Such a line runs its bends
+ * where they are stated, a fixed course the router takes the others round and does not move itself.
+ */
+const linesWithStatedBends = async (page: Page): Promise<Set<string>> => {
+  const at = `/api/diagrams/${encodeURIComponent(diagram)}`
+  const stored = await (await page.request.get(at)).json() as
+    { layout?: { relations?: Record<string, { via?: unknown[] }> } }
+  const drawn = await (await page.request.get(`${at}/layout/geometry`)).json() as
+    { relations: { index: number, key?: string }[] }
+  const stated = stored.layout?.relations ?? {}
+  return new Set(drawn.relations
+    .filter((one) => one.key !== undefined && (stated[one.key]?.via?.length ?? 0) > 0)
+    .map((one) => String(one.index)))
+}
+
 /** The first line on the picture with at least *corners* corners. */
 const aLineWith = async (canvas: Locator, corners: number): Promise<string> => {
   for (const one of await canvas.locator('g.lab-line').all()) {
@@ -114,11 +130,17 @@ test('a moved element\'s lines follow it while dragged, and once dropped no othe
 
   const moved = await extentOf(dragged)
   expect(onBorder((await courseOf(canvas, line)).at(-1) as XY, moved)).toBe(true)
+  // Of the lines the router runs: a course stated bend by bend is its author's, wherever an element is put.
+  const stated = await linesWithStatedBends(page)
+  const through: string[] = []
   for (const other of await canvas.locator('g.lab-line').all()) {
-    const course = await courseOf(canvas, await other.getAttribute('data-relation') ?? '')
+    const relation = await other.getAttribute('data-relation') ?? ''
+    if (stated.has(relation)) continue
+    const course = await courseOf(canvas, relation)
     const own = [course[0], course.at(-1) as XY].some((point) => onBorder(point, moved))
-    if (!own) expect(entersInside(course, moved)).toBe(false)
+    if (!own && entersInside(course, moved)) through.push(`${relation}: ${JSON.stringify(course)}`)
   }
+  expect(through, `lines through ${alias} at ${JSON.stringify(moved)}`).toEqual([])
 })
 
 test('a line\'s end goes onto another side from its menu, opened by the keyboard', async ({ page }) => {
