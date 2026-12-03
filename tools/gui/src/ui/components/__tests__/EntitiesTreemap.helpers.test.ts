@@ -1,10 +1,10 @@
 /**
  * The entity treemap's two grouping axes and its one sizing rule.
  *
- * @verifies REQ@1777372175.eFz3z9
+ * @verifies REQ@1777371781.v0TJX4
  *
- * The requirement asks for a treemap "grouped by ArchiMate domain and entity-type, size by total number
- * of connections". Both axes are asserted here, and the sizing with them, because the register recorded
+ * The overview requirement names a treemap view for entities; the treemap requirement it absorbed asked
+ * for one "grouped by ArchiMate domain and entity-type, size by total number of connections". Both axes are asserted here, and the sizing with them, because the register recorded
  * this as a partial implementation on the strength of a name: the second axis is spelled `subdomain` on
  * an `EntitySummary`, and `subdomain` *is* the entity type — an entity is filed at
  * `model/<domain>/<artifact-type>/` and the backend reads the subdomain out of that segment.

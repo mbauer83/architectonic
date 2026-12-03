@@ -1,10 +1,11 @@
 """The treemap's second grouping axis is the entity type, under the name `subdomain`.
 
-verifies: REQ@1777372175.eFz3z9
+verifies: REQ@1777371781.v0TJX4
 
-The requirement asks for a treemap "grouped by ArchiMate domain and entity-type, size by total number
-of connections". `UNVERIFIED_REQUIREMENTS` recorded it as a partial implementation needing a decision:
-"The second axis is subdomain", implying a different axis and so a product change or an amendment.
+The overview requirement names a treemap view for entities. The treemap requirement it absorbed asked
+for one "grouped by ArchiMate domain and entity-type, size by total number of connections", and
+`UNVERIFIED_REQUIREMENTS` recorded that as a partial implementation needing a decision: "The second
+axis is subdomain", implying a different axis and so a product change or an amendment.
 
 It is the same axis under a different name, and that is structural rather than a coincidence of the
 current content:
@@ -39,7 +40,7 @@ def _entity_types() -> dict[str, object]:
     return dict(catalogs.ontology.all_entity_types())
 
 
-@pytest.mark.verifies("REQ@1777372175.eFz3z9")
+@pytest.mark.verifies("REQ@1777371781.v0TJX4")
 def test_every_declared_entity_type_files_under_a_directory_named_after_itself() -> None:
     """`hierarchy[-1] == artifact_type`, which is what makes the leaf directory the entity type.
 
@@ -55,7 +56,7 @@ def test_every_declared_entity_type_files_under_a_directory_named_after_itself()
     assert mismatched == {}, mismatched
 
 
-@pytest.mark.verifies("REQ@1777372175.eFz3z9")
+@pytest.mark.verifies("REQ@1777371781.v0TJX4")
 def test_the_type_directory_is_the_second_path_segment_so_subdomain_is_the_entity_type() -> None:
     """The clause that makes "subdomain" and "entity-type" the same axis rather than two.
 
@@ -73,7 +74,7 @@ def test_the_type_directory_is_the_second_path_segment_so_subdomain_is_the_entit
     )
 
 
-@pytest.mark.verifies("REQ@1777372175.eFz3z9")
+@pytest.mark.verifies("REQ@1777371781.v0TJX4")
 def test_an_authored_entity_reports_its_own_type_as_its_subdomain(tmp_path) -> None:
     """The two facts above, met end to end: write an entity, read it back, compare the two fields.
 
