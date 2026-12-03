@@ -95,11 +95,29 @@ for key, name in (("trusted_proxies", "ARCH_TRUSTED_PROXIES"), ("client_networks
         auth[key] = stated
 if auth:
     data["auth"] = auth
+# With accounts the deployment must say where browsers reach it; without them nothing needs it.
+if auth.get("mode") == "required" and not str(auth.get("public_origin") or "").strip():
+    sys.exit(
+        "[entrypoint] ERROR: ARCH_PUBLIC_ORIGIN is not set, and accounts are on (ARCH_AUTH_MODE=required,"
+        " the default).\n"
+        "             Set it in .env to the address browsers use, e.g. http://arch.intranet.example:8000.\n"
+        "             To serve without accounts on a network that guards the address itself, set"
+        " ARCH_AUTH_MODE=none\n"
+        "             and ARCH_ALLOW_REMOTE_WITHOUT_AUTH=true instead (docs/reference/docker-compose.md)."
+    )
 with open(path, "w", encoding="utf-8") as fh:
     yaml.safe_dump(data, fh, default_flow_style=False, allow_unicode=True)
 PY
     fi
     export SETTINGS_PATH ASSURANCE_ON
+}
+
+# The backend's flag for serving beyond the loopback without accounts: given only where .env states both
+# that accounts are off and that the network guards the address, so neither alone opens the deployment.
+remote_without_auth_flag() {
+    if [ "${ARCH_AUTH_MODE:-}" = "none" ] && is_enabled "${ARCH_ALLOW_REMOTE_WITHOUT_AUTH:-false}"; then
+        printf '%s\n' "--allow-remote-without-auth"
+    fi
 }
 
 # Assert the env-selected assurance backends and activation policy into the document.

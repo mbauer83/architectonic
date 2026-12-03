@@ -28,13 +28,17 @@ services:
     # ── Accounts ────────────────────────────────────────────────────────────────
     # Every request needs a session or a token (auth.mode: required), which is what
     # lets the backend listen beyond the container's loopback. The entrypoint writes
-    # the three values below into the live settings document. Over plain HTTP the
-    # transport is `http`; with the https profile set ARCH_AUTH_TRANSPORT=https and an
-    # https:// origin. See docs/reference/docker-compose.md#the-intranet-setup.
+    # the three values below into the live settings document, and stops with a
+    # message when accounts are on and ARCH_PUBLIC_ORIGIN is not set. Over plain HTTP
+    # the transport is `http`; with the https profile set ARCH_AUTH_TRANSPORT=https
+    # and an https:// origin. Without accounts (ARCH_AUTH_MODE=none) the backend
+    # serves beyond the loopback only with ARCH_ALLOW_REMOTE_WITHOUT_AUTH=true.
+    # See docs/reference/docker-compose.md#the-intranet-setup.
     environment:
       ARCH_AUTH_MODE: ${ARCH_AUTH_MODE:-required}
       ARCH_AUTH_TRANSPORT: ${ARCH_AUTH_TRANSPORT:-http}
-      ARCH_PUBLIC_ORIGIN: ${ARCH_PUBLIC_ORIGIN:?set ARCH_PUBLIC_ORIGIN in .env to the address browsers use, e.g. http://arch.intranet.example:8000}
+      ARCH_PUBLIC_ORIGIN: ${ARCH_PUBLIC_ORIGIN:-}
+      ARCH_ALLOW_REMOTE_WITHOUT_AUTH: ${ARCH_ALLOW_REMOTE_WITHOUT_AUTH:-false}
       # The client address a request is judged by comes from the connection, or from
       # Caddy's forwarding header when Caddy (at its fixed address below) is the peer.
       ARCH_TRUSTED_PROXIES: ${ARCH_TRUSTED_PROXIES:-${ARCH_CADDY_ADDRESS:-172.30.53.10}}
@@ -101,13 +105,13 @@ services:
       - arch-identity-journal:/app/.arch-identity-journal  # revocation journal, apart from the store
       - arch-home:/home/arch               # credential vault ($HOME/.config/...), git/ssh state
       - arch-models:/app/models            # embedding model, fetched once (ARCH_SEMANTIC_SEARCH)
-    # The backend logs to stdout. Keep about the last 50 MB; point the driver at the
+    # The backend logs to stdout. Keep about the last 30 MB; point the driver at the
     # organisation's log collector to keep it longer (docs/reference/docker-compose.md).
     logging:
       driver: json-file
       options:
         max-size: "10m"
-        max-file: "5"
+        max-file: "3"
     healthcheck:
       # Container-internal probe: :8000 here is intentionally NOT ARCH_APP_PORT.
       test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
