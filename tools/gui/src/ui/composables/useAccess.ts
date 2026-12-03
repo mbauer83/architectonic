@@ -113,7 +113,10 @@ export const useAccess = () => {
     reading = Promise.resolve(read)
   }
 
-  /** End the session, forget what the reader worked on in this browser (not their preferences), and reload at the login page. */
+  /**
+   * End the session, forget what the reader worked on in this browser (not their preferences), and reload at the
+   * login page.
+   */
   const signOut = async (): Promise<void> => {
     await logOut().catch(() => undefined)
     forgetTheReadersWork()
