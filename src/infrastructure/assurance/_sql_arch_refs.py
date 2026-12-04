@@ -57,6 +57,19 @@ class SqlArchRefMixin:
         )
         conn.commit()
 
+    def remove_arch_ref(
+        self,
+        assurance_node_id: str,
+        arch_artifact_id: str,
+        ref_type: str,
+    ) -> None:
+        conn = self._require_unlocked()
+        conn.execute(
+            "DELETE FROM arch_refs WHERE assurance_node_id = ? AND arch_artifact_id = ? AND ref_type = ?",
+            (assurance_node_id, arch_artifact_id, ref_type),
+        )
+        conn.commit()
+
     def retarget_arch_refs(self, *, new_arch_artifact_id: str) -> int:
         """Point every ref that names this artifact under an older slug at its current id.
 

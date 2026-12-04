@@ -258,8 +258,7 @@ class EncryptedPrivateGitAssuranceStore(
 
     def _delete_arch_refs_of_node(self, node_id: str) -> None:
         for ref in self.list_arch_refs(assurance_node_id=node_id):
-            filename = _ref_filename(node_id, str(ref["ref_type"]), str(ref["arch_artifact_id"]))
-            (self._repo / "refs" / filename).unlink(missing_ok=True)
+            self.remove_arch_ref(node_id, str(ref["arch_artifact_id"]), str(ref["ref_type"]))
 
     # ── Edge CRUD ─────────────────────────────────────────────────────────────
 
@@ -333,6 +332,11 @@ class EncryptedPrivateGitAssuranceStore(
         if ref:
             ref["resolved_at"] = _now_iso()
             self._write(path, ref)
+
+    def remove_arch_ref(self, assurance_node_id: str, arch_artifact_id: str, ref_type: str) -> None:
+        self._require_unlocked()
+        filename = _ref_filename(assurance_node_id, ref_type, arch_artifact_id)
+        (self._repo / "refs" / filename).unlink(missing_ok=True)
 
     def retarget_arch_refs(self, *, new_arch_artifact_id: str) -> int:
         """Rewrite refs naming this artifact under an older slug. The id is in the filename too, so

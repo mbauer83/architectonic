@@ -206,6 +206,19 @@ class ConfidentialAssuranceStore(Protocol):
         ref_type: str,
     ) -> None: ...
 
+    def remove_arch_ref(
+        self,
+        assurance_node_id: str,
+        arch_artifact_id: str,
+        ref_type: str,
+    ) -> None:
+        """Remove the one reference these three name, as stored; a reference that is not there is left so.
+
+        The id is matched as it is stored: which spellings name one element is the caller's reading
+        (`arch_reference_changes`), as it is when a reference is registered.
+        """
+        ...
+
     def list_arch_refs(
         self,
         *,

@@ -55,6 +55,13 @@ class RestArchRefMixin:
                 ).raise_for_status()
                 return
 
+    def remove_arch_ref(self, assurance_node_id: str, arch_artifact_id: str, ref_type: str) -> None:
+        client = self._require_unlocked()
+        refs = self._raw_arch_refs(assurance_node_id=assurance_node_id, arch_artifact_id=arch_artifact_id)
+        for ref in refs:
+            if ref.get("ref_type") == ref_type:
+                client.delete(f"{self._ref_url()}/{str(ref['id'])}").raise_for_status()
+
     def retarget_arch_refs(self, *, new_arch_artifact_id: str) -> int:
         """Patch every ref naming this artifact under an older slug; `resolved_at` is left as it is."""
         client = self._require_unlocked()
