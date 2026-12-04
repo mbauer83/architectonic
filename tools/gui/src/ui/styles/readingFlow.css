@@ -1,0 +1,23 @@
+/* A reading's flow, drawn over a relation's line on any picture that shows one: a rendered diagram
+   (`diagramReadingPaint` lays a copy of the stroke) and a graph canvas (`GraphCanvasFlows` draws a path).
+   Dots travel in the model direction; a relation without one pulses evenly along its whole line. Under
+   reduced motion, a still emphasis.
+
+   `--reading-flow-start` is where a line's dots are counted from. Lines that share a run set it so the
+   dots on that run coincide (`useGraphEdgePaths.dashOffsetOf`); unset, they are counted from the start. */
+.reading-flow {
+  fill: none; stroke: var(--accent); stroke-width: 3px; stroke-dasharray: 2 14; stroke-linecap: round;
+  vector-effect: non-scaling-stroke; pointer-events: none; animation: reading-flow 0.8s linear infinite;
+}
+.reading-flow--reverse { animation-direction: reverse; }
+.reading-flow--pulse {
+  stroke-dasharray: none; stroke-linecap: butt; stroke-width: 4px; animation: reading-pulse 1.6s ease-in-out infinite;
+}
+@keyframes reading-flow {
+  from { stroke-dashoffset: calc(var(--reading-flow-start, 0px) + 16px); }
+  to { stroke-dashoffset: var(--reading-flow-start, 0px); }
+}
+@keyframes reading-pulse { 0%, 100% { stroke-opacity: 0.12; } 50% { stroke-opacity: 0.6; } }
+@media (prefers-reduced-motion: reduce) {
+  .reading-flow { animation: none; stroke-dasharray: none; stroke-width: 4px; stroke-opacity: 0.45; }
+}
