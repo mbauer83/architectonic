@@ -68,3 +68,18 @@ def as_elements(arch_refs: Sequence[Mapping[str, object]], identity: ElementIden
     return [
         {**ref, "arch_artifact_id": identity.key(str(ref.get("arch_artifact_id") or ""))} for ref in arch_refs
     ]
+
+
+def nodes_referencing(
+    arch_artifact_id: str, arch_refs: Sequence[Mapping[str, object]], identity: ElementIdentity,
+) -> frozenset[str]:
+    """The assurance nodes among `arch_refs` that hold a reference to the element `arch_artifact_id` names.
+
+    Both sides are read as elements: a caller asks by the full slugged id or a proxy's, the store keys
+    a reference on the stable id of the original, and compared raw an element with findings shows none.
+    """
+    element = identity.key(arch_artifact_id)
+    return frozenset(
+        str(ref["assurance_node_id"]) for ref in as_elements(arch_refs, identity)
+        if ref["arch_artifact_id"] == element
+    )

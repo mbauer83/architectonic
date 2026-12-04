@@ -18,6 +18,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from src.application.assurance.element_identity import AS_GIVEN, ElementIdentity, nodes_referencing
 from src.application.assurance.engagement_assignment import records_no_engagement
 from src.application.assurance.exposure import AssuranceExposurePolicy, Visible
 from src.application.assurance.node_sorting import SortOrder, resolve_node_sort
@@ -42,6 +43,9 @@ class NodeFilter:
     #: Only nodes that record no engagement: made before items recorded one, and given to an
     #: engagement by a system administrator (`assign_unassigned`).
     unassigned: bool = False
+    #: Only nodes that hold a reference to this architecture artifact (`nodes_referencing`): what the
+    #: store says about one element, wherever it was analysed.
+    arch_artifact_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -80,9 +84,17 @@ def list_visible_nodes(
     sort: str | None,
     order: str | None,
     page: PageRequest,
+    read_identity: Callable[[], ElementIdentity] = lambda: AS_GIVEN,
 ) -> NodeListing:
-    """One page of the nodes `narrowed_by` selects that the reader may see, in the requested order."""
+    """One page of the nodes `narrowed_by` selects that the reader may see, in the requested order.
+
+    `read_identity` says which element an architecture id names. It is read only for a listing about
+    one artifact, because it is a pass over the model that no other listing needs.
+    """
     column, sort_order = resolve_node_sort(sort, order)
+    referencing = None if narrowed_by.arch_artifact_id is None else nodes_referencing(
+        narrowed_by.arch_artifact_id, store.list_arch_refs(), read_identity(),
+    )
     matched = [
         node for node in store.list_nodes(
             node_type=narrowed_by.node_type, status=narrowed_by.status,
@@ -91,6 +103,7 @@ def list_visible_nodes(
         )
         if narrowed_by.binding_status is None or str(node.get("binding_status") or "") == narrowed_by.binding_status
         if not narrowed_by.unassigned or records_no_engagement(node)
+        if referencing is None or str(node.get("node_id", "")) in referencing
     ]
     visible, _held_back = policy.filter_nodes(matched)
     key = _node_key(column)

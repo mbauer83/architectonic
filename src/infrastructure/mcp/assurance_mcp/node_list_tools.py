@@ -21,6 +21,7 @@ from src.application.assurance.node_listing import (
 from src.application.assurance.node_sorting import MOST_RECENTLY_UPDATED_FIRST
 from src.application.response_shaping import page_body, project_page
 from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, PageRequest
+from src.infrastructure.assurance.architecture_basis import current_architecture_basis
 from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context
 from src.infrastructure.mcp.read_tool_responses import FIELDS_HINT, page_size
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
@@ -34,7 +35,8 @@ def register_node_list_tools(server: MCPServer) -> None:
         description=(
             "List assurance entities (losses, hazards, UCAs, constraints, etc.), one page at a time. "
             "Filter by node_type, status, concern_class, tlp, binding_status or analysis_id; unassigned=true keeps "
-            "only nodes that record no engagement. "
+            "only nodes that record no engagement; arch_artifact_id keeps only nodes that hold a reference to that "
+            "architecture artifact (what the store says about one element). "
             "sort: updated_at (default) | created_at | name | node_type; order: desc (default) | asc. "
             f"limit per answer (default {DEFAULT_LIMIT}, at most {MAX_LIMIT}); total counts every "
             "matching node you may see, and next_cursor, when not null, is passed back as cursor for "
@@ -50,6 +52,7 @@ def register_node_list_tools(server: MCPServer) -> None:
         binding_status: str | None = None,
         analysis_id: str | None = None,
         unassigned: bool = False,
+        arch_artifact_id: str | None = None,
         sort: str = MOST_RECENTLY_UPDATED_FIRST[0],
         order: str = MOST_RECENTLY_UPDATED_FIRST[1],
         limit: int | None = None,
@@ -64,9 +67,11 @@ def register_node_list_tools(server: MCPServer) -> None:
             NodeFilter(
                 node_type=node_type, status=status, concern_class=concern_class, tlp=tlp,
                 binding_status=binding_status or None, analysis_id=analysis_id, unassigned=unassigned,
+                arch_artifact_id=arch_artifact_id or None,
             ),
             sort=sort, order=order,
             page=PageRequest(limit=page_size("assurance_list_nodes", limit), cursor=cursor),
+            read_identity=lambda: current_architecture_basis().identity,
         )
         return project_page({
             **page_body(listing.page),

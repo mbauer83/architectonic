@@ -2146,6 +2146,7 @@ export interface paths {
          * List Assurance Nodes
          * @description One page of the assurance nodes this reader may see, filtered, in the requested order. `unassigned`
          *     keeps only those that record no engagement, which `POST /api/assurance/assign-engagement` gives to one.
+         *     `arch_artifact_id` keeps only those that hold a reference to that architecture artifact.
          */
         get: operations["assurance_list_nodes"];
         put?: never;
@@ -28249,6 +28250,7 @@ export interface operations {
         parameters: {
             query?: {
                 analysis_id?: string | null;
+                arch_artifact_id?: string | null;
                 binding_status?: string | null;
                 concern_class?: string | null;
                 /** @description The `next_cursor` of the previous page; omitted for the first. */

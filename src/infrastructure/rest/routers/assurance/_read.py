@@ -24,7 +24,7 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
 from src.application.assurance.edge_enrichment import enrich_edges, visible_nodes_by_id
-from src.application.assurance.element_identity import as_elements
+from src.application.assurance.element_identity import nodes_referencing
 from src.application.assurance.exposed_graph import exposed_baselines, exposed_graph
 from src.application.assurance.exposure import AssuranceExposurePolicy, Visible, exposure_policy_of
 from src.application.assurance.fmea_lens import failure_mode_summary
@@ -135,11 +135,13 @@ def list_assurance_nodes(
     binding_status: str | None = None,
     analysis_id: str | None = None,
     unassigned: bool = False,
+    arch_artifact_id: str | None = None,
     sort: str = MOST_RECENTLY_UPDATED_FIRST[0],
     order: str = MOST_RECENTLY_UPDATED_FIRST[1],
 ) -> JSONResponse:
     """One page of the assurance nodes this reader may see, filtered, in the requested order. `unassigned`
-    keeps only those that record no engagement, which `POST /api/assurance/assign-engagement` gives to one."""
+    keeps only those that record no engagement, which `POST /api/assurance/assign-engagement` gives to one.
+    `arch_artifact_id` keeps only those that hold a reference to that architecture artifact."""
     ctx, pol = _policy()
     if pol.check_locked():
         raise _locked_response()
@@ -148,8 +150,9 @@ def list_assurance_nodes(
         NodeFilter(
             node_type=node_type, status=status, concern_class=concern_class, tlp=tlp,
             binding_status=binding_status or None, analysis_id=analysis_id, unassigned=unassigned,
+            arch_artifact_id=arch_artifact_id or None,
         ),
-        sort=sort, order=order, page=page,
+        sort=sort, order=order, page=page, read_identity=lambda: current_architecture_basis().identity,
     )
     scope = pol.scope()
     # Degrees over the policy-filtered edge set, never the raw one: a count taken before the
@@ -315,9 +318,7 @@ def arch_lens(arch_artifact_id: str) -> dict[str, Any]:
             "count": 0,
         }
     basis = current_architecture_basis()
-    element_key = basis.identity.key(arch_artifact_id)
-    refs = as_elements(ctx.store.list_arch_refs(), basis.identity)
-    node_ids = {str(r["assurance_node_id"]) for r in refs if r["arch_artifact_id"] == element_key}
+    node_ids = nodes_referencing(arch_artifact_id, ctx.store.list_arch_refs(), basis.identity)
     all_visible, _ = pol.filter_nodes(ctx.store.list_nodes())
     visible = [n for n in all_visible if str(n["node_id"]) in node_ids]
     scope = pol.scope()
