@@ -16,16 +16,14 @@ import type { NodeFootprint } from './graphEdgeRouting'
 import { edgeEndRadius, nodeLabelBox } from './graphNodeGeometry'
 import {
   edgeCardPosFor,
-  type EdgeEndMarker, type EdgeVisual, type NodeVisual,
+  type EdgeEndMarker, type EdgeFlow, type EdgeVisual, type NodeVisual,
 } from './GraphCanvas.helpers'
+import GraphCanvasFlows from './GraphCanvasFlows.vue'
 import DiagramViewportControls from './DiagramViewportControls.vue'
 import EdgeMarkerDefs from './EdgeMarkerDefs.vue'
 import GraphCanvasNode from './GraphCanvasNode.vue'
 import { edgeMarkerId } from './edgeMarkers'
 
-/** The marker to draw at one end, or nothing. `none` and absent both mean an undecorated end;
- *  the target falls back to the plain arrowhead so a caller that supplies no markers is
- *  unaffected. */
 /**
  * The marker to draw at one end.
  *
@@ -52,12 +50,15 @@ const props = withDefaults(defineProps<{
   selectedEdge: GraphEdge | null
   nodeVisual: (n: GraphNode) => NodeVisual
   edgeVisual: (e: GraphEdge) => EdgeVisual
+  /** How a reading's flow runs along an edge, or null where it shows none. See `GraphCanvasFlows`. */
+  edgeFlow?: (e: GraphEdge) => EdgeFlow | null
   isAnchor?: (id: string) => boolean
   showExpandBadge?: (n: GraphNode) => boolean
   clusterEdges?: boolean
   loading?: boolean
   notice?: string | null
 }>(), {
+  edgeFlow: () => null,
   isAnchor: () => false,
   showExpandBadge: () => false,
   clusterEdges: false,
@@ -116,9 +117,7 @@ const frame = useElementSize(() => svgRef.value?.parentElement, () => {
   refitUnlessUserFramed()
 })
 
-onMounted(() => {
-  viewBox.value = { x: 0, y: 0, w: svgWidth.value, h: svgHeight.value }
-})
+onMounted(() => { viewBox.value = { x: 0, y: 0, w: svgWidth.value, h: svgHeight.value } })
 
 const centerOn = (x: number, y: number) => {
   viewBox.value.x = x - viewBox.value.w / 2
@@ -165,9 +164,6 @@ const { pathOf: edgePath, dashOffsetOf: edgeDashOffset, atRest: edgesAtRest } = 
   },
 })
 
-// Translucent backing rect for the below-node label — labels can otherwise fall in front of
-// edges and become hard to read. The geometry is shared with the cluster layout, which sizes
-// its grid cells from it; see `graphNodeGeometry`.
 const edgeCardPos = (e: GraphEdge, frac: number) => edgeCardPosFor(props.nodes, e, frac)
 </script>
 
@@ -262,6 +258,12 @@ const edgeCardPos = (e: GraphEdge, frac: number) => edgeCardPosFor(props.nodes, 
           :class="{ 'edge-selected': selectedEdge === e }"
         />
       </g>
+      <GraphCanvasFlows
+        :edges="edges"
+        :flow-of="edgeFlow"
+        :path-of="edgePath"
+        :start-of="edgeDashOffset"
+      />
       <!-- Multiplicity labels (rendered above edges, below nodes) -->
       <template
         v-for="(e, i) in edges"
