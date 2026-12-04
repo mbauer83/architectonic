@@ -197,7 +197,7 @@ What follows is a disclosure inventory, for two purposes: to say what a build as
 | crelt | 1.0.7 | MIT |
 | csstype | 3.2.3 | MIT |
 | d3-hierarchy | 3.1.3 | ISC |
-| dompurify | 3.4.17 | (MPL-2.0 OR Apache-2.0) |
+| dompurify | 3.5.1 | (MPL-2.0 OR Apache-2.0) |
 | effect | 3.22.4 | MIT |
 | entities | 7.0.1 | BSD-2-Clause |
 | estree-walker | 2.0.2 | MIT |
