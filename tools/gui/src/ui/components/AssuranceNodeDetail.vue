@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { apiUrl } from '../../adapters/http/apiAddress'
-import { assuranceNodeDetailRoute, assuranceNodeGraphRoute, entityDetailRoute } from '../router/artifactRoutes'
+import { assuranceNodeDetailRoute, assuranceNodeGraphRoute } from '../router/artifactRoutes'
 import { ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import ModelThisPanel from './ModelThisPanel.vue'
+import AssuranceArchRefList from './AssuranceArchRefList.vue'
+import type { ArchRef } from './AssuranceArchRefList.helpers'
 import AssuranceEdgeList from './AssuranceEdgeList.vue'
 import AssuranceProvenance from './AssuranceProvenance.vue'
 import { provenanceOf, type AssuranceProvenanceFields } from './AssuranceProvenance.helpers'
@@ -16,12 +18,6 @@ const emit = defineEmits<{
   close: []
   loadState: [state: 'ok' | 'not-found' | 'locked' | 'error']
 }>()
-
-interface ArchRef {
-  arch_artifact_id: string
-  relationship_type?: string
-  notes?: string
-}
 
 type Edge = AssuranceEdge
 
@@ -72,10 +68,6 @@ async function load(nodeId: string | null) {
 }
 
 watch(() => props.nodeId, load, { immediate: true })
-
-function archEntityPath(ref: ArchRef): string {
-  return entityDetailRoute(ref.arch_artifact_id)
-}
 
 const deletingEdgeId = ref<string | null>(null)
 
@@ -219,34 +211,12 @@ async function deleteEdge(edge: Edge) {
         </p>
       </div>
 
-      <!-- Architecture references -->
-      <div
-        v-if="data.arch_refs.length > 0"
-        class="detail-section"
-      >
-        <div class="section-label">
-          Architecture references
-        </div>
-        <ul class="ref-list">
-          <li
-            v-for="archRef in data.arch_refs"
-            :key="archRef.arch_artifact_id"
-            class="ref-item"
-          >
-            <RouterLink
-              :to="archEntityPath(archRef)"
-              class="ref-link"
-            >
-              <span class="ref-icon">↗</span>
-              <span class="ref-id">{{ archRef.arch_artifact_id }}</span>
-            </RouterLink>
-            <span
-              v-if="archRef.relationship_type"
-              class="ref-rel"
-            >{{ archRef.relationship_type }}</span>
-          </li>
-        </ul>
-      </div>
+      <!-- Architecture references: shown, removed and re-targeted in one place -->
+      <AssuranceArchRefList
+        :node-id="data.node.node_id"
+        :refs="data.arch_refs"
+        @changed="load(props.nodeId)"
+      />
 
       <!-- Edges -->
       <AssuranceEdgeList
