@@ -44,7 +44,7 @@ const impact = {
 async function installSyntheticSecurity(page: Page): Promise<void> {
   await addSyntheticBanner(page)
   await page.route('**/api/assurance/arch-artifacts/*/security-metrics', (route) => route.fulfill({ json: metrics }))
-  await page.route('**/api/assurance/arch-artifacts/*/security-findings', (route) => route.fulfill({ json: findings }))
+  await page.route('**/api/assurance/arch-artifacts/*/security-findings?*', (route) => route.fulfill({ json: findings }))
   await page.route('**/api/assurance/vulnerabilities/*/impact', (route) => route.fulfill({ json: impact }))
 }
 

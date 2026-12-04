@@ -33,7 +33,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/administration-assurance-store.png",
-    "sha256": "09eca21304db36a68edcdad6111f05ad867ae6deb7f18d30eab6eb67fb6ac5de"
+    "sha256": "23475e5928d1ba8aa935abac033429cfc10ce782589dada2a9ee8cd814fdf5c2"
   },
   {
     "test_name": "the roles of an engagement, by person and place",
@@ -68,7 +68,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/assurance-bowtie.png",
-    "sha256": "36af29ac58a32bbbb62f8dd1b85ead8e6d50a36ca61d8eeff10ca3a108d97ef2"
+    "sha256": "da9498b4849c6b74b2689195cd095daf395e8b7353e4111f559baa78f3ccaf9a"
   },
   {
     "test_name": "re-shoot assurance control structure",
@@ -105,7 +105,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/assurance-fmea-matrix.png",
-    "sha256": "5e4474825257dcc030e5a7d298ff13aaff41fb05dfbbeb76945cc2ae5aa1e99b"
+    "sha256": "98a79ad4ffa95d8193efd38af44ffa0522c78233a6f53c2fb34f94a317eaeccd"
   },
   {
     "test_name": "assurance graph explore",
@@ -123,7 +123,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/assurance-graph-explore.png",
-    "sha256": "02250bf991eebacc8907efacf5c7406030164f3acb36e4e2115928f5501907b4"
+    "sha256": "95e1ab2b5097538ec3f9dc630b3a0af0e4d05ece5a30f8a0e5294f38cf8aadbb"
   },
   {
     "test_name": "re-shoot assurance GSN",
@@ -172,7 +172,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/assurance-overview.png",
-    "sha256": "2d84db399ab1a61ebc7f76fd3aed90507314bb02a2208df36a2ee5b8d14c8d49"
+    "sha256": "bd6e1ee7cbee55aa0f69ccd48837935ba8804531eede9a59f3a426ae1f7221a2"
   },
   {
     "test_name": "C4 backend components",
@@ -189,7 +189,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/c4-backend-components.png",
-    "sha256": "c0451d03a9b1b10398b318a81ebd1c53962d8e869a5e6b9a58dc7ba9d99b8899"
+    "sha256": "f9b167d2896f89396fa6c9ddac9b7a2420208505efe4d370a3efe3bc99f297ff"
   },
   {
     "test_name": "C4 containers",
@@ -206,7 +206,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/c4-containers.png",
-    "sha256": "ee76605d13474129392e5b4cfd3cf6710d178b75515b13b8962c734b30947b05"
+    "sha256": "c046d9e4daf03c35ad230056bfec58ba7066be81144d2c8628f6bb13034b675b"
   },
   {
     "test_name": "C4 system context",
@@ -223,7 +223,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/c4-context.png",
-    "sha256": "975e1c4911d6592fd7bb9a60437b72ae587faa80948e50af8e17a4c7ca29592b"
+    "sha256": "db3f9c0ab1f179f0fc2fab9782937d7857805c32352eb317a6beed5e3d33206f"
   },
   {
     "test_name": "two candidates integrated, one conflict open",
@@ -241,7 +241,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/candidate-integrate.png",
-    "sha256": "a621da9f7b276eca1edaf0fe5cebaf0ea21770d7bdb82c393a634ecf05a96bd0"
+    "sha256": "080d1681bcea6f88aed5daa83074d4b47edb24b94ef96a598982acea1cd88848"
   },
   {
     "test_name": "a candidate architecture and its operations",
@@ -258,7 +258,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/candidate-page.png",
-    "sha256": "04d8ee47c71f80939583f61febfc6aa3d8f78f35361cdc93932c1a1d964e5159"
+    "sha256": "9ccfd360b93add79d7cdce39f6b9cee49596439857730e4bd56efff01623a1ec"
   },
   {
     "test_name": "re-shoot activity diagram",
@@ -275,7 +275,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/diagram-activity.png",
-    "sha256": "6c7d07e9a666fa360da435cf7de7af807495c81ca5ccc4d41117f8150b8d2996"
+    "sha256": "c5534b217b1de5c2281e41857f617342d4b0acc8b9390dd73ad52c6bbeabec81"
   },
   {
     "test_name": "re-shoot ArchiMate diagram",
@@ -309,7 +309,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/diagram-c4.png",
-    "sha256": "e134e396555edcf3a2eeaa2d348a1a2f5a68e0c8543e59dd25de4a512795f51f"
+    "sha256": "609e760c76676993c57f785e0846034ec8159d20a766470516bcbe57cec6dda3"
   },
   {
     "test_name": "datatype diagram with an attribute selected",
@@ -326,7 +326,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/diagram-datatype-attribute.png",
-    "sha256": "e698985fb9d7163013f2f14f109144ee23f54de8d727b61cb3294d15af0ac3ad"
+    "sha256": "67f2ef1b732e8f13f0a037f9f3bbdba982e76d13b6cbea7da1a08812943020f5"
   },
   {
     "test_name": "an activity diagram in edit mode, with an insertion point on a flow",
@@ -377,7 +377,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/diagram-edit-guides.png",
-    "sha256": "9c13a65f0f168838081004f92736062799c5dc0b8ce4d484d8512eb8cb48668e"
+    "sha256": "7fd609e96d333c664c8f633cd836e402979729356893ce349dab1c3a08c80434"
   },
   {
     "test_name": "a diagram in edit mode",
@@ -394,7 +394,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/diagram-edit-mode.png",
-    "sha256": "d980364c5f0920d9df607ead003d3172bbba6e3b7dbe43c078d4652aaf4c5fae"
+    "sha256": "d65a82ea8da219b9a832a915b51868e40fcbe7cc30ede3103941473cd816f3c1"
   },
   {
     "test_name": "a sequence diagram in edit mode, with the menu at the pointer",
@@ -445,7 +445,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/diagram-reading.png",
-    "sha256": "0c20a8210a362905bb1deed3d6a33a4430c00e93f86c2633704662003b472a8d"
+    "sha256": "5dd09dd4c69e57702a88a9c72f53682f56d1e07be9479fa52fdfbe1a00e21ee6"
   },
   {
     "test_name": "re-shoot sequence diagram",
@@ -480,7 +480,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/engagement-switch.png",
-    "sha256": "68f0918a6147cbb57a21a5e524f73decbb42ada91d0f6e9e0c2bb8b82604feb2"
+    "sha256": "79a40abf97d54a94186d06756986d41f8014d12a881b689e01b8f1e38058b8ee"
   },
   {
     "test_name": "application entities catalog",
@@ -495,7 +495,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/entities-list.png",
-    "sha256": "0327d6c2d99a8cb533078f087f86a3eb03a38320b8fda403daf3b54760086f85"
+    "sha256": "f4f969be9587bb6cc256241adac8acd6f9d1dd55bec9f460d7ac525ef58ac566"
   },
   {
     "test_name": "re-shoot entity detail",
@@ -512,7 +512,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/entity-detail.png",
-    "sha256": "87bbd07005cfce004970b90f8e0e418e4eaeba6f45103d24252fbcefc7ce4f26"
+    "sha256": "be00d6aa516a543a3983b0c977d0fa53e5fcfe9f6c5d8122ffe04d3f56942e12"
   },
   {
     "test_name": "re-shoot graph exploration walk",
@@ -544,7 +544,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/group-management.png",
-    "sha256": "add5a100103ebca504df3bff92fea38d0e845bac656005cac382afc45a883e65"
+    "sha256": "81f5a41eb6a13c4370742735e6d0aff06bc2cfced878e4cd0a5ab760853538be"
   },
   {
     "test_name": "guidance wizard context",
@@ -601,7 +601,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/motivation-coverage-gaps.png",
-    "sha256": "58179cc06ca3ff9f575f03146ae00850ae332881902af4d96f0679addbc5bbcc"
+    "sha256": "e944bd7d03ecaab2c915cae23ba6facf571c3092fad7a0bba7521de0f5a3c327"
   },
   {
     "test_name": "re-shoot overview",
@@ -616,7 +616,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/overview.png",
-    "sha256": "cc5be33e52710feee9081ad24e3308d77e707f1189e592d5926b9b00a4c54e29"
+    "sha256": "e6fb217f127a9f93f81e5f955e6b56ef236f393741fc6ba9fc26aea51446bb27"
   },
   {
     "test_name": "local changes against promoted content",
@@ -663,7 +663,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/search.png",
-    "sha256": "8e87ce5749151e65c0e26f7237718495401c70780fa132c1dbad4ed53eaa866e"
+    "sha256": "0561be54424d93527ab286c11391c8ac5a2e70944935b29d8d48632f0b84bbe1"
   },
   {
     "test_name": "security entity metrics panel",
@@ -733,7 +733,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/security-metrics-locked.png",
-    "sha256": "d0050b79f85a996a30189f88612dfef9672e06a6f91063c3ddbf9d377f9cf81b"
+    "sha256": "6e33142a3a3a3eb0225e6bdb0a6777a251ef24f09cf8de9ae9590cb22b9b8392"
   },
   {
     "test_name": "security posture viewpoint",
@@ -791,7 +791,7 @@
   {
     "test_name": "the naive architecture sketched on its canvas",
     "artifact_ids": [
-      "STRESS@1795784254.Plp4Mg3.stress-analysis-promotion-pipeline"
+      "STRESS@1796350644.Vh2R_ex.stress-analysis-promotion-pipeline"
     ],
     "synthetic_augmentation": true,
     "viewpoint_slug": null,
@@ -803,7 +803,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/stress-naive-canvas.png",
-    "sha256": "f2ad7ab226ebab26f756ae50d2be78aa036aad66df3d07b188b37f646984c541"
+    "sha256": "b4d3b2bf2f0e4849db88813ca901a2bf59c911358d1d15cbbf790faca60db7bb"
   },
   {
     "test_name": "the start page of a stress analysis",
@@ -823,7 +823,7 @@
   {
     "test_name": "the test set judged on the naive and on an adaptation",
     "artifact_ids": [
-      "STRESS@1795784257.Ec0FG0L.stress-analysis-promotion-pipeline"
+      "STRESS@1796350648.RDU22Ep.stress-analysis-promotion-pipeline"
     ],
     "synthetic_augmentation": true,
     "viewpoint_slug": null,
@@ -835,12 +835,12 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/stress-test-set.png",
-    "sha256": "15aa542041282b03c518d1837fb0f4edafa69b6be3a8442d4a8ac91c8a8a9a01"
+    "sha256": "61927e352e6f6b751d24bc2c5fb825d8487fa3365463284dab1d413497120cc3"
   },
   {
     "test_name": "stressors and the incidence of one of them",
     "artifact_ids": [
-      "STRESS@1795784256.D7dzvky.stress-analysis-promotion-pipeline"
+      "STRESS@1796350647.Z6NmLwT.stress-analysis-promotion-pipeline"
     ],
     "synthetic_augmentation": true,
     "viewpoint_slug": null,
@@ -852,7 +852,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/stress-workspace.png",
-    "sha256": "0da1493377f33d2f8909dcf51b503e7fbd7fdd6c693d3d4e6a48577bc58cf00d"
+    "sha256": "dbf096813805518a6ff43ae3d28ce2e371c37a23473bac7bbef1ed9e64b96333"
   },
   {
     "test_name": "re-shoot treemap",
@@ -867,7 +867,7 @@
     },
     "capture_tool_version": "Playwright 1.65.0",
     "output_path": "docs/media/treemap.png",
-    "sha256": "cf5b45bd850dca86470a96cb6b79c710536e7177d03968db54b3cb846414126d"
+    "sha256": "0c561a6a735a9146e409cd7d5a59cd0495741c65f8cfbaff5a0c1ff0258463be"
   },
   {
     "test_name": "architecture-aligned change value stream",
