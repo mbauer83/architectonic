@@ -28,8 +28,16 @@ from src.application.repository_upgrade.registry import StepRegistry
 from src.application.repository_upgrade.workspace import RepoUpgradeTarget, evaluate_workspace
 from src.domain.deployment.repository_tiers import RepositoryTiers
 from src.domain.repository.operational_upgrade import TierLeftAlone
-from src.infrastructure.git.git_repository_state import has_uncommitted_changes, is_repository_top_level
-from src.infrastructure.git.git_work_commits import commit_format_upgrade
+from src.infrastructure.git.git_repository_state import (
+    commit_obstacle,
+    has_uncommitted_changes,
+    is_repository_top_level,
+)
+from src.infrastructure.git.git_work_commits import (
+    FormatUpgradeLeftUncommitted,
+    commit_format_upgrade,
+    holds_only_an_uncommitted_format_upgrade,
+)
 from src.infrastructure.repository_upgrade.fs_adapter import (
     FilesystemRepoUpgradeView,
     FilesystemRepoUpgradeWriter,
@@ -92,24 +100,47 @@ def report_owned_upstream(root: Path, pending: int) -> None:
 
 def clean_before_writing(roots: tuple[Path, ...]) -> dict[Path, bool]:
     """Which roots had a clean tree before the upgrade wrote — read before, because it decides after."""
-    return {root: is_repository_top_level(root) and not has_uncommitted_changes(root) for root in roots}
+    return {
+        root: is_repository_top_level(root)
+        and (not has_uncommitted_changes(root) or holds_only_an_uncommitted_format_upgrade(root))
+        for root in roots
+    }
 
 
-def record_format_upgrade(root: Path, *, clean_before: bool, software_version: str) -> None:
-    """Commit what the upgrade wrote to *root* where that is unambiguous; otherwise say why it is left."""
+def commit_obstacles(clean_before: dict[Path, bool]) -> list[str]:
+    """Why the commit this run promises could not be made, per repository — asked before the first write."""
+    found = ((root, commit_obstacle(root)) for root, clean in clean_before.items() if clean)
+    return [f"{root} cannot be committed to: {obstacle}" for root, obstacle in found if obstacle]
+
+
+def record_format_upgrade(root: Path, *, clean_before: bool, software_version: str) -> bool:
+    """Commit what the upgrade wrote to *root* where that is unambiguous; otherwise say why it is left.
+
+    False only when the commit was due and git refused it: the tree is written and the run has not done
+    what it promised. Leaving a tree uncommitted by rule is not a failure.
+    """
     if not is_repository_top_level(root):
         print(f"  {root}: upgrade left uncommitted — it is not its own repository", file=sys.stderr)
-        return
+        return True
     if not clean_before:
         print(
             f"  {root}: upgrade left uncommitted — the tree already had changes, which a format commit "
             "must not carry; review and commit them together",
             file=sys.stderr,
         )
-        return
+        return True
     if not has_uncommitted_changes(root):
-        return
-    commit = commit_format_upgrade(
-        root, f"Upgrade the persisted repository format (arch-repair upgrade, software {software_version})"
-    )
+        return True
+    try:
+        commit = commit_format_upgrade(
+            root, f"Upgrade the persisted repository format (arch-repair upgrade, software {software_version})"
+        )
+    except FormatUpgradeLeftUncommitted as exc:
+        print(
+            f"  {root}: the upgrade is written and NOT committed — git refused: {exc}. Remove the cause and run "
+            "`arch-repair upgrade --commit` again: it commits what this run wrote.",
+            file=sys.stderr,
+        )
+        return False
     print(f"  {root}: format upgrade committed as {commit[:7]}", file=sys.stderr)
+    return True

@@ -90,6 +90,7 @@ from src.infrastructure.cli._upgrade_repo_phases import (
 from src.infrastructure.cli._upgrade_restore import restore_or_list
 from src.infrastructure.cli._upgrade_tiers import (
     clean_before_writing,
+    commit_obstacles,
     record_format_upgrade,
     report_tiers_left_alone,
     resolve_repo_roots,
@@ -284,6 +285,10 @@ def main_upgrade(
 
     # Phase 5b — the safety point, after the gate and before the first write; skipped when there
     # is nothing to write, so a current deployment stays a true no-op under --commit.
+    clean_before = clean_before_writing(tiers.maintained)
+    if _has_work(gate_report, gate_operational) and (obstacles := commit_obstacles(clean_before)):
+        print("INFRASTRUCTURE FAILURE — nothing was written: " + "; ".join(obstacles), file=sys.stderr)
+        return EXIT_INFRASTRUCTURE_FAILURE
     base = checkpoint_base(
         workspace=args.workspace,
         settings_document=side.manifest.settings_document.path if side.manifest else None,
@@ -303,7 +308,6 @@ def main_upgrade(
 
     # Phase 6 — ordered per-target apply: repositories first (existing semantics,
     # grandfathered per-repo isolation), then operational targets in kind order.
-    clean_before = clean_before_writing(tiers.maintained)
     repo_report_applied = apply_workspace(targets, registry=registry, software_version=version)
     committed = [
         f"repository:{r.repo_root}"
@@ -323,8 +327,11 @@ def main_upgrade(
         )
     )
     if outcome == "success":
-        for root in tiers.maintained:
+        recorded = [
             record_format_upgrade(root, clean_before=clean_before[root], software_version=version)
+            for root in tiers.maintained
+        ]
+        outcome = outcome if all(recorded) else "partial_apply"  # written, and resumable by a re-run
     if outcome == "success" and checkpoint_set is not None:
         checkpoint_set = record_state_after(checkpoint_set, base)
         for pruned in prune_previous_sets(base, keep=checkpoint_set.id):

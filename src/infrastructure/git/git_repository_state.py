@@ -53,6 +53,22 @@ def is_repository_top_level(path: Path) -> bool:
     return rc == 0 and Path(out.strip()).resolve() == path.resolve()
 
 
+def commit_obstacle(repo: Path) -> str | None:
+    """Why a commit to *repo* would fail before it is tried, or ``None`` — asked before anything is written.
+
+    One cause is known and it is enough to ask for: the index lock. Git refuses to stage while it exists,
+    and a git process that was killed leaves it behind for good, so a repository can sit uncommittable for
+    days without anyone having touched it.
+    """
+    rc, out, _ = run_repo_git(repo, "rev-parse", "--path-format=absolute", "--git-path", "index.lock")
+    if rc != 0 or not Path(out).exists():
+        return None
+    return (
+        f"{out} exists — a git process is running in this repository, or one stopped without removing it; "
+        "when none is running, delete the file"
+    )
+
+
 def has_uncommitted_changes(repo: Path) -> bool:
     """Whether the repository holds content nobody has committed — what a save would commit.
 

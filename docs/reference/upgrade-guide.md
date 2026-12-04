@@ -279,6 +279,12 @@ work. A run that fails after an earlier target committed exits `20` with an exac
 partial report; re-running resumes from real state. Exit `21` means an
 infrastructure or credential failure before anything was committed.
 
+A repository whose git index is locked (`.git/index.lock`) is refused with exit `21`
+before anything is written, and the message names the file. Where git refuses the
+commit after the steps have written, the run exits `20` and says so; run the command
+again once the cause is removed and it commits what the first run wrote, provided
+the working tree is as that run left it.
+
 &nbsp;
 
 ## Docker: upgrade before serving

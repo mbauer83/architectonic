@@ -112,3 +112,65 @@ def test_a_repository_inside_another_is_written_and_not_committed(tmp_path: Path
     assert (inner / "current.txt").exists()
     assert _git(outer, "rev-parse", "HEAD") == head, "a commit was made in somebody else's repository"
     assert "not its own repository" in capsys.readouterr().err
+
+
+# A locked index: the commit the run promises cannot be made (B180). On a repository whose `.git/index.lock`
+# a killed git process had left behind, the upgrade wrote every step, raised from the staging call as a
+# traceback, and a repeat then found nothing to apply and a tree it would not commit.
+
+
+def _lock_the_index(repo: Path) -> Path:
+    lock = repo / ".git" / "index.lock"
+    lock.write_text("", encoding="utf-8")
+    return lock
+
+
+def test_a_repository_that_cannot_be_committed_to_is_refused_before_anything_is_written(tmp_path: Path, capsys) -> None:  # type: ignore[no-untyped-def]
+    engagement, _ = _lagging_deployment(tmp_path)
+    lock = _lock_the_index(engagement)
+
+    assert _upgrade("--repo-root", str(engagement)) == cli.EXIT_INFRASTRUCTURE_FAILURE
+
+    assert not (engagement / "current.txt").exists(), "the upgrade wrote to a repository it could not commit to"
+    err = capsys.readouterr().err
+    assert "nothing was written" in err and str(lock) in err
+
+
+def _an_upgrade_whose_commit_git_refused(engagement: Path, monkeypatch) -> Path:  # type: ignore[no-untyped-def]
+    """The lock appears after the question was asked: the steps write, and staging is refused."""
+    lock = _lock_the_index(engagement)
+    with monkeypatch.context() as unseen:
+        unseen.setattr(tiers, "commit_obstacle", lambda _root: None)
+        assert _upgrade("--repo-root", str(engagement)) == cli.EXIT_PARTIAL_APPLY
+    return lock
+
+
+def test_a_refused_commit_is_reported_and_a_repeat_makes_it(tmp_path: Path, capsys, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    engagement, _ = _lagging_deployment(tmp_path)
+    head = _git(engagement, "rev-parse", "HEAD")
+
+    lock = _an_upgrade_whose_commit_git_refused(engagement, monkeypatch)
+
+    assert (engagement / "current.txt").exists() and _git(engagement, "rev-parse", "HEAD") == head
+    err = capsys.readouterr().err
+    assert "NOT committed" in err and "index.lock" in err and "Traceback" not in err
+
+    lock.unlink()
+    assert _upgrade("--repo-root", str(engagement)) == 0
+
+    assert _clean(engagement), "the repeat left the first run's output in the working tree"
+    assert _git(engagement, "log", "-1", "--format=%s").startswith("Upgrade the persisted repository format")
+    assert _git(engagement, "rev-parse", "HEAD~1") == head
+
+
+def test_a_repeat_does_not_commit_what_the_operator_added_since(tmp_path: Path, capsys, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    engagement, _ = _lagging_deployment(tmp_path)
+    head = _git(engagement, "rev-parse", "HEAD")
+    _an_upgrade_whose_commit_git_refused(engagement, monkeypatch).unlink()
+    (engagement / "notes.txt").write_text("the operator's own work", encoding="utf-8")
+    capsys.readouterr()
+
+    assert _upgrade("--repo-root", str(engagement)) == 0
+
+    assert _git(engagement, "rev-parse", "HEAD") == head, "the operator's change was folded into a commit"
+    assert "already had changes" in capsys.readouterr().err

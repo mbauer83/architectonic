@@ -8,6 +8,7 @@ exists to prevent going wrong twice.
 
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import Sequence
 from pathlib import Path
@@ -100,6 +101,35 @@ def commit_engagement_work(
     return commit
 
 
+class FormatUpgradeLeftUncommitted(RuntimeError):
+    """The upgrade's output is written and git refused to record it; the message is git's own."""
+
+
+def _left_by_an_upgrade(repo: Path) -> Path:
+    """Where a repository remembers a format upgrade it could not commit: inside `.git`, never in the tree."""
+    _, out, _ = run_repo_git(repo, "rev-parse", "--path-format=absolute", "--git-path", "arch-format-upgrade-left")
+    return Path(out)
+
+
+def _as_it_stands(repo: Path) -> str:
+    return json.dumps({"head": current_commit(repo), "paths": sorted(uncommitted_content_paths(repo))})
+
+
+def _remember_what_was_left(repo: Path) -> None:
+    _left_by_an_upgrade(repo).write_text(_as_it_stands(repo), encoding="utf-8")
+
+
+def holds_only_an_uncommitted_format_upgrade(repo: Path) -> bool:
+    """Whether the tree is exactly as a format upgrade left it when its commit failed.
+
+    That is what lets a repeat of the upgrade make the commit the first run could not: same commit
+    underneath, same paths changed. Anything else — a commit since, a path more or fewer — and the tree
+    holds somebody's own changes, which a format commit must not carry.
+    """
+    record = _left_by_an_upgrade(repo)
+    return record.is_file() and record.read_text(encoding="utf-8") == _as_it_stands(repo)
+
+
 def commit_format_upgrade(repo_root: Path, message: str, *, trailers: Sequence[str] = ()) -> str:
     """Commit what a persisted-format upgrade wrote, as one recognisable commit. Returns its hash.
 
@@ -109,11 +139,12 @@ def commit_format_upgrade(repo_root: Path, message: str, *, trailers: Sequence[s
     architecture repository to have its format recorded.
     """
     rc, _, stderr = run_repo_git(repo_root, *STAGE_ALL_BUT_RUNTIME_STATE)
+    if rc == 0:
+        rc, _, stderr = commit_with_identity(repo_root, message, trailers)
     if rc != 0:
-        raise RuntimeError(f"Failed to stage the format upgrade: {stderr}")
-    rc, _, stderr = commit_with_identity(repo_root, message, trailers)
-    if rc != 0:
-        raise RuntimeError(f"Failed to commit the format upgrade: {stderr}")
+        _remember_what_was_left(repo_root)
+        raise FormatUpgradeLeftUncommitted(stderr)
+    _left_by_an_upgrade(repo_root).unlink(missing_ok=True)
     commit = current_commit(repo_root) or ""
     logger.info("Format upgrade committed: %.7s — %s", commit, message)
     return commit
