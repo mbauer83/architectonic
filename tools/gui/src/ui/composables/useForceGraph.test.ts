@@ -53,3 +53,39 @@ describe('applyRadialLayout', () => {
     expect(graph.layoutMode.value).toBe('radial')
   })
 })
+
+describe('collapseNode', () => {
+  const walked = () => {
+    const graph = useForceGraph(() => 1200, () => 800)
+    graph.addNode({ id: 'root', label: 'root', type: 'X' })
+    graph.addNode({ id: 'a', label: 'a', type: 'X', addedBy: 'root' })
+    graph.addNode({ id: 'b', label: 'b', type: 'X', addedBy: 'root' })
+    graph.addEdge({ source: 'root', target: 'a', connType: 'r' })
+    graph.addEdge({ source: 'root', target: 'b', connType: 'r' })
+    graph.markExpanded('root')
+    graph.addNode({ id: 'a1', label: 'a1', type: 'X', addedBy: 'a' })
+    graph.addEdge({ source: 'a', target: 'a1', connType: 'r' })
+    graph.markExpanded('a')
+    return graph
+  }
+  const ids = (graph: ReturnType<typeof useForceGraph>) => graph.nodes.value.map((n) => n.id).sort()
+
+  it('removes what the expansion added, though a neighbour nobody expanded relates to it', () => {
+    const graph = walked()
+    // The graph holds the relations among everything drawn, so `a1` has one to the unexpanded `b`.
+    graph.addEdge({ source: 'b', target: 'a1', connType: 'r' })
+
+    graph.collapseNode('a')
+
+    expect(ids(graph)).toEqual(['a', 'b', 'root'])
+  })
+
+  it('keeps what another explored node also reaches', () => {
+    const graph = walked()
+    graph.addEdge({ source: 'root', target: 'a1', connType: 'r' })
+
+    graph.collapseNode('a')
+
+    expect(ids(graph)).toEqual(['a', 'a1', 'b', 'root'])
+  })
+})

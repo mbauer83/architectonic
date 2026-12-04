@@ -325,9 +325,13 @@ export function useForceGraph(
       }
     }
     collect(id)
-    // Only remove a node if ALL its edges connect to either the collapsed subtree or the source
-    const retained = nodes.value.filter((n) => !toRemove.has(n.id)).map((n) => n.id)
-    const retainedSet = new Set(retained)
+    // A node stays when another explored node also reaches it: it is part of that node's
+    // neighbourhood too. A relation to a neighbour nobody expanded does not hold it — the graph
+    // holds the relations among everything drawn, so nearly every node has one of those, and
+    // counting them made a collapse remove nothing.
+    const retainedSet = new Set(
+      nodes.value.filter((n) => !toRemove.has(n.id) && n.expanded).map((n) => n.id),
+    )
     const safeToRemove = new Set<string>()
     for (const rid of toRemove) {
       const hasOutsideEdge = edges.value.some((e) =>
