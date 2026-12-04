@@ -195,6 +195,8 @@ _ASSURANCE_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "assurance_security_metrics",
             "assurance_risk_register",
             "assurance_register_arch_ref",
+            "assurance_remove_arch_ref",
+            "assurance_retarget_arch_refs",
             "assurance_model_this",
         ),
     ),

@@ -119,6 +119,8 @@ judgement whose basis has since moved is marked stale rather than left silently 
 | Supply chain / AIBOM | `assurance_reconcile_aibom` | Read-only | Diff a modeled AI-BOM (from the architecture model) against a discovered one (from a runtime discovery tool or an imported BOM file). |
 | Security signals | `assurance_ingest_security_signals` | Destructive | Ingest security signals for one architecture anchor: submit a CycloneDX BOM document (and, optionally, the OSV advisory records for its components) as a single ingest, producing a new ACTIVE signal snapshot that supersedes the anchor's previous one. |
 | Security signals | `assurance_register_arch_ref` | Write | Record an assurance→architecture cross-reference. |
+| Security signals | `assurance_remove_arch_ref` | Destructive | Remove one assurance→architecture cross-reference, named by the three values it was registered with. |
+| Security signals | `assurance_retarget_arch_refs` | Write | Move every assurance→architecture cross-reference you can change from one architecture element to another — for an element that was merged into another one. |
 | Security signals | `assurance_model_this` | Read-only | Propose an architecture entity to bind an unbound-pending control-structure-node. |
 | Other | `assurance_add_analysis_member` | Write | Draw an existing node into an analysis that did not author it, so one method can reason over another's work without copying it — an FMEA enumerating failure modes against the control-structure nodes an STPA identified. |
 | Other | `assurance_assign_provenance` | Write | Record which analysis produced a node — the ONLY way to set provenance, and only for a node that has none. |

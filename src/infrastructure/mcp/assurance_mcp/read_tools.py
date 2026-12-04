@@ -160,7 +160,10 @@ def register_read_tools(server: MCPServer) -> None:
             "states each key's sentence once. "
             f"limit per answer (default {VERIFICATION_PAGE_SIZE}, at most {MAX_LIMIT}); next_cursor, when not "
             "null, is passed back as cursor for the next page. " + FIELDS_HINT +
-            "Also emits W501 modeling-gap findings for unbound-pending control-structure-nodes."
+            "Also emits W501 modeling-gap findings for unbound-pending control-structure-nodes. "
+            "architecture_references.dangling_refs lists the references whose architecture artifact "
+            "no longer exists: assurance_retarget_arch_refs moves them to the element that replaced "
+            "it, assurance_remove_arch_ref removes one."
         ),
         annotations=READ_ONLY,
     )

@@ -2,7 +2,7 @@
 
 Tools registered on arch-assurance-write, and where each one lives:
   node_write_tools      — create_node, add_edge, edit_node, delete_node, delete_edge
-  baseline_write_tools  — seal_baseline, register_arch_ref, model_this
+  baseline_write_tools  — seal_baseline, register/remove/retarget arch refs, model_this
   analysis_write_tools  — create_analysis, update_analysis, delete_analysis, promotion_preflight
   fmea_write_tools      — set_fmea_factor
   grouping_write_tools  — groups, filing, membership

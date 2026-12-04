@@ -1,16 +1,18 @@
-"""Sealing a baseline, recording an architecture reference, and proposing a binding.
+"""Sealing a baseline, recording, removing and re-targeting architecture references, and proposing a binding.
 
-The three tools that reach outside the assurance graph without leaving the store: a baseline pins
-what the graph said at a moment, a reference names an architecture artifact, and `model_this`
-describes the architecture entity somebody else must create. Grouped here because the one-way
-persistence rule is what they have in common — none of them writes to the architecture repository,
-and `model_this` returns a task spec precisely so that separation of duties survives.
+The tools that reach outside the assurance graph without leaving the store: a baseline pins what the
+graph said at a moment, a reference names an architecture artifact — and can be removed, or moved to
+the element that replaced the one it names — and `model_this` describes the architecture entity
+somebody else must create. Grouped here because the one-way persistence rule is what they have in
+common — none of them writes to the architecture repository, and `model_this` returns a task spec
+precisely so that separation of duties survives.
 """
 
 from __future__ import annotations
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
+from src.application.assurance import arch_reference_changes as reference_changes
 from src.application.assurance import mutations as mutations
 from src.application.assurance.exposure import Visible, exposure_policy_of
 from src.infrastructure.assurance.architecture_basis import shared_artifact_lookup
@@ -18,7 +20,12 @@ from src.infrastructure.assurance.write_serialization import run_write
 from src.infrastructure.mcp.assurance_mcp import _refusals
 from src.infrastructure.mcp.assurance_mcp._write_envelopes import _envelope
 from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context
-from src.infrastructure.mcp.tool_annotations import LOCAL_WRITE, READ_ONLY
+from src.infrastructure.mcp.tool_annotations import (
+    DESTRUCTIVE_LOCAL_WRITE,
+    IDEMPOTENT_LOCAL_WRITE,
+    LOCAL_WRITE,
+    READ_ONLY,
+)
 
 
 def register_baseline_write_tools(server: MCPServer) -> None:
@@ -67,6 +74,57 @@ def register_baseline_write_tools(server: MCPServer) -> None:
             assurance_node_id=assurance_node_id,
             arch_artifact_id=arch_artifact_id,
             ref_type=ref_type,
+            elements=shared_artifact_lookup(),
+        ))
+        return _envelope(result, ctx)
+
+    @server.tool(
+        name="assurance_remove_arch_ref",
+        description=(
+            "Remove one assurance→architecture cross-reference, named by the three values it was "
+            "registered with. The artifact id is matched in its short or its full form. A reference "
+            "the node does not hold, or a node you may not see, returns not_found. Logged in the "
+            "audit trail. To move every reference from a replaced element to the element that "
+            "replaced it, use assurance_retarget_arch_refs instead."
+        ),
+        annotations=DESTRUCTIVE_LOCAL_WRITE,
+    )
+    def assurance_remove_arch_ref(
+        assurance_node_id: str,
+        arch_artifact_id: str,
+        ref_type: str,
+    ) -> dict[str, object]:
+        result = run_write(lambda: reference_changes.remove_arch_ref(
+            ctx.store, ctx.archive,
+            assurance_node_id=assurance_node_id,
+            arch_artifact_id=arch_artifact_id,
+            ref_type=ref_type,
+        ))
+        return _envelope(result, ctx)
+
+    @server.tool(
+        name="assurance_retarget_arch_refs",
+        description=(
+            "Move every assurance→architecture cross-reference you can change from one architecture "
+            "element to another — for an element that was merged into another one. The element moved "
+            "from need not exist any more; the element moved to must. Where a node already holds the "
+            "same kind of reference to the target, its reference to the replaced element is removed "
+            "and none is added (outcome already-held). dry_run (default true) returns what would move "
+            "and changes nothing. visibility_limited true means a reference on a node above your "
+            "clearance was left where it is."
+        ),
+        annotations=IDEMPOTENT_LOCAL_WRITE,
+    )
+    def assurance_retarget_arch_refs(
+        from_arch_artifact_id: str,
+        to_arch_artifact_id: str,
+        dry_run: bool = True,
+    ) -> dict[str, object]:
+        result = run_write(lambda: reference_changes.retarget_arch_refs(
+            ctx.store, ctx.archive,
+            from_arch_artifact_id=from_arch_artifact_id,
+            to_arch_artifact_id=to_arch_artifact_id,
+            dry_run=dry_run,
             elements=shared_artifact_lookup(),
         ))
         return _envelope(result, ctx)

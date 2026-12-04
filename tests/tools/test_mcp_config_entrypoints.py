@@ -331,6 +331,9 @@ def test_assurance_write_mount_annotations_match_expected_intent() -> None:
         "assurance_delete_analysis": (False, True, False, False),
         "assurance_delete_group": (False, True, False, False),
         "assurance_remove_analysis_member": (False, True, False, False),
+        "assurance_remove_arch_ref": (False, True, False, False),
+        # A move that has happened moves nothing when asked again, and loses no reference either way.
+        "assurance_retarget_arch_refs": (False, False, True, False),
         "assurance_delete_security_snapshot": (False, True, False, False),
         # Reads in write clothing, like artifact_help on the architecture write mount.
         # model_this returns a task spec before touching the store: this mount holds no

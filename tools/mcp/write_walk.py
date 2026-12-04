@@ -789,6 +789,10 @@ def _keyed(key: str) -> Callable[[object], str | None]:
 #: * `assurance_assign_provenance` re-asserts the analysis the node already records. That is the
 #:   idempotent case the tool documents, and the only one reachable here: the tool exists to repair
 #:   nodes authored before provenance was mandatory, and the write path cannot produce one.
+#: An architecture element no repository holds: what a reference names after its element was merged
+#: into another and deleted.
+_WALK_REPLACED_ELEMENT = "APP@1700000000.walk00"
+
 ASSURANCE_WRITE_CALLS: tuple[WriteCall, ...] = (
     # ── an analysis of its own, so nothing below edits the fixture's ──────────────────────────────
     WriteCall(
@@ -859,6 +863,33 @@ ASSURANCE_WRITE_CALLS: tuple[WriteCall, ...] = (
     # ── the one-way reference into the architecture repository ────────────────────────────────────
     WriteCall(
         "assurance_register_arch_ref",
+        lambda c: {
+            "assurance_node_id": c.created["node"],
+            "arch_artifact_id": c.workspace.assurance.security_anchor,
+            "ref_type": "evidenced-by-artifact",
+        },
+    ),
+    # ── the same reference from a merged element: registered under an element that is gone, moved to
+    #    the one the node already references, and then removed. Three calls that leave the store as
+    #    the registration above found it, so nothing below reads a binding this walk moved. ──────────
+    WriteCall(
+        "assurance_register_arch_ref",
+        lambda c: {
+            "assurance_node_id": c.created["node"],
+            "arch_artifact_id": _WALK_REPLACED_ELEMENT,
+            "ref_type": "evidenced-by-artifact",
+        },
+    ),
+    WriteCall(
+        "assurance_retarget_arch_refs",
+        lambda c: {
+            "from_arch_artifact_id": _WALK_REPLACED_ELEMENT,
+            "to_arch_artifact_id": c.workspace.assurance.security_anchor,
+            "dry_run": False,
+        },
+    ),
+    WriteCall(
+        "assurance_remove_arch_ref",
         lambda c: {
             "assurance_node_id": c.created["node"],
             "arch_artifact_id": c.workspace.assurance.security_anchor,

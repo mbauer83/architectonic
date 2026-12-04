@@ -44,6 +44,9 @@ pytest.importorskip("sqlcipher3", reason="sqlcipher3 not installed")
 
 HTTPS = "https://localhost:8000"
 OTHER = "ENG-B"
+#: The architecture element the record out of reach holds a reference to, and one the model still holds.
+HIDDEN_REFERENCE = "APP@1712870400.abc123"
+SURVIVOR = "APP@1712870401.def456"
 
 
 @dataclass(frozen=True)
@@ -90,6 +93,13 @@ REGISTER: dict[str, Calls | str] = {
     "assurance_register_arch_ref": lambda s: [{
         "assurance_node_id": s.hidden.node, "arch_artifact_id": "APP@1.abc.target", "ref_type": "binds-to",
     }],
+    "assurance_remove_arch_ref": lambda s: [{
+        "assurance_node_id": s.hidden.node, "arch_artifact_id": HIDDEN_REFERENCE, "ref_type": "binds-to",
+    }],
+    "assurance_retarget_arch_refs": (
+        "names two architecture elements and no record; a reference on a record out of reach stays, held in "
+        "test_retargeting_leaves_a_reference_out_of_reach_where_it_is"
+    ),
     "assurance_model_this": lambda s: [{
         "assurance_node_id": s.hidden.node, "suggested_arch_type": "application-component", "suggested_name": "X",
     }],
@@ -184,6 +194,7 @@ def _scene(store: Any, hidden: str) -> Scene:
     )
     store.add_analysis_member(own.analysis, unseen.node)
     store.add_analysis_member(unseen.analysis, own.node)
+    store.register_arch_ref(unseen.node, HIDDEN_REFERENCE, "binds-to")
     return Scene(own=own, hidden=unseen)
 
 
@@ -280,13 +291,35 @@ def test_rest_shares_the_guard_for_provenance_and_factor_judgements(
     assert _state(store, log) == before
 
 
-_REPLACED, _SURVIVOR = "APP@1712870400.abc123", "APP@1712870401.def456"
-
-
 class _ModelHoldingTheSurvivor:
     def get_entity(self, artifact_id: str) -> Any:
-        found = artifact_id == _SURVIVOR
+        found = artifact_id == SURVIVOR
         return SimpleNamespace(artifact_type="application-component", extra={}) if found else None
+
+
+@pytest.mark.parametrize("hidden", ["elsewhere", "above"])
+def test_retargeting_leaves_a_reference_out_of_reach_where_it_is(
+    served: ServedAccounts, archive: tuple[Any, Any], hidden: str, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The one write tool that names no record: it moves what the caller can write and nothing else. A record
+    above clearance is said with `visibility_limited`; another engagement's is not said at all, because its
+    reference names another repository's element."""
+    from src.infrastructure.mcp.assurance_mcp import baseline_write_tools
+
+    monkeypatch.setattr(baseline_write_tools, "shared_artifact_lookup", _ModelHoldingTheSurvivor)
+    store, log = archive
+    scene = _scene(store, hidden)
+    writer = cleared(served.identity, account(served.identity, "ada"), TLP_AMBER, writes=True)
+    before = _state(store, log)
+
+    answer = _called(served, writer, "assurance_retarget_arch_refs", {
+        "from_arch_artifact_id": HIDDEN_REFERENCE, "to_arch_artifact_id": SURVIVOR, "dry_run": False,
+    })
+
+    assert answer.get("moved") == [], answer
+    assert answer.get("visibility_limited") is (hidden == "above"), answer
+    assert scene.hidden.node not in repr(answer)
+    assert _state(store, log) == before
 
 
 @pytest.mark.parametrize("hidden", ["elsewhere", "above"])
@@ -301,18 +334,17 @@ def test_rest_holds_removing_and_retargeting_a_reference_to_the_callers_reach(
     monkeypatch.setattr(_archive_routes, "shared_artifact_lookup", _ModelHoldingTheSurvivor)
     store, log = archive
     scene = _scene(store, hidden)
-    store.register_arch_ref(scene.hidden.node, _REPLACED, "binds-to")
     cleared(served.identity, account(served.identity, "ada"), TLP_AMBER, writes=True)
     browser = served.client(origin=HTTPS)
     assert served.log_in(browser, "ada").status_code == 200
     before = _state(store, log)
 
     removal = browser.delete("/api/assurance/arch-refs", headers=served.page_headers, params={
-        "assurance_node_id": scene.hidden.node, "arch_artifact_id": _REPLACED, "ref_type": "binds-to",
+        "assurance_node_id": scene.hidden.node, "arch_artifact_id": HIDDEN_REFERENCE, "ref_type": "binds-to",
     })
     move = browser.post(
         "/api/assurance/arch-refs/retarget", headers=served.page_headers,
-        json={"from_arch_artifact_id": _REPLACED, "to_arch_artifact_id": _SURVIVOR, "dry_run": False},
+        json={"from_arch_artifact_id": HIDDEN_REFERENCE, "to_arch_artifact_id": SURVIVOR, "dry_run": False},
     )
 
     assert (removal.status_code, move.status_code) == (404, 200), (removal.text, move.text)
@@ -331,17 +363,17 @@ def test_rest_removes_and_retargets_a_reference_the_caller_can_write(
     monkeypatch.setattr(_archive_routes, "shared_artifact_lookup", _ModelHoldingTheSurvivor)
     store, _log = archive
     own = _records(store, ENGAGEMENT, TLP_AMBER, with_group=False)
-    store.register_arch_ref(own.node, _REPLACED, "binds-to")
+    store.register_arch_ref(own.node, HIDDEN_REFERENCE, "binds-to")
     cleared(served.identity, account(served.identity, "ada"), TLP_AMBER, writes=True)
     browser = served.client(origin=HTTPS)
     assert served.log_in(browser, "ada").status_code == 200
 
     move = browser.post(
         "/api/assurance/arch-refs/retarget", headers=served.page_headers,
-        json={"from_arch_artifact_id": _REPLACED, "to_arch_artifact_id": _SURVIVOR, "dry_run": False},
+        json={"from_arch_artifact_id": HIDDEN_REFERENCE, "to_arch_artifact_id": SURVIVOR, "dry_run": False},
     )
     removal = browser.delete("/api/assurance/arch-refs", headers=served.page_headers, params={
-        "assurance_node_id": own.node, "arch_artifact_id": _SURVIVOR, "ref_type": "binds-to",
+        "assurance_node_id": own.node, "arch_artifact_id": SURVIVOR, "ref_type": "binds-to",
     })
 
     assert (move.status_code, removal.status_code) == (200, 204), (move.text, removal.text)
