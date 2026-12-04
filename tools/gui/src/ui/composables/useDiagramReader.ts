@@ -1,14 +1,12 @@
-import { computed, onUnmounted, ref, watch, type Ref } from 'vue'
+import { computed, ref, watch, type Ref } from 'vue'
 import { Effect, Exit } from 'effect'
 import type { ModelService } from '../../application/ModelService'
 import type { DiagramContext } from '../../domain'
 import type { DerivedNeighbor } from '../../domain/schemas/entities'
-import { DEFAULT_REACH, reachOf, type Reach, type ReadingRelation } from '../../domain/diagramReading'
+import type { ReadingRelation } from '../../domain/diagramReading'
 import { derivedOf, notDrawnOf } from '../../domain/diagramReadingLists'
 import { paintReading, type FlowOf } from '../lib/diagramReadingPaint'
-import { onReducedMotionChange, readerPrefersReducedMotion } from '../lib/motionPreference'
-import { rememberFlag, rememberedFlag } from '../lib/rememberedFlag'
-import { STORAGE_KEYS } from '../lib/applicationStorage'
+import { useReading } from './useReading'
 
 /** What the reader needs of the picture's selection: the selected entities and what everything is drawn as. */
 export interface ReaderSelection {
@@ -18,15 +16,13 @@ export interface ReaderSelection {
   readonly svgContainer: Ref<HTMLElement | null>
 }
 
-/** The flow toggle is remembered per browser: a reader who wants it on wants it on everywhere. */
-const FLOW_KEY = STORAGE_KEYS.readingFlow
-
 /**
  * The diagram reader (B97) on a diagram page in view mode: select, and the rest steps back.
  *
- * The selection is the picture's own (`useDiagramSvgSelection`); this adds what it reaches along the
- * drawn relations — `reachOf` walks them, incoming and outgoing as far as the reach says — marks the
- * picture (`paintReading`), and lists what the picture leaves out: the model's relations for the
+ * The selection is the picture's own (`useDiagramSvgSelection`); the reading of it — what it reaches
+ * along the drawn relations, the reach and the flow toggle — is `useReading`, which the graph explorers
+ * share. This is the page-bound part: which relation types have a direction, the marks on the rendered
+ * picture (`paintReading`), and the lists of what the picture leaves out: the model's relations for the
  * selection that are not drawn, and the relationships the model derives through other elements.
  *
  * Only in view mode. In edit mode a selection means "this is what I am arranging", and nothing dims.
@@ -39,13 +35,7 @@ export function useDiagramReader(options: {
   selection: ReaderSelection
 }) {
   const { svc, context, viewing, selection } = options
-  const reach = ref<Reach>(DEFAULT_REACH)
-  const flowOn = ref(rememberedFlag(FLOW_KEY) ?? false)
-  const reducedMotion = ref(readerPrefersReducedMotion())
-  onUnmounted(onReducedMotionChange((reduced) => { reducedMotion.value = reduced }))
-
   const focus = computed(() => (viewing.value ? selection.selectedIds.value : []))
-  const reading = computed(() => focus.value.length > 0)
 
   // The diagram type's connection catalogue says which types have no direction (`symmetric`).
   const undirected = ref<ReadonlySet<string>>(new Set())
@@ -61,7 +51,7 @@ export function useDiagramReader(options: {
     id: connection.artifact_id, source: connection.source, target: connection.target,
     directed: !undirected.value.has(connection.conn_type),
   })))
-  const reached = computed(() => reachOf(focus.value, relations.value, reach.value))
+  const { reach, reading, reached, flow, flowOn, reducedMotion, toggleFlow } = useReading({ focus, relations })
 
   const notDrawn = computed(() => notDrawnOf({
     selection: focus.value,
@@ -100,31 +90,16 @@ export function useDiagramReader(options: {
     }
   })
 
-  const flowing = computed(() => flowOn.value && reading.value)
-  watch([reached, reading, flowing, selection.nodeElements, selection.edgeElements], () => {
+  watch([reached, reading, flow, selection.nodeElements, selection.edgeElements], () => {
     const svg = selection.svgContainer.value?.querySelector('svg')
     if (!svg) return
     if (!reading.value) { paintReading(svg, selection.nodeElements.value, selection.edgeElements.value, null); return }
     const lit = new Set([...focus.value, ...reached.value.incoming, ...reached.value.outgoing])
-    const flow = flowing.value ? new Map([...reached.value.relations].flatMap((id): [string, FlowOf][] => {
-      const relation = relations.value.find((one) => one.id === id)
-      return relation
-        ? [[id, { directed: relation.directed, target: selection.nodeElements.value.get(relation.target) ?? [] }]]
-        : []
-    })) : null
-    const paint = { lit, relations: reached.value.relations, flow }
+    const flowOf = flow.value && new Map([...flow.value].map(([id, relation]): [string, FlowOf] =>
+      [id, { directed: relation.directed, target: selection.nodeElements.value.get(relation.target) ?? [] }]))
+    const paint = { lit, relations: reached.value.relations, flow: flowOf }
     paintReading(svg, selection.nodeElements.value, selection.edgeElements.value, paint)
   }, { flush: 'post' })
 
-  return {
-    reach, reading, focus, reached, notDrawn, derived,
-    flowOn: computed(() => flowOn.value),
-    reducedMotion: computed(() => reducedMotion.value),
-    /** Latch the flow on or off. Unavailable under reduced motion, where the arrowheads carry direction. */
-    toggleFlow: () => {
-      if (reducedMotion.value) return
-      flowOn.value = !flowOn.value
-      rememberFlag(FLOW_KEY, flowOn.value)
-    },
-  }
+  return { reach, reading, focus, reached, notDrawn, derived, flowOn, reducedMotion, toggleFlow }
 }
