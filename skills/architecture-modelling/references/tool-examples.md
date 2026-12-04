@@ -133,7 +133,7 @@ artifact_authoring_guidance(
 - Unknown types → the tool returns known-type suggestions.
 
 **Example decision:** if `outgoing` includes `archimate-access`, add the
-connection with `conn_type="archimate-access"` from the component to the
+connection with `connection_type="archimate-access"` from the component to the
 data-object. If it does not appear, use `archimate-association` (symmetric,
 always valid between any two types) or reconsider the model design.
 

@@ -125,7 +125,7 @@ Ask for confirmation before Phase 5. A small change (2–3 entities) can proceed
    already say the same, omit the list and let the diagram inherit it. A reference to a missing or
    unsuitable element is refused (E186/E187): state it in words instead, or create the Stakeholder first.
 6. Verify: `artifact_verify(repo_scope="engagement", detail="full")`. Fix errors.
-7. Save: `artifact_save_changes()`.
+7. Save: `artifact_save_changes(message="…")`, with a message that says what was modelled.
 
 ---
 

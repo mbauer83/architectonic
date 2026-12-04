@@ -21,7 +21,7 @@ In the assurance model both are `incident` entities (discriminated by name/conte
 
 ### The Control Structure As-Existed
 CAST reconstructs the control structure **as it existed at the time of the incident** —
-not as it was designed or as it is now. This is why the `analysis_baseline` (§10) is required:
+not as it was designed or as it is now. This is why a sealed analysis baseline (§10) is required:
 it pins the exact model state for reproducibility.
 
 ### Observed vs Hypothesized

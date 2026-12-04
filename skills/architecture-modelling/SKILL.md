@@ -154,8 +154,8 @@ B1 -up-|> A1 : <<realization>>  ' concrete → abstract
 - `arch-repo-read` — query and verify only (read-only).
 - `arch-repo-write` — create, edit, delete, promote, save/review. Also hosts the
   read-only guidance tools (`artifact_help`, `artifact_authoring_guidance`).
-- Use `artifact_bulk_delete` for all deletes — the single-item delete is not
-  exposed on the MCP surface.
+- Delete one item with `artifact_delete_entity`, `artifact_delete_diagram` or
+  `artifact_delete_document`; use `artifact_bulk_delete` for several at once.
 
 ### Orientation
 | Tool | When to use |

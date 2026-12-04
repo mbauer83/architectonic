@@ -9,8 +9,8 @@ them.
 Three checks, each against the product's own declaration rather than a list kept here:
 
 * a tool a skill names is registered on one of the four MCP mounts;
-* an argument a skill passes in a call is one the tool declares, and a complete call passes the
-  arguments the tool requires;
+* an argument a skill passes in a call is one the tool declares, and a call that elides nothing —
+  one with no arguments included — passes the arguments the tool requires;
 * an edge type passed to `assurance_add_edge` is one the assurance ontology permits somewhere.
 
 What this cannot see is prose: a sentence that describes a rule wrongly still passes.
@@ -32,12 +32,18 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILLS_ROOT = REPO_ROOT / "skills"
 ASSURANCE_CONNECTIONS = REPO_ROOT / "src" / "ontologies" / "assurance" / "connections.yaml"
 
-_TOOL_NAME = r"(?:artifact|assurance|scratchpad)_[a-z0-9_]+"
-#: A tool named as code, or called. A bare word in running prose is not a claim that a tool exists.
-_NAMED = re.compile(rf"`({_TOOL_NAME})`|\b({_TOOL_NAME})\(")
-#: One call with its argument text. Skill examples do not nest parentheses inside a call.
-_CALL = re.compile(rf"\b({_TOOL_NAME})\(([^()]*)\)", re.DOTALL)
+def _tool_name(tools: Mapping[str, object]) -> str:
+    """What reads as a tool's name: a word opening with a prefix some registered tool has.
+
+    Taken from the registrations because a list kept here fell behind them: `candidate_` and
+    `analysis_` tools were registered and a skill misnaming one was not read at all.
+    """
+    prefixes = sorted({name.split("_", 1)[0] for name in tools})
+    return rf"(?:{'|'.join(prefixes)})_[a-z0-9_]+"
+
+
 _KEYWORD = re.compile(r"\b([a-z_]+)\s*=(?!=)")
+_WORD = re.compile(r"\b[a-z_]+\b")
 _EDGE_TYPE = re.compile(r"""conn_type\s*=\s*["']([a-z-]+)["']""")
 #: An example that elides arguments does not claim to be a complete call.
 _ELISION = ("...", "…")
@@ -71,15 +77,20 @@ def skill_defects(skills_root: Path) -> Iterator[str]:
     tools = _registered_tools()
     parameter_names = {name for schema in tools.values() for name in _declared(schema, "properties")}
     edge_types = _assurance_edge_types()
+    tool_name = _tool_name(tools)
+    #: A tool named as code, or called. A bare word in running prose is not a claim that a tool exists.
+    named = re.compile(rf"`({tool_name})`|\b({tool_name})\(")
+    #: One call with its argument text. Skill examples do not nest parentheses inside a call.
+    call = re.compile(rf"\b({tool_name})\(([^()]*)\)", re.DOTALL)
     for path in sorted(skills_root.rglob("*.md")):
         text = path.read_text(encoding="utf-8")
         where = path.relative_to(skills_root)
-        for match in _NAMED.finditer(text):
+        for match in named.finditer(text):
             name = match.group(1) or match.group(2)
             # `artifact_id` in backticks is an argument, which a skill may name as freely as a tool.
             if name not in tools and name not in parameter_names:
                 yield f"{where}:{_line(text, match.start())}: {name} is not a registered tool"
-        for match in _CALL.finditer(text):
+        for match in call.finditer(text):
             name, arguments = match.group(1), match.group(2)
             if name not in tools:
                 continue
@@ -88,8 +99,9 @@ def skill_defects(skills_root: Path) -> Iterator[str]:
             unknown = passed - _declared(tools[name], "properties")
             if unknown:
                 yield f"{at} does not declare {sorted(unknown)}"
-            missing = _declared(tools[name], "required") - passed
-            if passed and missing and not any(mark in arguments for mark in _ELISION):
+            # A signature written out, `tool(node_id, name)`, names its arguments without `=`.
+            missing = _declared(tools[name], "required") - passed - set(_WORD.findall(arguments))
+            if missing and not any(mark in arguments for mark in _ELISION):
                 yield f"{at} requires {sorted(missing)}"
             if name == "assurance_add_edge":
                 for edge in _EDGE_TYPE.findall(arguments):
@@ -116,6 +128,9 @@ def test_there_are_skills_to_check() -> None:
         ),
         ('assurance_create_node(node_type="loss", name="Loss of X")', "requires ['analysis_id']"),
         ('assurance_read_node(node_id=a, depth=2)', "does not declare ['depth']"),
+        ("Then `candidate_approve` it.", "candidate_approve is not a registered tool"),
+        ("Start with analysis_begin(candidate_id=c).", "analysis_begin is not a registered tool"),
+        ("7. Save: `artifact_save_changes()`.", "requires ['message']"),
     ],
 )
 def test_each_kind_of_drift_is_reported(tmp_path: Path, body: str, reported: str) -> None:
@@ -132,6 +147,7 @@ def test_each_kind_of_drift_is_reported(tmp_path: Path, body: str, reported: str
         "assurance_create_node(analysis_id=..., node_type='risk', ...)",
         'assurance_add_edge(source_id=a, target_id=b, conn_type="leads-to")',
         "Run `assurance_verify` and then assurance_stpa_complete().",
+        "Call `assurance_model_this(assurance_node_id, suggested_arch_type, suggested_name)`.",
     ],
 )
 def test_what_is_correct_is_not_reported(tmp_path: Path, body: str) -> None:
