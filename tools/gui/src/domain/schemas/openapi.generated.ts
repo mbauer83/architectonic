@@ -2008,6 +2008,11 @@ export interface paths {
         /**
          * List Assurance Edges
          * @description One page of the edges whose both ends this reader may see, by edge id, endpoints named.
+         *
+         *     ``among`` is a comma-separated set of node ids and keeps the edges with both ends in it: the
+         *     edges a picture of those nodes draws, the ones between two neighbours included, which no
+         *     neighbourhood of a single node returns. An id the store does not hold, or one this reader may
+         *     not see, matches nothing.
          */
         get: operations["assurance_list_edges"];
         put?: never;
@@ -27821,6 +27826,7 @@ export interface operations {
     assurance_list_edges: {
         parameters: {
             query?: {
+                among?: string | null;
                 conn_type?: string | null;
                 /** @description The `next_cursor` of the previous page; omitted for the first. */
                 cursor?: string | null;

@@ -205,13 +205,22 @@ def list_assurance_edges(
     source_id: str | None = None,
     target_id: str | None = None,
     conn_type: str | None = None,
+    among: str | None = None,
 ) -> JSONResponse:
-    """One page of the edges whose both ends this reader may see, by edge id, endpoints named."""
+    """One page of the edges whose both ends this reader may see, by edge id, endpoints named.
+
+    ``among`` is a comma-separated set of node ids and keeps the edges with both ends in it: the
+    edges a picture of those nodes draws, the ones between two neighbours included, which no
+    neighbourhood of a single node returns. An id the store does not hold, or one this reader may
+    not see, matches nothing.
+    """
     ctx, pol = _policy()
     if pol.check_locked():
         raise _locked_response()
+    within = None if among is None else frozenset(part.strip() for part in among.split(",") if part.strip())
     listing = list_visible_edges(
-        ctx.store, pol, EdgeFilter(source_id=source_id, target_id=target_id, conn_type=conn_type), page=page,
+        ctx.store, pol,
+        EdgeFilter(source_id=source_id, target_id=target_id, conn_type=conn_type, among=within), page=page,
     )
     return _ok({
         **page_body(listing.page),

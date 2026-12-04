@@ -99,6 +99,11 @@ class TestListEdges:
         assert _call("assurance_list_edges", source_id=store.loss)["total"] == 0
         assert _call("assurance_list_edges", target_id=store.loss)["total"] == 1
 
+    def test_among_selects_the_edges_with_both_ends_in_the_set(self, store: Any) -> None:
+        assert _call("assurance_list_edges", among=[store.hazard, store.loss])["total"] == 1
+        assert _call("assurance_list_edges", among=[store.hazard])["total"] == 0
+        assert _call("assurance_list_edges", among=[])["total"] == 0
+
 
 class TestCompletenessProfiles:
     def test_stpa_reports_the_hazard_with_no_loss_as_a_gap(self, store: Any) -> None:

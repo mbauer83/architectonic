@@ -130,3 +130,40 @@ class TestEdgePages:
 
         assert [e["edge_id"] for e in listing.page.items] == ["E2"]
         assert listing.page.total == 1
+
+    def test_among_keeps_the_edges_with_both_ends_in_the_set(self) -> None:
+        store = _Store(
+            [_node(1), _node(2), _node(3), _node(4)],
+            [{"edge_id": "E1", "source_id": "HAZ@001", "target_id": "HAZ@002", "conn_type": "x"},
+             {"edge_id": "E2", "source_id": "HAZ@002", "target_id": "HAZ@003", "conn_type": "x"},
+             {"edge_id": "E3", "source_id": "HAZ@003", "target_id": "HAZ@004", "conn_type": "x"}],
+        )
+
+        def among(*node_ids: str) -> list[object]:
+            listing = list_visible_edges(
+                store, _EVERYONE, EdgeFilter(among=frozenset(node_ids)), page=PageRequest(),
+            )
+            assert listing.page.total == len(listing.page.items)
+            return [e["edge_id"] for e in listing.page.items]
+
+        # The edge between two neighbours of HAZ@001's neighbour is in no star around HAZ@001.
+        assert among("HAZ@001", "HAZ@002", "HAZ@003") == ["E1", "E2"]
+        assert among("HAZ@002", "HAZ@003") == ["E2"]
+        assert among("HAZ@001", "HAZ@003") == []
+        assert among("HAZ@001", "HAZ@002", "NOT@held") == ["E1"]
+        assert among() == []
+
+    def test_among_never_names_an_edge_to_a_withheld_node(self) -> None:
+        store = _Store(
+            [_node(1), _node(2, tlp="TLP:RED"), _node(3)],
+            [{"edge_id": "E1", "source_id": "HAZ@001", "target_id": "HAZ@002", "conn_type": "x"},
+             {"edge_id": "E2", "source_id": "HAZ@001", "target_id": "HAZ@003", "conn_type": "x"}],
+        )
+
+        listing = list_visible_edges(
+            store, AssuranceExposurePolicy("TLP:AMBER", True),
+            EdgeFilter(among=frozenset({"HAZ@001", "HAZ@002", "HAZ@003"})), page=PageRequest(),
+        )
+
+        assert [e["edge_id"] for e in listing.page.items] == ["E2"]
+        assert listing.page.total == 1
