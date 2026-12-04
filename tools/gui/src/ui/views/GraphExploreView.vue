@@ -3,7 +3,7 @@ import { entityDetailRoute } from '../router/artifactRoutes'
 import { inject, nextTick, onMounted, watch, computed, ref, toRef } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { modelServiceKey } from '../keys'
-import { useQuery } from '../composables/useQuery'
+import { useGraphSelection } from '../composables/useGraphSelection'
 import { useForceGraph, type GraphNode, type GraphEdge } from '../composables/useForceGraph'
 import { useGraphFacets } from '../composables/useGraphFacets'
 import GraphCanvas from '../components/GraphCanvas.vue'
@@ -33,9 +33,6 @@ import { useNeighbourRelations } from '../composables/useNeighbourRelations'
 import { useGraphEdgeVisual } from '../composables/useGraphEdgeVisual'
 import { useGraphFlow } from '../composables/useGraphFlow'
 import { useRelationDirections } from '../composables/useRelationDirections'
-import type { EntityDetail, NotFoundError } from '../../domain'
-import type { MarkdownError } from '../../application/MarkdownService'
-import type { RepoError } from '../../ports/ModelRepository'
 
 const props = defineProps<{ adHoc?: AdHocExecution }>()
 
@@ -51,8 +48,11 @@ const onCanvasResized = (width: number, height: number) => {
   svgWidth.value = width
   svgHeight.value = height
 }
-const selectedId = ref<string | null>(null)
-const selectedDetail = useQuery<EntityDetail, RepoError | NotFoundError | MarkdownError>()
+// One node, one edge or nothing; clearing it is what flies the sidebar back out in fullscreen.
+const {
+  selectedId, selectedEdge, selectedDetail, detail: sd,
+  selectNode, selectEdge: onEdgeClick, clearGraphSelection,
+} = useGraphSelection(svc)
 
 const {
   nodes, edges, options, layoutMode,
@@ -107,21 +107,6 @@ const fitToView = () => {
  */
 const keepFramed = () => {
   void nextTick(() => { canvasRef.value?.refitUnlessUserFramed() })
-}
-
-// Selected edge (connection) for sidebar
-const selectedEdge = ref<GraphEdge | null>(null)
-
-/**
- * Clicking away from everything deselects, which is what flies the sidebar back out in fullscreen.
- *
- * The same affordance a diagram offers, and the reason the dock reveals on selection at all: over a
- * graph filling the screen a permanent panel covers the thing being read, so there has to be a way
- * to put it away that is not "select something else".
- */
-const clearGraphSelection = () => {
-  selectedId.value = null
-  selectedEdge.value = null
 }
 
 /** Nothing drawn and nothing selected — what every incoming population starts from. */
@@ -219,7 +204,7 @@ const { resolveNodeDomain, expandNode, loadRoot } = useFreeExploration({
   svc, nodes, edges, rootId,
   addNode, addEdge, markExpanded, spreadAroundParent,
   relayout: relayoutForMode, isAggregateNodeId,
-  selectNode: (id) => { selectedId.value = id; selectNode(id) },
+  selectNode,
 })
 
 /**
@@ -277,17 +262,6 @@ watch(() => facets.visible.value.nodes.length, (now, before) => {
 
 // ── Selection ────────────────────────────────────────────────────────────────
 
-const selectNode = (id: string) => {
-  selectedId.value = id
-  selectedEdge.value = null
-  selectedDetail.run(svc.getEntity(id))
-}
-
-const onEdgeClick = (e: typeof edges.value[number]) => {
-  selectedEdge.value = e
-  selectedId.value = null
-}
-
 const onNodeClick = (n: GraphNode) => {
   if (isAggregateNodeId(n.id)) {
     toggleAggregate(n.id)
@@ -306,9 +280,6 @@ const onNodeDblClick = (n: GraphNode) => {
     expandNode(n.id)
   }
 }
-
-
-const sd = computed(() => selectedDetail.data.value)
 
 /**
  * Which nodes carry the anchor ring.
