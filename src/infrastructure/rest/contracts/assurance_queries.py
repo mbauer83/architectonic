@@ -326,3 +326,31 @@ class AssuranceAnalysisCompletenessResponse(PageEnvelope):
     incident_count: int | None = None
     case: AssuranceCompletenessReport
     visibility_limited: bool
+
+
+class AssuranceArchRefMove(Closed):
+    """One reference a re-targeting moves, named by the node that holds it and its kind.
+
+    ``already-held`` is a node that held the same kind of reference to the surviving element before: its
+    reference to the replaced element is removed and none is added, so the node never holds two.
+    """
+
+    assurance_node_id: str
+    ref_type: str
+    outcome: Literal["moved", "already-held"]
+
+
+class AssuranceArchRefsRetargetedResponse(Closed):
+    """What a re-targeting moved, or under ``dry_run`` what it would move.
+
+    Both ids come back as the keys the store holds references under. ``moved`` lists the references of
+    nodes this caller may write; a reference on a node above their clearance stays where it is, and
+    ``visibility_limited`` is the whole of what is said about it.
+    """
+
+    from_arch_artifact_id: str
+    to_arch_artifact_id: str
+    dry_run: bool
+    moved: list[AssuranceArchRefMove]
+    moved_count: int
+    visibility_limited: bool

@@ -278,3 +278,72 @@ def test_rest_shares_the_guard_for_provenance_and_factor_judgements(
 
     assert (provenance.status_code, factor.status_code) == (404, 404), (provenance.text, factor.text)
     assert _state(store, log) == before
+
+
+_REPLACED, _SURVIVOR = "APP@1712870400.abc123", "APP@1712870401.def456"
+
+
+class _ModelHoldingTheSurvivor:
+    def get_entity(self, artifact_id: str) -> Any:
+        found = artifact_id == _SURVIVOR
+        return SimpleNamespace(artifact_type="application-component", extra={}) if found else None
+
+
+@pytest.mark.parametrize("hidden", ["elsewhere", "above"])
+def test_rest_holds_removing_and_retargeting_a_reference_to_the_callers_reach(
+    served: ServedAccounts, archive: tuple[Any, Any], hidden: str, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A reference on a record out of reach is not found when removed, and stays when references are
+    re-targeted — said with `visibility_limited` for a record above clearance, and not at all for another
+    engagement's, whose reference names another repository's element."""
+    from src.infrastructure.rest.routers.assurance import _archive_routes
+
+    monkeypatch.setattr(_archive_routes, "shared_artifact_lookup", _ModelHoldingTheSurvivor)
+    store, log = archive
+    scene = _scene(store, hidden)
+    store.register_arch_ref(scene.hidden.node, _REPLACED, "binds-to")
+    cleared(served.identity, account(served.identity, "ada"), TLP_AMBER, writes=True)
+    browser = served.client(origin=HTTPS)
+    assert served.log_in(browser, "ada").status_code == 200
+    before = _state(store, log)
+
+    removal = browser.delete("/api/assurance/arch-refs", headers=served.page_headers, params={
+        "assurance_node_id": scene.hidden.node, "arch_artifact_id": _REPLACED, "ref_type": "binds-to",
+    })
+    move = browser.post(
+        "/api/assurance/arch-refs/retarget", headers=served.page_headers,
+        json={"from_arch_artifact_id": _REPLACED, "to_arch_artifact_id": _SURVIVOR, "dry_run": False},
+    )
+
+    assert (removal.status_code, move.status_code) == (404, 200), (removal.text, move.text)
+    assert move.json()["moved"] == []
+    assert move.json()["visibility_limited"] is (hidden == "above")
+    assert scene.hidden.node not in move.text
+    assert _state(store, log) == before
+
+
+def test_rest_removes_and_retargets_a_reference_the_caller_can_write(
+    served: ServedAccounts, archive: tuple[Any, Any], monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The guard refuses what is out of reach only."""
+    from src.infrastructure.rest.routers.assurance import _archive_routes
+
+    monkeypatch.setattr(_archive_routes, "shared_artifact_lookup", _ModelHoldingTheSurvivor)
+    store, _log = archive
+    own = _records(store, ENGAGEMENT, TLP_AMBER, with_group=False)
+    store.register_arch_ref(own.node, _REPLACED, "binds-to")
+    cleared(served.identity, account(served.identity, "ada"), TLP_AMBER, writes=True)
+    browser = served.client(origin=HTTPS)
+    assert served.log_in(browser, "ada").status_code == 200
+
+    move = browser.post(
+        "/api/assurance/arch-refs/retarget", headers=served.page_headers,
+        json={"from_arch_artifact_id": _REPLACED, "to_arch_artifact_id": _SURVIVOR, "dry_run": False},
+    )
+    removal = browser.delete("/api/assurance/arch-refs", headers=served.page_headers, params={
+        "assurance_node_id": own.node, "arch_artifact_id": _SURVIVOR, "ref_type": "binds-to",
+    })
+
+    assert (move.status_code, removal.status_code) == (200, 204), (move.text, removal.text)
+    assert move.json()["moved_count"] == 1
+    assert store.list_arch_refs() == []

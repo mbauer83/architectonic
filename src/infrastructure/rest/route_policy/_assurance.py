@@ -235,6 +235,16 @@ STORE_ROWS: tuple[RouteRow, ...] = (
         TYPED, mutation_domain="assurance",
     ),
     RouteRow(
+        # The three values a reference was registered with are its identity, and they travel in the
+        # query: an artifact id is not always one path segment.
+        "DELETE", "/api/assurance/arch-refs", "collection", "assurance_remove_arch_ref",
+        BODYLESS, mutation_domain="assurance",
+    ),
+    RouteRow(
+        "POST", "/api/assurance/arch-refs/retarget", "operation", "assurance_retarget_arch_refs",
+        TYPED, mutation_domain="assurance",
+    ),
+    RouteRow(
         "POST", "/api/assurance/reload", "operation", "assurance_reload_store", TYPED,
         mutation_domain="assurance", gate="local_operator",
     ),

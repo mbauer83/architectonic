@@ -1839,6 +1839,39 @@ export interface paths {
         put?: never;
         /** Register Arch Ref */
         post: operations["assurance_register_arch_ref"];
+        /**
+         * Remove Arch Ref
+         * @description Remove one reference, named by the three values it was registered with.
+         *
+         *     Addressed on the collection with the three in the query rather than as path segments: an artifact
+         *     id is not always one path segment — a reference to a node of a diagram carries a `/` — and the
+         *     three together are the reference's only identity. A reference the node does not hold, and a node
+         *     the caller may not see, are both answered as not found (404).
+         */
+        delete: operations["assurance_remove_arch_ref"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assurance/arch-refs/retarget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retarget Arch Refs
+         * @description Move every reference the caller can change from one architecture element to another.
+         *
+         *     For an element that was merged into another: the element moved from need not exist any more, the
+         *     one moved to must (422 on `to_arch_artifact_id` otherwise). `dry_run`, the default, answers what
+         *     would move and changes nothing.
+         */
+        post: operations["assurance_retarget_arch_refs"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6732,6 +6765,24 @@ export interface components {
             status: "draft" | "active" | "completed" | "archived";
         };
         /**
+         * AssuranceArchRefMove
+         * @description One reference a re-targeting moves, named by the node that holds it and its kind.
+         *
+         *     ``already-held`` is a node that held the same kind of reference to the surviving element before: its
+         *     reference to the replaced element is removed and none is added, so the node never holds two.
+         */
+        AssuranceArchRefMove: {
+            /** Assurance Node Id */
+            assurance_node_id: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "moved" | "already-held";
+            /** Ref Type */
+            ref_type: string;
+        };
+        /**
          * AssuranceArchRefRecord
          * @description One reference from an assurance node out to an architecture artifact.
          *
@@ -6773,6 +6824,28 @@ export interface components {
             status: "registered";
             /** Verification Findings */
             verification_findings?: components["schemas"]["AssuranceVerificationFinding"][] | null;
+        };
+        /**
+         * AssuranceArchRefsRetargetedResponse
+         * @description What a re-targeting moved, or under ``dry_run`` what it would move.
+         *
+         *     Both ids come back as the keys the store holds references under. ``moved`` lists the references of
+         *     nodes this caller may write; a reference on a node above their clearance stays where it is, and
+         *     ``visibility_limited`` is the whole of what is said about it.
+         */
+        AssuranceArchRefsRetargetedResponse: {
+            /** Dry Run */
+            dry_run: boolean;
+            /** From Arch Artifact Id */
+            from_arch_artifact_id: string;
+            /** Moved */
+            moved: components["schemas"]["AssuranceArchRefMove"][];
+            /** Moved Count */
+            moved_count: number;
+            /** To Arch Artifact Id */
+            to_arch_artifact_id: string;
+            /** Visibility Limited */
+            visibility_limited: boolean;
         };
         /**
          * AssuranceBaselineListResponse
@@ -18381,6 +18454,21 @@ export interface components {
             /** Response Bytes */
             response_bytes: number;
         };
+        /**
+         * RetargetArchRefsBody
+         * @description The element references are moved from, the one they are moved to, and whether to only preview.
+         */
+        RetargetArchRefsBody: {
+            /**
+             * Dry Run
+             * @default true
+             */
+            dry_run: boolean;
+            /** From Arch Artifact Id */
+            from_arch_artifact_id: string;
+            /** To Arch Artifact Id */
+            to_arch_artifact_id: string;
+        };
         /** ReturnToAutomatic */
         ReturnToAutomatic: {
             /**
@@ -27308,6 +27396,113 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssuranceArchRefRegisteredResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `rate_limited`: where accounts are served, the caller is over a limit of the `limits:` settings for this operation; `Retry-After` and the details say when to ask again */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before asking again */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    assurance_remove_arch_ref: {
+        parameters: {
+            query: {
+                /** @description The architecture artifact the reference names. */
+                arch_artifact_id: string;
+                /** @description The assurance node that holds the reference. */
+                assurance_node_id: string;
+                /** @description The kind of reference, as it was registered. */
+                ref_type: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `rate_limited`: where accounts are served, the caller is over a limit of the `limits:` settings for this operation; `Retry-After` and the details say when to ask again */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before asking again */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    assurance_retarget_arch_refs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetargetArchRefsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssuranceArchRefsRetargetedResponse"];
                 };
             };
             /** @description Request validation failed */

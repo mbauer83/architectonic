@@ -69,6 +69,8 @@ _ACTION_SEGMENTS: dict[str, frozenset[str]] = {
     # Takes a candidate's target state out of the model, leaving the baseline as it was.
     "withdraw-target-state": frozenset({"POST"}),
     "reload": frozenset({"POST"}),
+    # Moves the assurance references of one architecture element to another.
+    "retarget": frozenset({"POST"}),
     "rename": frozenset({"POST"}),
     "replace": frozenset({"POST"}),
     "save": frozenset({"POST"}),

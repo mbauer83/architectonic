@@ -55,6 +55,10 @@ OPERATIONS = (
     Operation("assurance_list_baselines", "read", r.store, cost="light"),
     named_tool("assurance_seal_baseline", "write", r.analysis, cost="heavy"),
     named_tool("assurance_register_arch_ref", "write", r.node, cost="light"),
+    Operation("assurance_remove_arch_ref", "write", r.node, irreversible=True, cost="light"),
+    # Every reference to one element, on whichever nodes, so about the store. Light: it reads the
+    # references once and writes as many as one element has, with no derivation over the graph.
+    Operation("assurance_retarget_arch_refs", "write", r.store, cost="light"),
     Operation("assurance_reload_store", "administer", r.store, cost="light"),
     # Give the items no engagement was recorded for to one (7.5): a system administrator's, as unlock is.
     Operation("assurance_assign_engagement", "administer", r.store, cost="light"),
