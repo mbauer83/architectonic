@@ -29,8 +29,8 @@ diagram-entities:
     gsn_type: strategy
   - node_id: a1
     name: 'Deployment honours the supported boundary: auth: none only on loopback;
-      any other bind runs auth: required; over plain HTTP the owner has recorded acceptance
-      of cleartext on the network path'
+      any other bind runs auth: required; over plain HTTP a system administrator has
+      recorded acceptance of cleartext on the network path'
     gsn_type: assumption
   - node_id: j1
     name: These properties are the STPA-Sec mitigations for the identified evidence-disclosure
@@ -121,7 +121,7 @@ diagram-entities:
   - source_id: g15
     target_id: u15
     conn_type: supported-by
-last-updated: '2026-12-03T17:44:59Z'
+last-updated: '2026-12-04T02:15:07Z'
 ---
 @startuml Assurance_Case_Confidential_Assurance_Store_GSN
 title Assurance Case — Confidential Assurance Store (GSN)
@@ -197,7 +197,7 @@ $GsnContext(c2, "C: Operating scope: STPA-Sec\ndisclosure analysis; EU AI Act Ar
 $GsnContext(c3, "C: Deployment modes: single-user auth:\nnone on loopback; or auth: required\nwith accounts, sessions and tokens,\nover HTTPS or over plain HTTP on an\nintranet")
 $GsnGoal(g1, "G: The confidential assurance store is\nacceptably protected against evidence\ndisclosure")
 $GsnStrategy(s1, "S: Prove the store keeps evidence\nconfidential across its access\nlifecycle: fail-closed entry, bounded\nactivation, tamper-evident recording,\nand access decided per authenticated\nprincipal")
-$GsnAssumption(a1, "A: Deployment honours the supported\nboundary: auth: none only on loopback;\nany other bind runs auth: required;\nover plain HTTP the owner has recorded\nacceptance of cleartext on the network\npath")
+$GsnAssumption(a1, "A: Deployment honours the supported\nboundary: auth: none only on loopback;\nany other bind runs auth: required;\nover plain HTTP a system administrator\nhas recorded acceptance of cleartext\non the network path")
 $GsnJustification(j1, "J: These properties are the STPA-Sec\nmitigations for the identified\nevidence-disclosure loss scenarios,\nsingle-user and multi-user, so the\ndecomposition is complete")
 $GsnGoal(g11, "G: Access is denied unless requestor\nclearance ≥ entry TLP (fail-closed)")
 $GsnGoal(g12, "G: The store re-locks at the end of\nthe authorized activation window")

@@ -13,41 +13,40 @@ diagram-type: c4-component
 entity-ids-used:
 - APP@1777293133.OYEmP1.architecture-backend
 - APP@1780656430.m-U5S1.assurance-mcp-endpoint-adapter
-- APP@1782080485.uTC8zx.assurance-write-queue
-- APP@1782080489.XWVKAX.assurance-read-connection-pool
+- APP@1796315360.2lH6Ty4.authorizer
 - FNC@1784502389.EhfOy5.resolve-assurance-edge-endpoints
 - FNC@1784502392.wHsa2g.traverse-assurance-neighbor-graph
 - FNC@1784502400.xBRahY.serve-assurance-edge-catalog
 - GRP@1780819145.rW_2nX.assurance-module
-- APP@1796315360.2lH6Ty4.authorizer
 connection-ids-used:
+- AIF@1782080492.Y4n-FB---FNC@1784502389.EhfOy5@@archimate-association
+- AIF@1782080492.Y4n-FB---FNC@1784502392.wHsa2g@@archimate-association
+- AIF@1782080492.Y4n-FB---FNC@1784502400.xBRahY@@archimate-association
 - APP@1712870400.YOOEbL---APP@1777293133.OYEmP1@@archimate-serving
 - APP@1712870400.ca3vm7---APP@1777293133.OYEmP1@@archimate-serving
 - APP@1712870400.v9LvfK---APP@1777293133.OYEmP1@@archimate-serving
 - APP@1712870400.yNhgdh---APP@1777293133.OYEmP1@@archimate-serving
-- APP@1777293133.OYEmP1---APP@1776149382.lmO0mp@@archimate-serving
-- APP@1777293133.OYEmP1---APP@1780783708.Ne0utf@@archimate-serving
-- APP@1780783992.Je9pmw---APP@1777293133.OYEmP1@@archimate-serving
-- APP@1780783993.JqIBPJ---APP@1777293133.OYEmP1@@archimate-serving
-- APP@1786967678.R_K3YAQ---APP@1777293133.OYEmP1@@archimate-serving
-- APP@1789640743.3hRHTJT---APP@1777293133.OYEmP1@@archimate-association
-- AIF@1782080492.Y4n-FB---FNC@1784502389.EhfOy5@@archimate-association
-- AIF@1782080492.Y4n-FB---FNC@1784502392.wHsa2g@@archimate-association
-- AIF@1782080492.Y4n-FB---FNC@1784502400.xBRahY@@archimate-association
 - APP@1777293133.OYEmP1---AIF@1780783712.xJdQZ_@@archimate-serving
 - APP@1777293133.OYEmP1---AIF@1780783713.Ik61W4@@archimate-serving
 - APP@1777293133.OYEmP1---AIF@1780783714.bkIdu0@@archimate-serving
 - APP@1777293133.OYEmP1---AIF@1780783715.qf_Jla@@archimate-serving
+- APP@1777293133.OYEmP1---APP@1776149382.lmO0mp@@archimate-serving
+- APP@1777293133.OYEmP1---APP@1780783708.Ne0utf@@archimate-serving
 - APP@1780656430.m-U5S1---DOB@1780656431.ApaPcg@@archimate-access
-- FNC@1784502389.EhfOy5---DOB@1780656431.ApaPcg@@archimate-access
-- FNC@1784502392.wHsa2g---DOB@1780656431.ApaPcg@@archimate-access
 - APP@1780656431.E0fzqZ---APP@1780656430.m-U5S1@@archimate-serving
 - APP@1780656431.E0fzqZ---FNC@1784502389.EhfOy5@@archimate-association
 - APP@1780656431.E0fzqZ---FNC@1784502392.wHsa2g@@archimate-association
+- APP@1780783992.Je9pmw---APP@1777293133.OYEmP1@@archimate-serving
+- APP@1780783993.JqIBPJ---APP@1777293133.OYEmP1@@archimate-serving
+- APP@1786967678.R_K3YAQ---APP@1777293133.OYEmP1@@archimate-serving
+- APP@1789640743.3hRHTJT---APP@1777293133.OYEmP1@@archimate-association
+- APP@1796315360.2lH6Ty4---APP@1712870400.kRZYOA@@archimate-serving
 - APP@1796315360.2lH6Ty4---APP@1712870400.v9LvfK@@archimate-serving
 - APP@1796315360.2lH6Ty4---APP@1780656430.m-U5S1@@archimate-serving
+- APP@1796315360.2lH6Ty4---APP@1780656431.E0fzqZ@@archimate-serving
 - APP@1796315360.lujRaQn---APP@1796315360.2lH6Ty4@@archimate-serving
-- APP@1796315360.2lH6Ty4---APP@1712870400.kRZYOA@@archimate-serving
+- FNC@1784502389.EhfOy5---DOB@1780656431.ApaPcg@@archimate-access
+- FNC@1784502392.wHsa2g---DOB@1780656431.ApaPcg@@archimate-access
 diagram-entities: {}
 connections: []
 view_derivations:
@@ -106,7 +105,7 @@ bindings:
   correspondence_kind: scoped-by
   target:
     entity_id: APP@1777293133.OYEmP1.architecture-backend
-last-updated: '2026-12-03T17:10:23Z'
+last-updated: '2026-12-04T02:14:06Z'
 ---
 @startuml architecture-backend---assurance-module
 !include <C4/C4_Component>

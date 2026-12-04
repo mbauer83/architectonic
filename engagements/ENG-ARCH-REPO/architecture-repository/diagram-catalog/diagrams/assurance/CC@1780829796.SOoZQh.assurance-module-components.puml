@@ -10,62 +10,46 @@ keywords:
 - assurance
 diagram-type: c4-component
 entity-ids-used:
+- APP@1776149382.lmO0mp.gui-authoring-tool
 - APP@1780656430.m-U5S1.assurance-mcp-endpoint-adapter
 - APP@1780656431.E0fzqZ.confidential-assurance-store
 - APP@1780656431.GnsLC8.assurance-archive
 - APP@1780656431.XFD85E.assurance-verifier
 - APP@1780656431.e2zPs6.supply-chain-vulnerability-connector
 - APP@1780783993.JqIBPJ.supply-chain-signal-sources
+- APP@1782080499.KqDjXG.unified-assurance-diagram-surface
+- APP@1783872532.OZbaBh.repository-upgrade-framework
+- APP@1796315360.2lH6Ty4.authorizer
 - DOB@1780656431.ApaPcg.assurance-knowledge-base
 - DOB@1780656431.dRnK-o.bill-of-materials
 - DOB@1780656431.p04R7k.security-signals-store
-- GRP@1780819145.rW_2nX.assurance-module
-- DOB@1780656431.H-xFye.assurance-audit-log
-- APP@1782080485.uTC8zx.assurance-write-queue
-- APP@1782080489.XWVKAX.assurance-read-connection-pool
-- APP@1782080499.KqDjXG.unified-assurance-diagram-surface
-- APP@1776149382.lmO0mp.gui-authoring-tool
-- APP@1783872532.OZbaBh.repository-upgrade-framework
-- DOB@1784532438.IU4RE4.security-signal-snapshot
-- DOB@1784532443.6ruT_G.security-posture-metrics
-- SRV@1712870400.e5MCiF.configuration-service
 - FNC@1784502389.EhfOy5.resolve-assurance-edge-endpoints
 - FNC@1784502392.wHsa2g.traverse-assurance-neighbor-graph
 - FNC@1784502400.xBRahY.serve-assurance-edge-catalog
-- APP@1796315360.2lH6Ty4.authorizer
+- GRP@1780819145.rW_2nX.assurance-module
 connection-ids-used:
-- APP@1780656430.m-U5S1.assurance-mcp-endpoint-adapter---DOB@1780656431.ApaPcg.assurance-knowledge-base@@archimate-access
-- APP@1780656431.E0fzqZ.confidential-assurance-store---DOB@1780656431.ApaPcg.assurance-knowledge-base@@archimate-access
-- APP@1780656431.XFD85E.assurance-verifier---DOB@1780656431.ApaPcg.assurance-knowledge-base@@archimate-access
-- APP@1780656431.e2zPs6.supply-chain-vulnerability-connector---DOB@1780656431.dRnK-o.bill-of-materials@@archimate-access
-- APP@1780656431.e2zPs6.supply-chain-vulnerability-connector---DOB@1780656431.p04R7k.security-signals-store@@archimate-access
-- APP@1780783993.JqIBPJ.supply-chain-signal-sources---APP@1780656431.e2zPs6.supply-chain-vulnerability-connector@@archimate-serving
 - APP@1780656430.m-U5S1---DOB@1780656431.ApaPcg@@archimate-access
+- APP@1780656431.E0fzqZ---APP@1780656430.m-U5S1@@archimate-serving
+- APP@1780656431.E0fzqZ---APP@1780656431.GnsLC8@@archimate-serving
+- APP@1780656431.E0fzqZ---APP@1780656431.e2zPs6@@archimate-serving
 - APP@1780656431.E0fzqZ---DOB@1780656431.ApaPcg@@archimate-access
+- APP@1780656431.E0fzqZ---FNC@1784502389.EhfOy5@@archimate-association
+- APP@1780656431.E0fzqZ---FNC@1784502392.wHsa2g@@archimate-association
 - APP@1780656431.XFD85E---DOB@1780656431.ApaPcg@@archimate-access
+- APP@1780656431.e2zPs6---DOB@1780656431.dRnK-o@@archimate-access
 - APP@1780656431.e2zPs6---DOB@1780656431.p04R7k@@archimate-access
 - APP@1780783993.JqIBPJ---APP@1780656431.e2zPs6@@archimate-serving
 - APP@1782080499.KqDjXG---DOB@1780656431.ApaPcg@@archimate-access
+- APP@1783872532.OZbaBh---DOB@1780656431.ApaPcg@@archimate-access
 - APP@1783872532.OZbaBh---DOB@1780656431.p04R7k@@archimate-access
-- FNC@1784532421.PILDZV---APP@1776149382.lmO0mp@@archimate-association
-- FNC@1784532421.PILDZV---DOB@1784532438.IU4RE4@@archimate-access
-- FNC@1784532421.PILDZV---DOB@1784532443.6ruT_G@@archimate-access
-- APP@1780656431.E0fzqZ---APP@1780656431.GnsLC8@@archimate-serving
-- FNC@1780656241.3xVBUQ---SRV@1712870400.e5MCiF@@archimate-association
-- FNC@1780656241.z9Ac33---DOB@1780656431.H-xFye@@archimate-access
+- APP@1796315360.2lH6Ty4---APP@1780656430.m-U5S1@@archimate-serving
+- APP@1796315360.2lH6Ty4---APP@1780656431.E0fzqZ@@archimate-serving
 - FNC@1780656241.0hyhf0---DOB@1780656431.p04R7k@@archimate-access
 - FNC@1782080495.afm5YF---DOB@1780656431.ApaPcg@@archimate-access
 - FNC@1784502389.EhfOy5---DOB@1780656431.ApaPcg@@archimate-access
 - FNC@1784502392.wHsa2g---DOB@1780656431.ApaPcg@@archimate-access
+- FNC@1784532421.PILDZV---APP@1776149382.lmO0mp@@archimate-association
 - FNC@1784532421.PILDZV---DOB@1780656431.p04R7k@@archimate-access
-- APP@1780656431.E0fzqZ---APP@1780656430.m-U5S1@@archimate-serving
-- APP@1780656431.E0fzqZ---FNC@1784502389.EhfOy5@@archimate-association
-- APP@1780656431.E0fzqZ---FNC@1784502392.wHsa2g@@archimate-association
-- APP@1796315360.2lH6Ty4---APP@1780656430.m-U5S1@@archimate-serving
-- APP@1780656431.E0fzqZ---APP@1780656431.e2zPs6@@archimate-serving
-- APP@1780656431.e2zPs6---DOB@1780656431.dRnK-o@@archimate-access
-- APP@1783872532.OZbaBh---DOB@1780656431.ApaPcg@@archimate-access
-- APP@1796315360.2lH6Ty4---APP@1780656431.E0fzqZ@@archimate-serving
 diagram-entities: {}
 bindings:
 - id: bind-scope
@@ -74,7 +58,7 @@ bindings:
   correspondence_kind: scoped-by
   target:
     entity_id: GRP@1780819145.rW_2nX.assurance-module
-last-updated: '2026-12-03T17:16:13Z'
+last-updated: '2026-12-04T02:14:05Z'
 ---
 @startuml assurance-module---components
 !include <C4/C4_Component>
