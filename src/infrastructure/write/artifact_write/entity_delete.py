@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
+from src.application.deletion_followers import EntityDeletion, announce_deletion
 from src.application.verification.artifact_verifier import ArtifactRegistry
 from src.domain.artifact_id import connection_id, stable_id
 from src.infrastructure.write.artifact_write.repository_files import remove_file
@@ -170,6 +171,9 @@ def _delete_entity_core(
     hidden.refuse_what_no_deletion_maintains()
 
     warnings: list[str] = _document_reference_warnings(registry, artifact_id)
+    # Another tier may name the entity one-way as documents do. It is asked, and what it holds is a
+    # warning beside theirs: under a dry run before anything is decided, and with the deletion itself.
+    warnings.extend(announce_deletion(EntityDeletion(artifact_id)))
     if outgoing_path.exists():
         warnings.append(f"Will delete owned outgoing file: {outgoing_path.name}")
 

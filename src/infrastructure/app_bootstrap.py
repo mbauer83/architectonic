@@ -123,7 +123,11 @@ def _inject_capability_sentinels(registered_names: set[str]) -> None:
         # Registered here, with the capability that makes the tier reachable at all: the architecture
         # write path announces a rename and knows nothing about who follows it, and a deployment
         # without a confidential store registers no follower rather than carrying a dormant one.
-        from src.infrastructure.assurance import arch_ref_rename_follower  # noqa: F401, PLC0415
+        # The same holds for a deletion, which asks what the tier holds on the entity and changes nothing.
+        from src.infrastructure.assurance import (  # noqa: PLC0415
+            arch_ref_deletion_follower,  # noqa: F401
+            arch_ref_rename_follower,  # noqa: F401
+        )
 
 
 def _log_skipped_module(name: str, reason: str) -> None:
