@@ -219,6 +219,14 @@ CREATE TABLE IF NOT EXISTS login_failures (
     last_failure_at INTEGER NOT NULL
 ) STRICT;
 
+CREATE TABLE IF NOT EXISTS login_failures_by_address (
+    principal_id TEXT NOT NULL REFERENCES accounts (id),
+    address TEXT NOT NULL,
+    consecutive INTEGER NOT NULL,
+    last_failure_at INTEGER NOT NULL,
+    PRIMARY KEY (principal_id, address)
+) STRICT;
+
 CREATE TABLE IF NOT EXISTS password_changes_due (
     principal_id TEXT PRIMARY KEY REFERENCES accounts (id),
     since INTEGER NOT NULL

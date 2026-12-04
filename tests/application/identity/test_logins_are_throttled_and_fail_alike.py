@@ -44,14 +44,16 @@ def test_the_lock_lifts_after_its_period_and_a_success_clears_the_count(tmp_path
     assert isinstance(log_in(identity, login="ada", password=PASSWORD, now=NOW + 2010), LoggedIn)
 
 
-def test_a_failure_while_the_lock_has_lifted_locks_again_at_once(tmp_path: Path) -> None:
+def test_one_wrong_password_after_the_period_does_not_hold_the_address_back_again(tmp_path: Path) -> None:
+    """The count starts afresh with the period. It used to stand, so one wrong password per period kept an
+    account out for good."""
     identity = identity_in(tmp_path, periods=_PERIODS)
     account(identity, "ada")
     for attempt in range(3):
         log_in(identity, login="ada", password="wrong", now=NOW + attempt)
 
     assert isinstance(log_in(identity, login="ada", password="wrong", now=NOW + 1000), LoginRefused)
-    assert isinstance(log_in(identity, login="ada", password=PASSWORD, now=NOW + 1001), LoginRefused)
+    assert isinstance(log_in(identity, login="ada", password=PASSWORD, now=NOW + 1001), LoggedIn)
 
 
 def test_one_account_being_locked_does_not_lock_another(tmp_path: Path) -> None:

@@ -9,6 +9,7 @@ from pydantic import Field
 
 from src.application.access.scope_mask import cell_key
 from src.application.identity.context import IdentityRefused
+from src.application.identity.login_throttle import FailedSince
 from src.application.identity.profile import Profile, change_profile, profile_of
 from src.application.identity.records import Notice
 from src.application.identity.roles import grants_held_by
@@ -150,6 +151,18 @@ def _owner_notices(access: AccessRuntime, principal: Principal, now: int) -> tup
     return notices
 
 
+def _holder_notices(failed: FailedSince | None) -> tuple[Notice, ...]:
+    """What an account's holder is told as they sign in: that wrong passwords were tried on it meanwhile."""
+    if failed is None:
+        return ()
+    tries = "1 wrong password was" if failed.count == 1 else f"{failed.count} wrong passwords were"
+    detail = (
+        f"{tries} tried on your account since you last signed in, the latest from {failed.latest_address}. "
+        "If that was not you, change your password and tell an administrator."
+    )
+    return (Notice(id=0, at=failed.latest_at, kind="wrong-passwords-on-own-account", detail=detail),)
+
+
 @router.get("/api/access/me", response_model=AccessStateResponse, summary="How the deployment is reached, and who asks")
 def read_access_state(request: Request, access: AccessRuntime = Depends(access_dependency)) -> dict[str, Any]:
     """The mode and transport of this deployment, and the caller if there is one. Needs no login."""
@@ -190,12 +203,11 @@ def log_in_to_a_session(
     held is ended, whether this sign-in succeeds or not. A refusal says the same whatever went wrong."""
     if access.identity is None:
         raise ApiError(409, "conflict", "This backend runs without accounts; there is nothing to log in to.")
-    transport, now = access.settings.transport, epoch_seconds()
+    transport, now, client = access.settings.transport, epoch_seconds(), client_address_of(request)
     logged_in = log_in(
-        access.identity, login=body.login, password=body.password,
+        access.identity, login=body.login, password=body.password, client=client,
         replacing_session_id=session_id_in(request.headers.get("cookie"), transport), now=now,
     )
-    client = client_address_of(request)
     if isinstance(logged_in, LoginRefused):
         log_login("password", client=client, account=logged_in.account, refused=logged_in.reason)
         raise ApiError(401, "unauthenticated", _LOGIN_REFUSED, headers={"Set-Cookie": clear_session_cookie(transport)})
@@ -203,7 +215,8 @@ def log_in_to_a_session(
     response.headers["Set-Cookie"] = set_session_cookie(
         transport, logged_in.session_id, max_age_seconds=access.settings.session_absolute_seconds,
     )
-    return _state(access, request, logged_in.principal, _owner_notices(access, logged_in.principal, now))
+    told = (*_holder_notices(logged_in.failed_since), *_owner_notices(access, logged_in.principal, now))
+    return _state(access, request, logged_in.principal, told)
 
 
 @router.delete("/api/access/session", status_code=204, summary="Log out")

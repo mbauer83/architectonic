@@ -8,6 +8,7 @@ from collections.abc import Mapping
 
 from src.application.identity.records import (
     Account,
+    AddressFailures,
     AssignmentChange,
     AssuranceTransportCapStated,
     AttachedEngagement,
@@ -335,6 +336,13 @@ class SqliteIdentityView:
             "SELECT consecutive, last_failure_at FROM login_failures WHERE principal_id = ?", principal_id
         )
         return LoginFailures(row["consecutive"], row["last_failure_at"]) if row else None
+
+    def login_failures_by_address(self, principal_id: PrincipalId) -> tuple[AddressFailures, ...]:
+        rows = self._all(
+            "SELECT address, consecutive, last_failure_at FROM login_failures_by_address WHERE principal_id = ? "
+            "ORDER BY last_failure_at, address", principal_id,
+        )
+        return tuple(AddressFailures(row["address"], row["consecutive"], row["last_failure_at"]) for row in rows)
 
     def notices_unseen_by(self, principal_id: PrincipalId) -> tuple[Notice, ...]:
         rows = self._all(

@@ -55,7 +55,8 @@ class AccessPrincipalResponse(Closed):
 
 
 class AccessNoticeResponse(Closed):
-    """Something every system administrator is told at their next login, such as a local recovery of one."""
+    """Something the caller is told as they sign in: every system administrator of what happened to the
+    deployment, such as a local recovery of one, and an account's holder of wrong passwords tried on it."""
 
     at: int
     kind: str

@@ -311,16 +311,28 @@ class _SqliteIdentityChange(SqliteIdentityView):
     def acknowledge_token_sources(self, token_id: str) -> None:
         self._run("UPDATE token_sources SET flagged = 0 WHERE token_id = ?", token_id)
 
-    def record_login_failure(self, principal_id: PrincipalId, at: int) -> None:
+    def record_login_failure(self, principal_id: PrincipalId, address: str, at: int, *, lapsing_after: int) -> None:
         self._run(
             "INSERT INTO login_failures (principal_id, consecutive, last_failure_at) VALUES (?, 1, ?) "
             "ON CONFLICT (principal_id) DO UPDATE SET consecutive = consecutive + 1, "
             "last_failure_at = excluded.last_failure_at",
             principal_id, at,
         )
+        lapsed = at - lapsing_after
+        self._run(
+            "DELETE FROM login_failures_by_address WHERE principal_id = ? AND last_failure_at <= ?",
+            principal_id, lapsed,
+        )
+        self._run(
+            "INSERT INTO login_failures_by_address (principal_id, address, consecutive, last_failure_at) "
+            "VALUES (?, ?, 1, ?) ON CONFLICT (principal_id, address) DO UPDATE SET "
+            "consecutive = consecutive + 1, last_failure_at = excluded.last_failure_at",
+            principal_id, address, at,
+        )
 
     def clear_login_failures(self, principal_id: PrincipalId) -> None:
         self._run("DELETE FROM login_failures WHERE principal_id = ?", principal_id)
+        self._run("DELETE FROM login_failures_by_address WHERE principal_id = ?", principal_id)
 
     def add_notice(self, *, at: int, kind: str, detail: str, seen_by: PrincipalId | None = None) -> None:
         notice = self._db.execute("INSERT INTO notices (at, kind, detail) VALUES (?, ?, ?)", (at, kind, detail))

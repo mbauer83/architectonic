@@ -5418,7 +5418,8 @@ export interface components {
         };
         /**
          * AccessNoticeResponse
-         * @description Something every system administrator is told at their next login, such as a local recovery of one.
+         * @description Something the caller is told as they sign in: every system administrator of what happened to the
+         *     deployment, such as a local recovery of one, and an account's holder of wrong passwords tried on it.
          */
         AccessNoticeResponse: {
             /** At */

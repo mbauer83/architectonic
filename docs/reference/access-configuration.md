@@ -153,8 +153,8 @@ state these conditions under the field.
 | `auth.public_origin` | — | Required with `mode: required`: `scheme://host[:port]` as browsers address the deployment. Its scheme must match `auth.transport`. A state-changing request from a session must name exactly this origin. |
 | `auth.session_idle_minutes` | `30` | A session ends after this long without a request. |
 | `auth.session_absolute_hours` | `12` | A session ends this long after login, however active. |
-| `auth.login_failure_limit` | `10` | Consecutive failed logins after which an account's logins are refused. At most 100. |
-| `auth.login_lock_minutes` | `15` | How long those logins stay refused after the last failure. |
+| `auth.login_failure_limit` | `10` | Consecutive wrong passwords from one client address after which that address's logins to the account are refused. At most 100. See [below](#wrong-passwords). |
+| `auth.login_lock_minutes` | `15` | How long those logins stay refused after the address's last wrong password. |
 | `auth.client_networks` | `[]` | Address ranges (CIDR) from which requests are accepted. Empty means no restriction. See [below](#which-addresses-reach-the-backend). |
 | `auth.trusted_proxies` | `[]` | Addresses or ranges of reverse proxies whose forwarding header is believed. |
 | `auth.client_address_header` | `X-Forwarded-For` | The header a trusted proxy reports the client address in. |
@@ -189,6 +189,24 @@ replaced by a default.
 **Sessions.** One account may hold any number of sessions at a time, one per browser it logs in from.
 The **Sessions** tab of the account page lists them and ends any one of them or all but the present one.
 A system administrator can end every session of an account, and a password change ends them all.
+
+### Wrong passwords
+
+Wrong passwords are counted for an account and the client address they come
+from. After `auth.login_failure_limit` in a row from one address, that address's logins to the account
+are refused without the password being looked at, until `auth.login_lock_minutes` have passed since its
+last one. Other addresses are still checked, so the account's holder signs in from their own while
+another address is refused.
+
+Wrong passwords for one account from many addresses are slowed. Once the addresses still counted have
+given twice the limit between them, each address is allowed one wrong password per lock period. The
+first password an address gives is always checked.
+
+The account's holder is told at their next sign-in how many wrong passwords were tried and from which
+address the latest came. System administrators are given a notice when the count for an account since
+its last sign-in reaches the limit, and again each time it doubles. The count is by client address as
+the backend observes it: behind a reverse proxy, state `auth.trusted_proxies`, or every login is counted
+under the proxy's address.
 
 &nbsp;
 
