@@ -24,7 +24,7 @@ from typing import Literal
 
 from src.application.identity.accounts import existing_account, local_account_named
 from src.application.identity.context import Identity
-from src.application.identity.ports import IdentityChange
+from src.application.identity.ports import IdentityChange, IdentityView
 from src.application.identity.records import Account, SessionRecord
 from src.application.identity.tokens import reaches_only_detached
 from src.domain.identity.principal import Principal, PrincipalId, SessionCredential, TokenCredential
@@ -53,8 +53,8 @@ class LoginRefused:
     account: PrincipalId | None = None
 
 
-def _locked(identity: Identity, change: IdentityChange, account: Account, now: int) -> bool:
-    failures = change.login_failures(account.id)
+def _locked(identity: Identity, view: IdentityView, account: Account, now: int) -> bool:
+    failures = view.login_failures(account.id)
     return (
         failures is not None
         and failures.consecutive >= identity.periods.login_failure_limit
@@ -62,24 +62,13 @@ def _locked(identity: Identity, change: IdentityChange, account: Account, now: i
     )
 
 
-def _verified(
-    identity: Identity, change: IdentityChange, login: str, password: str, now: int,
-) -> Account | LoginRefused:
+def _to_verify(identity: Identity, view: IdentityView, login: str, now: int) -> tuple[Account, str] | LoginRefused:
+    """The account a login names and the hash its password is checked against, or why it is not checked."""
     # A login name or an e-mail address; an account of the identity provider is never what either names.
-    checked = _with_a_password(identity, local_account_named(change, login), now)
+    checked = _with_a_password(identity, local_account_named(view, login), now)
     if isinstance(checked, LoginRefused):
-        identity.hasher.spend_a_verification()
         return checked
-    account, stored_hash = checked
-    if _locked(identity, change, account, now):
-        return LoginRefused("locked", account.id)
-    if not identity.hasher.verifies(stored_hash, password):
-        change.record_login_failure(account.id, now)
-        return LoginRefused("wrong_password", account.id)
-    change.clear_login_failures(account.id)
-    if identity.hasher.needs_rehash(stored_hash):
-        change.replace_account(replace(account, password_hash=identity.hasher.hash(password)))
-    return account
+    return LoginRefused("locked", checked[0].id) if _locked(identity, view, checked[0], now) else checked
 
 
 def _with_a_password(identity: Identity, account: Account | None, now: int) -> tuple[Account, str] | LoginRefused:
@@ -95,20 +84,64 @@ def _with_a_password(identity: Identity, account: Account | None, now: int) -> t
     return account, account.password_hash
 
 
+@dataclass(frozen=True, slots=True)
+class _Verification:
+    """What checking a password said, worked out while the store was free for everyone else."""
+
+    account: PrincipalId
+    stored_hash: str
+    matches: bool
+    #: The password under today's parameters, where the stored hash was made under older ones.
+    rehashed: str | None
+
+
+def _verification(identity: Identity, account: Account, stored_hash: str, password: str) -> _Verification:
+    matches = identity.hasher.verifies(stored_hash, password)
+    rehashed = identity.hasher.hash(password) if matches and identity.hasher.needs_rehash(stored_hash) else None
+    return _Verification(account.id, stored_hash, matches, rehashed)
+
+
+def _concluded(
+    identity: Identity, change: IdentityChange, verified: _Verification, now: int,
+) -> LoggedIn | LoginRefused:
+    """What a checked password comes to, against the account as it is now: it was read before the check,
+    and the check takes long enough for it to have been locked, disabled or given another password."""
+    account = change.account(verified.account)
+    current = _with_a_password(identity, account, now)
+    if account is None or isinstance(current, LoginRefused) or current[1] != verified.stored_hash:
+        return LoginRefused("account_unusable", verified.account)
+    if _locked(identity, change, account, now):
+        return LoginRefused("locked", account.id)
+    if not verified.matches:
+        change.record_login_failure(account.id, now)
+        return LoginRefused("wrong_password", account.id)
+    change.clear_login_failures(account.id)
+    if verified.rehashed is not None:
+        change.replace_account(replace(account, password_hash=verified.rehashed))
+    return open_session(identity, change, account.id, now)
+
+
 def log_in(
     identity: Identity, *, login: str, password: str, replacing_session_id: str | None = None, now: int,
 ) -> LoggedIn | LoginRefused:
     """A new session for the account, or why there is none. A session the browser already held is ended
-    either way."""
+    either way.
+
+    The password is checked between two visits to the store, never during one. A check is made to be slow,
+    and the store is what every request asks who it acts as: checked inside a visit, a few logins at once
+    made every signed-in request wait for them.
+    """
+    if replacing_session_id:
+        log_out(identity, replacing_session_id)
+    with identity.store.reading() as view:
+        candidate = _to_verify(identity, view, login, now)
+    if isinstance(candidate, LoginRefused):
+        if candidate.reason != "locked":
+            identity.hasher.spend_a_verification()
+        return candidate
+    verified = _verification(identity, *candidate, password)
     with identity.store.writing() as change:
-        if replacing_session_id:
-            held = change.session_by_hash(identity.keyed_digest(change.meta().epoch, replacing_session_id))
-            if held is not None:
-                change.delete_session(held.ref)
-        account = _verified(identity, change, login, password, now)
-        if isinstance(account, LoginRefused):
-            return account
-        return open_session(identity, change, account.id, now)
+        return _concluded(identity, change, verified, now)
 
 
 def open_session(identity: Identity, change: IdentityChange, principal_id: PrincipalId, now: int) -> LoggedIn:
