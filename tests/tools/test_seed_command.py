@@ -10,6 +10,8 @@ from typing import Any
 
 import pytest
 
+from src.domain.artifact_id import HeldRecordId, held_record_id, read_held_record_id
+from src.domain.repository.frontmatter import parse_frontmatter
 from src.infrastructure.cli._seed_commands import (
     DEFAULT_SEED_FILENAME,
     SEED_REPO_SUBDIR,
@@ -24,6 +26,15 @@ SHIPPED_SEED = (
     REPO_ROOT / "engagements" / "ENG-ARCH-REPO" / "architecture-repository"
     / SEED_REPO_SUBDIR / DEFAULT_SEED_FILENAME
 )
+
+
+def _holds(diagram: Path, held: HeldRecordId) -> bool:
+    """Whether the diagram file states the record `held` names among what it holds."""
+    stated = parse_frontmatter(diagram.read_text(encoding="utf-8")).get("diagram-entities") or {}
+    return any(
+        held.local_id in {str(value) for value in record.values()}
+        for record in stated.get(held.entity_type) or [] if isinstance(record, dict)
+    )
 
 
 def _args(**overrides: Any) -> argparse.Namespace:
@@ -142,7 +153,17 @@ class TestShippedSeedBundle:
         """Seeding references to deleted entities would create dangling bindings."""
         roots = [REPO_ROOT / "engagements", REPO_ROOT / "enterprise-repository"]
         for artifact_id in sorted({r["arch_artifact_id"] for r in bundle["arch_refs"]}):
-            found = any(
-                any(root.rglob(f"{artifact_id}*.md")) for root in roots if root.is_dir()
-            )
-            assert found, f"seed arch_ref targets a missing artifact: {artifact_id}"
+            held = read_held_record_id(artifact_id)
+            pattern = f"{artifact_id}*.md" if held is None else f"{held.diagram_id}*.puml"
+            files = [path for root in roots if root.is_dir() for path in root.rglob(pattern)]
+            assert files, f"seed arch_ref targets a missing artifact: {artifact_id}"
+            if held is not None:
+                assert _holds(files[0], held), f"seed arch_ref names a record its diagram does not hold: {artifact_id}"
+
+    def test_a_reference_to_a_record_its_diagram_does_not_hold_is_not_found(self) -> None:
+        """A GSN node's reference names its diagram and the node; the diagram alone is not enough."""
+        diagram = next(SHIPPED_SEED.parents[1].rglob("GSN@*.puml"))
+        diagram_id = parse_frontmatter(diagram.read_text(encoding="utf-8"))["artifact-id"]
+        absent = read_held_record_id(held_record_id(diagram_id, "nodes", "no-such-node"))
+        assert absent is not None
+        assert not _holds(diagram, absent)
