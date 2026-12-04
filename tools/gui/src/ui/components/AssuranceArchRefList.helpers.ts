@@ -3,6 +3,7 @@
  * re-targeting asks for, and what its answer says. The wire shapes are the generated contract's,
  * so a route that changes its answer fails the typecheck here.
  */
+import { apiUrl } from '../../adapters/http/apiAddress'
 import type { components } from '../../domain/schemas/openapi.generated'
 
 type Retargeted = components['schemas']['AssuranceArchRefsRetargetedResponse']
@@ -17,14 +18,14 @@ export function referenceKey(ref: ArchRef): string {
   return `${ref.ref_type} ${ref.arch_artifact_id}`
 }
 
-/** The address a reference is removed at: the collection, with the three values it was registered with. */
-export function removalPath(nodeId: string, ref: ArchRef): string {
+/** Where this page removes a reference: the collection, with the three values it was registered with. */
+export function removalUrl(nodeId: string, ref: ArchRef): string {
   const query = new URLSearchParams({
     assurance_node_id: nodeId,
     arch_artifact_id: ref.arch_artifact_id,
     ref_type: ref.ref_type,
   })
-  return `/api/assurance/arch-refs?${query.toString()}`
+  return apiUrl(`/api/assurance/arch-refs?${query.toString()}`)
 }
 
 export function retargetBody(fromId: string, toId: string, dryRun: boolean): Record<string, unknown> {

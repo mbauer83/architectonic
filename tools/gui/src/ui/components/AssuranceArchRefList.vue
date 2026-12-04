@@ -12,7 +12,7 @@ import {
   parseRetargeted,
   referenceKey,
   refusalMessage,
-  removalPath,
+  removalUrl,
   retargetBody,
   retargetSummary,
   type ArchRef,
@@ -39,7 +39,7 @@ async function remove(reference: ArchRef) {
   error.value = null
   result.value = null
   try {
-    const resp = await fetch(apiUrl(removalPath(props.nodeId, reference)), { method: 'DELETE' })
+    const resp = await fetch(removalUrl(props.nodeId, reference), { method: 'DELETE' })
     if (resp.ok) emit('changed')
     else error.value = await refused(resp)
   } catch (e) {

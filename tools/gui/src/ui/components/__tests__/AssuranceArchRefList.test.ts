@@ -7,7 +7,7 @@ import {
   parseRetargeted,
   referenceKey,
   refusalMessage,
-  removalPath,
+  removalUrl,
   retargetBody,
   retargetSummary,
 } from '../AssuranceArchRefList.helpers'
@@ -35,7 +35,7 @@ describe('addressing and reading a reference change', () => {
   })
 
   it('removes a reference at the collection, with the three values that name it', () => {
-    const url = new URL(removalPath(NODE, { arch_artifact_id: 'GSN@1.x#nodes/G1', ref_type: 'binds-to' }), 'http://h')
+    const url = new URL(removalUrl(NODE, { arch_artifact_id: 'GSN@1.x#nodes/G1', ref_type: 'binds-to' }), 'http://h')
 
     expect(url.pathname).toBe('/api/assurance/arch-refs')
     expect(Object.fromEntries(url.searchParams)).toEqual({
@@ -146,7 +146,7 @@ describe('the architecture references of an assurance node', () => {
 
     expect(calls).toHaveLength(1)
     expect(calls[0]?.method).toBe('DELETE')
-    expect(calls[0]?.url).toContain(removalPath(NODE, BOUND))
+    expect(calls[0]?.url).toContain(removalUrl(NODE, BOUND))
     expect(changed).toHaveBeenCalledTimes(1)
   })
 
