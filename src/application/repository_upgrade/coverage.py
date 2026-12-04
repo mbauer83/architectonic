@@ -22,6 +22,7 @@ REQUIRED_STEP_IDS_BY_SURFACE: dict[ScannedSurface, tuple[str, ...]] = {
     "diagram_frontmatter": (
         "d9-multiplicity-rename", "viewpoint-application-scan", "d12-grouping-ids-and-drawn-relation-keys",
         "d13-entity-ids-used-names-elements", "d14-drawn-relations-bound", "d16-sequence-deactivate-source",
+        "d17-view-derivation-machine-roots",
     ),
     "group_registry": ("group-meta-ontology-archimate-4-rename",),
     "modification_stamps": ("modification-stamp-datetime",),

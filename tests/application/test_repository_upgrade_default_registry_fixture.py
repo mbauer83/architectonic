@@ -60,6 +60,17 @@ def _build_pre_plan_drift_fixture(root: Path) -> None:
         "---\n@startuml\n@enduml\n",
     )
 
+    # d17-view-derivation-machine-roots: a derivation storing the path of the machine that wrote it.
+    _write(
+        root,
+        "diagram-catalog/diagrams/uncategorized/CC@1700000000.ffffff.c1.puml",
+        "---\nartifact-id: CC@1700000000.ffffff.c1\nartifact-type: diagram\nname: C1\n"
+        "diagram-type: archimate-application\nview_derivations:\n- id: d1\n  strategy: viewpoint_execution\n"
+        "  strategy_version: 1\n  source_model_snapshot:\n    repo_scope: both\n  parameters:\n"
+        "    repo_roots:\n    - /srv/elsewhere/architecture-repository\n    query: {}\n"
+        "---\n@startuml\n@enduml\n",
+    )
+
     # viewpoint-application-scan: malformed viewpoint: value (missing slug).
     _write(
         root,
@@ -117,6 +128,7 @@ def test_default_registry_reports_every_applicable_finding(tmp_path: Path) -> No
         "d9-multiplicity-rename",
         "d12-grouping-ids-and-drawn-relation-keys",
         "d16-sequence-deactivate-source",
+        "d17-view-derivation-machine-roots",
         "viewpoint-application-scan",
         "unrecognized-structure-scan",
         "connection-metadata-scan",
