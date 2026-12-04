@@ -97,6 +97,17 @@ node continues naturally into the entity detail page and the architecture graph
 explorer. The reverse direction is deliberately absent: architecture artifacts never
 carry persisted references into the confidential store.
 
+A reference can be removed from the node that holds it, in the same list. **Re-target…** moves every
+reference to that element, on whichever node holds one, to another element: name the element, read
+the preview of what would move, then apply it. That is the step to take when one element has been
+merged into another, because a rename is followed automatically and a merge is not. A node that
+already holds the same kind of reference to the new element loses the old one and gains nothing. A
+reference on a record above your clearance stays where it is, and the answer says that some did.
+
+Deleting an entity leaves its references in place. The delete preview names the assurance nodes that
+would be left pointing at it, and `assurance_verify` reports a reference whose element is gone as a
+dangling reference until it is re-targeted or removed.
+
 The **assurance lens** on an entity's detail page is how the crossing reads from the other side
 without breaking that rule. It is a read-time join, not a stored back-reference: given an entity, it
 asks the store which nodes bind to it and shows them, including a roll-up of that element's

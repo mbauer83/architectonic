@@ -38,6 +38,7 @@ All notable changes to this project are documented here. The format follows
 - **Request limits** where accounts are served (`limits:`); a request over one is refused with `429`.
 - A failure mode's factors (`GET /api/assurance/nodes/{node_id}/factors`, `assurance_fmea_factors`), several
   node records in one request, and the chain behind a derived connection (`artifact_query_witness_chain`).
+- An assurance node's reference to an element can be removed, and references moved to the element that replaced it.
 
 ### Changed
 
@@ -66,7 +67,6 @@ All notable changes to this project are documented here. The format follows
   lists a promoted element once, under its own id.
 - `POST /api/connections` to an enterprise element answers the connection it wrote; it answered `500`.
 - `GET /api/entities/{id}` answers `404` for the id of a diagram or a document; it answered `500`.
-- The collection sidebars of the document and diagram lists count under the filters the list applies.
 - An FMEA cell lists every failure mode at its element and guideword; it kept one.
 - `arch-update` runs the in-image upgrade against the container's live settings.
 

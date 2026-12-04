@@ -52,6 +52,12 @@ to the guideword it was enumerated against and `mode` to `hypothesized` or `obse
 an `assurance_add_edge` of type `leads-to` to a hazard that already exists; its architecture element
 is an `assurance_register_arch_ref` of type `binds-to`.
 
+A reference is taken back with `assurance_remove_arch_ref`, which names the node, the element and the
+reference type. `assurance_retarget_arch_refs` moves every reference from one element to another, for
+an element that was merged into another one. It is a dry run unless `dry_run` is `false`, the target
+must exist and the source need not, and `visibility_limited` is true when a reference on a record
+above the caller's clearance was left where it is.
+
 Severity and detectability are then **derived** from those links, so most rows need no factor call
 at all. `assurance_set_fmea_factor` is for the two cases that do: asserting an occurrence, which
 nothing in the model measures, and correcting a derivation that is wrong for this particular failure.
