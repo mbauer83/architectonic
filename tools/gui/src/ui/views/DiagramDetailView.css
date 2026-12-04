@@ -72,20 +72,8 @@
 }
 .svg-wrap :deep(.reading-dim.svg-hovered) > :not(g):not(title),
 .svg-wrap :deep(.reading-dim[data-conn-id]:hover) > :not(title) { opacity: 0.6; }
-/* Flow, laid over a line as a copy of its stroke: dots travelling in the model direction, or, for a
-   relation without one, an even pulse along the whole line. Under reduced motion, a still emphasis. */
-.svg-wrap :deep(.reading-flow) {
-  fill: none; stroke: var(--accent); stroke-width: 3px; stroke-dasharray: 2 14; stroke-linecap: round;
-  vector-effect: non-scaling-stroke; pointer-events: none; animation: reading-flow 0.8s linear infinite;
-}
-.svg-wrap :deep(.reading-flow--reverse) { animation-direction: reverse; }
-.svg-wrap :deep(.reading-flow--pulse) {
-  stroke-dasharray: none; stroke-linecap: butt; stroke-width: 4px; animation: reading-pulse 1.6s ease-in-out infinite;
-}
-@keyframes reading-flow { from { stroke-dashoffset: 16; } to { stroke-dashoffset: 0; } }
-@keyframes reading-pulse { 0%, 100% { stroke-opacity: 0.12; } 50% { stroke-opacity: 0.6; } }
+/* The flow laid over a reached line is the product's, shared with the graph canvas: `styles/readingFlow.css`. */
 @media (prefers-reduced-motion: reduce) {
-  .svg-wrap :deep(.reading-flow) { animation: none; stroke-dasharray: none; stroke-width: 4px; stroke-opacity: 0.45; }
   .svg-wrap :deep(.reading-dim) > :not(g):not(title), .svg-wrap :deep(:not(g).reading-dim) { transition: none; }
 }
 /* Keyboard focus: the canvas is one stop, its elements are reached from it. The ring is the product's

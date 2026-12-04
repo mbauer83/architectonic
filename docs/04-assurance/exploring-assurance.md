@@ -45,6 +45,17 @@ Two deliberate properties:
 architecture graph explorer uses). Start from any node — the detail pages link into it —
 and expand a node with a double-click, which issues a fresh one-hop request.
 
+The graph draws the edges of the node you started from and of every node you have expanded.
+**Relations between neighbours** in the header draws the edges between two neighbours as well. Its
+position is part of the view's address (`?neighbours=shown`), and a fresh exploration starts with
+it clear. The explorer reads those edges from `GET /api/assurance/edges?among=<node ids>`, which
+answers with the edges that have both ends in the given set; `assurance_list_edges` takes the same
+set as `among` over MCP.
+
+Selecting a node offers the flow described under
+[Graph exploration](../03-modeling/views-and-exploration.md#flow): **Animate** sends dots along the
+edges the node reaches, from source to target, and **Incoming** and **Outgoing** set how far.
+
 Traversal is budgeted, not unbounded: node, edge, and wall-clock budgets produce
 deterministic partial results with an explicit frontier (expanding a frontier node is
 also how you continue past a size budget — there are no continuation tokens). The

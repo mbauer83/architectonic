@@ -25,6 +25,8 @@ import type {
 import type {
   AssuranceBaselineListSchema,
   AssuranceBaselineSchema,
+  AssuranceEdgeListSchema,
+  AssuranceEnrichedEdgeSchema,
   AssuranceNeighborhoodEdgeSchema,
   AssuranceNeighborhoodNodeSchema,
   AssuranceNeighborhoodSchema,
@@ -140,6 +142,15 @@ describe('assurance analyses', () => {
     >()
     expectTypeOf<SchemaType<typeof AssuranceBaselineSchema>>().toEqualTypeOf<
       Immutable<components['schemas']['AssuranceBaselineRecord']>
+    >()
+  })
+
+  it('decodes a page of the edge listing', () => {
+    expectTypeOf<SchemaType<typeof AssuranceEdgeListSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['AssuranceEdgeListResponse']>
+    >()
+    expectTypeOf<SchemaType<typeof AssuranceEnrichedEdgeSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['AssuranceEnrichedEdge']>
     >()
   })
 

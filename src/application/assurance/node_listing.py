@@ -55,6 +55,10 @@ class EdgeFilter:
     source_id: str | None = None
     target_id: str | None = None
     conn_type: str | None = None
+    #: Only edges with both ends in this set of nodes: what a picture of those nodes draws. An edge
+    #: between two of them is incident to neither of the nodes a caller happened to ask about, so no
+    #: per-node question ever names it. Ids the store does not hold match nothing.
+    among: frozenset[str] | None = None
 
 
 @dataclass(frozen=True)
@@ -137,6 +141,9 @@ def list_visible_edges(
         ),
         frozenset(by_id),
     )
+    if narrowed_by.among is not None:
+        within = narrowed_by.among
+        edges = [edge for edge in edges if str(edge["source_id"]) in within and str(edge["target_id"]) in within]
     return EdgeListing(
         page=page_after(sorted(edges, key=_edge_key), key=_edge_key, limit=page.limit, cursor=page.cursor),
         visible_nodes=by_id,

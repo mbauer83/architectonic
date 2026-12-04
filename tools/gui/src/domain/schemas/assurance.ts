@@ -87,9 +87,8 @@ export const AssuranceNeighborhoodNodeSchema = Schema.Struct({
 })
 export type AssuranceNeighborhoodNode = typeof AssuranceNeighborhoodNodeSchema.Type
 
-/** An edge crossed by a traversal. `direction` is relative to the node it was crossed from, which is
- *  why `self` is one of its values — a self-edge is neither incoming nor outgoing. */
-export const AssuranceNeighborhoodEdgeSchema = Schema.Struct({
+/** An edge with both of its ends named, as every edge read serves one. */
+export const AssuranceEnrichedEdgeSchema = Schema.Struct({
   edge_id: Schema.String,
   source_id: Schema.String,
   target_id: Schema.String,
@@ -101,6 +100,21 @@ export const AssuranceNeighborhoodEdgeSchema = Schema.Struct({
   source_type: Schema.String,
   target_name: Schema.String,
   target_type: Schema.String,
+})
+export type AssuranceEnrichedEdge = typeof AssuranceEnrichedEdgeSchema.Type
+
+/** One page of the edge listing: the edges whose both ends the reader may see, narrowed as asked. */
+export const AssuranceEdgeListSchema = Schema.Struct({
+  items: Schema.Array(AssuranceEnrichedEdgeSchema),
+  next_cursor: Schema.NullOr(Schema.String),
+  total: Schema.Number,
+  visibility_limited: Schema.Boolean,
+})
+
+/** An edge crossed by a traversal. `direction` is relative to the node it was crossed from, which is
+ *  why `self` is one of its values — a self-edge is neither incoming nor outgoing. */
+export const AssuranceNeighborhoodEdgeSchema = Schema.Struct({
+  ...AssuranceEnrichedEdgeSchema.fields,
   hop: Schema.Number,
   direction: Schema.Literal('outgoing', 'incoming', 'self'),
 })

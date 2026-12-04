@@ -2,22 +2,22 @@
 /**
  * The Reading panel (B97): what a selection on the diagram reaches, and what the picture leaves out.
  *
- * Two reach controls, **Incoming** and **Outgoing**, each none · 1 step · 2 steps · all. The flow toggle
- * latches: on stays on across selections until it is pressed again; under reduced motion it is
- * unavailable and says why. Then three lists, split honestly: *drawn here* lights the picture as well;
+ * The reach (`ReadingReachControl`) and the flow toggle (`ReadingFlowToggle`), which the graph explorers
+ * offer too. Then three lists, split honestly: *drawn here* lights the picture as well;
  * *in the model, not drawn here* and *derived* are lists only, because a picture cannot show what it
  * does not draw. Hovering or focusing a row outlines its end on the diagram.
  *
  * Presentation only: the reading itself is `useDiagramReader`'s, and every row is handed in.
  */
 import { computed } from 'vue'
-import type { Reach, ReachSteps } from '../../domain/diagramReading'
-import { REACH_STEPS } from '../../domain/diagramReading'
+import type { Reach } from '../../domain/diagramReading'
 import type { DerivedRow, NotDrawnRow, ReachedRow } from '../../domain/diagramReadingLists'
 import { getDomainColor } from '../lib/domains'
 import { toGlyphKey } from '../lib/glyphKey'
 import { connectionTypeLabel } from '../../domain/connectionTypeLabel'
 import ArchimateTypeGlyph from './ArchimateTypeGlyph.vue'
+import ReadingFlowToggle from './ReadingFlowToggle.vue'
+import ReadingReachControl from './ReadingReachControl.vue'
 
 const props = defineProps<{
   title: string
@@ -48,9 +48,6 @@ const emit = defineEmits<{
 /** The ends of a not-drawn relation that the picture draws: the selected one, and the other where drawn. */
 const endsDrawn = (row: NotDrawnRow): readonly string[] => (row.otherDrawn ? [row.here, row.other] : [row.here])
 const WAY_WORD = { incoming: 'incoming', outgoing: 'outgoing', undirected: 'either way' } as const
-const FLOW_TITLE = 'Animate the direction of flow along the reading; stays on until switched off'
-const STEP_LABEL: Record<string, string> = { 0: 'none', 1: '1 step', 2: '2 steps', all: 'all' }
-const setReach = (way: keyof Reach, steps: ReachSteps) => emit('update:reach', { ...props.reach, [way]: steps })
 const WAYS = [['incoming', 'Incoming'], ['outgoing', 'Outgoing']] as const
 const derivedCount = computed(() => (props.derived.loading ? '…'
   : `${props.derived.certain.length} certain · ${props.derived.potential.length} potential`))
@@ -88,47 +85,15 @@ const notDrawnGroups = computed(() => NOT_DRAWN_WAYS
       {{ title }}
     </p>
 
-    <div
-      v-for="[way, label] in WAYS"
-      :key="way"
-      class="row"
-    >
-      <span class="lbl">{{ label }}</span>
-      <span
-        class="seg"
-        role="group"
-        :aria-label="`${label} reach`"
-      >
-        <button
-          v-for="steps in REACH_STEPS"
-          :key="steps"
-          type="button"
-          :aria-pressed="reach[way] === steps"
-          :data-reach="`${way}:${steps}`"
-          @click="setReach(way, steps)"
-        >{{ STEP_LABEL[steps] }}</button>
-      </span>
-    </div>
-    <div class="row">
-      <span class="lbl">Flow</span>
-      <button
-        type="button"
-        class="flow-toggle"
-        data-testid="reader-flow"
-        :aria-pressed="flowOn && !reducedMotion"
-        :aria-disabled="reducedMotion || undefined"
-        :title="reducedMotion ? 'Reduced motion is on' : FLOW_TITLE"
-        @click="emit('toggle-flow')"
-      >
-        {{ flowOn && !reducedMotion ? '■ Animating' : '▶ Animate' }}
-      </button>
-    </div>
-    <p
-      v-if="reducedMotion"
-      class="note"
-    >
-      Off: this browser asks for reduced motion. The arrowheads carry the direction.
-    </p>
+    <ReadingReachControl
+      :reach="reach"
+      @update:reach="emit('update:reach', $event)"
+    />
+    <ReadingFlowToggle
+      :flow-on="flowOn"
+      :reduced-motion="reducedMotion"
+      @toggle-flow="emit('toggle-flow')"
+    />
 
     <details
       open

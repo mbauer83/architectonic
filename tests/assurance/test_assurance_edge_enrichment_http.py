@@ -131,3 +131,25 @@ class TestEdgeListEnrichment:
         assert edge["source_name"] == "White Hazard"
         assert edge["target_name"] == "White Loss"
         assert ids["red_loss"] not in client.get("/api/assurance/edges").text
+
+    def test_among_keeps_the_edges_with_both_ends_in_the_set(self, seeded) -> None:  # type: ignore[no-untyped-def]
+        store, ids, edges = seeded
+        client = _client(store, "TLP:RED")
+
+        def among(*node_ids: str) -> set[str]:
+            body = client.get("/api/assurance/edges", params={"among": ",".join(node_ids)}).json()
+            assert body["total"] == len(body["items"])
+            return {edge["edge_id"] for edge in body["items"]}
+
+        assert among(ids["hazard"], ids["red_loss"]) == {edges["hidden"]}
+        assert among(ids["hazard"]) == set()
+        assert among(ids["hazard"], " ", "LSS@not-held") == set()
+        assert edges["hidden"] in among(*ids.values())
+
+    def test_among_never_names_an_edge_to_a_withheld_node(self, seeded) -> None:  # type: ignore[no-untyped-def]
+        store, ids, edges = seeded
+        client = _client(store, "TLP:AMBER")
+        answer = client.get("/api/assurance/edges", params={"among": ",".join(ids.values())})
+        assert answer.json()["total"] == 1
+        assert edges["hidden"] not in answer.text
+        assert ids["red_loss"] not in answer.text

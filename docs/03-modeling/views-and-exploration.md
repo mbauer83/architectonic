@@ -106,6 +106,27 @@ the entities it is showing** as well, including those between two neighbours. Ei
 looking at the same set of nodes see the same graph, whatever order they clicked in. A graph opened
 from a viewpoint draws every relationship the viewpoint returns, and the checkbox is not offered.
 
+The checkbox's position is part of the view's address (`?neighbours=shown`), as the filter is. A
+reload or the back button keeps it, a link you send shows the graph as you had it, and an
+exploration opened fresh starts with the relationships between neighbours left out.
+
+### Flow
+
+Select a node and press **Animate** in the panel beside the graph. Dots travel along the
+relationships the node reaches, from each relationship's source to its target. A relationship
+without a direction, such as an association, pulses along its whole line. Where the cluster layout
+draws several relationships along one shared line, their dots move together.
+
+With the flow on, **Incoming** and **Outgoing** set how far it follows the relationships from the
+selected node: none, 1 step, 2 steps, or all. The flow follows what is drawn, so the filter and the
+**Relations between neighbours** checkbox decide which relationships it can run along.
+
+The flow stays on across selections until it is switched off, and the choice is remembered in the
+browser together with the one on a diagram's **Reading** panel
+([Reading a diagram](diagramming.md#reading-a-diagram)). In a browser that asks for reduced motion
+the button is unavailable, and a flow that was already on is drawn as a still emphasis on the
+reached relationships. The graph does not fade what the selection does not reach, as a diagram does.
+
 ### Filtering
 
 The filter keeps a dense graph readable. **Filter** sits above the

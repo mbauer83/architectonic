@@ -53,6 +53,9 @@ export const QUERY_PARAMETER_ROLES: Readonly<Record<string, QueryParameterRole>>
   // here — which is why the key is `hide` rather than one key per level.
   'ui/composables/useGraphFacets.ts#hide': 'filter',
   'ui/composables/useGraphFacets.ts#*': 'filter',
+  // Whether a graph exploration draws the relations between neighbours (`neighbours=shown`): which
+  // of the loaded relations are on the picture, kept beside the filter it narrows with.
+  'ui/composables/useNeighbourRelations.ts#*': 'filter',
   'ui/components/NavBar.vue#viewpoint': 'filter',
   'ui/components/NavBar.vue#*': 'filter',
   'ui/views/EntityDetailView.vue#*': 'filter',

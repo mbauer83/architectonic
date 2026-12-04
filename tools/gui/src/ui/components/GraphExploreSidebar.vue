@@ -11,7 +11,9 @@ import { entityDetailRoute } from '../router/artifactRoutes'
 import { RouterLink } from 'vue-router'
 import type { GraphEdge } from '../composables/useForceGraph'
 import type { ConnectionItemSummary, EntityDetail } from '../../domain'
+import type { Reach } from '../../domain/diagramReading'
 import EdgeConnectionDetails from './EdgeConnectionDetails.vue'
+import GraphFlowControls from './GraphFlowControls.vue'
 import GraphNodeDetails from './GraphNodeDetails.vue'
 
 defineProps<{
@@ -21,7 +23,10 @@ defineProps<{
   detail: EntityDetail | null
   loading: boolean
   errorMessage: string | null
+  /** The reading of the selected node, where one is selected. See `useGraphFlow`. */
+  flow: InstanceType<typeof GraphFlowControls>['$props'] | null
 }>()
+defineEmits<{ 'update:reach': [reach: Reach]; 'toggle-flow': [] }>()
 </script>
 
 <template>
@@ -44,6 +49,12 @@ defineProps<{
         Details
       </template>
     </h2>
+    <GraphFlowControls
+      v-if="flow"
+      v-bind="flow"
+      @update:reach="$emit('update:reach', $event)"
+      @toggle-flow="$emit('toggle-flow')"
+    />
     <div
       v-if="!selectedId && !selectedEdge"
       class="sidebar-empty"

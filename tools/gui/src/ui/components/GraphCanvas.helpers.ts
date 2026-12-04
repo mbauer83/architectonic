@@ -42,6 +42,11 @@ export interface EdgeVisual {
   readonly targetMarker?: EdgeEndMarker
 }
 
+/**
+ * How a reading's flow runs along an edge: dots travelling from its source to its target, or, for a
+ * relation without a direction, an even pulse along the whole line.
+ */
+export type EdgeFlow = 'travel' | 'pulse'
 
 const SHAPE_SIDES: Record<NodeVisual['shape'], number> = { circle: 24, diamond: 4, square: 4, triangle: 3 }
 const SHAPE_ROTATION: Record<NodeVisual['shape'], number> = { circle: 0, diamond: 0, square: Math.PI / 4, triangle: -Math.PI / 2 }

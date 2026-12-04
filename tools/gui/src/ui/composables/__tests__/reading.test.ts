@@ -1,0 +1,95 @@
+// @vitest-environment jsdom
+//
+// The reading both the diagram page and the graph explorers hold: what a focus reaches along the drawn
+// relations, and the latching flow toggle. One core, so a reach or a flow means the same on each surface.
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createApp, defineComponent, ref } from 'vue'
+import type { ReadingRelation } from '../../../domain/diagramReading'
+import { STORAGE_KEYS } from '../../lib/applicationStorage'
+import { useReading } from '../useReading'
+
+const RELATIONS: ReadingRelation[] = [
+  { id: 'ab', source: 'A', target: 'B', directed: true },
+  { id: 'bc', source: 'B', target: 'C', directed: true },
+  { id: 'cd', source: 'C', target: 'D', directed: false },
+  { id: 'xa', source: 'X', target: 'A', directed: true },
+]
+
+const prefersReducedMotion = (reduce: boolean) => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: reduce && query.includes('prefers-reduced-motion: reduce'),
+    media: query, addEventListener: () => {}, removeEventListener: () => {},
+  }))
+}
+
+const readingOf = (selected: readonly string[]) => {
+  const focus = ref(selected)
+  const relations = ref(RELATIONS)
+  let api!: ReturnType<typeof useReading>
+  createApp(defineComponent({
+    setup() {
+      api = useReading({ focus, relations })
+      return () => null
+    },
+  })).mount(document.createElement('div'))
+  return { ...api, focus, relations }
+}
+
+beforeEach(() => { localStorage.clear(); prefersReducedMotion(false) })
+afterEach(() => { vi.unstubAllGlobals() })
+
+describe('a reading', () => {
+  it('reaches one step each way from the focus, and is no reading without one', () => {
+    const reading = readingOf(['A'])
+    expect(reading.reading.value).toBe(true)
+    expect(reading.reached.value.outgoing).toEqual(['B'])
+    expect(reading.reached.value.incoming).toEqual(['X'])
+    expect([...reading.reached.value.relations].sort()).toEqual(['ab', 'xa'])
+
+    reading.focus.value = []
+    expect(reading.reading.value).toBe(false)
+    expect(reading.reached.value.relations.size).toBe(0)
+  })
+
+  it('follows the reach it is given', () => {
+    const reading = readingOf(['A'])
+    reading.reach.value = { incoming: 0, outgoing: 'all' }
+    expect(reading.reached.value.incoming).toEqual([])
+    expect(reading.reached.value.outgoing).toEqual(['B', 'C', 'D'])
+  })
+
+  it('shows no flow until the toggle is on, then the reached relations with their direction', () => {
+    const reading = readingOf(['B'])
+    expect(reading.flow.value).toBeNull()
+
+    reading.toggleFlow()
+    expect(reading.flowOn.value).toBe(true)
+    expect([...(reading.flow.value?.keys() ?? [])].sort()).toEqual(['ab', 'bc'])
+
+    reading.reach.value = { incoming: 0, outgoing: 2 }
+    expect([...(reading.flow.value?.entries() ?? [])].map(([id, relation]) => [id, relation.directed]))
+      .toEqual([['bc', true], ['cd', false]])
+
+    reading.focus.value = []
+    expect(reading.flow.value).toBeNull()
+  })
+
+  it('remembers the flow toggle for the next surface that reads', () => {
+    readingOf(['A']).toggleFlow()
+    expect(localStorage.getItem(STORAGE_KEYS.readingFlow)).toBe('1')
+    expect(readingOf(['A']).flowOn.value).toBe(true)
+
+    readingOf(['A']).toggleFlow()
+    expect(readingOf(['A']).flowOn.value).toBe(false)
+  })
+
+  it('leaves the toggle where it is under reduced motion', () => {
+    prefersReducedMotion(true)
+    const reading = readingOf(['A'])
+    expect(reading.reducedMotion.value).toBe(true)
+    reading.toggleFlow()
+    expect(reading.flowOn.value).toBe(false)
+    expect(localStorage.getItem(STORAGE_KEYS.readingFlow)).toBeNull()
+  })
+})

@@ -83,7 +83,8 @@ def register_node_list_tools(server: MCPServer) -> None:
         name="assurance_list_edges",
         description=(
             "List assurance connections whose both ends you may see, by edge id, one page at a time. "
-            "Filter by source_id, target_id, or conn_type. "
+            "Filter by source_id, target_id, or conn_type; among takes a list of node ids and keeps "
+            "the connections with both ends in it, those between two neighbours of a node included. "
             f"limit per answer (default {DEFAULT_LIMIT}, at most {MAX_LIMIT}); next_cursor, when not "
             "null, is passed back as cursor for the next page. " + FIELDS_HINT
         ),
@@ -93,6 +94,7 @@ def register_node_list_tools(server: MCPServer) -> None:
         source_id: str | None = None,
         target_id: str | None = None,
         conn_type: str | None = None,
+        among: list[str] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
         fields: list[str] | None = None,
@@ -101,7 +103,11 @@ def register_node_list_tools(server: MCPServer) -> None:
             return ctx.locked_response()
         policy = exposure_policy_of(ctx)
         listing = list_visible_edges(
-            ctx.store, policy, EdgeFilter(source_id=source_id, target_id=target_id, conn_type=conn_type),
+            ctx.store, policy,
+            EdgeFilter(
+                source_id=source_id, target_id=target_id, conn_type=conn_type,
+                among=None if among is None else frozenset(among),
+            ),
             page=PageRequest(limit=page_size("assurance_list_edges", limit), cursor=cursor),
         )
         return project_page(
