@@ -7,19 +7,25 @@ the self-model took about 0.13 s where it had taken under 0.01 s. An author does
 once; an agent writing two hundred entities waits half a minute for nothing.
 
 Two budgets, both on a copy of the self-model, because the costs that mattered grew with the repository
-and a fixture of two entities hid them.
+and a fixture of two entities hid them. Both are stated against the same write made **in place** on the
+same machine in the same run, and not in milliseconds alone: a budget in milliseconds is a statement
+about the machine. 25 ms held on a developer's machine, where a transaction adds 4 to 6 ms, and failed
+seven of eight kinds on a CI runner under coverage, where everything is five times slower and the same
+transaction adds 25 to 37 ms. The proportion is what the two machines agree on: a transaction adds one
+and a half to three times the in-place write on both, and the defect this file exists for added
+thirteen times.
 
 * What the transaction *adds*. Each kind of write is timed the ordinary way and in place
   (`written_in_place`), alternating, in the same process on the same content, and the difference of the
-  **fastest** of each is held to a few milliseconds. The fastest run is the one the machine interfered
-  with least: a median moved by a millisecond or two under a six-worker test run and failed the budget
-  on load alone, which is a gate that reports the weather. What this is for costs tens of milliseconds
-  on every run — a log restored, a tree scanned — and no run of twenty-one is fast with that in it.
-* What one write *takes*, generously: the same measurement found that adding a relation took over half
-  a second written in place — every "is this end an enterprise entity" recomputed the scope of every
-  entity by reading the workspace configuration from disk, and the runtime catalogs were rebuilt for
-  each relation. No single write on this repository comes near the ceiling now; that one was at four
-  times it.
+  **fastest** of each is held to a multiple of the in-place write. The fastest run is the one the
+  machine interfered with least: a median moved by a millisecond or two under a six-worker test run and
+  failed the budget on load alone, which is a gate that reports the weather. What this is for costs many
+  times the write itself on every run — a log restored, a tree scanned — and no run of twenty-one is
+  fast with that in it.
+* What a *run* of writes takes, per write, against the fastest in-place create: the same measurement
+  found that adding a relation took over half a second written in place — every "is this end an
+  enterprise entity" recomputed the scope of every entity by reading the workspace configuration from
+  disk, and the runtime catalogs were rebuilt for each relation.
 """
 
 from __future__ import annotations
@@ -36,14 +42,17 @@ from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.write.artifact_write.single_write import written_in_place
 
 SELF_MODEL = Path(__file__).resolve().parents[2] / "engagements" / "ENG-ARCH-REPO" / "architecture-repository"
-#: What publishing through a transaction may add to the fastest single write…
-ADDED_BUDGET_SECONDS = 0.025
-#: …or this share of the in-place time, whichever is more: on a machine busy enough to slow both.
-ADDED_SHARE = 0.5
-#: What any one single write may take here. Several times what the slowest takes on a quiet machine.
-CEILING_SECONDS = 0.150
-#: A run of single writes, as an agent that does not batch makes them.
-RUN_LENGTH, RUN_BUDGET_SECONDS = 100, 5.0
+#: What publishing through a transaction may add to the fastest single write: this many times the same
+#: write made in place. Measured 1.5 to 1.9 on a developer machine and 1.1 to 3.1 on a CI runner under
+#: coverage; the version that restored the log and scanned the tree on every write added 13.
+ADDED_SHARE = 4.0
+#: …and never less than this, so that a write too fast to measure against is not held to noise.
+ADDED_FLOOR_SECONDS = 0.025
+#: A run of single writes, as an agent that does not batch makes them: what each may take on average, as
+#: a multiple of the fastest in-place create. About 3 on both machines; the defect was past 50.
+RUN_LENGTH, RUN_SHARE = 100, 8.0
+#: …and never less than this per write, for the same reason as the floor above.
+RUN_FLOOR_SECONDS = 0.050
 _ROUNDS = 21
 INFLUENCE = "archimate-influence"
 _ADR = "## Context\n\nContext.\n\n## Decision\n\nDecision.\n\n## Consequences\n\nConsequences.\n"
@@ -135,19 +144,23 @@ def _one(repo: Path, kind: str, label: str) -> float:
 def test_a_transaction_adds_little_to_one_write(repo: Path, kind: str) -> None:
     staged, in_place = _fastest(repo, kind)
 
-    added, allowed = staged - in_place, max(ADDED_BUDGET_SECONDS, ADDED_SHARE * in_place)
+    added, allowed = staged - in_place, max(ADDED_FLOOR_SECONDS, ADDED_SHARE * in_place)
     measured = f"{kind}: {staged * 1000:.1f} ms through a transaction, {in_place * 1000:.1f} ms in place"
     assert added <= allowed, f"{measured} — {added * 1000:.1f} ms added, {allowed * 1000:.0f} ms allowed"
-    assert staged <= CEILING_SECONDS, f"{measured} — over the ceiling of {CEILING_SECONDS * 1000:.0f} ms"
 
 
 def test_a_run_of_single_writes_stays_within_its_budget(repo: Path) -> None:
+    _, in_place = _fastest(repo, "create entity")
     started = time.perf_counter()
     for number in range(RUN_LENGTH):
         assert _create(repo, f"run {number} {time.time_ns()}")["wrote"]
-    elapsed = time.perf_counter() - started
+    each = (time.perf_counter() - started) / RUN_LENGTH
 
-    assert elapsed <= RUN_BUDGET_SECONDS, f"{RUN_LENGTH} single writes took {elapsed:.2f} s"
+    allowed = max(RUN_FLOOR_SECONDS, RUN_SHARE * in_place)
+    assert each <= allowed, (
+        f"{RUN_LENGTH} single writes took {each * 1000:.1f} ms each; {in_place * 1000:.1f} ms in place, "
+        f"{allowed * 1000:.0f} ms allowed"
+    )
 
 
 _KINDS = [
@@ -161,7 +174,7 @@ def test_no_single_write_builds_the_runtime_catalogs_again(
     repo: Path, kind: str, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The process holds its catalogs. Building them re-reads every ontology and viewpoint declaration
-    from disk, and adding a relation did that each time — 40 ms that a ceiling on the whole write is too
+    from disk, and adding a relation did that each time — 40 ms that a budget on the whole write is too
     coarse to see. Counted, not timed."""
     _one(repo, kind, f"{kind} first {time.time_ns()}")  # whatever is built once is built by now
     built: list[int] = []

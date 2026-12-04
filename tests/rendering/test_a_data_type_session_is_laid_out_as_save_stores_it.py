@@ -19,6 +19,7 @@ from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
 from src.diagram_types.datatype._relations import safe_alias
 from src.domain.artifact_id import canonical_entity_key
+from src.domain.diagrams.layout.geometry import Extent
 from src.domain.diagrams.layout.rendered_picture import RenderedPicture
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.mcp import mcp_artifact_server as mcp
@@ -81,6 +82,21 @@ def _picture(svg: str) -> RenderedPicture:
     return picture
 
 
+def _stays(drawn: Extent | None, laid_out: Extent | None) -> bool:
+    """Whether a card PlantUML drew is where the layout that took its picture over draws it.
+
+    A layout states whole numbers and PlantUML's picture does not: where GraphViz put a card at 77.29 the
+    layout holds 77, so a card that stays is one no edge of which moved by more than that rounding. On a
+    GraphViz that happens to place cards on whole numbers the two are equal, which is all an equality
+    here ever showed.
+    """
+    if drawn is None or laid_out is None:
+        return False
+    return all(
+        abs(getattr(drawn, edge) - getattr(laid_out, edge)) <= 0.5 for edge in ("left", "top", "right", "bottom")
+    )
+
+
 def _moved(record: str, x: int, y: int) -> dict[str, Any]:
     return {"patch": {"elements": {record: {"value": {"x": x, "y": y}}}}}
 
@@ -120,7 +136,7 @@ def test_the_first_move_takes_the_picture_over_and_places_the_card(client: tuple
     tag = after.extent_of(safe_alias(ids["Tag"]))
     assert tag is not None and (round(tag.left), round(tag.top)) == (600, 400)
     for label in ("Artifact", "Document"):
-        assert after.extent_of(safe_alias(ids[label])) == before.extent_of(safe_alias(ids[label])), label
+        assert _stays(before.extent_of(safe_alias(ids[label])), after.extent_of(safe_alias(ids[label]))), label
 
 
 def test_automatic_layout_sets_the_layout_aside(client: tuple[Path, TestClient]) -> None:
