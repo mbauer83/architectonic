@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from src.application.derivation.strategy_registry import DerivationStrategyCatalogBuilder
 from src.application.derivation.viewpoint_execution import SPEC
 from src.domain.viewpoints.view_derivations import SourceModelSnapshot
@@ -73,11 +75,19 @@ def test_viewpoint_execution_derive_reads_the_roots_the_refresh_is_querying(tmp_
     assert entity_id in derived
 
 
-def test_roots_stored_with_the_derivation_are_passed_over(tmp_path: Path) -> None:
-    """A diagram authored elsewhere stores that machine's path. Read from it, the refresh derived
+def test_roots_stated_in_the_parameters_are_never_read(tmp_path: Path) -> None:
+    """A diagram authored elsewhere stored that machine's path. Read from it, the refresh derived
     from a directory that is not there and proposed removing everything the view holds."""
     elsewhere = tmp_path / "another-machine" / "architecture-repository"
 
     entity_id, derived = _derive(tmp_path, {"query": {}, "repo_roots": [str(elsewhere)]})
 
     assert entity_id in derived
+
+
+def test_a_query_that_cannot_say_what_it_reads_is_refused_whatever_the_parameters_state(tmp_path: Path) -> None:
+    """The parameters were the fallback for such a query; nothing passes one, so there is none."""
+    with pytest.raises(TypeError, match="states its repository roots"):
+        viewpoint_execution_derive(
+            {"query": {}, "repo_roots": [str(tmp_path)]}, SourceModelSnapshot(repo_scope="both"), object(),  # type: ignore[arg-type]
+        )

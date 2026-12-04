@@ -6,9 +6,10 @@ witness paths, the same channel ``path-projection`` already uses.
 
 Pure application logic only: ``catalog``/``read_access``/``registries`` are injected by
 the composition-root registration closure (``src.infrastructure.derivation_strategy_wiring``),
-which is the only layer allowed to build them from the strategy parameters' ``repo_roots``
+which is the only layer allowed to build them, from the repository roots the refresh is querying
 (a ``ModelQuery``-only ``derive_fn`` cannot reach a ``ViewpointCatalog`` or ``RegistrySnapshot``
-itself — both require real repo-root paths ``ModelQuery`` never carries).
+itself — both require real repo-root paths). Earlier releases took the roots from a ``repo_roots``
+parameter; it names a path on the machine that wrote it, so the strategy declares it unstored.
 """
 
 from __future__ import annotations
@@ -26,7 +27,12 @@ from src.domain.viewpoints.viewpoint_condition_validation import RegistrySnapsho
 from src.domain.viewpoints.viewpoint_query_parsing import query_from_mapping
 from src.domain.viewpoints.viewpoints import ViewpointCatalog
 
-SPEC = StrategySpec(name="viewpoint_execution", version=1, supported_filters=frozenset())
+SPEC = StrategySpec(
+    name="viewpoint_execution",
+    version=1,
+    supported_filters=frozenset(),
+    unstored_parameters=frozenset({"repo_roots"}),
+)
 
 
 def _build_request(params: Mapping[str, object]) -> ViewpointExecutionRequest:

@@ -2,6 +2,7 @@ import re
 from collections.abc import Callable
 from pathlib import Path
 
+from src.application.derivation.stored_parameters import derivations_as_stored
 from src.application.modeling.artifact_write import (
     DiagramConnectionInferenceMode,
     format_diagram_puml,
@@ -88,7 +89,9 @@ def create_diagram(
 
     from .boundary import modification_stamp
 
-    warnings: list[str] = []
+    stored_derivations = derivations_as_stored(view_derivations, verifier.runtime_catalogs.derivation)
+    view_derivations = stored_derivations.derivations
+    warnings: list[str] = list(stored_derivations.warnings)
     last = last_updated or modification_stamp()
     purpose_lines = PurposeLines().restated(stakeholders=stakeholders, concerns=concerns)
     if not puml:
