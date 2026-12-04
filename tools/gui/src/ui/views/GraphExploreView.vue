@@ -31,6 +31,8 @@ import { useAggregatedExploration } from '../composables/useAggregatedExploratio
 import type { AdHocExecution } from '../lib/adHocExecution'
 import { useNeighbourRelations } from '../composables/useNeighbourRelations'
 import { useGraphEdgeVisual } from '../composables/useGraphEdgeVisual'
+import { useGraphFlow } from '../composables/useGraphFlow'
+import { useRelationDirections } from '../composables/useRelationDirections'
 import type { EntityDetail, NotFoundError } from '../../domain'
 import type { MarkdownError } from '../../application/MarkdownService'
 import type { RepoError } from '../../ports/ModelRepository'
@@ -67,6 +69,11 @@ const neighbourRelations = useNeighbourRelations({ nodes, edges, rootId, offered
 
 const facets = useGraphFacets<GraphNode, GraphEdge>({
   svc, nodes, edges: neighbourRelations.drawn, alwaysKeep: keepWhateverIsFiltered,
+})
+
+// The flow along what the selected node reaches, over the edges the picture draws (B172).
+const flow = useGraphFlow({
+  selectedId, edges: computed(() => facets.visible.value.edges), directedOf: useRelationDirections(svc),
 })
 
 /** Bring the force layout to rest and frame it — the pair every structural change needs. */
@@ -427,6 +434,7 @@ const showExpandBadge = (n: GraphNode) =>
         :selected-edge="selectedEdge"
         :node-visual="nodeVisual"
         :edge-visual="edgeVisual"
+        :edge-flow="flow.edgeFlow"
         :is-anchor="isAnchorNode"
         :show-expand-badge="showExpandBadge"
         :cluster-edges="layoutMode === 'cluster'"
@@ -455,6 +463,9 @@ const showExpandBadge = (n: GraphNode) =>
         :detail="sd ?? null"
         :loading="selectedDetail.loading.value"
         :error-message="selectedDetail.errorMessage.value"
+        :flow="flow.controls.value"
+        @update:reach="flow.setReach"
+        @toggle-flow="flow.toggleFlow"
       />
     </FullscreenDock>
   </div>

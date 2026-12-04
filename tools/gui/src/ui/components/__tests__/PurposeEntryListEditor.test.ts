@@ -37,6 +37,7 @@ const mounted = async (list: PurposeList, admitted: { stakeholders: string[], co
     getWriteHelp: vi.fn(() => Effect.succeed({
       entity_types_by_domain: { motivation: ['stakeholder', 'goal'] },
       entity_type_catalog: {},
+      connection_type_catalog: {},
       purpose_line_entity_types: admitted,
     })),
     searchEntityDisplay,

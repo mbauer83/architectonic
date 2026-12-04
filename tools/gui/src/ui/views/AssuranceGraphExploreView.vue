@@ -13,6 +13,8 @@ import GraphCanvas from '../components/GraphCanvas.vue'
 import GraphLayoutToolbar, { type LayoutModeOption } from '../components/GraphLayoutToolbar.vue'
 import { SPACING_PRESETS, type SpacingPreset } from '../composables/graphSpacingPresets'
 import AssuranceNodeDetail from '../components/AssuranceNodeDetail.vue'
+import GraphFlowControls from '../components/GraphFlowControls.vue'
+import { useGraphFlow } from '../composables/useGraphFlow'
 import {
   useForceGraph, type GraphNode, type GraphEdge, type LayoutMode,
 } from '../composables/useForceGraph'
@@ -122,6 +124,12 @@ const nodeVisual = (n: GraphNode): NodeVisual => ({
 })
 const edgeVisual = (): EdgeVisual => ({ stroke: null, strokeWidth: null, dashArray: undefined })
 const isRoot = (id: string) => id === rootId.value
+
+// The flow along what the selected node reaches (B172). An assurance relation always has a direction:
+// the store declares no symmetric type, so every flow travels from source to target.
+const flow = useGraphFlow({
+  selectedId: computed(() => panel.value.selectedNodeId), edges, directedOf: () => true,
+})
 
 const applyGraph = (response: AssuranceNeighborsResponse, merge: boolean) => {
   if (!merge) {
@@ -281,6 +289,7 @@ const retry = () => {
         :selected-edge="selectedEdge"
         :node-visual="nodeVisual"
         :edge-visual="edgeVisual"
+        :edge-flow="flow.edgeFlow"
         :is-anchor="isRoot"
         :show-expand-badge="showExpandBadge"
         :loading="loading"
@@ -304,10 +313,16 @@ const retry = () => {
         <span class="edge-conn-type">{{ selectedEdge.connType }}</span>
         <span class="mono">{{ selectedEdge.target }}</span>
       </div>
-      <AssuranceNodeDetail
-        v-else-if="panel.selectedNodeId"
-        :node-id="panel.selectedNodeId"
-      />
+      <template v-else-if="panel.selectedNodeId">
+        <GraphFlowControls
+          v-if="flow.controls.value"
+          class="sidebar-reading"
+          v-bind="flow.controls.value"
+          @update:reach="flow.setReach"
+          @toggle-flow="flow.toggleFlow"
+        />
+        <AssuranceNodeDetail :node-id="panel.selectedNodeId" />
+      </template>
       <div
         v-else
         class="sidebar-empty"
@@ -353,6 +368,7 @@ const retry = () => {
 }
 .sidebar-title { font-size: 14px; font-weight: 600; color: var(--text-2); margin: 16px; }
 .sidebar-empty { font-size: 13px; color: var(--muted); margin: 0 16px; }
+.sidebar-reading { margin: 0 16px 12px; }
 .edge-summary {
   display: flex; flex-direction: column; gap: 4px; margin: 0 16px;
   font-size: 12px; color: var(--text-2);

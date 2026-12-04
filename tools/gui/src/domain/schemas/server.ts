@@ -30,6 +30,12 @@ export type WriteHelpEntityTypeCatalogEntry =
   typeof WriteHelpEntityTypeCatalogEntrySchema.Type
 
 /**
+ * What this client reads of a connection type's catalogue entry: whether it has a direction. A
+ * symmetric type has none, so a reading follows it both ways and shows its flow as a pulse.
+ */
+export const WriteHelpConnectionTypeCatalogEntrySchema = Schema.Struct({ symmetric: Schema.Boolean })
+
+/**
  * Which entity types a `stakeholders` / `concerns` reference may name, per list — the ontology's
  * declaration. An empty list admits no reference; its entries are stated in words.
  */
@@ -42,8 +48,8 @@ export type PurposeLineEntityTypes = typeof PurposeLineEntityTypesSchema.Type
 /**
  * The slice of `/api/write-help` this client reads.
  *
- * The response declares eleven fields; three are used here, and one of those only for its `prefix`. A
- * decoder narrower than its document is not drift — `Schema.Struct` ignores excess keys — but it
+ * The response declares eleven fields; four are used here, two of them for one fact each (`prefix`,
+ * `symmetric`). A decoder narrower than its document is not drift — `Schema.Struct` ignores excess keys — but it
  * cannot be asserted with plain equality either, which is how it sat in `UNASSERTED_SCHEMAS` as
  * "not yet compared" and hid the one real divergence: `entity_type_catalog` is required in the
  * document and the server has no default for it, so the `optional` here was the client permitting
@@ -58,6 +64,10 @@ export const WriteHelpSchema = Schema.Struct({
   entity_type_catalog: Schema.Record({
     key: Schema.String,
     value: WriteHelpEntityTypeCatalogEntrySchema,
+  }),
+  connection_type_catalog: Schema.Record({
+    key: Schema.String,
+    value: WriteHelpConnectionTypeCatalogEntrySchema,
   }),
   purpose_line_entity_types: PurposeLineEntityTypesSchema,
 })

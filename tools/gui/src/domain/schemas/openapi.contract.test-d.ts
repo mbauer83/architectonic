@@ -357,7 +357,7 @@ describe('entity taxonomy', () => {
 
 describe('write help', () => {
   /**
-   * The client reads three of this response's eleven fields, and one of those only for its `prefix`, so
+   * The client reads four of this response's eleven fields, two of them for one fact each, so
    * the oracle is a *named projection* of the document rather than the whole component.
    *
    * Plain equality would fail for a narrowing that is not drift; an entry in `UNASSERTED_SCHEMAS`
@@ -366,9 +366,11 @@ describe('write help', () => {
    * the decoder.
    */
   type CatalogEntry = Pick<components['schemas']['EntityTypeCatalogEntry'], 'prefix'>
+  type ConnectionCatalogEntry = Pick<components['schemas']['ConnectionTypeCatalogEntry'], 'symmetric'>
   type WriteHelpRead = {
     entity_types_by_domain: components['schemas']['WriteHelpResponse']['entity_types_by_domain']
     entity_type_catalog: { [key: string]: CatalogEntry }
+    connection_type_catalog: { [key: string]: ConnectionCatalogEntry }
     purpose_line_entity_types: components['schemas']['PurposeLineEntityTypes']
   }
 
