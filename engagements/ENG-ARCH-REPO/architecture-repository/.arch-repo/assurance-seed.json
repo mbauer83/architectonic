@@ -1,5 +1,5 @@
 {
-  "export_time": "2026-12-04T02:14:30Z",
+  "export_time": "2026-12-04T02:26:25Z",
   "signal_anchors": [
     {
       "anchor_entity_id": "APP@1777293133.OYEmP1",
@@ -172,9 +172,9 @@
       "node_role": "controller",
       "analysis_id": "STPA@1785251204.4cq4.20ad9f",
       "attributes_json": "{}",
-      "content_text": "The controller that decides when to open the confidential store and release decrypted content to a requestor, enforcing the classification-aware gate. Bound to the Architecture Backend application component.\n\n**Process model** \u2014 the state this controller believes about what it controls: whether the store is currently open; whether the setup-confirmed activation gate is set; whether the encryption key is readable from the credential actuator; and the requestor's clearance ceiling for the current read.\n\n**Control algorithm** \u2014 on first use of a workspace's store it reads the activation gate through the credential actuator and, if the gate is set, issues \"open the store / release the decryption key\"; thereafter it serves assurance reads only while it believes the store is open, and refuses with 423 otherwise. Every read is filtered against the requestor's ceiling before leaving the boundary.\n\n**How feedback updates that model** \u2014 the store's feedback sets open-versus-locked and the key-verification outcome; the credential actuator's feedback sets key-and-gate readability. Both are read at the moment of unlocking. Known weakness: the model is re-evaluated only when the belief is \"not open\" and at most once per retry window, so a credential actuator that is briefly unreachable leaves a stale \"not activated\" belief until the next window \u2014 the controller then withholds an action it should provide. The retry window and the warning it emits are the constraint on that weakness.\n\n**Multi-user revision (0.13.0, auth: required).** The requestor's clearance is no longer the deployment's single ceiling: it is the principal's clearance from the active policy set, narrowed by the token's assurance scope and, under `transport: http`, by the TLP:GREEN cap (SC15, SC16). Unlock and lock are `administer` decisions by a system administrator in a browser session; the loopback operator gate does not exist under auth: required (SC19).",
+      "content_text": "The controller that decides when to open the confidential store and release decrypted content to a requestor, enforcing the classification-aware gate. Bound to the Architecture Backend application component.\n\n**Process model** \u2014 the state this controller believes about what it controls: whether the store is currently open; whether the setup-confirmed activation gate is set; whether the encryption key is readable from the credential actuator; and the requestor's clearance ceiling for the current read.\n\n**Control algorithm** \u2014 on first use of a workspace's store it reads the activation gate through the credential actuator and, if the gate is set, issues \"open the store / release the decryption key\"; thereafter it serves assurance reads only while it believes the store is open, and refuses with 423 otherwise. Every read is filtered against the requestor's ceiling before leaving the boundary.\n\n**How feedback updates that model** \u2014 the store's feedback sets open-versus-locked and the key-verification outcome; the credential actuator's feedback sets key-and-gate readability. Both are read at the moment of unlocking. Known weakness: the model is re-evaluated only when the belief is \"not open\" and at most once per retry window, so a credential actuator that is briefly unreachable leaves a stale \"not activated\" belief until the next window \u2014 the controller then withholds an action it should provide. The retry window and the warning it emits are the constraint on that weakness.\n\n**With accounts required (`auth: required`).** The requestor's clearance is not the deployment's single ceiling: it is the principal's clearance from the active policy set, narrowed by the token's assurance scope and, under `transport: http`, by the TLP:GREEN cap (constraints \"The confidential diagram viewer decides per principal\" and \"Over plain HTTP, assurance stops at TLP:GREEN by default\"). Unlock and lock are `administer` decisions by a system administrator in a browser session; the loopback operator gate does not exist in this mode (constraint \"The client address is observed, not assumed\").",
       "created_at": "2026-06-11T12:40:19Z",
-      "updated_at": "2026-12-03T17:44:00Z",
+      "updated_at": "2026-12-04T02:24:29Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -1132,9 +1132,9 @@
       "node_role": "controller",
       "analysis_id": "STPA@1785251204.4cq4.20ad9f",
       "attributes_json": "{}",
-      "content_text": "The human controller that decides which agents hold an assurance bridge, by writing it into their MCP configuration. Outside the platform's own boundary and inside this control structure, because the platform's access to assurance content is conferred here and nowhere else.\n\n**Process model** \u2014 which agents ought to have assurance access, and for what engagement. Held in the administrator's own notes; the platform contributes nothing to it.\n\n**Control algorithm** \u2014 grant a bridge when an agent needs assurance access; remove it when that need ends. The second half depends entirely on the administrator noticing that the need has ended.\n\n**How feedback updates that model** \u2014 nothing feeds it. The platform cannot enumerate the grants that exist, so there is no report against which the administrator could check their belief, and a belief that has drifted from the configuration cannot be corrected by anything the system says. Both unsafe control actions on the grant come from this.\n\n**Multi-user revision (0.13.0, auth: required).** The grant is no longer only an act of configuration outside the platform: a bridge carries a personal access token whose assurance scope the user chose, bounded by the clearance a system administrator granted, with a mandatory expiry; the deployment holds every token and can list it (SC02, SC29). Under auth: none the description above still holds.",
+      "content_text": "The human controller that decides which agents hold an assurance bridge, by writing it into their MCP configuration. Outside the platform's own boundary and inside this control structure, because the platform's access to assurance content is conferred here and nowhere else.\n\n**Process model** \u2014 which agents ought to have assurance access, and for what engagement. Held in the administrator's own notes; the platform contributes nothing to it.\n\n**Control algorithm** \u2014 grant a bridge when an agent needs assurance access; remove it when that need ends. The second half depends entirely on the administrator noticing that the need has ended.\n\n**How feedback updates that model** \u2014 nothing feeds it. The platform cannot enumerate the grants that exist, so there is no report against which the administrator could check their belief, and a belief that has drifted from the configuration cannot be corrected by anything the system says. Both unsafe control actions on the grant come from this.\n\n**With accounts required (`auth: required`).** The grant is not only an act of configuration outside the platform: a bridge carries a personal access token whose assurance scope the user chose, bounded by the clearance a system administrator granted, with a mandatory expiry; the deployment holds every token and can list it (constraints \"A token's reach is its user's mask intersected with its own scope, evaluated per request\" and \"Access ends when its need ends, and every grant is listable\"). Under `auth: none` the description above holds.",
       "created_at": "2026-08-23T07:57:49Z",
-      "updated_at": "2026-12-03T17:44:00Z",
+      "updated_at": "2026-12-04T02:24:29Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -1192,9 +1192,9 @@
       "node_role": null,
       "analysis_id": "STPA@1785251204.4cq4.20ad9f",
       "attributes_json": "{}",
-      "content_text": "Configuring an assurance MCP bridge for an agent, which is what confers that agent's access to assurance content. Issued by whoever administers the deployment, not by the platform: the grant is an act of configuration, and the platform has no say in whether it was intended.\n\nHeld over time rather than issued once, so the duration guideword applies: a grant persists until it is removed, and nothing expires it.\n\nDistinguished from \"Open the store / release the decryption key\", which the backend issues to the store. That action decides whether content may leave the store at all; this one decides who is on the far end of the channel that asks. Both must hold for a read to be authorized, and until now only one of them was analysed.\n\n**Multi-user revision (0.13.0).** Under auth: required this action is effected by minting a token with assurance scope (CA 'Mint or revoke one's own token') and configuring the bridge with it; duration is bounded by the token's mandatory expiry.",
+      "content_text": "Configuring an assurance MCP bridge for an agent, which is what confers that agent's access to assurance content. Issued by whoever administers the deployment, not by the platform: the grant is an act of configuration, and the platform has no say in whether it was intended.\n\nHeld over time rather than issued once, so the duration guideword applies: a grant persists until it is removed, and nothing expires it.\n\nDistinguished from \"Open the store / release the decryption key\", which the backend issues to the store. That action decides whether content may leave the store at all; this one decides who is on the far end of the channel that asks. Both must hold for a read to be authorized.\n\n**With accounts required (`auth: required`).** This action is effected by minting a token with assurance scope (control action \"Mint or revoke one's own token\") and configuring the bridge with it; duration is bounded by the token's mandatory expiry.",
       "created_at": "2026-08-23T07:58:45Z",
-      "updated_at": "2026-11-27T15:05:44Z",
+      "updated_at": "2026-12-04T02:24:29Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -1752,9 +1752,9 @@
       "node_role": "controller",
       "analysis_id": "STPA@1795791943.vro5.760c75",
       "attributes_json": "{}",
-      "content_text": "Assigns roles and manages engagement groups inside one engagement. **Process model** \u2014 who needs which role where. **Feedback** \u2014 the effect preview (5.4) and the history (5.5).",
+      "content_text": "Assigns roles and manages engagement groups inside one engagement. **Process model** \u2014 who needs which role where. **Feedback** \u2014 the effect preview and the assignment history.",
       "created_at": "2026-11-27T15:05:45Z",
-      "updated_at": "2026-11-27T15:05:45Z",
+      "updated_at": "2026-12-04T02:24:16Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -2032,9 +2032,9 @@
       "node_role": "controller",
       "analysis_id": "STPA@1795791943.vro5.760c75",
       "attributes_json": "{}",
-      "content_text": "Decides permit/deny and computes the scope mask over the finite grid. **Process model** \u2014 the cached mask per key. **Feedback** \u2014 the activation id, the identity store's generation; time is not a feedback it has as drafted.",
+      "content_text": "Decides permit/deny and computes the scope mask over the finite grid. **Process model** \u2014 the cached mask per key. **Feedback** \u2014 the activation id, the identity store's generation. Time is not a feedback: an expiry that passes moves neither.",
       "created_at": "2026-11-27T15:05:46Z",
-      "updated_at": "2026-12-03T17:43:27Z",
+      "updated_at": "2026-12-04T02:24:16Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -2492,9 +2492,9 @@
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
       "attributes_json": "{}",
-      "content_text": "The local recovery path when no system administrator can log in (1.8a).",
+      "content_text": "The local recovery path when no system administrator can log in.",
       "created_at": "2026-11-27T15:05:47Z",
-      "updated_at": "2026-12-03T17:43:27Z",
+      "updated_at": "2026-12-04T02:24:16Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -2512,9 +2512,9 @@
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
       "attributes_json": "{}",
-      "content_text": "By git URL on the hosted deployment (owner answer 11).",
+      "content_text": "By git URL on a hosted deployment.",
       "created_at": "2026-11-27T15:05:47Z",
-      "updated_at": "2026-11-27T15:05:47Z",
+      "updated_at": "2026-12-04T02:24:16Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -2992,9 +2992,9 @@
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
       "attributes_json": "{}",
-      "content_text": "Under `transport: http` with no recorded system administrator acceptance.",
+      "content_text": "Under `transport: http` where no system administrator has set a higher level for the store.",
       "created_at": "2026-11-27T15:05:49Z",
-      "updated_at": "2026-12-03T17:44:00Z",
+      "updated_at": "2026-12-04T02:26:12Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3032,9 +3032,9 @@
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
       "attributes_json": "{}",
-      "content_text": "A tool call on engagement A's mount names engagement B's root, which is a configured root and so passes confinement as it reads today.",
+      "content_text": "A tool call on engagement A's mount names engagement B's root, which is a configured root and so passes a confinement check that accepts any configured root.",
       "created_at": "2026-11-27T15:05:49Z",
-      "updated_at": "2026-11-27T15:05:49Z",
+      "updated_at": "2026-12-04T02:24:16Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3052,9 +3052,9 @@
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
       "attributes_json": "{}",
-      "content_text": "Search, neighbourhoods, viewpoints, exports, the event stream, rendered images or the confidential diagram viewer answer without applying the mask (the viewer gates on 'store unlocked' today).",
+      "content_text": "Search, neighbourhoods, viewpoints, exports, the event stream, rendered images or the confidential diagram viewer answer without applying the mask (a viewer that gates only on 'store unlocked' is one such answer).",
       "created_at": "2026-11-27T15:05:49Z",
-      "updated_at": "2026-11-27T15:05:49Z",
+      "updated_at": "2026-12-04T02:24:16Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3112,9 +3112,9 @@
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
       "attributes_json": "{\"scenario_type\": \"unsafe-control\"}",
-      "content_text": "`conditional_read_middleware` (`src/infrastructure/backend/read_model_caching.py`) returns 304 when `If-None-Match` equals hash(model generation, URL), before `call_next`, so before every route dependency, the planned enforcement dependency included. The tag carries neither principal, mask nor engagement. Its own premise, 'a body derived only from the indexed model and the URL', stops holding once a body depends on who asks.",
+      "content_text": "`conditional_read_middleware` (`src/infrastructure/backend/read_model_caching.py`) returns 304 when `If-None-Match` equals hash(model generation, URL), before `call_next`, so before every route dependency, the enforcement dependency included. The tag carries neither principal, mask nor engagement. Its own premise, 'a body derived only from the indexed model and the URL', stops holding once a body depends on who asks.",
       "created_at": "2026-11-27T15:05:50Z",
-      "updated_at": "2026-11-27T15:05:50Z",
+      "updated_at": "2026-12-04T02:24:16Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3132,9 +3132,9 @@
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
       "attributes_json": "{\"scenario_type\": \"unsafe-control\"}",
-      "content_text": "Process model: the cached mask keyed by (principal, policy version, entity-data version). Feedback gaps: (a) an assignment or account expiry (owner answer 8) passes without any write, so no version moves; (b) a restore without a restart brings the generation counter back to values already used for other content; (c) a recompute that reads entity data before a revocation and the version after it stores a pre-revocation mask under the post-revocation key. The FMEA below works these through.",
+      "content_text": "Process model: the cached mask keyed by (principal, policy version, entity-data version). Feedback gaps: (a) an assignment or account expiry passes without any write, so no version moves; (b) a restore without a restart brings the generation counter back to values already used for other content; (c) a recompute that reads entity data before a revocation and the version after it stores a pre-revocation mask under the post-revocation key. The failure-mode analysis of the scope-mask cache and conditional reads works these through.",
       "created_at": "2026-11-27T15:05:50Z",
-      "updated_at": "2026-11-27T15:05:50Z",
+      "updated_at": "2026-12-04T02:24:16Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3172,9 +3172,9 @@
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
       "attributes_json": "{\"scenario_type\": \"unsafe-control\"}",
-      "content_text": "With the widening confirmation dropped (answer 5), the system administrator's activation is the only human check on a merged policy change, and the system administrator's process model is the policy text. A set can read as narrow and evaluate wide. An engine upgrade or schema regeneration changes evaluation with no activation at all, so no person is in the loop (test stressor T6).",
+      "content_text": "A widening policy change needs no separate confirmation, so the system administrator's activation is the only human check on a merged policy change, and the system administrator's process model is the policy text. A set can read as narrow and evaluate wide. An engine upgrade or schema regeneration changes evaluation with no activation at all, so no person is in the loop.",
       "created_at": "2026-11-27T15:05:50Z",
-      "updated_at": "2026-12-03T17:43:27Z",
+      "updated_at": "2026-12-04T02:24:16Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3192,9 +3192,9 @@
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
       "attributes_json": "{\"scenario_type\": \"unsafe-control\"}",
-      "content_text": "Authentication runs per request; the event stream and MCP response streams are one request each and can stay open for hours. 'Effective at the next request' (proposed 1.4b) does not reach them.",
+      "content_text": "Authentication runs per request; the event stream and MCP response streams are one request each and can stay open for hours. A revocation that is 'effective at the next request' does not reach them.",
       "created_at": "2026-11-27T15:05:50Z",
-      "updated_at": "2026-11-27T15:05:50Z",
+      "updated_at": "2026-12-04T02:24:16Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3212,9 +3212,9 @@
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
       "attributes_json": "{\"scenario_type\": \"unsafe-control\"}",
-      "content_text": "Location confinement accepts any configured root: `_confined` in `src/infrastructure/mcp/location_parameters.py` checks a repository argument against the engagement roots plus the enterprise root, which with several engagements admits B on A's mount. Module-global state, render file names, the event stream and queued jobs carry no engagement today; a job that reads the principal from a context variable runs as whoever the worker last saw.",
+      "content_text": "Location confinement accepts any configured root: `_confined` in `src/infrastructure/mcp/location_parameters.py` checks a repository argument against the engagement roots plus the enterprise root, which with several engagements admits B on A's mount. Module-global state, render file names, the event stream and queued jobs carry no engagement of their own; a job that reads the principal from a context variable runs as whoever the worker last saw.",
       "created_at": "2026-11-27T15:05:50Z",
-      "updated_at": "2026-11-27T15:05:50Z",
+      "updated_at": "2026-12-04T02:24:16Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3232,9 +3232,9 @@
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
       "attributes_json": "{\"scenario_type\": \"improper-execution\"}",
-      "content_text": "Under `transport: http` the password at login, the session cookie and every bearer token cross the office segment unencrypted; the VPN protects only its tunnel. A device on the segment records or redirects them. The client-network allow-list does not help: the attacker is inside the allowed range. The product cannot remove this; the owner accepted it for the first deployment.",
+      "content_text": "Under `transport: http` the password at login, the session cookie and every bearer token cross the office segment unencrypted; the VPN protects only its tunnel. A device on the segment records or redirects them. The client-network allow-list does not help: the attacker is inside the allowed range. The product cannot remove this; a deployment that runs plain HTTP does so on its system administrator's recorded risk acceptance.",
       "created_at": "2026-11-27T15:05:50Z",
-      "updated_at": "2026-11-27T15:05:50Z",
+      "updated_at": "2026-12-04T02:24:16Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3252,9 +3252,9 @@
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
       "attributes_json": "{\"scenario_type\": \"unsafe-control\"}",
-      "content_text": "Operator's process model: restoring is copying the volumes back. If the journal volume is restored with the store (a whole-host backup), its high-water mark matches and nothing is detected. Separately, the owner's 90-day purge of deactivated identity records (answer 10) would delete the facts a later replay of an older backup needs.",
+      "content_text": "Operator's process model: restoring is copying the volumes back. If the journal volume is restored with the store (a whole-host backup), its high-water mark matches and nothing is detected. Separately, the 90-day purge of deactivated identity records would delete the facts a later replay of an older backup needs.",
       "created_at": "2026-11-27T15:05:50Z",
-      "updated_at": "2026-11-27T15:05:50Z",
+      "updated_at": "2026-12-04T02:24:16Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3292,9 +3292,9 @@
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
       "attributes_json": "{\"scenario_type\": \"improper-execution\"}",
-      "content_text": "The stdio bridge reads its token from a file or the environment of the user's own account; an agent with shell or file tools, or malware running as the user, can read it and send it out. The stolen token works from anywhere the server is reachable until it expires. Feedback today: none; the drafted 'last use with source address' is shown only to someone who looks.",
+      "content_text": "The stdio bridge reads its token from a file or the environment of the user's own account; an agent with shell or file tools, or malware running as the user, can read it and send it out. The stolen token works from anywhere the server is reachable until it expires. Feedback: none that reaches the holder unprompted; a 'last use with source address' is shown only to someone who looks.",
       "created_at": "2026-11-27T15:05:50Z",
-      "updated_at": "2026-11-27T15:05:50Z",
+      "updated_at": "2026-12-04T02:24:16Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3312,9 +3312,9 @@
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
       "attributes_json": "{\"scenario_type\": \"unsafe-control\"}",
-      "content_text": "Groups referenced by name and held at deployment level: changing the membership of a group that holds grants elsewhere is a grant elsewhere. As drafted, assignments in engagement git could be authored outside the product by anyone who can push.",
+      "content_text": "Groups referenced by name and held at deployment level: changing the membership of a group that holds grants elsewhere is a grant elsewhere. Assignments kept in engagement git could be authored outside the product by anyone who can push.",
       "created_at": "2026-11-27T15:05:50Z",
-      "updated_at": "2026-11-27T15:05:50Z",
+      "updated_at": "2026-12-04T02:24:16Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3431,10 +3431,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"1.4b\"}",
-      "content_text": "Disabling a user, revoking a token or session, and narrowing a mask end or re-filter every open event-stream and MCP stream of that principal before its next event.\n\nAcceptance: 1.4b. Test: Open `/api/events` and an MCP stream with a token; disable the user; the next event is not delivered and the connection closes. Remove a space grant; later events of that space are not delivered.",
+      "attributes_json": "{}",
+      "content_text": "Disabling a user, revoking a token or session, and narrowing a mask end or re-filter every open event-stream and MCP stream of that principal before its next event.\n\nTest: Open `/api/events` and an MCP stream with a token; disable the user; the next event is not delivered and the connection closes. Remove a space grant; later events of that space are not delivered.",
       "created_at": "2026-11-27T15:05:51Z",
-      "updated_at": "2026-12-03T16:38:18Z",
+      "updated_at": "2026-12-04T02:22:50Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3451,10 +3451,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"1.8b; D.3\"}",
-      "content_text": "The identity store is restored only through `arch-identity restore`, which replays the journal and rotates the credential epoch (the HMAC pepper of C20), so every session and token issued before the restore stops working (owner Q-C, accepted 2026-11-27). Startup refuses a store whose generation is below the journal's high-water mark until that command has run.\n\nAcceptance: 1.8b; D.3. Test: Back up; mint T2; revoke T1; disable account X; restore with the CLI: T1, T2 and every session are refused, X stays disabled. Copy the store file back by hand: startup refuses with the remedy.",
+      "attributes_json": "{}",
+      "content_text": "The identity store is restored only through `arch-identity restore`, which replays the journal and rotates the credential epoch (the HMAC pepper under which token hashes are keyed), so every session and token issued before the restore stops working. Startup refuses a store whose generation is below the journal's high-water mark until that command has run.\n\nTest: Back up; mint T2; revoke T1; disable account X; restore with the CLI: T1, T2 and every session are refused, X stays disabled. Copy the store file back by hand: startup refuses with the remedy.",
       "created_at": "2026-11-27T15:05:51Z",
-      "updated_at": "2026-12-03T16:38:18Z",
+      "updated_at": "2026-12-04T02:23:39Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3471,10 +3471,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"1.8c (new)\"}",
-      "content_text": "Journal entries carry opaque principal and token ids only, never names or e-mail; they are kept for `revocation_journal_retention`, a per-deployment setting whose default is the declared backup retention, and startup warns when it is shorter (owner Q-B, 2026-11-27); principal ids are never reused. The 90-day purge of deactivated identity records (answer 10) removes personal data, not journal entries.\n\nAcceptance: 1.8c (new). Test: As in the row text.",
+      "attributes_json": "{}",
+      "content_text": "Journal entries carry opaque principal and token ids only, never names or e-mail; they are kept for `revocation_journal_retention`, a per-deployment setting whose default is the declared backup retention, and startup warns when it is shorter; principal ids are never reused. The 90-day purge of deactivated identity records removes personal data, not journal entries.\n\nTest: Disable and purge an account, then restore a backup from before the disable: after replay the account is disabled, and the journal contains no personal data.",
       "created_at": "2026-11-27T15:05:51Z",
-      "updated_at": "2026-12-03T16:38:18Z",
+      "updated_at": "2026-12-04T02:23:39Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3491,10 +3491,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"5.x (new, investigation); 1.4\"}",
-      "content_text": "No personal access token reaches an `administer` operation; MCP serves no administration tool to a token principal.\n\nAcceptance: 5.x (new, investigation); 1.4. Test: Catalog walk: no `administer` row is token-reachable; `tools/list` for a token holds no administration tool.",
+      "attributes_json": "{}",
+      "content_text": "No personal access token reaches an `administer` operation; MCP serves no administration tool to a token principal.\n\nTest: Catalog walk: no `administer` row is token-reachable; `tools/list` for a token holds no administration tool.",
       "created_at": "2026-11-27T15:05:51Z",
-      "updated_at": "2026-12-03T16:37:49Z",
+      "updated_at": "2026-12-04T02:23:39Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3511,10 +3511,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"1.4\"}",
-      "content_text": "Ceiling `read` by default, `write` opt-in; scope exactly one engagement unless several are chosen explicitly; spaces optional; assurance opt-in; mandatory expiry (30 d default, 90 d max). The effective mask is the user's current mask intersected with the token's scope, on every request, cached masks included.\n\nAcceptance: 1.4. Test: A token scoped to A is refused on B's mount; a default token is read-only, one engagement, 30 days; a user's role removal narrows their token at the next request.",
+      "attributes_json": "{}",
+      "content_text": "Ceiling `read` by default, `write` opt-in; scope exactly one engagement unless several are chosen explicitly; spaces optional; assurance opt-in; mandatory expiry (30 d default, 90 d max). The effective mask is the user's current mask intersected with the token's scope, on every request, cached masks included.\n\nTest: A token scoped to A is refused on B's mount; a default token is read-only, one engagement, 30 days; a user's role removal narrows their token at the next request.",
       "created_at": "2026-11-27T15:05:51Z",
-      "updated_at": "2026-12-03T16:38:18Z",
+      "updated_at": "2026-12-04T02:23:39Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3532,9 +3532,9 @@
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
       "attributes_json": "{\"scenario_type\": \"unsafe-control\"}",
-      "content_text": "The same cause the existing analysis found for assurance bridges (LOS@1787471956), now for every grant: removing access is a separate act nothing prompts. The agreed design answers it with expiry on tokens (mandatory), accounts and assignments (optional, answer 8) and a list of every grant a principal holds.",
+      "content_text": "The same cause the analysis of the confidential assurance store found for assurance bridges (LOS@1787471956), here for every grant: removing access is a separate act nothing prompts. It is answered by expiry on tokens (mandatory), on accounts and assignments (optional), and by a list of every grant a principal holds.",
       "created_at": "2026-11-27T15:05:51Z",
-      "updated_at": "2026-11-27T15:05:51Z",
+      "updated_at": "2026-12-04T02:24:16Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3592,9 +3592,9 @@
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
       "attributes_json": "{\"scenario_type\": \"unsafe-control\"}",
-      "content_text": "Today's askpass answers every `Password for \u2026` prompt; an added engagement or a remote rewritten in a repository's config names the host, and an `http://` remote sends the token in cleartext. A repository's own config can run commands (CVE-2022-24765).",
+      "content_text": "An askpass helper that answers every `Password for \u2026` prompt gives the credential to whichever host asks: an added engagement or a remote rewritten in a repository's config names the host, and an `http://` remote sends the token in cleartext. A repository's own config can run commands (CVE-2022-24765).",
       "created_at": "2026-11-27T15:05:51Z",
-      "updated_at": "2026-11-27T15:05:51Z",
+      "updated_at": "2026-12-04T02:24:16Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3652,9 +3652,9 @@
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
       "attributes_json": "{\"scenario_type\": \"unsafe-control\"}",
-      "content_text": "Change C1 puts every administration operation behind the browser session, which makes script in the application origin the shortest path to `administer`. Content is written by colleagues and their agents. The GUI sanitises Markdown and SVG it embeds, but `/api/diagrams/{id}/svg` serves `image/svg+xml` same-origin, so opening it directly bypasses the GUI's sanitiser; and CSP is scheduled for stage 9, after the session (stage 1) and administration (stage 5) exist.",
+      "content_text": "Every administration operation sits behind the browser session, which makes script in the application origin the shortest path to `administer`. Content is written by colleagues and their agents. The GUI sanitises Markdown and SVG it embeds, but `/api/diagrams/{id}/svg` serves `image/svg+xml` same-origin, so opening it directly bypasses the GUI's sanitiser. A content security policy that arrives after sessions carry administration leaves that path open in between.",
       "created_at": "2026-11-27T15:05:51Z",
-      "updated_at": "2026-12-03T17:43:27Z",
+      "updated_at": "2026-12-04T02:24:16Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3671,10 +3671,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"3.7a\"}",
-      "content_text": "When the engine version or schema changes under the active set, the grid is re-evaluated and compared with the snapshot taken at activation: narrowed cells apply at once, widened cells are denied until a system administrator re-activates, and system administrators are told.\n\nAcceptance: 3.7a. Test: A simulated engine change that widens one cell: the cell is denied and system administrators see a re-activation notice; a narrowing change applies without one.",
+      "attributes_json": "{}",
+      "content_text": "When the engine version or schema changes under the active set, the grid is re-evaluated and compared with the snapshot taken at activation: narrowed cells apply at once, widened cells are denied until a system administrator re-activates, and system administrators are told.\n\nTest: A simulated engine change that widens one cell: the cell is denied and system administrators see a re-activation notice; a narrowing change applies without one.",
       "created_at": "2026-11-27T15:05:52Z",
-      "updated_at": "2026-12-03T17:44:00Z",
+      "updated_at": "2026-12-04T02:23:39Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3691,10 +3691,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"3.7\"}",
-      "content_text": "Cache key = (engagement, principal, token-scope digest or session, activation id, identity-store epoch and generation). The epoch is random per store instance and changes on every restore, so key values never repeat. An entry carries valid-until = the earliest expiry among the account, memberships and assignments it used, and is not served after it. Entity data is read in the same snapshot as the generation.\n\nAcceptance: 3.7. Test: (a) An assignment expiring in 1 s, no write, request at 2 s denied. (b) Restore without restart: the old mask is not served. (c) Session and token of one user get different masks. (d) A recompute delayed across a revocation does not answer the next request.",
+      "attributes_json": "{}",
+      "content_text": "Cache key = (engagement, principal, token-scope digest or session, activation id, identity-store epoch and generation). The epoch is random per store instance and changes on every restore, so key values never repeat. An entry carries valid-until = the earliest expiry among the account, memberships and assignments it used, and is not served after it. Entity data is read in the same snapshot as the generation.\n\nTest: (a) An assignment expiring in 1 s, no write, request at 2 s denied. (b) Restore without restart: the old mask is not served. (c) Session and token of one user get different masks. (d) A recompute delayed across a revocation does not answer the next request.",
       "created_at": "2026-11-27T15:05:52Z",
-      "updated_at": "2026-12-03T16:38:18Z",
+      "updated_at": "2026-12-04T02:23:39Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3711,10 +3711,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"6.3; 5.4\"}",
-      "content_text": "A verified set takes effect only when a system administrator activates it in the GUI; activation shows the mask diff (principals \u00d7 cells gained and lost); the decision log records the activation with the diff's digest.\n\nAcceptance: 6.3; 5.4. Test: A merged, verified set is not in effect until activated; its preview lists a cell it widens.",
+      "attributes_json": "{}",
+      "content_text": "A verified set takes effect only when a system administrator activates it in the GUI; activation shows the mask diff (principals \u00d7 cells gained and lost); the decision log records the activation with the diff's digest.\n\nTest: A merged, verified set is not in effect until activated; its preview lists a cell it widens.",
       "created_at": "2026-11-27T15:05:52Z",
-      "updated_at": "2026-12-03T17:43:26Z",
+      "updated_at": "2026-12-04T02:23:40Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3731,10 +3731,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"3.4a (new, investigation)\"}",
-      "content_text": "A policy that would deny system administrators administration fails verification and is not applied (C8).\n\nAcceptance: 3.4a (new, investigation). Test: A `forbid` on system administrators fails verification; with no active set, system administrators still administer.",
+      "attributes_json": "{}",
+      "content_text": "A policy that would deny system administrators administration fails verification and is not applied.\n\nTest: A `forbid` on system administrators fails verification; with no active set, system administrators still administer.",
       "created_at": "2026-11-27T15:05:52Z",
-      "updated_at": "2026-12-03T17:43:26Z",
+      "updated_at": "2026-12-04T02:23:40Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3751,10 +3751,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"9.1 \\u2192 1.11 (moved; owner Q-D accepted 2026-11-27)\"}",
-      "content_text": "CSP (`default-src 'self'`, no inline script), every `v-html` sink sanitised, and served SVG and rendered images sent with `Content-Security-Policy: sandbox` (or sanitised on output), in place before sessions carry administration.\n\nAcceptance: 9.1 \u2192 1.11 (moved; owner Q-D accepted 2026-11-27). Test: An SVG body with `<script>` and an `onload` handler, opened directly from the image route, does not execute; the CSP header is on the SPA, API and image responses.",
+      "attributes_json": "{}",
+      "content_text": "CSP (`default-src 'self'`, no inline script), every `v-html` sink sanitised, and served SVG and rendered images sent with `Content-Security-Policy: sandbox` (or sanitised on output), in place before sessions carry administration.\n\nTest: An SVG body with `<script>` and an `onload` handler, opened directly from the image route, does not execute; the CSP header is on the SPA, API and image responses.",
       "created_at": "2026-11-27T15:05:52Z",
-      "updated_at": "2026-12-03T16:38:18Z",
+      "updated_at": "2026-12-04T02:23:40Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3771,10 +3771,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"3.5a (new)\"}",
-      "content_text": "No response, a 304 included, is produced for an operation before its authorization decision; a conditional-read validator includes the engagement and the principal's mask version.\n\nAcceptance: 3.5a (new). Test: As in the row text.",
+      "attributes_json": "{}",
+      "content_text": "No response, a 304 included, is produced for an operation before its authorization decision; a conditional-read validator includes the engagement and the principal's mask version.\n\nTest: After a reader's access is removed, the same `If-None-Match` gets 403 or 404, not 304, and the denial is logged; a principal without read access who presents a valid tag gets no 304.",
       "created_at": "2026-11-27T15:05:52Z",
-      "updated_at": "2026-12-03T16:38:18Z",
+      "updated_at": "2026-12-04T02:23:40Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3791,10 +3791,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"4b.1a; 0.3\"}",
-      "content_text": "Location arguments resolve against the request's engagement root and the enterprise root only, never against the set of configured engagements; every cache, render file, event and index handle is keyed by engagement.\n\nAcceptance: 4b.1a; 0.3. Test: An MCP call on A's mount with B's `repo_root` is refused; B's image file name requested under A's path is 404.",
+      "attributes_json": "{}",
+      "content_text": "Location arguments resolve against the request's engagement root and the enterprise root only, never against the set of configured engagements; every cache, render file, event and index handle is keyed by engagement.\n\nTest: An MCP call on A's mount with B's `repo_root` is refused; B's image file name requested under A's path is 404.",
       "created_at": "2026-11-27T15:05:52Z",
-      "updated_at": "2026-12-03T16:38:18Z",
+      "updated_at": "2026-12-04T02:23:40Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3811,10 +3811,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"4b.1a (new, investigation)\"}",
-      "content_text": "A job submitted through a request carries its principal and its engagement as fields, and is decided for that principal and that engagement.\n\nJustification (ALARP): every submitted job is attributed and decided for the pair it carries, which closes the path by which a queued job could execute as another principal or for another engagement. The accepted residual is background work the server starts on its own: it runs under no named principal. Giving that work an explicit system principal, with its results filtered before they reach a user, is scheduled for a later release.\n\nTest: two engagements and two principals interleaved through the write queue; every commit and log entry names the right pair.",
+      "attributes_json": "{}",
+      "content_text": "A job submitted through a request carries its principal and its engagement as fields, and is decided for that principal and that engagement.\n\nJustification (ALARP): every submitted job is attributed and decided for the pair it carries, which closes the path by which a queued job could execute as another principal or for another engagement. The accepted residual is background work the server starts on its own: it runs under no named principal. An explicit system principal for that work, with its results filtered before they reach a user, would remove the residual; the product does not have one.\n\nTest: two engagements and two principals interleaved through the write queue; every commit and log entry names the right pair.",
       "created_at": "2026-11-27T15:05:52Z",
-      "updated_at": "2026-12-03T17:44:10Z",
+      "updated_at": "2026-12-04T02:23:40Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3831,10 +3831,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"7.3 (new, investigation)\"}",
-      "content_text": "Under `transport: http` the store serves up to TLP:GREEN unless a system administrator configures otherwise (owner answer 1: the cap is the default; the deployment's risk acceptance does not lift it).\n\nAcceptance: 7.3 (new, investigation). Test: Under `transport: http`, an AMBER node is withheld from a cleared principal; with the setting, served.",
+      "attributes_json": "{}",
+      "content_text": "Under `transport: http` the store serves up to TLP:GREEN unless a system administrator configures otherwise. The cap is the default; a deployment's risk acceptance does not lift it.\n\nTest: Under `transport: http`, an AMBER node is withheld from a cleared principal; with the setting, served.",
       "created_at": "2026-11-27T15:05:52Z",
-      "updated_at": "2026-12-03T17:44:00Z",
+      "updated_at": "2026-12-04T02:23:40Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3851,10 +3851,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"7.1\"}",
-      "content_text": "Rendering a confidential assurance diagram needs the principal's clearance at or above the diagram's TLP and within the transport cap, not only an unlocked store.\n\nAcceptance: 7.1. Test: With the store unlocked, a user without clearance gets 403 on an AMBER control structure's SVG.",
+      "attributes_json": "{}",
+      "content_text": "Rendering a confidential assurance diagram needs the principal's clearance at or above the diagram's TLP and within the transport cap, not only an unlocked store.\n\nTest: With the store unlocked, a user without clearance gets 403 on an AMBER control structure's SVG.",
       "created_at": "2026-11-27T15:05:52Z",
-      "updated_at": "2026-12-03T16:38:18Z",
+      "updated_at": "2026-12-04T02:23:40Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3871,10 +3871,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"1.8a\"}",
-      "content_text": "The last-administrator refusal is checked inside the same write transaction as the demotion, disable or removal. Recovery replays the journal first, then writes a journal entry naming the OS user and time; every other system administrator is shown it at their next login. Recovery is not an authorization decision, so the decision log carries no entry for it.\n\nAcceptance: 1.8a. Test: Two concurrent demotions of the last two system administrators: one is refused. After recovery, another system administrator's login shows the recovery entry.",
+      "attributes_json": "{}",
+      "content_text": "The last-administrator refusal is checked inside the same write transaction as the demotion, disable or removal. Recovery replays the journal first, then writes a journal entry naming the OS user and time; every other system administrator is shown it at their next login. Recovery is not an authorization decision, so the decision log carries no entry for it.\n\nTest: Two concurrent demotions of the last two system administrators: one is refused. After recovery, another system administrator's login shows the recovery entry.",
       "created_at": "2026-11-27T15:05:52Z",
-      "updated_at": "2026-12-03T16:38:18Z",
+      "updated_at": "2026-12-04T02:23:40Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3891,10 +3891,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"3.7b (new)\"}",
-      "content_text": "Any Cedar diagnostic error on a request decision or on a grid cell is a deny for that request or cell and is logged with the policy id; a policy set whose grid evaluation produces any error cannot be activated.\n\nAcceptance: 3.7b (new). Test: As in the row text.",
+      "attributes_json": "{}",
+      "content_text": "Any Cedar diagnostic error on a request decision or on a grid cell is a deny for that request or cell and is logged with the policy id; a policy set whose grid evaluation produces any error cannot be activated.\n\nTest: A `forbid` whose condition errors at evaluation leaves its cells denied; activating that set is refused, naming the policy.",
       "created_at": "2026-11-27T15:05:52Z",
-      "updated_at": "2026-12-03T16:38:18Z",
+      "updated_at": "2026-12-04T02:23:40Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3911,10 +3911,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"1.9a; 4b.5a (new, investigation)\"}",
-      "content_text": "C12 and C13 as proposed (host-bound credential over https/ssh, git environment allow-list; system administrators add by URL, hardened git, no submodules, symlink refusal, access files ignored).\n\nAcceptance: 1.9a; 4b.5a (new, investigation). Test: A remote on another host receives no credential; an `http://` remote is refused while a credential is held; a crafted repository (fsmonitor, symlink, access files) is attached inert or refused.",
+      "attributes_json": "{}",
+      "content_text": "The service credential is answered only for the hosts of the configured remotes, over https or ssh, and git runs with an allow-listed environment. Only system administrators add an engagement, by URL; git runs hardened for it, without submodules; out-of-tree symlinks are refused and access files in the added repository are ignored.\n\nTest: A remote on another host receives no credential; an `http://` remote is refused while a credential is held; a crafted repository (fsmonitor, symlink, access files) is attached inert or refused.",
       "created_at": "2026-11-27T15:05:53Z",
-      "updated_at": "2026-12-03T17:44:00Z",
+      "updated_at": "2026-12-04T02:23:40Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3931,10 +3931,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"5.1; 1.2a\"}",
-      "content_text": "Transport state and the current engagement are always visible; `useCan` defaults to false; logout clears client-held model content and reloads the SPA.\n\nAcceptance: 5.1; 1.2a. Test: After logout, no model content is in the page or in browser storage; the banner shows under http.",
+      "attributes_json": "{}",
+      "content_text": "Transport state and the current engagement are always visible; `useCan` defaults to false; logout clears client-held model content and reloads the SPA.\n\nTest: After logout, no model content is in the page or in browser storage; the banner shows under http.",
       "created_at": "2026-11-27T15:05:53Z",
-      "updated_at": "2026-12-03T16:38:18Z",
+      "updated_at": "2026-12-04T02:23:40Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3951,10 +3951,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"1.6; 5.7\"}",
-      "content_text": "Server instructions and tool results say that repository content is untrusted data (C19). Hygiene: it changes no verdict.\n\nAcceptance: 1.6; 5.7. Test: The served instructions contain the statement; a snapshot test pins it.",
+      "attributes_json": "{}",
+      "content_text": "Server instructions and tool results say that repository content is untrusted data. Hygiene: it changes no verdict.\n\nTest: The served instructions contain the statement; a snapshot test pins it.",
       "created_at": "2026-11-27T15:05:53Z",
-      "updated_at": "2026-12-03T16:38:18Z",
+      "updated_at": "2026-12-04T02:23:40Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3971,10 +3971,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"1.2a\", \"enforcement_justification\": \"Plain HTTP on the office LAN cannot be made confidential by the product. The owner accepted the exposure for the first deployment (2026-11-27, recorded as the risk derived beside this constraint); what the product does is say so where secrets are typed, cap assurance at TLP:GREEN, and need no change beyond `transport: https` to move.\"}",
-      "content_text": "Under `transport: http` the login page says the connection is unencrypted and the password must not be one used elsewhere; the admin page says the deployment runs without TLS. The residual exposure is the owner's recorded acceptance (a risk with treatment 'accept'), not a control.\n\nAcceptance: 1.2a. Test: Under http the warning is on the login page; under https it is absent.",
+      "attributes_json": "{\"enforcement_justification\": \"Plain HTTP on the office LAN cannot be made confidential by the product. The deployment's system administrator accepts the exposure, recorded as the risk derived beside this constraint; what the product does is say so where secrets are typed, cap assurance at TLP:GREEN, and need no change beyond `transport: https` to move.\"}",
+      "content_text": "Under `transport: http` the login page says the connection is unencrypted and the password must not be one used elsewhere; the admin page says the deployment runs without TLS. The residual exposure is the recorded acceptance of the deployment's system administrator (a risk with treatment 'accept'), not a control.\n\nTest: Under http the warning is on the login page; under https it is absent.",
       "created_at": "2026-11-27T15:05:53Z",
-      "updated_at": "2026-12-03T16:38:18Z",
+      "updated_at": "2026-12-04T02:23:40Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -3991,10 +3991,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"1.2c; 1.10 (new, investigation); D.7\"}",
-      "content_text": "The allow-list reads the client address from the direct peer, or from a configured trusted proxy's header only; the admin page shows the address the server sees for the current request; nothing is privileged by address under `auth: required` (C11).\n\nAcceptance: 1.2c; 1.10 (new, investigation); D.7. Test: In the compose deployment, the admin page shows the client's own address; a request from outside the ranges is refused; a loopback request with the operator header and no session is refused.",
+      "attributes_json": "{}",
+      "content_text": "The allow-list reads the client address from the direct peer, or from a configured trusted proxy's header only; the admin page shows the address the server sees for the current request; nothing is privileged by address under `auth: required`.\n\nTest: In the compose deployment, the admin page shows the client's own address; a request from outside the ranges is refused; a loopback request with the operator header and no session is refused.",
       "created_at": "2026-11-27T15:05:53Z",
-      "updated_at": "2026-12-03T16:38:18Z",
+      "updated_at": "2026-12-04T02:23:40Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -4011,10 +4011,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"1.4; 1.4a\"}",
-      "content_text": "Token format with prefix and checksum; the write path refuses content containing one (C3); snippets reference a file or env var; the token page and the admin list show last use and source address, and the first use from an address not seen before is flagged to the token's owner.\n\nAcceptance: 1.4; 1.4a. Test: An entity description containing a token is refused; a token used from a second address shows a flag.",
+      "attributes_json": "{}",
+      "content_text": "Token format with prefix and checksum; the write path refuses content containing one; snippets reference a file or env var; the token page and the admin list show last use and source address, and the first use from an address not seen before is flagged to the token's owner.\n\nTest: An entity description containing a token is refused; a token used from a second address shows a flag.",
       "created_at": "2026-11-27T15:05:53Z",
-      "updated_at": "2026-12-03T16:38:18Z",
+      "updated_at": "2026-12-04T02:23:40Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -4031,10 +4031,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"6.1 (change); 3.4b (new, investigation)\"}",
-      "content_text": "Role assignments live in the identity store with history; engagement repositories carry no grants; changing a group's membership needs `administer` over every scope the group holds a grant on (C6, C9).\n\nAcceptance: 6.1 (change); 3.4b (new, investigation). Test: An engagement admin cannot add themself to a deployment group; an added repository's access files grant nothing.",
+      "attributes_json": "{}",
+      "content_text": "Role assignments live in the identity store with history; engagement repositories carry no grants; changing a group's membership needs `administer` over every scope the group holds a grant on.\n\nTest: An engagement admin cannot add themself to a deployment group; an added repository's access files grant nothing.",
       "created_at": "2026-11-27T15:05:53Z",
-      "updated_at": "2026-12-03T16:38:18Z",
+      "updated_at": "2026-12-04T02:23:40Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -4051,10 +4051,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"3.4c (new)\"}",
-      "content_text": "Accounts and role assignments may carry an expiry (answer 8); an admin can list every grant a principal holds \u2014 assignments, memberships, tokens with their scope and expiry \u2014 in one view. This is the control the existing ALARP constraint ACN@1787471967 asked for.\n\nAcceptance: 3.4c (new). Test: As in the row text.",
+      "attributes_json": "{}",
+      "content_text": "Accounts and role assignments may carry an expiry; an admin can list every grant a principal holds \u2014 assignments, memberships, tokens with their scope and expiry \u2014 in one view. This is the control the existing ALARP constraint ACN@1787471967 asked for.\n\nTest: An assignment expiring with no write is denied after its expiry; the list shows a token with assurance scope.",
       "created_at": "2026-11-27T15:05:53Z",
-      "updated_at": "2026-12-03T16:38:18Z",
+      "updated_at": "2026-12-04T02:23:40Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -4071,10 +4071,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"1.6\"}",
-      "content_text": "The stdio bridge and the documented clients send the token only to the configured backend origin and never on a redirect to another origin; the bridge refuses an `http://` backend that is not the configured one.\n\nAcceptance: 1.6. Test: A backend answering 307 to another host: the bridge does not send `Authorization` there.",
+      "attributes_json": "{}",
+      "content_text": "The stdio bridge and the documented clients send the token only to the configured backend origin and never on a redirect to another origin; the bridge refuses an `http://` backend that is not the configured one.\n\nTest: A backend answering 307 to another host: the bridge does not send `Authorization` there.",
       "created_at": "2026-11-27T15:05:53Z",
-      "updated_at": "2026-12-03T16:38:18Z",
+      "updated_at": "2026-12-04T02:23:40Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -4091,10 +4091,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"1.4 (narrowed C18)\"}",
-      "content_text": "Through a token, deleting assurance nodes, analyses or baselines needs a token flag that is off by default (owner answer 6, narrowed C18); engagement content is not covered, being versioned.\n\nAcceptance: 1.4 (narrowed C18). Test: A token without the flag is refused an assurance delete; with it, allowed.",
+      "attributes_json": "{}",
+      "content_text": "Through a token, deleting assurance nodes, analyses or baselines needs a token flag that is off by default; engagement content is not covered, being versioned.\n\nTest: A token without the flag is refused an assurance delete; with it, allowed.",
       "created_at": "2026-11-27T15:05:53Z",
-      "updated_at": "2026-12-03T16:38:18Z",
+      "updated_at": "2026-12-04T02:23:40Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -4111,10 +4111,10 @@
       "binding_status": null,
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
-      "attributes_json": "{\"acceptance_row\": \"3.6; 1.1\"}",
-      "content_text": "The decision log is readable by system administrators only; retention is configurable with defaults of 180 days for the decision log and 90 days after deactivation for identity records (answer 10).\n\nAcceptance: 3.6; 1.1. Test: A non-administrator gets 403 on the log; the retention job removes entries older than the setting.",
+      "attributes_json": "{}",
+      "content_text": "The decision log is readable by system administrators only; retention is configurable with defaults of 180 days for the decision log and 90 days after deactivation for identity records.\n\nTest: A non-administrator gets 403 on the log; the retention job removes entries older than the setting.",
       "created_at": "2026-11-27T15:05:53Z",
-      "updated_at": "2026-12-03T17:43:11Z",
+      "updated_at": "2026-12-04T02:23:40Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -4132,9 +4132,9 @@
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
       "attributes_json": "{\"likelihood\": \"possible\", \"impact\": \"major\", \"treatment\": \"accept\", \"owner\": \"System Administrator\", \"review_date\": \"2027-05-27\"}",
-      "content_text": "Owner risk acceptance, 2026-11-27 (Q-A): no per-token bar on combining assurance clearance with engagement write; a token's clearance is its user's. Copying from the assurance store into engagement content by a user, by hand in the browser or through an agent the user has given access, is accepted; a per-token bar would only move the risk. Mitigations: clearance applied on every read (ACN@1781181668, SC15, SC16); read counts per principal and scope cell, TLP level included, in the decision log (SC25); token scope and mandatory expiry (SC02); first-use-from-new-address flags (SC21). A detective check fingerprinting assurance passages was considered and dropped (catches verbatim copies only; backlog B148): it is not a control here.",
+      "content_text": "Accepted risk: there is no per-token bar on combining assurance clearance with engagement write; a token's clearance is its user's. Copying from the assurance store into engagement content by a user, by hand in the browser or through an agent the user has given access, is accepted by the deployment's system administrator; a per-token bar would only move the risk. Mitigations: clearance applied on every read (ACN@1781181668, and the constraints \"The confidential diagram viewer decides per principal\" and \"Over plain HTTP, assurance stops at TLP:GREEN by default\"); read counts per principal and scope cell, TLP level included, in the decision log (\"Personal data is read by system administrators only and kept as configured\"); token scope and mandatory expiry (\"A token's reach is its user's mask intersected with its own scope, evaluated per request\"); first-use-from-new-address flags (\"A leaked token is recognisable and its use from a new place is shown\"). A detective check that fingerprints assurance passages is not a control here: it would catch verbatim copies only.",
       "created_at": "2026-11-27T15:05:53Z",
-      "updated_at": "2026-12-03T16:36:08Z",
+      "updated_at": "2026-12-04T02:24:16Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {
@@ -4152,9 +4152,9 @@
       "node_role": null,
       "analysis_id": "STPA@1795791943.vro5.760c75",
       "attributes_json": "{\"likelihood\": \"possible\", \"impact\": \"major\", \"treatment\": \"accept\", \"owner\": \"System Administrator\", \"review_date\": \"2027-05-27\"}",
-      "content_text": "Owner risk acceptance, 2026-11-27 (answer 1): the first deployment runs plain HTTP through the VPN and from the office range; Caddy with a distributed root is not available. Accepted for the deployment; the TLP:GREEN assurance cap stays the default. Review when HTTPS becomes available.",
+      "content_text": "Accepted risk: a deployment that runs plain HTTP, reached through a VPN and from the office address range, exposes credentials and content to any device on that segment. The deployment's system administrator accepts this where HTTPS cannot be provided; the acceptance does not lift the TLP:GREEN assurance cap, which stays the default. Reopened when HTTPS becomes available to the deployment.",
       "created_at": "2026-11-27T15:05:53Z",
-      "updated_at": "2026-12-03T17:44:00Z",
+      "updated_at": "2026-12-04T02:24:16Z",
       "engagement": "ENG-ARCH-REPO"
     },
     {

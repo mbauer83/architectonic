@@ -55,10 +55,12 @@ diagram-entities:
       or change who is cleared
     gsn_type: goal
   - node_id: u14
-    name: Evidence follows stages 1, 3 and 7 (rows 1.4, 3.5a, 7.1, 7.3, 7.4)
+    name: 'Evidence to be supplied: tests that streams, rendered diagrams, conditional
+      reads and the plain-HTTP cap release assurance content per principal'
     gsn_type: undeveloped
   - node_id: u15
-    name: Evidence follows stages 1, 5 and 7 (rows 1.10, 5.x, 7.1)
+    name: 'Evidence to be supplied: tests that unlock and clearance changes are refused
+      to a token and to any request without a system administrator''s browser session'
     gsn_type: undeveloped
   - node_id: sn1
     name: 'Negative-leak verification: above-ceiling names, IDs, edge-topology and
@@ -121,7 +123,7 @@ diagram-entities:
   - source_id: g15
     target_id: u15
     conn_type: supported-by
-last-updated: '2026-12-04T02:15:07Z'
+last-updated: '2026-12-04T02:25:03Z'
 ---
 @startuml Assurance_Case_Confidential_Assurance_Store_GSN
 title Assurance Case — Confidential Assurance Store (GSN)
@@ -204,8 +206,8 @@ $GsnGoal(g12, "G: The store re-locks at the end of\nthe authorized activation wi
 $GsnGoal(g13, "G: Every significant operation is\nrecorded in a tamper-evident archive")
 $GsnGoal(g14, "G: Assurance content reaches only an\nauthenticated principal whose\nclearance, token scope and transport\ncap admit it, on every path including\nstreams, rendered diagrams and\nconditional reads")
 $GsnGoal(g15, "G: Only a system administrator, in a\nbrowser session, can unlock the store\nor change who is cleared")
-$GsnUndeveloped(u14, "Evidence follows stages 1, 3 and 7\n(rows 1.4, 3.5a, 7.1, 7.3, 7.4)")
-$GsnUndeveloped(u15, "Evidence follows stages 1, 5 and 7\n(rows 1.10, 5.x, 7.1)")
+$GsnUndeveloped(u14, "Evidence to be supplied: tests that\nstreams, rendered diagrams,\nconditional reads and the plain-HTTP\ncap release assurance content per\nprincipal")
+$GsnUndeveloped(u15, "Evidence to be supplied: tests that\nunlock and clearance changes are\nrefused to a token and to any request\nwithout a system administrator's\nbrowser session")
 $GsnSolution(sn1, "Sn: Negative-leak\nverification: above-\nceiling names, IDs,\nedge-topology and\ncounts are never\nreturned\n(test_assurance_exposure.py;\ntest_assurance_http_read.py)")
 $GsnSolution(sn2, "Sn: Lock-lifecycle\nverification: the\nstore re-locks and\nserves nothing while\nlocked\n(test_assurance_store.py::test_unlock_and_lock)")
 $GsnSolution(sn3, "Sn: Hash-chain\nintegrity\nverification and the\nappend-only audit\nlog as Art. 12\nrecord-keeping\nevidence\n(test_assurance_archive.py::test_verify_chain_with_entries)")
