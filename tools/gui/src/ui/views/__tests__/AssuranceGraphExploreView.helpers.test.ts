@@ -5,7 +5,7 @@
  */
 import { describe, it, expect } from 'vitest'
 import {
-  assuranceBandPlacement, clearsGraph, emptyPanelState, nodeTypeLabel, outcomeForResponse,
+  assuranceBandPlacement, clearsGraph, emptyPanelState, exploredBy, nodeTypeLabel, outcomeForResponse,
   panelStateForOutcome, truncationNotice,
   type AssuranceNeighborsResponse,
 } from '../AssuranceGraphExploreView.helpers'
@@ -143,5 +143,24 @@ describe('assuranceBandPlacement', () => {
 
     expect(placement.side).toBeNull()
     expect(placement.band).toBeGreaterThan(assuranceBandPlacement('loss-scenario').band)
+  })
+})
+
+describe('exploredBy', () => {
+  const node = (node_id: string, hop: number) =>
+    ({ node_id, hop, is_root: hop === 0 }) as AssuranceNeighborsResponse['nodes'][number]
+  const walked = [node('HAZ@1', 0), node('UCA@1', 1), node('UCA@2', 1), node('LSC@1', 2)]
+
+  it('names the root alone for a one-hop neighbourhood', () => {
+    expect(exploredBy(response({ nodes: walked.slice(0, 3), max_hops: 1 }))).toEqual(['HAZ@1'])
+  })
+
+  it('names every node a deeper traversal stood on, and none at its last hop', () => {
+    expect(exploredBy(response({ nodes: walked, max_hops: 2 }))).toEqual(['HAZ@1', 'UCA@1', 'UCA@2'])
+  })
+
+  it('leaves out a node whose expansion a size budget cut short, but never the root', () => {
+    expect(exploredBy(response({ nodes: walked, max_hops: 2, frontier_node_ids: ['UCA@2', 'HAZ@1'] })))
+      .toEqual(['HAZ@1', 'UCA@1'])
   })
 })

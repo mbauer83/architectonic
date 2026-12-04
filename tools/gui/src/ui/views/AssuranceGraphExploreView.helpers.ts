@@ -186,3 +186,20 @@ export const assuranceBandPlacement = (nodeType: string): BandPlacement => {
   const index = STPA_CHAIN.indexOf(nodeType)
   return { band: index === -1 ? Number.MAX_SAFE_INTEGER : index, side: null }
 }
+
+/**
+ * The nodes a neighbourhood explored: the ones whose relations it holds.
+ *
+ * The root always. A deployment may answer more than one hop, and then every node the traversal stood
+ * on is explored as the root is — its relations are the walk's own, not relations between neighbours —
+ * except one whose expansion a size budget cut short, which still has relations to fetch.
+ */
+export const exploredBy = (response: AssuranceNeighborsResponse): readonly string[] => {
+  const cutShort = new Set(response.frontier_node_ids)
+  return [...new Set([
+    response.root_id,
+    ...response.nodes
+      .filter((node) => node.hop < response.max_hops && !cutShort.has(node.node_id))
+      .map((node) => node.node_id),
+  ])]
+}

@@ -24,6 +24,7 @@ import DownloadMenu from './DownloadMenu.vue'
 import FullscreenDock from './FullscreenDock.vue'
 import GraphFilterPanel from './GraphFilterPanel.vue'
 import GraphLayoutToolbar from './GraphLayoutToolbar.vue'
+import NeighbourRelationsToggle from './NeighbourRelationsToggle.vue'
 import ViewpointSelect from './ViewpointSelect.vue'
 
 defineProps<{
@@ -97,19 +98,11 @@ const open = ref(false)
           @toggle="(level, value) => $emit('toggle-facet', level, value)"
           @reset="$emit('reset-facets')"
         />
-        <label
+        <NeighbourRelationsToggle
           v-if="neighbourRelations.offered"
-          class="neighbour-toggle"
-          title="Also draw the relations between neighbours, not only those of the explored entities"
-        >
-          <input
-            type="checkbox"
-            :checked="neighbourRelations.shown"
-            data-testid="neighbour-relations-toggle"
-            @change="$emit('show-neighbour-relations', ($event.target as HTMLInputElement).checked)"
-          >
-          Relations between neighbours
-        </label>
+          :shown="neighbourRelations.shown"
+          @show="$emit('show-neighbour-relations', $event)"
+        />
         <!-- The same affordance a diagram offers, answered differently: there is no
              persisted artifact here, so the bytes are the current view serialised. -->
         <DownloadMenu @select="$emit('snapshot', $event)" />
@@ -140,8 +133,4 @@ const open = ref(false)
 
 .spacing-controls { display: flex; align-items: center; gap: 4px; }
 .spacing-label { font-size: 11px; color: var(--muted); margin-right: 4px; }
-.neighbour-toggle {
-  display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-2);
-  cursor: pointer; white-space: nowrap;
-}
 </style>

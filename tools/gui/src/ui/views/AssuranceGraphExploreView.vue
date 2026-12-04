@@ -12,15 +12,17 @@ import { useRoute, RouterLink } from 'vue-router'
 import GraphCanvas from '../components/GraphCanvas.vue'
 import GraphLayoutToolbar, { type LayoutModeOption } from '../components/GraphLayoutToolbar.vue'
 import { SPACING_PRESETS, type SpacingPreset } from '../composables/graphSpacingPresets'
-import AssuranceNodeDetail from '../components/AssuranceNodeDetail.vue'
-import GraphFlowControls from '../components/GraphFlowControls.vue'
+import AssuranceGraphSidebar from '../components/AssuranceGraphSidebar.vue'
+import NeighbourRelationsToggle from '../components/NeighbourRelationsToggle.vue'
 import { useGraphFlow } from '../composables/useGraphFlow'
+import { useNeighbourRelations } from '../composables/useNeighbourRelations'
+import { addEdgesAmong } from '../lib/assuranceEdgesAmong'
 import {
   useForceGraph, type GraphNode, type GraphEdge, type LayoutMode,
 } from '../composables/useForceGraph'
 import type { NodeVisual, EdgeVisual } from '../components/GraphCanvas.helpers'
 import {
-  assuranceBandPlacement, assuranceNodeColor, clearsGraph, emptyPanelState, nodeTypeLabel,
+  assuranceBandPlacement, assuranceNodeColor, clearsGraph, emptyPanelState, exploredBy, nodeTypeLabel,
   outcomeForResponse, panelStateForOutcome,
   type AssuranceGraphPanelState, type AssuranceNeighborsResponse,
 } from './AssuranceGraphExploreView.helpers'
@@ -41,6 +43,13 @@ const {
   nodes, edges, options, layoutMode, addNode, addEdge, markExpanded, collapseNode,
   animateForceLayout, applyGroupClusterLayout, applyRadialLayout,
 } = useForceGraph(() => svgWidth.value, () => svgHeight.value)
+
+// The relations of what was explored are drawn; those between two neighbours on request (B173).
+const neighbourRelations = useNeighbourRelations({ nodes, edges, rootId, offered: computed(() => true) })
+
+// Every edge among the drawn nodes is held, as the architecture explorer holds them: asked after
+// each neighbourhood lands, so the switch has the whole set to draw. See `assuranceEdgesAmong`.
+const loadEdgesAmongDrawn = () => addEdgesAmong(() => nodes.value.map((node) => node.id), addEdge)
 
 const panel = ref<AssuranceGraphPanelState>(emptyPanelState())
 const loading = ref(true)  // a view that loads on mount is loading from its first frame, not after it
@@ -128,7 +137,7 @@ const isRoot = (id: string) => id === rootId.value
 // The flow along what the selected node reaches (B172). An assurance relation always has a direction:
 // the store declares no symmetric type, so every flow travels from source to target.
 const flow = useGraphFlow({
-  selectedId: computed(() => panel.value.selectedNodeId), edges, directedOf: () => true,
+  selectedId: computed(() => panel.value.selectedNodeId), edges: neighbourRelations.drawn, directedOf: () => true,
 })
 
 const applyGraph = (response: AssuranceNeighborsResponse, merge: boolean) => {
@@ -154,7 +163,7 @@ const applyGraph = (response: AssuranceNeighborsResponse, merge: boolean) => {
   for (const edge of response.edges) {
     addEdge({ source: edge.source_id, target: edge.target_id, connType: edge.conn_type })
   }
-  markExpanded(response.root_id)
+  for (const id of exploredBy(response)) markExpanded(id)
   if (merge) {
     // An expansion is the one moment the graph should move, and it has to be seen to move:
     // a rearrangement applied between two paints reads as the graph vanishing and coming
@@ -182,7 +191,10 @@ const fetchNeighbors = async (nodeId: string, merge: boolean) => {
       selectedEdge.value = null
       return
     }
-    if (outcome.kind === 'graph') applyGraph(outcome.response, merge)
+    if (outcome.kind === 'graph') {
+      applyGraph(outcome.response, merge)
+      void loadEdgesAmongDrawn()
+    }
   } catch {
     panel.value = { ...panel.value, errorMessage: 'Neighbor request failed.', retryable: true }
   } finally {
@@ -240,6 +252,11 @@ const retry = () => {
         </RouterLink>
         <span class="canvas-title">Assurance Graph</span>
         <span class="canvas-hint">Double-click a node to expand its neighbours, again to collapse them</span>
+        <NeighbourRelationsToggle
+          v-if="!panel.lockedMessage"
+          :shown="neighbourRelations.toggle.value.shown"
+          @show="neighbourRelations.show"
+        />
         <GraphLayoutToolbar
           v-if="!panel.lockedMessage"
           :viewpoint-active="false"
@@ -284,7 +301,7 @@ const retry = () => {
         v-if="!panel.lockedMessage"
         ref="canvasRef"
         :nodes="nodes"
-        :edges="edges"
+        :edges="neighbourRelations.drawn.value"
         :selected-id="panel.selectedNodeId"
         :selected-edge="selectedEdge"
         :node-visual="nodeVisual"
@@ -301,35 +318,13 @@ const retry = () => {
       />
     </div>
 
-    <aside class="graph-sidebar">
-      <h2 class="sidebar-title">
-        Details
-      </h2>
-      <div
-        v-if="selectedEdge"
-        class="edge-summary"
-      >
-        <span class="mono">{{ selectedEdge.source }}</span>
-        <span class="edge-conn-type">{{ selectedEdge.connType }}</span>
-        <span class="mono">{{ selectedEdge.target }}</span>
-      </div>
-      <template v-else-if="panel.selectedNodeId">
-        <GraphFlowControls
-          v-if="flow.controls.value"
-          class="sidebar-reading"
-          v-bind="flow.controls.value"
-          @update:reach="flow.setReach"
-          @toggle-flow="flow.toggleFlow"
-        />
-        <AssuranceNodeDetail :node-id="panel.selectedNodeId" />
-      </template>
-      <div
-        v-else
-        class="sidebar-empty"
-      >
-        Click a node or edge to view details
-      </div>
-    </aside>
+    <AssuranceGraphSidebar
+      :selected-node-id="panel.selectedNodeId"
+      :selected-edge="selectedEdge"
+      :flow="flow.controls.value"
+      @update:reach="flow.setReach"
+      @toggle-flow="flow.toggleFlow"
+    />
   </div>
 </template>
 
@@ -361,18 +356,4 @@ const retry = () => {
   background: var(--surface); font-size: 12px; cursor: pointer; color: var(--text-2);
 }
 .retry-btn:hover { background: var(--soft); }
-
-.graph-sidebar {
-  width: 320px; background: var(--surface); border-left: 1px solid var(--border);
-  overflow-y: auto; flex-shrink: 0;
-}
-.sidebar-title { font-size: 14px; font-weight: 600; color: var(--text-2); margin: 16px; }
-.sidebar-empty { font-size: 13px; color: var(--muted); margin: 0 16px; }
-.sidebar-reading { margin: 0 16px 12px; }
-.edge-summary {
-  display: flex; flex-direction: column; gap: 4px; margin: 0 16px;
-  font-size: 12px; color: var(--text-2);
-}
-.edge-conn-type { color: var(--muted); font-style: italic; }
-.mono { font-family: monospace; }
 </style>
