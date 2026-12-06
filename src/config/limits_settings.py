@@ -7,6 +7,10 @@ operation whose row names a mutation domain, and is limited per credential — p
 browser login — and per account over all its credentials together, so that minting tokens or opening sessions
 does not multiply what one account may write.
 
+A request made before sign-in — a login, a password reset, a single sign-on, an OAuth client registering or
+asking for an authorization — has no principal to count against, and is limited per client address and over
+every address together.
+
 The limits apply only where accounts are served (`auth.mode: required`). A single-user installation is never
 limited, whatever this section says. System administrators are limited like everyone else.
 
@@ -26,6 +30,8 @@ _DEFAULTS: dict[str, object] = {
     "heavy_per_minute": 30,
     "writes_per_minute": 120,
     "account_writes_per_minute": 300,
+    "address_sign_ins_per_minute": 60,
+    "sign_ins_per_minute": 180,
 }
 
 
@@ -43,6 +49,10 @@ class LimitsSettings:
     writes_per_minute: int
     #: How many writes one account may make in a minute, over all its tokens and sessions together.
     account_writes_per_minute: int
+    #: How many requests made before sign-in one client address may make in a minute.
+    address_sign_ins_per_minute: int
+    #: How many requests made before sign-in every client address together may make in a minute.
+    sign_ins_per_minute: int
 
 
 def _whole(section: Mapping[str, object], key: str) -> int:
@@ -74,4 +84,6 @@ def limits_settings_from(stated: Mapping[str, object]) -> LimitsSettings:
         heavy_per_minute=_whole(section, "heavy_per_minute"),
         writes_per_minute=_whole(section, "writes_per_minute"),
         account_writes_per_minute=_whole(section, "account_writes_per_minute"),
+        address_sign_ins_per_minute=_whole(section, "address_sign_ins_per_minute"),
+        sign_ins_per_minute=_whole(section, "sign_ins_per_minute"),
     )

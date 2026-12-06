@@ -9,6 +9,10 @@ What is limited is read from the operation catalog and the operation's route-pol
   `limits.writes_per_minute` are made in a minute, and per account, over all its credentials together, at most
   `limits.account_writes_per_minute`, so that several credentials do not multiply one account's writes.
 
+A request made before sign-in has no principal; it is counted per client address and over every address by
+`admit_before_sign_in`, which `backend.limits_before_sign_in` applies to the public operations and the
+authorization server's endpoints alike.
+
 An operation that is both counts against both, and is refused without spending either when one of them refuses
 it. A refusal is `429 rate_limited` with `Retry-After` on REST, and the same code in band on MCP.
 
@@ -25,7 +29,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
 from types import TracebackType
-from typing import Any, Literal, get_args
+from typing import Any, get_args
 
 from fastapi import Request
 
@@ -34,12 +38,11 @@ from src.application.operations.entry import Operation
 from src.config.limits_settings import LimitsSettings, limits_settings
 from src.domain.identity.principal import Principal, SessionCredential, TokenCredential
 from src.infrastructure.identity.runtime import AccessRuntime
-from src.infrastructure.rest.contracts.errors import ApiError, RateLimitedDetails
+from src.infrastructure.rest.contracts.errors import ApiError, LimitName, RateLimitedDetails
 from src.infrastructure.rest.dependencies import principal_of
 from src.infrastructure.rest.request_counters import InProcessCounters
 from src.infrastructure.rest.route_policy import BY_KEY, BY_OPERATION, RouteRow
 
-LimitName = Literal["heavy_in_flight", "heavy_per_minute", "writes_per_minute", "account_writes_per_minute"]
 _LIMITS: dict[str, LimitName] = {name: name for name in get_args(LimitName)}
 
 _STATE_KEY = "rate_limits"
@@ -57,8 +60,9 @@ NOTHING = Demand(heavy=False, write=False)
 
 
 def demand_of_row(row: RouteRow) -> Demand:
-    """What a request of `row`'s operation asks. A public operation — logging in, reached by nobody — asks
-    nothing: it is bounded by its own failure limit, and has no principal to count against."""
+    """What a request of `row`'s operation asks of its principal's limits. A public operation — logging in,
+    reached by nobody — asks nothing of them: it has no principal to count against, and is counted before
+    sign-in instead (`admit_before_sign_in`)."""
     if row.gate == "public":
         return NOTHING
     return Demand(heavy=row.operation.cost == "heavy", write=row.mutation_domain != "none")
@@ -121,7 +125,20 @@ class RateLimits:
     def admit(self, principal: Principal, demand: Demand) -> Held | RateLimited:
         """Admit a request of `principal` asking `demand`, holding what it takes until the hold is released;
         or the limit it meets, having taken nothing."""
-        claims = self._claims(principal, demand)
+        return self._taking(self._claims(principal, demand))
+
+    def admit_before_sign_in(self, address: str | None) -> Held | RateLimited:
+        """Admit a request made by nobody from client `address`, counted against it and against every address
+        together; or the limit it meets, having taken nothing."""
+        return self._taking([
+            Rate(
+                "address_sign_ins_per_minute", f"sign-in:{address or 'unknown'}",
+                self.settings.address_sign_ins_per_minute,
+            ),
+            Rate("sign_ins_per_minute", "sign-in", self.settings.sign_ins_per_minute),
+        ])
+
+    def _taking(self, claims: list[Claim]) -> Held | RateLimited:
         if not claims:
             return Held()
         refused = self.counters.take(claims)
@@ -184,8 +201,9 @@ def rate_limits_of(app: Any) -> RateLimits | None:
 
 #: What the document says of a limited operation's 429.
 _REFUSAL = (
-    "`rate_limited`: where accounts are served, the caller is over a limit of the `limits:` settings for this "
-    "operation; `Retry-After` and the details say when to ask again"
+    "`rate_limited`: where accounts are served, the caller — or, before sign-in, its client address or every "
+    "address together — is over a limit of the `limits:` settings for this operation; `Retry-After` and the "
+    "details say when to ask again"
 )
 
 
@@ -207,7 +225,7 @@ def with_rate_limit_responses(document: dict[str, Any]) -> dict[str, Any]:
     for template, operations in document.get("paths", {}).items():
         for method, operation in operations.items():
             row = BY_KEY.get((method.upper(), template))
-            if row is None or demand_of_row(row) == NOTHING:
+            if row is None or (demand_of_row(row) == NOTHING and row.gate != "public"):
                 continue
             operation.setdefault("responses", {}).setdefault("429", {
                 "description": _REFUSAL,

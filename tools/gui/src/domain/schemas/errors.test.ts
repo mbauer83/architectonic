@@ -102,6 +102,8 @@ describe('the error envelope decodes what the backend serves', () => {
       { capability: 'assurance', remedy: 'enable it' },
       { limit: 'writes_per_minute', retry_after_seconds: 12 },
       { limit: 'account_writes_per_minute', retry_after_seconds: 3 },
+      { limit: 'address_sign_ins_per_minute', retry_after_seconds: 1 },
+      { limit: 'sign_ins_per_minute', retry_after_seconds: 1 },
     ]) {
       const decoded = Schema.decodeUnknownSync(ErrorEnvelopeSchema)({
         detail: { code: 'bad_request', message: 'no', request_id: 'req-3', details },
