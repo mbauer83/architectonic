@@ -40,6 +40,7 @@ class NeighborInclusionResult:
     # finishing — `expanded_ids` is a genuine, correct partial result (nothing incorrect was
     # included), just not necessarily the complete reachable set.
     derivation_truncated: bool = False
+    unmatched_clause_indices: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -65,47 +66,64 @@ def resolve_neighbor_inclusions(
     expanded: set[str] = set()
     drift: set[str] = set()
     truncated = False
-    for inclusion in inclusions:
-        if inclusion.traversal == "derived":
-            derived_result = _resolve_derived_inclusion(inclusion, primary_ids, read_access, registries, environment)
-            expanded |= derived_result.expanded_ids
-            drift |= derived_result.schema_drift
-            truncated = truncated or derived_result.derivation_truncated
-            continue
-        for anchor_id in primary_ids:
-            for connection in read_access.find_connections_for(anchor_id, direction="any"):
-                if inclusion.connection_criteria is not None:
-                    outcome = evaluate_connection_criteria(
-                        inclusion.connection_criteria,
-                        connection,
-                        read_access=read_access,
-                        registries=registries,
-                        environment=environment,
-                    )
-                    drift |= outcome.schema_drift
-                    if not outcome.matched:
-                        continue
-                if not direction_matches(connection, anchor_id, inclusion.direction, registries):
+    unmatched: list[int] = []
+    for index, inclusion in enumerate(inclusions):
+        registries.deadline.check()
+        resolve = _resolve_derived_inclusion if inclusion.traversal == "derived" else _resolve_direct_inclusion
+        result = resolve(inclusion, primary_ids, read_access, registries, environment)
+        expanded |= result.expanded_ids
+        drift |= result.schema_drift
+        truncated = truncated or result.derivation_truncated
+        if primary_ids and not result.expanded_ids and not result.derivation_truncated:
+            unmatched.append(index)
+    return NeighborInclusionResult(frozenset(expanded), frozenset(drift), truncated, tuple(unmatched))
+
+
+def _resolve_direct_inclusion(
+    inclusion: NeighborInclusion,
+    primary_ids: frozenset[str],
+    read_access: CriteriaReadAccess,
+    registries: RegistrySnapshot,
+    environment: EvaluationEnvironment,
+) -> NeighborInclusionResult:
+    expanded: set[str] = set()
+    drift: set[str] = set()
+    for anchor_id in primary_ids:
+        registries.deadline.check()
+        for connection in read_access.find_connections_for(anchor_id, direction="any"):
+            registries.deadline.check()
+            if inclusion.connection_criteria is not None:
+                outcome = evaluate_connection_criteria(
+                    inclusion.connection_criteria,
+                    connection,
+                    read_access=read_access,
+                    registries=registries,
+                    environment=environment,
+                )
+                drift |= outcome.schema_drift
+                if not outcome.matched:
                     continue
-                neighbor_id = connection.target if connection.source == anchor_id else connection.source
-                if neighbor_id in primary_ids or neighbor_id in expanded:
+            if not direction_matches(connection, anchor_id, inclusion.direction, registries):
+                continue
+            neighbor_id = connection.target if connection.source == anchor_id else connection.source
+            if neighbor_id in primary_ids or neighbor_id in expanded:
+                continue
+            neighbor_entity = read_access.get_entity(neighbor_id)
+            if neighbor_entity is None:
+                continue  # dangling endpoint never matches
+            if inclusion.neighbor_criteria is not None:
+                outcome = evaluate_entity_criteria(
+                    inclusion.neighbor_criteria,
+                    neighbor_entity,
+                    read_access=read_access,
+                    registries=registries,
+                    environment=environment,
+                )
+                drift |= outcome.schema_drift
+                if not outcome.matched:
                     continue
-                neighbor_entity = read_access.get_entity(neighbor_id)
-                if neighbor_entity is None:
-                    continue  # dangling endpoint never matches
-                if inclusion.neighbor_criteria is not None:
-                    outcome = evaluate_entity_criteria(
-                        inclusion.neighbor_criteria,
-                        neighbor_entity,
-                        read_access=read_access,
-                        registries=registries,
-                        environment=environment,
-                    )
-                    drift |= outcome.schema_drift
-                    if not outcome.matched:
-                        continue
-                expanded.add(neighbor_id)
-    return NeighborInclusionResult(frozenset(expanded), frozenset(drift), truncated)
+            expanded.add(neighbor_id)
+    return NeighborInclusionResult(frozenset(expanded), frozenset(drift))
 
 
 def _resolve_derived_inclusion(
@@ -125,15 +143,18 @@ def _resolve_derived_inclusion(
             DerivationBounds(
                 inclusion.max_hops or registries.derivation_max_hops,
                 registries.derivation_max_relationships,
-                registries.derivation_time_budget_seconds,
+                registries.deadline.limit(registries.derivation_time_budget_seconds),
             ),
         ),
         read_access=read_access,
         registries=registries.derivation_catalog,
+        now=registries.deadline.now,
+        checkpoint=registries.deadline.check,
     )
     expanded: set[str] = set()
     drift: set[str] = set()
     for relationship in derived_set.relationships:
+        registries.deadline.check()
         neighbor_id = relationship.target_id if relationship.source_id in primary_ids else relationship.source_id
         if neighbor_id in primary_ids:
             continue
@@ -223,7 +244,9 @@ def _select(
     drift: set[str] = set()
     if selection.traversal in {"direct", "both"}:
         for entity_id in scan_ids:
+            registries.deadline.check()
             for connection in read_access.find_connections_for(entity_id, direction="any"):
+                registries.deadline.check()
                 if connection.artifact_id in seen:
                     continue
                 if bridging is None:
@@ -267,14 +290,17 @@ def _select_derived(
             DerivationBounds(
                 selection.max_hops or registries.derivation_max_hops,
                 registries.derivation_max_relationships,
-                registries.derivation_time_budget_seconds,
+                registries.deadline.limit(registries.derivation_time_budget_seconds),
             ),
         ),
         read_access=read_access,
         registries=registries.derivation_catalog,
+        now=registries.deadline.now,
+        checkpoint=registries.deadline.check,
     )
     included: list[DerivedRelationship] = []
     for relationship in derived_set.relationships:
+        registries.deadline.check()
         if bridging is None:
             structural = relationship.source_id in scan_ids and relationship.target_id in scan_ids
         else:

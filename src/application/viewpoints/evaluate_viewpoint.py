@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Mapping
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, replace
 
 from src.application.viewpoints.execution_result import (
     ConnectionItemSummary,
@@ -44,6 +44,10 @@ from src.domain.ontology_representation.artifact_types import EntityRecord
 from src.domain.viewpoints.viewpoint_aggregation import AggregateConnection
 from src.domain.viewpoints.viewpoint_anchor_distance import anchor_modeled_distances
 from src.domain.viewpoints.viewpoint_condition_validation import RegistrySnapshot
+from src.domain.viewpoints.viewpoint_deadline import ViewpointDeadline
+from src.domain.viewpoints.viewpoint_deadline import (
+    ViewpointExecutionTimeoutError as ViewpointExecutionTimeoutError,
+)
 from src.domain.viewpoints.viewpoint_projection import drift_warnings
 from src.domain.viewpoints.viewpoint_reference_report import reference_report_warnings
 from src.domain.viewpoints.viewpoint_summary import render_query_summary
@@ -55,22 +59,6 @@ from src.domain.viewpoints.viewpoints import (
 )
 
 logger = logging.getLogger(__name__)
-
-
-class ViewpointExecutionTimeoutError(RuntimeError):
-    """Raised instead of returning a result once evaluation exceeds
-    ``execution_timeout_seconds`` — never a partial result silently presented as complete.
-
-    A pure, synchronous, in-process evaluation over an in-memory read model has no I/O to
-    preempt, so this measures elapsed wall-clock time around the evaluation rather than
-    attempting true mid-flight cancellation; the observable contract (no partial result
-    ever reaches a caller) is the same either way.
-    """
-
-    def __init__(self, elapsed_seconds: float, timeout_seconds: float) -> None:
-        super().__init__(f"viewpoint execution exceeded {timeout_seconds}s (took {elapsed_seconds:.2f}s)")
-        self.elapsed_seconds = elapsed_seconds
-        self.timeout_seconds = timeout_seconds
 
 
 @dataclass(frozen=True)
@@ -171,8 +159,11 @@ def evaluate_viewpoint(
     default_connection_limit: int | None = None,
     default_legibility_budget: int = 100,
     signal_capability: SignalAttributeCapability | None = None,
+    now: Callable[[], float] = time.monotonic,
 ) -> ViewpointExecutionResult:
-    start = time.monotonic()
+    deadline = ViewpointDeadline(now, now(), timeout_seconds)
+    registries = replace(registries, deadline=deadline)
+    deadline.check()
 
     definition, slug, version = resolve_viewpoint_definition(
         request.slug, request.query, catalog=catalog, presentation=request.presentation
@@ -225,6 +216,7 @@ def evaluate_viewpoint(
     aggregate_connections: list[AggregateConnection] = []
     connection_summaries: list[ConnectionItemSummary] = []
     for item in connection_items:
+        deadline.check()
         ends = connection_ends(item, read_access)
         connection = read_access.get_connection(item.item_id)
         connection_type = connection.conn_type if connection is not None else item.connection_type
@@ -262,6 +254,7 @@ def evaluate_viewpoint(
     retained_entities: list[EntityRecord] = []
     entity_summaries: list[EntityItemSummary] = []
     for entity_id in sorted(retained_id_set):
+        deadline.check()
         record = read_access.get_entity(entity_id)
         if record is None:
             continue
@@ -359,7 +352,7 @@ def evaluate_viewpoint(
         connection_limit=connection_limit,
         matrix_axes=matrix_axes,
         warnings=warnings,
-        duration_ms=(time.monotonic() - start) * 1000,
+        duration_ms=deadline.elapsed() * 1000,
         anchor_ids=prepared.anchor_ids,
         target_population=target_population,
         aggregation=aggregation,
@@ -373,9 +366,7 @@ def evaluate_viewpoint(
         ),
     )
 
-    elapsed = time.monotonic() - start
-    if elapsed > timeout_seconds:
-        raise ViewpointExecutionTimeoutError(elapsed, timeout_seconds)
+    deadline.check()
 
     logger.info(
         "viewpoint execution slug=%s entities=%d/%d connections=%d/%d duration_ms=%.1f",

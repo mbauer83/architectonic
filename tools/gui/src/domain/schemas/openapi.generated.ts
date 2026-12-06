@@ -20196,14 +20196,16 @@ export interface components {
          * TraceTableResponse
          * @description The branch-complete coverage table, already gaps-filtered, sorted and paged.
          *
-         *     ``total_rows`` counts the applicable population *before* the page limit, so a gap beyond the
-         *     page still registers in the header rather than disappearing with the rows.
+         *     ``total_rows`` counts every applicable row. ``filtered_rows`` counts the rows that pass
+         *     verdict filtering before pagination, including any gaps beyond the current page.
          *     ``derived_truncated`` reports separately that the derived-realization pass hit its time budget:
          *     the rows shown are sound, but absence is no longer evidence of a gap.
          */
         TraceTableResponse: {
             /** Derived Truncated */
             derived_truncated: boolean;
+            /** Filtered Rows */
+            filtered_rows: number;
             /** Returned Rows */
             returned_rows: number;
             /** Rows */

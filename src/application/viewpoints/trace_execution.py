@@ -48,6 +48,7 @@ def evaluate_declared_trace_table(
         referenced_connection_types=_referenced_connection_types(query),
         requirement_type=_terminal_type(query),
         bounds=bounds,
+        deadline=registries.deadline,
     )
     return evaluate_trace_table(
         row_ids,

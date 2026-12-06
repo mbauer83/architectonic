@@ -90,11 +90,12 @@ export const TraceRowSchema = Schema.Struct({
 export type TraceRow = typeof TraceRowSchema.Type
 
 /** Present only for a viewpoint declaring `trace_patterns`. Rows arrive already
- * verdict-filtered, gaps-first sorted and paged; `total_rows` counts the applicable
- * population BEFORE the page limit, so a gap beyond the page still registers. */
+ * verdict-filtered, gaps-first sorted and paged. `total_rows` counts all applicable rows.
+ * `filtered_rows` counts the rows after verdict filtering and before pagination. */
 export const TraceTableSchema = Schema.Struct({
   rows: Schema.Array(TraceRowSchema),
   total_rows: Schema.Number,
+  filtered_rows: Schema.Number,
   returned_rows: Schema.Number,
   truncated: Schema.Boolean,
   derived_truncated: Schema.Boolean,

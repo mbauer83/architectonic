@@ -65,16 +65,19 @@ def evaluate_relationship_derived_batch(
             DerivationBounds(
                 attribute.max_hops or input.registries.derivation_max_hops,
                 input.registries.derivation_max_relationships,
-                input.registries.derivation_time_budget_seconds,
+                input.registries.deadline.limit(input.registries.derivation_time_budget_seconds),
             ),
         ),
         read_access=input.read_access,
         registries=catalog,
+        now=input.registries.deadline.now,
+        checkpoint=input.registries.deadline.check,
     ).relationships
 
     counts: dict[str, int] = dict.fromkeys(entity_ids, 0)
     collected: dict[str, list[object]] = {entity_id: [] for entity_id in entity_ids}
     for relationship in relationships:
+        input.registries.deadline.check()
         if attribute.connection_criteria is not None and not _derived_matches(
             attribute.connection_criteria, relationship.connection_type, relationship.certainty, relationship.hops
         ):

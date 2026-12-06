@@ -47,7 +47,7 @@ def _result(rows: tuple[TraceRow, ...], entities: tuple[EntityItemSummary, ...])
         total_connection_count=0, returned_connection_count=0, truncated=False, entity_limit=50, connection_limit=1000,
         matrix_axes=None, warnings=(), duration_ms=1.0, query_summary="",
         bound_parameters={"scope": ("goal", "outcome"), "gaps_only": True},
-        trace_table=TraceTable(rows=rows, total_rows=len(rows), returned_rows=len(rows),
+        trace_table=TraceTable(rows=rows, total_rows=len(rows), filtered_rows=len(rows), returned_rows=len(rows),
                                truncated=False, derived_truncated=False),
     )
 
