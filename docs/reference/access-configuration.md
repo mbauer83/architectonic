@@ -176,6 +176,8 @@ state these conditions under the field.
 | `auth.oidc_group_mapping` | `{}` | Provider group → name of a local group. Groups not named here are ignored. |
 | `auth.oidc_may_grant_system_administration` | `False` | Whether a mapped group that makes its members system administrators may be entered through the provider. |
 | `auth.oidc_leeway_seconds` | `120` | The clock difference tolerated when an ID token's validity is checked. At most 120. |
+| `auth.oidc_required_acr` | `[]` | Authentication context classes. When set, the login asks the provider for them, and an ID token whose `acr` is none of them is refused. See [Single sign-on](#single-sign-on). |
+| `auth.oidc_required_amr` | `[]` | Authentication methods, `mfa` for example. When set, an ID token whose `amr` lists none of them is refused. |
 | `auth.initial_password` | `refused` | `refused` or `allowed`. With `allowed`, an account can be created with a password chosen by its creator, for scripted set-ups and installations without mail. Its holder must replace that password at first login before doing anything else. |
 | `auth.invite_hours` | `72` | How long the link that lets a new account's holder set their first password stays usable: from 1 to 168 hours. A system administrator may state another value in the same range. |
 | `auth.reset_minutes` | `60` | How long a link that resets a password stays usable: from 5 to 720 minutes (12 hours). A system administrator may state another value in the same range. |
@@ -449,7 +451,8 @@ backend is reachable only through it.
   timeout, an idle timeout, a cap on connections per address, and a request rate limit per address
   in front of the backend's own limits.
 - Prefer single sign-on with `auth.password_login: break_glass`. A password account has one factor;
-  a second factor is the identity provider's. Restrict at the provider who may use the application:
+  a second factor is the identity provider's, and `auth.oidc_required_amr` or `auth.oidc_required_acr`
+  refuses a login that did not use it ([A second factor](#single-sign-on)). Restrict at the provider who may use the application:
   a first sign-in through the provider creates an account for anybody the provider admits.
 - `auth.mcp_oauth: false` unless MCP clients connect by OAuth. Where they do,
   `auth.mcp_oauth_dynamic_registration: false` or `auth.mcp_oauth_redirect_hosts` narrows which
@@ -713,6 +716,14 @@ provider only with `auth.oidc_may_grant_system_administration: true`.
 **Keeping a password login.** Set `auth.password_login: break_glass` and name at least one system
 administrator in `auth.break_glass_logins`. Those accounts keep logging in with their password, including
 while the provider is unreachable; everyone else uses the provider.
+
+**A second factor.** A password account here has one factor. Where people are to sign in with a
+second one, have the provider require it, and state how its ID token reports it:
+`auth.oidc_required_amr: [mfa]` where the provider lists the methods used in `amr`, or
+`auth.oidc_required_acr` with the context class the provider names its multi-factor sign-in by. A
+login whose ID token does not show it is refused, and the backend's log says which claim was missing.
+What a provider puts in these claims differs between providers; check one login's ID token before
+relying on it.
 
 **Sessions after single sign-on.** A login through the provider starts a session of this deployment,
 under the same idle and absolute limits as a password login. The provider's own session neither

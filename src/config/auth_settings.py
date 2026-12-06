@@ -64,6 +64,8 @@ _DEFAULTS: dict[str, object] = {
     "oidc_label": "Single sign-on",
     "oidc_scopes": ["openid", "profile", "email"],
     "oidc_groups_claim": "groups",
+    "oidc_required_acr": [],
+    "oidc_required_amr": [],
     "oidc_group_mapping": {},
     "oidc_may_grant_system_administration": False,
     "oidc_leeway_seconds": 120,
@@ -125,6 +127,10 @@ class AuthSettings:
     #: Whether a mapped group that holds the system-administrator role may be entered through the provider.
     oidc_may_grant_system_administration: bool = False
     oidc_leeway_seconds: int = OIDC_LEEWAY_CEILING_SECONDS
+    #: The authentication context classes (`acr`) an ID token must name one of; empty asks for none.
+    oidc_required_acr: tuple[str, ...] = ()
+    #: The authentication methods (`amr`) an ID token must list one of, `mfa` for example; empty asks for none.
+    oidc_required_amr: tuple[str, ...] = ()
     #: Whether MCP clients may obtain tokens by OAuth. It takes effect under `transport: https` only.
     mcp_oauth: bool = True
     mcp_oauth_access_seconds: int = 3600
@@ -319,6 +325,8 @@ def auth_settings_from(stated: Mapping[str, object]) -> AuthSettings:
         oidc_group_mapping=_text_pairs(section, "oidc_group_mapping"),
         oidc_may_grant_system_administration=_flag(section, "oidc_may_grant_system_administration"),
         oidc_leeway_seconds=_positive(section, "oidc_leeway_seconds", ceiling=OIDC_LEEWAY_CEILING_SECONDS),
+        oidc_required_acr=_texts(section, "oidc_required_acr"),
+        oidc_required_amr=_texts(section, "oidc_required_amr"),
         mcp_oauth=_flag(section, "mcp_oauth"),
         mcp_oauth_access_seconds=_positive(section, "mcp_oauth_access_minutes", ceiling=24 * 60) * 60,
         mcp_oauth_refresh_seconds=_positive(section, "mcp_oauth_refresh_days", ceiling=90) * 86400,
