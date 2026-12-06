@@ -69,6 +69,8 @@ _DEFAULTS: dict[str, object] = {
     "mcp_oauth": True,
     "mcp_oauth_access_minutes": 60,
     "mcp_oauth_refresh_days": 30,
+    "mcp_oauth_dynamic_registration": True,
+    "mcp_oauth_redirect_hosts": [],
 }
 
 
@@ -124,6 +126,10 @@ class AuthSettings:
     mcp_oauth: bool = True
     mcp_oauth_access_seconds: int = 3600
     mcp_oauth_refresh_seconds: int = 30 * 86400
+    #: Whether an MCP client may register itself; without it, a client names itself by a metadata document.
+    mcp_oauth_dynamic_registration: bool = True
+    #: The hosts a client may be sent back to besides the user's own machine; empty: any host over HTTPS.
+    mcp_oauth_redirect_hosts: tuple[str, ...] = ()
     #: How long a link that sets a new account's first password stays usable, and one that resets a password.
     invite_seconds: int = INVITATION_LINK.seconds(INVITATION_LINK.default)
     #: Whether an account may be created with a password its creator chose. Its holder must then replace
@@ -312,6 +318,8 @@ def auth_settings_from(stated: Mapping[str, object]) -> AuthSettings:
         mcp_oauth=_flag(section, "mcp_oauth"),
         mcp_oauth_access_seconds=_positive(section, "mcp_oauth_access_minutes", ceiling=24 * 60) * 60,
         mcp_oauth_refresh_seconds=_positive(section, "mcp_oauth_refresh_days", ceiling=90) * 86400,
+        mcp_oauth_dynamic_registration=_flag(section, "mcp_oauth_dynamic_registration"),
+        mcp_oauth_redirect_hosts=tuple(host.lower() for host in _texts(section, "mcp_oauth_redirect_hosts")),
         initial_password_allowed=_choice(section, "initial_password", ("refused", "allowed")) == "allowed",
         invite_seconds=_link_validity(section, "invite_hours", INVITATION_LINK),
         reset_seconds=_link_validity(section, "reset_minutes", RESET_LINK),

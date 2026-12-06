@@ -39,6 +39,7 @@ from src.infrastructure.access.sqlite_policy_activations import POLICY_ACTIVATIO
 from src.infrastructure.identity.argon2_hasher import Argon2idHasher
 from src.infrastructure.identity.jsonl_journal import JsonlRevocationJournal
 from src.infrastructure.identity.mcp_oauth import McpAuthorizationServer
+from src.infrastructure.identity.oauth_client_documents import ClientAdmission
 from src.infrastructure.identity.oidc_client import SingleSignOn
 from src.infrastructure.identity.runtime import AccessRuntime, AccessUnavailable, cedar_engine
 from src.infrastructure.identity.sqlite_store import SqliteIdentityStore
@@ -222,6 +223,7 @@ def mcp_authorization_server(
     return McpAuthorizationServer(
         identity, issuer=settings.public_origin, engagement=engagement,
         lifetimes=OAuthLifetimes(settings.mcp_oauth_access_seconds, settings.mcp_oauth_refresh_seconds),
+        admission=ClientAdmission.stated_by(settings),
     )
 
 

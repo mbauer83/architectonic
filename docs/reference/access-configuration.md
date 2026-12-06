@@ -182,6 +182,8 @@ state these conditions under the field.
 | `auth.mcp_oauth` | `True` | Whether MCP clients may obtain a token by OAuth. It takes effect only with `auth.transport: https`. See [MCP clients](#mcp-clients). |
 | `auth.mcp_oauth_access_minutes` | `60` | Lifetime of an access token issued to an MCP client. At most 1440. |
 | `auth.mcp_oauth_refresh_days` | `30` | Lifetime of the refresh token issued with it. At most 90. |
+| `auth.mcp_oauth_dynamic_registration` | `True` | Whether an MCP client may register itself. With `False`, `/register` is not served, the metadata names no registration endpoint, and only clients that identify themselves by a client metadata document obtain a token. See [MCP clients](#mcp-clients). |
+| `auth.mcp_oauth_redirect_hosts` | `[]` | The host names an MCP client may send the person's answer to, besides their own machine. Empty means any host over HTTPS. See [MCP clients](#mcp-clients). |
 
 A value the backend cannot act on stops it at start with a message naming the setting. It is not
 replaced by a default.
@@ -669,6 +671,20 @@ Clients identify themselves by a client metadata document (an `https://` address
 fetches) or register themselves dynamically. The deployment fetches such a document over HTTPS from
 public addresses only. A deployment whose egress is restricted must allow that request for the
 clients it expects, or those clients register dynamically.
+
+A client registers itself without signing in, and names itself and its redirect address as it likes.
+A client registered as a well-known agent, with a redirect address of its own, can then ask a signed-in
+person to approve it; the consent page shows where the answer goes, and approving hands that client a
+token for the person's reach. Two settings narrow this:
+
+- `auth.mcp_oauth_dynamic_registration: false` stops registration. Clients that identify themselves by a
+  client metadata document still connect, because the document is fetched from the client's own
+  address.
+- `auth.mcp_oauth_redirect_hosts` lists the hosts an answer may go to. The person's own machine
+  (`localhost` and the loopback addresses) is always allowed, which is where desktop and command-line
+  clients receive it. The list applies to registered clients and to clients with a metadata document.
+
+A deployment that has no MCP clients connecting by OAuth sets `auth.mcp_oauth: false`.
 
 &nbsp;
 

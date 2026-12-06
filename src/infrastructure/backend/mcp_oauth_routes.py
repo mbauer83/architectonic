@@ -49,7 +49,10 @@ def is_an_oauth_address(path: str) -> bool:
 def oauth_routes(server: McpAuthorizationServer) -> list[Route]:
     """Every route of the authorization server and of the mounts' resource metadata."""
     issuer = AnyHttpUrl(server.issuer)
-    registration = ClientRegistrationOptions(enabled=True, valid_scopes=list(SCOPES), default_scopes=[SCOPE_READ])
+    # Without dynamic registration, `/register` is not mounted and the metadata names no registration endpoint.
+    registration = ClientRegistrationOptions(
+        enabled=server.admission.dynamic_registration, valid_scopes=list(SCOPES), default_scopes=[SCOPE_READ],
+    )
     revocation = RevocationOptions(enabled=True)
     # The issuer is compared as a string (RFC 8414, RFC 9207): what the document states must be exactly what
     # `iss` carries in an authorization response, so it is stated from the same text, with no slash added.
