@@ -133,7 +133,7 @@ const {
 } = useGraphViewpointExploration(svc, toRef(props, 'adHoc'), {
   clearGraph,
   populate: () => { resetExpansion(); populateFromResult() },
-  loadRoot: () => loadRoot(),
+  loadRoot: () => { void loadRoot() },
 })
 
 const selectedEdgeSummary = computed(() => {
@@ -200,8 +200,8 @@ const { applyDomainClusterLayout, relayout: relayoutForMode, switchLayout } = us
 
 // ── Data loading ─────────────────────────────────────────────────────────────
 
-const { resolveNodeDomain, expandNode, loadRoot } = useFreeExploration({
-  svc, nodes, edges, rootId,
+const { resolveNodeDomain, expandNode, loadRoot, errorMessage: explorationError } = useFreeExploration({
+  svc, nodes, edges, rootId, active: isFreeExploration,
   addNode, addEdge, markExpanded, spreadAroundParent,
   relayout: relayoutForMode, isAggregateNodeId,
   selectNode,
@@ -229,9 +229,9 @@ onMounted(() => {
     return
   }
   void loadViewpointCatalog().then(() => restoreFromAddress())
-  loadRoot()
+  void loadRoot()
 })
-watch(rootId, () => { if (selectedViewpointSlug.value === null) loadRoot() })
+watch(rootId, () => { if (selectedViewpointSlug.value === null) void loadRoot() })
 
 /**
  * Re-apply the arrangement, from whichever half of this surface owns it.
@@ -257,6 +257,11 @@ watch(
   },
 )
 
+const graphErrors = computed(() => [
+  ...(isFreeExploration.value && explorationError.value ? [explorationError.value] : []),
+  ...(snapshotError.value ? [`The snapshot could not be taken: ${snapshotError.value}`] : []),
+])
+
 // ── Selection ────────────────────────────────────────────────────────────────
 
 const onNodeClick = (n: GraphNode) => {
@@ -274,7 +279,7 @@ const onNodeDblClick = (n: GraphNode) => {
     collapseNode(n.id, rootId.value)
     relayoutForMode(n.id)
   } else {
-    expandNode(n.id)
+    void expandNode(n.id)
   }
 }
 
@@ -388,11 +393,12 @@ const showExpandBadge = (n: GraphNode) =>
         @retry="rerunViewpoint"
       />
       <p
-        v-if="snapshotError"
-        class="snapshot-error"
+        v-for="message in graphErrors"
+        :key="message"
+        class="graph-error"
         role="status"
       >
-        The snapshot could not be taken: {{ snapshotError }}
+        {{ message }}
       </p>
       <GraphCanvas
         ref="canvasRef"
@@ -460,7 +466,7 @@ const showExpandBadge = (n: GraphNode) =>
 .view-as-link { font-size: 12px; color: var(--indigo-text); text-decoration: none; border: 1px solid var(--indigo-border); border-radius: 6px; padding: 3px 9px; margin-right: 10px; }
 .view-as-link:hover { background: var(--indigo-soft); }
 
-.snapshot-error {
+.graph-error {
   margin: 0; padding: 8px 16px; font-size: 13px; color: var(--danger-strong); background: var(--danger-soft);
 }
 

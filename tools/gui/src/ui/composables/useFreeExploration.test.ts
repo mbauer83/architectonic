@@ -1,6 +1,7 @@
 import { Effect } from 'effect'
 import { ref } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { NetworkError } from '../../domain/errors'
 import { useForceGraph } from './useForceGraph'
 import { useFreeExploration } from './useFreeExploration'
 
@@ -60,17 +61,20 @@ const entity = (id: string) => ({
 
 /** Enough of `ModelService` for exploration, answering from `MODEL`. */
 function fakeService() {
+  const fail = { among: false, connections: false }
+  const problem = new NetworkError({ status: 503, message: 'Connections unavailable' })
   const asked: string[][] = []
   return {
-    asked,
+    asked, fail,
     svc: {
       getEntity: (id: string) => Effect.succeed(entity(id)),
       getConnections: (entityId: string) =>
-        Effect.succeed(
-          MODEL.filter(([s, t]) => s === entityId || t === entityId).map(connection),
-        ),
+        fail.connections
+          ? Effect.fail(problem)
+          : Effect.succeed(MODEL.filter(([s, t]) => s === entityId || t === entityId).map(connection)),
       getConnectionsAmong: (entityIds: readonly string[]) => {
         asked.push([...entityIds])
+        if (fail.among) return Effect.fail(problem)
         const inSet = new Set(entityIds)
         return Effect.succeed(MODEL.filter(([s, t]) => inSet.has(s) && inSet.has(t)).map(connection))
       },
@@ -80,36 +84,35 @@ function fakeService() {
 
 function explorer(rootId: string) {
   const graph = useForceGraph(() => 1200, () => 800)
-  const { svc, asked } = fakeService()
+  const { svc, asked, fail } = fakeService()
+  const root = ref(rootId)
+  const relayout = vi.fn()
   const exploration = useFreeExploration({
     svc,
     nodes: graph.nodes,
     edges: graph.edges,
-    rootId: ref(rootId),
+    rootId: root,
+    active: ref(true),
     addNode: graph.addNode,
     addEdge: graph.addEdge,
     markExpanded: graph.markExpanded,
     spreadAroundParent: graph.spreadAroundParent,
-    relayout: () => {},
+    relayout,
     isAggregateNodeId: (id: string) => id.startsWith('agg:'),
     selectNode: () => {},
   })
-  return { graph, exploration, asked }
+  return { graph, exploration, asked, root, fail, relayout }
 }
 
 /** The drawn edges as `source→target` pairs, order-independent. */
 const drawn = (graph: ReturnType<typeof useForceGraph>): Set<string> =>
   new Set(graph.edges.value.map((e) => `${e.source}→${e.target}`))
 
-/** Exploration publishes from promise callbacks; let them run. */
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
-
 describe('the first hop draws every relation among the nodes it shows', () => {
   it('draws the edge between two neighbours, which no star query names', async () => {
     const { graph, exploration } = explorer(ROOT)
 
-    exploration.loadRoot()
-    await settle()
+    await exploration.loadRoot()
 
     expect(drawn(graph)).toEqual(new Set([
       `${ROOT}→${LEFT}`, `${ROOT}→${RIGHT}`, `${LEFT}→${RIGHT}`,
@@ -119,8 +122,7 @@ describe('the first hop draws every relation among the nodes it shows', () => {
   it('leaves out a relation to an entity it is not showing', async () => {
     const { graph, exploration } = explorer(ROOT)
 
-    exploration.loadRoot()
-    await settle()
+    await exploration.loadRoot()
 
     expect(graph.nodes.value.map((n) => n.id)).not.toContain(OUTSIDE)
     expect(drawn(graph)).not.toContain(`${RIGHT}→${OUTSIDE}`)
@@ -129,8 +131,7 @@ describe('the first hop draws every relation among the nodes it shows', () => {
   it('asks about the nodes it is going to draw, not about one node at a time', async () => {
     const { exploration, asked } = explorer(ROOT)
 
-    exploration.loadRoot()
-    await settle()
+    await exploration.loadRoot()
 
     expect(asked).toEqual([[ROOT, LEFT, RIGHT]])
   })
@@ -139,8 +140,7 @@ describe('the first hop draws every relation among the nodes it shows', () => {
     const { graph, exploration, asked } = explorer(ROOT)
     graph.addNode({ id: 'agg:motivation', label: 'Motivation', type: 'AGG' })
 
-    exploration.loadRoot()
-    await settle()
+    await exploration.loadRoot()
 
     expect(asked.flat()).not.toContain('agg:motivation')
   })
@@ -149,11 +149,9 @@ describe('the first hop draws every relation among the nodes it shows', () => {
 describe('the same nodes give the same graph however they were reached', () => {
   it('expanding a neighbour adds what that neighbour reaches, and no more', async () => {
     const { graph, exploration } = explorer(ROOT)
-    exploration.loadRoot()
-    await settle()
+    await exploration.loadRoot()
 
-    exploration.expandNode(RIGHT)
-    await settle()
+    await exploration.expandNode(RIGHT)
 
     expect(drawn(graph)).toEqual(new Set([
       `${ROOT}→${LEFT}`, `${ROOT}→${RIGHT}`, `${LEFT}→${RIGHT}`, `${RIGHT}→${OUTSIDE}`,
@@ -162,17 +160,51 @@ describe('the same nodes give the same graph however they were reached', () => {
 
   it('reaching the same population by a different route draws the same edges', async () => {
     const viaRight = explorer(ROOT)
-    viaRight.exploration.loadRoot()
-    await settle()
-    viaRight.exploration.expandNode(RIGHT)
-    await settle()
+    await viaRight.exploration.loadRoot()
+    await viaRight.exploration.expandNode(RIGHT)
 
     const viaOutside = explorer(OUTSIDE)
-    viaOutside.exploration.loadRoot()
-    await settle()
-    viaOutside.exploration.expandNode(RIGHT)
-    await settle()
+    await viaOutside.exploration.loadRoot()
+    await viaOutside.exploration.expandNode(RIGHT)
 
     expect(drawn(viaOutside.graph)).toEqual(drawn(viaRight.graph))
+  })
+})
+
+describe('failed neighbourhood reads', () => {
+  it.each(['among', 'connections'] as const)('reports an expansion failure from %s without publishing the hop', async (step) => {
+    const { graph, exploration, fail, relayout } = explorer(ROOT)
+    await exploration.loadRoot()
+    const before = graph.nodes.value.map((node) => ({ ...node }))
+    const beforeEdges = drawn(graph)
+    relayout.mockClear()
+    fail[step] = true
+
+    await exploration.expandNode(RIGHT)
+
+    expect(exploration.errorMessage.value).toContain('Connections unavailable')
+    expect(graph.nodes.value).toEqual(before)
+    expect(drawn(graph)).toEqual(beforeEdges)
+    expect(relayout).not.toHaveBeenCalled()
+
+    fail[step] = false
+    await exploration.expandNode(RIGHT)
+    expect(exploration.errorMessage.value).toBeNull()
+    expect(graph.nodes.value.some((node) => node.id === OUTSIDE)).toBe(true)
+  })
+
+  it('keeps the previous graph when the next root cannot load its complete edge set', async () => {
+    const { graph, exploration, root, fail } = explorer(ROOT)
+    await exploration.loadRoot()
+    const before = graph.nodes.value.map((node) => ({ ...node }))
+    const beforeEdges = drawn(graph)
+    root.value = OUTSIDE
+    fail.among = true
+
+    await exploration.loadRoot()
+
+    expect(exploration.errorMessage.value).toContain('Connections unavailable')
+    expect(graph.nodes.value).toEqual(before)
+    expect(drawn(graph)).toEqual(beforeEdges)
   })
 })

@@ -1,7 +1,8 @@
 import { Effect } from 'effect'
-import type { Ref } from 'vue'
+import { ref, type Ref } from 'vue'
 import type { ConnectionList } from '../../domain'
 import type { ModelService } from '../../application/ModelService'
+import { failureOf, formatEffectError } from '../lib/errors'
 import type { GraphNode } from './useForceGraph'
 import { friendlyEntityName } from '../views/GraphExploreView.helpers'
 
@@ -37,6 +38,7 @@ export interface FreeExplorationDeps {
   nodes: Ref<GraphNode[]>
   edges: Ref<unknown[]>
   rootId: Ref<string>
+  active: Readonly<Ref<boolean>>
   addNode: (node: {
     id: string; label: string; type: string; addedBy?: string
     specializations?: readonly string[]
@@ -62,9 +64,12 @@ export interface FreeExplorationDeps {
 
 export function useFreeExploration(deps: FreeExplorationDeps) {
   const {
-    svc, nodes, edges, rootId, addNode, addEdge, markExpanded, spreadAroundParent,
+    svc, nodes, edges, rootId, active, addNode, addEdge, markExpanded, spreadAroundParent,
     relayout, isAggregateNodeId, selectNode,
   } = deps
+
+  const errorMessage = ref<string | null>(null)
+  let rootGeneration = 0
 
   /** What the model knows about an entity that the graph renders: colour, glyph, label, degree. */
   interface EntityFacts {
@@ -115,18 +120,6 @@ export function useFreeExploration(deps: FreeExplorationDeps) {
   }
 
   /**
-   * Fold a fetched neighbourhood into the graph and re-lay it out.
-   *
-   * The neighbourhood is resolved *before* any of it is published, and then added, positioned
-   * and set moving in one synchronous pass. Publishing first and resolving after — which is
-   * what this used to do — put the new nodes on screen grey and unlabelled at their seeded
-   * scatter positions, held them there for the length of a fetch per node, and then snapped
-   * them somewhere else the moment the domains arrived and the layout could run. Three visible
-   * states for one action, two of which were nothing the user asked to see.
-   *
-   * The root load already worked this way, for the same reason; see `loadRoot`.
-   */
-  /**
    * Every model connection among the nodes the graph is about to hold.
    *
    * Asked for as one question over the whole population rather than assembled from each node's
@@ -141,8 +134,11 @@ export function useFreeExploration(deps: FreeExplorationDeps) {
     return Effect.runPromise(svc.getConnectionsAmong(entityIds))
   }
 
-  const applyNeighbourhood = async (entityId: string, conns: ConnectionList): Promise<void> => {
-    const beforeIds = new Set(nodes.value.map((n) => n.id))
+  const applyNeighbourhood = async (
+    entityId: string, conns: ConnectionList, request: { replace: boolean; current: () => boolean },
+  ): Promise<void> => {
+    const previous = request.replace ? [] : nodes.value
+    const beforeIds = new Set(previous.map((node) => node.id))
     const arrivals = new Map<string, string | undefined>()
     for (const c of conns) {
       const otherId = c.source === entityId ? c.target : c.source
@@ -155,7 +151,7 @@ export function useFreeExploration(deps: FreeExplorationDeps) {
     // holds nothing at all, and on a straggler path it holds a node with no domain yet. Left out,
     // it painted grey and id-labelled while every neighbour arrived coloured, and resolved a fetch
     // later, at which point the domain it added to the legend re-framed the whole graph.
-    const focusOnCanvas = nodes.value.find((n) => n.id === entityId)
+    const focusOnCanvas = previous.find((n) => n.id === entityId)
     const unresolved = focusOnCanvas?.domain ? [...arrivals.keys()] : [entityId, ...arrivals.keys()]
 
     // One parallel round for the whole hop, before anything is shown. This costs no extra
@@ -170,10 +166,12 @@ export function useFreeExploration(deps: FreeExplorationDeps) {
       }),
     ])
 
-    // Synchronous from here: no await, so the nodes appear coloured, labelled and already
-    // seeded around their parent, in a single paint, and then animate. The focus is added here
-    // too when the canvas does not hold it, so that the root and its hop are one transition; see
-    // `loadRoot`.
+    if (!request.current()) return
+    // Commit the whole hop in one paint, including replacement on arrival at a different root.
+    if (request.replace) {
+      nodes.value = []
+      edges.value = []
+    }
     if (!focusOnCanvas) {
       addNode({ id: entityId, label: friendlyEntityName(entityId), type: entityId.split('@')[0] })
     }
@@ -209,41 +207,37 @@ export function useFreeExploration(deps: FreeExplorationDeps) {
       const pending = nodes.value.filter((n) => !n.domain && !isAggregateNodeId(n.id))
       if (pending.length === 0) return
       await Promise.all(pending.map(resolveNodeDomain))
+      if (!request.current()) return
       relayout(entityId)
     }
   }
 
-  const expandNode = (entityId: string): void => {
-    void Effect.runPromise(svc.getConnections(entityId, 'any'))
-      .then((conns: ConnectionList) => applyNeighbourhood(entityId, conns))
+  const loadNeighbourhood = async (entityId: string, replace: boolean): Promise<void> => {
+    const root = rootId.value
+    const generation = rootGeneration
+    const current = () => active.value && rootId.value === root && rootGeneration === generation
+    if (!current()) return
+    errorMessage.value = null
+    try {
+      const connections = await Effect.runPromise(svc.getConnections(entityId, 'any'))
+      if (current()) await applyNeighbourhood(entityId, connections, { replace, current })
+    } catch (reason) {
+      if (current()) {
+        const detail = formatEffectError(failureOf(reason))
+        errorMessage.value = `The neighbourhood could not be loaded: ${detail}`
+      }
+    }
   }
 
-  /**
-   * Open the graph on `rootId` and its first hop.
-   *
-   * Root and first hop are published as one transition. Adding the root on its own first
-   * makes it a population of one, which the canvas dutifully frames — a viewport filled by a
-   * single node — and the neighbourhood arriving a moment later refits to something an order
-   * of magnitude larger. The user sees a zoom flip that corresponds to no state they asked
-   * for. The sidebar is a separate concern and still fills immediately.
-   *
-   * Which is why the root is *not* added here. It used to be, and that was one transition for as
-   * long as the hop published synchronously; resolving the hop before showing it — the fix for
-   * neighbours arriving grey — put a fetch between the two, and the lone root held the screen for
-   * a third of a second again. `applyNeighbourhood` adds whichever of the two the canvas is
-   * missing, in its own synchronous pass, so the pair cannot come apart a third time.
-   */
-  const loadRoot = (): void => {
+  const expandNode = (entityId: string): Promise<void> => loadNeighbourhood(entityId, false)
+
+  const loadRoot = async (): Promise<void> => {
+    rootGeneration++
     if (!rootId.value) return
     const id = rootId.value
-    nodes.value = []
-    edges.value = []
     selectNode(id)
-    void Effect.runPromise(svc.getConnections(id, 'any')).then(async (conns: ConnectionList) => {
-      if (rootId.value !== id) return // superseded by a newer root while the fetch was in flight
-      await applyNeighbourhood(id, conns)
-    })
+    await loadNeighbourhood(id, true)
   }
 
-  return { resolveNodeDomain, expandNode, loadRoot }
+  return { resolveNodeDomain, expandNode, loadRoot, errorMessage }
 }
