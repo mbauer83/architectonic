@@ -70,8 +70,9 @@ describe('the Reading panel', () => {
     const reduced = mount({ flowOn: true, reducedMotion: true })
     const toggle = reduced.button('[data-testid="reader-flow"]')
     expect(toggle.getAttribute('aria-disabled')).toBe('true')
-    expect(toggle.getAttribute('aria-pressed')).toBe('false')
-    expect(reduced.host.textContent).toContain('reduced motion')
+    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+    expect(toggle.textContent?.trim()).toBe('Flow on (still)')
+    expect(reduced.host.textContent).toContain('still emphasis')
   })
 
   it('splits the lists honestly, and a row outlines its end on the diagram while hovered or focused', async () => {
