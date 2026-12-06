@@ -2498,7 +2498,8 @@ export interface paths {
         };
         /**
          * Assurance Verify
-         * @description One page of the structural findings this reader may see, errors first, each message once.
+         * @description One page of the structural findings this reader may see, errors first, each message once, with the
+         *     references of the visible nodes whose architecture artifact no longer exists.
          */
         get: operations["assurance_verify_store"];
         put?: never;
@@ -6775,6 +6776,31 @@ export interface components {
             status: "draft" | "active" | "completed" | "archived";
         };
         /**
+         * AssuranceArchitectureReferences
+         * @description The references from visible assurance nodes into the architecture model that need attention.
+         *
+         *     ``dangling_refs`` name an artifact that no longer exists: re-target them to the element that replaced
+         *     it, or remove them. ``proxied_refs`` resolve through a promoted element's proxy. Only the references of
+         *     nodes the reader may see are checked or counted, since a reference names its node.
+         */
+        AssuranceArchitectureReferences: {
+            /** Checked */
+            checked: number;
+            /** Dangling */
+            dangling: number;
+            /** Dangling Refs */
+            dangling_refs: components["schemas"]["AssuranceArchRefRecord"][];
+            /** Proxied */
+            proxied: number;
+            /** Proxied Refs */
+            proxied_refs: components["schemas"]["AssuranceProxiedArchRef"][];
+            /**
+             * Store
+             * @enum {string}
+             */
+            store: "locked" | "unlocked";
+        };
+        /**
          * AssuranceArchRefMove
          * @description One reference a re-targeting moves, named by the node that holds it and its kind.
          *
@@ -7616,6 +7642,22 @@ export interface components {
             visibility_limited: boolean;
         };
         /**
+         * AssuranceProxiedArchRef
+         * @description A reference that resolves, but to a promoted element's proxy rather than the element itself.
+         */
+        AssuranceProxiedArchRef: {
+            /** Arch Artifact Id */
+            arch_artifact_id: string;
+            /** Assurance Node Id */
+            assurance_node_id: string;
+            /** Enterprise Id */
+            enterprise_id: string;
+            /** Ref Type */
+            ref_type: string;
+            /** Resolved At */
+            resolved_at: string | null;
+        };
+        /**
          * AssuranceReferenceTypeOption
          * @description One architecture-reference type, with what it means.
          */
@@ -7897,6 +7939,7 @@ export interface components {
          *     every visible finding, not the page; ``total`` counts the findings the pages walk.
          */
         AssuranceVerifyResponse: {
+            architecture_references: components["schemas"]["AssuranceArchitectureReferences"] | null;
             /** Error Count */
             error_count: number;
             /** Info Count */

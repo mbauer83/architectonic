@@ -25,7 +25,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import Any
 
-from src.infrastructure.assurance.arch_ref_resolver import dangling_arch_refs
+from src.infrastructure.assurance.arch_ref_resolver import architecture_reference_report, dangling_arch_refs
 
 
 class _Store:
@@ -145,3 +145,40 @@ class TestOnlyWhatTheReaderMaySee:
         assert (out["checked"], out["dangling"]) == (1, 1)
         assert [r["assurance_node_id"] for r in out["dangling_refs"]] == ["HAZ@1"]
         assert lookup.queried == ["APP@gone"]
+
+
+class _NodeStore(_Store):
+    def __init__(self, refs: list[dict[str, Any]], node_ids: list[str]) -> None:
+        super().__init__(refs)
+        self._node_ids = node_ids
+
+    def list_nodes(self) -> list[dict[str, Any]]:
+        return [{"node_id": node_id} for node_id in self._node_ids]
+
+
+class _Policy:
+    """Admits the nodes it is told to; the rest are withheld."""
+
+    def __init__(self, admitted: set[str]) -> None:
+        self._admitted = admitted
+
+    def filter_nodes(self, nodes: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
+        seen = [node for node in nodes if node["node_id"] in self._admitted]
+        return seen, len(nodes) - len(seen)
+
+
+class TestTheReportEveryTransportAnswers:
+    """`architecture_reference_report` is what the MCP tool and the REST route both call."""
+
+    def test_it_reports_the_references_of_the_nodes_the_policy_admits(self) -> None:
+        store = _NodeStore([_ref("HAZ@1", "APP@gone"), _ref("HAZ@2", "APP@gone")], ["HAZ@1", "HAZ@2"])
+
+        out = architecture_reference_report(store, _Policy({"HAZ@1"}), _Lookup(set()))  # type: ignore[arg-type]
+
+        assert out is not None
+        assert [r["assurance_node_id"] for r in out["dangling_refs"]] == ["HAZ@1"]  # type: ignore[union-attr]
+
+    def test_without_an_architecture_model_it_claims_nothing(self) -> None:
+        """No lookup is not "nothing dangles": the answer is absent rather than clean."""
+        store = _NodeStore([_ref("HAZ@1", "APP@gone")], ["HAZ@1"])
+        assert architecture_reference_report(store, _Policy({"HAZ@1"}), None) is None  # type: ignore[arg-type]

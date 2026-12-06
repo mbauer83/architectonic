@@ -176,7 +176,7 @@ def register_read_tools(server: MCPServer) -> None:
             verification_page,
             visible_verification,
         )
-        from src.infrastructure.assurance.arch_ref_resolver import dangling_arch_refs  # noqa: PLC0415
+        from src.infrastructure.assurance.arch_ref_resolver import architecture_reference_report  # noqa: PLC0415
         from src.infrastructure.assurance.architecture_basis import shared_artifact_lookup  # noqa: PLC0415
         from src.infrastructure.assurance.reference_vocab import provisions_by_source  # noqa: PLC0415
 
@@ -191,12 +191,9 @@ def register_read_tools(server: MCPServer) -> None:
         # modelling gap, and this is the read that surfaces gaps. Reported separately from
         # the store's own findings because it is a statement about the *pair* of models,
         # and it is informational: the architecture is allowed to move on.
-        lookup = shared_artifact_lookup()
-        if lookup is not None:
-            visible, _withheld = exposure_policy_of(ctx).filter_nodes(ctx.store.list_nodes())
-            payload["architecture_references"] = dangling_arch_refs(
-                ctx.store, lookup, visible_node_ids=frozenset(str(node["node_id"]) for node in visible),
-            )
+        references = architecture_reference_report(ctx.store, exposure_policy_of(ctx), shared_artifact_lookup())
+        if references is not None:
+            payload["architecture_references"] = references
         return project_page(payload, fields)
 
     @server.tool(

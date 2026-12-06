@@ -25,6 +25,9 @@ from src.infrastructure.rest.contracts.assurance_queries import (
     AssuranceRiskRegisterResponse,
     AssuranceRiskRow,
     AssuranceStatsResponse,
+)
+from src.infrastructure.rest.contracts.assurance_verification import (
+    AssuranceArchitectureReferences,
     AssuranceVerificationIssue,
     AssuranceVerifyResponse,
 )
@@ -125,12 +128,19 @@ def test_a_risk_row_matches_the_row_the_producer_appends() -> None:
 
 # ── verification ──────────────────────────────────────────────────────────────
 
-def test_the_verify_contract_is_the_page_plus_the_exposure_flag() -> None:
-    """The route adds exactly one key to the page. Anything else it added would be undocumented, and
+def test_the_verify_contract_is_the_page_plus_the_exposure_flag_and_the_references() -> None:
+    """The route adds exactly two keys to the page. Anything else it added would be undocumented, and
     anything the producer emits that the DTO omits would be rejected. The page's own three fields are
     spread in from `page_body`, whose keys the envelope contract declares."""
     produced = _returned_keys(_VERIFIER, "verification_page") | set(_fields(PageEnvelope)) | {"items"}
-    assert produced | {"visibility_limited"} == _fields(AssuranceVerifyResponse)
+    assert produced | {"visibility_limited", "architecture_references"} == _fields(AssuranceVerifyResponse)
+
+
+def test_the_reference_report_matches_what_the_resolver_returns() -> None:
+    from src.infrastructure.assurance import arch_ref_resolver
+
+    returned = _returned_keys(pathlib.Path(arch_ref_resolver.__file__), "dangling_arch_refs")
+    assert returned == _fields(AssuranceArchitectureReferences)
 
 
 def test_an_issue_matches_the_issue_the_producer_serialises() -> None:
