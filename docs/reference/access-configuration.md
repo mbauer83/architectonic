@@ -238,6 +238,11 @@ export ARCH_MAIL_PASSWORD_FILE=/run/secrets/mail-password
 Each message is attempted once. When the server does not take it, the administrator who asked is
 told why, and asking again sends a new link.
 
+Anyone can ask for a reset on the login page by typing a login name or an e-mail address, and the
+answer is the same whether or not an account was found. An account is sent such a reset at most once
+in five minutes and five times a day. While a link an administrator issued is still usable, a request
+sends nothing, so it cannot end that link.
+
 ### The wording of the messages
 
 There are two messages: `invitation`, for a new account, and `reset`. Each has a built-in English

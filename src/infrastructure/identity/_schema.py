@@ -228,6 +228,12 @@ CREATE TABLE IF NOT EXISTS login_failures_by_address (
     PRIMARY KEY (principal_id, address)
 ) STRICT;
 
+CREATE TABLE IF NOT EXISTS reset_requests (
+    principal_id TEXT NOT NULL REFERENCES accounts (id),
+    at INTEGER NOT NULL
+) STRICT;
+CREATE INDEX IF NOT EXISTS reset_requests_by_principal ON reset_requests (principal_id, at);
+
 CREATE TABLE IF NOT EXISTS password_changes_due (
     principal_id TEXT PRIMARY KEY REFERENCES accounts (id),
     since INTEGER NOT NULL

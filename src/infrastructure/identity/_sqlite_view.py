@@ -177,6 +177,12 @@ class SqliteIdentityView:
         )
         return tuple(_link(row) for row in rows)
 
+    def reset_requests_since(self, principal_id: PrincipalId, since: int) -> int:
+        row = self._one(
+            "SELECT COUNT(*) AS sent FROM reset_requests WHERE principal_id = ? AND at > ?", principal_id, since,
+        )
+        return int(row["sent"]) if row else 0
+
     def address_conflicts(self) -> Mapping[PrincipalId, tuple[str, int]]:
         rows = self._all("SELECT principal_id, provider_address, since FROM address_conflicts")
         return {PrincipalId(row["principal_id"]): (row["provider_address"], row["since"]) for row in rows}
