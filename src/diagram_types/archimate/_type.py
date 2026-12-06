@@ -29,6 +29,11 @@ class _ConfiguredArchimateDiagramType(_ConfiguredOntologyDiagramType):
         return True
 
     @property
+    def finishes_relation_notation(self) -> bool:
+        """An ArchiMate view draws each relation in the standard's notation, which PlantUML cannot always express."""
+        return True
+
+    @property
     def renderer(self) -> DiagramRenderer:
         from src.infrastructure.rendering.archimate_puml_renderer import ArchimatePumlRenderer  # noqa: PLC0415
 

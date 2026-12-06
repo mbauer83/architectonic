@@ -1,31 +1,53 @@
-"""The one step every image path takes after PlantUML has drawn a diagram: draw it from its layout, if it states one.
+"""The one step every image path takes after PlantUML has drawn a diagram: finish the picture as the diagram states.
 
-PlantUML stays the notation. A diagram without a layout is PlantUML's picture byte for byte, and a
-diagram with one is that picture composed again from the layout (`layout.composer`). Every path that
-produces an image of a stored diagram — the stored SVG and PNG, the lensed view, the download —
-asks here, so none of them can draw a laid-out diagram some other way, or forget to.
+PlantUML stays the notation, and two things are done to its picture after it, in this order:
 
-A PNG of a laid-out diagram is rasterised from the composed SVG, at the density PlantUML's own PNG
-would have, since PlantUML never draws the composed picture. A diagram type that draws its own SVG
-is rasterised the same way, and for the same reason.
+* **Relation notation.** A diagram whose type draws its relations in their declared notation
+  (`finishes_relation_notation`) has each relation PlantUML drew otherwise corrected from the one notation
+  declaration (`notation_correction`): its line ends and its dash style, and nothing else. This is the one
+  exception to "an automatic diagram is PlantUML's picture byte for byte", and it is narrow by decision:
+  PlantUML omits or conflates notation the ArchiMate standard defines — serving and triggering share an
+  arrowhead, flow and influence share one, assignment has no ball — and a picture may be corrected there.
+  No route, position, box or label is changed, and a picture none of whose relations needed it is handed
+  back unchanged.
+* **Layout.** A diagram with a layout is that picture composed again from the layout (`layout.composer`),
+  which carries each relation's decorations, corrected or not, to where its line now ends.
 
-A picture that cannot be composed is drawn as PlantUML drew it, with a warning saying why: a diagram
-drawn in its automatic arrangement is still a true picture of it.
+Every path that produces an image of a stored diagram — the stored SVG and PNG, the lensed view, the
+download, the canvas — asks here, so none of them can draw a diagram some other way, or forget to.
+PlantUML's own picture is what the drawn-picture cache keeps (`plantuml_pictures`), so a picture recalled
+from it is finished like one just drawn.
+
+A PNG of a finished picture is rasterised from its SVG, at the density PlantUML's own PNG would have, since
+PlantUML never draws the finished picture. A diagram type that draws its own SVG is rasterised the same
+way, and for the same reason.
+
+A picture that cannot be finished is drawn as PlantUML drew it, with a warning saying why: a diagram drawn
+in its automatic arrangement, in PlantUML's notation, is still a true picture of it.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from defusedxml.ElementTree import fromstring
 
 from src.application.modeling.diagram_layout_statement import DeclaresElementKinds, laid_out_diagram
+from src.application.modeling.diagram_relation_notation import notated_relations
 from src.application.verification._verifier_rules_rendered_picture import DrawnForSource
 from src.config.settings import plantuml_limit_size, render_dpi
+from src.domain.diagrams.layout.drawn_notation import NotatedRelation
 from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
 from src.infrastructure.rendering.layout.composer import NotComposed, compose
+from src.infrastructure.rendering.layout.notation_correction import with_declared_notation
 from src.infrastructure.rendering.svg_extent import declared_extent
 from src.infrastructure.rendering.svg_to_png import draw_svg_to_png
+
+if TYPE_CHECKING:
+    from src.application.runtime_catalogs import RuntimeCatalogs
 
 #: An opaque page, as every PlantUML PNG has: a transparent diagram PNG shows its black text on black in
 #: any dark viewer, and the GSN legend disappeared that way.
@@ -63,6 +85,24 @@ class NoCanvasSizeError(ValueError):
     """An SVG that states no size to rasterise it at."""
 
 
+@dataclass(frozen=True)
+class Finishing:
+    """How a diagram's picture is finished after PlantUML: the layout it is composed from, if it states one, and
+    the declared notation of each relation it draws, where its type draws relations in theirs."""
+
+    laid_out: LaidOutDiagram | None = None
+    notated: Mapping[str, NotatedRelation] = field(default_factory=dict)
+
+    @property
+    def redraws(self) -> bool:
+        """Whether the picture may be other than PlantUML's, so that a PNG of it is rasterised from its SVG."""
+        return self.laid_out is not None or bool(self.notated)
+
+
+#: The finishing of a picture no stored diagram states anything about: PlantUML's, as drawn.
+AS_DRAWN = Finishing()
+
+
 def stored_layout(diagram_path: Path, ontology: DeclaresElementKinds) -> LaidOutDiagram | None:
     """What the diagram stored at *diagram_path* is drawn from, or None for PlantUML's own arrangement."""
     from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file  # noqa: PLC0415
@@ -70,14 +110,36 @@ def stored_layout(diagram_path: Path, ontology: DeclaresElementKinds) -> LaidOut
     return laid_out_diagram(parse_diagram_file(diagram_path).frontmatter, ontology)
 
 
-def drawn_from_layout(plantuml_svg: str, laid_out: LaidOutDiagram | None) -> tuple[str, list[str]]:
-    """*plantuml_svg* composed from *laid_out*, or unchanged where there is none; and any warning."""
+def finishing_of(frontmatter: Mapping[str, object], catalogs: RuntimeCatalogs) -> Finishing:
+    """How the picture of the diagram *frontmatter* states is finished."""
+    return Finishing(
+        laid_out=laid_out_diagram(frontmatter, catalogs.ontology),
+        notated=notated_relations(frontmatter, catalogs.ontology, catalogs.connections.relation_notation),
+    )
+
+
+def stored_finishing(diagram_path: Path, catalogs: RuntimeCatalogs) -> Finishing:
+    """How the picture of the diagram stored at *diagram_path* is finished."""
+    from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file  # noqa: PLC0415
+
+    return finishing_of(parse_diagram_file(diagram_path).frontmatter, catalogs)
+
+
+def _composed(plantuml_svg: str, laid_out: LaidOutDiagram | None) -> tuple[str, list[str]]:
     if laid_out is None:
         return plantuml_svg, []
     composed = compose(plantuml_svg, laid_out)
     if isinstance(composed, NotComposed):
         return plantuml_svg, [f"Drawn in its automatic arrangement: its layout could not be applied ({composed.met})"]
     return composed, []
+
+
+def finished_picture(plantuml_svg: str, finishing: Finishing) -> tuple[str, list[str]]:
+    """*plantuml_svg* finished as *finishing* says — its relation notation corrected, then composed from its
+    layout — or as much of that as can be done; and a warning for each step that could not."""
+    corrected, uncorrected = with_declared_notation(plantuml_svg, finishing.notated)
+    composed, uncomposed = _composed(corrected, finishing.laid_out)
+    return composed, [*uncorrected, *uncomposed]
 
 
 def png_like_plantuml(svg: str) -> bytes:
@@ -97,18 +159,20 @@ def png_like_plantuml(svg: str) -> bytes:
 def drawn_for_source(plantuml_svg: str, loc: str) -> DrawnForSource:
     """What is drawn for the diagram stored at *loc*, given PlantUML's picture of it, and whether it is laid out.
 
-    For the verifier, which judges the picture a reader sees: a laid-out diagram's is the composed one.
-    A source that cannot be read as a diagram, or whose layout cannot be applied, is PlantUML's.
+    For the verifier, which judges the picture a reader sees: its relation notation finished, and a laid-out
+    diagram's composed. A source that cannot be read as a diagram is PlantUML's; one whose layout cannot be
+    applied is the corrected picture in its automatic arrangement.
     """
     from src.infrastructure.app_bootstrap import process_runtime_catalogs  # noqa: PLC0415
 
     try:
-        laid_out = stored_layout(Path(loc), process_runtime_catalogs().ontology)
+        finishing = stored_finishing(Path(loc), process_runtime_catalogs())
     except (OSError, UnicodeDecodeError, ValueError):
         return DrawnForSource(plantuml_svg)
-    if laid_out is None:
-        return DrawnForSource(plantuml_svg)
-    composed = compose(plantuml_svg, laid_out)
+    corrected, _uncorrected = with_declared_notation(plantuml_svg, finishing.notated)
+    if finishing.laid_out is None:
+        return DrawnForSource(corrected)
+    composed = compose(corrected, finishing.laid_out)
     if isinstance(composed, NotComposed):
-        return DrawnForSource(plantuml_svg, unroutable=composed.relations_unroutable)
+        return DrawnForSource(corrected, unroutable=composed.relations_unroutable)
     return DrawnForSource(composed, laid_out=True)

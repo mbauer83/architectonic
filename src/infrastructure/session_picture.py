@@ -3,8 +3,8 @@
 The layout is the one Save reconciles (`diagram_layout_reconciliation`) — the stored one, or none where the
 session returned the diagram to automatic layout, with the session's moves applied and what appeared placed
 — and the picture is PlantUML's, composed from it as every stored picture is (`laid_out_rendering`). A
-diagram with no layout is PlantUML's picture byte for byte. A type not laid out on the canvas states no
-layout at all, and its picture is PlantUML's.
+diagram with no layout is PlantUML's picture with only its relation notation finished. A type not laid out
+on the canvas states no layout at all, and its picture is PlantUML's, finished the same way.
 """
 
 from __future__ import annotations
@@ -12,23 +12,23 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from src.application.modeling.diagram_layout_statement import (
-    DeclaresElementKinds,
-    joined_to_its_picture,
-    own_shapes_of,
-)
+from src.application.modeling.diagram_layout_statement import joined_to_its_picture, own_shapes_of
 from src.domain.diagrams.layout.geometry import Extent
 from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
 from src.domain.diagrams.layout.layout_block import read_layout
 from src.domain.diagrams.layout.picture_checks import KEPT_BY_THE_ROUTER, check_picture
 from src.domain.diagrams.layout.rendered_picture import RenderedPicture
 from src.infrastructure.diagram_layout_reconciliation import LayoutChange, reconciled_source_and_layout
-from src.infrastructure.rendering.laid_out_rendering import drawn_from_layout
+from src.infrastructure.rendering.laid_out_rendering import Finishing, finished_picture, finishing_of
 from src.infrastructure.rendering.layout.carried_shapes import owners_of
 from src.infrastructure.rendering.layout.drawn_lines import drawn_lines
 from src.infrastructure.rendering.layout.plantuml_svg_reader import read_rendered_picture
 from src.infrastructure.rendering.puml_runtime import render_puml_svg
+
+if TYPE_CHECKING:
+    from src.application.runtime_catalogs import RuntimeCatalogs
 
 
 @dataclass(frozen=True)
@@ -95,13 +95,16 @@ def _lines(svg: str | None, diagram: LaidOutDiagram, layout: Mapping[str, object
 
 def drawn_with_layout(
     stored: Mapping[str, object], statements: Mapping[str, object], source: str, change: LayoutChange | None, *,
-    repo_root: Path, ontology: DeclaresElementKinds, diagram_type: str,
+    repo_root: Path, catalogs: RuntimeCatalogs, diagram_type: str,
 ) -> SessionPicture:
     """The picture of the diagram *statements* describe, generated as *source*, after the layout *change*; a
-    *change* of None states that the type is not laid out on the canvas."""
+    *change* of None states that the type is not laid out on the canvas. Finished as a stored picture is
+    (`laid_out_rendering`): its relation notation corrected, and composed from the layout where there is one."""
+    notated = finishing_of(statements, catalogs).notated
     if change is None:
-        svg, warnings = render_puml_svg(source, repo_root, diagram_type)
+        svg, warnings = render_puml_svg(source, repo_root, diagram_type, finishing=Finishing(notated=notated))
         return SessionPicture(svg, warnings, None)
+    ontology = catalogs.ontology
     source, layout = reconciled_source_and_layout(
         stored, statements, source, change, repo_root=repo_root, ontology=ontology,
     )
@@ -112,11 +115,17 @@ def drawn_with_layout(
     )
     records = {alias: record for record, alias in own_shapes_of(statements, ontology).items()}
     joined = joined_to_its_picture(statements, stated, ontology)
-    if svg is None or stated.states_nothing():
+    if svg is None:
         return SessionPicture(svg, warnings, layout, breaches=_breaches(svg, records, laid_out=False),
                               lines=_lines(svg, joined, layout))
-    composed, why = drawn_from_layout(svg, joined)
-    drawn = read_rendered_picture(svg)
-    return SessionPicture(composed, [*warnings, *why], layout, laid_out=not why, breaches=_breaches(
+    corrected, uncorrected = finished_picture(svg, Finishing(notated=notated))
+    if stated.states_nothing():
+        return SessionPicture(corrected, [*warnings, *uncorrected], layout,
+                              breaches=_breaches(corrected, records, laid_out=False),
+                              lines=_lines(corrected, joined, layout))
+    # Corrected first and composed second, as `finished_picture` does it, so that a warning here is the layout's.
+    composed, why = finished_picture(corrected, Finishing(laid_out=joined))
+    drawn = read_rendered_picture(corrected)
+    return SessionPicture(composed, [*warnings, *uncorrected, *why], layout, laid_out=not why, breaches=_breaches(
         composed, records, laid_out=not why, drawn=drawn if isinstance(drawn, RenderedPicture) else None),
         lines=_lines(composed, joined, layout))

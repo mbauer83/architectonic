@@ -37,7 +37,7 @@ class DrawnLine:
 def drawn_lines(picture: RenderedPicture, diagram: LaidOutDiagram) -> list[DrawnLine]:
     """Every line of *picture* that *diagram* states a relation for, by its key."""
     lines: list[DrawnLine] = []
-    for index, drawn_as in sorted(relation_keys_by_index(picture, diagram).items()):
+    for index, drawn_as in sorted(relation_keys_by_index(picture, diagram.relations).items()):
         relation = picture.relations[index]
         course = list(square_course(relation.path))
         ends = [text_extent(words) for words in relation.end_words]

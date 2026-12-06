@@ -25,6 +25,7 @@ from src.infrastructure.rendering.layout._svg_drawing import (
     measured_words,
     outline_extent,
     path_course,
+    stroke_dashes,
     tag_of,
 )
 
@@ -265,6 +266,7 @@ def read_relation(
         second_marks=tuple(mark for mark, _element in second_marks),
         words=measured_words(label),
         end_words=(measured_words(at_ends[0]), measured_words(at_ends[1])),
+        dashes=stroke_dashes(line),
     )
     markup = RelationMarkup(
         group=group,

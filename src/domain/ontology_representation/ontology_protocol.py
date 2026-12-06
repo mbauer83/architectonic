@@ -263,6 +263,16 @@ class DiagramTypeModule(Protocol):
         """
         ...
 
+    @property
+    def finishes_relation_notation(self) -> bool:
+        """Whether a picture of this type has each relation drawn in the notation its connection type declares.
+
+        PlantUML draws the picture; where it cannot express a relation's declared notation — line ends, dash
+        style — the server corrects that relation afterwards from the declaration, and nothing else. False for a
+        type whose relations are drawn in a notation of its own, or in the one PlantUML draws.
+        """
+        ...
+
     def own_shape_aliases(self, diagram_entities: object) -> Mapping[str, str]:
         """The shapes a diagram of this type draws for records it holds itself, each by the record's id, with the
         alias the picture draws it under: what a layout places and a picture of it is joined to (a data-type

@@ -31,6 +31,7 @@ from src.domain.ontology_representation.artifact_types import DiagramRecord, Ent
 from src.domain.ontology_representation.profile_registry import ProfileRegistry
 from src.domain.ontology_representation.specializations import SpecializationCatalog
 from src.domain.viewpoints.viewpoint_condition_validation import RegistrySnapshot
+from src.infrastructure.rendering.laid_out_rendering import AS_DRAWN
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers.diagrams import _serving
 from src.infrastructure.rest.routers.viewpoints._freshness import (
@@ -67,16 +68,28 @@ def _entity() -> EntityRecord:
 
 
 class _Connections:
-    """The one catalogue question the legend asks: how each relationship is drawn."""
+    """The catalogue's one question, asked whole by the legend and per type by the picture: how each relationship
+    is drawn."""
+
+    _NOTATIONS = {"archimate-realization": {"line": "dashed", "source": "none", "target": "hollow-triangle"}}
 
     def all_relation_notations(self) -> dict[str, dict[str, str]]:
-        return {"archimate-realization": {"line": "dashed", "source": "none", "target": "hollow-triangle"}}
+        return self._NOTATIONS
+
+    def relation_notation(self, conn_type: str) -> dict[str, str]:
+        return self._NOTATIONS.get(conn_type, {})
 
 
 class _Ontology:
     @staticmethod
     def all_entity_types() -> dict[str, object]:
         return {}
+
+    @staticmethod
+    def finishes_relation_notation(diagram_type: str) -> bool:
+        """No: both routes draw the same picture either way, and this one is about the body they draw it from."""
+        del diagram_type
+        return False
 
 
 class _Catalogs:
@@ -140,7 +153,7 @@ def rendered(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[s
         extra={},
     )
     seen: dict[str, list[str]] = {
-        "svg": [], "bytes": [], "svg_restyler": [], "bytes_restyler": [], "svg_layout": [], "bytes_layout": [],
+        "svg": [], "bytes": [], "svg_restyler": [], "bytes_restyler": [], "svg_finishing": [], "bytes_finishing": [],
     }
 
     monkeypatch.setattr(s, "maybe_engagement_root", lambda: tmp_path)
@@ -174,10 +187,10 @@ def rendered(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[s
         diagram_type: str | None = None,
         *,
         restyle_prepared: Callable[[str], str] | None = None,
-        laid_out: object = None,
+        finishing: object = None,
     ) -> tuple[str, list[str]]:
         seen["svg"].append(body)
-        seen["svg_layout"].append(laid_out)  # type: ignore[arg-type]
+        seen["svg_finishing"].append(finishing)  # type: ignore[arg-type]
         seen["svg_restyler"].append(restyle_prepared)  # type: ignore[arg-type]
         return "<svg>rendered</svg>", []
 
@@ -188,10 +201,10 @@ def rendered(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[s
         diagram_type: str | None,
         *,
         restyle_prepared: Callable[[str], str] | None = None,
-        laid_out: object = None,
+        finishing: object = None,
     ) -> tuple[bytes, str, list[str]]:
         seen["bytes"].append(body)
-        seen["bytes_layout"].append(laid_out)  # type: ignore[arg-type]
+        seen["bytes_finishing"].append(finishing)  # type: ignore[arg-type]
         seen["bytes_restyler"].append(restyle_prepared)  # type: ignore[arg-type]
         return b"rendered", "image/png", []
 
@@ -221,8 +234,8 @@ class TestTheExportIsTheDisplay:
         assert _get(rendered, f"/api/diagrams/{_ID}/download", format="png", **_LENS).status_code == 200
 
         assert rendered["svg"] == rendered["bytes"]
-        # The diagram states no layout, so neither draws one; both ask the same owner whether there is one.
-        assert rendered["svg_layout"] == rendered["bytes_layout"] == [None]
+        # The diagram states nothing to finish its picture with; both ask the same owner whether there is anything.
+        assert rendered["svg_finishing"] == rendered["bytes_finishing"] == [AS_DRAWN]
 
     def test_both_routes_agree_about_turning_the_element_kinds_down(self, rendered: dict) -> None:
         """Muting reaches the renderer as a restyler rather than inside the body, so "the export is

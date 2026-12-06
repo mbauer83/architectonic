@@ -128,6 +128,8 @@ class DrawnRelation:
     words: tuple[MeasuredWord, ...] = ()
     #: The text set at each end — a multiplicity, a role name, a qualifier — first end, then second.
     end_words: tuple[tuple[MeasuredWord, ...], tuple[MeasuredWord, ...]] = ((), ())
+    #: The line's dash pattern, dash and gap lengths in turn; empty for a solid line.
+    dashes: tuple[float, ...] = ()
 
     @property
     def label(self) -> str:

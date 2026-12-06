@@ -53,6 +53,7 @@ class OntologyCatalog(Protocol):
     def entity_type_prefixes(self) -> Mapping[str, str]: ...
     def matrix_abbreviations_by_connection_type(self) -> Mapping[str, str]: ...
     def own_shape_aliases(self, diagram_type: str, diagram_entities: object) -> Mapping[str, str]: ...
+    def finishes_relation_notation(self, diagram_type: str) -> bool: ...
     def matrix_connection_type_abbreviations(self) -> Mapping[str, str]: ...
 
 
@@ -280,6 +281,11 @@ class OntologyCatalogImpl:
         a type that is not registered."""
         module = self._catalog.find_diagram_type(diagram_type)
         return module.own_shape_aliases(diagram_entities) if module is not None else {}
+
+    def finishes_relation_notation(self, diagram_type: str) -> bool:
+        """Whether a picture of *diagram_type* is drawn in its relations' declared notation; no for an unknown type."""
+        module = self._catalog.find_diagram_type(diagram_type)
+        return module is not None and module.finishes_relation_notation
 
     def matrix_connection_type_abbreviations(self) -> Mapping[str, str]:
         return {ct: abbrev for abbrev, ct in self._matrix_abbrevs.items()}

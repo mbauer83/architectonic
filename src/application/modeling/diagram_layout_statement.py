@@ -17,10 +17,12 @@ from collections.abc import Mapping
 from typing import Protocol
 
 from src.application.modeling.diagram_identities import (
+    StatedRelation,
     alias_by_instance,
     drawn_instances,
-    drawn_relation_ends,
+    drawn_relations_stated,
     occurrences_stated,
+    relations_drawn_between,
     strings_of,
 )
 from src.domain.artifact_id import MalformedArtifactIdError, canonical_entity_key, parse_entity_id
@@ -112,6 +114,14 @@ def _groupings(
     return tuple(_stated(placed, aliases) for placed in placement.groupings)
 
 
+def relations_stated(frontmatter: Mapping[str, object]) -> dict[str, StatedRelation]:
+    """Every relation *frontmatter*'s diagram draws, by key, with its ends and its type."""
+    return drawn_relations_stated(
+        strings_of(frontmatter.get("connection-ids-used")), frontmatter.get("diagram-entities"),
+        frontmatter.get("connections"), frontmatter.get("bindings"),
+    )
+
+
 def laid_out_diagram(frontmatter: Mapping[str, object], ontology: DeclaresElementKinds) -> LaidOutDiagram | None:
     """*frontmatter*'s layout with its joins to a picture made, or None where the diagram is drawn without one."""
     layout = stated_layout(frontmatter)
@@ -128,20 +138,10 @@ def joined_to_its_picture(
     """
     aliases = alias_by_instance(frontmatter, own_shapes_of(frontmatter, ontology))
     kinds = _kinds(frontmatter, aliases, ontology)
-    ends = drawn_relation_ends(
-        strings_of(frontmatter.get("connection-ids-used")), frontmatter.get("diagram-entities"),
-        frontmatter.get("connections"), frontmatter.get("bindings"),
-    )
     return LaidOutDiagram(
         layout=layout,
         instance_by_alias={alias: instance for instance, alias in aliases.items()},
-        relations={
-            key: (aliases[source], aliases[target])
-            for key, ends_stated in ends.items()
-            # A held relation states its ends as written; an instance is known by its canonical spelling.
-            for source, target in [tuple(canonical_entity_key(end) for end in ends_stated)]
-            if source in aliases and target in aliases
-        },
+        relations=relations_drawn_between(relations_stated(frontmatter), aliases),
         groupings=_groupings(frontmatter, aliases, kinds),
         kinds=kinds,
         boxes_are_computed=not states_a_ruled_grouping(frontmatter.get("authored-groupings")),

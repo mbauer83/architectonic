@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import copy
 from dataclasses import dataclass
-from xml.etree import ElementTree
 from xml.etree.ElementTree import Element
 
 from src.domain.diagrams.layout.geometry import Extent
@@ -34,10 +33,8 @@ from src.infrastructure.rendering.layout.plantuml_svg_reader import RenderedDraw
 from src.infrastructure.rendering.layout.relation_drawing import drawn_relation
 from src.infrastructure.rendering.layout.shape_drawing import fitted_box, placed_shape, resized_element
 from src.infrastructure.rendering.layout.surround_placement import carried_by, occupied
-from src.infrastructure.rendering.layout.svg_markup import Motion, drawn_extent, fitted, moved
+from src.infrastructure.rendering.layout.svg_markup import Motion, drawn_extent, fitted, moved, written_svg
 from src.infrastructure.rendering.layout.svg_path_data import written_number
-
-_XLINK_NAMESPACE = "http://www.w3.org/1999/xlink"
 
 
 @dataclass(frozen=True)
@@ -161,6 +158,4 @@ def compose(plantuml_svg: str, diagram: LaidOutDiagram) -> str | NotComposed:
             "no route keeps every rule for the relation between " + "; between ".join(no_route.relations),
             relations_unroutable=no_route.relations,
         )
-    ElementTree.register_namespace("", SVG_NAMESPACE)
-    ElementTree.register_namespace("xlink", _XLINK_NAMESPACE)
-    return ElementTree.tostring(root, encoding="unicode")
+    return written_svg(root)

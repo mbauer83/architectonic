@@ -180,6 +180,11 @@ class DiagramTypeBase:
         in the same session."""
         return self.structure.arrangement is not None
 
+    @property
+    def finishes_relation_notation(self) -> bool:
+        """No, unless the type says so: a picture keeps the relation notation its renderer drew."""
+        return False
+
     def own_shape_aliases(self, diagram_entities: object) -> Mapping[str, str]:
         """None, unless the type draws records it holds as shapes a layout places."""
         del diagram_entities

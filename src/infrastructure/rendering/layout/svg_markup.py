@@ -17,10 +17,12 @@ import copy
 import math
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from xml.etree import ElementTree
 from xml.etree.ElementTree import Element
 
 from src.domain.diagrams.layout.geometry import Extent, Point
 from src.infrastructure.rendering.layout._svg_drawing import (
+    SVG_NAMESPACE,
     Unreadable,
     numbers_of,
     outline_extent,
@@ -30,6 +32,8 @@ from src.infrastructure.rendering.layout._svg_drawing import (
 from src.infrastructure.rendering.layout.svg_path_data import UnreadablePath, moved_path, written_number
 
 Mapped = Callable[[float, float], tuple[float, float]]
+
+_XLINK_NAMESPACE = "http://www.w3.org/1999/xlink"
 
 #: How far above its baseline a line of text reaches, and how far below, as a share of its font size.
 _ASCENT, _DESCENT = 0.93, 0.24
@@ -195,3 +199,10 @@ def drawn_extent(element: Element) -> Extent | None:
     if tag in ("title", "desc"):
         return None
     return outline_extent(element)
+
+
+def written_svg(root: Element) -> str:
+    """The SVG document *root* is, written out with SVG as its default namespace and links under `xlink`."""
+    ElementTree.register_namespace("", SVG_NAMESPACE)
+    ElementTree.register_namespace("xlink", _XLINK_NAMESPACE)
+    return ElementTree.tostring(root, encoding="unicode")

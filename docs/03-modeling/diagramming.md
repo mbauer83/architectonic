@@ -70,8 +70,13 @@ the declaration in place, and the rest of the body is untouched.
 
 **A relationship's line and end markers are declared the same way.** Each connection type states
 its notation structurally — `dashed`, `hollow-triangle at the target` — and its PlantUML spelling
-is derived from that statement, so a rendered diagram and the graph explorer cannot draw the same
-relationship differently. ArchiMate itself assigns no formal meaning to colour and defines no
+is derived from that statement. Where PlantUML has no form for the declared notation, an ArchiMate
+view is corrected after PlantUML has drawn it: serving, access and influence get an open arrowhead, so
+they no longer look like triggering and flow, and assignment gets its ball at the source. Only line ends
+and dash style change; every line keeps its route, and elements and labels stay where PlantUML put
+them. The correction applies to every ArchiMate view, with or without a stored layout, and to its SVG,
+PNG and lensed display alike, so a rendered diagram and the graph explorer draw each relationship the
+same way. A PNG of an ArchiMate view is drawn from the corrected SVG. ArchiMate itself assigns no formal meaning to colour and defines no
 palette; the values here are this product's declaration.
 
 A diagram connection's frontmatter entry can opt in to an inline **multiplicity** annotation

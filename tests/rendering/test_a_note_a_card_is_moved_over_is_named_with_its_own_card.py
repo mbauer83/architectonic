@@ -52,7 +52,7 @@ def _drawn(session: tuple[dict[str, Any], str, Path], patch: dict[str, Any]) -> 
     frontmatter, body, root = session
     return drawn_with_layout(
         frontmatter, frontmatter, body, LayoutChange(patch), repo_root=root,
-        ontology=process_runtime_catalogs().ontology, diagram_type="datatype",
+        catalogs=process_runtime_catalogs(), diagram_type="datatype",
     )
 
 

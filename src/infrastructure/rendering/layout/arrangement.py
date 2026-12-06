@@ -224,7 +224,7 @@ class _Arranging:
         """Which stated relation each relation of the picture is, and whether it is drawn target-first."""
         return {
             index: (drawn.key, drawn.turned)
-            for index, drawn in relation_keys_by_index(self._picture, self._diagram).items()
+            for index, drawn in relation_keys_by_index(self._picture, self._diagram.relations).items()
         }
 
     def bands(self) -> dict[str, Extent]:
