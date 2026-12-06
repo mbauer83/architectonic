@@ -610,6 +610,37 @@ STEPS: tuple[Step, ...] = (
         },
         must_have_written=False,
     ),
+    # A reference's life: registered against the fixture's second entity, moved onto its first — which
+    # the hazard already references the same way, so the move removes it here and adds none — and the
+    # reference left on the first removed. Each address uses the key the store answered with, since the
+    # store canonicalises an artifact id.
+    Step(
+        "assurance_register_arch_ref", "POST", lambda _c: "/api/assurance/arch-refs",
+        lambda c: {
+            "assurance_node_id": c.assurance.hazard_node,
+            "arch_artifact_id": c.fixture_other_entity,
+            "ref_type": "evidenced-by-artifact",
+        },
+        captures="arch_ref_from", captures_field="arch_artifact_id", must_have_written=False,
+    ),
+    Step(
+        "assurance_retarget_arch_refs", "POST", lambda _c: "/api/assurance/arch-refs/retarget",
+        lambda c: {
+            "from_arch_artifact_id": c.created["arch_ref_from"],
+            "to_arch_artifact_id": c.fixture_entity,
+            "dry_run": False,
+        },
+        captures="arch_ref_to", captures_field="to_arch_artifact_id", must_have_written=False,
+    ),
+    Step(
+        "assurance_remove_arch_ref", "DELETE",
+        lambda c: "/api/assurance/arch-refs?" + urllib.parse.urlencode({
+            "assurance_node_id": c.assurance.hazard_node,
+            "arch_artifact_id": c.created["arch_ref_to"],
+            "ref_type": "evidenced-by-artifact",
+        }),
+        expect=(204,), must_have_written=False,
+    ),
     Step(
         "assurance_delete_security_snapshot", "DELETE",
         lambda c: f"/api/assurance/security-snapshots/{_q(c.created['assurance_snapshot'])}",
