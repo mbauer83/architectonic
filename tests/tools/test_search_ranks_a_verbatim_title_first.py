@@ -34,6 +34,7 @@ kind-ordered tier 2 would show no diagram at all for a one-word query.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -152,6 +153,18 @@ class TestAnExactTitleComesFirst:
         store = _Store(entities=[_entity(n, f"sketching type {n}") for n in range(20)] + [_entity(99, _QUERY)])
 
         assert _ranked(store)[0] == "APP@99"
+
+    def test_model_entity_outranks_two_same_named_diagram_entities_for_an_exact_title(self) -> None:
+        title = "Architecture Backend"
+        model_entity = _entity(99, title)
+        diagram_entities = [
+            replace(_entity(1, title), host_diagram_id="ACT@1"),
+            replace(_entity(2, title), host_diagram_id="SEQ@1"),
+        ]
+        store = _Store(entities=[*diagram_entities, model_entity])
+
+        assert _ranked(store, "architecture backend", limit=3) == ["APP@99", "APP@1", "APP@2"]
+        assert _ranked(store, "architecture back", limit=3) == ["APP@1", "APP@2", "APP@99"]
 
     def test_two_exact_matches_of_different_kinds_are_adjacent_at_the_top(self) -> None:
         """`Promote Artifacts` names an entity *and* a diagram in the live repository."""

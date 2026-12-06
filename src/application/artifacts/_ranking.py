@@ -8,6 +8,7 @@ source-length policy's hard limit answering both. What is here is the whole of t
 1. **The title matches what was typed**, in the tiers `title_match` declares: the title is the query,
    begins with it, has a word beginning with each typed word, or contains it. Closest tier first; the
    reader named the thing, or is part way through naming it, so it leads — whatever kind it is.
+   Within the exact tier's entity group, model entities precede same-named diagram-only entities.
 2. **Everything else, by score**, with the kinds interleaved: model content, diagrams and documents
    together, then scratchpads, then — when they become searchable — viewpoints.
 
@@ -36,7 +37,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 
 from src.application.artifacts.title_match import TitleMatch, normalised_terms, title_match
-from src.domain.ontology_representation.artifact_types import SearchHit
+from src.domain.ontology_representation.artifact_types import EntityRecord, SearchHit
 from src.domain.search_records import (
     RECORD_TYPE_ORDER,
     SUBORDINATE_RECORD_ORDER,
@@ -63,6 +64,12 @@ def strongest_first(hit: SearchHit) -> WithinTierKey:
     with the same score came from the same scorer on the same evidence, and which of them a reader sees
     first should not depend on dictionary order."""
     return (-hit.score, 0.0, hit.record.artifact_id)
+
+
+def _exact_title_first(hit: SearchHit) -> WithinTierKey:
+    """Prefer model entities within the exact tier, then use the usual score and id order."""
+    diagram_only = isinstance(hit.record, EntityRecord) and hit.record.host_diagram_id is not None
+    return (float(diagram_only), -hit.score, hit.record.artifact_id)
 
 
 def shortest_title_first(hit: SearchHit) -> WithinTierKey:
@@ -169,10 +176,10 @@ def rank_balanced(hits: Sequence[SearchHit], limit: int, prefer_rt: str | None) 
     return (ranked[: limit - reserved] + subordinate)[:limit]
 
 
-#: How each tier orders its own hits. Where the title *is*, or *begins with*, what was typed, the
-#: scorers' evidence decides; where it only contains the typed words, the shorter title does.
+#: How each tier orders its own hits. Exact matches give model entities priority within their kind.
+#: A prefix uses the score, while the looser tiers give shorter titles priority.
 _WITHIN_TIER: dict[TitleMatch, Callable[[SearchHit], WithinTierKey]] = {
-    TitleMatch.EXACT: strongest_first,
+    TitleMatch.EXACT: _exact_title_first,
     TitleMatch.PREFIX: strongest_first,
     TitleMatch.WORD_PREFIXES: shortest_title_first,
     TitleMatch.INFIX: shortest_title_first,
