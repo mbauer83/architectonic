@@ -2222,6 +2222,9 @@ export interface paths {
          *     sharing its cell — and ``placement`` says which. Found through a cell, all four answered nothing,
          *     and a judgement about them could not be recorded because its digest could not be read.
          *
+         *     The occurrence evidence is stated one page of facts at a time, as the MCP read states it:
+         *     ``limit`` and ``cursor`` page it, and the factors and digests are the same on every page.
+         *
          *     The address is the node, beside ``factor-assessments``: this reads the effective values that
          *     series produces. Anything that is not a visible failure mode is the same 404 the write answers.
          */
@@ -13836,16 +13839,6 @@ export interface components {
             group_id?: string | null;
         };
         /**
-         * FmeaCappedKind
-         * @description How many facts of one kind the evidence holds, and how many a matrix page states.
-         */
-        FmeaCappedKind: {
-            /** Count */
-            count: number;
-            /** Shown */
-            shown: number;
-        };
-        /**
          * FmeaCellDismissal
          * @description Who judged this cell not credible, and why.
          *
@@ -14048,27 +14041,12 @@ export interface components {
             element_id: string;
             /** Key */
             key: string;
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Rationale Draft */
             rationale_draft: string;
-        };
-        /**
-         * FmeaMatrixEvidence
-         * @description Evidence as a matrix page states it: the first facts of each kind, and the count of the rest.
-         *
-         *     ``capped_kinds`` is absent where every fact is stated. The whole draft is the failure mode's own
-         *     factor read (``GET /api/assurance/nodes/{id}/factors``), which the recording surface opens.
-         */
-        FmeaMatrixEvidence: {
-            /** Capped Kinds */
-            capped_kinds?: {
-                [key: string]: components["schemas"]["FmeaCappedKind"];
-            } | null;
-            /** Concern Class */
-            concern_class: string;
-            /** Element Id */
-            element_id: string;
-            /** Rationale Draft */
-            rationale_draft: string;
+            /** Total */
+            total: number;
         };
         /**
          * FmeaMatrixResponse
@@ -14094,7 +14072,7 @@ export interface components {
             analysis_id: string;
             /** Evidence */
             evidence: {
-                [key: string]: components["schemas"]["FmeaMatrixEvidence"];
+                [key: string]: components["schemas"]["FmeaOccurrenceEvidence"];
             };
             /** Next Actions */
             next_actions: {
@@ -14138,6 +14116,31 @@ export interface components {
             unanswered_cells: number;
             /** Worst Action Priority */
             worst_action_priority: ("high" | "medium" | "low" | "indeterminate") | null;
+        };
+        /**
+         * FmeaOccurrenceEvidence
+         * @description One page of what the model already knows about one element under one concern class.
+         *
+         *     ``rationale_draft`` is facts only, one per line, offered to whoever is about to judge an
+         *     occurrence. Nothing in it proposes a rank, which is why a form may pre-fill the rationale and must
+         *     never pre-fill the value.
+         *
+         *     The evidence grows with the element's neighbourhood, so every read states it a page of facts at a
+         *     time: ``total`` counts every fact, and ``next_cursor``, null on the last page, is passed back as
+         *     ``cursor`` to the failure mode's factor read (``GET /api/assurance/nodes/{id}/factors``) for the
+         *     next. A matrix page states the first page of each entry.
+         */
+        FmeaOccurrenceEvidence: {
+            /** Concern Class */
+            concern_class: string;
+            /** Element Id */
+            element_id: string;
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Rationale Draft */
+            rationale_draft: string;
+            /** Total */
+            total: number;
         };
         /** FolderSourceBody */
         FolderSourceBody: {
@@ -28506,7 +28509,12 @@ export interface operations {
     };
     assurance_read_failure_mode_factors: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The evidence's `next_cursor` from the previous page; omitted for the first. */
+                cursor?: string | null;
+                /** @description Facts of the occurrence evidence per page; default 20, at most 200. */
+                limit?: number | null;
+            };
             header?: never;
             path: {
                 node_id: string;

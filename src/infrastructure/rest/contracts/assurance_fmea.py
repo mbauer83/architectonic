@@ -107,33 +107,23 @@ class FmeaCellView(Closed):
 
 
 class FmeaOccurrenceEvidence(Closed):
-    """What the model already knows about one element under one concern class.
+    """One page of what the model already knows about one element under one concern class.
 
     ``rationale_draft`` is facts only, one per line, offered to whoever is about to judge an
     occurrence. Nothing in it proposes a rank, which is why a form may pre-fill the rationale and must
     never pre-fill the value.
+
+    The evidence grows with the element's neighbourhood, so every read states it a page of facts at a
+    time: ``total`` counts every fact, and ``next_cursor``, null on the last page, is passed back as
+    ``cursor`` to the failure mode's factor read (``GET /api/assurance/nodes/{id}/factors``) for the
+    next. A matrix page states the first page of each entry.
     """
 
     element_id: str
     concern_class: str
     rationale_draft: str
-
-
-class FmeaCappedKind(Closed):
-    """How many facts of one kind the evidence holds, and how many a matrix page states."""
-
-    count: int
-    shown: int
-
-
-class FmeaMatrixEvidence(FmeaOccurrenceEvidence):
-    """Evidence as a matrix page states it: the first facts of each kind, and the count of the rest.
-
-    ``capped_kinds`` is absent where every fact is stated. The whole draft is the failure mode's own
-    factor read (``GET /api/assurance/nodes/{id}/factors``), which the recording surface opens.
-    """
-
-    capped_kinds: dict[str, FmeaCappedKind] | None = None
+    total: int
+    next_cursor: str | None
 
 
 class FmeaMatrixRow(Closed):
@@ -182,7 +172,7 @@ class FmeaMatrixResponse(Closed):
     total: int
     next_cursor: str | None
     next_actions: dict[str, str]
-    evidence: dict[str, FmeaMatrixEvidence]
+    evidence: dict[str, FmeaOccurrenceEvidence]
     occurrence_scale: list[str]
 
 

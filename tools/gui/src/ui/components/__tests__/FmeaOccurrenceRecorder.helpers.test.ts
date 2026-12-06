@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { LARGEST_PAGE, walkPagesBy } from '../../../adapters/http/pageWalk'
 import {
   citedFacts,
   factorRequestBody,
   initialDraft,
   isSubmittable,
+  RATIONALE_PAGES,
   recorderErrorMessage,
 } from '../FmeaOccurrenceRecorder.helpers'
 import {
@@ -94,5 +96,48 @@ describe('recorderErrorMessage', () => {
 
   it('still says something when the response carried no detail', () => {
     expect(recorderErrorMessage(500, null)).toBe('The judgement was not recorded.')
+  })
+})
+
+describe('RATIONALE_PAGES', () => {
+  const factorAnswer = (rationale_draft: string, next_cursor: string | null) => ({
+    failure_mode_id: 'FMD@1',
+    occurrence_evidence: { key: 'APP@hub|', element_id: 'APP@hub', concern_class: '', rationale_draft, total: 5, next_cursor },
+  })
+
+  function served(byCursor: Record<string, unknown>) {
+    const asked: string[] = []
+    const fetchPage = (input: string): Promise<Response> => {
+      asked.push(input)
+      const cursor = new URL(input, 'http://x').searchParams.get('cursor') ?? ''
+      return Promise.resolve(new Response(JSON.stringify(byCursor[cursor]), { status: 200 }))
+    }
+    return { asked, fetchPage }
+  }
+
+  it('reads a hub\'s whole rationale by following the cursor of its evidence', async () => {
+    const { asked, fetchPage } = served({
+      '': factorAnswer('- one\n- two', 'a'),
+      a: factorAnswer('- three\n- four', 'b'),
+      b: factorAnswer('- five', null),
+    })
+
+    const walked = await walkPagesBy('/api/assurance/nodes/FMD%401/factors', RATIONALE_PAGES, fetchPage)
+
+    expect(walked.ok && walked.items.join('\n')).toBe('- one\n- two\n- three\n- four\n- five')
+    expect(asked).toEqual([
+      `/api/assurance/nodes/FMD%401/factors?limit=${LARGEST_PAGE}`,
+      `/api/assurance/nodes/FMD%401/factors?limit=${LARGEST_PAGE}&cursor=a`,
+      `/api/assurance/nodes/FMD%401/factors?limit=${LARGEST_PAGE}&cursor=b`,
+    ])
+  })
+
+  it('reads nothing, in one request, where the failure mode has no element', async () => {
+    const { asked, fetchPage } = served({ '': { failure_mode_id: 'FMD@1', occurrence_evidence: null } })
+
+    const walked = await walkPagesBy('/api/assurance/nodes/FMD%401/factors', RATIONALE_PAGES, fetchPage)
+
+    expect(walked.ok && walked.items).toEqual([])
+    expect(asked).toHaveLength(1)
   })
 })

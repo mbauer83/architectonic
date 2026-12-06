@@ -43,30 +43,47 @@ function pageUrl(url: string, cursor: string | null): string {
   return `${path}?${params.toString()}`
 }
 
+/** How a walk reads one answer: its items, and the cursor of the answer after it (null: none). */
+export interface PageReading<T, Envelope> {
+  readonly itemsOf: ItemsOf<T, Envelope>
+  readonly cursorOf: (page: Envelope) => string | null
+}
+
 /**
- * Walk `url`'s pages from the first to the last, reading each page's items through `itemsOf`. A page
- * that does not answer `ok` stops the walk and its status is the outcome, so a locked store (423)
- * reads as locked, never as an empty collection.
+ * Walk `url`'s pages from the first to the last, reading each through `reading`. For an answer that
+ * is not itself the page envelope — one record whose growing part is paged inside it — the reading
+ * says where the items and the cursor are. A page that does not answer `ok` stops the walk and its
+ * status is the outcome, so a locked store (423) reads as locked, never as an empty collection.
  */
-export async function walkEveryPageOf<T, Envelope extends PageEnvelope<unknown>>(
+export async function walkPagesBy<T, Envelope>(
   url: string,
-  itemsOf: ItemsOf<T, Envelope>,
+  reading: PageReading<T, Envelope>,
   fetchPage: PageFetcher = fetchFromServer,
 ): Promise<EveryPage<T, Envelope>> {
   const first = await fetchPage(pageUrl(url, null))
   if (!first.ok) return { ok: false, status: first.status }
   const envelope = await first.json() as Envelope
-  const items: T[] = [...itemsOf(envelope)]
+  const items: T[] = [...reading.itemsOf(envelope)]
   let last = envelope
-  let cursor = envelope.next_cursor ?? null
+  let cursor = reading.cursorOf(envelope)
   while (cursor !== null) {
     const resp = await fetchPage(pageUrl(url, cursor))
     if (!resp.ok) return { ok: false, status: resp.status }
     last = await resp.json() as Envelope
-    items.push(...itemsOf(last))
-    cursor = last.next_cursor ?? null
+    items.push(...reading.itemsOf(last))
+    cursor = reading.cursorOf(last)
   }
   return { ok: true, status: first.status, items, envelope, last }
+}
+
+/** Walk the pages of a collection whose answer is the page envelope, reading each page's items through
+ *  `itemsOf`. */
+export function walkEveryPageOf<T, Envelope extends PageEnvelope<unknown>>(
+  url: string,
+  itemsOf: ItemsOf<T, Envelope>,
+  fetchPage: PageFetcher = fetchFromServer,
+): Promise<EveryPage<T, Envelope>> {
+  return walkPagesBy<T, Envelope>(url, { itemsOf, cursorOf: (page) => page.next_cursor ?? null }, fetchPage)
 }
 
 /** Walk `url`'s pages, taking each page's items as served. */

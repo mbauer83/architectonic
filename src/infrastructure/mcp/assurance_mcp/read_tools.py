@@ -133,7 +133,7 @@ def register_read_tools(server: MCPServer) -> None:
                 node_id, store=ctx.store, policy=policy, read_basis=current_architecture_basis,
             )
             payload["factor_report"] = (
-                report.summary() if isinstance(report, FailureModeFactors) else None
+                report.report() if isinstance(report, FailureModeFactors) else None
             )
         return payload
 

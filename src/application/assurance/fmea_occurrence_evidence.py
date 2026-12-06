@@ -17,7 +17,6 @@ surface that led with them would mis-frame the method. Every surface works fully
 
 from __future__ import annotations
 
-from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
@@ -28,6 +27,11 @@ from src.domain.assurance.fmea_structural_signals import (
     reliance_on,
     sole_providers,
 )
+from src.domain.paging import Page, PageRequest, page_of_ranking
+
+#: How many facts one answer states about an element where the caller names no size. A hub's evidence
+#: runs to hundreds — every stand-in pair sharing a provider is one — and the rest follow the cursor.
+FACTS_PER_PAGE = 20
 
 SECURITY_CONCERN = "security"
 ACCESS_CONNECTION_TYPE = "archimate-access"
@@ -63,29 +67,22 @@ class OccurrenceEvidence:
         """
         return tuple(sorted(f"{fact.kind}:{fact.text}" for fact in self.facts))
 
-    def rationale_draft(self, *, per_kind: int | None = None) -> str:
-        """The pre-populated rationale text: cited facts, one per line, and nothing else.
+    def rationale_draft(self) -> str:
+        """The pre-populated rationale text: every cited fact, one per line, and nothing else."""
+        return drafted(self.facts)
 
-        `per_kind` states at most that many facts of each kind, in their order; `capped_kinds` says
-        how many of each were left out. None states every fact — what the recording surface quotes.
+    def page(self, request: PageRequest) -> Page[CitedFact]:
+        """The facts `request` asks for, in the order they are cited; `FACTS_PER_PAGE` where it names no size.
+
+        The facts have no key of their own — two access relations to one data object state one
+        sentence twice — so the page is cut by position, as a ranking is.
         """
-        return "\n".join(f"- {fact.text}" for fact in self._shown(per_kind))
+        return page_of_ranking(self.facts, limit=request.limit or FACTS_PER_PAGE, cursor=request.cursor)
 
-    def capped_kinds(self, *, per_kind: int) -> dict[str, dict[str, int]]:
-        """Each kind with more facts than `per_kind`: how many it has, and how many are stated."""
-        counts = Counter(fact.kind for fact in self.facts)
-        return {kind: {"count": count, "shown": per_kind} for kind, count in counts.items() if count > per_kind}
 
-    def _shown(self, per_kind: int | None) -> tuple[CitedFact, ...]:
-        if per_kind is None:
-            return self.facts
-        seen: Counter[str] = Counter()
-        shown = []
-        for fact in self.facts:
-            seen[fact.kind] += 1
-            if seen[fact.kind] <= per_kind:
-                shown.append(fact)
-        return tuple(shown)
+def drafted(facts: Sequence[CitedFact]) -> str:
+    """Facts as a rationale quotes them: one per line."""
+    return "\n".join(f"- {fact.text}" for fact in facts)
 
 
 def _structural_facts(element_id: str, edges: Sequence[TypedEdge]) -> list[CitedFact]:

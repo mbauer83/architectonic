@@ -80,7 +80,7 @@ def _report(store: Any, node_id: str, *, assembled: bool = True) -> dict[str, ob
         read_basis=lambda: ArchitectureBasis(assembled=assembled),
     )
     assert isinstance(found, FailureModeFactors)
-    return found.payload()
+    return found.report()
 
 
 

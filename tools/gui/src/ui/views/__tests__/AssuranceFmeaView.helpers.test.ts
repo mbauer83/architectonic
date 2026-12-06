@@ -333,11 +333,11 @@ describe('withPage', () => {
 
   it('keeps the evidence and the next actions every page cited', () => {
     const first = withPage(NOTHING_READ, page([], {
-      evidence: { 'APP@a|': { element_id: 'APP@a', concern_class: '', rationale_draft: '- a' } },
+      evidence: { 'APP@a|': { element_id: 'APP@a', concern_class: '', rationale_draft: '- a', total: 1, next_cursor: null } },
       next_actions: { examine: 'Examine.' },
     }))
     const both = withPage(first, page([], {
-      evidence: { 'APP@c|': { element_id: 'APP@c', concern_class: '', rationale_draft: '- c' } },
+      evidence: { 'APP@c|': { element_id: 'APP@c', concern_class: '', rationale_draft: '- c', total: 1, next_cursor: null } },
       next_actions: { 'link-effect': 'Link.' },
     }))
 

@@ -49,11 +49,10 @@ VERIFICATION_PAGE_SIZE = 25
 SEARCH_PAGE_SIZE = 10
 
 #: A failure mode's read states its factors and the occurrence evidence about its element. The evidence
-#: is the part that grows with the element's neighbourhood, and both reads state it capped — at most
-#: `fmea_evidence_table.FACTS_PER_KIND` facts of each kind, the rest counted — so the answer grows to
-#: that cap and no further. `assurance_fmea_factors` asked with detail='full' states every fact, and
-#: is held to the item budget like any other answer.
-FAILURE_MODE_READ = ITEM.sized_by_what("sized by one failure mode's occurrence evidence, capped per kind of fact")
+#: is the part that grows with the element's neighbourhood, and every read states it a page of facts at
+#: a time (`fmea_occurrence_evidence.FACTS_PER_PAGE` where none is asked for), so the answer grows to
+#: one page and no further; `assurance_fmea_factors` continues it by cursor.
+FAILURE_MODE_READ = ITEM.sized_by_what("sized by one page of a failure mode's occurrence evidence")
 
 #: Authoring guidance asked about nothing answers the type index, a few kilobytes. Asked about a
 #: domain or several types, it answers each type's creation guidance, its composed context and the
