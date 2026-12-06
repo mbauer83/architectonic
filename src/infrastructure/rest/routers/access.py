@@ -94,6 +94,8 @@ def _principal(access: AccessRuntime, principal: Principal, now: int) -> dict[st
 def _state(
     access: AccessRuntime, request: Request, principal: Principal | None, notices: tuple[Notice, ...] = (),
 ) -> dict[str, Any]:
+    readable = readable_engagements(access, principal) if principal is not None else []
+    served = _served.current()
     return {
         "mode": access.settings.mode,
         "transport": access.settings.transport,
@@ -106,9 +108,10 @@ def _state(
             "label": access.sso.label,
             "password_login_for_everyone": access.settings.password_login == "everyone",
         } if access.sso is not None else None,
-        "engagements": readable_engagements(access, principal) if principal is not None else [],
+        "engagements": readable,
         "grants": _own_grants(access, principal),
-        "engagement": engagement.name if (engagement := _served.current()) is not None else None,
+        # Named only to a reader of it: before sign-in it would tell a stranger which names are served.
+        "engagement": served.name if served is not None and served.name in readable else None,
         "password_rule": {
             "minimum_length": MINIMUM_LENGTH, "maximum_length": MAXIMUM_LENGTH, "conditions": list(CONDITIONS),
         },

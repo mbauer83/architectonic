@@ -10,6 +10,10 @@
 #                            caddy-data volume) to the clients' trust stores
 #   an email address       → ACME (e.g. Let's Encrypt) for a publicly resolvable name
 #
+# Strict-Transport-Security comes from the backend (auth.transport: https) and
+# passes through unchanged. With ARCH_SITE_ADDRESS set, compose publishes the
+# app's port 8000 on the Docker host's loopback only, so this is the one way in.
+#
 # Server-Sent Events (/api/events) and MCP streamable-HTTP need unbuffered,
 # long-lived connections; reverse_proxy passes these through by default.
 

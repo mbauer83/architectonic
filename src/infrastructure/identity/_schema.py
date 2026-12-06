@@ -204,6 +204,7 @@ CREATE TABLE IF NOT EXISTS oauth_grants (
 ) STRICT;
 CREATE INDEX IF NOT EXISTS oauth_grants_by_family ON oauth_grants (family);
 CREATE INDEX IF NOT EXISTS oauth_grants_by_principal ON oauth_grants (principal_id);
+CREATE INDEX IF NOT EXISTS oauth_grants_by_client ON oauth_grants (client_id);
 
 CREATE TABLE IF NOT EXISTS token_sources (
     token_id TEXT NOT NULL REFERENCES tokens (id),
@@ -226,6 +227,12 @@ CREATE TABLE IF NOT EXISTS login_failures_by_address (
     last_failure_at INTEGER NOT NULL,
     PRIMARY KEY (principal_id, address)
 ) STRICT;
+
+CREATE TABLE IF NOT EXISTS reset_requests (
+    principal_id TEXT NOT NULL REFERENCES accounts (id),
+    at INTEGER NOT NULL
+) STRICT;
+CREATE INDEX IF NOT EXISTS reset_requests_by_principal ON reset_requests (principal_id, at);
 
 CREATE TABLE IF NOT EXISTS password_changes_due (
     principal_id TEXT PRIMARY KEY REFERENCES accounts (id),

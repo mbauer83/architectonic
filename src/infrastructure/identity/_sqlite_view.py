@@ -177,6 +177,12 @@ class SqliteIdentityView:
         )
         return tuple(_link(row) for row in rows)
 
+    def reset_requests_since(self, principal_id: PrincipalId, since: int) -> int:
+        row = self._one(
+            "SELECT COUNT(*) AS sent FROM reset_requests WHERE principal_id = ? AND at > ?", principal_id, since,
+        )
+        return int(row["sent"]) if row else 0
+
     def address_conflicts(self) -> Mapping[PrincipalId, tuple[str, int]]:
         rows = self._all("SELECT principal_id, provider_address, since FROM address_conflicts")
         return {PrincipalId(row["principal_id"]): (row["provider_address"], row["since"]) for row in rows}
@@ -245,6 +251,10 @@ class SqliteIdentityView:
     def oauth_client(self, client_id: str) -> str | None:
         row = self._one("SELECT document FROM oauth_clients WHERE client_id = ?", client_id)
         return str(row["document"]) if row else None
+
+    def oauth_client_count(self) -> int:
+        row = self._one("SELECT COUNT(*) AS clients FROM oauth_clients")
+        return int(row["clients"]) if row else 0
 
     def oauth_grant(self, secret_hash: str) -> OAuthGrant | None:
         row = self._one(f"SELECT {_OAUTH_GRANT} FROM oauth_grants WHERE secret_hash = ?", secret_hash)

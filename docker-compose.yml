@@ -55,13 +55,16 @@ services:
       # Escape hatch for a setup the composed flags do not fit; wins when set.
       ARCH_GIT_SSH_COMMAND: ${ARCH_GIT_SSH_COMMAND:-}
     ports:
-      # Direct access on the intranet. With the https profile, restrict it to the
-      # loopback (ARCH_APP_BIND=127.0.0.1) or firewall it, so clients reach the app
-      # only through Caddy.
+      # Direct access on the intranet: every interface of the Docker host. Once
+      # ARCH_SITE_ADDRESS is stated (the https profile), the loopback only, so
+      # clients reach the app through Caddy alone; Docker publishes past a host
+      # firewall such as ufw, so the bind is what closes the port. ARCH_APP_BIND,
+      # where stated, wins either way. (Compose cannot key a default on the active
+      # profile, so it is keyed on the variable that profile needs.)
       # ARCH_APP_PORT changes the PUBLISHED (host-side) port only; inside the
       # container the app always listens on :8000, which is why the healthcheck
       # below hardcodes it — it probes from inside the container's namespace.
-      - "${ARCH_APP_BIND:-0.0.0.0}:${ARCH_APP_PORT:-8000}:8000"
+      - "${ARCH_APP_BIND:-${ARCH_SITE_ADDRESS:+127.0.0.1}}:${ARCH_APP_PORT:-8000}:8000"
     # ── Hardening ───────────────────────────────────────────────────────────────
     # The image runs as uid 10001 with a read-only root filesystem: it writes only
     # to the volumes below and to two tmpfs mounts, /tmp (PlantUML and git scratch

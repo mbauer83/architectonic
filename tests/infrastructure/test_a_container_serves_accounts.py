@@ -106,3 +106,24 @@ def test_an_intranet_without_a_dns_name_is_served_at_its_ipv4_address(monkeypatc
     assert (settings.public_origin, settings.public_host) == ("http://10.20.30.40:8000", "10.20.30.40")
     assert allowed_hosts().permits("10.20.30.40:8000")
     assert not allowed_hosts().permits("10.20.30.41:8000")
+
+
+def test_with_the_site_address_of_the_https_profile_port_8000_is_published_on_the_loopback_only() -> None:
+    """[E14] Compose cannot key a default on the active profile, so the bind is keyed on the variable the https
+    profile needs: unset, every interface (the intranet setup); with ARCH_SITE_ADDRESS, the loopback; a stated
+    ARCH_APP_BIND wins. Rendered by `docker compose config`, this gives no host address, `127.0.0.1` and the
+    stated one; a port Docker publishes is not held back by a host firewall, so the bind is what closes it."""
+    (published,) = _COMPOSE["services"]["app"]["ports"]
+
+    assert published == "${ARCH_APP_BIND:-${ARCH_SITE_ADDRESS:+127.0.0.1}}:${ARCH_APP_PORT:-8000}:8000"
+
+
+def test_the_example_env_states_neither_the_bind_nor_the_site_address() -> None:
+    """An active line in `.env.example` would decide the bind for every posture that copies it."""
+    stated = {
+        line.split("=", 1)[0].strip()
+        for line in (REPO_ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
+        if "=" in line and not line.lstrip().startswith("#")
+    }
+
+    assert {"ARCH_APP_BIND", "ARCH_SITE_ADDRESS"}.isdisjoint(stated)

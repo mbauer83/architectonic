@@ -420,7 +420,6 @@ ARCH_SITE_ADDRESS=https://arch.intranet.example
 ARCH_ALLOWED_HOSTS=arch.intranet.example:*
 ARCH_AUTH_TRANSPORT=https
 ARCH_PUBLIC_ORIGIN=https://arch.intranet.example
-ARCH_APP_BIND=127.0.0.1          # clients reach the app only through Caddy
 ARCH_CADDY_TLS=internal
 ```
 
@@ -451,9 +450,11 @@ docker compose up -d
 
    For a name a public CA can reach, set `ARCH_CADDY_TLS` to an email address instead, and
    Caddy obtains the certificate by ACME.
-2. **Close the plain-HTTP port.** `ARCH_APP_BIND=127.0.0.1` publishes port 8000 on the
-   Docker host's loopback only, so it is no longer reachable from the network.
-   Firewalling it does the same.
+2. **The plain-HTTP port closes.** Once `ARCH_SITE_ADDRESS` is set, compose publishes
+   port 8000 on the Docker host's loopback only, so clients reach the app through Caddy
+   alone. A port Docker publishes is not held back by a host firewall such as ufw, so
+   the bind is what closes it. `ARCH_APP_BIND`, where `.env` states it, overrides the
+   default: remove an `ARCH_APP_BIND=0.0.0.0` an older `.env` carries.
 3. **State the transport.** `ARCH_AUTH_TRANSPORT=https` and the `https://` origin make the
    session cookie secure-only and end the TLP:GREEN cap of plain HTTP. Everyone logs in again
    after the change.
@@ -474,6 +475,11 @@ setting can be checked from a client after the change.
 
 Caddy passes the client's `Host` header through unchanged, so `ARCH_ALLOWED_HOSTS` keeps
 naming the same host.
+
+**Reachable from the internet.** The same setup serves a deployment that anybody can reach:
+the content stays behind sign-in, and only the sign-in is reachable. What else to put in front of
+it, and which settings matter, is in
+[Network postures](access-configuration.md#network-postures).
 
 **Another reverse proxy.** A proxy the organisation already runs works in place of Caddy.
 It must pass the `Host` header through, set `X-Forwarded-For`, and leave `/api/events` and

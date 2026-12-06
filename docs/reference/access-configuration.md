@@ -14,6 +14,7 @@ backend.
 - [Every `auth.*` setting](#every-auth-setting)
 - [Which addresses reach the backend](#which-addresses-reach-the-backend)
 - [Scenarios](#scenarios)
+- [Network postures](#network-postures)
 - [Roles, groups and spaces](#roles-groups-and-spaces)
 - [Attaching an engagement](#attaching-an-engagement)
 - [Single sign-on](#single-sign-on)
@@ -159,6 +160,7 @@ state these conditions under the field.
 | `auth.trusted_proxies` | `[]` | Addresses or ranges of reverse proxies whose forwarding header is believed. |
 | `auth.client_address_header` | `X-Forwarded-For` | The header a trusted proxy reports the client address in. |
 | `auth.identity_store` | `.arch/identity/` in the workspace | Directory (or file) of the identity store. |
+| `auth.breached_passwords` | — | A directory of range files of passwords exposed in breaches. A password listed there is refused. See [below](#breached-passwords). |
 | `auth.revocation_journal` | `.arch/identity-journal/` in the workspace | Directory of the revocation journal. Keep it on a different volume than the identity store. |
 | `auth.token_default_days` | `30` | Lifetime of a token whose owner states none. |
 | `auth.token_max_days` | `90` | Longest lifetime a token may be given. At most 90. |
@@ -174,6 +176,8 @@ state these conditions under the field.
 | `auth.oidc_group_mapping` | `{}` | Provider group → name of a local group. Groups not named here are ignored. |
 | `auth.oidc_may_grant_system_administration` | `False` | Whether a mapped group that makes its members system administrators may be entered through the provider. |
 | `auth.oidc_leeway_seconds` | `120` | The clock difference tolerated when an ID token's validity is checked. At most 120. |
+| `auth.oidc_required_acr` | `[]` | Authentication context classes. When set, the login asks the provider for them, and an ID token whose `acr` is none of them is refused. See [Single sign-on](#single-sign-on). |
+| `auth.oidc_required_amr` | `[]` | Authentication methods, `mfa` for example. When set, an ID token whose `amr` lists none of them is refused. |
 | `auth.initial_password` | `refused` | `refused` or `allowed`. With `allowed`, an account can be created with a password chosen by its creator, for scripted set-ups and installations without mail. Its holder must replace that password at first login before doing anything else. |
 | `auth.invite_hours` | `72` | How long the link that lets a new account's holder set their first password stays usable: from 1 to 168 hours. A system administrator may state another value in the same range. |
 | `auth.reset_minutes` | `60` | How long a link that resets a password stays usable: from 5 to 720 minutes (12 hours). A system administrator may state another value in the same range. |
@@ -182,6 +186,8 @@ state these conditions under the field.
 | `auth.mcp_oauth` | `True` | Whether MCP clients may obtain a token by OAuth. It takes effect only with `auth.transport: https`. See [MCP clients](#mcp-clients). |
 | `auth.mcp_oauth_access_minutes` | `60` | Lifetime of an access token issued to an MCP client. At most 1440. |
 | `auth.mcp_oauth_refresh_days` | `30` | Lifetime of the refresh token issued with it. At most 90. |
+| `auth.mcp_oauth_dynamic_registration` | `True` | Whether an MCP client may register itself. With `False`, `/register` is not served, the metadata names no registration endpoint, and only clients that identify themselves by a client metadata document obtain a token. See [MCP clients](#mcp-clients). |
+| `auth.mcp_oauth_redirect_hosts` | `[]` | The host names an MCP client may send the person's answer to, besides their own machine. Empty means any host over HTTPS. See [MCP clients](#mcp-clients). |
 
 A value the backend cannot act on stops it at start with a message naming the setting. It is not
 replaced by a default.
@@ -207,6 +213,15 @@ address the latest came. System administrators are given a notice when the count
 its last sign-in reaches the limit, and again each time it doubles. The count is by client address as
 the backend observes it: behind a reverse proxy, state `auth.trusted_proxies`, or every login is counted
 under the proxy's address.
+
+### Breached passwords
+
+`auth.breached_passwords` names a directory of range files of passwords exposed in breaches, in the
+layout the Pwned Passwords downloader writes with one file per hash prefix: `<PREFIX>.txt` for each
+five-character prefix of a SHA-1 hash, each line the rest of a hash and a count (`SUFFIX:COUNT`). A
+password whose hash is listed there is refused wherever a password is set. The lookup reads the
+directory only, so a deployment without outbound access can use it. A backend whose setting names a
+directory with no range files in it does not start.
 
 &nbsp;
 
@@ -235,6 +250,11 @@ export ARCH_MAIL_PASSWORD_FILE=/run/secrets/mail-password
 
 Each message is attempted once. When the server does not take it, the administrator who asked is
 told why, and asking again sends a new link.
+
+Anyone can ask for a reset on the login page by typing a login name or an e-mail address, and the
+answer is the same whether or not an account was found. An account is sent such a reset at most once
+in five minutes and five times a day. While a link an administrator issued is still usable, a request
+sends nothing, so it cannot end that link.
 
 ### The wording of the messages
 
@@ -355,6 +375,90 @@ auth:
 
 The proxy must set `X-Forwarded-For`. Moving an intranet deployment from HTTP to HTTPS changes
 `auth.transport` and `auth.public_origin` and nothing else; people log in again.
+
+&nbsp;
+
+## Network postures
+
+A deployment with accounts is reachable in one of three ways. In each, the content is never
+public; only the sign-in is reachable. Every request for content needs a session or a token, and
+without one the backend answers `401` in the same words for every address.
+
+One deployment serves one organisation. Roles, groups and spaces divide access within it. They do
+not isolate one organisation from another, and a deployment is not meant to be shared between
+organisations.
+
+**What answers before sign-in.** These addresses need no credential:
+
+- the sign-in operations: the access state (`GET /api/access/me`), logging in, asking for a
+  password reset, a password link, and single sign-on;
+- under `auth.transport: https`, the MCP authorization server: `/authorize`, `/token`,
+  `/register`, `/revoke` and the `/.well-known/` metadata documents;
+- `/health`, which answers `{"status": "ok"}` and nothing more;
+- the application's own files, which carry no repository content.
+
+Before sign-in the access state names no engagement. Requests to these addresses are limited per
+client address and over all addresses together
+([`limits:`](configuration.md#limits--request-rates-where-accounts-are-served)). Wrong passwords
+slow the address they come from rather than lock the account ([Wrong passwords](#wrong-passwords)).
+
+**Every refusal is logged.** A request refused before the application sees it leaves one line in
+the backend's log, with the status, the reason and the client address:
+
+```text
+Refused: status=401 reason=session method=GET path='/api/entities' client=203.0.113.9
+```
+
+The reasons are `host` (421), `client_network`, `insufficient_scope` and the cross-site checks (403), `session` and
+`token` (401), `request_too_large` (413), and the name of the limit (429). Keep the reverse proxy's
+access log as well: it records what reached the proxy and never reached the backend.
+
+### Intranet only
+
+The deployment is reachable from the office network and nowhere else. The organisation's network
+boundary is what stands in front of it.
+
+- `auth.transport: https` where a certificate is available, `http` otherwise
+  ([Scenarios](#scenarios)).
+- `ARCH_ALLOWED_HOSTS` names the intranet host name.
+- `auth.client_networks` is optional. Set it where other networks can route to the server.
+
+### VPN or allow-listed addresses
+
+The deployment is reachable from the VPN's address range, or from a list of addresses, and from
+nowhere else.
+
+- `auth.client_networks` lists the ranges. A request from any other address is refused with
+  `403 client_network` before anything else is looked at, the sign-in operations and the MCP
+  authorization server included. Only the application's files and `/health` stay reachable.
+- Behind a reverse proxy, `auth.trusted_proxies` names the proxy, or every request appears to come
+  from the proxy's address and the list admits everyone.
+- Check the result from a client: `GET /api/access/me` answers the address the backend observes.
+
+### Reachable from the internet
+
+Anybody can reach the sign-in page. A reverse proxy terminates TLS in front of the backend, and the
+backend is reachable only through it.
+
+- `auth.transport: https` and an `https://` `auth.public_origin`. The backend then sends
+  `Strict-Transport-Security`, and the session cookie is sent over HTTPS only.
+- `auth.trusted_proxies` names the proxy, so the limits and the log see each client's own address.
+- The backend's own port is not reachable from the network. With Docker Compose the `https` setup
+  publishes it on the loopback only
+  ([Moving to HTTPS](docker-compose.md#moving-to-https)).
+- The proxy closes connections that are slow or idle. The backend sets no read timeout of its own
+  and does not cap the number of connections. Give the proxy a header timeout, a request-body
+  timeout, an idle timeout, a cap on connections per address, and a request rate limit per address
+  in front of the backend's own limits.
+- Prefer single sign-on with `auth.password_login: break_glass`. A password account has one factor;
+  a second factor is the identity provider's, and `auth.oidc_required_amr` or `auth.oidc_required_acr`
+  refuses a login that did not use it ([A second factor](#single-sign-on)). Restrict at the provider who may use the application:
+  a first sign-in through the provider creates an account for anybody the provider admits.
+- `auth.mcp_oauth: false` unless MCP clients connect by OAuth. Where they do,
+  `auth.mcp_oauth_dynamic_registration: false` or `auth.mcp_oauth_redirect_hosts` narrows which
+  clients can ask a signed-in person for approval ([MCP clients](#mcp-clients)).
+- Outbound mail for password resets lets a holder recover an account on their own. An account is
+  sent at most five resets a day ([Outbound e-mail](#outbound-e-mail)).
 
 &nbsp;
 
@@ -613,6 +717,14 @@ provider only with `auth.oidc_may_grant_system_administration: true`.
 administrator in `auth.break_glass_logins`. Those accounts keep logging in with their password, including
 while the provider is unreachable; everyone else uses the provider.
 
+**A second factor.** A password account here has one factor. Where people are to sign in with a
+second one, have the provider require it, and state how its ID token reports it:
+`auth.oidc_required_amr: [mfa]` where the provider lists the methods used in `amr`, or
+`auth.oidc_required_acr` with the context class the provider names its multi-factor sign-in by. A
+login whose ID token does not show it is refused, and the backend's log says which claim was missing.
+What a provider puts in these claims differs between providers; check one login's ID token before
+relying on it.
+
 **Sessions after single sign-on.** A login through the provider starts a session of this deployment,
 under the same idle and absolute limits as a password login. The provider's own session neither
 extends nor ends it. Logging out here does not log the person out at the provider, and logging out
@@ -669,6 +781,20 @@ Clients identify themselves by a client metadata document (an `https://` address
 fetches) or register themselves dynamically. The deployment fetches such a document over HTTPS from
 public addresses only. A deployment whose egress is restricted must allow that request for the
 clients it expects, or those clients register dynamically.
+
+A client registers itself without signing in, and names itself and its redirect address as it likes.
+A client registered as a well-known agent, with a redirect address of its own, can then ask a signed-in
+person to approve it; the consent page shows where the answer goes, and approving hands that client a
+token for the person's reach. Two settings narrow this:
+
+- `auth.mcp_oauth_dynamic_registration: false` stops registration. Clients that identify themselves by a
+  client metadata document still connect, because the document is fetched from the client's own
+  address.
+- `auth.mcp_oauth_redirect_hosts` lists the hosts an answer may go to. The person's own machine
+  (`localhost` and the loopback addresses) is always allowed, which is where desktop and command-line
+  clients receive it. The list applies to registered clients and to clients with a metadata document.
+
+A deployment that has no MCP clients connecting by OAuth sets `auth.mcp_oauth: false`.
 
 &nbsp;
 

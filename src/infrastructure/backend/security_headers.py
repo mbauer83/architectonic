@@ -81,9 +81,15 @@ DOCUMENTATION_POLICY = _policy(
     "frame-ancestors 'none'",
 )
 
-#: Headers every response carries, whatever its policy.
+#: What a deployment served over HTTPS tells the browser: use nothing else for this host, for a year. Not
+#: `includeSubDomains`: other hosts under the deployment's name are not the deployment's to speak for.
+STRICT_TRANSPORT = "max-age=31536000"
+
+#: Headers every response carries, whatever its policy. `X-Robots-Tag`: a deployment reachable from the
+#: internet shows a search engine its sign-in page and nothing else, and that page is not to be listed.
 _COMMON_HEADERS: tuple[tuple[bytes, bytes], ...] = (
     (b"x-content-type-options", b"nosniff"),
+    (b"x-robots-tag", b"noindex, nofollow"),
     (b"referrer-policy", b"same-origin"),
     (b"x-frame-options", b"DENY"),
 )
@@ -92,9 +98,15 @@ _COMMON_HEADERS: tuple[tuple[bytes, bytes], ...] = (
 class SecurityHeaders:
     """ASGI middleware adding the content security policy and its companions to every response."""
 
-    def __init__(self, app: ASGIApp, *, is_documentation: Callable[[str], bool]) -> None:
+    def __init__(
+        self, app: ASGIApp, *, is_documentation: Callable[[str], bool], over_https: bool = False,
+    ) -> None:
         self.app = app
         self._is_documentation = is_documentation
+        self._always = (
+            (*_COMMON_HEADERS, (b"strict-transport-security", STRICT_TRANSPORT.encode("latin-1")))
+            if over_https else _COMMON_HEADERS
+        )
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -114,7 +126,7 @@ class SecurityHeaders:
                     served = [header for header in served if header[0].lower() != b"content-security-policy"]
                 policy = IMAGE_POLICY if is_image else page_policy
                 present = {name.lower() for name, _ in served}
-                added = ((b"content-security-policy", policy.encode("latin-1")), *_COMMON_HEADERS)
+                added = ((b"content-security-policy", policy.encode("latin-1")), *self._always)
                 message["headers"] = [*served, *(header for header in added if header[0] not in present)]
             await send(message)
 

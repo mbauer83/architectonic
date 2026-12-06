@@ -10,6 +10,10 @@ sets the password, uses the link up, and ends every session, token and client gr
 whoever was in before is out. Issuing a link drops the account's earlier unused ones, so there is at most
 one way in per account.
 
+Anybody can ask for a reset by typing a login name or an address, so such a request is held back: it is
+sent at most once in `reset_request_spacing_seconds` and `RESET_REQUESTS_PER_DAY` times a day, and not
+at all while a link an administrator issued is usable — the request would end that link.
+
 A link that is unknown, used or expired is refused in the same words.
 
 An account that comes through the identity provider has no password here and gets no link: its holder
@@ -35,6 +39,7 @@ from src.application.identity.accounts import (
 )
 from src.application.identity.context import Identity, IdentityRefused
 from src.application.identity.link_validity import validity_seconds
+from src.application.identity.ports import IdentityView
 from src.application.identity.records import LinkKind, PasswordLink
 from src.domain.identity.principal import PrincipalId
 
@@ -42,6 +47,9 @@ from src.domain.identity.principal import PrincipalId
 SECRET_PREFIX = "arch_pwl_"
 #: Who a link was made for when its holder asked for it themself.
 BY_THE_HOLDER = "self"
+#: The most resets one account is sent in a day because somebody asked for one.
+RESET_REQUESTS_PER_DAY = 5
+_DAY = 86400
 
 _UNUSABLE = "This link cannot be used. Ask for a new one."
 
@@ -136,18 +144,28 @@ def request_reset(identity: Identity, login: str, *, now: int) -> RequestedReset
         account = local_account_named(view, login)
         if account is None or not account.usable_at(now) or account.password_hash is None or not account.email:
             return None
-        recent = any(
-            now - link.created_at < identity.periods.reset_request_spacing_seconds
-            for link in view.password_links_of(account.id)
-        )
-    if recent:
+        held_back = _held_back(identity, view, account.id, now)
+    if held_back:
         return None
     try:
         # Issuing refuses an account that comes through the identity provider, as it does for anyone who asks.
         issued = issue_link(identity, account.id, kind="reset", by=BY_THE_HOLDER, now=now)
     except IdentityRefused:
         return None
+    with identity.store.writing() as change:
+        change.record_reset_request(account.id, now, forgetting_before=now - _DAY)
     return RequestedReset(issued, account.email, account.login or "", account.display_name)
+
+
+def _held_back(identity: Identity, view: IdentityView, principal_id: PrincipalId, now: int) -> bool:
+    """Whether a reset somebody asked for is not sent now: one was sent a moment ago, the day's are sent, or
+    an administrator's link is usable and would be ended by it."""
+    links = view.password_links_of(principal_id)
+    return (
+        any(now - link.created_at < identity.periods.reset_request_spacing_seconds for link in links)
+        or any(link.created_by != BY_THE_HOLDER and link.usable_at(now) for link in links)
+        or view.reset_requests_since(principal_id, now - _DAY) >= RESET_REQUESTS_PER_DAY
+    )
 
 
 def greeting_of(identity: Identity, secret: str, *, now: int) -> LinkGreeting | None:

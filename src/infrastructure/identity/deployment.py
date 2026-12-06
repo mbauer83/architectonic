@@ -37,8 +37,10 @@ from src.domain.repository.repo_layout import RUNTIME_STATE_DIR
 from src.infrastructure.access.sqlite_decision_log import DECISION_LOG_FILE, SqliteDecisionLog
 from src.infrastructure.access.sqlite_policy_activations import POLICY_ACTIVATIONS_FILE, SqlitePolicyActivations
 from src.infrastructure.identity.argon2_hasher import Argon2idHasher
+from src.infrastructure.identity.breached_passwords import RangeFiles
 from src.infrastructure.identity.jsonl_journal import JsonlRevocationJournal
 from src.infrastructure.identity.mcp_oauth import McpAuthorizationServer
+from src.infrastructure.identity.oauth_client_documents import ClientAdmission
 from src.infrastructure.identity.oidc_client import SingleSignOn
 from src.infrastructure.identity.runtime import AccessRuntime, AccessUnavailable, cedar_engine
 from src.infrastructure.identity.sqlite_store import SqliteIdentityStore
@@ -94,6 +96,15 @@ def identity_paths(settings: AuthSettings, workspace: Path) -> tuple[Path, Path]
     return (store if store.suffix else store / _STORE_FILE), journal
 
 
+def _breached_passwords(settings: AuthSettings) -> RangeFiles | None:
+    if settings.breached_passwords is None:
+        return None
+    try:
+        return RangeFiles(Path(settings.breached_passwords).expanduser())
+    except ValueError as missing:
+        raise AccessUnavailable(f"{missing}." + _SEE_THE_GUIDE) from missing
+
+
 def open_identity(settings: AuthSettings, workspace: Path) -> Identity:
     """The identity context over the configured store and journal, without judging their state."""
     store_path, journal_directory = identity_paths(settings, workspace)
@@ -103,6 +114,7 @@ def open_identity(settings: AuthSettings, workspace: Path) -> Identity:
         hasher=Argon2idHasher(),
         pepper=read_pepper(),
         host_name=settings.public_host,
+        breached_passwords=_breached_passwords(settings),
         password_logins=(
             frozenset(login.casefold() for login in settings.break_glass_logins)
             if settings.password_login == "break_glass" else None
@@ -222,6 +234,7 @@ def mcp_authorization_server(
     return McpAuthorizationServer(
         identity, issuer=settings.public_origin, engagement=engagement,
         lifetimes=OAuthLifetimes(settings.mcp_oauth_access_seconds, settings.mcp_oauth_refresh_seconds),
+        admission=ClientAdmission.stated_by(settings),
     )
 
 

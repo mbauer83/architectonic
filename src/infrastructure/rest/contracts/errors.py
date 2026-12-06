@@ -157,12 +157,18 @@ class ResponseTooLargeDetails(_Details):
     narrow_by: list[str]
 
 
+#: The request limits, as the `limits:` settings name them.
+LimitName = Literal[
+    "heavy_in_flight", "heavy_per_minute", "writes_per_minute", "account_writes_per_minute",
+    "address_sign_ins_per_minute", "sign_ins_per_minute",
+]
+
+
 class RateLimitedDetails(_Details):
     """``rate_limited``: which limit the request met, and how many seconds to wait before asking again."""
 
-    #: `heavy_in_flight`, `heavy_per_minute`, `writes_per_minute` or `account_writes_per_minute`, as the
-    #: `limits:` settings name them.
-    limit: Literal["heavy_in_flight", "heavy_per_minute", "writes_per_minute", "account_writes_per_minute"]
+    #: The limit met, as the `limits:` settings name it.
+    limit: LimitName
     retry_after_seconds: int
 
 

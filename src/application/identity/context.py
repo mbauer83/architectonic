@@ -11,13 +11,14 @@ import hmac
 from dataclasses import dataclass
 from typing import Literal
 
-from src.application.identity.ports import IdentityStore, PasswordHasher, RevocationJournal
+from src.application.identity.ports import BreachedPasswords, IdentityStore, PasswordHasher, RevocationJournal
 
 RefusalCode = Literal[
     "login_taken",
     "email_taken",
     "password_unacceptable",
     "password_common",
+    "password_breached",
     "password_contains_context_word",
     "reset_link_validity",
     "invitation_link_validity",
@@ -107,6 +108,8 @@ class Identity:
     #: The host name the deployment is reached by: a word no password here may contain. None where the
     #: deployment states no public origin.
     host_name: str | None = None
+    #: Passwords exposed in breaches, none of which is accepted; None where the deployment provides no list.
+    breached_passwords: BreachedPasswords | None = None
 
     def admits_a_password_for(self, login: str) -> bool:
         return self.password_logins is None or login.strip().casefold() in self.password_logins

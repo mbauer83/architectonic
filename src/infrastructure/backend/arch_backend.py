@@ -358,10 +358,13 @@ def server_config(app: "Callable[..., Any]", *, host: str, port: int) -> uvicorn
     itself for a peer on the loopback and replaces the connection's address with what the header
     says before the application sees it, so a loopback peer chose its own address with no proxy
     declared.
+
+    `server_header=False`: a `server: uvicorn` header tells a stranger what serves the deployment and
+    nothing a client needs.
     """
     return uvicorn.Config(
         app, host=host, port=port, log_level=backend_min_log_level().lower(),
-        timeout_graceful_shutdown=DRAIN_SECONDS, access_log=False, proxy_headers=False,
+        timeout_graceful_shutdown=DRAIN_SECONDS, access_log=False, proxy_headers=False, server_header=False,
     )
 
 

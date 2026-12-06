@@ -1,4 +1,5 @@
-"""The identity store's bookkeeping writes: a session seen, a token used, a wrong password, a notice.
+"""The identity store's bookkeeping writes: a session seen, a token used, a wrong password, a notice, a reset
+somebody asked for, a client registered with the authorization server.
 
 None of them changes who may do what, so none raises the store's generation; the change class adds the writes
 that do.
@@ -65,4 +66,22 @@ class SqliteIdentityBookkeeping(SqliteIdentityView):
     def mark_notices_seen(self, principal_id: PrincipalId) -> None:
         self._run(
             "INSERT OR IGNORE INTO notices_seen (notice_id, principal_id) SELECT id, ? FROM notices", principal_id
+        )
+
+    def record_reset_request(self, principal_id: PrincipalId, at: int, *, forgetting_before: int) -> None:
+        self._run("DELETE FROM reset_requests WHERE at <= ?", forgetting_before)
+        self._run("INSERT INTO reset_requests (principal_id, at) VALUES (?, ?)", principal_id, at)
+
+    def put_oauth_client(self, client_id: str, document: str, at: int) -> None:
+        self._run(
+            "INSERT INTO oauth_clients (client_id, document, registered_at) VALUES (?, ?, ?) "
+            "ON CONFLICT (client_id) DO UPDATE SET document = excluded.document",
+            client_id, document, at,
+        )
+
+    def drop_ungranted_oauth_clients(self, registered_before: int) -> int:
+        return self._run(
+            "DELETE FROM oauth_clients WHERE registered_at < ? AND NOT EXISTS "
+            "(SELECT 1 FROM oauth_grants WHERE oauth_grants.client_id = oauth_clients.client_id)",
+            registered_before,
         )

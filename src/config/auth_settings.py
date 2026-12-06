@@ -46,6 +46,7 @@ _DEFAULTS: dict[str, object] = {
     "trusted_proxies": [],
     "client_address_header": "X-Forwarded-For",
     "identity_store": None,
+    "breached_passwords": None,
     "revocation_journal": None,
     "token_default_days": 30,
     "token_max_days": TOKEN_LIFETIME_CEILING_DAYS,
@@ -63,12 +64,16 @@ _DEFAULTS: dict[str, object] = {
     "oidc_label": "Single sign-on",
     "oidc_scopes": ["openid", "profile", "email"],
     "oidc_groups_claim": "groups",
+    "oidc_required_acr": [],
+    "oidc_required_amr": [],
     "oidc_group_mapping": {},
     "oidc_may_grant_system_administration": False,
     "oidc_leeway_seconds": 120,
     "mcp_oauth": True,
     "mcp_oauth_access_minutes": 60,
     "mcp_oauth_refresh_days": 30,
+    "mcp_oauth_dynamic_registration": True,
+    "mcp_oauth_redirect_hosts": [],
 }
 
 
@@ -93,6 +98,8 @@ class AuthSettings:
     trusted_proxies: tuple[str, ...]
     client_address_header: str
     identity_store: str | None
+    #: A directory of k-anonymity range files of breached passwords; None checks none.
+    breached_passwords: str | None
     revocation_journal: str | None
     token_default_days: int
     token_max_days: int
@@ -120,10 +127,18 @@ class AuthSettings:
     #: Whether a mapped group that holds the system-administrator role may be entered through the provider.
     oidc_may_grant_system_administration: bool = False
     oidc_leeway_seconds: int = OIDC_LEEWAY_CEILING_SECONDS
+    #: The authentication context classes (`acr`) an ID token must name one of; empty asks for none.
+    oidc_required_acr: tuple[str, ...] = ()
+    #: The authentication methods (`amr`) an ID token must list one of, `mfa` for example; empty asks for none.
+    oidc_required_amr: tuple[str, ...] = ()
     #: Whether MCP clients may obtain tokens by OAuth. It takes effect under `transport: https` only.
     mcp_oauth: bool = True
     mcp_oauth_access_seconds: int = 3600
     mcp_oauth_refresh_seconds: int = 30 * 86400
+    #: Whether an MCP client may register itself; without it, a client names itself by a metadata document.
+    mcp_oauth_dynamic_registration: bool = True
+    #: The hosts a client may be sent back to besides the user's own machine; empty: any host over HTTPS.
+    mcp_oauth_redirect_hosts: tuple[str, ...] = ()
     #: How long a link that sets a new account's first password stays usable, and one that resets a password.
     invite_seconds: int = INVITATION_LINK.seconds(INVITATION_LINK.default)
     #: Whether an account may be created with a password its creator chose. Its holder must then replace
@@ -292,6 +307,7 @@ def auth_settings_from(stated: Mapping[str, object]) -> AuthSettings:
         trusted_proxies=_texts(section, "trusted_proxies"),
         client_address_header=_optional_text(section, "client_address_header") or "X-Forwarded-For",
         identity_store=_optional_text(section, "identity_store"),
+        breached_passwords=_optional_text(section, "breached_passwords"),
         revocation_journal=_optional_text(section, "revocation_journal"),
         token_default_days=min(_positive(section, "token_default_days"), token_max_days),
         token_max_days=token_max_days,
@@ -309,9 +325,13 @@ def auth_settings_from(stated: Mapping[str, object]) -> AuthSettings:
         oidc_group_mapping=_text_pairs(section, "oidc_group_mapping"),
         oidc_may_grant_system_administration=_flag(section, "oidc_may_grant_system_administration"),
         oidc_leeway_seconds=_positive(section, "oidc_leeway_seconds", ceiling=OIDC_LEEWAY_CEILING_SECONDS),
+        oidc_required_acr=_texts(section, "oidc_required_acr"),
+        oidc_required_amr=_texts(section, "oidc_required_amr"),
         mcp_oauth=_flag(section, "mcp_oauth"),
         mcp_oauth_access_seconds=_positive(section, "mcp_oauth_access_minutes", ceiling=24 * 60) * 60,
         mcp_oauth_refresh_seconds=_positive(section, "mcp_oauth_refresh_days", ceiling=90) * 86400,
+        mcp_oauth_dynamic_registration=_flag(section, "mcp_oauth_dynamic_registration"),
+        mcp_oauth_redirect_hosts=tuple(host.lower() for host in _texts(section, "mcp_oauth_redirect_hosts")),
         initial_password_allowed=_choice(section, "initial_password", ("refused", "allowed")) == "allowed",
         invite_seconds=_link_validity(section, "invite_hours", INVITATION_LINK),
         reset_seconds=_link_validity(section, "reset_minutes", RESET_LINK),

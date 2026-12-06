@@ -18,9 +18,11 @@ The attempt cookie is `SameSite=Lax`: the provider's redirect back is a cross-si
 
 from __future__ import annotations
 
+import re
 import secrets
 import threading
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from http.cookies import CookieError, SimpleCookie
 from typing import Any
@@ -94,9 +96,17 @@ class LoginAttempts:
             del self._held[attempt_id]
 
 
+#: What a path of this deployment never holds: a backslash, whitespace, a control character. A browser drops a
+#: tab or a line break from an address before following it, so `/\t/host` would become `//host`.
+_FOREIGN = re.compile(r"[\\\s\x00-\x1f\x7f-\x9f\ufeff]")
+
+
 def safe_next(path: str | None) -> str:
-    """Where to go after the login: a path of this deployment, or its start page."""
-    if not path or not path.startswith("/") or path.startswith("//") or "\\" in path or "\n" in path or "\r" in path:
+    """Where to go after the login: a path of this deployment, or its start page.
+
+    One leading `/` and nothing foreign — the rule the GUI holds its own return path to (`returnPath.ts`),
+    over the same cases (`tests/fixtures/return_paths.json`)."""
+    if not path or not path.startswith("/") or path.startswith("//") or _FOREIGN.search(path):
         return "/"
     return path
 
@@ -107,6 +117,20 @@ def _texts(value: object) -> frozenset[str]:
     if isinstance(value, list | tuple):
         return frozenset(item for item in value if isinstance(item, str))
     return frozenset()
+
+
+def unmet_sign_in_method(claims: Mapping[str, object], *, acr: frozenset[str], amr: frozenset[str]) -> str | None:
+    """Why an ID token does not show the way of signing in the deployment requires, or None where it does.
+
+    A provider reports how the user signed in as `acr` (one context class) and `amr` (a list of methods). With
+    `auth.oidc_required_acr` the token's `acr` must be one of those named; with `auth.oidc_required_amr` its
+    `amr` must list at least one of those named. A token that leaves the claim out does not show it.
+    """
+    if acr and claims.get("acr") not in acr:
+        return f"the ID token's acr {claims.get('acr')!r} is none of auth.oidc_required_acr {sorted(acr)}"
+    if amr and not _texts(claims.get("amr")) & amr:
+        return f"the ID token's amr {claims.get('amr')!r} lists none of auth.oidc_required_amr {sorted(amr)}"
+    return None
 
 
 class SingleSignOn:
@@ -122,6 +146,8 @@ class SingleSignOn:
         self._transport: Transport = settings.transport
         self._leeway = settings.oidc_leeway_seconds
         self._groups_claim = settings.oidc_groups_claim
+        self._required_acr = frozenset(settings.oidc_required_acr)
+        self._required_amr = frozenset(settings.oidc_required_amr)
         self._redirect_uri = f"{settings.public_origin}{CALLBACK_PATH}"
         self._attempts = LoginAttempts()
         registered = OAuth().register(
@@ -148,7 +174,10 @@ class SingleSignOn:
         state[_NEXT_KEY] = safe_next(next_path)
         request.scope["session"] = state
         try:
-            redirect = await self._provider.authorize_redirect(request, self._redirect_uri)
+            # Asking for the context classes lets a provider step the user up rather than answer with a token
+            # this deployment then refuses.
+            asked = {"acr_values": " ".join(sorted(self._required_acr))} if self._required_acr else {}
+            redirect = await self._provider.authorize_redirect(request, self._redirect_uri, **asked)
         except Exception as unreachable:  # noqa: BLE001 - whatever the provider's discovery fails with
             self._attempts.take(attempt_id)
             raise SignOnRefused(f"the identity provider could not be reached: {unreachable}") from unreachable
@@ -174,6 +203,8 @@ class SingleSignOn:
             raise SignOnRefused("the provider returned no ID token")
         if str(claims.get("iss", "")).rstrip("/") != self.issuer:
             raise SignOnRefused(f"the ID token is from {claims.get('iss')!r}, not from {self.issuer!r}")
+        if unmet := unmet_sign_in_method(claims, acr=self._required_acr, amr=self._required_amr):
+            raise SignOnRefused(unmet)
         return (
             ProviderIdentity(
                 issuer=self.issuer,

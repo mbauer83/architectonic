@@ -46,6 +46,7 @@ from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 
 from src.application.identity import oauth_grants as grants
 from src.application.identity.context import Identity
+from src.application.identity.oauth_clients import RegistrationsFull, register_client
 from src.application.identity.oauth_grants import (
     SCOPE_ASSURANCE,
     SCOPE_READ,
@@ -58,11 +59,12 @@ from src.application.identity.oauth_grants import (
 from src.domain.clock import epoch_seconds
 from src.domain.identity.principal import PrincipalId
 from src.infrastructure.identity.oauth_client_documents import (
+    ClientAdmission,
     ClientDocuments,
     FetchDocument,
-    acceptable_redirect,
     fetch_client_document,
     is_loopback,
+    oversized_field,
 )
 
 #: The application's view where a logged-in user approves or refuses a client's request.
@@ -123,12 +125,14 @@ class McpAuthorizationServer:
         engagement: str | None,
         lifetimes: OAuthLifetimes = OAuthLifetimes(),
         fetch_document: FetchDocument = fetch_client_document,
+        admission: ClientAdmission = ClientAdmission(),
     ) -> None:
         self._identity = identity
         self.issuer = issuer.rstrip("/")
         self._engagement = engagement
         self._lifetimes = lifetimes
-        self._documents = ClientDocuments(fetch_document)
+        self.admission = admission
+        self._documents = ClientDocuments(fetch_document, admission=admission)
         self._lock = threading.Lock()
         self._pending: dict[str, PendingAuthorization] = {}
 
@@ -178,19 +182,30 @@ class McpAuthorizationServer:
         return OAuthClientInformationFull.model_validate_json(document) if document else None
 
     async def register_client(self, client_info: OAuthClientInformationFull) -> None:
-        """Dynamic registration, the fallback for clients without a metadata document."""
+        """Dynamic registration, the fallback for clients without a metadata document; bounded in what one
+        client states and in how many are kept (`oauth_clients`)."""
+        if not self.admission.dynamic_registration:
+            raise RegistrationError("invalid_client_metadata", "this deployment does not register clients")
         redirects = [str(uri) for uri in client_info.redirect_uris or []]
-        if not redirects or not all(acceptable_redirect(uri) for uri in redirects):
-            raise RegistrationError("invalid_redirect_uri", "redirect_uris must be https or loopback addresses")
+        if not redirects or not all(self.admission.accepts_redirect(uri) for uri in redirects):
+            raise RegistrationError(
+                "invalid_redirect_uri", "redirect_uris must be https or loopback addresses this deployment accepts",
+            )
         if client_info.client_id is None:
             raise RegistrationError("invalid_client_metadata", "no client_id was assigned")
+        oversized = oversized_field(client_info)
+        if oversized is not None:
+            raise RegistrationError("invalid_client_metadata", f"{oversized} states more than this server keeps")
         registered = client_info.model_copy(update={
             "scope": " ".join(SCOPES), "grant_types": ["authorization_code", "refresh_token"],
         })
-        with self._identity.store.writing() as change:
-            change.put_oauth_client(
-                client_info.client_id, registered.model_dump_json(exclude_none=True), epoch_seconds(),
+        try:
+            register_client(
+                self._identity, client_info.client_id, registered.model_dump_json(exclude_none=True),
+                now=epoch_seconds(),
             )
+        except RegistrationsFull as full:
+            raise RegistrationError("invalid_client_metadata", str(full)) from full
 
     # -- the authorization request and the user's answer -------------------------------------------
 

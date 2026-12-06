@@ -11,6 +11,10 @@ in, so the fetch is made as something an attacker aimed:
   every byte — ends at one deadline, however slowly the other side answers;
 * a few at a time, and seldom: an answer is kept for an hour and a refusal for a minute, in a store of
   bounded size, so asking again and again fetches nothing again.
+
+A client that registers dynamically states its document in the request instead, before anybody has signed
+in either, so both kinds are held to the same bounds on what a document may state (`oversized_field`), and to
+the same deployment's choice of where a client may send the user's answer (`ClientAdmission`).
 """
 
 from __future__ import annotations
@@ -21,12 +25,14 @@ import json
 import socket
 import time
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 import httpx2
 from mcp.shared.auth import OAuthClientInformationFull
 
 from src.application.identity.oauth_grants import SCOPES
+from src.config.auth_settings import AuthSettings
 
 DOCUMENT_BYTES = 64 * 1024
 #: How long one fetch may take from its first step to its last byte.
@@ -38,6 +44,12 @@ REFUSAL_SECONDS = 60
 FETCHES_AT_ONCE = 4
 #: Answers and refusals kept; beyond it the oldest go.
 KEPT_LIMIT = 256
+
+#: The longest name a client is shown by, and the longest any other text of its document may be.
+NAME_CHARS = 200
+FIELD_CHARS = 2048
+#: The most entries a list of a client's document may hold: its redirect addresses, its contacts.
+LIST_ENTRIES = 10
 
 FetchDocument = Callable[[str], Awaitable[bytes]]
 
@@ -63,6 +75,48 @@ def acceptable_redirect(uri: str) -> bool:
     if parts.fragment or not parts.hostname:
         return False
     return parts.scheme == "https" or (parts.scheme == "http" and is_loopback(parts.hostname))
+
+
+@dataclass(frozen=True, slots=True)
+class ClientAdmission:
+    """Which clients this deployment's authorization server takes (`auth.mcp_oauth_dynamic_registration`,
+    `auth.mcp_oauth_redirect_hosts`)."""
+
+    #: Whether a client may register itself, rather than name itself by a metadata document.
+    dynamic_registration: bool = True
+    #: The hosts a client may be sent back to besides the user's own machine; empty: any host over HTTPS.
+    redirect_hosts: frozenset[str] = frozenset()
+
+    @classmethod
+    def stated_by(cls, settings: AuthSettings) -> ClientAdmission:
+        return cls(settings.mcp_oauth_dynamic_registration, frozenset(settings.mcp_oauth_redirect_hosts))
+
+    def accepts_redirect(self, uri: str) -> bool:
+        """Whether a client may be sent back to `uri`: acceptable at all, and to a host this deployment names
+        where it names any."""
+        host = (urlsplit(uri).hostname or "").lower()
+        named = not self.redirect_hosts or is_loopback(host) or host in self.redirect_hosts
+        return named and acceptable_redirect(uri)
+
+
+def _oversized(name: str, value: object) -> bool:
+    match value:
+        case str():
+            return len(value) > (NAME_CHARS if name == "client_name" else FIELD_CHARS)
+        case list():
+            return len(value) > LIST_ENTRIES or any(_oversized(name, item) for item in value)
+        case dict():
+            return len(value) > LIST_ENTRIES or any(
+                len(key) > FIELD_CHARS or _oversized(key, item) for key, item in value.items()
+            )
+        case _:
+            return False
+
+
+def oversized_field(client: OAuthClientInformationFull) -> str | None:
+    """The first field of a client's document that states more than this server keeps; None where none does."""
+    stated = client.model_dump(mode="json", exclude_none=True)
+    return next((name for name, value in stated.items() if _oversized(name, value)), None)
 
 
 async def _public_address(host: str, port: int) -> str:
@@ -115,7 +169,9 @@ async def fetch_client_document(url: str, *, transport: httpx2.AsyncBaseTranspor
         raise ClientDocumentRefused(f"the document could not be fetched: {failed}") from failed
 
 
-def client_from_document(client_id: str, body: bytes) -> OAuthClientInformationFull:
+def client_from_document(
+    client_id: str, body: bytes, admission: ClientAdmission = ClientAdmission(),
+) -> OAuthClientInformationFull:
     """The client a metadata document describes, held to what this server accepts of one."""
     try:
         stated = json.loads(body)
@@ -125,16 +181,20 @@ def client_from_document(client_id: str, body: bytes) -> OAuthClientInformationF
         raise ClientDocumentRefused("the document does not state the client_id it was fetched by")
     redirects = stated.get("redirect_uris")
     if not isinstance(redirects, list) or not redirects or not all(
-        isinstance(uri, str) and acceptable_redirect(uri) for uri in redirects
+        isinstance(uri, str) and admission.accepts_redirect(uri) for uri in redirects
     ):
-        raise ClientDocumentRefused("redirect_uris must be https or loopback addresses")
+        raise ClientDocumentRefused("redirect_uris must be https or loopback addresses this deployment accepts")
     if not isinstance(stated.get("client_name"), str) or not stated["client_name"].strip():
         raise ClientDocumentRefused("the document names no client_name")
-    return OAuthClientInformationFull(
-        client_id=client_id, client_name=stated["client_name"].strip()[:200], redirect_uris=redirects,
+    client = OAuthClientInformationFull(
+        client_id=client_id, client_name=stated["client_name"].strip()[:NAME_CHARS], redirect_uris=redirects,
         token_endpoint_auth_method="none", grant_types=["authorization_code", "refresh_token"],
         scope=" ".join(SCOPES),
     )
+    oversized = oversized_field(client)
+    if oversized is not None:
+        raise ClientDocumentRefused(f"the document states more {oversized} than this server keeps")
+    return client
 
 
 class ClientDocuments:
@@ -144,9 +204,11 @@ class ClientDocuments:
     """
 
     def __init__(
-        self, fetch: FetchDocument = fetch_client_document, *, clock: Callable[[], float] = time.monotonic,
+        self, fetch: FetchDocument = fetch_client_document, *, admission: ClientAdmission = ClientAdmission(),
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._fetch = fetch
+        self._admission = admission
         self._clock = clock
         self._kept: dict[str, tuple[float, OAuthClientInformationFull | None]] = {}
         self._fetching = 0
@@ -160,7 +222,9 @@ class ClientDocuments:
             return None
         self._fetching += 1
         try:
-            client: OAuthClientInformationFull | None = client_from_document(client_id, await self._fetch(client_id))
+            client: OAuthClientInformationFull | None = client_from_document(
+                client_id, await self._fetch(client_id), self._admission,
+            )
         except ClientDocumentRefused:
             client = None
         finally:

@@ -26,7 +26,7 @@ from src.infrastructure.access.sqlite_decision_log import SqliteDecisionLog
 from src.infrastructure.backend.arch_backend_app import _build_app
 from src.infrastructure.backend.authentication import REQUEST_HEADER, REQUEST_HEADER_VALUE
 from src.infrastructure.identity.mcp_oauth import McpAuthorizationServer
-from src.infrastructure.identity.oauth_client_documents import ClientDocumentRefused
+from src.infrastructure.identity.oauth_client_documents import ClientAdmission, ClientDocumentRefused
 from src.infrastructure.identity.oidc_client import SingleSignOn
 from src.infrastructure.identity.runtime import AccessRuntime, cedar_engine
 from src.infrastructure.rest.rate_limits import RateLimits, install_rate_limits
@@ -86,7 +86,7 @@ def _authorization_server(
     return McpAuthorizationServer(
         identity, issuer=settings.public_origin, engagement=ENGAGEMENT,
         lifetimes=OAuthLifetimes(settings.mcp_oauth_access_seconds, settings.mcp_oauth_refresh_seconds),
-        fetch_document=fetch,
+        fetch_document=fetch, admission=ClientAdmission.stated_by(settings),
     )
 
 
@@ -137,7 +137,10 @@ def out_of_the_way_of_the_limits(served: ServedAccounts) -> ServedAccounts:
     every operation of the manifest within a minute and asks about something else. What the limits do is
     asked by `test_a_burst_is_throttled_per_principal`."""
     install_rate_limits(served.app, RateLimits(
-        LimitsSettings(2, heavy_per_minute=10_000, writes_per_minute=10_000, account_writes_per_minute=10_000),
+        LimitsSettings(
+            2, heavy_per_minute=10_000, writes_per_minute=10_000, account_writes_per_minute=10_000,
+            address_sign_ins_per_minute=10_000, sign_ins_per_minute=10_000,
+        ),
         InProcessCounters(),
     ))
     return served

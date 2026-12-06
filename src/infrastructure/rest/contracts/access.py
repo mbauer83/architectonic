@@ -130,7 +130,7 @@ class AccessStateResponse(Closed):
     #: until the caller is known, and on a backend without accounts, where there are none to hold.
     grants: OwnGrantsResponse | None
     #: The engagement this answer is about — whose mask it carries. Null where the address named none and
-    #: there is not exactly one.
+    #: there is not exactly one, and to a caller who reads nothing of it: before sign-in, to anybody.
     engagement: str | None
     #: The rule every new password is held to, wherever it is set.
     password_rule: PasswordRuleResponse
