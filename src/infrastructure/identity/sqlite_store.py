@@ -37,6 +37,7 @@ from src.application.identity.records import (
 )
 from src.domain.identity.principal import PrincipalId
 from src.infrastructure.identity._schema import SCHEMA_VERSION, TABLES
+from src.infrastructure.identity._sqlite_bookkeeping import SqliteIdentityBookkeeping
 from src.infrastructure.identity._sqlite_view import SqliteIdentityView
 
 
@@ -48,16 +49,13 @@ def new_epoch() -> str:
     return secrets.token_hex(16)
 
 
-class _SqliteIdentityChange(SqliteIdentityView):
+class _SqliteIdentityChange(SqliteIdentityBookkeeping):
     """One transaction's writes. `_moved` records whether any of them changed who may do what."""
 
     def __init__(self, connection: sqlite3.Connection) -> None:
         super().__init__(connection)
         self._moved = False
         self._generation_floor = 0
-
-    def _run(self, sql: str, *parameters: object) -> int:
-        return self._db.execute(sql, parameters).rowcount
 
     def _authority(self, sql: str, *parameters: object) -> int:
         changed = self._run(sql, *parameters)
@@ -198,9 +196,6 @@ class _SqliteIdentityChange(SqliteIdentityView):
             session.ref, id_hash, session.principal_id, session.created_at, session.last_seen_at,
         )
 
-    def touch_session(self, ref: str, at: int) -> None:
-        self._run("UPDATE sessions SET last_seen_at = ? WHERE ref = ?", at, ref)
-
     def delete_session(self, ref: str) -> None:
         self._run("DELETE FROM sessions WHERE ref = ?", ref)
 
@@ -297,54 +292,6 @@ class _SqliteIdentityChange(SqliteIdentityView):
         return self._authority(
             "UPDATE tokens SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL", at, token_id
         ) > 0
-
-    def record_token_use(self, token_id: str, source: str | None, at: int) -> None:
-        self._run("UPDATE tokens SET last_used_at = ?, last_source = ? WHERE id = ?", at, source, token_id)
-        if source is None:
-            return
-        first = self._one("SELECT 1 FROM token_sources WHERE token_id = ? LIMIT 1", token_id) is None
-        self._run(
-            "INSERT OR IGNORE INTO token_sources (token_id, source, first_seen_at, flagged) VALUES (?, ?, ?, ?)",
-            token_id, source, at, 0 if first else 1,
-        )
-
-    def acknowledge_token_sources(self, token_id: str) -> None:
-        self._run("UPDATE token_sources SET flagged = 0 WHERE token_id = ?", token_id)
-
-    def record_login_failure(self, principal_id: PrincipalId, address: str, at: int, *, lapsing_after: int) -> None:
-        self._run(
-            "INSERT INTO login_failures (principal_id, consecutive, last_failure_at) VALUES (?, 1, ?) "
-            "ON CONFLICT (principal_id) DO UPDATE SET consecutive = consecutive + 1, "
-            "last_failure_at = excluded.last_failure_at",
-            principal_id, at,
-        )
-        lapsed = at - lapsing_after
-        self._run(
-            "DELETE FROM login_failures_by_address WHERE principal_id = ? AND last_failure_at <= ?",
-            principal_id, lapsed,
-        )
-        self._run(
-            "INSERT INTO login_failures_by_address (principal_id, address, consecutive, last_failure_at) "
-            "VALUES (?, ?, 1, ?) ON CONFLICT (principal_id, address) DO UPDATE SET "
-            "consecutive = consecutive + 1, last_failure_at = excluded.last_failure_at",
-            principal_id, address, at,
-        )
-
-    def clear_login_failures(self, principal_id: PrincipalId) -> None:
-        self._run("DELETE FROM login_failures WHERE principal_id = ?", principal_id)
-        self._run("DELETE FROM login_failures_by_address WHERE principal_id = ?", principal_id)
-
-    def add_notice(self, *, at: int, kind: str, detail: str, seen_by: PrincipalId | None = None) -> None:
-        notice = self._db.execute("INSERT INTO notices (at, kind, detail) VALUES (?, ?, ?)", (at, kind, detail))
-        if seen_by is not None:
-            self._run(
-                "INSERT INTO notices_seen (notice_id, principal_id) VALUES (?, ?)", notice.lastrowid, seen_by,
-            )
-
-    def mark_notices_seen(self, principal_id: PrincipalId) -> None:
-        self._run(
-            "INSERT OR IGNORE INTO notices_seen (notice_id, principal_id) SELECT id, ? FROM notices", principal_id
-        )
 
     def start_new_epoch(self, *, generation_floor: int) -> StoreMeta:
         """Make this a new store instance whose generations continue above `generation_floor`.
