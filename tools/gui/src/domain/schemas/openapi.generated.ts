@@ -3896,7 +3896,7 @@ export interface paths {
         };
         /**
          * List documents
-         * @description One page of the documents the filters select, by artifact id.
+         * @description One page of the documents the filters select, by artifact id unless `sort` names a field.
          */
         get: operations["documents_list_documents"];
         put?: never;
@@ -32587,10 +32587,16 @@ export interface operations {
                 group?: string | null;
                 /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
                 limit?: number | null;
+                /** @description The direction of `sort`. */
+                order?: "asc" | "desc";
                 scope?: string | null;
+                /** @description The field the list is ordered by: name, type, status or last_updated (entities also domain). Unknown or absent orders by artifact id. */
+                sort?: string | null;
                 /** @description Only the diagrams for this stakeholder: an element's artifact id, or the words of a prose entry (compared without case). A diagram applying a viewpoint is for the viewpoint's stakeholders where it names none of its own. */
                 stakeholder?: string | null;
                 status?: string | null;
+                /** @description Only what was written at or after this moment (UTC): YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ. An artifact with no write stamp is left out. */
+                updated_since?: string | null;
             };
             header?: never;
             path?: never;
@@ -35007,8 +35013,14 @@ export interface operations {
                 group?: string | null;
                 /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
                 limit?: number | null;
+                /** @description The direction of `sort`. */
+                order?: "asc" | "desc";
                 scope?: string | null;
+                /** @description The field the list is ordered by: name, type, status or last_updated (entities also domain). Unknown or absent orders by artifact id. */
+                sort?: string | null;
                 status?: string | null;
+                /** @description Only what was written at or after this moment (UTC): YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ. An artifact with no write stamp is left out. */
+                updated_since?: string | null;
             };
             header?: never;
             path?: never;
@@ -35567,10 +35579,14 @@ export interface operations {
                 /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
                 limit?: number | null;
                 meta_ontology?: string | null;
-                order?: string;
+                /** @description The direction of `sort`. */
+                order?: "asc" | "desc";
                 scope?: string | null;
+                /** @description The field the list is ordered by: name, type, status or last_updated (entities also domain). Unknown or absent orders by artifact id. */
                 sort?: string | null;
                 status?: string | null;
+                /** @description Only what was written at or after this moment (UTC): YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ. An artifact with no write stamp is left out. */
+                updated_since?: string | null;
             };
             header?: never;
             path?: never;

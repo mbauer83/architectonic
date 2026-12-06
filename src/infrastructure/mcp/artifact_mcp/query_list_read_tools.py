@@ -11,12 +11,12 @@ from src.application.modeling.proposal_standing import (
     standing_reader,
     standing_subject_by_id,
 )
+from src.application.record_sorting import SUMMARY_SORT_ATTRS, ordered_listing
 from src.application.response_contract import Detail
 from src.application.response_shaping import hoisted_page_body
 from src.domain.baseline_standing import BASELINE_STANDING
 from src.domain.modules.catalogs import OntologyCatalog
-from src.domain.ontology_representation.artifact_types import ArtifactSummary
-from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, SortKey, page_after
+from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, page_after
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.document_part_wire import tables_as_served
 from src.infrastructure.mcp.artifact_mcp.context import (
@@ -33,10 +33,6 @@ from src.infrastructure.mcp.tool_annotations import READ_ONLY
 
 #: What a row is looked up by: never hoisted into `every_row`, even where a page shares it.
 _IDENTITY = frozenset({"artifact_id"})
-
-
-def _by_id(summary: ArtifactSummary) -> SortKey:
-    return (summary.artifact_id,)
 
 
 def _validate_group_scope(
@@ -85,7 +81,10 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
         title="Artifact Query: List Artifacts",
         description=(
             "List artifacts (metadata-only) with AND-semantics filters, one page at a time, by "
-            "artifact_id. include_record_types defaults to ['entities']. "
+            "artifact_id unless sort names a field. include_record_types defaults to ['entities']. "
+            "sort: name, type, status, record_type or last_updated; order: asc or desc. "
+            "updated_since: only what was written at or after that moment (UTC), YYYY-MM-DD or "
+            "YYYY-MM-DDTHH:MM:SSZ — 'what changed since'; an artifact with no write stamp is left out. "
             f"limit per answer (default {DEFAULT_LIMIT}, at most {MAX_LIMIT}); total counts every "
             "match, and next_cursor, when not null, is passed back as cursor for the next page. "
             "A field every row on the page has alike is stated once in every_row instead of on each "
@@ -118,6 +117,9 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
         fields: list[str] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
+        sort: Literal["name", "type", "status", "record_type", "last_updated"] | None = None,
+        order: Literal["asc", "desc"] = "asc",
+        updated_since: str | None = None,
     ) -> dict[str, object]:
         _validate_group_scope(group, include_record_types)
         roots = resolve_repo_roots(
@@ -153,9 +155,12 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
                 s for s in summaries
                 if s.record_type != "entity" or not is_internal_entity_type(s.artifact_type, ontology)
             ]
+        listed, ordering = ordered_listing(
+            summaries, fields=SUMMARY_SORT_ATTRS, sort=sort, order=order, updated_since=updated_since,
+        )
         page = page_after(
-            sorted(summaries, key=_by_id), key=_by_id,
-            limit=page_size("artifact_query_list_artifacts", limit), cursor=cursor,
+            listed, key=ordering.key, limit=page_size("artifact_query_list_artifacts", limit), cursor=cursor,
+            direction=ordering.direction,
         )
         standing_of = standing_reader(repo)
         rows = [

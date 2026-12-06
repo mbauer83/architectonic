@@ -9,7 +9,6 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 
-from src.application.artifact_order import by_artifact_id
 from src.application.artifacts.document_part_edits import RowChangedSinceRead
 from src.application.artifacts.document_schema import (
     REQUIRED_CONNECTIONS_KEY,
@@ -19,10 +18,11 @@ from src.application.artifacts.document_schema import (
 )
 from src.application.artifacts.document_table_rows import DocumentTables, tables_of_stored_document
 from src.application.modeling.proposal_standing import standing_subject
+from src.application.record_sorting import DOCUMENT_SORT_ATTRS, ordered_listing
 from src.application.response_shaping import page_body
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.baseline_standing import BASELINE_STANDING
-from src.domain.paging import page_in_order
+from src.domain.paging import page_after
 from src.infrastructure.artifact_home_wire import FiledOnCreate, Rehomeable
 from src.infrastructure.document_part_wire import (
     SectionEditBody,
@@ -41,6 +41,7 @@ from src.infrastructure.rest.contracts.documents import (
 from src.infrastructure.rest.dependencies import runtime_catalogs_dependency
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers._document_parts import EditDocumentTableRequest
+from src.infrastructure.rest.routers._listing_query import ListingQuery
 from src.infrastructure.rest.routers._openapi import (
     READ_RESPONSES,
     TAG_DOCUMENTS,
@@ -149,12 +150,13 @@ def get_document_schemata() -> dict[str, Any]:
     response_model=DocumentListResponse)
 def list_documents(
     paging: PageQuery,
+    listing: ListingQuery,
     doc_type: str | None = None,
     status: str | None = None,
     group: str | None = None,
     scope: str | None = None,
 ) -> dict[str, Any]:
-    """One page of the documents the filters select, by artifact id."""
+    """One page of the documents the filters select, by artifact id unless `sort` names a field."""
     repo = s.get_repo()
     docs = repo.list_documents(doc_type=doc_type, status=status, group=group)
     # Tier filtering happens BEFORE totals/pagination so `total` is the facet's count.
@@ -162,7 +164,13 @@ def list_documents(
         docs = [d for d in docs if s.is_global(d.path)]
     elif scope == "engagement":
         docs = [d for d in docs if not s.is_global(d.path)]
-    page = page_in_order(docs, key=by_artifact_id, request=paging)
+    listed, ordering = ordered_listing(
+        docs, fields=DOCUMENT_SORT_ATTRS, sort=listing.sort, order=listing.order,
+        updated_since=listing.updated_since,
+    )
+    page = page_after(
+        listed, key=ordering.key, limit=paging.limit, cursor=paging.cursor, direction=ordering.direction,
+    )
     standing_of = s.baseline_standing_reader()
     return {
         **page_body(page),

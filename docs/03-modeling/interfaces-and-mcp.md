@@ -48,7 +48,7 @@ looking entirely normal. See
 | `artifact_query_find_connections_for` | Read-only | Find connection records that touch a given entity_id, one page at a time, by artifact_id. |
 | `artifact_query_find_neighbors` | Read-only | Graph traversal: return direct or derived neighbors within max_hops. |
 | `artifact_query_icons` | Read-only | List the icons of the library a diagram may show. |
-| `artifact_query_list_artifacts` | Read-only | List artifacts (metadata-only) with AND-semantics filters, one page at a time, by artifact_id. |
+| `artifact_query_list_artifacts` | Read-only | List artifacts (metadata-only) with AND-semantics filters, one page at a time, by artifact_id unless sort names a field. |
 | `artifact_query_read_artifact` | Read-only | Read one artifact by artifact_id. |
 | `artifact_query_search_artifacts` | Read-only | Search artifacts by text query. |
 | `artifact_query_stats` | Read-only | Return model statistics: total entity/connection/diagram counts and breakdowns by domain, connection type, and group. |

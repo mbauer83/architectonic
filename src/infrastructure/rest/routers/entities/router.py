@@ -35,6 +35,7 @@ from src.infrastructure.rest.contracts.entities import (
 from src.infrastructure.rest.dependencies import caller_administers_the_deployment, runtime_catalogs_dependency
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers._deletion_answer import DELETION_WITH_RESULT, deletion_answer
+from src.infrastructure.rest.routers._listing_query import ListingQuery
 from src.infrastructure.rest.routers._openapi import (
     READ_RESPONSES,
     TAG_ENTITIES,
@@ -126,14 +127,13 @@ def get_backend_identity(request: Request) -> dict[str, Any]:
 def list_entities(
     request: Request,
     page: PageQuery,
+    listing: ListingQuery,
     domain: str | None = None,
     artifact_type: str | None = None,
     status: str | None = None,
     scope: str | None = None,
     group: str | None = None,
     meta_ontology: str | None = None,
-    sort: str | None = None,
-    order: str = "asc",
     catalogs: RuntimeCatalogs = Depends(runtime_catalogs_dependency),
 ) -> dict[str, Any]:
     repo = s.get_repo()
@@ -142,7 +142,7 @@ def list_entities(
         catalogs,
         domain=domain, artifact_type=artifact_type, status=status, group=group, scope=scope,
         allowed_types=_meta_ontology_types(meta_ontology, request),
-        sort=sort, order=order, page=page,
+        sort=listing.sort, order=listing.order, updated_since=listing.updated_since, page=page,
     )
     return {**page_body(entities), "items": build_entity_list_rows(list(entities.items), repo)}
 
