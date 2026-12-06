@@ -16,6 +16,7 @@ import uuid
 from collections.abc import Awaitable, Callable, MutableMapping
 from typing import Any
 
+from src.infrastructure.backend.edge_refusals import log_refusal
 from src.infrastructure.backend.mcp_oauth_routes import OAUTH_MAX_BODY_BYTES, is_an_oauth_address
 from src.infrastructure.rest.contracts.error_responses import REQUEST_ID_HEADER, api_error_response
 from src.infrastructure.rest.contracts.errors import ApiError, RequestTooLargeDetails
@@ -90,6 +91,7 @@ def _request_id(scope: Scope) -> str:
 
 
 async def _refuse(scope: Scope, send: Send, limit: int) -> None:
+    log_refusal(scope, status=413, reason="request_too_large")
     refusal = ApiError(
         413, "request_too_large",
         f"The request body is larger than this operation accepts ({limit} bytes)",

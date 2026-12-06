@@ -22,7 +22,8 @@ import uuid
 from collections.abc import Awaitable, Callable, MutableMapping
 from typing import Any
 
-from src.infrastructure.backend.authentication import CLIENT_ADDRESS_KEY, PRINCIPAL_KEY, is_public_operation
+from src.infrastructure.backend.authentication import PRINCIPAL_KEY, is_public_operation
+from src.infrastructure.backend.edge_refusals import CLIENT_ADDRESS_KEY, log_refusal
 from src.infrastructure.backend.mcp_oauth_routes import OAUTH_ENDPOINTS
 from src.infrastructure.rest.contracts.error_responses import api_error_response
 from src.infrastructure.rest.rate_limits import RateLimited, rate_limits_of
@@ -54,6 +55,7 @@ class LimitsBeforeSignIn:
         if limits is not None and is_before_sign_in(scope):
             admitted = limits.admit_before_sign_in(scope["state"].get(CLIENT_ADDRESS_KEY))
             if isinstance(admitted, RateLimited):
+                log_refusal(scope, status=429, reason=admitted.limit)
                 await api_error_response(admitted.api_error(), request_id=uuid.uuid4().hex)(scope, receive, send)
                 return
         await self.app(scope, receive, send)

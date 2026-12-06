@@ -40,6 +40,7 @@ from src.application.identity.tokens import principal_of_token
 from src.domain.clock import epoch_seconds
 from src.domain.identity.principal import LOCAL_USER, Principal
 from src.infrastructure.backend._access_startup import access_at
+from src.infrastructure.backend.edge_refusals import CLIENT_ADDRESS_KEY, log_refusal
 from src.infrastructure.backend.engagement_address import engagement_of
 from src.infrastructure.backend.mcp_oauth_routes import is_an_oauth_address
 from src.infrastructure.backend.session_cookie import session_id_in
@@ -60,9 +61,9 @@ ASGIApp = Callable[[Scope, Receive, Send], Awaitable[None]]
 REQUEST_HEADER = "X-Arch-Request"
 REQUEST_HEADER_VALUE = "1"
 
-#: Where on the request the principal and the observed client address are kept.
+#: Where on the request the principal is kept; the observed client address is kept beside it
+#: (`edge_refusals.CLIENT_ADDRESS_KEY`), where the log of refusals reads it too.
 PRINCIPAL_KEY = "principal"
-CLIENT_ADDRESS_KEY = "client_address"
 
 _STATE_CHANGING = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 _BEARER = re.compile(r"Bearer +(\S+)", re.IGNORECASE)
@@ -128,6 +129,7 @@ class Authentication:
             return
         admitted = self._admit(scope)
         if isinstance(admitted, _Refusal):
+            log_refusal(scope, status=admitted.status, reason=admitted.reason)
             await admitted.response()(scope, receive, send)
             return
         scope.setdefault("state", {})[PRINCIPAL_KEY] = admitted

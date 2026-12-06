@@ -15,6 +15,7 @@ from typing import Any
 from starlette.responses import PlainTextResponse
 
 from src.config.allowed_hosts import ENV_ALLOWED_HOSTS, AllowedHosts, allowed_hosts
+from src.infrastructure.backend.edge_refusals import log_refusal
 
 Scope = MutableMapping[str, Any]
 Message = MutableMapping[str, Any]
@@ -44,6 +45,7 @@ class HostGuard:
         if scope["type"] not in ("http", "websocket") or self._hosts.permits(_host_header(scope)):
             await self.app(scope, receive, send)
             return
+        log_refusal(scope, status=HOST_REFUSED_STATUS, reason="host")
         if scope["type"] == "websocket":
             await send({"type": "websocket.close", "code": 1008})
             return
