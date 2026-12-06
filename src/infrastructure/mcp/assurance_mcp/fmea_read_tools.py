@@ -131,8 +131,7 @@ def register_fmea_read_tools(server: MCPServer) -> None:
             f"one page at a time — at most limit facts per answer (default {FACTS_PER_PAGE}, at most "
             f"{MAX_LIMIT}), in rationale_draft, one per line; its total counts every fact, and its "
             "next_cursor, stated while facts remain, is passed back as cursor for the next page. The factors and "
-            "digests are the same on every page: a digest is of every fact. detail is still accepted, "
-            "for one release, and no longer changes the answer. "
+            "digests are the same on every page: a digest is of every fact. "
             "Answers for every failure mode, including one no matrix shows; placement says where it "
             "stands — in-grid (shares_cell_with names the other failure modes of its analysis at "
             "the same element and guideword), unbound (bound to no element), no-guideword (its "
@@ -145,7 +144,6 @@ def register_fmea_read_tools(server: MCPServer) -> None:
         node_id: str,
         limit: int | None = None,
         cursor: str | None = None,
-        detail: Detail = "summary",
     ) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()

@@ -688,3 +688,9 @@ wrote. Stores written by 0.12.2 upgrade in one step.
   Format 9 removes `repo_roots` from the parameters of stored `viewpoint_execution` view
   derivations: it held an absolute path of the machine that wrote the diagram. A write that states
   it stores the derivation without it and answers a warning.
+
+### MCP
+
+- **`assurance_fmea_factors` no longer takes `detail`.** It has stated the evidence a page at a time
+  since 0.13.0, and `detail` has had no effect since. A call that still passes it is refused; drop
+  the argument and follow `next_cursor` for the rest of the evidence.

@@ -183,9 +183,19 @@ def test_both_surfaces_state_the_same_pages(failure_mode_on_a_hub: str) -> None:
 
 
 @pytest.mark.parametrize("detail", ["summary", "full"])
-def test_no_detail_asks_for_more_than_a_page(detail: str, failure_mode_on_a_hub: str) -> None:
-    """`detail='full'` once stated every fact, and on a hub that answer was refused as too large."""
-    assert _over_mcp(failure_mode_on_a_hub, detail=detail) == _over_mcp(failure_mode_on_a_hub)
+def test_a_call_that_still_passes_detail_is_refused(detail: str, failure_mode_on_a_hub: str) -> None:
+    """`detail` once chose between a summary and every fact; paging replaced it, and it was accepted without
+    effect for one release. Removed in 0.14.0: a call passing it is refused rather than answered."""
+    from mcp.types import TextContent
+
+    from tests.support.mcp_client_session import call_as_a_client
+
+    result = call_as_a_client(
+        mcp_assurance_read, "assurance_fmea_factors", node_id=failure_mode_on_a_hub, detail=detail,
+    )
+
+    assert result.is_error, result.structured_content
+    assert "'detail'" in next(block.text for block in result.content if isinstance(block, TextContent))
 
 
 def test_reading_the_node_answers_the_first_page_of_the_same_report(failure_mode_on_a_hub: str) -> None:
