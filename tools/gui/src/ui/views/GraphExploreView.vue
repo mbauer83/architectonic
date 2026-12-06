@@ -130,7 +130,7 @@ const {
   selectedPresentation, entityStyleById, connectionStyleIndex, connectionSummaryIndex,
   diagnostics, selectedEnvelope, legend, scaleGradients,
   loadViewpointCatalog, runAdHocExploration, restoreFromAddress, onSelectViewpoint, rerunViewpoint,
-} = useGraphViewpointExploration(svc, { adHoc: toRef(props, 'adHoc'), rootId }, {
+} = useGraphViewpointExploration(svc, toRef(props, 'adHoc'), {
   clearGraph,
   populate: () => { resetExpansion(); populateFromResult() },
   loadRoot: () => loadRoot(),
