@@ -174,10 +174,12 @@ def _delete_entity_core(
     # Another tier may name the entity one-way as documents do. It is asked, and what it holds is a
     # warning beside theirs: under a dry run before anything is decided, and with the deletion itself.
     warnings.extend(announce_deletion(EntityDeletion(artifact_id)))
-    if outgoing_path.exists():
-        warnings.append(f"Will delete owned outgoing file: {outgoing_path.name}")
 
     if dry_run:
+        # The outgoing file is part of the plan, so the plan's warnings name it; once deleted it is
+        # gone with the entity and leaves nothing behind to warn about.
+        if outgoing_path.exists():
+            warnings.append(f"Will delete owned outgoing file: {outgoing_path.name}")
         preview = "\n".join(
             [
                 f"Would delete entity: {entity_file}",

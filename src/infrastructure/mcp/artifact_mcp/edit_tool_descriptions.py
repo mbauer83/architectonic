@@ -134,6 +134,9 @@ DELETE_ENTITY_DESCRIPTION = (
     "entity reference — delete or update those first. For a batch, or when dependents should be "
     "deleted/reconciled together in one transaction, use artifact_bulk_delete instead; this tool "
     "is the lighter-weight single-item path (no full-repo staging copy). "
+    "warnings name what the deletion leaves behind without refusing it: documents that still link the "
+    "entity, and assurance references to it on nodes you may see, which then dangle; re-target those "
+    "with assurance_retarget_arch_refs or remove them with assurance_remove_arch_ref. "
     "artifact_id: full (PREFIX@epoch.random.slug) or short (PREFIX@epoch.random) form."
 )
 

@@ -34,6 +34,7 @@ from src.infrastructure.rest.contracts.entities import (
 )
 from src.infrastructure.rest.dependencies import caller_administers_the_deployment, runtime_catalogs_dependency
 from src.infrastructure.rest.routers import state as s
+from src.infrastructure.rest.routers._deletion_answer import DELETION_WITH_RESULT, deletion_answer
 from src.infrastructure.rest.routers._openapi import (
     READ_RESPONSES,
     TAG_ENTITIES,
@@ -75,7 +76,7 @@ _CREATE_RESPONSES: dict[int | str, Any] = {
 #: correctly. The dry-run outcome answers 200 with its plan.
 _DELETE_RESPONSES: dict[int | str, Any] = {
     **WRITE_RESPONSES,
-    200: {"model": WriteResultResponse, "description": "Dry-run plan; nothing was deleted"},
+    200: {"model": WriteResultResponse, "description": DELETION_WITH_RESULT},
 }
 
 
@@ -424,9 +425,4 @@ def delete_entity(
         )
     except ValueError as e:
         raise HTTPException(400, str(e))
-    # A deletion has nothing to say, so it says nothing. A dry-run deletion has the plan to report,
-    # which is a body — and a body needs a status that permits one.
-    if dry_run:
-        response.status_code = status.HTTP_200_OK
-        return s.write_result_to_dict(result)
-    return None
+    return deletion_answer(result, response, dry_run=dry_run)

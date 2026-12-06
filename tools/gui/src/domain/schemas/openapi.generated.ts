@@ -23474,7 +23474,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Dry-run plan; nothing was deleted */
+            /** @description Dry-run plan, nothing deleted; or a committed deletion's result when it carries warnings, such as the assurance references it leaves pointing at an element that no longer exists */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -23686,7 +23686,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Dry-run plan; nothing was deleted */
+            /** @description Dry-run plan, nothing deleted; or a committed deletion's result when it carries warnings, such as the assurance references it leaves pointing at an element that no longer exists */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -24227,7 +24227,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Dry-run plan; nothing was deleted */
+            /** @description Dry-run plan, nothing deleted; or a committed deletion's result when it carries warnings, such as the assurance references it leaves pointing at an element that no longer exists */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -35697,7 +35697,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Dry-run plan; nothing was deleted */
+            /** @description Dry-run plan, nothing deleted; or a committed deletion's result when it carries warnings, such as the assurance references it leaves pointing at an element that no longer exists */
             200: {
                 headers: {
                     [name: string]: unknown;
