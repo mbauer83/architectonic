@@ -1,30 +1,22 @@
 <script setup lang="ts">
 /**
  * How the connection is carried, on every page of a deployment that serves accounts, and the notices
- * left for system administrators.
+ * left for the reader: a system administrator, or the holder of an account wrong passwords were tried on.
  *
  * The transport is stated whenever it is plain HTTP, not only on the sign-in page: a reader who has been
  * working for an hour should still see that what they read and type is not encrypted. Who is signed in
  * is the account control's (`AccountMenu.vue`). A single-user installation shows nothing here.
  *
- * Each notice is one line with one link to the page that resolves it.
+ * Each notice is one line with one link to the page that resolves it (`noticeResolution.ts`).
  */
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAccess } from '../composables/useAccess'
-import { ADMINISTRATION_ADDRESSES } from '../router/accountAddresses'
+import { resolutionOf } from '../lib/noticeResolution'
 
 const { servesAccounts, unencrypted, notices, dismissNotices } = useAccess()
 
-/** Where each kind of notice is resolved: activating the policies again, reading the log entry, or the roles
- *  a system administrator gave themselves. */
-const RESOLVED_AT: Readonly<Record<string, { readonly label: string, readonly to: string }>> = {
-  'policy-set': { label: 'Policies', to: ADMINISTRATION_ADDRESSES.policies },
-  'administrator-recovered': { label: 'Decision log', to: ADMINISTRATION_ADDRESSES.log },
-  restored: { label: 'Decision log', to: ADMINISTRATION_ADDRESSES.log },
-  'self-clearance': { label: 'Roles', to: ADMINISTRATION_ADDRESSES.roles },
-}
-const shown = computed(() => notices.value.map((notice) => ({ notice, link: RESOLVED_AT[notice.kind] ?? null })))
+const shown = computed(() => notices.value.map((notice) => ({ notice, link: resolutionOf(notice.kind) })))
 </script>
 
 <template>
