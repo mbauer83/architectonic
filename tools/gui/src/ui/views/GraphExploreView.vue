@@ -1,23 +1,16 @@
 <script setup lang="ts">
-import { entityDetailRoute } from '../router/artifactRoutes'
-import { inject, nextTick, onMounted, watch, computed, ref, toRef } from 'vue'
-import { useRoute, RouterLink } from 'vue-router'
+import { inject, onMounted, watch, computed, ref, toRef } from 'vue'
+import { useRoute } from 'vue-router'
 import { modelServiceKey } from '../keys'
 import { useGraphSelection } from '../composables/useGraphSelection'
-import { useForceGraph, type GraphNode, type GraphEdge } from '../composables/useForceGraph'
+import type { GraphNode, GraphEdge } from '../composables/useForceGraph'
 import { useGraphFacets } from '../composables/useGraphFacets'
 import GraphCanvas from '../components/GraphCanvas.vue'
 import FullscreenDock from '../components/FullscreenDock.vue'
+import GraphExploreHeader from '../components/GraphExploreHeader.vue'
+import GraphExplorePanels from '../components/GraphExplorePanels.vue'
 import GraphExploreSidebar from '../components/GraphExploreSidebar.vue'
 import GraphExploreToolbar from '../components/GraphExploreToolbar.vue'
-import AggregationBanner from '../components/AggregationBanner.vue'
-import ExecutionReferenceBar from '../components/ExecutionReferenceBar.vue'
-import DomainColorLegend from '../components/DomainColorLegend.vue'
-import EdgeProvenanceLegend from '../components/EdgeProvenanceLegend.vue'
-import HopDistanceLegend from '../components/HopDistanceLegend.vue'
-import ViewpointExecutionDiagnostics from '../components/ViewpointExecutionDiagnostics.vue'
-import ViewpointExecutionError from '../components/ViewpointExecutionError.vue'
-import ViewpointParameterPrompt from '../components/ViewpointParameterPrompt.vue'
 import {
   nodeVisualFor, edgeStyleKey, distanceColor, effectiveExplorationFill, DOMAIN_COLORS,
 } from './GraphExploreView.helpers'
@@ -25,8 +18,8 @@ import { useExplorationLayout } from '../composables/useExplorationLayout'
 import { useFreeExploration } from '../composables/useFreeExploration'
 import { useGraphViewpointExploration } from '../composables/useGraphViewpointExploration'
 import { useGraphSnapshot } from '../composables/useGraphSnapshot'
-import { SPACING_PRESETS, type SpacingPreset } from '../composables/graphSpacingPresets'
-import { useFreeExplorationLayout, FREE_LAYOUT_MODES } from '../composables/useFreeExplorationLayout'
+import { FREE_LAYOUT_MODES } from '../composables/useFreeExplorationLayout'
+import { useGraphExploreViewport } from '../composables/useGraphExploreViewport'
 import { useAggregatedExploration } from '../composables/useAggregatedExploration'
 import type { AdHocExecution } from '../lib/adHocExecution'
 import { useNeighbourRelations } from '../composables/useNeighbourRelations'
@@ -41,24 +34,24 @@ const route = useRoute()
 // Absent on the unanchored exploration route, which shows a viewpoint's whole population.
 const rootId = computed(() => (route.params.artifactId as string | undefined) ?? '')
 
-const canvasRef = ref<InstanceType<typeof GraphCanvas> | null>(null)
-const svgWidth = ref(800)
-const svgHeight = ref(600)
-const onCanvasResized = (width: number, height: number) => {
-  svgWidth.value = width
-  svgHeight.value = height
-}
 // One node, one edge or nothing; clearing it is what flies the sidebar back out in fullscreen.
 const {
   selectedId, selectedEdge, selectedDetail, detail: sd,
   selectNode, selectEdge: onEdgeClick, clearGraphSelection,
 } = useGraphSelection(svc)
 
+const canvasRef = ref<InstanceType<typeof GraphCanvas> | null>(null)
 const {
-  nodes, edges, options, layoutMode,
-  addNode, addEdge, markExpanded, collapseNode, spreadAroundParent, settleForceLayout,
-  animateForceLayout, applyGroupClusterLayout, applyRadialLayout,
-} = useForceGraph(() => svgWidth.value, () => svgHeight.value, 'radial', (): readonly GraphEdge[] => facets.visible.value.edges)
+  graph, onCanvasResized, onDragTick, fitToView, spacing, applyPreset, relayoutForMode, switchLayout,
+} = useGraphExploreViewport({
+  rootId, canvasRef,
+  drawnEdges: (): readonly GraphEdge[] => facets.visible.value.edges,
+  hasViewpoint: (): boolean => selectedViewpointSlug.value !== null,
+})
+const {
+  nodes, edges, layoutMode, addNode, addEdge, markExpanded, collapseNode, spreadAroundParent,
+  settleForceLayout, applyGroupClusterLayout, applyRadialLayout,
+} = graph
 
 // `facets.visible` is what the canvas draws: a filter hides from the picture, never from the model.
 const keepWhateverIsFiltered = computed(() => (rootId.value ? [rootId.value] : []))
@@ -75,39 +68,6 @@ const facets = useGraphFacets<GraphNode, GraphEdge>({
 const flow = useGraphFlow({
   selectedId, edges: computed(() => facets.visible.value.edges), directedOf: useRelationDirections(svc),
 })
-
-/** Bring the force layout to rest and frame it — the pair every structural change needs. */
-const settleAndFit = () => { settleForceLayout(); fitToView() }
-
-const onDragTick = () => {
-  if (layoutMode.value !== 'force') return
-  // Nothing runs while the pointer is down: the dragged node already follows it, and letting
-  // the simulation run means every *other* node drifts under the user's hand. One synchronous
-  // settle on release, so the graph is at rest — and hit-testable — the moment it is let go.
-  if (canvasRef.value?.dragging) return
-  settleAndFit()
-}
-const fitToView = () => {
-  // Deferred by one tick on purpose. Callers fit immediately after replacing `nodes`, but
-  // the canvas reads them as a prop, so within the same tick it still sees the previous
-  // array — and for the common case of "populate, then fit" that array is empty. Fitting an
-  // empty set yields the identity box, which looks like the fit simply never happened: the
-  // graph sits wherever the layout put it, at whatever scale the container had on mount.
-  void nextTick(() => { canvasRef.value?.fitToView() })
-}
-
-/**
- * Keep the graph framed *while* it moves, unless the user has framed it themselves.
- *
- * The per-frame callback for animated layouts. It cannot be a plain `fitToView`: that runs on
- * every frame of a three-second animation and overwrites the viewBox each time, so a wheel
- * zoom during the motion was undone on the very next frame and the control read as dead. The
- * user's framing wins from the moment they touch it — which is the contract
- * `refitUnlessUserFramed` already states for container resizes.
- */
-const keepFramed = () => {
-  void nextTick(() => { canvasRef.value?.refitUnlessUserFramed() })
-}
 
 /** Nothing drawn and nothing selected — what every incoming population starts from. */
 const clearGraph = () => {
@@ -180,24 +140,6 @@ const nodeVisual = (n: GraphNode) =>
   nodeVisualFor(entityStyleById.value.get(n.id)?.style, nodeFallbackFill(n), n.artifactType)
 const edgeVisual = useGraphEdgeVisual(connectionStyleIndex, connectionSummaryIndex)
 
-/** The spacing rung in force, so every layout can read its own units from one choice. */
-const spacing = ref<SpacingPreset>(SPACING_PRESETS[1])
-
-const applyPreset = (p: SpacingPreset) => {
-  spacing.value = p
-  options.repulsion = p.repulsion
-  options.idealDist = p.idealDist
-  relayoutForMode()
-}
-
-const { applyDomainClusterLayout, relayout: relayoutForMode, switchLayout } = useFreeExplorationLayout({
-  nodes, rootId, layoutMode,
-  ringSpacing: () => spacing.value.ringSpacing,
-  labelArc: () => spacing.value.labelArc,
-  cellGap: () => spacing.value.cellGap,
-  applyGroupClusterLayout, applyRadialLayout, animateForceLayout, fitToView, keepFramed,
-})
-
 // ── Data loading ─────────────────────────────────────────────────────────────
 
 const { resolveNodeDomain, expandNode, loadRoot, errorMessage: explorationError } = useFreeExploration({
@@ -205,22 +147,6 @@ const { resolveNodeDomain, expandNode, loadRoot, errorMessage: explorationError 
   addNode, addEdge, markExpanded, spreadAroundParent,
   relayout: relayoutForMode, isAggregateNodeId,
   selectNode,
-})
-
-/**
- * Re-lay the clusters whenever the population changes, whatever changed it.
- *
- * Expansions overlap: double-clicking a second node while the first is still fetching adds
- * nodes *after* that first expansion computed its layout, and a layout is a snapshot — the
- * late arrivals were never in it, so they stayed wherever the initial scatter dropped them,
- * on top of whatever was already there. Making the layout self-correcting is what closes
- * that off, rather than trying to serialise every path that can add a node.
- *
- * Cannot recurse: laying out moves nodes, it never adds or removes them.
- */
-watch(() => nodes.value.length, () => {
-  if (layoutMode.value !== 'cluster' || selectedViewpointSlug.value !== null) return
-  void nextTick(() => applyDomainClusterLayout())
 })
 
 onMounted(() => {
@@ -307,23 +233,10 @@ const showExpandBadge = (n: GraphNode) =>
 <template>
   <div class="graph-layout">
     <div class="graph-canvas">
-      <div class="canvas-header">
-        <RouterLink
-          v-if="rootId"
-          :to="entityDetailRoute(rootId)"
-          class="back-link"
-        >
-          ← Back to entity
-        </RouterLink>
-        <span class="canvas-title">Graph Explorer</span>
-        <RouterLink
-          v-if="!adHoc && selectedViewpointSlug"
-          :to="{ path: '/viewpoints/query', query: { slug: selectedViewpointSlug } }"
-          class="view-as-link"
-          title="Re-present this saved viewpoint with a different presentation, without changing it"
-        >
-          View as… (unsaved)
-        </RouterLink>
+      <GraphExploreHeader
+        :root-id="rootId"
+        :viewpoint-slug="adHoc ? null : selectedViewpointSlug"
+      >
         <!-- In the header row normally; over the canvas once it owns the screen. Docked by the
              same component the sidebar uses, so the two move by one mechanism. -->
         <GraphExploreToolbar
@@ -351,46 +264,20 @@ const showExpandBadge = (n: GraphNode) =>
           @set-exploration-layout="setExplorationLayout"
           @apply-preset="applyPreset"
         />
-      </div>
-      <ViewpointExecutionDiagnostics
-        v-if="selectedViewpointSlug !== null && !viewpointPrompt.visible.value
-          && !viewpointExecution.errorMessage.value"
+      </GraphExploreHeader>
+      <GraphExplorePanels
+        :viewpoint-active="selectedViewpointSlug !== null"
+        :execution="viewpointExecution"
+        :envelope="selectedEnvelope"
+        :prompt="viewpointPrompt"
         :diagnostics="diagnostics"
         :legend="legend"
         :scale-gradients="scaleGradients"
-        :query-summary="viewpointExecution.result.value?.query_summary ?? ''"
-        @rerun="rerunViewpoint"
-      />
-      <AggregationBanner
-        v-if="activeAggregation"
-        :aggregation="activeAggregation"
-        :hint="aggregationHint"
-        :total-entity-count="viewpointExecution.result.value?.total_entity_count ?? 0"
-        :missing-member-count="missingMemberCount"
-      />
-      <ExecutionReferenceBar
-        v-if="selectedViewpointSlug !== null"
-        :envelope="selectedEnvelope"
-        :result="viewpointExecution.result.value"
-      />
-      <HopDistanceLegend
-        v-if="explorationFill === 'hop-distance'"
-        :depths="[...hopDepthById.values()]"
+        :aggregation="{ current: activeAggregation, hint: aggregationHint, missingMemberCount }"
+        :depths="explorationFill === 'hop-distance' ? [...hopDepthById.values()] : null"
         :has-unranked="hasUnrankedNodes"
-      />
-      <EdgeProvenanceLegend :connections="viewpointExecution.result.value?.connections ?? []" />
-      <DomainColorLegend :domains="nodes.map((n) => n.domain)" />
-      <ViewpointParameterPrompt
-        v-if="viewpointPrompt.visible.value"
-        :parameters="viewpointPrompt.parameters.value"
-        @submit="viewpointPrompt.submit"
-        @cancel="viewpointPrompt.cancel"
-      />
-      <ViewpointExecutionError
-        v-if="selectedViewpointSlug !== null && viewpointExecution.errorMessage.value"
-        :typed-error="viewpointExecution.typedError.value"
-        :fallback-message="viewpointExecution.errorMessage.value"
-        @retry="rerunViewpoint"
+        :domains="nodes.map((n) => n.domain)"
+        @rerun="rerunViewpoint"
       />
       <p
         v-for="message in graphErrors"
@@ -456,19 +343,8 @@ const showExpandBadge = (n: GraphNode) =>
   flex: 1; min-width: 0; display: flex; flex-direction: column;
   background: var(--paper); position: relative;
 }
-.canvas-header {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px;
-  border-bottom: 1px solid var(--border); background: var(--surface);
-}
-.back-link { font-size: 13px; color: var(--muted); }
-.back-link:hover { color: var(--text-2); }
-.canvas-title { font-size: 14px; font-weight: 600; color: var(--text-2); margin-right: auto; }
-.view-as-link { font-size: 12px; color: var(--indigo-text); text-decoration: none; border: 1px solid var(--indigo-border); border-radius: 6px; padding: 3px 9px; margin-right: 10px; }
-.view-as-link:hover { background: var(--indigo-soft); }
 
 .graph-error {
   margin: 0; padding: 8px 16px; font-size: 13px; color: var(--danger-strong); background: var(--danger-soft);
 }
-
-.mono { font-family: monospace; }
 </style>
