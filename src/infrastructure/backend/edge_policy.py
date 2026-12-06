@@ -9,7 +9,7 @@ Starlette runs the middleware added last first, so the order here is outermost l
 2. `HostGuard` refuses a request addressed to a name this backend does not serve, before any other
    layer — the MCP mounts and the GUI's files included (DNS rebinding).
 3. `SecurityHeaders` is outside even that, so every response carries the content policy, the guard's
-   refusal too.
+   refusal too, and where accounts are served over HTTPS, `Strict-Transport-Security`.
 """
 
 from __future__ import annotations
@@ -34,4 +34,6 @@ def install_edge_policy(app: FastAPI, *, documentation_pages: frozenset[str], ac
     # Outside authentication: what needs a principal is decided on the address without its engagement.
     app.add_middleware(EngagementAddress)
     app.add_middleware(HostGuard)
-    app.add_middleware(SecurityHeaders, is_documentation=documentation_pages.__contains__)
+    # HSTS where the deployment declares it is reached over HTTPS; the browser ignores it over plain HTTP.
+    over_https = access.settings.required and access.settings.transport == "https"
+    app.add_middleware(SecurityHeaders, is_documentation=documentation_pages.__contains__, over_https=over_https)
