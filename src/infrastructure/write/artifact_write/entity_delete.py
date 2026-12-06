@@ -192,6 +192,7 @@ def _delete_entity_core(
             artifact_id=artifact_id,
             content=preview,
             warnings=warnings,
+            content_is_the_file=False,
             verification=_verification(entity_file, valid=True),
         )
 

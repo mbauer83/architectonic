@@ -31,6 +31,10 @@ _BATCH_LEVEL_ITEM_FIELDS = ("operation_id",)
 #: Kept in `full`, which exists to be complete, and dropped from the compact modes.
 _DERIVABLE_ITEM_FIELDS = ("path",)
 
+#: What a dry run shows of each file an item writes — the whole of a new one, the diff of an edit.
+#: The longest fields by far, so carried in `full` only; a compact reply stays one line per finding.
+_PREVIEW_ITEM_FIELDS = ("content", "diff")
+
 
 #: What a caller acts on in a batch verification: the verdict, whether it ran, the counts, and the
 #: findings themselves. The rest of the record is bookkeeping about the run, kept in `full`.
@@ -53,7 +57,7 @@ def items_for(items: list[dict[str, object]], detail: BulkWriteDetail) -> list[d
     if detail == "full":
         return [_without(item, _BATCH_LEVEL_ITEM_FIELDS) for item in items]
     return [
-        _without(item, _BATCH_LEVEL_ITEM_FIELDS + _DERIVABLE_ITEM_FIELDS)
+        _without(item, _BATCH_LEVEL_ITEM_FIELDS + _DERIVABLE_ITEM_FIELDS + _PREVIEW_ITEM_FIELDS)
         for item in items
         if _needs_reporting(item)
     ]

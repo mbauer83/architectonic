@@ -15,6 +15,7 @@ from src.domain.provisional_reference import alias_of
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.mcp.artifact_mcp.edit_tools import _require_registry, _resolve
+from src.infrastructure.mcp.artifact_mcp.write._common import preview
 from src.infrastructure.verification.verifier_factory import build_artifact_verifier
 
 from .staged_inventory import CandidateInventoryPort
@@ -136,6 +137,14 @@ def normalize_staged_result(
         out["error"] = diagnostic_text(error, (staged_root, live_root))
     if dry_run or not committed:
         out["wrote"] = False
+    # The file the item wrote, as the staged batch leaves it, shown on a dry run against the live file
+    # it would replace: the change to a file that exists, the whole of one that does not.
+    if dry_run and isinstance(label := out.get("path"), str) and (staged := staged_root / label).is_file():
+        live = live_root / label
+        out.update(preview(
+            staged.read_text(encoding="utf-8"), live.read_text(encoding="utf-8") if live.is_file() else None,
+            label=label,
+        ))
     out.pop("dry_run", None)
     # Strip per-item verification when passing — batch-level verification covers this
     verification = out.get("verification")

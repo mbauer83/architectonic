@@ -2,7 +2,8 @@
 
 After the _out() change, file content is included in results only when dry_run=True
 (or when explicitly overridden with include_content=True). Live writes return only
-artifact_id, path, and verification — no full file dump.
+artifact_id, path, and verification — no full file dump. A dry run of a write to a file that
+exists shows the change as a unified diff, not the whole file.
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ class _FakeResult:
     content: str | None = "file content here"
     warnings: list = field(default_factory=list)
     verification: dict | None = None
+    content_is_the_file: bool = True
 
 
 @pytest.fixture()
@@ -134,7 +136,7 @@ class TestEditEntityContentSuppression:
         r = mcp.artifact_create_entity(artifact_type="requirement", name=name, dry_run=False, repo_root=str(repo))
         return str(r["artifact_id"])
 
-    def test_dry_run_edit_includes_content(self, repo: Path) -> None:
+    def test_dry_run_edit_shows_the_change_rather_than_the_file(self, repo: Path) -> None:
         eid = self._make(repo, "Edit Dry")
         result = mcp.artifact_edit_entity(
             artifact_id=eid,
@@ -143,8 +145,10 @@ class TestEditEntityContentSuppression:
             repo_root=str(repo),
         )
         assert result["wrote"] is False
-        assert "content" in result
-        assert "Preview summary" in str(result["content"])
+        assert "content" not in result
+        added = [line for line in str(result["diff"]).splitlines() if line.startswith("+")]
+        assert any("Preview summary" in line for line in added), result["diff"]
+        assert not any("artifact-type" in line for line in added), result["diff"]
 
     def test_live_edit_omits_content(self, repo: Path) -> None:
         eid = self._make(repo, "Edit Live")

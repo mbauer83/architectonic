@@ -135,6 +135,7 @@ def _delete_diagram_core(
             artifact_id=artifact_id,
             content=preview,
             warnings=warnings,
+            content_is_the_file=False,
             verification=_verification(diagram_path),
         )
 

@@ -310,11 +310,11 @@ class TestUpdateConnection:
             connection_type="archimate-realization",
             target_entity=target,
             metadata={"weight": 2, "enabled": True},
-            dry_run=True,
+            dry_run=False,
             repo_root=str(repo),
         )
 
-        preview = str(result["content"])
+        preview = (repo / str(result["path"])).read_text(encoding="utf-8")
         assert "weight: 2" in preview
         assert "enabled: true" in preview
         assert "Existing relationship description" in preview
@@ -420,7 +420,7 @@ title {name}
             repo_root=str(repo),
         )
         assert result["wrote"] is False
-        assert "New Title" in str(result.get("content", ""))
+        assert "+name: New Title" in str(result.get("diff", ""))
 
 
 class TestDeleteDiagram:

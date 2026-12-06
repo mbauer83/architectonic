@@ -375,7 +375,7 @@ class TestAutoOrdering:
 
 
 class TestContentSuppression:
-    def test_no_content_in_dry_run_results(self, repo: Path) -> None:
+    def test_a_dry_run_shows_the_file_it_would_create(self, repo: Path) -> None:
         results = _bulk(
             repo,
             [
@@ -383,7 +383,7 @@ class TestContentSuppression:
             ],
             dry_run=True,
         )
-        assert "content" not in results[0]
+        assert "artifact-type: requirement" in str(results[0]["content"])
 
     def test_no_content_in_live_write_results(self, repo: Path) -> None:
         results = _bulk(

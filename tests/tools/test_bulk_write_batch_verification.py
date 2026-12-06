@@ -220,7 +220,7 @@ def test_the_findings_survive_every_detail(repo: Path, detail: str) -> None:
     assert verification["valid"] is False
     assert _codes(payload)
     assert {"valid", "executed", "counts", "results"} <= set(verification)
-    assert "content" not in str(payload), "no file content, in any mode"
+    assert "content" not in str(verification), "the verification carries no file content"
 
 
 def test_the_compact_modes_carry_the_findings_and_not_the_bookkeeping(repo: Path) -> None:

@@ -217,3 +217,33 @@ class TestTheStagingHoldsWhatTheBatchWrote:
         ], dry_run=True)
 
         assert decision not in str(answer["items"][1].get("warnings")), answer
+
+
+class TestADryRunShowsWhatTheBatchWouldWrite:
+    def test_a_create_shows_the_file_and_an_edit_shows_the_change(self, repo: Path) -> None:
+        billing = _entity(repo, "Billing")
+
+        answer = _write(repo, [
+            {"op": "create_entity", "artifact_type": "application-component", "name": "Ledger"},
+            {"op": "edit_entity", "artifact_id": billing, "summary": "Bills customers."},
+        ], dry_run=True)
+
+        created, edited = answer["items"]
+        assert "name: Ledger" in str(created["content"]), created
+        assert "content" not in edited, edited
+        added = [line for line in str(edited["diff"]).splitlines() if line.startswith("+")]
+        assert any("Bills customers." in line for line in added), edited
+
+    def test_the_compact_reply_carries_no_preview(self, repo: Path) -> None:
+        answer = artifact_bulk_write(
+            items=[{"op": "create_entity", "artifact_type": "application-component", "name": "Ledger",
+                    "properties": {"no such property": "x"}}],
+            dry_run=True, repo_root=str(repo), detail="summary",
+        )
+
+        assert all("content" not in item and "diff" not in item for item in answer["items"]), answer
+
+    def test_a_real_write_shows_neither(self, repo: Path) -> None:
+        answer = _write(repo, [{"op": "create_entity", "artifact_type": "application-component", "name": "Ledger"}])
+
+        assert "content" not in answer["items"][0] and "diff" not in answer["items"][0], answer

@@ -426,7 +426,8 @@ def test_mcp_edit_diagram_edge_labels_stored(repo: Path) -> None:
         dry_run=True,
         repo_root=str(repo),
     )
-    assert "edge-labels" in result.get("content", "")
+    # A dry run of an edit shows the change: the stored diagram gains the block.
+    assert "+edge-labels:" in result.get("diff", "")
 
 
 # ---------------------------------------------------------------------------
@@ -571,9 +572,9 @@ def test_mcp_edge_labels_merges_with_existing(repo: Path) -> None:
         dry_run=True,
         repo_root=str(repo),
     )
-    content = r2.get("content", "")
-    # The new label is added; original label survives the merge
-    assert "new label" in content, "New label must appear in merged content"
+    change = r2.get("diff", "")
+    # The new label is added; the dry run shows it as the change to the stored diagram
+    assert "new label" in change, "New label must appear in the change"
 
 
 # ---------------------------------------------------------------------------

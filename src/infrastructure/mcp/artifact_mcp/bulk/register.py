@@ -68,7 +68,10 @@ def register(mcp: MCPServer) -> None:
             "warnings?, error?); 'ids' lists none, leaving refs and counts alone. Read the aliases off "
             "'refs' rather than correlating by position — the auto-sort makes input order a weak "
             "contract. Optional idempotency_key reuses a prior completed result for the same logical "
-            "batch, re-shaped to the detail this call asked for. No file content in results. "
+            "batch, re-shaped to the detail this call asked for. "
+            "A dry run at detail='full' shows each item's file as the staged batch leaves it: "
+            "'content' for a new file, 'diff' (unified, against the stored file) for one that exists; "
+            "a real write and the compact details carry neither. "
             + still_accepted("return_mode") +
             "dry_run=true previews without writing. "
             "Accepts both full (PREFIX@epoch.random.slug) and short (PREFIX@epoch.random) artifact IDs."
