@@ -40,6 +40,7 @@ def document() -> dict[str, Any]:
 #: ``cleanup-broken-refs`` or reject ``members``.
 _ACTION_SEGMENTS: dict[str, frozenset[str]] = {
     "allocate": frozenset({"POST"}),
+    "among": frozenset({"POST"}),
     # Writes a candidate's operations onto the model in one transaction.
     "apply": frozenset({"POST"}),
     # Writes a candidate into the model as a target state beside the baseline, which it leaves as it is.

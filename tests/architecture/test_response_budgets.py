@@ -26,6 +26,7 @@ from src.application.response_contract import CLASS_BUDGETS, ResponseContract
 from src.infrastructure.backend.arch_backend_app import _build_app
 from src.infrastructure.mcp.read_tool_responses import READ_TOOL_RESPONSES
 from src.infrastructure.rest.route_policy import BY_KEY, ROUTE_POLICY, STREAM, RouteRow
+from tests.support.response_contract_audit import schema_component_name
 
 _PAGE_PARAMETERS = frozenset({"limit", "cursor"})
 
@@ -113,11 +114,23 @@ class TestEveryReadDeclaresAClass:
 
 @pytest.mark.verifies("REQ@1796315253.JvFm5gD")
 class TestEveryPageTakesALimitAndACursor:
+    @staticmethod
+    def _has_rest_page_inputs(row: RouteRow, operation: dict[str, Any], schemas: dict[str, Any]) -> bool:
+        if row.method == "GET":
+            query = {parameter["name"] for parameter in operation.get("parameters", []) if parameter["in"] == "query"}
+            return _PAGE_PARAMETERS <= query
+        content = operation.get("requestBody", {}).get("content", {})
+        schema = content.get("application/json", {}).get("schema", {})
+        name = schema_component_name(schema)
+        body = schema if name is None else schemas[name]
+        return _PAGE_PARAMETERS <= body.get("properties", {}).keys()
+
     def _rest_pages_without(self, document: dict[str, Any]) -> set[str]:
+        schemas = document.get("components", {}).get("schemas", {})
         return {
             row.operation_id for row, operation in _served(document)
             if row.response is not None and row.response.response_class == "page"
-            and not _PAGE_PARAMETERS <= {parameter["name"] for parameter in operation.get("parameters", [])}
+            and not self._has_rest_page_inputs(row, operation, schemas)
         }
 
     def _mcp_pages_without(self) -> set[str]:

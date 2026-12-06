@@ -7,8 +7,24 @@ document names each row type while the two paging fields mean one thing everywhe
 
 from __future__ import annotations
 
+from pydantic import Field
+
+from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, PageRequest
 from src.infrastructure.rest.contracts.wire_nulls import NullsOmitted
-from src.infrastructure.rest.contracts.wire_shape import Closed
+from src.infrastructure.rest.contracts.wire_shape import Closed, Stated
+
+PAGE_LIMIT_DESCRIPTION = f"Items per page; default {DEFAULT_LIMIT}, at most {MAX_LIMIT} (a larger number is clamped)."
+PAGE_CURSOR_DESCRIPTION = "The `next_cursor` of the previous page; omitted for the first."
+
+
+class PageBody(Stated):
+    """Paging fields for a read whose inputs are sent in a body."""
+
+    limit: int | None = Field(default=None, ge=1, description=PAGE_LIMIT_DESCRIPTION)
+    cursor: str | None = Field(default=None, description=PAGE_CURSOR_DESCRIPTION)
+
+    def page_request(self) -> PageRequest:
+        return PageRequest(limit=self.limit, cursor=self.cursor)
 
 
 class PageEnvelope(Closed):

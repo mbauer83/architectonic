@@ -4,10 +4,7 @@ A breaking release's value to a consumer is the mapping, and a mapping that is *
 worse than none: the one row that is missing is the one a consumer discovers as a 404 in production.
 So the table is checked against the ledger rather than maintained by hand and hoped over.
 
-The table lives in ``changelog-assets/`` rather than in ``CHANGELOG.md``: it is 79 rows of lookup, and
-a changelog a reader does not finish is a changelog that did not warn them. Outside ``docs/`` on
-purpose — every route it names is *retired*, and the documentation-claims check asserts that a
-documented endpoint is a served one.
+The release route maps live in ``changelog-assets/``. Their retired routes are historical references.
 """
 
 from __future__ import annotations
@@ -19,14 +16,19 @@ import pytest
 
 from src.infrastructure.rest.route_policy import BY_OPERATION, RETIRED_ROUTES
 
-_ROUTE_MAP = Path(__file__).resolve().parents[2] / "changelog-assets" / "0.2.0-route-map.md"
+_ROUTE_MAPS = Path(__file__).resolve().parents[2] / "changelog-assets"
 
 _ROW = re.compile(r"^\|\s*`([A-Z]+ [^`]+)`\s*\|\s*`([A-Z]+ [^`]+)`\s*\|\s*$", re.MULTILINE)
 
 
 @pytest.fixture(scope="module")
 def documented_mapping() -> dict[str, str]:
-    return dict(_ROW.findall(_ROUTE_MAP.read_text(encoding="utf-8")))
+    mapping: dict[str, str] = {}
+    for path in sorted(_ROUTE_MAPS.glob("*-route-map.md")):
+        for old, new in _ROW.findall(path.read_text(encoding="utf-8")):
+            assert old not in mapping, f"retirement is documented twice: {old}"
+            mapping[old] = new
+    return mapping
 
 
 def _expected_mapping() -> dict[str, str]:

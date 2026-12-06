@@ -15,7 +15,7 @@ from typing import Any
 
 from pydantic import Field
 
-from src.infrastructure.rest.contracts.paging import PageEnvelope
+from src.infrastructure.rest.contracts.paging import PageBody, PageEnvelope
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
 
@@ -51,6 +51,12 @@ class ConnectionListResponse(PageEnvelope):
     """
 
     items: list[ConnectionSummary]
+
+
+class ConnectionsAmongRequest(PageBody):
+    """The entity set for an induced subgraph, with optional paging."""
+
+    entity_ids: list[str] = Field(description="Entity identifiers to look within. Unknown identifiers match nothing.")
 
 
 class BrokenReferenceAction(Closed):

@@ -206,7 +206,7 @@ class TestAnExplicitSetKeepsTheCallersSpelling:
     def test_a_graph_naming_the_original_finds_the_relation_under_the_original(
         self, rest: TestClient, repo: ArtifactRepository,
     ) -> None:
-        among = rest.get("/api/connections/among", params={"entity_ids": f"{FUNCTION},{ORIGINAL}"}).json()["items"]
+        among = rest.post("/api/connections/among", json={"entity_ids": [FUNCTION, ORIGINAL]}).json()["items"]
 
         assert connections_among(repo, [FUNCTION, ORIGINAL]) == [REALIZATION]
         assert _ends(among) == {(FUNCTION, ORIGINAL)}

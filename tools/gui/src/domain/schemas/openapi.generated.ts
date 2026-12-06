@@ -3102,6 +3102,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        get?: never;
+        put?: never;
         /**
          * Connections with both endpoints in a set of entities
          * @description The model's connections among these entities — the induced subgraph over the set.
@@ -3115,12 +3117,9 @@ export interface paths {
          *     The same invariant a viewpoint's population already states, and the same rule a diagram's
          *     membership already resolves; this exposes it once rather than adding a third reading.
          *
-         *     ``entity_ids`` is comma-separated, and unknown ids simply match nothing: the caller is
-         *     naming a set to look within, not addressing a resource that must exist. Paged by artifact id.
+         *     The caller supplies the entity IDs as an array. Results are paged by artifact id.
          */
-        get: operations["connections_list_connections_among"];
-        put?: never;
-        post?: never;
+        post: operations["connections_list_connections_among"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9543,6 +9542,27 @@ export interface components {
             next_cursor: string | null;
             /** Total */
             total: number;
+        };
+        /**
+         * ConnectionsAmongRequest
+         * @description The entity set for an induced subgraph, with optional paging.
+         */
+        ConnectionsAmongRequest: {
+            /**
+             * Cursor
+             * @description The `next_cursor` of the previous page; omitted for the first.
+             */
+            cursor?: string | null;
+            /**
+             * Entity Ids
+             * @description Entity identifiers to look within. Unknown identifiers match nothing.
+             */
+            entity_ids: string[];
+            /**
+             * Limit
+             * @description Items per page; default 50, at most 200 (a larger number is clamped).
+             */
+            limit?: number | null;
         };
         /**
          * ConnectionSelectionSpec
@@ -31894,18 +31914,16 @@ export interface operations {
     };
     connections_list_connections_among: {
         parameters: {
-            query: {
-                /** @description The `next_cursor` of the previous page; omitted for the first. */
-                cursor?: string | null;
-                entity_ids: string;
-                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
-                limit?: number | null;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectionsAmongRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
