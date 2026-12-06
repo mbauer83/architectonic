@@ -11,9 +11,17 @@ from src.domain.viewpoints.view_derivations import SourceModelSnapshot
 
 @dataclass(frozen=True)
 class StrategySpec:
+    """What a strategy declares about itself.
+
+    ``unstored_parameters`` names parameters that describe where a derivation runs and not what it
+    derives — a path on one machine, say. A derivation's parameters are stored with its diagram and
+    read wherever the diagram is, so the write leaves these out.
+    """
+
     name: str
     version: int
     supported_filters: frozenset[str]
+    unstored_parameters: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)

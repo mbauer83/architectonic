@@ -677,3 +677,14 @@ the backend's own port, not through the proxy.
 A security-signal store at schema 4, 5 or 6 and an assurance store stamped "8", written by a
 development build of 0.13.0, must be recreated. No upgrade path is provided for a shape no release
 wrote. Stores written by 0.12.2 upgrade in one step.
+
+&nbsp;
+
+## Updating from 0.13.x
+
+### Repositories
+
+- **Run `arch-repair upgrade --commit`** on every repository; the container does it on start.
+  Format 9 removes `repo_roots` from the parameters of stored `viewpoint_execution` view
+  derivations: it held an absolute path of the machine that wrote the diagram. A write that states
+  it stores the derivation without it and answers a warning.

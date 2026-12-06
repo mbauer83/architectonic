@@ -68,8 +68,6 @@ view_derivations:
     repo_scope: both
     root_entity_id: APP@1777293133.OYEmP1.architecture-backend
   parameters:
-    repo_roots:
-    - /home/mb/workspace/architectonic/engagements/ENG-ARCH-REPO/architecture-repository
     query:
       query_schema: 1
       entity_criteria:

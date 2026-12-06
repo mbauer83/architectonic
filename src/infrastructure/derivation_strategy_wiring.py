@@ -3,8 +3,8 @@ the bare ``ModelQuery``/``SourceModelSnapshot`` a strategy normally sees:
 
 - ``viewpoint_execution`` needs a ``ViewpointCatalog`` and a ``RegistrySnapshot``, both
   built from real repo-root paths. The roots are those of the model the refresh is querying
-  (`_repo_roots`); ``params["repo_roots"]`` is read only where the query cannot say, because
-  parameters are stored with the diagram and a stored root is one machine's path.
+  (`_repo_roots`), never roots stated in the parameters: parameters are stored with the diagram
+  and a stored root is one machine's path.
 - ``derived_relationships`` needs the ontology ``ModuleCatalog`` the relationship-
   derivation engine reads its rule tables from — roots-independent, so no ``params`` data
   is needed, but its construction still lives at the composition root.
@@ -42,18 +42,17 @@ class _ReadsRepositoryRoots(Protocol):
     repo_roots: Sequence[Path]
 
 
-def _repo_roots(params: dict[str, object], query: ModelQuery) -> list[Path]:
+def _repo_roots(query: ModelQuery) -> list[Path]:
     """The roots this refresh reads: those of the model the caller is querying.
 
-    A derivation's parameters are stored with its diagram, and roots stated there are a path on the
-    machine that authored it: read back on another checkout they name a directory that is not there,
-    or another repository. So what the query reads decides, and stored roots are passed over. They
-    are read only for a query that cannot say what it reads.
+    Never roots stated in the derivation's parameters. Parameters are stored with the diagram, and a
+    root stated there is a path on the machine that authored it: read back on another checkout it
+    names a directory that is not there, or another repository. The strategy declares the parameter
+    unstored, and a query that cannot say what it reads is refused here.
     """
-    if isinstance(query, _ReadsRepositoryRoots):
-        return list(query.repo_roots)
-    raw = params.get("repo_roots")
-    return [Path(str(root)) for root in raw] if isinstance(raw, list) else []
+    if not isinstance(query, _ReadsRepositoryRoots):
+        raise TypeError("viewpoint_execution refreshes against a model query that states its repository roots")
+    return list(query.repo_roots)
 
 
 def viewpoint_execution_derive(
@@ -61,7 +60,7 @@ def viewpoint_execution_derive(
     snapshot: SourceModelSnapshot,
     query: ModelQuery,
 ) -> CandidateSet:
-    roots = _repo_roots(params, query)
+    roots = _repo_roots(query)
     read_access = ArtifactRepository(shared_artifact_index(roots), scope=UNRESTRICTED)
     runtime_catalogs = process_runtime_catalogs()
     return evaluate_candidates(

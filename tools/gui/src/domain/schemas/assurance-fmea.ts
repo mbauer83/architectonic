@@ -74,26 +74,20 @@ export const FmeaCellSchema = Schema.Struct({
 })
 export type FmeaCell = typeof FmeaCellSchema.Type
 
-/** What the model already knows about one element (under one concern class, where that changes it).
- *  Facts only: a form may pre-fill the rationale from it and must never pre-fill the value. */
+/** One page of what the model already knows about one element (under one concern class, where that
+ *  changes it). Facts only: a form may pre-fill the rationale from it and must never pre-fill the
+ *  value. `total` counts every fact, and `next_cursor`, null on the last page, continues the evidence
+ *  through the failure mode's own factor read. A matrix page states the first page of each entry. */
 export const FmeaOccurrenceEvidenceSchema = Schema.Struct({
   element_id: Schema.String,
   concern_class: Schema.String,
   rationale_draft: Schema.String,
+  total: Schema.Number,
+  next_cursor: Schema.NullOr(Schema.String),
 })
 export type FmeaOccurrenceEvidence = typeof FmeaOccurrenceEvidenceSchema.Type
 
-/** Evidence as a matrix page states it: the first facts of each kind, and how many each kind holds
- *  where some were left out. The whole draft is the failure mode's own factor read. */
-export const FmeaMatrixEvidenceSchema = Schema.Struct({
-  ...FmeaOccurrenceEvidenceSchema.fields,
-  capped_kinds: Schema.optional(Schema.NullOr(Schema.Record({
-    key: Schema.String,
-    value: Schema.Struct({ count: Schema.Number, shown: Schema.Number }),
-  }))),
-})
-
-/** The occurrence evidence of one failure mode, as its factor read states it: every fact. */
+/** The occurrence evidence of one failure mode, as its factor read states it: one page of facts. */
 const FmeaFactorsEvidenceSchema = Schema.Struct({
   occurrence_evidence: Schema.NullOr(Schema.Struct({
     ...FmeaOccurrenceEvidenceSchema.fields,
@@ -101,11 +95,16 @@ const FmeaFactorsEvidenceSchema = Schema.Struct({
   })),
 })
 
-/** The whole drafted rationale for one failure mode, read from its own factor answer. Empty where
- *  the failure mode has no element to know anything about. */
-export const decodeFactorsRationale = (body: unknown): string =>
-  Schema.decodeUnknownSync(FmeaFactorsEvidenceSchema, { onExcessProperty: 'ignore' })(body)
-    .occurrence_evidence?.rationale_draft ?? ''
+/** One page of the drafted rationale of one failure mode, read from its own factor answer, and the
+ *  cursor of the next. Empty, with no next page, where the failure mode has no element to know
+ *  anything about. */
+export interface RationalePage { rationale: string; nextCursor: string | null }
+
+export const decodeFactorsRationale = (body: unknown): RationalePage => {
+  const evidence = Schema.decodeUnknownSync(FmeaFactorsEvidenceSchema, { onExcessProperty: 'ignore' })(body)
+    .occurrence_evidence
+  return { rationale: evidence?.rationale_draft ?? '', nextCursor: evidence?.next_cursor ?? null }
+}
 
 export const FmeaMatrixRowSchema = Schema.Struct({
   element_id: Schema.String,
@@ -130,7 +129,7 @@ export const FmeaMatrixSchema = Schema.Struct({
   total: Schema.Number,
   next_cursor: Schema.NullOr(Schema.String),
   next_actions: Schema.Record({ key: Schema.String, value: Schema.String }),
-  evidence: Schema.Record({ key: Schema.String, value: FmeaMatrixEvidenceSchema }),
+  evidence: Schema.Record({ key: Schema.String, value: FmeaOccurrenceEvidenceSchema }),
   // Travels with the matrix: a recording surface offers the members of the scale and nothing else,
   // and restating an ordinal set whose order is load-bearing would be a second source of truth.
   occurrence_scale: Schema.Array(Schema.String),

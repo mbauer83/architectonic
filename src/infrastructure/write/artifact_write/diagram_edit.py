@@ -1,10 +1,12 @@
 """Diagram editing operations."""
 
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from src.application.candidate_repository import CandidateRepository
+from src.application.derivation.stored_parameters import derivations_as_stored
 from src.application.modeling.artifact_write import format_diagram_puml
 from src.application.modeling.artifact_write_layout import ensure_puml_layout, rebuild_puml_layout
 from src.application.repo_path_helpers import diagram_source_root
@@ -121,6 +123,8 @@ def edit_diagram(
     """
     from src.application.modeling.binding_normalize import bindings_of_drawn_elements
     assert_write_root(repo_root)
+    stored_derivations = derivations_as_stored(view_derivations, verifier.runtime_catalogs.derivation)
+    view_derivations = stored_derivations.derivations
 
     if (recorded := diagram_change(
         into=Interception(verifier.registry, verifier, clear_repo_caches, repo, repo_root, artifact_id, dry_run),
@@ -131,9 +135,9 @@ def edit_diagram(
         version=version, status=status, edge_labels=edge_labels, authored_groupings=authored_groupings,
         manual_layout=manual_layout, layout=layout,
     )) is not None:
-        return recorded
+        return replace(recorded, warnings=[*recorded.warnings, *stored_derivations.warnings])
 
-    warnings: list[str] = []
+    warnings: list[str] = list(stored_derivations.warnings)
 
     named_in = as_the_writer_reads(verifier.registry)  # what the edit names is looked up as its writer reads
     _find = named_in.find_file_by_id if named_in is not None else None

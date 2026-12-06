@@ -26,12 +26,13 @@ from src.application.assurance.element_identity import as_elements
 from src.application.assurance.exposure import AssuranceExposurePolicy, Visible
 from src.application.assurance.fmea_architecture import ArchitectureBasis
 from src.application.assurance.fmea_cells import FailureModeCell, failure_mode_cell, failure_mode_payload
-from src.application.assurance.fmea_evidence_table import EvidenceTable
+from src.application.assurance.fmea_evidence_table import FIRST_PAGE, EvidenceTable
 from src.application.assurance.fmea_rows import BINDS_TO, FAILURE_MODE, candidates, placed_failure_modes
 from src.application.assurance.ports import ConfidentialAssuranceStore
 from src.domain.artifact_id import canonical_entity_key
 from src.domain.assurance.failure_modes import FAILURE_GUIDEWORD_SLUGS
 from src.domain.assurance.fmea_factors import FactorAssessment
+from src.domain.paging import PageRequest
 
 #: Where a failure mode stands relative to its analysis's matrix, and so why a grid shows it or not.
 #:
@@ -58,20 +59,16 @@ class FailureModeFactors:
     """The other failure modes of the same analysis in the same cell, in id order."""
     cell: FailureModeCell
 
-    def payload(self) -> dict[str, object]:
-        """The whole report: every fact of the evidence, as the recording form quotes it."""
-        cited = self.cell.evidence
-        return self._reported(None if cited is None else {"key": cited.key, **cited.payload()})
-
-    def summary(self) -> dict[str, object]:
-        """The report with its evidence as a matrix page states it: the first facts of each kind.
+    def report(self, evidence_page: PageRequest = FIRST_PAGE) -> dict[str, object]:
+        """The report, with one page of its evidence.
 
         The evidence is the one part that grows with the element's neighbourhood — a hub's runs to
-        hundreds of lines — so this is the form a surface with a small answer budget sends. The
-        factors and their digests are whole in both: a digest is of every fact, stated or not.
+        hundreds of facts — so it is stated a page at a time on every surface, and `evidence_page`
+        says which. The factors and their digests are whole on every page: a digest is of every
+        fact, stated or not.
         """
         cited = self.cell.evidence
-        return self._reported(None if cited is None else {"key": cited.key, **cited.summary()})
+        return self._reported(None if cited is None else {"key": cited.key, **cited.page(evidence_page)})
 
     def _reported(self, evidence: dict[str, object] | None) -> dict[str, object]:
         reported = failure_mode_payload(self.cell)

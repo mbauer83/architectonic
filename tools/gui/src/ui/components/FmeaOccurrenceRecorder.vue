@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { apiUrl } from '../../adapters/http/apiAddress'
+import { walkPagesBy } from '../../adapters/http/pageWalk'
 /**
  * Recording one occurrence judgement against the basis it was made on.
  *
@@ -17,16 +18,16 @@ import { apiUrl } from '../../adapters/http/apiAddress'
  * undecidable however carefully it was judged.
  *
  * The facts are the failure mode's own factor read (`GET /api/assurance/nodes/{id}/factors`), which
- * states every one: a matrix page states the first few of each kind and counts the rest, so a hub's
- * draft is quoted whole only here, where someone is about to judge from it.
+ * states them a page at a time; a matrix page states the first page of each entry. A hub's draft is
+ * quoted whole only here, where someone is about to judge from it, by reading every page.
  */
 import { computed, onMounted, ref } from 'vue'
-import { decodeFactorsRationale } from '../../domain/schemas/assurance-fmea'
 import {
   citedFacts,
   factorRequestBody,
   initialDraft,
   isSubmittable,
+  RATIONALE_PAGES,
   recorderErrorMessage,
 } from './FmeaOccurrenceRecorder.helpers'
 import type { FailureModeView } from '../views/AssuranceFmeaView.helpers'
@@ -48,10 +49,11 @@ const saving = ref(false)
 const facts = computed(() => citedFacts(rationaleDraft.value))
 
 onMounted(async () => {
-  const resp = await fetch(apiUrl(`/api/assurance/nodes/${encodeURIComponent(props.failureMode.node_id)}/factors`))
-    .catch(() => null)
-  if (!resp?.ok) return
-  rationaleDraft.value = decodeFactorsRationale(await resp.json())
+  // Every page: the read states the evidence a page of facts at a time, and a hub's runs to hundreds.
+  const address = apiUrl(`/api/assurance/nodes/${encodeURIComponent(props.failureMode.node_id)}/factors`)
+  const walked = await walkPagesBy(address, RATIONALE_PAGES).catch(() => null)
+  if (!walked?.ok) return
+  rationaleDraft.value = walked.items.join('\n')
   // Pre-filled only while nobody has written anything: the facts are an offer, never an overwrite.
   if (!draft.value.justification) draft.value = { ...draft.value, ...initialDraft(rationaleDraft.value) }
 })

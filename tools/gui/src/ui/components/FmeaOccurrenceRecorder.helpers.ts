@@ -7,6 +7,8 @@
  * value**; and the submission always carries the basis digest, because a judgement filed without
  * one is retained and never applies, leaving the row undecidable however carefully it was judged.
  */
+import type { PageReading } from '../../adapters/http/pageWalk'
+import { decodeFactorsRationale } from '../../domain/schemas/assurance-fmea'
 import type { FailureModeView } from '../views/AssuranceFmeaView.helpers'
 import { occurrenceBasisDigest } from '../views/AssuranceFmeaView.helpers'
 
@@ -29,6 +31,16 @@ export interface FactorRequestBody {
 export function initialDraft(rationaleDraft: string): RecorderDraft {
   return { value: '', justification: rationaleDraft }
 }
+
+/** How the page walk reads a failure mode's factor answers: each one's facts, and the cursor its
+ *  evidence continues from. The answer is one failure mode whose evidence is the page, so the cursor
+ *  is the evidence's and not the answer's own. */
+export const RATIONALE_PAGES: PageReading<string, unknown> = {
+  itemsOf: (answer) => citedLines(decodeFactorsRationale(answer).rationale),
+  cursorOf: (answer) => decodeFactorsRationale(answer).nextCursor,
+}
+
+const citedLines = (rationale: string): string[] => rationale.split('\n').filter((line) => line.length > 0)
 
 /** The cited facts as separate lines, for showing what the rationale was seeded from. */
 export function citedFacts(draft: string): string[] {

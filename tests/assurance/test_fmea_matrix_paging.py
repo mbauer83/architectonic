@@ -20,6 +20,7 @@ from typing import Any
 
 import pytest
 
+from src.application.assurance.fmea_occurrence_evidence import FACTS_PER_PAGE
 from src.infrastructure.mcp.call_tool_normalizer import _dump_yaml_text
 from src.infrastructure.mcp.mcp_assurance_server import mcp_assurance_read
 from src.infrastructure.mcp.read_tool_responses import FMEA_MATRIX_PAGE_SIZE
@@ -184,13 +185,13 @@ class TestADefaultPageFitsThePageBudget:
         assert _event_bytes(answer) <= PAGE_BUDGET
 
 
-class TestAMatrixPageCapsEachKindOfFact:
-    def test_a_hubs_common_cause_facts_are_capped_and_counted(self, grown: Any) -> None:
-        """Every sibling sharing the provider is a common-cause line; the page states the first few
-        and says how many there are. The whole draft is the failure mode's own factor read."""
+class TestAMatrixPageStatesTheFirstPageOfEachEntry:
+    def test_a_hubs_facts_are_a_page_with_their_total_and_a_cursor(self, grown: Any) -> None:
+        """Every sibling sharing the provider is a common-cause line; the page states the first facts,
+        counts them all, and names where the failure mode's own factor read continues."""
         answer = _call(analysis_id=grown.analysis_id, detail="full", element_id=grown.elements[0])
         (entry,) = answer["evidence"].values()
 
-        capped = entry["capped_kinds"]["common-cause"]
-        assert capped["count"] > capped["shown"]
-        assert entry["rationale_draft"].count("\n") < capped["count"]
+        assert entry["rationale_draft"].count("\n") + 1 == FACTS_PER_PAGE < entry["total"]
+        assert entry["next_cursor"]
+        assert "capped_kinds" not in entry

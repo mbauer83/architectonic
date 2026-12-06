@@ -36,6 +36,9 @@ from src.application.repository_upgrade.steps.specialization_declaration_scan im
 )
 from src.application.repository_upgrade.steps.stale_slug_references import StaleSlugReferenceStep
 from src.application.repository_upgrade.steps.unrecognized_structure import UnrecognizedStructureScanStep
+from src.application.repository_upgrade.steps.view_derivation_machine_roots import (
+    ViewDerivationMachineRootsStep,
+)
 from src.application.repository_upgrade.steps.viewpoint_application_scan import ViewpointApplicationScanStep
 from src.application.repository_upgrade.steps.viewpoint_declaration_scan import ViewpointDeclarationScanStep
 from src.application.repository_upgrade.steps.viewpoint_incident_traversal_stamp import (
@@ -62,7 +65,9 @@ from src.domain.repository.repository_upgrade import StepIdentity
 # body draws, and spells a connection file's `source-entity` long — each a form the verifier refuses.
 # "8" renames a sequence message's `deactivate_target` to `deactivate_source`, the only name 0.13.0
 # reads: a message still using the old one would no longer close the activation it closed.
-FORMAT_CONTRACT_VERSION = "8"
+# "9" takes `repo_roots` out of the parameters of a stored `viewpoint_execution` view derivation: a
+# path of the machine that wrote the diagram, which 0.13.0 stopped reading and 0.14.0 stops storing.
+FORMAT_CONTRACT_VERSION = "9"
 
 
 def stamped_by_a_newer_product(recorded: str) -> bool:
@@ -96,6 +101,7 @@ def build_registry(selection_resolutions: Mapping[str, SelectionMode] | None = N
     registry = StepRegistry()
     registry.register(MultiplicityRenameStep())
     registry.register(SequenceDeactivateSourceRenameStep())
+    registry.register(ViewDerivationMachineRootsStep())
     registry.register(GroupMetaOntologyRenameStep())
     registry.register(DiagramIdentityKeysStep())
     registry.register(EntityListNamesElementsStep())

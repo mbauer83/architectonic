@@ -32,10 +32,11 @@ from src.application.assurance.fmea_matrix import (
     MatrixPageRequest,
     matrix_of_analysis,
 )
+from src.application.assurance.fmea_occurrence_evidence import FACTS_PER_PAGE
 from src.application.assurance.legacy_invalid import LegacyInvalidNode
 from src.config.git_identity import recording_identity
 from src.domain.assurance.fmea_factors import OCCURRENCE_SCALE
-from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT
+from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, PageRequest
 from src.infrastructure.assurance.architecture_basis import current_architecture_basis
 from src.infrastructure.assurance.write_serialization import run_write
 from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context
@@ -134,13 +135,24 @@ def fmea_matrix(
 
 @fmea_router.get("/api/assurance/nodes/{node_id}/factors",
     response_model=FmeaFailureModeFactorsResponse)
-def fmea_failure_mode_factors(node_id: str) -> JSONResponse:
+def fmea_failure_mode_factors(
+    node_id: str,
+    limit: Annotated[int | None, Query(
+        description=f"Facts of the occurrence evidence per page; default {FACTS_PER_PAGE}, at most {MAX_LIMIT}.",
+    )] = None,
+    cursor: Annotated[str | None, Query(
+        description="The evidence's `next_cursor` from the previous page; omitted for the first.",
+    )] = None,
+) -> JSONResponse:
     """One failure mode's factors, and the basis digest each judgement must be recorded against.
 
     Read directly rather than found in a matrix cell, so it answers for every failure mode — one bound
     to no element, one whose element no control structure names, one with no guideword, and one
     sharing its cell — and ``placement`` says which. Found through a cell, all four answered nothing,
     and a judgement about them could not be recorded because its digest could not be read.
+
+    The occurrence evidence is stated one page of facts at a time, as the MCP read states it:
+    ``limit`` and ``cursor`` page it, and the factors and digests are the same on every page.
 
     The address is the node, beside ``factor-assessments``: this reads the effective values that
     series produces. Anything that is not a visible failure mode is the same 404 the write answers.
@@ -156,7 +168,7 @@ def fmea_failure_mode_factors(node_id: str) -> JSONResponse:
     )
     if isinstance(outcome, NotAFailureMode):
         raise _not_a_failure_mode(outcome.node_id)
-    return _ok(outcome.payload(), FmeaFailureModeFactorsResponse)
+    return _ok(outcome.report(PageRequest(limit=limit, cursor=cursor)), FmeaFailureModeFactorsResponse)
 
 
 def _not_a_failure_mode(node_id: str) -> ApiError:

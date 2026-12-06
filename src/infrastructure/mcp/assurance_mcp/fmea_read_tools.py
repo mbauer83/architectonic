@@ -40,10 +40,11 @@ from src.application.assurance.fmea_matrix import (
     matrix_of_analysis,
     summary_rows,
 )
+from src.application.assurance.fmea_occurrence_evidence import FACTS_PER_PAGE
 from src.application.response_contract import Detail
 from src.application.response_shaping import project_page
 from src.domain.artifact_id import canonical_entity_key
-from src.domain.paging import MAX_LIMIT
+from src.domain.paging import MAX_LIMIT, PageRequest
 from src.infrastructure.assurance.architecture_basis import current_architecture_basis
 from src.infrastructure.mcp.assurance_mcp import _refusals
 from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context
@@ -76,7 +77,9 @@ def register_fmea_read_tools(server: MCPServer) -> None:
             "against with assurance_fmea_factors. detail='full': each cell carries each failure "
             "mode's factors with their basis and basis_digest, who dismissed a not-credible one and "
             "why, and an evidence_key into the answer's evidence table, which states the drafted "
-            "occurrence rationale once per (element, concern class). element_id returns only that "
+            "occurrence rationale once per (element, concern class): its first facts, their total, "
+            "and, while facts remain, a next_cursor that assurance_fmea_factors continues from. "
+            "element_id returns only that "
             "element's row, at either detail. Use this to find what is left to analyse: "
             "assurance_verify reports an element with no failure modes at all, but says nothing "
             "about an element examined against one guideword out of five. Only the failure modes "
@@ -124,10 +127,12 @@ def register_fmea_read_tools(server: MCPServer) -> None:
             "is derived or asserted, and the basis_digest a judgement must be recorded against — "
             "pass that digest to assurance_set_fmea_factor. Also its action priority, whether an "
             "occurrence is being asked for at all, the single next action that would advance it, "
-            "and the occurrence evidence: the facts the architecture model holds about its element. "
-            "detail='summary' (default) states the first facts of each kind and counts the rest in "
-            "capped_kinds; detail='full' states every fact. The factors and digests are the same "
-            "at either detail. "
+            "and the occurrence evidence: the facts the architecture model holds about its element, "
+            f"one page at a time — at most limit facts per answer (default {FACTS_PER_PAGE}, at most "
+            f"{MAX_LIMIT}), in rationale_draft, one per line; its total counts every fact, and its "
+            "next_cursor, stated while facts remain, is passed back as cursor for the next page. The factors and "
+            "digests are the same on every page: a digest is of every fact. detail is still accepted, "
+            "for one release, and no longer changes the answer. "
             "Answers for every failure mode, including one no matrix shows; placement says where it "
             "stands — in-grid (shares_cell_with names the other failure modes of its analysis at "
             "the same element and guideword), unbound (bound to no element), no-guideword (its "
@@ -136,7 +141,12 @@ def register_fmea_read_tools(server: MCPServer) -> None:
         ),
         annotations=READ_ONLY,
     )
-    def assurance_fmea_factors(node_id: str, detail: Detail = "summary") -> dict[str, object]:
+    def assurance_fmea_factors(
+        node_id: str,
+        limit: int | None = None,
+        cursor: str | None = None,
+        detail: Detail = "summary",
+    ) -> dict[str, object]:
         if not ctx.is_available():
             return ctx.locked_response()
         outcome = failure_mode_factors(
@@ -149,7 +159,7 @@ def register_fmea_read_tools(server: MCPServer) -> None:
             case NotAFailureMode():
                 return _refusals.not_a_failure_mode(node_id)
             case FailureModeFactors() as factors:
-                return factors.payload() if detail == "full" else factors.summary()
+                return factors.report(PageRequest(limit=limit, cursor=cursor))
 
 
 def _rendered(matrix: AnalysisMatrix, detail: Detail) -> dict[str, object]:
