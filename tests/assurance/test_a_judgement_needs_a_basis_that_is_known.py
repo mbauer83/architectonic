@@ -24,7 +24,15 @@ from __future__ import annotations
 
 from src.application.assurance.fmea_architecture import ArchitectureBasis, read_architecture_basis
 from src.application.assurance.fmea_derivation import derive_factors
-from src.domain.assurance.fmea_factors import UNGROUNDED_BASIS, compute_basis_digest, is_grounded
+from src.domain.assurance.fmea_factors import (
+    OCCURRENCE,
+    UNGROUNDED_BASIS,
+    FactorAssessment,
+    cited_basis_digest,
+    compute_basis_digest,
+    is_grounded,
+    judgement_holds,
+)
 
 
 class TestTheMarkerIsNotAHash:
@@ -45,26 +53,26 @@ class TestTheMarkerIsNotAHash:
         assert not is_grounded("   ")
 
 
-class TestWhatTheDerivationReportsForAnUnknownBasis:
-    def test_an_unassembled_basis_yields_the_marker(self) -> None:
-        derived = derive_factors("FMD@1.a.b", nodes=[], edges=[], occurrence_basis=None)
+class TestAnOccurrenceJudgementWhereTheModelCouldNotBeRead:
+    """Occurrence cites rows of the architecture model's evidence (B128), so where the model could not be read
+    there are no rows to hold a judgement to. One resting on rows does not apply; one resting on none does."""
 
-        assert derived.digests["occurrence"] == UNGROUNDED_BASIS
+    def _judgement(self, cited: tuple[str, ...]) -> FactorAssessment:
+        return FactorAssessment(
+            node_id="FMD@1.a.b", factor=OCCURRENCE, basis_digest=cited_basis_digest(cited, {"dependents": "d"}),
+            revision=1, value="unlikely", justification="j", author="a", created_at="t", cited_facts=cited,
+        )
 
-    def test_an_assembled_basis_with_no_facts_yields_a_hash(self) -> None:
-        """Empty is not unknown, and the two must not collapse."""
-        derived = derive_factors("FMD@1.a.b", nodes=[], edges=[], occurrence_basis=())
+    def test_one_resting_on_rows_does_not_apply(self) -> None:
+        assert not judgement_holds(OCCURRENCE, "", None)(self._judgement(("dependents",)))
 
-        assert derived.digests["occurrence"] == compute_basis_digest([])
+    def test_one_resting_on_no_row_applies(self) -> None:
+        assert judgement_holds(OCCURRENCE, "", None)(self._judgement(()))
 
-    def test_the_store_derived_factors_are_unaffected(self) -> None:
-        """Severity and detectability are derived from the assurance graph, which is present
-        whatever the architecture model is doing. Only occurrence cites the architecture."""
-        unknown = derive_factors("FMD@1.a.b", nodes=[], edges=[], occurrence_basis=None)
-        known = derive_factors("FMD@1.a.b", nodes=[], edges=[], occurrence_basis=())
-
-        assert unknown.digests["severity"] == known.digests["severity"]
-        assert unknown.digests["detectability"] == known.digests["detectability"]
+    def test_the_derivation_states_no_occurrence_digest(self) -> None:
+        """Severity and detectability are derived from the assurance graph, which is present whatever the
+        architecture model is doing; occurrence is derived from nothing and has no digest of its own."""
+        assert set(derive_factors("FMD@1.a.b", nodes=[], edges=[]).digests) == {"severity", "detectability"}
 
 
 class TestTheBasisSaysWhetherItWasAssembled:
@@ -98,7 +106,7 @@ class TestTheWriteRefusesIt:
 
         return record_factor_assessment(
             RecordFactorRequest(
-                node_id="FMD@1.a.b", factor="occurrence", value="unlikely",
+                node_id="FMD@1.a.b", factor="detectability", value="moderate",
                 justification="one report in two years", author="analyst", basis_digest=digest,
             ),
             store=_Unlocked(),  # type: ignore[arg-type]

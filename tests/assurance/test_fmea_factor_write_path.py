@@ -21,6 +21,7 @@ from src.application.assurance.fmea_factors import (
     RecordFactorRequest,
     record_factor_assessment,
 )
+from src.domain.assurance.fmea_factors import FactorAssessment, cited_basis_digest
 
 pytest.importorskip("sqlcipher3", reason="sqlcipher3 not installed")
 
@@ -74,8 +75,8 @@ def failure_mode(store: Any) -> str:
 def _request(node_id: str, **overrides: object) -> RecordFactorRequest:
     payload: dict[str, object] = {
         "node_id": node_id,
-        "factor": "occurrence",
-        "value": "possible",
+        "factor": "detectability",
+        "value": "moderate",
         "justification": "no field data; a comparable component fails about twice a year",
         "author": "analyst",
         "basis_digest": "abc123",
@@ -89,7 +90,7 @@ class TestARecordedJudgement:
         result = record_factor_assessment(_request(failure_mode), store=store, archive=archive)
 
         assert isinstance(result, FactorRecorded)
-        assert (result.factor, result.value, result.revision) == ("occurrence", "possible", 1)
+        assert (result.factor, result.value, result.revision) == ("detectability", "moderate", 1)
         assert result.created_at
 
     def test_it_is_appended_to_the_audit_archive(self, store: Any, archive: Any, failure_mode: str) -> None:
@@ -99,8 +100,8 @@ class TestARecordedJudgement:
         operation, node_id, payload = archive.entries[-1]
         assert operation == "FMEA_FACTOR_ASSESSED"
         assert node_id == failure_mode
-        assert payload["factor"] == "occurrence"
-        assert payload["value"] == "possible"
+        assert payload["factor"] == "detectability"
+        assert payload["value"] == "moderate"
         assert payload["author"] == "analyst"
         assert payload["basis_digest"] == "abc123"
 
@@ -109,7 +110,7 @@ class TestARecordedJudgement:
 
         rows = store.read_fmea_assessments([failure_mode])[failure_mode]
 
-        assert [row["value"] for row in rows] == ["possible"]
+        assert [row["value"] for row in rows] == ["moderate"]
 
 
 class TestWhatIsRefused:
@@ -170,3 +171,55 @@ class TestWhatIsRefused:
 
         assert isinstance(result, FactorStoreLocked)
         assert archive.entries == []
+
+
+class TestAnOccurrenceJudgementRestsOnTheFactsItsAuthorTicks:
+    """B128: occurrence names the evidence rows it rests on, if any, and never a digest of every fact."""
+
+    def _occurrence(self, failure_mode: str, **overrides: object) -> RecordFactorRequest:
+        return _request(failure_mode, **{"factor": "occurrence", "value": "possible", "basis_digest": "", **overrides})
+
+    def test_the_ticked_kinds_are_stored_and_audited(self, store: Any, archive: Any, failure_mode: str) -> None:
+        cited = {"dependents": "d1", "common-cause": "c1"}
+
+        request = self._occurrence(failure_mode, cited_facts=cited)
+        result = record_factor_assessment(request, store=store, archive=archive)
+
+        assert isinstance(result, FactorRecorded), result
+        row = store.read_fmea_assessments([failure_mode])[failure_mode][0]
+        assert FactorAssessment.from_row(row).cited_facts == ("common-cause", "dependents")
+        assert row["basis_digest"] == cited_basis_digest(["dependents", "common-cause"], cited)
+        assert archive.entries[-1][2]["cited_facts"] == ["common-cause", "dependents"]
+
+    def test_ticking_nothing_is_a_judgement_resting_on_no_fact_and_not_awaiting_review(
+        self, store: Any, archive: Any, failure_mode: str,
+    ) -> None:
+        record_factor_assessment(self._occurrence(failure_mode), store=store, archive=archive)
+
+        recorded = FactorAssessment.from_row(store.read_fmea_assessments([failure_mode])[failure_mode][0])
+        assert recorded.cited_facts == ()
+        assert not recorded.awaits_review
+
+    def test_a_digest_of_every_fact_is_refused(self, store: Any, archive: Any, failure_mode: str) -> None:
+        result = record_factor_assessment(
+            self._occurrence(failure_mode, basis_digest="abc123"), store=store, archive=archive,
+        )
+
+        assert isinstance(result, FactorInvalid)
+        assert [e.field for e in result.errors] == ["basis_digest"]
+
+    def test_an_unknown_kind_is_refused(self, store: Any, archive: Any, failure_mode: str) -> None:
+        result = record_factor_assessment(
+            self._occurrence(failure_mode, cited_facts={"rumour": "x"}), store=store, archive=archive,
+        )
+
+        assert isinstance(result, FactorInvalid)
+        assert [e.field for e in result.errors] == ["cited_facts"]
+
+    def test_a_derived_factor_cites_no_facts(self, store: Any, archive: Any, failure_mode: str) -> None:
+        result = record_factor_assessment(
+            _request(failure_mode, cited_facts={"dependents": "d1"}), store=store, archive=archive,
+        )
+
+        assert isinstance(result, FactorInvalid)
+        assert [e.field for e in result.errors] == ["cited_facts"]

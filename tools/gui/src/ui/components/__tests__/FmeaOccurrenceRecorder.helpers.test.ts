@@ -1,52 +1,49 @@
 import { describe, expect, it } from 'vitest'
 import { LARGEST_PAGE, walkPagesBy } from '../../../adapters/http/pageWalk'
+import type { FmeaEvidenceRow } from '../../../domain/schemas/assurance-fmea'
 import {
-  citedFacts,
+  evidencePages,
   factorRequestBody,
   initialDraft,
+  instanceLines,
   isSubmittable,
-  RATIONALE_PAGES,
   recorderErrorMessage,
 } from '../FmeaOccurrenceRecorder.helpers'
-import {
-  OCCURRENCE_SCALE_SAMPLE,
-  RATIONALE_DRAFT_SAMPLE,
-  failureModeAwaitingOccurrence,
-} from './fmeaCellFixtures'
+import { OCCURRENCE_SCALE_SAMPLE } from './fmeaCellFixtures'
+
+const ROWS: FmeaEvidenceRow[] = [
+  { kind: 'dependents', statement: '37 typed dependent(s) rely on APP@hub, weighted 112', count: 37, digest: 'd-1' },
+  { kind: 'common-cause', statement: 'APP@hub shares a cause with its stand-ins in 212 case(s)', count: 212, digest: 'c-1' },
+]
 
 describe('initialDraft', () => {
-  it('seeds the rationale from the cited facts and leaves the value empty', () => {
-    const draft = initialDraft(RATIONALE_DRAFT_SAMPLE)
-
-    expect(draft.justification).toContain('nothing can stand in for it')
-    expect(draft.value).toBe('')
+  it('leaves the value, the rationale and every tick empty', () => {
+    expect(initialDraft()).toEqual({ value: '', justification: '', ticked: [] })
   })
 
   it('offers no member of the scale as a starting value', () => {
-    const draft = initialDraft(RATIONALE_DRAFT_SAMPLE)
-
-    expect(OCCURRENCE_SCALE_SAMPLE).not.toContain(draft.value)
+    expect(OCCURRENCE_SCALE_SAMPLE).not.toContain(initialDraft().value)
   })
 
   it('asks nobody who they are: the server records who made the judgement', () => {
-    expect(Object.keys(initialDraft(RATIONALE_DRAFT_SAMPLE))).toEqual(['value', 'justification'])
+    expect(Object.keys(initialDraft())).toEqual(['value', 'justification', 'ticked'])
   })
 })
 
-describe('citedFacts', () => {
-  it('splits the drafted rationale into the facts it was built from', () => {
-    expect(citedFacts('- one thing\n- another thing')).toEqual(['one thing', 'another thing'])
+describe('instanceLines', () => {
+  it('splits the instances into lines without their markers', () => {
+    expect(instanceLines('- one thing\n- another thing')).toEqual(['one thing', 'another thing'])
   })
 
-  it('is empty when the model knew nothing to cite', () => {
-    expect(citedFacts('')).toEqual([])
+  it('is empty when the model knew nothing', () => {
+    expect(instanceLines('')).toEqual([])
   })
 })
 
 describe('isSubmittable', () => {
-  const complete = { value: 'occasional', justification: 'because of the above' }
+  const complete = { value: 'occasional', justification: 'because of the above', ticked: [] }
 
-  it('accepts a judgement with a value and a rationale', () => {
+  it('accepts a judgement with a value and a rationale, resting on no ticked fact', () => {
     expect(isSubmittable(complete)).toBe(true)
   })
 
@@ -60,24 +57,20 @@ describe('isSubmittable', () => {
 })
 
 describe('factorRequestBody', () => {
-  it('files the judgement against the basis digest of the failure mode it was opened from', () => {
-    const body = factorRequestBody(failureModeAwaitingOccurrence(), {
-      value: 'occasional', justification: 'stated',
-    })
+  it('cites each ticked row with the digest it was read with, and no other', () => {
+    const body = factorRequestBody(ROWS, { value: 'occasional', justification: 'stated', ticked: ['dependents'] })
 
     // No `node_id`: the failure mode is the address the judgement is posted to.
     expect(body).toEqual({
-      factor: 'occurrence',
-      value: 'occasional',
-      justification: 'stated',
-      basis_digest: 'occ-1',
+      factor: 'occurrence', value: 'occasional', justification: 'stated', cited_facts: { dependents: 'd-1' },
     })
   })
 
-  it('never sends an empty digest for a failure mode that has one', () => {
-    expect(factorRequestBody(failureModeAwaitingOccurrence(), {
-      value: 'rare', justification: 'stated',
-    }).basis_digest).not.toBe('')
+  it('cites nothing where nothing was ticked, and sends no digest', () => {
+    const body = factorRequestBody(ROWS, { value: 'rare', justification: 'operating experience', ticked: [] })
+
+    expect(body.cited_facts).toEqual({})
+    expect(body).not.toHaveProperty('basis_digest')
   })
 })
 
@@ -99,10 +92,12 @@ describe('recorderErrorMessage', () => {
   })
 })
 
-describe('RATIONALE_PAGES', () => {
-  const factorAnswer = (rationale_draft: string, next_cursor: string | null) => ({
+describe('evidencePages', () => {
+  const factorAnswer = (fact_lines: string, next_cursor: string | null) => ({
     failure_mode_id: 'FMD@1',
-    occurrence_evidence: { key: 'APP@hub|', element_id: 'APP@hub', concern_class: '', rationale_draft, total: 5, next_cursor },
+    occurrence_evidence: {
+      key: 'APP@hub|', element_id: 'APP@hub', concern_class: '', fact_lines, rows: ROWS, total: 5, next_cursor,
+    },
   })
 
   function served(byCursor: Record<string, unknown>) {
@@ -115,16 +110,20 @@ describe('RATIONALE_PAGES', () => {
     return { asked, fetchPage }
   }
 
-  it('reads a hub\'s whole rationale by following the cursor of its evidence', async () => {
+  it("reads a hub's instances by following the cursor of its evidence, and its rows on the way", async () => {
     const { asked, fetchPage } = served({
       '': factorAnswer('- one\n- two', 'a'),
       a: factorAnswer('- three\n- four', 'b'),
       b: factorAnswer('- five', null),
     })
+    let rows: readonly FmeaEvidenceRow[] = []
 
-    const walked = await walkPagesBy('/api/assurance/nodes/FMD%401/factors', RATIONALE_PAGES, fetchPage)
+    const walked = await walkPagesBy(
+      '/api/assurance/nodes/FMD%401/factors', evidencePages((stated) => { rows = stated }), fetchPage,
+    )
 
-    expect(walked.ok && walked.items.join('\n')).toBe('- one\n- two\n- three\n- four\n- five')
+    expect(walked.ok && walked.items).toEqual(['one', 'two', 'three', 'four', 'five'])
+    expect(rows).toEqual(ROWS)
     expect(asked).toEqual([
       `/api/assurance/nodes/FMD%401/factors?limit=${LARGEST_PAGE}`,
       `/api/assurance/nodes/FMD%401/factors?limit=${LARGEST_PAGE}&cursor=a`,
@@ -135,7 +134,7 @@ describe('RATIONALE_PAGES', () => {
   it('reads nothing, in one request, where the failure mode has no element', async () => {
     const { asked, fetchPage } = served({ '': { failure_mode_id: 'FMD@1', occurrence_evidence: null } })
 
-    const walked = await walkPagesBy('/api/assurance/nodes/FMD%401/factors', RATIONALE_PAGES, fetchPage)
+    const walked = await walkPagesBy('/api/assurance/nodes/FMD%401/factors', evidencePages(() => {}), fetchPage)
 
     expect(walked.ok && walked.items).toEqual([])
     expect(asked).toHaveLength(1)

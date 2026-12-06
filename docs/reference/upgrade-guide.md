@@ -694,3 +694,13 @@ wrote. Stores written by 0.12.2 upgrade in one step.
 - **`assurance_fmea_factors` no longer takes `detail`.** It has stated the evidence a page at a time
   since 0.13.0, and `detail` has had no effect since. A call that still passes it is refused; drop
   the argument and follow `next_cursor` for the rest of the evidence.
+- **An occurrence judgement names the evidence rows it rests on.** `assurance_set_fmea_factor` and
+  `POST /api/assurance/nodes/{id}/factor-assessments` take `cited_facts` for occurrence and refuse a
+  `basis_digest` for it; the factor report publishes an empty digest for occurrence and states the
+  rows in `occurrence_evidence.rows`. `rationale_draft` is now `fact_lines`. Occurrence judgements
+  recorded before stay in force, rest on no cited row and report `awaits_review`.
+
+### Assurance store
+
+- The store's schema moves to 8 on its next unlock: a factor judgement records the kinds of fact it
+  rests on and whether its author's view was limited. Nothing needs to be run.

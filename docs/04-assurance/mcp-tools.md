@@ -62,13 +62,21 @@ Severity and detectability are then **derived** from those links, so most rows n
 at all. `assurance_set_fmea_factor` is for the two cases that do: asserting an occurrence, which
 nothing in the model measures, and correcting a derivation that is wrong for this particular failure.
 
-Every assertion requires a `justification`, an `author`, and a `basis_digest`. The digest names the
-picture of the model the judgement was made against, and an assertion applies **only while it still
-matches** — so read it with `assurance_fmea_factors`, which answers for any failure mode and says
-where it stands in the matrix, or from the `factor_report` that `assurance_read_node` returns for a
-failure mode. It cannot be invented: a judgement filed against a
-digest that never matched is kept but never applies, and since occurrence has no derived value to
-fall back on, that row stays undecidable however carefully it was judged.
+Every assertion requires a `justification`; the server records its author. A severity or
+detectability correction also requires a `basis_digest`, which names the picture of the model the
+judgement was made against; it applies **only while it still matches**. Read it with
+`assurance_fmea_factors`, which answers for any failure mode and says where it stands in the matrix,
+or from the `factor_report` that `assurance_read_node` returns for a failure mode. A digest is of the
+whole store, so every reader is offered the same one, and a judgement recorded by someone who may see
+less than the store holds is marked `limited_view`.
+
+An occurrence takes no digest. It names the rows of the failure mode's `occurrence_evidence` it rests
+on, in `cited_facts`: each row's `kind` with the `digest` it was read with. Each row is one kind of fact
+stated as a sentence with a count; for dependents and shared causes the digest covers the count's band,
+so a judgement stops applying when a count crosses a band, a new shared ancestor appears, or another
+cited statement changes. `{}` is a judgement resting on none of the model's facts, which is legitimate.
+An occurrence recorded before 0.14.0 rests on no cited row and reports `awaits_review` until someone
+judges it again.
 
 A factor sets a priority band, so an unexplained value is one nobody can defend in review; and a
 judgement whose basis has since moved is marked stale rather than left silently in force.

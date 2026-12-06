@@ -22,7 +22,7 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Protocol
 
 from src.application.assurance.reader_reach import SYSTEM_CLEARANCE, bound_reach
-from src.domain.assurance.classification import exceeds_ceiling, record_tlp
+from src.domain.assurance.classification import exceeds_ceiling, record_tlp, sees_part_of_the_store
 
 if TYPE_CHECKING:
     from src.application.assurance.mutations import MutationRejected
@@ -42,6 +42,11 @@ def may_classify(tlp: str | None) -> bool:
     """Whether the current writer may give a record the level `tlp`; an unknown level ranks as TLP:RED."""
     clearance = write_clearance()
     return clearance is not None and not exceeds_ceiling(tlp, clearance)
+
+
+def writes_with_a_limited_view() -> bool:
+    """Whether the current writer may be shown less than the store holds, as a reader with their clearance is."""
+    return sees_part_of_the_store(write_clearance())
 
 
 def within_reach(record: Mapping[str, object] | None) -> bool:

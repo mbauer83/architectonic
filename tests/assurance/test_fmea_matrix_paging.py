@@ -153,7 +153,7 @@ class TestEvidenceIsStatedOnce:
 
         assert keys
         assert keys == set(answer["evidence"])
-        assert all(answer["evidence"][key]["rationale_draft"] for key in keys)
+        assert all(answer["evidence"][key]["fact_lines"] for key in keys)
 
     def test_a_safety_and_a_security_failure_mode_share_evidence_without_findings(
         self, grown: Any,
@@ -192,6 +192,6 @@ class TestAMatrixPageStatesTheFirstPageOfEachEntry:
         answer = _call(analysis_id=grown.analysis_id, detail="full", element_id=grown.elements[0])
         (entry,) = answer["evidence"].values()
 
-        assert entry["rationale_draft"].count("\n") + 1 == FACTS_PER_PAGE < entry["total"]
+        assert entry["fact_lines"].count("\n") + 1 == FACTS_PER_PAGE < entry["total"]
         assert entry["next_cursor"]
         assert "capped_kinds" not in entry

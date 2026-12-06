@@ -141,7 +141,7 @@ class TestASafetyOnlyAnalysisWithNoSbomAnywhere:
         _named_by_the_analysis(unlocked_store)
 
         drafts = [
-            str(entry["rationale_draft"]) for entry in _grid(unlocked_store).evidence.payload().values()
+            str(entry["fact_lines"]) for entry in _grid(unlocked_store).evidence.payload().values()
         ]
 
         assert not any("vulnerability" in draft for draft in drafts)

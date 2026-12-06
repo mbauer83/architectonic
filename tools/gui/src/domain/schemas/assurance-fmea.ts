@@ -23,6 +23,12 @@ export const FmeaFactorAssessmentSchema = Schema.Struct({
   value: Schema.String,
   author: Schema.String,
   justification: Schema.String,
+  // Occurrence only: the kinds of fact the judgement rests on, and whether it was recorded before its
+  // author could tick any and so awaits review.
+  cited_facts: Schema.optional(Schema.NullOr(Schema.Array(Schema.String))),
+  awaits_review: Schema.optional(Schema.NullOr(Schema.Boolean)),
+  // Stated, true, where its author may be shown less than the store holds.
+  limited_view: Schema.optional(Schema.NullOr(Schema.Boolean)),
 })
 
 /** One factor's effective value. `value` is null where the factor has none a reader should act on —
@@ -74,14 +80,26 @@ export const FmeaCellSchema = Schema.Struct({
 })
 export type FmeaCell = typeof FmeaCellSchema.Type
 
+/** One kind of fact about an element, as an occurrence judgement cites it: a sentence with a count, and
+ *  the digest a judgement resting on it records. */
+export const FmeaEvidenceRowSchema = Schema.Struct({
+  kind: Schema.String,
+  statement: Schema.String,
+  count: Schema.Number,
+  digest: Schema.String,
+})
+export type FmeaEvidenceRow = typeof FmeaEvidenceRowSchema.Type
+
 /** One page of what the model already knows about one element (under one concern class, where that
- *  changes it). Facts only: a form may pre-fill the rationale from it and must never pre-fill the
- *  value. `total` counts every fact, and `next_cursor`, null on the last page, continues the evidence
- *  through the failure mode's own factor read. A matrix page states the first page of each entry. */
+ *  changes it). `rows` is what an author ticks, every row on every page; `fact_lines` is the instances
+ *  behind them, one per line. Nothing in either is a rationale or a value to pre-fill. `total` counts
+ *  every instance, and `next_cursor`, null on the last page, continues them through the failure mode's
+ *  own factor read. A matrix page states the first page of each entry. */
 export const FmeaOccurrenceEvidenceSchema = Schema.Struct({
   element_id: Schema.String,
   concern_class: Schema.String,
-  rationale_draft: Schema.String,
+  fact_lines: Schema.String,
+  rows: Schema.Array(FmeaEvidenceRowSchema),
   total: Schema.Number,
   next_cursor: Schema.NullOr(Schema.String),
 })
@@ -95,15 +113,15 @@ const FmeaFactorsEvidenceSchema = Schema.Struct({
   })),
 })
 
-/** One page of the drafted rationale of one failure mode, read from its own factor answer, and the
- *  cursor of the next. Empty, with no next page, where the failure mode has no element to know
- *  anything about. */
-export interface RationalePage { rationale: string; nextCursor: string | null }
+/** One page of one failure mode's occurrence evidence, read from its own factor answer: the rows an
+ *  author ticks, the instances on this page, and the cursor of the next. Empty, with no next page, where
+ *  the failure mode has no element to know anything about. */
+export interface EvidencePage { rows: readonly FmeaEvidenceRow[]; lines: string; nextCursor: string | null }
 
-export const decodeFactorsRationale = (body: unknown): RationalePage => {
+export const decodeFactorsEvidence = (body: unknown): EvidencePage => {
   const evidence = Schema.decodeUnknownSync(FmeaFactorsEvidenceSchema, { onExcessProperty: 'ignore' })(body)
     .occurrence_evidence
-  return { rationale: evidence?.rationale_draft ?? '', nextCursor: evidence?.next_cursor ?? null }
+  return { rows: evidence?.rows ?? [], lines: evidence?.fact_lines ?? '', nextCursor: evidence?.next_cursor ?? null }
 }
 
 export const FmeaMatrixRowSchema = Schema.Struct({

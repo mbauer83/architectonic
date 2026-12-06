@@ -87,7 +87,7 @@ REGISTER: dict[str, Calls | str] = {
     "assurance_delete_analysis": lambda s: [{"analysis_id": s.hidden.analysis}],
     "assurance_set_fmea_factor": lambda s: [{
         "node_id": s.hidden.failure_mode, "factor": OCCURRENCE, "value": OCCURRENCE_SCALE[0],
-        "justification": "Rated", "basis_digest": "sha256:basis",
+        "justification": "Rated", "cited_facts": {},
     }],
     "assurance_seal_baseline": lambda s: [{"analysis_id": s.hidden.analysis}],
     "assurance_register_arch_ref": lambda s: [{
@@ -288,7 +288,7 @@ def test_rest_shares_the_guard_for_provenance_and_factor_judgements(
     )
     factor = browser.post(
         f"/api/assurance/nodes/{scene.hidden.failure_mode}/factor-assessments", headers=served.page_headers,
-        json={"factor": OCCURRENCE, "value": OCCURRENCE_SCALE[0], "justification": "Rated", "basis_digest": "d"},
+        json={"factor": OCCURRENCE, "value": OCCURRENCE_SCALE[0], "justification": "Rated", "cited_facts": {}},
     )
 
     assert (provenance.status_code, factor.status_code) == (404, 404), (provenance.text, factor.text)

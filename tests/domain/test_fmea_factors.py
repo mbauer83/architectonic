@@ -23,8 +23,10 @@ from src.domain.assurance.fmea_factors import (
     SEVERITY,
     SEVERITY_SCALE,
     FactorAssessment,
+    cited_basis_digest,
     compute_basis_digest,
     effective_factor,
+    judgement_holds,
     validate_factor_assessment,
 )
 
@@ -224,10 +226,10 @@ class TestWhichValueAReaderSees:
         assert result.basis == BASIS_ABSENT
 
     def test_a_superseded_judgement_survives_even_with_nothing_derived(self) -> None:
-        superseded = _assessment(value="likely", basis="basis-a")
+        superseded = _assessment(value="major", basis="basis-a", factor=SEVERITY)
 
         result = effective_factor(
-            OCCURRENCE,
+            SEVERITY,
             assessments=[superseded],
             derived_value=None,
             current_basis_digest="basis-b",
@@ -235,3 +237,57 @@ class TestWhichValueAReaderSees:
 
         assert result.basis == BASIS_ABSENT
         assert result.superseded_assessment == superseded
+
+
+class TestAnOccurrenceJudgementRestsOnItsTickedRows:
+    """B128: `judgement_holds` is the one rule; an occurrence judgement is held to the rows its author ticked."""
+
+    def _judged(self, cited: tuple[str, ...] | None, rows: dict[str, str], created_at: str = "t1") -> FactorAssessment:
+        return FactorAssessment(
+            node_id="FMD@1", factor=OCCURRENCE,
+            basis_digest="" if cited is None else cited_basis_digest(cited, rows),
+            revision=1, value="likely", justification="j", author="a", created_at=created_at, cited_facts=cited,
+        )
+
+    def test_a_change_to_an_unticked_row_leaves_it_standing(self) -> None:
+        judged = self._judged(("dependents",), {"dependents": "d1", "common-cause": "c1"})
+
+        assert judgement_holds(OCCURRENCE, "", {"dependents": "d1", "common-cause": "c2"})(judged)
+
+    def test_a_change_to_a_ticked_row_retires_it(self) -> None:
+        judged = self._judged(("dependents",), {"dependents": "d1"})
+
+        assert not judgement_holds(OCCURRENCE, "", {"dependents": "d2"})(judged)
+
+    def test_a_ticked_row_that_is_no_longer_stated_retires_it(self) -> None:
+        judged = self._judged(("sole-provider",), {"sole-provider": "s1"})
+
+        assert not judgement_holds(OCCURRENCE, "", {"dependents": "d1"})(judged)
+
+    def test_one_recorded_before_ticking_stands_and_awaits_review(self) -> None:
+        """Re-based once on read: kept, resting on no ticked fact, and saying it was never re-judged."""
+        legacy = self._judged(None, {})
+
+        assert judgement_holds(OCCURRENCE, "", {"dependents": "d9"})(legacy)
+        assert legacy.awaits_review
+        assert not self._judged((), {}).awaits_review
+
+    def test_the_latest_applying_judgement_wins_across_bases(self) -> None:
+        """Revisions count within one basis, so 'latest' is by when it was recorded."""
+        legacy = FactorAssessment(
+            node_id="FMD@1", factor=OCCURRENCE, basis_digest="old", revision=3, value="frequent",
+            justification="j", author="a", created_at="2026-01-01T00:00:00Z",
+        )
+        rejudged = self._judged((), {}, created_at="2026-12-01T00:00:00Z")
+
+        result = effective_factor(
+            OCCURRENCE, assessments=[legacy, rejudged], derived_value=None, current_basis_digest="", row_digests={},
+        )
+
+        assert result.assessment == rejudged
+
+    def test_a_derived_factor_is_held_to_its_digest(self) -> None:
+        judged = _assessment(value="major", basis="b1", factor=SEVERITY)
+
+        assert judgement_holds(SEVERITY, "b1", None)(judged)
+        assert not judgement_holds(SEVERITY, "b2", None)(judged)

@@ -42,22 +42,21 @@ def bound_elements(store: ConfidentialAssuranceStore, identity: ElementIdentity)
     }
 
 
-def occurrence_basis(
+def occurrence_row_digests(
     node: Mapping[str, object],
     element_id: str,
     *,
     basis: ArchitectureBasis,
     security: Mapping[str, ElementSecurityBasis],
-) -> tuple[str, ...] | None:
-    """What a judgement about this failure mode's occurrence would have cited, or None if unknowable.
+) -> dict[str, str] | None:
+    """Each evidence row's current digest, by kind, for this failure mode's occurrence; None if unknowable.
 
     Recomputed here rather than stored, so it is by construction the *current* picture. A recorded
-    judgement carries the digest of the picture it was made against; comparing the two is what
-    tells a reader the judgement has stopped applying.
+    occurrence judgement carries the digest of the rows its author ticked; comparing the two is what tells
+    a reader the judgement has stopped applying (`fmea_factors.judgement_holds`).
 
-    `None` where the basis was never assembled, which is not the same as assembled and citing
-    nothing: the first cannot ground a judgement at all, and returning an empty tuple for it is how
-    eleven judgements came to be recorded against a hash that retired them on sight.
+    `None` where the basis was never assembled, which is not the same as assembled and stating no row: a
+    judgement resting on rows cannot be held to rows nobody could read.
     """
     if not basis.assembled:
         return None
@@ -71,7 +70,7 @@ def occurrence_basis(
         vulnerability_ids=element_security.vulnerability_ids,
         sbom_anchored=bool(element_security.vulnerability_ids),
         security_basis_snapshot_id=element_security.snapshot_id,
-    ).basis
+    ).row_digests()
 
 
 def append_two_way_findings(

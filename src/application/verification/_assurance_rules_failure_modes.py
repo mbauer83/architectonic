@@ -16,7 +16,7 @@ exists because the pressure to price away an obligation is real and arrives as a
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 
 from src.application.verification._assurance_rule_support import (
     attributes_of,
@@ -40,7 +40,7 @@ from src.domain.assurance.classification import TLP_ORDER, content_rank, record_
 from src.domain.assurance.constraint_dispositions import ACCEPTED
 from src.domain.assurance.failure_modes import NOT_CREDIBLE
 from src.domain.assurance.fmea_action_priority import HIGH
-from src.domain.assurance.fmea_factors import OCCURRENCE, SEVERITY, SEVERITY_SCALE
+from src.domain.assurance.fmea_factors import OCCURRENCE, SEVERITY, SEVERITY_SCALE, FactorAssessment
 from src.domain.ontology_representation.attribute_scales import ordinal_rank
 
 FAILURE_MODE = "failure-mode"
@@ -119,7 +119,7 @@ def check_factor_assertions(
     node: dict[str, object],
     assessments: Sequence[Mapping[str, object]],
     derived_severity: str | None,
-    current_digests: Mapping[str, str],
+    holds: Mapping[str, Callable[[FactorAssessment], bool]],
     result: AssuranceVerificationResult,
 ) -> None:
     """Every rule that reads a stored factor judgement, over one pass of its revisions."""
@@ -151,18 +151,18 @@ def check_factor_assertions(
                     ),
                     node_id=node_id,
                 ))
-    _check_applicability(node_id, assessments, current_digests, result)
+    _check_applicability(node_id, assessments, holds, result)
 
 
 def _check_applicability(
     node_id: str,
     assessments: Sequence[Mapping[str, object]],
-    current_digests: Mapping[str, str],
+    holds: Mapping[str, Callable[[FactorAssessment], bool]],
     result: AssuranceVerificationResult,
 ) -> None:
-    for factor, digest in sorted(current_digests.items()):
-        for_factor = [a for a in assessments if str(a.get("factor") or "") == factor]
-        if not for_factor or any(str(a.get("basis_digest") or "") == digest for a in for_factor):
+    for factor, still_holds in sorted(holds.items()):
+        for_factor = [FactorAssessment.from_row(a) for a in assessments if str(a.get("factor") or "") == factor]
+        if not for_factor or any(still_holds(a) for a in for_factor):
             continue
         kind = (
             SECURITY_JUDGEMENT_RESTS_ON_A_CURRENT_SNAPSHOT

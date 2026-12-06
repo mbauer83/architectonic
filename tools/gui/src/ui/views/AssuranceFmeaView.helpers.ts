@@ -71,7 +71,14 @@ export function basisGlyph(basis: string): string {
 
 /** Who decided a judgement and why, in the one form both the applying and the retired one use. */
 function judgement(assessment: FactorView['superseded']): string {
-  return assessment ? ` ${assessment.author}: ${assessment.justification}` : ''
+  if (!assessment) return ''
+  // Said, not left to be noticed: a judgement made before its author could tick facts, or from part of the
+  // store, has not been reviewed against what it now rests on.
+  const caveats = [
+    assessment.awaits_review ? 'recorded before facts could be ticked; awaits review' : '',
+    assessment.limited_view ? 'judged from a limited view of the store' : '',
+  ].filter((caveat) => caveat !== '')
+  return ` ${assessment.author}: ${assessment.justification}${caveats.length ? ` (${caveats.join('; ')})` : ''}`
 }
 
 export function basisTooltip(factor: string, view: FactorView): string {
@@ -144,11 +151,6 @@ export function isRecordingFailureMode(
   failureMode: Pick<FailureModeView, 'node_id'>,
 ): boolean {
   return openNodeId !== null && openNodeId === failureMode.node_id
-}
-
-/** The digest an occurrence judgement must be filed against, or '' when there is no basis. */
-export function occurrenceBasisDigest(failureMode: FailureModeView): string {
-  return failureMode.factors.occurrence?.basis_digest ?? ''
 }
 
 /** The sentence a next-action key stands for in this answer, or '' for none. The matrix states each

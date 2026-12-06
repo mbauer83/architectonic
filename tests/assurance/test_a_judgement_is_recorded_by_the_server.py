@@ -81,7 +81,7 @@ class TestFactorAssessment:
     @staticmethod
     def _body(**extra: str) -> dict[str, str]:
         return {
-            "factor": "occurrence", "value": "possible", "justification": "judged against the facts",
+            "factor": "detectability", "value": "moderate", "justification": "judged against the facts",
             "basis_digest": "basis-1", **extra,
         }
 

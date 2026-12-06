@@ -136,7 +136,7 @@ def _every_page(read: Read, node_id: str, **arguments: object) -> list[dict[str,
 
 
 def _facts(page: dict[str, Any]) -> list[str]:
-    return str(page["occurrence_evidence"]["rationale_draft"]).split("\n")
+    return str(page["occurrence_evidence"]["fact_lines"]).split("\n")
 
 
 def test_the_fixture_is_a_hub_whose_whole_evidence_is_over_the_budget(failure_mode_on_a_hub: str) -> None:
@@ -151,7 +151,7 @@ def test_the_fixture_is_a_hub_whose_whole_evidence_is_over_the_budget(failure_mo
 def test_a_read_states_the_first_page_and_how_many_facts_there_are(read: Read, failure_mode_on_a_hub: str) -> None:
     evidence = read(failure_mode_on_a_hub)["occurrence_evidence"]
 
-    assert len(evidence["rationale_draft"].split("\n")) == FACTS_PER_PAGE
+    assert len(evidence["fact_lines"].split("\n")) == FACTS_PER_PAGE
     assert evidence["total"] > SIBLINGS
     assert evidence["next_cursor"]
     assert "capped_kinds" not in evidence
@@ -168,10 +168,12 @@ def test_following_the_cursor_states_every_fact_once(read: Read, failure_mode_on
 
 @SURFACES
 def test_every_page_carries_the_same_factors_and_digests(read: Read, failure_mode_on_a_hub: str) -> None:
-    """The digest is of every fact, so a judgement recorded from any page applies."""
+    """The factors, the digests and the rows an occurrence judgement cites are whole on every page."""
     first, *later = _every_page(read, failure_mode_on_a_hub, limit=100)
 
-    assert all(_digests(first).values())
+    assert all(digest for factor, digest in _digests(first).items() if factor != "occurrence")
+    assert first["occurrence_evidence"]["rows"]
+    assert all(page["occurrence_evidence"]["rows"] == first["occurrence_evidence"]["rows"] for page in later)
     assert all(_digests(page) == _digests(first) for page in later)
 
 

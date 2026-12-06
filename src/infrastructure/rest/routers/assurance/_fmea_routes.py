@@ -186,7 +186,10 @@ class SetFactorBody(BaseModel):
     factor: str
     value: str
     justification: str
-    basis_digest: str
+    #: The derivation's digest, for severity and detectability.
+    basis_digest: str = ""
+    #: For occurrence: each evidence row the judgement rests on, by kind, with the digest it was read with.
+    cited_facts: dict[str, str] | None = None
 
 
 @fmea_router.post("/api/assurance/nodes/{node_id}/factor-assessments", status_code=200,
@@ -208,6 +211,7 @@ def set_fmea_factor(node_id: str, body: SetFactorBody) -> JSONResponse:
             justification=body.justification,
             author=recording_identity(),
             basis_digest=body.basis_digest,
+            cited_facts=body.cited_facts,
         ),
         store=ctx.store,
         archive=ctx.archive,

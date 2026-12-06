@@ -21,6 +21,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from src.domain.artifact_id import canonical_entity_key
+from src.domain.assurance.fmea_factors import compute_basis_digest
 from src.domain.assurance.fmea_structural_signals import (
     TypedEdge,
     common_cause_exposure,
@@ -48,6 +49,45 @@ class CitedFact:
     witness: tuple[str, ...] = ()
 
 
+#: Where a count becomes a different fact. A judgement resting on "37 dependents" still holds at 38; it
+#: stops holding when the count crosses into another band. Used for the two kinds whose count is the
+#: point and whose instances churn: dependents and shared causes.
+COUNT_BANDS: tuple[int, ...] = (1, 3, 10, 30, 100, 300, 1000)
+
+
+def count_band(count: int) -> str:
+    """The band `count` falls in, as a judgement's basis states it."""
+    lower = max((bound for bound in COUNT_BANDS if bound <= count), default=0)
+    upper = next((bound for bound in COUNT_BANDS if bound > count), None)
+    return f"{lower}+" if upper is None else f"{lower}-{upper - 1}"
+
+
+#: The kinds of fact the evidence states, each one row an author may tick.
+FACT_KINDS: tuple[str, ...] = (
+    "structure", "dependents", "sole-provider", "common-cause", "data-sensitivity", "vulnerabilities",
+    "security-snapshot",
+)
+
+
+@dataclass(frozen=True)
+class FactRow:
+    """One kind of fact, as an author ticks it: a sentence with a count, and what its digest covers.
+
+    `basis` is the statement a judgement relies on, not the instance list: a band for dependents and
+    shared causes (and the shared ancestors), the exact instances for the kinds where one change is
+    the point.
+    """
+
+    kind: str
+    statement: str
+    count: int
+    basis: tuple[str, ...]
+
+    @property
+    def digest(self) -> str:
+        return compute_basis_digest([self.kind, *self.basis])
+
+
 @dataclass(frozen=True)
 class OccurrenceEvidence:
     """Everything offered to whoever is about to assert an occurrence.
@@ -57,6 +97,12 @@ class OccurrenceEvidence:
     """
 
     facts: tuple[CitedFact, ...]
+    rows: tuple[FactRow, ...] = ()
+    """One row per kind of fact stated, in the order the facts are."""
+
+    def row_digests(self) -> dict[str, str]:
+        """Each row's digest, by kind: what an occurrence judgement's basis is recomputed from."""
+        return {row.kind: row.digest for row in self.rows}
 
     @property
     def basis(self) -> tuple[str, ...]:
@@ -67,7 +113,7 @@ class OccurrenceEvidence:
         """
         return tuple(sorted(f"{fact.kind}:{fact.text}" for fact in self.facts))
 
-    def rationale_draft(self) -> str:
+    def fact_lines(self) -> str:
         """The pre-populated rationale text: every cited fact, one per line, and nothing else."""
         return drafted(self.facts)
 
@@ -85,7 +131,7 @@ def drafted(facts: Sequence[CitedFact]) -> str:
     return "\n".join(f"- {fact.text}" for fact in facts)
 
 
-def _structural_facts(element_id: str, edges: Sequence[TypedEdge]) -> list[CitedFact]:
+def _structural_facts(element_id: str, edges: Sequence[TypedEdge]) -> tuple[list[CitedFact], list[FactRow]]:
     facts: list[CitedFact] = []
     reliance = reliance_on(element_id, edges)
     if reliance is None:
@@ -95,7 +141,7 @@ def _structural_facts(element_id: str, edges: Sequence[TypedEdge]) -> list[Cited
             kind="structure",
             text=f"{element_id} has no modelled relationships, so nothing structural is known about it",
         ))
-        return facts
+        return facts, [FactRow("structure", facts[0].text, 0, ("unmodelled",))]
     qualifier = " (computed over a thinly modelled neighbourhood)" if reliance.provisional else ""
     facts.append(CitedFact(
         kind="dependents",
@@ -105,8 +151,10 @@ def _structural_facts(element_id: str, edges: Sequence[TypedEdge]) -> list[Cited
         ),
         witness=reliance.witness,
     ))
-    if element_id in sole_providers(edges):
-        dependents = sole_providers(edges)[element_id]
+    rows = [FactRow("dependents", facts[-1].text, reliance.dependent_count, (count_band(reliance.dependent_count),))]
+    sole = sole_providers(edges)
+    if element_id in sole:
+        dependents = sole[element_id]
         facts.append(CitedFact(
             kind="sole-provider",
             text=(
@@ -115,13 +163,30 @@ def _structural_facts(element_id: str, edges: Sequence[TypedEdge]) -> list[Cited
             ),
             witness=reliance.witness,
         ))
-    return facts
+        rows.append(FactRow(
+            "sole-provider", f"{element_id} is the only provider for {len(dependents)} dependent(s)",
+            len(dependents), tuple(sorted(dependents)),
+        ))
+    return facts, rows
 
 
-def _common_cause_facts(element_id: str, edges: Sequence[TypedEdge]) -> list[CitedFact]:
+def _common_cause_facts(element_id: str, edges: Sequence[TypedEdge]) -> tuple[list[CitedFact], list[FactRow]]:
     from src.domain.assurance.fmea_structural_signals import interchangeable_pairs
 
     involving = [pair for pair in interchangeable_pairs(edges) if element_id in pair]
+    exposures = common_cause_exposure(involving, edges)
+    if not exposures:
+        return [], []
+    ancestors = sorted({shared.shared_ancestor_id for shared in exposures})
+    row = FactRow(
+        "common-cause",
+        (
+            f"{element_id} shares a cause with its stand-ins in {len(exposures)} case(s), "
+            f"through {len(ancestors)} ancestor(s): {', '.join(ancestors)}"
+        ),
+        len(exposures),
+        (count_band(len(exposures)), *ancestors),
+    )
     return [
         CitedFact(
             kind="common-cause",
@@ -131,8 +196,8 @@ def _common_cause_facts(element_id: str, edges: Sequence[TypedEdge]) -> list[Cit
             ),
             witness=shared.left_witness + shared.right_witness,
         )
-        for shared in common_cause_exposure(involving, edges)
-    ]
+        for shared in exposures
+    ], [row]
 
 
 def _sensitivity_facts(
@@ -201,24 +266,34 @@ def occurrence_evidence(
     sbom_anchored: bool = False,
     security_basis_snapshot_id: str | None = None,
 ) -> OccurrenceEvidence:
-    """Assemble what the model knows, for a rationale someone is about to write."""
-    facts: list[CitedFact] = []
-    facts.extend(_structural_facts(element_id, edges))
-    facts.extend(_common_cause_facts(element_id, edges))
-    facts.extend(_sensitivity_facts(element_id, connections, entities or {}))
+    """Assemble what the model knows, for a judgement someone is about to make, one row per kind."""
+    structural, rows = _structural_facts(element_id, edges)
+    shared, shared_rows = _common_cause_facts(element_id, edges)
+    sensitivity = _sensitivity_facts(element_id, connections, entities or {})
+    facts = [*structural, *shared, *sensitivity]
+    rows.extend(shared_rows)
+    if sensitivity:
+        rows.append(FactRow(
+            "data-sensitivity", f"{element_id} accesses {len(sensitivity)} classified data object(s)",
+            len(sensitivity), tuple(sorted(fact.text for fact in sensitivity)),
+        ))
     if evidence_concern(concern_class, vulnerability_ids=vulnerability_ids, sbom_anchored=sbom_anchored):
-        facts.append(CitedFact(
+        found = CitedFact(
             kind="vulnerabilities",
             text=(
                 f"{len(vulnerability_ids)} open vulnerability finding(s) against {element_id}: "
                 f"{', '.join(sorted(vulnerability_ids))}"
             ),
-        ))
+        )
+        facts.append(found)
+        rows.append(FactRow("vulnerabilities", found.text, len(vulnerability_ids), tuple(sorted(vulnerability_ids))))
         if security_basis_snapshot_id:
-            # In the basis, so a newly disclosed vulnerability retires a security-concern judgement
-            # made against the older picture — and leaves safety judgements untouched.
-            facts.append(CitedFact(
+            # A row of its own, so a judgement relying on the scan retires when a newer scan is
+            # activated — and leaves judgements that relied on nothing security-related untouched.
+            snapshot = CitedFact(
                 kind="security-snapshot",
                 text=f"assessed against security snapshot {security_basis_snapshot_id}",
-            ))
-    return OccurrenceEvidence(facts=tuple(facts))
+            )
+            facts.append(snapshot)
+            rows.append(FactRow("security-snapshot", snapshot.text, 1, (security_basis_snapshot_id,)))
+    return OccurrenceEvidence(facts=tuple(facts), rows=tuple(rows))

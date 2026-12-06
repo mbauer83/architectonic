@@ -190,8 +190,8 @@ class TestEdgeCreation:
 class TestFactorAssessment:
     def _body(self) -> dict[str, str]:
         return {
-            "factor": "occurrence",
-            "value": "possible",
+            "factor": "detectability",
+            "value": "moderate",
             "justification": "judged against the facts",
             "basis_digest": "basis-1",
         }

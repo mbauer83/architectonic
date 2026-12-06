@@ -13970,6 +13970,20 @@ export interface components {
             state: "untouched" | "not-credible" | "recorded";
         };
         /**
+         * FmeaEvidenceRow
+         * @description One kind of fact about an element, as an occurrence judgement cites it.
+         */
+        FmeaEvidenceRow: {
+            /** Count */
+            count: number;
+            /** Digest */
+            digest: string;
+            /** Kind */
+            kind: string;
+            /** Statement */
+            statement: string;
+        };
+        /**
          * FmeaFactorAssessment
          * @description One recorded judgement about a factor: what was decided, by whom, and why.
          *
@@ -13981,8 +13995,14 @@ export interface components {
         FmeaFactorAssessment: {
             /** Author */
             author: string;
+            /** Awaits Review */
+            awaits_review?: boolean | null;
+            /** Cited Facts */
+            cited_facts?: string[] | null;
             /** Justification */
             justification: string;
+            /** Limited View */
+            limited_view?: boolean | null;
             /** Value */
             value: string;
         };
@@ -14013,7 +14033,8 @@ export interface components {
          *     ``value`` is null when the factor has no value a reader should act on — occurrence is
          *     asserted-only, so it has no derived value to fall back to. ``basis_digest`` is the digest of the
          *     model inputs the derived value came from, published because a judgement applies only while its
-         *     basis still holds and a caller recording one has to send the digest back.
+         *     basis still holds and a caller recording one has to send the digest back. Empty for occurrence, which
+         *     is derived from nothing: a judgement about it names the evidence rows it rests on instead.
          */
         FmeaFactorView: {
             assessment: components["schemas"]["FmeaFactorAssessment"] | null;
@@ -14118,12 +14139,14 @@ export interface components {
             concern_class: string;
             /** Element Id */
             element_id: string;
+            /** Fact Lines */
+            fact_lines: string;
             /** Key */
             key: string;
             /** Next Cursor */
             next_cursor: string | null;
-            /** Rationale Draft */
-            rationale_draft: string;
+            /** Rows */
+            rows: components["schemas"]["FmeaEvidenceRow"][];
             /** Total */
             total: number;
         };
@@ -14200,9 +14223,9 @@ export interface components {
          * FmeaOccurrenceEvidence
          * @description One page of what the model already knows about one element under one concern class.
          *
-         *     ``rationale_draft`` is facts only, one per line, offered to whoever is about to judge an
-         *     occurrence. Nothing in it proposes a rank, which is why a form may pre-fill the rationale and must
-         *     never pre-fill the value.
+         *     ``rows`` is what an author ticks: one row per kind of fact, a sentence with a count and the digest a
+         *     judgement citing it records, every row on every page. ``fact_lines`` is the instances behind the rows,
+         *     one per line. Nothing in either proposes a rank or a rationale: the justification is the author's own.
          *
          *     The evidence grows with the element's neighbourhood, so every read states it a page of facts at a
          *     time: ``total`` counts every fact, and ``next_cursor``, null on the last page, is passed back as
@@ -14214,10 +14237,12 @@ export interface components {
             concern_class: string;
             /** Element Id */
             element_id: string;
+            /** Fact Lines */
+            fact_lines: string;
             /** Next Cursor */
             next_cursor: string | null;
-            /** Rationale Draft */
-            rationale_draft: string;
+            /** Rows */
+            rows: components["schemas"]["FmeaEvidenceRow"][];
             /** Total */
             total: number;
         };
@@ -19189,8 +19214,15 @@ export interface components {
         };
         /** SetFactorBody */
         SetFactorBody: {
-            /** Basis Digest */
+            /**
+             * Basis Digest
+             * @default
+             */
             basis_digest: string;
+            /** Cited Facts */
+            cited_facts?: {
+                [key: string]: string;
+            } | null;
             /** Factor */
             factor: string;
             /** Justification */

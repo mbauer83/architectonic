@@ -19,7 +19,6 @@ import {
   worklistOrder,
   awaitsOccurrence,
   isRecordingFailureMode,
-  occurrenceBasisDigest,
   nextActionText,
   NOTHING_READ,
   withPage,
@@ -172,6 +171,33 @@ describe('every value says where it came from', () => {
     expect(tooltip).toContain('one report in two years of operation')
   })
 
+  it('a judgement recorded before facts could be ticked says it awaits review', () => {
+    const tooltip = basisTooltip('occurrence', {
+      value: 'unlikely',
+      basis: 'asserted',
+      basis_digest: '',
+      assessment: {
+        value: 'unlikely', author: 'analyst', justification: 'judged against the whole list',
+        cited_facts: [], awaits_review: true,
+      },
+      superseded: null,
+    })
+
+    expect(tooltip).toContain('awaits review')
+  })
+
+  it('a judgement made from a limited view of the store says so', () => {
+    const tooltip = basisTooltip('severity', {
+      value: 'minor',
+      basis: 'asserted',
+      basis_digest: 'sev-1',
+      assessment: { value: 'minor', author: 'analyst', justification: 'stated', limited_view: true },
+      superseded: null,
+    })
+
+    expect(tooltip).toContain('limited view')
+  })
+
   it('a derived value claims no author, because nobody asserted it', () => {
     const tooltip = basisTooltip('severity', {
       value: 'major', basis: 'derived', basis_digest: 'sev-1', assessment: null, superseded: null,
@@ -281,12 +307,6 @@ describe('awaitsOccurrence', () => {
   })
 })
 
-describe('occurrenceBasisDigest', () => {
-  it('is the digest the judgement must be filed against', () => {
-    expect(occurrenceBasisDigest(failureMode())).toBe('occ-1')
-  })
-})
-
 describe('isRecordingFailureMode', () => {
   it('opens the recorder on the failure mode that was chosen', () => {
     expect(isRecordingFailureMode('FMD@1', failureMode())).toBe(true)
@@ -333,11 +353,11 @@ describe('withPage', () => {
 
   it('keeps the evidence and the next actions every page cited', () => {
     const first = withPage(NOTHING_READ, page([], {
-      evidence: { 'APP@a|': { element_id: 'APP@a', concern_class: '', rationale_draft: '- a', total: 1, next_cursor: null } },
+      evidence: { 'APP@a|': { element_id: 'APP@a', concern_class: '', fact_lines: '- a', rows: [], total: 1, next_cursor: null } },
       next_actions: { examine: 'Examine.' },
     }))
     const both = withPage(first, page([], {
-      evidence: { 'APP@c|': { element_id: 'APP@c', concern_class: '', rationale_draft: '- c', total: 1, next_cursor: null } },
+      evidence: { 'APP@c|': { element_id: 'APP@c', concern_class: '', fact_lines: '- c', rows: [], total: 1, next_cursor: null } },
       next_actions: { 'link-effect': 'Link.' },
     }))
 

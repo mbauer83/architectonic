@@ -20,11 +20,9 @@ from typing import Any, NamedTuple, Protocol
 from src.application.assurance.reader_reach import current_reach
 from src.application.verification.assurance_issues import AssuranceVerificationResult
 from src.domain.assurance.classification import (
-    TLP_RED,
-    ceiling_rank,
-    content_rank,
     exceeds_ceiling,
     record_tlp,
+    sees_part_of_the_store,
 )
 
 
@@ -122,8 +120,7 @@ class AssuranceExposurePolicy:
         return self._ceiling is not None and not exceeds_ceiling(tlp, self._ceiling)
 
     def scope(self) -> PolicyScope:
-        limited = self._ceiling is None or ceiling_rank(self._ceiling) < content_rank(TLP_RED)
-        return PolicyScope(ceiling=self._ceiling, visibility_limited=limited)
+        return PolicyScope(ceiling=self._ceiling, visibility_limited=sees_part_of_the_store(self._ceiling))
 
     # ── Collection filters ────────────────────────────────────────────────────
 

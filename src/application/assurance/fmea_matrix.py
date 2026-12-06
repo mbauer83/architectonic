@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from src.application.assurance.element_identity import as_elements
 from src.application.assurance.exposure import AssuranceExposurePolicy, Visible
 from src.application.assurance.fmea_architecture import ArchitectureBasis
-from src.application.assurance.fmea_cells import NEXT_ACTIONS
+from src.application.assurance.fmea_cells import NEXT_ACTIONS, WholeGraph
 from src.application.assurance.fmea_rows import FAILURE_MODE, candidates, matrix_grid
 from src.application.assurance.ports import ConfidentialAssuranceStore
 from src.domain.assurance.fmea_factors import FactorAssessment
@@ -129,7 +129,8 @@ def matrix_of_analysis(
     method = str(outcome.value.get("method") or "")
     if method != FMEA_METHOD:
         return MatrixMethodMismatch(analysis_id, method)
-    visible_nodes, _withheld = policy.filter_nodes(store.list_nodes())
+    every_node = store.list_nodes()
+    visible_nodes, withheld = policy.filter_nodes(every_node)
     visible_ids = frozenset(str(node["node_id"]) for node in visible_nodes)
     scoped = [
         node for node in visible_nodes
@@ -150,9 +151,10 @@ def matrix_of_analysis(
         str(node["node_id"]) for node in scoped if str(node.get("node_type", "")) == FAILURE_MODE
     ]
     stored = store.read_fmea_assessments(failure_mode_ids)
+    every_edge = store.list_edges()
     grid = matrix_grid(
         nodes=scoped,
-        edges=policy.filter_edges(store.list_edges(), visible_ids),
+        edges=policy.filter_edges(every_edge, visible_ids),
         arch_refs=arch_refs,
         assessments={
             node_id: [FactorAssessment.from_row(row) for row in revisions]
@@ -160,6 +162,9 @@ def matrix_of_analysis(
         },
         basis=basis,
         only_elements=frozenset(paged.items),
+        # Digests over the whole store where the reader sees part of it, so every reader holds a judgement to
+        # the same picture (`WholeGraph`).
+        whole=WholeGraph(every_node, every_edge) if withheld else None,
     )
     return AnalysisMatrix(
         analysis_id=analysis_id,

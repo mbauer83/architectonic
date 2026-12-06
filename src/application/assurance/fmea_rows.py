@@ -35,7 +35,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from src.application.assurance.fmea_architecture import ArchitectureBasis
-from src.application.assurance.fmea_cells import cell_for, cell_payload
+from src.application.assurance.fmea_cells import WholeGraph, cell_for, cell_payload
 from src.application.assurance.fmea_evidence_table import EvidenceTable
 from src.application.assurance.fmea_occurrence_evidence import ElementSecurityBasis
 from src.domain.artifact_id import canonical_entity_key
@@ -146,6 +146,7 @@ def matrix_grid(
     basis: ArchitectureBasis = ArchitectureBasis(),
     security: Mapping[str, ElementSecurityBasis] | None = None,
     only_elements: frozenset[str] | None = None,
+    whole: WholeGraph | None = None,
 ) -> MatrixGrid:
     """One row per candidate element, each with a cell per guideword, and the evidence they cite.
 
@@ -163,7 +164,7 @@ def matrix_grid(
         cells = [
             cell_for(
                 candidate.element_id, guideword.slug, placed.get(guideword.slug, ()),
-                nodes=nodes, edges=edges, assessments=assessments, evidence=evidence,
+                nodes=nodes, edges=edges, assessments=assessments, evidence=evidence, whole=whole,
             )
             for guideword in FAILURE_GUIDEWORDS
         ]
