@@ -1752,7 +1752,9 @@ export interface paths {
         /**
          * Findings of an anchor's active snapshot
          * @description Vulnerability findings of the anchor's active snapshot, optionally scoped to one
-         *     component by purl or component_id (the component-details view). Exposure-filtered.
+         *     component by purl or component_id (the component-details view), each with its current VEX
+         *     assessment in its engagement (`vex_assessment`), and under ``detail=full`` every revision
+         *     (`vex_revisions`). Exposure-filtered.
          */
         get: operations["assurance_list_security_findings"];
         put?: never;
@@ -13883,6 +13885,39 @@ export interface components {
             group_id?: string | null;
         };
         /**
+         * FindingAssessment
+         * @description What has been judged about one finding: a revision of its engagement's VEX assessment.
+         */
+        FindingAssessment: {
+            /** Author */
+            author: string;
+            /** Justification */
+            justification: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "affected" | "not_affected" | "fixed" | "under_investigation";
+        };
+        /** FindingAssessmentRevision */
+        FindingAssessmentRevision: {
+            /** Author */
+            author: string;
+            /** Created At */
+            created_at: string;
+            /** Justification */
+            justification: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "affected" | "not_affected" | "fixed" | "under_investigation";
+        };
+        /**
          * FmeaCellDismissal
          * @description Who judged this cell not credible, and why.
          *
@@ -18970,8 +19005,18 @@ export interface components {
          * SecurityFindingRecord
          * @description One vulnerability finding against a component of an active snapshot of the anchor, carrying the
          *     ``engagement`` of its snapshot.
+         *
+         *     The fields below are this surface's, not the feed's. ``assessed_component_id`` is the component as an
+         *     assessment of this finding names it; ``vex_assessment`` its current assessment, null where nothing has been
+         *     recorded; ``vex_revisions``, at ``detail=full`` only, every revision in recorded order.
          */
         SecurityFindingRecord: {
+            /** Assessed Component Id */
+            assessed_component_id?: string | null;
+            vex_assessment?: components["schemas"]["FindingAssessment"] | null;
+            /** Vex Revisions */
+            vex_revisions?: components["schemas"]["FindingAssessmentRevision"][] | null;
+        } & {
             [key: string]: unknown;
         };
         /**
@@ -27140,6 +27185,8 @@ export interface operations {
                 component_id?: string | null;
                 /** @description The `next_cursor` of the previous page; omitted for the first. */
                 cursor?: string | null;
+                /** @description summary: each finding with its current VEX assessment; full: and every revision of it. */
+                detail?: "summary" | "full";
                 /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
                 limit?: number | null;
                 purl?: string | null;

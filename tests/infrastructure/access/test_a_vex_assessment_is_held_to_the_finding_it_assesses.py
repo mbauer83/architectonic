@@ -220,3 +220,145 @@ def test_whoever_sees_the_finding_assesses_it(served: ServedAccounts, stores: An
 
     assert made.status_code == 200, made.text
     assert made.json()["revision"] == 2
+
+
+# ── Over MCP, and on the finding rows (B171) ──────────────────────────────────────────────────────────────────
+
+FINDINGS_URL = f"/api/assurance/arch-artifacts/{ANCHOR}/security-findings"
+
+
+def _tool(served: ServedAccounts, holder: Any, server: Any, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    """`tool` of `server` called as `holder`, through the access check every MCP call passes."""
+    import asyncio
+
+    from mcp.server.context import ServerRequestContext
+    from mcp_types import CallToolRequestParams
+    from starlette.requests import Request
+
+    from src.domain.identity.principal import Principal, SessionCredential
+    from src.infrastructure.backend.authentication import PRINCIPAL_KEY
+    from src.infrastructure.mcp.operation_server import enforce_tool_access
+
+    principal = Principal(holder.id, SessionCredential("ses_mcp"))
+    request = Request({"type": "http", "app": served.app, "state": {PRINCIPAL_KEY: principal}, "headers": []})
+    context = ServerRequestContext(
+        session=None, lifespan_context=None, protocol_version=None,  # type: ignore[arg-type]
+        method="tools/call", params={"name": tool, "arguments": arguments}, request_id=1, request=request,
+    )
+    entry = server._lowlevel_server.get_request_handler("tools/call")  # noqa: SLF001
+
+    async def the_tool(ctx: Any) -> Any:
+        return await entry.handler(ctx, CallToolRequestParams(name=tool, arguments=arguments))
+
+    answer = asyncio.run(enforce_tool_access(context, the_tool))
+    wire = answer.model_dump(by_alias=True, mode="json") if hasattr(answer, "model_dump") else dict(answer)
+    return dict(wire.get("structuredContent") or {})
+
+
+def _holder(served: ServedAccounts, login: str, level: str, *, writes: bool = False) -> Any:
+    holder = account(served.identity, login, role=WRITER if writes else READER)
+    return cleared(served.identity, holder, level, writes=writes)
+
+
+def _listed(served: ServedAccounts, holder: Any, **arguments: Any) -> dict[str, dict[str, Any]]:
+    from src.infrastructure.mcp import mcp_assurance_server
+
+    answer = _tool(served, holder, mcp_assurance_server.mcp_assurance_read, "assurance_list_vulnerabilities", {
+        "assessed_entity_id": ANCHOR, **arguments,
+    })
+    return {str(row["component_name"]): row for row in answer["items"]}
+
+
+def test_each_listed_finding_states_its_current_assessment(served: ServedAccounts, stores: Any) -> None:
+    """Over MCP and REST alike, from the one read: the engagement's highest revision the reader may see."""
+    stores.vex_store.record_vex_assessment(
+        anchor_entity_id=ANCHOR, canonical_component_id=_purl(SEEN), canonical_vulnerability_id=stores.vulnerability,
+        vex_status="affected", justification="re-judged", author="second", engagement=ENGAGEMENT,
+    )
+    current = {"status": "affected", "justification": "re-judged", "author": "second", "revision": 2}
+
+    over_mcp = _listed(served, _holder(served, "bo", TLP_AMBER))
+    over_rest = {
+        str(row["component_name"]): row
+        for row in _browser(served, "cy", TLP_AMBER).get(FINDINGS_URL).json()["items"]
+    }
+
+    assert set(over_mcp) == set(over_rest) == {SEEN}
+    assert over_mcp[SEEN]["vex_assessment"] == over_rest[SEEN]["vex_assessment"] == current
+    assert over_mcp[SEEN]["assessed_component_id"] == _purl(SEEN)
+    assert "vex_revisions" not in over_mcp[SEEN]
+
+
+def test_the_full_listing_adds_every_revision_in_recorded_order(served: ServedAccounts, stores: Any) -> None:
+    stores.vex_store.record_vex_assessment(
+        anchor_entity_id=ANCHOR, canonical_component_id=_purl(SEEN), canonical_vulnerability_id=stores.vulnerability,
+        vex_status="affected", justification="re-judged", author="second", engagement=ENGAGEMENT,
+    )
+
+    row = _listed(served, _holder(served, "bo", TLP_AMBER), detail="full")[SEEN]
+    rest = _browser(served, "cy", TLP_AMBER).get(FINDINGS_URL, params={"detail": "full"}).json()["items"][0]
+
+    assert [(r["revision"], r["status"], r["justification"]) for r in row["vex_revisions"]] == [
+        (1, "not_affected", f"judged about {SEEN}"), (2, "affected", "re-judged"),
+    ]
+    assert rest["vex_revisions"] == row["vex_revisions"]
+
+
+def test_a_finding_nobody_has_judged_states_no_assessment(served: ServedAccounts, stores: Any) -> None:
+    """Another engagement's judgement of the same pair says nothing about this engagement's finding."""
+    olga = _holder(served, "olga", TLP_RED)
+    connection = stores.store._thread_conn_or_none()  # noqa: SLF001
+    connection.execute("DELETE FROM vex_assessments WHERE engagement = ?", (ENGAGEMENT,))
+    connection.commit()
+
+    rows = _listed(served, olga)
+
+    assert set(rows) == {SEEN, ABOVE}
+    assert all("vex_assessment" not in row for row in rows.values()), rows
+
+
+def test_a_writer_records_an_assessment_over_mcp(served: ServedAccounts, stores: Any) -> None:
+    from src.infrastructure.mcp import mcp_assurance_server
+
+    ada = _holder(served, "ada", TLP_AMBER, writes=True)
+    made = _tool(served, ada, mcp_assurance_server.mcp_assurance_write, "assurance_record_vex_assessment", {
+        "anchor_entity_id": ANCHOR, "canonical_component_id": _purl(SEEN),
+        "canonical_vulnerability_id": stores.vulnerability, "vex_status": "fixed", "justification": "upgraded",
+    })
+
+    assert made["revision"] == 2, made
+    assert _listed(served, ada)[SEEN]["vex_assessment"]["status"] == "fixed"
+
+
+def test_an_mcp_write_about_a_finding_they_do_not_see_is_not_found_and_records_nothing(
+    served: ServedAccounts, stores: Any,
+) -> None:
+    from src.infrastructure.mcp import mcp_assurance_server
+
+    ada = _holder(served, "ada", TLP_AMBER, writes=True)
+    before = _recorded(stores)
+
+    answers = [
+        _tool(served, ada, mcp_assurance_server.mcp_assurance_write, "assurance_record_vex_assessment", {
+            "anchor_entity_id": ANCHOR, "canonical_component_id": _purl(component),
+            "canonical_vulnerability_id": stores.vulnerability, "vex_status": "affected",
+        })
+        for component in HIDDEN
+    ]
+
+    assert {answer["error"]["code"] for answer in answers} == {"not_found"}, answers
+    assert len({answer["error"]["message"] for answer in answers}) == 1
+    assert _recorded(stores) == before
+
+
+def test_a_suppressing_status_without_a_justification_is_refused_over_mcp(served: ServedAccounts, stores: Any) -> None:
+    from src.infrastructure.mcp import mcp_assurance_server
+
+    ada = _holder(served, "ada", TLP_AMBER, writes=True)
+    answer = _tool(served, ada, mcp_assurance_server.mcp_assurance_write, "assurance_record_vex_assessment", {
+        "anchor_entity_id": ANCHOR, "canonical_component_id": _purl(SEEN),
+        "canonical_vulnerability_id": stores.vulnerability, "vex_status": "not_affected",
+    })
+
+    assert "error" in answer, answer
+    assert "justification" in str(answer["error"]), answer

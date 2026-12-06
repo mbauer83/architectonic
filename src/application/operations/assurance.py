@@ -94,7 +94,7 @@ OPERATIONS = (
         r.store_item("architecture-anchor", "arch_artifact_id", "anchor_entity_id"),
         cost="light",
     ),
-    Operation(
+    named_tool(
         "assurance_record_vex_assessment",
         "write",
         r.store_item("architecture-anchor", "arch_artifact_id", "anchor_entity_id"),

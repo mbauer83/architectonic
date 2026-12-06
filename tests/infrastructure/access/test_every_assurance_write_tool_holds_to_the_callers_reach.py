@@ -124,6 +124,10 @@ REGISTER: dict[str, Calls | str] = {
         "names an architecture anchor of the addressed engagement; held in "
         "test_each_engagement_holds_its_own_active_snapshot_of_an_element"
     ),
+    "assurance_record_vex_assessment": (
+        "names a finding, held to the caller's reach in vex.record_vex_assessment; held in "
+        "test_an_mcp_write_about_a_finding_they_do_not_see_is_not_found_and_records_nothing"
+    ),
     "assurance_delete_security_snapshot": (
         "held to the caller's reach in signal_deletion; held in "
         "test_each_engagement_holds_its_own_active_snapshot_of_an_element"

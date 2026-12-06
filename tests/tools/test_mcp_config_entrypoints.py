@@ -316,6 +316,8 @@ def test_assurance_write_mount_annotations_match_expected_intent() -> None:
         "assurance_create_analysis": (False, False, False, False),
         "assurance_update_analysis": (False, True, False, False),
         "assurance_set_fmea_factor": (False, False, False, False),
+        # A new revision of one finding's assessment; the earlier ones are kept.
+        "assurance_record_vex_assessment": (False, False, False, False),
         "assurance_create_group": (False, False, False, False),
         "assurance_file_analysis": (False, True, False, False),
         "assurance_add_analysis_member": (False, False, False, False),

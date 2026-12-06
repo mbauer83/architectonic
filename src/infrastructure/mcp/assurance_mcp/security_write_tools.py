@@ -4,6 +4,7 @@ Tools registered on arch-assurance-write:
   assurance_ingest_security_signals — submit a CycloneDX BOM (+ optional OSV
                                       advisories) as one ingest → active snapshot
   assurance_delete_security_snapshot — delete one snapshot, or every snapshot for an anchor
+  assurance_record_vex_assessment   — a new revision of the VEX assessment of one finding
   assurance_reconcile_aibom         — drift report: modeled vs discovered AI-BOM
 
 Ingestion never writes signal rows directly: the tool assembles a typed bundle and
@@ -19,10 +20,27 @@ from typing import Any
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
+from src.application.security_signals.capability import SignalMutationDenied
+from src.application.security_signals.vex import (
+    RecordVexRequest,
+    VexInvalid,
+    VexNothingAssessed,
+    VexRecorded,
+    VexResult,
+    record_vex_assessment,
+)
+from src.config.git_identity import recording_identity
+from src.domain.assurance.vex_assessment import SUPPRESSING_VEX_STATUSES, VALID_VEX_STATUSES
+from src.infrastructure.assurance.anchor_reader import signal_anchor
+from src.infrastructure.assurance.signal_gate import current_signal_mutation_capability
+from src.infrastructure.assurance.write_serialization import run_write
 from src.infrastructure.mcp.assurance_mcp import _refusals
 from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context
+from src.infrastructure.mcp.execution_failure import failure
+from src.infrastructure.mcp.refusal_details import FieldRejection
 from src.infrastructure.mcp.tool_annotations import (
     DESTRUCTIVE_LOCAL_WRITE,
+    LOCAL_WRITE,
     READ_ONLY,
 )
 
@@ -128,6 +146,51 @@ def register_security_write_tools(server: MCPServer) -> None:
         return delete_anchor_snapshots(signal_anchor(anchor_entity_id), snapshot_store=snapshot_store)
 
     @server.tool(
+        name="assurance_record_vex_assessment",
+        description=(
+            "Record what has been judged about one vulnerability finding, as a new immutable revision "
+            "of its VEX assessment in the engagement addressed. Name the finding as "
+            "assurance_list_vulnerabilities lists it: anchor_entity_id (its assessed_entity_id), "
+            "canonical_component_id (its assessed_component_id) and canonical_vulnerability_id. "
+            f"vex_status: one of {', '.join(sorted(VALID_VEX_STATUSES))}; "
+            f"{' and '.join(sorted(SUPPRESSING_VEX_STATUSES))} suppress the finding and need a justification. "
+            "The server records who made the judgement. A finding you do not see — of another engagement, "
+            "above your clearance, or reported by no active snapshot — is answered as not found and "
+            "nothing is recorded. Requires the assurance store unlocked with co-located signals."
+        ),
+        annotations=LOCAL_WRITE,
+    )
+    def assurance_record_vex_assessment(
+        anchor_entity_id: str,
+        canonical_component_id: str,
+        canonical_vulnerability_id: str,
+        vex_status: str,
+        justification: str = "",
+        source: str = "",
+    ) -> dict[str, object]:
+        capability = current_signal_mutation_capability(unlocked=ctx.is_available())
+        if isinstance(capability, SignalMutationDenied):
+            if capability.reason_code == "store_locked":
+                return ctx.locked_response()
+            return _refusals.signal_mutation_denied(capability.reason_code, capability.message)
+        vex_store, snapshot_store = ctx.vex_store, ctx.snapshot_store
+        if vex_store is None or snapshot_store is None:  # unreachable once the capability allowed the write
+            return ctx.locked_response()
+        result = run_write(lambda: record_vex_assessment(
+            RecordVexRequest(
+                anchor_entity_id=signal_anchor(anchor_entity_id),
+                canonical_component_id=canonical_component_id,
+                canonical_vulnerability_id=canonical_vulnerability_id,
+                vex_status=vex_status,
+                justification=justification,
+                author=recording_identity(),
+                source=source,
+            ),
+            store=vex_store, findings=snapshot_store,
+        ))
+        return _vex_envelope(result)
+
+    @server.tool(
         name="assurance_reconcile_aibom",
         description=(
             "Diff a modeled AI-BOM (from the architecture model) against a discovered one "
@@ -147,3 +210,16 @@ def register_security_write_tools(server: MCPServer) -> None:
         from src.infrastructure.assurance._aibom_exporter import reconcile_aibom  # noqa: PLC0415
 
         return reconcile_aibom(modeled_components, discovered_components)
+
+
+def _vex_envelope(result: VexResult) -> dict[str, object]:
+    """The recorded revision, or the refusal REST answers with the same words."""
+    match result:
+        case VexRecorded(assessment_id=assessment_id, revision=revision, created_at=created_at):
+            return {"assessment_id": assessment_id, "revision": revision, "created_at": created_at}
+        case VexInvalid(errors=errors):
+            return _refusals.rejected_fields(
+                [FieldRejection(field=error.field, message=error.message) for error in errors], path="vex_assessment",
+            )
+        case VexNothingAssessed(message=message):
+            return failure("not_found", "canonical_vulnerability_id", message)

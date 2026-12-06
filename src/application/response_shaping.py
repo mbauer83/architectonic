@@ -98,11 +98,22 @@ def records_page(
     end in a field unique across the records, or the order has ties and a cursor skips them. A whole
     number is ordered as a number (a revision 10 after a revision 9), not as its digits.
     """
-    def position(record: Mapping[str, object]) -> SortKey:
+    return page_body(ordered_page(records, page, by=by, direction=direction))
+
+
+def ordered_page[R: Mapping[str, object]](
+    records: Iterable[R],
+    page: PageRequest,
+    *,
+    by: Sequence[str],
+    direction: Direction = "ascending",
+) -> Page[R]:
+    """The page `records_page` answers, before it is a body: for a read that adds to the page's rows."""
+    def position(record: R) -> SortKey:
         return tuple(_ordinal_text(record.get(field)) for field in by)
 
     ordered = sorted(records, key=position, reverse=direction == "descending")
-    return page_body(page_after(ordered, key=position, limit=page.limit, cursor=page.cursor, direction=direction))
+    return page_after(ordered, key=position, limit=page.limit, cursor=page.cursor, direction=direction)
 
 
 def text_keys(texts: Iterable[tuple[str, str]]) -> dict[tuple[str, str], str]:

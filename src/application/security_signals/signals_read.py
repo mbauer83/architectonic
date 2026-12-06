@@ -21,6 +21,7 @@ from __future__ import annotations
 from typing import Any, Mapping, Protocol
 
 from src.application.assurance.exposure import AssuranceExposurePolicy
+from src.domain.assurance.vex_assessment import assessed_component_key
 
 
 class SnapshotReadStore(Protocol):
@@ -128,6 +129,10 @@ def _snapshot_findings(
             "component_name": component.get("name"),
             "component_purl": component.get("purl"),
             "component_directness": component.get("directness"),
+            # The component as a VEX assessment of this finding is keyed by: what recording one names.
+            "assessed_component_id": assessed_component_key(
+                component.get("purl"), component.get("source_component_id"),
+            ),
         })
     return out
 

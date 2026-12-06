@@ -4,9 +4,8 @@ Registered separately from the general assurance write tools because it does not
 node/edge mutation protocol: a factor judgement is an append to a revision series, and routing it
 through whole-object node editing would destroy exactly the provenance it exists to keep.
 
-VEX assessments, which this follows in every other respect, have no MCP tool — they are a GUI-side
-triage flow. This one does, because an FMEA is authored by walking a control structure and rating
-what is found, which is agent work.
+VEX assessments follow the same shape: one revision per judgement, recorded by
+`assurance_record_vex_assessment` (`security_write_tools`).
 """
 
 from __future__ import annotations

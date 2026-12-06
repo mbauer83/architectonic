@@ -189,6 +189,7 @@ _ASSURANCE_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
         "Security signals",
         (
             "assurance_ingest_security_signals",
+            "assurance_record_vex_assessment",
             "assurance_list_bom_components",
             "assurance_list_vulnerabilities",
             "assurance_security_stats",

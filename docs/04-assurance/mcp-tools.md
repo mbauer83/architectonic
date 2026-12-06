@@ -124,6 +124,7 @@ judgement whose basis has since moved is marked stale rather than left silently 
 | Failure modes | `assurance_set_fmea_factor` | Write | Record a human judgement of one failure-mode factor, as a new immutable revision. |
 | Supply chain / AIBOM | `assurance_reconcile_aibom` | Read-only | Diff a modeled AI-BOM (from the architecture model) against a discovered one (from a runtime discovery tool or an imported BOM file). |
 | Security signals | `assurance_ingest_security_signals` | Destructive | Ingest security signals for one architecture anchor: submit a CycloneDX BOM document (and, optionally, the OSV advisory records for its components) as a single ingest, producing a new ACTIVE signal snapshot that supersedes the anchor's previous one. |
+| Security signals | `assurance_record_vex_assessment` | Write | Record what has been judged about one vulnerability finding, as a new immutable revision of its VEX assessment in the engagement addressed. |
 | Architecture references | `assurance_register_arch_ref` | Write | Record an assurance→architecture cross-reference. |
 | Architecture references | `assurance_remove_arch_ref` | Destructive | Remove one assurance→architecture cross-reference, named by the three values it was registered with. |
 | Architecture references | `assurance_retarget_arch_refs` | Write | Move every assurance→architecture cross-reference you can change from one architecture element to another — for an element that was merged into another one. |
