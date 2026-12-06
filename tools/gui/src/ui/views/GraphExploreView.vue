@@ -58,7 +58,7 @@ const {
   nodes, edges, options, layoutMode,
   addNode, addEdge, markExpanded, collapseNode, spreadAroundParent, settleForceLayout,
   animateForceLayout, applyGroupClusterLayout, applyRadialLayout,
-} = useForceGraph(() => svgWidth.value, () => svgHeight.value, 'radial')
+} = useForceGraph(() => svgWidth.value, () => svgHeight.value, 'radial', (): readonly GraphEdge[] => facets.visible.value.edges)
 
 // `facets.visible` is what the canvas draws: a filter hides from the picture, never from the model.
 const keepWhateverIsFiltered = computed(() => (rootId.value ? [rootId.value] : []))
@@ -247,18 +247,15 @@ const relayoutCurrentSurface = () => {
   else relayoutForMode()
 }
 
-/**
- * Re-arrange when the filter changes what is on screen.
- *
- * Every layout places nodes against the population it was given, so a filtered graph left in the
- * old arrangement is the *unfiltered* one with pieces missing — a radial ring with gaps in it, a
- * cluster grid with empty cells, and a fit that frames the space the hidden nodes used to occupy.
- * Watched on the count rather than on the selection, so that toggling a value that hides nothing
- * does not rearrange the graph under the reader for no visible reason.
- */
-watch(() => facets.visible.value.nodes.length, (now, before) => {
-  if (now !== before && now > 0) relayoutCurrentSurface()
-})
+// Rearrange when the filter changes the population or changes the springs in force mode.
+watch(
+  [() => facets.visible.value.nodes.length, () => facets.visible.value.edges.length],
+  ([nodesNow, edgesNow], [nodesBefore, edgesBefore]) => {
+    if (nodesNow > 0 && (nodesNow !== nodesBefore || (layoutMode.value === 'force' && edgesNow !== edgesBefore))) {
+      relayoutCurrentSurface()
+    }
+  },
+)
 
 // ── Selection ────────────────────────────────────────────────────────────────
 

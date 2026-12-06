@@ -52,6 +52,7 @@ export function useForceGraph(
   width: () => number,
   height: () => number,
   initialLayout: LayoutMode = 'force',
+  drawnEdges?: () => readonly GraphEdge[],
 ) {
   const nodes = ref<GraphNode[]>([])
   const edges = ref<GraphEdge[]>([])
@@ -119,7 +120,7 @@ export function useForceGraph(
   /** One cooled step. False once the run is over — either cold, or already at rest. */
   const stepCooling = (): boolean => {
     const moving = simulationStep(
-      nodes.value, edges.value, options, { x: width() / 2, y: height() / 2 }, alpha,
+      nodes.value, drawnEdges?.() ?? edges.value, options, { x: width() / 2, y: height() / 2 }, alpha,
     )
     alpha = coolerAlpha(alpha)
     return moving && !isCold(alpha)

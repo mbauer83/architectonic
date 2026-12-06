@@ -1,6 +1,33 @@
 import { describe, expect, it } from 'vitest'
 import { useForceGraph } from './useForceGraph'
 
+describe('the force layout edge set', () => {
+  it('settles like a graph without the hidden relation until it is drawn', () => {
+    const rootEdge = { source: 'root', target: 'left', connType: 'r' }
+    const neighbourEdge = { source: 'left', target: 'right', connType: 'r' }
+    let drawn = [rootEdge]
+    const graph = useForceGraph(() => 1200, () => 800, 'force', () => drawn)
+    graph.addEdge(rootEdge)
+    graph.addEdge(neighbourEdge)
+
+    const comparable = useForceGraph(() => 1200, () => 800)
+    comparable.addEdge(rootEdge)
+    const settle = (candidate: ReturnType<typeof useForceGraph>) => {
+      candidate.nodes.value = ['root', 'left', 'right'].map((id, i) => ({
+        id, label: id, type: 'X', x: 200 + i * 300, y: 400,
+        vx: 0, vy: 0, expanded: false, pinned: false,
+      }))
+      candidate.settleForceLayout()
+      return candidate.nodes.value.map(({ x, y }) => ({ x, y }))
+    }
+
+    expect(settle(graph)).toEqual(settle(comparable))
+    drawn = [rootEdge, neighbourEdge]
+    comparable.addEdge(neighbourEdge)
+    expect(settle(graph)).toEqual(settle(comparable))
+  })
+})
+
 describe('applyGroupClusterLayout', () => {
   it('spreads a multi-group population across more than one Y position', () => {
     const graph = useForceGraph(() => 1200, () => 800)
