@@ -1,6 +1,7 @@
 import { describe, expectTypeOf, it } from 'vitest'
 import type { Immutable, SchemaType } from './contractOracle'
 import type { AiBomExportSchema } from './assurance-aibom'
+import type { AssuranceArchRefRecordSchema, AssuranceArchitectureReferencesSchema } from './assurance-arch-refs'
 import type { AssessedEntitySchema, SecuritySignalStatsSchema } from './assurance-security'
 import type { components } from './openapi.generated'
 import type {
@@ -257,6 +258,17 @@ describe('assurance AI-BOM', () => {
   it('decodes an AI-BOM export', () => {
     expectTypeOf<SchemaType<typeof AiBomExportSchema>>().toEqualTypeOf<
       Immutable<components['schemas']['AiBomExportResponse']>
+    >()
+  })
+})
+
+describe('assurance architecture references', () => {
+  it('decodes the verification\'s report of the references that dangle', () => {
+    expectTypeOf<SchemaType<typeof AssuranceArchitectureReferencesSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['AssuranceArchitectureReferences']>
+    >()
+    expectTypeOf<SchemaType<typeof AssuranceArchRefRecordSchema>>().toEqualTypeOf<
+      Immutable<components['schemas']['AssuranceArchRefRecord']>
     >()
   })
 })

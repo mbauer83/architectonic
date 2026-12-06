@@ -12,6 +12,7 @@ import { nodesUrlForAnalysis } from '../components/AssuranceAnalysisPicker.helpe
 import WithheldNotice from '../components/WithheldNotice.vue'
 import AssuranceNodeList from '../components/AssuranceNodeList.vue'
 import AssuranceStoreStatus from '../components/AssuranceStoreStatus.vue'
+import AssuranceDanglingReferences from '../components/AssuranceDanglingReferences.vue'
 import AssuranceWizardNav from '../components/AssuranceWizardNav.vue'
 import type { SortDirection, SortRequest } from '../components/DataTable.types'
 import {
@@ -326,6 +327,7 @@ watch(analysisId, () => { void loadNodes() })
         v-if="visibilityLimited"
         kind="nodes"
       />
+      <AssuranceDanglingReferences />
     </div>
 
     <div

@@ -26,6 +26,9 @@ const SCHEMA_DIR = import.meta.dirname
  * costs a sentence explaining it, not a silent line.
  */
 const UNASSERTED_SCHEMAS: Readonly<Record<string, string>> = {
+  AssuranceVerificationReferencesSchema:
+    'Client-side projection. The verification page carries the findings as well; this reads only its ' +
+    '`architecture_references`, whose schema is asserted against the document.',
   C4NavLinkSchema:
     'Client-side composite. Assembled by the C4 navigation adapter from a diagram read; no single ' +
     'server component describes it.',
