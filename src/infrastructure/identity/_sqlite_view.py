@@ -246,6 +246,10 @@ class SqliteIdentityView:
         row = self._one("SELECT document FROM oauth_clients WHERE client_id = ?", client_id)
         return str(row["document"]) if row else None
 
+    def oauth_client_count(self) -> int:
+        row = self._one("SELECT COUNT(*) AS clients FROM oauth_clients")
+        return int(row["clients"]) if row else 0
+
     def oauth_grant(self, secret_hash: str) -> OAuthGrant | None:
         row = self._one(f"SELECT {_OAUTH_GRANT} FROM oauth_grants WHERE secret_hash = ?", secret_hash)
         return _oauth_grant(row) if row else None

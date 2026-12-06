@@ -11,6 +11,9 @@ in, so the fetch is made as something an attacker aimed:
   every byte — ends at one deadline, however slowly the other side answers;
 * a few at a time, and seldom: an answer is kept for an hour and a refusal for a minute, in a store of
   bounded size, so asking again and again fetches nothing again.
+
+A client that registers dynamically states its document in the request instead, before anybody has signed
+in either, so both kinds are held to the same bounds on what a document may state (`oversized_field`).
 """
 
 from __future__ import annotations
@@ -39,6 +42,12 @@ FETCHES_AT_ONCE = 4
 #: Answers and refusals kept; beyond it the oldest go.
 KEPT_LIMIT = 256
 
+#: The longest name a client is shown by, and the longest any other text of its document may be.
+NAME_CHARS = 200
+FIELD_CHARS = 2048
+#: The most entries a list of a client's document may hold: its redirect addresses, its contacts.
+LIST_ENTRIES = 10
+
 FetchDocument = Callable[[str], Awaitable[bytes]]
 
 
@@ -63,6 +72,26 @@ def acceptable_redirect(uri: str) -> bool:
     if parts.fragment or not parts.hostname:
         return False
     return parts.scheme == "https" or (parts.scheme == "http" and is_loopback(parts.hostname))
+
+
+def _oversized(name: str, value: object) -> bool:
+    match value:
+        case str():
+            return len(value) > (NAME_CHARS if name == "client_name" else FIELD_CHARS)
+        case list():
+            return len(value) > LIST_ENTRIES or any(_oversized(name, item) for item in value)
+        case dict():
+            return len(value) > LIST_ENTRIES or any(
+                len(key) > FIELD_CHARS or _oversized(key, item) for key, item in value.items()
+            )
+        case _:
+            return False
+
+
+def oversized_field(client: OAuthClientInformationFull) -> str | None:
+    """The first field of a client's document that states more than this server keeps; None where none does."""
+    stated = client.model_dump(mode="json", exclude_none=True)
+    return next((name for name, value in stated.items() if _oversized(name, value)), None)
 
 
 async def _public_address(host: str, port: int) -> str:
@@ -130,11 +159,15 @@ def client_from_document(client_id: str, body: bytes) -> OAuthClientInformationF
         raise ClientDocumentRefused("redirect_uris must be https or loopback addresses")
     if not isinstance(stated.get("client_name"), str) or not stated["client_name"].strip():
         raise ClientDocumentRefused("the document names no client_name")
-    return OAuthClientInformationFull(
-        client_id=client_id, client_name=stated["client_name"].strip()[:200], redirect_uris=redirects,
+    client = OAuthClientInformationFull(
+        client_id=client_id, client_name=stated["client_name"].strip()[:NAME_CHARS], redirect_uris=redirects,
         token_endpoint_auth_method="none", grant_types=["authorization_code", "refresh_token"],
         scope=" ".join(SCOPES),
     )
+    oversized = oversized_field(client)
+    if oversized is not None:
+        raise ClientDocumentRefused(f"the document states more {oversized} than this server keeps")
+    return client
 
 
 class ClientDocuments:

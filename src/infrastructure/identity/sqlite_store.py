@@ -121,13 +121,6 @@ class _SqliteIdentityChange(SqliteIdentityBookkeeping):
             membership.group_id, membership.principal_id, membership.expires_at, membership.source,
         )
 
-    def put_oauth_client(self, client_id: str, document: str, at: int) -> None:
-        self._run(
-            "INSERT INTO oauth_clients (client_id, document, registered_at) VALUES (?, ?, ?) "
-            "ON CONFLICT (client_id) DO UPDATE SET document = excluded.document",
-            client_id, document, at,
-        )
-
     def insert_oauth_grant(self, grant: OAuthGrant, secret_hash: str) -> None:
         self._run(
             "INSERT INTO oauth_grants (secret_hash, kind, family, client_id, principal_id, scopes, resource, detail, "
