@@ -15,8 +15,10 @@ from src.infrastructure.mcp.artifact_mcp.write._common import _out
 from src.infrastructure.rest.routers._served import without_server_locations
 from src.infrastructure.verification.verifier_factory import build_artifact_verifier
 from src.infrastructure.write import artifact_write_ops
+from src.infrastructure.write.artifact_write.boundary import assert_engagement_write_root
 
 from .common import resolve_ref, strip_content
+from .delete_apply import apply_single_delete
 
 
 def skipped_result(op: str, *, dry_run: bool, operation_id: str) -> dict[str, object]:
@@ -149,6 +151,7 @@ def apply_add_connections(
 def apply_edits(
     edits: list[tuple[int, dict[str, Any]]],
     *,
+    ref_map: dict[str, str],
     results: dict[int, dict[str, object]],
     clear_repo_caches: Callable[[Path], None],
     staged_root: Path,
@@ -167,7 +170,7 @@ def apply_edits(
             registry = current_registry()
             verifier = build_artifact_verifier(registry, catalogs=process_runtime_catalogs())
             result = _apply_single_edit(
-                item=item,
+                item=_with_refs_resolved(item, ref_map),
                 op=op,
                 registry=registry,
                 verifier=verifier,
@@ -177,11 +180,26 @@ def apply_edits(
             out = strip_content(_out(result, roots=(staged_root,), dry_run=False))
             out["op"] = op
             results[index] = out
+            if (ref := item.get("_ref")) and out.get("artifact_id"):
+                ref_map[str(ref)] = str(out["artifact_id"])
             skipped = skipped or not result.wrote
         except Exception as exc:  # noqa: BLE001
             results[index] = error_result(op, exc, dry_run=dry_run, operation_id=operation_id)
             skipped = True
     return skipped
+
+
+def _with_refs_resolved(item: dict[str, Any], ref_map: dict[str, str]) -> dict[str, Any]:
+    """*item* with each `$ref:` alias it uses for an artifact replaced by the id the batch allocated.
+
+    Where an item names what it changes or removes: an artifact the same batch created has no id its
+    author could have known.
+    """
+    resolved = dict(item)
+    for field in ("artifact_id", "source_entity", "target_entity"):
+        if isinstance(resolved.get(field), str):
+            resolved[field] = resolve_ref(resolved[field], ref_map)
+    return resolved
 
 
 def _changes(item: dict[str, Any], kind: ArtifactKind) -> dict[str, Any]:
@@ -223,6 +241,44 @@ def _apply_single_edit(
             clear_repo_caches=clear_repo_caches,
             artifact_id=expand_artifact_id(registry, str(item["artifact_id"])),
             dry_run=False,
+        )
+    if op in {"delete_connection", "delete_document", "delete_diagram"}:
+        return apply_single_delete(
+            item=item, op=op, root=staged_root, registry=registry, verifier=verifier,
+            clear_repo_caches=clear_repo_caches,
+        )
+    if op == "edit_document":
+        return artifact_write_ops.edit_document(
+            assert_write_root=assert_engagement_write_root,
+            repo_root=staged_root,
+            verifier=verifier,
+            clear_repo_caches=clear_repo_caches,
+            registry=registry,
+            artifact_id=str(item["artifact_id"]),
+            dry_run=False,
+            **{"title": None, "body": None, "keywords": None, "extra_frontmatter": None, "status": None,
+               "version": None, "last_updated": None, **_changes(item, "document")},
+        )
+    if op == "edit_diagram":
+        return artifact_write_ops.edit_diagram(
+            assert_write_root=assert_engagement_write_root,
+            repo_root=staged_root,
+            verifier=verifier,
+            clear_repo_caches=clear_repo_caches,
+            artifact_id=str(item["artifact_id"]),
+            dry_run=False,
+            **_changes(item, "diagram"),
+        )
+    if op == "create_diagram":
+        stated = {key: value for key, value in item.items() if key not in {"op", "_ref"}}
+        return artifact_write_ops.create_diagram(
+            repo_root=staged_root,
+            verifier=verifier,
+            clear_repo_caches=clear_repo_caches,
+            dry_run=False,
+            last_updated=None,
+            **{"puml": "", "artifact_id": None, "version": "0.1.0", "status": "draft", **stated,
+               "group": stated.get("group") or UNCATEGORIZED},
         )
     source_entity = expand_artifact_id(registry, str(item["source_entity"]))
     target_entity = expand_artifact_id(registry, str(item["target_entity"]))

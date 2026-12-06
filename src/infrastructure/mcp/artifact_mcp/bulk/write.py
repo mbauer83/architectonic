@@ -17,6 +17,7 @@ from src.infrastructure.write.artifact_write.batch_transaction import (
 from src.infrastructure.write.operation_registry import operation_registry
 
 from .common import (
+    CHANGE_SET_OPS,
     KNOWN_OPS,
     normalize_staged_result,
     resolve_root,
@@ -39,10 +40,22 @@ from .write_refusals import (
     unknown_op_items,
 )
 
-#: What applying a change set adds to the tool's vocabulary: an entity removal, applied after every
-#: other item so that the connections the set removes are gone first. The public tool leaves removal
-#: to `artifact_bulk_delete`; a change set needs both in one transaction, so it writes through here.
-CHANGE_SET_OPS = KNOWN_OPS | {"delete_entity"}
+__all__ = ["CHANGE_SET_OPS", "KNOWN_OPS", "artifact_bulk_write", "write_batch"]
+
+#: The stages a batch is applied in, whatever order its items were listed in. Entities first, so a
+#: document, a connection or a diagram may name one the batch creates; documents before connections,
+#: since a document's references are resolved when it is created; edits after every create; diagrams
+#: after the model they draw; removals last — a diagram, a document and a connection before the
+#: entity they name, so that an entity's removal is refused only for what the batch leaves naming it.
+_STAGES: tuple[frozenset[str], ...] = (
+    frozenset({"create_entity"}),
+    frozenset({"create_document"}),
+    frozenset({"add_connection"}),
+    frozenset({"edit_entity", "edit_connection", "edit_document"}),
+    frozenset({"create_diagram", "edit_diagram"}),
+    frozenset({"delete_diagram", "delete_document", "delete_connection"}),
+    frozenset({"delete_entity"}),
+)
 
 
 def artifact_bulk_write(
@@ -82,13 +95,9 @@ def write_batch(
 
     live_root = resolve_root(repo_root)
     indexed = list(enumerate(items))
-    creates_ent = [(index, item) for index, item in indexed if item.get("op") == "create_entity"]
-    # After the entities and before the connections: a document may reference an entity this same
-    # batch creates, and resolving that reference needs the entity to exist in the staging tree.
-    creates_doc = [(index, item) for index, item in indexed if item.get("op") == "create_document"]
-    creates_con = [(index, item) for index, item in indexed if item.get("op") == "add_connection"]
-    edits = [(index, item) for index, item in indexed if item.get("op") in {"edit_entity", "edit_connection"}]
-    removals = [(index, item) for index, item in indexed if item.get("op") == "delete_entity"]
+    ent, doc, con, edits, diagrams, detach, removals = (
+        [(index, item) for index, item in indexed if item.get("op") in stage] for stage in _STAGES
+    )
     unknown = [
         (index, item)
         for index, item in indexed
@@ -115,10 +124,10 @@ def write_batch(
     try:
         payload = _execute_staged(
             indexed=indexed,
-            creates_ent=creates_ent,
-            creates_doc=creates_doc,
-            creates_con=creates_con,
-            edits=edits,
+            creates_ent=ent,
+            creates_doc=doc,
+            creates_con=con,
+            edits=[*edits, *diagrams, *detach],
             removals=removals,
             staged_root=staged_root,
             live_root=live_root,
@@ -194,6 +203,7 @@ def _execute_staged(
         )
         skipped = apply_edits(
             edits,
+            ref_map=ref_map,
             results=results,
             clear_repo_caches=clear_repo_caches,
             staged_root=staged_root,
@@ -209,6 +219,7 @@ def _execute_staged(
         # Last: an entity is removed only once the connections the batch removes from it are gone.
         skipped = apply_edits(
             removals,
+            ref_map=ref_map,
             results=results,
             clear_repo_caches=clear_repo_caches,
             staged_root=staged_root,

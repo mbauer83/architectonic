@@ -21,8 +21,15 @@ from .staged_inventory import CandidateInventoryPort
 from .staged_state import staged_registry
 
 KNOWN_DELETE_OPS = frozenset({"delete_entity", "delete_connection", "delete_document", "delete_diagram"})
-KNOWN_OPS = frozenset({
-    "create_entity", "create_document", "add_connection", "edit_entity", "edit_connection",
+#: What a change set writes: entities and connections, and the removal of either.
+CHANGE_SET_OPS = frozenset({
+    "create_entity", "add_connection", "edit_entity", "edit_connection", "delete_entity",
+})
+#: What the public batch carries in one transaction: the model, the documents written about it and the
+#: diagrams that draw it, and the removal of any of them.
+KNOWN_OPS = CHANGE_SET_OPS | frozenset({
+    "create_document", "edit_document", "create_diagram", "edit_diagram",
+    "delete_connection", "delete_document", "delete_diagram",
 })
 
 #: The wire envelope: what an item is, and what the caller calls it. Accepted on every op, and
@@ -56,6 +63,18 @@ KNOWN_ITEM_FIELDS: dict[str, frozenset[str]] = {
     # `operation` selects update or removal. It is a mode on the request, not a field of the
     # connection, so it stays with the decoder alongside the envelope.
     "edit_connection": _ENVELOPE | catalogue.editable("connection") | frozenset({"operation"}),
+    "edit_document": _ENVELOPE | catalogue.editable("document"),
+    # A create states the body it draws; generating one from a selection is the single tool's, which
+    # reads the committed model to choose it.
+    "create_diagram": (
+        _ENVELOPE | (catalogue.CONTENT["diagram"] - {"edge_labels", "manual_layout"})
+        | frozenset({"artifact_id", "diagram_type", "connection_inference", "auto_include_stereotypes"})
+    ),
+    "edit_diagram": _ENVELOPE | catalogue.editable("diagram"),
+    "delete_entity": _ENVELOPE | catalogue.ADDRESSING["entity"],
+    "delete_connection": _ENVELOPE | catalogue.ADDRESSING["connection"],
+    "delete_document": _ENVELOPE | catalogue.ADDRESSING["document"],
+    "delete_diagram": _ENVELOPE | catalogue.ADDRESSING["diagram"],
 }
 
 

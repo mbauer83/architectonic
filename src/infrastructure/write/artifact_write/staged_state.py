@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Literal
 
 from src.application.artifacts.parsing import parse_diagram, parse_document, parse_entity, parse_outgoing_file
-from src.application.document_links import DocumentEntityReference
+from src.application.document_links import DocumentEntityReference, links_by_target
 from src.application.modeling.enterprise_reference import enterprise_target
 from src.application.ports import Candidate, ReadableArtifactStore
 from src.application.verification.artifact_verifier_types import entity_id_from_path
@@ -271,21 +271,30 @@ class StagedStore(CandidateListMixin):
         ]
 
     def documents_referencing_entity(self, artifact_id: str) -> list[DocumentRecord]:
-        """Staged deletions hide a live document; a staged document is not staged here at all.
-
-        The batch surface does not create or edit documents, so what is staged can only remove one
-        from the answer, never add.
-        """
+        """The live documents linking to the entity, less those the batch rewrote or removed, and the
+        documents the batch wrote that link to it — read from their staged prose, as the index reads
+        a document it holds."""
+        entity = self.get_entity(artifact_id)
+        staged = [] if entity is None else [d for d in self._documents.values() if _links_to(d, entity.path)]
         return [
             d for d in self._live.documents_referencing_entity(artifact_id)
             if d.artifact_id not in self._deleted_documents
-        ]
+        ] + staged
 
     def document_links_to_entity(self, entity: EntityRecord) -> list[DocumentEntityReference]:
-        """The live links, less those of a document staged for deletion — for the reason the method above gives."""
-        return [
-            row for row in self._live.document_links_to_entity(entity) if row.document_id not in self._deleted_documents
+        """The links to *entity*'s file, by the rule of the method above.
+
+        The live index keys a link by the file it addresses in the live tree, so the entity is looked
+        up there at its live location; a staged document's links address the staged tree.
+        """
+        rel = self._rel_from_staged(entity.path.resolve())
+        at_live = entity if rel is None else replace(entity, path=self._live_root / rel)
+        live = [
+            row for row in self._live.document_links_to_entity(at_live)
+            if row.document_id not in self._deleted_documents
         ]
+        target = entity.path.resolve()
+        return live + [row for d in self._documents.values() for row in links_by_target(d).get(target, ())]
 
     def scratchpads_referencing_artifact(self, artifact_id: str) -> list[ScratchpadRecord]:
         """The live answer, unchanged by anything staged.
@@ -394,6 +403,10 @@ def _matches_connection(
         or direction == "inbound"
         and rec.target == entity_id
     )
+
+
+def _links_to(document: DocumentRecord, path: Path) -> bool:
+    return path.resolve() in links_by_target(document)
 
 
 def _diagram_refs(rec: DiagramRecord, artifact_id: str) -> bool:
