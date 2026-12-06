@@ -187,6 +187,28 @@ class TestAnchorIds:
         by_id = {e.id: e.anchor_modeled_distance for e in result.entities}
         assert by_id == {"ENT@A": 0, "ENT@B": 1}
 
+    def test_only_the_unmatched_anchored_expansion_warns(self) -> None:
+        store = Store(
+            entities={entity_id: entity(artifact_id=entity_id) for entity_id in ("ENT@A", "ENT@B")},
+            connections=[connection(artifact_id="CON@ab", source="ENT@A", target="ENT@B")],
+        )
+        query = replace(
+            self._anchored_query(),
+            include_connected=(
+                NeighborInclusion(direction="outgoing"),
+                NeighborInclusion(direction="outgoing"),
+                NeighborInclusion(direction="incoming"),
+            ),
+        )
+        result = _run(
+            ViewpointExecutionRequest(query=query, parameters={"anchor": "ENT@A"}),
+            catalog=ViewpointCatalog.empty(),
+            read_access=store,
+        )
+
+        assert tuple(entity.id for entity in result.entities) == ("ENT@A", "ENT@B")
+        assert result.warnings == ("include_connected clause 3 (direct) matched nothing",)
+
     def test_scope_mode_execution_carries_a_target_population_summary(self) -> None:
         from src.domain.concept_scope import ConceptScope
 

@@ -234,6 +234,10 @@ def project_repository(
             + rule_outcome_warnings(rule_outcomes)
             + derivation_truncation_warnings(derivation_truncated)
             + signal_warnings
+            + tuple(
+                f"include_connected clause {index + 1} ({query.include_connected[index].traversal}) matched nothing"
+                for index in inclusion_result.unmatched_clause_indices
+            )
         ),
         scale_legends=tuple(
             ScaleLegendData(
