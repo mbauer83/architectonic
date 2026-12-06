@@ -23,6 +23,7 @@ from mcp.shared.auth import AuthorizationCodeResult, OAuthClientInformationFull,
 from src.application.identity.accounts import disable_account
 from src.application.identity.oauth_grants import SCOPE_READ, SCOPE_WRITE, OAuthLifetimes, issue_code, redeem_code
 from src.domain.clock import epoch_seconds
+from src.infrastructure.backend.mcp_oauth_routes import is_an_oauth_address, oauth_routes
 from tests.support.access_fixtures import ServedAccounts, serving_accounts
 from tests.support.identity_fixtures import NOW, account
 
@@ -312,6 +313,45 @@ class TestTheAuthorizationServer:
         )
 
         assert refused.status_code == 403
+
+
+class TestWhereItIsReachedFrom:
+    """A deployment that names its client networks is not signed in to from outside them, by a client either."""
+
+    _OUTSIDE = "203.0.113.9"
+
+    @pytest.mark.parametrize(("method", "path"), [
+        ("GET", "/.well-known/oauth-authorization-server"),
+        ("GET", "/.well-known/oauth-protected-resource/mcp/read"),
+        ("GET", "/authorize"),
+        ("POST", "/register"),
+        ("POST", "/token"),
+        ("POST", "/revoke"),
+    ])
+    def test_its_addresses_are_refused_outside_the_client_networks(
+        self, tmp_path: Path, method: str, path: str,
+    ) -> None:
+        served = _served(tmp_path, client_networks=["10.20.0.0/16"])
+
+        inside = served.client().request(method, path)
+        outside = served.client(address=self._OUTSIDE).request(method, path)
+
+        assert inside.status_code != 403, "from inside, the authorization server answers by its own rules"
+        assert outside.status_code == 403
+        assert outside.json()["detail"]["details"]["reason_code"] == "client_network"
+
+    def test_every_address_it_is_mounted_at_is_known_as_one_of_its_own(self, tmp_path: Path) -> None:
+        served = _served(tmp_path)
+        assert served.access.oauth is not None
+
+        mounted = [route.path.replace("{engagement:str}", "one") for route in oauth_routes(served.access.oauth)]
+
+        assert mounted and all(is_an_oauth_address(path) for path in mounted), mounted
+
+    def test_without_client_networks_they_answer_any_address(self, tmp_path: Path) -> None:
+        served = _served(tmp_path)
+
+        assert served.client(address=self._OUTSIDE).get("/.well-known/oauth-authorization-server").status_code == 200
 
 
 def _states_oauth_metadata(answered: Any) -> bool:

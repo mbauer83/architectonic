@@ -25,7 +25,8 @@ from src.domain.identity.client_networks import ClientNetworks
 from src.infrastructure.access.sqlite_decision_log import SqliteDecisionLog
 from src.infrastructure.backend.arch_backend_app import _build_app
 from src.infrastructure.backend.authentication import REQUEST_HEADER, REQUEST_HEADER_VALUE
-from src.infrastructure.identity.mcp_oauth import ClientDocumentRefused, McpAuthorizationServer
+from src.infrastructure.identity.mcp_oauth import McpAuthorizationServer
+from src.infrastructure.identity.oauth_client_documents import ClientDocumentRefused
 from src.infrastructure.identity.oidc_client import SingleSignOn
 from src.infrastructure.identity.runtime import AccessRuntime, cedar_engine
 from src.infrastructure.rest.rate_limits import RateLimits, install_rate_limits
@@ -77,7 +78,7 @@ def _authorization_server(
     if not settings.serves_mcp_oauth:
         return None
 
-    def fetch(url: str) -> bytes:
+    async def fetch(url: str) -> bytes:
         if client_documents is None or url not in client_documents:
             raise ClientDocumentRefused(f"{url} is not a document this test serves")
         return client_documents[url]

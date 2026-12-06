@@ -8,8 +8,9 @@ accounts or addresses exist.
 What went wrong is still known here, and is returned (`LoginRefused`) for the deployment's log; the
 answer to the client is the caller's, and says none of it.
 
-After the configured number of consecutive failures an account's logins are refused without the password
-being checked, until the lock period has passed since the last failure. A success clears the count.
+Wrong passwords hold back further tries by the address they came from, and slow an account that is
+guessed at from many (`login_throttle`). A success clears the counts, and tells the account's holder how
+many wrong passwords there were; the system administrators are told as the count grows.
 
 The session is a row on the server. The browser holds a random id; the row holds only its keyed hash, the
 account, and when it was created and last seen. It ends when idle too long, when too old, on logout, and
@@ -24,7 +25,8 @@ from typing import Literal
 
 from src.application.identity.accounts import existing_account, local_account_named
 from src.application.identity.context import Identity
-from src.application.identity.ports import IdentityChange
+from src.application.identity.login_throttle import NO_ADDRESS, FailedSince, Throttle, failed_since
+from src.application.identity.ports import IdentityChange, IdentityView
 from src.application.identity.records import Account, SessionRecord
 from src.application.identity.tokens import reaches_only_detached
 from src.domain.identity.principal import Principal, PrincipalId, SessionCredential, TokenCredential
@@ -38,6 +40,8 @@ class LoggedIn:
     principal: Principal
     #: The value for the session cookie. Never stored; shown to no one but the browser.
     session_id: str
+    #: The wrong passwords tried on the account since it last signed in, where there were any.
+    failed_since: FailedSince | None = None
 
 
 #: Why a password login was refused, for the log: never for the client, which is told the same either way.
@@ -53,33 +57,23 @@ class LoginRefused:
     account: PrincipalId | None = None
 
 
-def _locked(identity: Identity, change: IdentityChange, account: Account, now: int) -> bool:
-    failures = change.login_failures(account.id)
-    return (
-        failures is not None
-        and failures.consecutive >= identity.periods.login_failure_limit
-        and now - failures.last_failure_at < identity.periods.login_lock_seconds
-    )
+def _throttle(identity: Identity) -> Throttle:
+    return Throttle(identity.periods.login_failure_limit, identity.periods.login_lock_seconds)
 
 
-def _verified(
-    identity: Identity, change: IdentityChange, login: str, password: str, now: int,
-) -> Account | LoginRefused:
+def _held_back(identity: Identity, view: IdentityView, account: Account, address: str, now: int) -> bool:
+    return not _throttle(identity).checks(view.login_failures_by_address(account.id), address, now)
+
+
+def _to_verify(
+    identity: Identity, view: IdentityView, login: str, address: str, now: int,
+) -> tuple[Account, str] | LoginRefused:
+    """The account a login names and the hash its password is checked against, or why it is not checked."""
     # A login name or an e-mail address; an account of the identity provider is never what either names.
-    checked = _with_a_password(identity, local_account_named(change, login), now)
+    checked = _with_a_password(identity, local_account_named(view, login), now)
     if isinstance(checked, LoginRefused):
-        identity.hasher.spend_a_verification()
         return checked
-    account, stored_hash = checked
-    if _locked(identity, change, account, now):
-        return LoginRefused("locked", account.id)
-    if not identity.hasher.verifies(stored_hash, password):
-        change.record_login_failure(account.id, now)
-        return LoginRefused("wrong_password", account.id)
-    change.clear_login_failures(account.id)
-    if identity.hasher.needs_rehash(stored_hash):
-        change.replace_account(replace(account, password_hash=identity.hasher.hash(password)))
-    return account
+    return LoginRefused("locked", checked[0].id) if _held_back(identity, view, checked[0], address, now) else checked
 
 
 def _with_a_password(identity: Identity, account: Account | None, now: int) -> tuple[Account, str] | LoginRefused:
@@ -95,20 +89,82 @@ def _with_a_password(identity: Identity, account: Account | None, now: int) -> t
     return account, account.password_hash
 
 
+@dataclass(frozen=True, slots=True)
+class _Verification:
+    """What checking a password said, worked out while the store was free for everyone else."""
+
+    account: PrincipalId
+    stored_hash: str
+    matches: bool
+    #: The password under today's parameters, where the stored hash was made under older ones.
+    rehashed: str | None
+
+
+def _verification(identity: Identity, account: Account, stored_hash: str, password: str) -> _Verification:
+    matches = identity.hasher.verifies(stored_hash, password)
+    rehashed = identity.hasher.hash(password) if matches and identity.hasher.needs_rehash(stored_hash) else None
+    return _Verification(account.id, stored_hash, matches, rehashed)
+
+
+def _concluded(
+    identity: Identity, change: IdentityChange, verified: _Verification, address: str, now: int,
+) -> LoggedIn | LoginRefused:
+    """What a checked password comes to, against the account as it is now: it was read before the check,
+    and the check takes long enough for it to have been held back, disabled or given another password."""
+    account = change.account(verified.account)
+    current = _with_a_password(identity, account, now)
+    if account is None or isinstance(current, LoginRefused) or current[1] != verified.stored_hash:
+        return LoginRefused("account_unusable", verified.account)
+    if _held_back(identity, change, account, address, now):
+        return LoginRefused("locked", account.id)
+    if not verified.matches:
+        _count_a_wrong_password(identity, change, account, address, now)
+        return LoginRefused("wrong_password", account.id)
+    failed = failed_since(change.login_failures(account.id), change.login_failures_by_address(account.id))
+    change.clear_login_failures(account.id)
+    if verified.rehashed is not None:
+        change.replace_account(replace(account, password_hash=verified.rehashed))
+    return replace(open_session(identity, change, account.id, now), failed_since=failed)
+
+
+def _count_a_wrong_password(
+    identity: Identity, change: IdentityChange, account: Account, address: str, now: int,
+) -> None:
+    throttle = _throttle(identity)
+    change.record_login_failure(account.id, address, now, lapsing_after=throttle.lock_seconds)
+    total = change.login_failures(account.id)
+    if total is None or not throttle.worth_telling(total.consecutive):
+        return
+    slowed = throttle.slowed(change.login_failures_by_address(account.id), now)
+    change.add_notice(at=now, kind="wrong-passwords", detail=(
+        f"{total.consecutive} wrong passwords for {account.login} since it last signed in, the latest from "
+        f"{address}." + (" Each address is now allowed one try per lock period." if slowed else "")
+    ))
+
+
 def log_in(
-    identity: Identity, *, login: str, password: str, replacing_session_id: str | None = None, now: int,
+    identity: Identity, *, login: str, password: str, client: str | None = None,
+    replacing_session_id: str | None = None, now: int,
 ) -> LoggedIn | LoginRefused:
     """A new session for the account, or why there is none. A session the browser already held is ended
-    either way."""
+    either way. `client` is the address the login came from, as the deployment observed it.
+
+    The password is checked between two visits to the store, never during one. A check is made to be slow,
+    and the store is what every request asks who it acts as: checked inside a visit, a few logins at once
+    made every signed-in request wait for them.
+    """
+    address = client or NO_ADDRESS
+    if replacing_session_id:
+        log_out(identity, replacing_session_id)
+    with identity.store.reading() as view:
+        candidate = _to_verify(identity, view, login, address, now)
+    if isinstance(candidate, LoginRefused):
+        if candidate.reason != "locked":
+            identity.hasher.spend_a_verification()
+        return candidate
+    verified = _verification(identity, *candidate, password)
     with identity.store.writing() as change:
-        if replacing_session_id:
-            held = change.session_by_hash(identity.keyed_digest(change.meta().epoch, replacing_session_id))
-            if held is not None:
-                change.delete_session(held.ref)
-        account = _verified(identity, change, login, password, now)
-        if isinstance(account, LoginRefused):
-            return account
-        return open_session(identity, change, account.id, now)
+        return _concluded(identity, change, verified, address, now)
 
 
 def open_session(identity: Identity, change: IdentityChange, principal_id: PrincipalId, now: int) -> LoggedIn:

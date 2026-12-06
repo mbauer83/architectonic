@@ -225,6 +225,17 @@ class TokenSource:
 
 @dataclass(frozen=True, slots=True)
 class LoginFailures:
+    """Wrong passwords for one account since it last signed in, from every address together."""
+
+    consecutive: int
+    last_failure_at: int
+
+
+@dataclass(frozen=True, slots=True)
+class AddressFailures:
+    """Wrong passwords for one account from one client address, one after another."""
+
+    address: str
     consecutive: int
     last_failure_at: int
 

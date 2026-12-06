@@ -122,6 +122,26 @@ class TestLoggingIn:
         assert locked.status_code == 401
         assert locked.json()["detail"]["message"] == failures[0].json()["detail"]["message"]
 
+    def test_wrong_passwords_from_one_address_do_not_keep_the_holder_out_at_another_and_the_holder_is_told(
+        self, tmp_path: Path,
+    ) -> None:
+        served = serving_accounts(tmp_path, periods=IdentityPeriods(login_failure_limit=2))
+        account(served.identity, "ada")
+        elsewhere = served.client(address="10.20.9.9")
+        for _ in range(3):
+            served.log_in(elsewhere, "ada", "wrong")
+
+        held_back = served.log_in(elsewhere, "ada", PASSWORD)
+        holder = served.log_in(served.client(), "ada", PASSWORD)
+
+        assert held_back.status_code == 401
+        assert holder.status_code == 200
+        (notice,) = holder.json()["notices"]
+        assert notice["kind"] == "wrong-passwords-on-own-account"
+        assert notice["detail"].startswith("2 wrong passwords were tried on your account since you last signed in, "
+                                           "the latest from 10.20.9.9.")
+        assert served.client().get("/api/access/me").json()["notices"] == []
+
     def test_logging_out_ends_the_session_on_the_server(self, tmp_path: Path) -> None:
         served = serving_accounts(tmp_path)
         account(served.identity, "ada")

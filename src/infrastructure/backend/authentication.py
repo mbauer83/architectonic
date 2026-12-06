@@ -7,7 +7,8 @@ owner and checks nothing else, so an existing installation behaves as it did.
 A backend that serves accounts admits a request in this order:
 
 1. **The client address** is observed (`ClientNetworks`). Where client ranges are configured, a request from
-   outside them is refused, whatever it carries.
+   outside them is refused, whatever it carries: at the MCP authorization server's addresses too, which
+   need no principal.
 2. **A bearer token** is the credential if one is presented, and it alone: a request carrying an unusable
    token is refused, never retried as a session. An `Mcp-Session-Id` is not looked at; it authenticates
    nothing.
@@ -40,6 +41,7 @@ from src.domain.clock import epoch_seconds
 from src.domain.identity.principal import LOCAL_USER, Principal
 from src.infrastructure.backend._access_startup import access_at
 from src.infrastructure.backend.engagement_address import engagement_of
+from src.infrastructure.backend.mcp_oauth_routes import is_an_oauth_address
 from src.infrastructure.backend.session_cookie import session_id_in
 from src.infrastructure.identity.mcp_oauth import MOUNT_SCOPES
 from src.infrastructure.identity.runtime import AccessRuntime
@@ -194,10 +196,14 @@ class Authentication:
             peer[0] if peer else None, _header(scope, access.settings.client_address_header.lower().encode()),
         )
         scope.setdefault("state", {})[CLIENT_ADDRESS_KEY] = client
-        if not is_protected(path):
+        # The authorization server's addresses need no principal and are the deployment's all the same: a
+        # deployment that names its networks is not signed in to, by a browser or by a client, from outside.
+        if not is_protected(path) and not (access.oauth is not None and is_an_oauth_address(path)):
             return None
         if not access.networks.admits(client):
             return _Refusal(403, "client_network", "This deployment is not reachable from your network address.")
+        if not is_protected(path):
+            return None
         now = epoch_seconds()
         mount = access.oauth.mount_of(path) if access.oauth is not None else None
         engagement = engagement_of(scope)

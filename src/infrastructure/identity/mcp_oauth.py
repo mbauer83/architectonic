@@ -9,8 +9,8 @@ Three things the 2026-07-28 revision of the MCP authorization specification asks
 provider protocol leaves to the implementer are here:
 
 * **Client ID Metadata Documents.** A `client_id` that is an `https://` URL with a path names a document
-  describing the client. It is fetched once an hour at most, over HTTPS only, without following
-  redirects, from a public address only, and must state the same `client_id`.
+  describing the client, which must state the same `client_id`. How it is fetched is
+  `oauth_client_documents`.
 * **`iss` in the authorization response** (RFC 9207), so a client talking to several authorization
   servers can tell whose answer it holds.
 * **The user's approval is this product's own page.** `authorize` stores the request and sends the browser
@@ -22,19 +22,15 @@ it needs, so a token is refused at a mount it was not issued for and challenged 
 
 from __future__ import annotations
 
-import ipaddress
-import json
 import re
 import secrets
-import socket
 import threading
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
 
-import httpx2
 from mcp.server.auth.provider import (
     AccessToken,
     AuthorizationCode,
@@ -61,13 +57,18 @@ from src.application.identity.oauth_grants import (
 )
 from src.domain.clock import epoch_seconds
 from src.domain.identity.principal import PrincipalId
+from src.infrastructure.identity.oauth_client_documents import (
+    ClientDocuments,
+    FetchDocument,
+    acceptable_redirect,
+    fetch_client_document,
+    is_loopback,
+)
 
 #: The application's view where a logged-in user approves or refuses a client's request.
 CONSENT_PATH = "/oauth/consent"
 PENDING_SECONDS = 600
 _PENDING_LIMIT = 2000
-_DOCUMENT_BYTES = 64 * 1024
-_DOCUMENT_SECONDS = 3600
 
 #: The scopes each MCP mount needs, by its path. A token is issued for one of these addresses.
 MOUNT_SCOPES: Mapping[str, tuple[str, ...]] = {
@@ -78,10 +79,6 @@ MOUNT_SCOPES: Mapping[str, tuple[str, ...]] = {
 }
 
 
-class ClientDocumentRefused(Exception):
-    """A client's metadata document could not be used; the message says why."""
-
-
 #: A resource below the issuer: optionally an engagement, then a mount.
 _RESOURCE = re.compile(r"(?:/e/[A-Za-z0-9][A-Za-z0-9._-]{0,63})?(?P<mount>/mcp/[a-z-]+)")
 
@@ -89,76 +86,6 @@ _RESOURCE = re.compile(r"(?:/e/[A-Za-z0-9][A-Za-z0-9._-]{0,63})?(?P<mount>/mcp/[
 def engagement_path(engagement: str | None) -> str:
     """What the addresses of `engagement` begin with; nothing for none."""
     return f"/e/{engagement}" if engagement else ""
-
-
-def _is_loopback(host: str | None) -> bool:
-    if host is None:
-        return False
-    if host == "localhost":
-        return True
-    try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return False
-
-
-def acceptable_redirect(uri: str) -> bool:
-    """Whether a client may be sent back to `uri`: over HTTPS, or to the user's own machine."""
-    parts = urlsplit(uri)
-    if parts.fragment or not parts.hostname:
-        return False
-    return parts.scheme == "https" or (parts.scheme == "http" and _is_loopback(parts.hostname))
-
-
-def fetch_client_document(url: str) -> bytes:
-    """A client's metadata document, fetched as something an attacker chose the address of.
-
-    HTTPS only; the host must resolve to public addresses only, so the fetch cannot be aimed at this
-    deployment's own network; no redirect is followed; the body is bounded.
-    """
-    parts = urlsplit(url)
-    if parts.scheme != "https" or not parts.hostname:
-        raise ClientDocumentRefused("a client metadata document is fetched over https only")
-    try:
-        resolved = {info[4][0] for info in socket.getaddrinfo(parts.hostname, parts.port or 443)}
-    except OSError as unresolved:
-        raise ClientDocumentRefused(f"{parts.hostname} does not resolve") from unresolved
-    if not resolved or not all(ipaddress.ip_address(address).is_global for address in resolved):
-        raise ClientDocumentRefused(f"{parts.hostname} is not a public address")
-    try:
-        with httpx2.Client(follow_redirects=False, timeout=5.0) as client, client.stream("GET", url) as answer:
-            if answer.status_code != 200:
-                raise ClientDocumentRefused(f"the document answered {answer.status_code}")
-            body = b""
-            for chunk in answer.iter_bytes():
-                body += chunk
-                if len(body) > _DOCUMENT_BYTES:
-                    raise ClientDocumentRefused("the document is larger than 64 KB")
-            return body
-    except httpx2.HTTPError as failed:
-        raise ClientDocumentRefused(f"the document could not be fetched: {failed}") from failed
-
-
-def client_from_document(client_id: str, body: bytes) -> OAuthClientInformationFull:
-    """The client a metadata document describes, held to what this server accepts of one."""
-    try:
-        stated = json.loads(body)
-    except ValueError as unreadable:
-        raise ClientDocumentRefused("the document is not JSON") from unreadable
-    if not isinstance(stated, dict) or stated.get("client_id") != client_id:
-        raise ClientDocumentRefused("the document does not state the client_id it was fetched by")
-    redirects = stated.get("redirect_uris")
-    if not isinstance(redirects, list) or not redirects or not all(
-        isinstance(uri, str) and acceptable_redirect(uri) for uri in redirects
-    ):
-        raise ClientDocumentRefused("redirect_uris must be https or loopback addresses")
-    if not isinstance(stated.get("client_name"), str) or not stated["client_name"].strip():
-        raise ClientDocumentRefused("the document names no client_name")
-    return OAuthClientInformationFull(
-        client_id=client_id, client_name=stated["client_name"].strip()[:200], redirect_uris=redirects,
-        token_endpoint_auth_method="none", grant_types=["authorization_code", "refresh_token"],
-        scope=" ".join(SCOPES),
-    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -182,7 +109,7 @@ class PendingAuthorization:
     @property
     def to_this_machine_only(self) -> bool:
         """The answer goes to whatever listens on the user's own machine — worth saying to the user."""
-        return _is_loopback(urlsplit(self.redirect_uri).hostname)
+        return is_loopback(urlsplit(self.redirect_uri).hostname)
 
 
 class McpAuthorizationServer:
@@ -195,16 +122,15 @@ class McpAuthorizationServer:
         issuer: str,
         engagement: str | None,
         lifetimes: OAuthLifetimes = OAuthLifetimes(),
-        fetch_document: Callable[[str], bytes] = fetch_client_document,
+        fetch_document: FetchDocument = fetch_client_document,
     ) -> None:
         self._identity = identity
         self.issuer = issuer.rstrip("/")
         self._engagement = engagement
         self._lifetimes = lifetimes
-        self._fetch_document = fetch_document
+        self._documents = ClientDocuments(fetch_document)
         self._lock = threading.Lock()
         self._pending: dict[str, PendingAuthorization] = {}
-        self._documents: dict[str, tuple[float, OAuthClientInformationFull]] = {}
 
     # -- resources ----------------------------------------------------------------------------------
 
@@ -246,23 +172,10 @@ class McpAuthorizationServer:
     async def get_client(self, client_id: str) -> OAuthClientInformationFull | None:
         parts = urlsplit(client_id)
         if parts.scheme == "https" and parts.path not in ("", "/"):
-            return self._documented_client(client_id)
+            return await self._documents.client(client_id)
         with self._identity.store.reading() as view:
             document = view.oauth_client(client_id)
         return OAuthClientInformationFull.model_validate_json(document) if document else None
-
-    def _documented_client(self, client_id: str) -> OAuthClientInformationFull | None:
-        with self._lock:
-            held = self._documents.get(client_id)
-        if held is not None and time.monotonic() - held[0] < _DOCUMENT_SECONDS:
-            return held[1]
-        try:
-            client = client_from_document(client_id, self._fetch_document(client_id))
-        except ClientDocumentRefused:
-            return None
-        with self._lock:
-            self._documents[client_id] = (time.monotonic(), client)
-        return client
 
     async def register_client(self, client_info: OAuthClientInformationFull) -> None:
         """Dynamic registration, the fallback for clients without a metadata document."""
