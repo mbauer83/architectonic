@@ -46,7 +46,8 @@ class TraceRow:
 @dataclass(frozen=True)
 class TraceTable:
     rows: tuple[TraceRow, ...]
-    total_rows: int  # applicable rows before the page limit
+    total_rows: int  # all applicable rows
+    filtered_rows: int  # rows after verdict filtering, before the page limit
     returned_rows: int
     truncated: bool  # the page limit dropped rows
     derived_truncated: bool  # the derived-realization pass hit its time budget
@@ -78,7 +79,7 @@ def evaluate_trace_table(
     truncated = limit is not None and len(ordered) > limit
     paged = tuple(ordered[:limit] if limit is not None else ordered)
     return TraceTable(
-        rows=paged, total_rows=len(applicable), returned_rows=len(paged),
+        rows=paged, total_rows=len(applicable), filtered_rows=len(filtered), returned_rows=len(paged),
         truncated=truncated, derived_truncated=index.derived_truncated,
     )
 

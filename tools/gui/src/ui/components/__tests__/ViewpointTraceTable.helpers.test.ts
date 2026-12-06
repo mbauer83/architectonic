@@ -44,6 +44,7 @@ const table = (overrides: Record<string, unknown> = {}) =>
       },
     ],
     total_rows: 1,
+    filtered_rows: 1,
     returned_rows: 1,
     truncated: false,
     derived_truncated: false,
@@ -95,9 +96,9 @@ describe('verdictTone', () => {
 })
 
 describe('notes', () => {
-  it('states truncation against the pre-limit total so a hidden gap is not implied absent', () => {
-    const note = traceTruncationNote(table({ truncated: true, returned_rows: 1, total_rows: 9 }))
-    expect(note).toContain('1 of 9')
+  it('states truncation against the filtered count before paging', () => {
+    const note = traceTruncationNote(table({ truncated: true, returned_rows: 1, total_rows: 9, filtered_rows: 3 }))
+    expect(note).toContain('1 of 3')
   })
 
   it('warns that coverage is a lower bound when the traversal was cut short', () => {

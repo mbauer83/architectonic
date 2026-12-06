@@ -171,6 +171,65 @@ class TestLimit:
 
 
 class TestMcpRestParity:
+    def test_trace_counts_agree_for_a_paged_gaps_only_viewpoint(self, monkeypatch, catalogs, repo: Path) -> None:
+        from starlette.testclient import TestClient
+
+        from src.application.artifacts.repository import ArtifactRepository
+        from src.domain.viewpoints.viewpoint_bindings import QueryParameter
+        from src.domain.viewpoints.viewpoint_trace_patterns import (
+            InlineBranches,
+            NamedBranchEdge,
+            NoneLeaf,
+            StoredEdge,
+            TracePattern,
+            TracePatternSet,
+        )
+        from src.infrastructure.artifact_index import shared_artifact_index
+        from src.infrastructure.rest.routers import state as gui_state
+        from src.infrastructure.rest.routers.viewpoints.router import fresh_viewpoints_runtime_catalogs_dependency
+        from src.infrastructure.rest.routers.viewpoints.router import router as viewpoints_router
+
+        covered = _make(repo, "goal", "Covered Goal")
+        _make(repo, "goal", "First Gap")
+        _make(repo, "goal", "Second Gap")
+        outcome = _make(repo, "outcome", "Realizing Outcome")
+        link = mcp.artifact_add_connection(
+            source_entity=outcome, target_entity=covered, connection_type="archimate-realization",
+            dry_run=False, repo_root=str(repo),
+        )
+        assert link["wrote"], link
+        pattern = TracePattern(
+            name="coverage", applies_to=("goal",),
+            branches=InlineBranches((
+                NamedBranchEdge("g2o", StoredEdge("archimate-realization", "incoming", "outcome")),
+            )),
+            leaf=NoneLeaf(),
+        )
+        query = ExecutableViewpointQuery(
+            parameters=(QueryParameter("gaps_only", "boolean", required=False, default=False),),
+            trace_patterns=TracePatternSet((pattern,)),
+        )
+        definition = ViewpointDefinition(slug="trace-counts", version=1, name="Trace Counts", query=query)
+        merged = _catalog_with(definition)
+        catalogs = dataclasses.replace(catalogs, viewpoints=merged)
+        _install_catalog(monkeypatch, catalogs, merged)
+        request = {"slug": definition.slug, "limit": 1, "parameters": {"gaps_only": True}}
+        mcp_result = _fn()(action="execute", repo_root=str(repo), repo_scope="engagement", **request)
+
+        gui_repo = ArtifactRepository(shared_artifact_index([repo]), scope=UNRESTRICTED)
+        gui_state.init_state(gui_repo, repo, None)
+        app = build_api_app(viewpoints_router)
+        app.dependency_overrides[fresh_viewpoints_runtime_catalogs_dependency] = lambda: catalogs
+        response = TestClient(app).post("/api/viewpoints/execute", json=request)
+        assert response.status_code == 200, response.json()
+
+        rest_trace = response.json()["trace_table"]
+        assert json.loads(json.dumps(mcp_result["trace_table"])) == rest_trace
+        assert rest_trace["total_rows"] == 3
+        assert rest_trace.get("filtered_rows") == 2
+        assert rest_trace["returned_rows"] == 1
+        assert rest_trace["truncated"] is True
+
     def test_parameterized_derived_query_has_same_content(self, monkeypatch, catalogs, repo: Path) -> None:
         from starlette.testclient import TestClient
 

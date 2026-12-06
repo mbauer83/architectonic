@@ -84,13 +84,12 @@ export function traceDisplayRows(table: TraceTable | null): readonly TraceDispla
 }
 
 /**
- * A truncated table must say so: `total_rows` counts the applicable population BEFORE the page
- * limit, so a gap beyond the page still exists even though no row shows it.
+ * Show how many rows remain across all pages of the filtered table.
  */
 export function traceTruncationNote(table: TraceTable | null): string {
   if (!table || !table.truncated) return ''
   return (
-    `Showing ${table.returned_rows} of ${table.total_rows} rows — ` +
+    `Showing ${table.returned_rows} of ${table.filtered_rows} rows — ` +
     'narrow the scope or raise the limit to see the rest.'
   )
 }

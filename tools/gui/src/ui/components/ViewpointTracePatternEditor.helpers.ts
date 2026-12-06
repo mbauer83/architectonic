@@ -163,6 +163,7 @@ export const samplePreviewTable = (): TraceTable => ({
     },
   ],
   total_rows: 1,
+  filtered_rows: 1,
   returned_rows: 1,
   truncated: false,
   derived_truncated: false,
