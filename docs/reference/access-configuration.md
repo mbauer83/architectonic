@@ -14,6 +14,7 @@ backend.
 - [Every `auth.*` setting](#every-auth-setting)
 - [Which addresses reach the backend](#which-addresses-reach-the-backend)
 - [Scenarios](#scenarios)
+- [Network postures](#network-postures)
 - [Roles, groups and spaces](#roles-groups-and-spaces)
 - [Attaching an engagement](#attaching-an-engagement)
 - [Single sign-on](#single-sign-on)
@@ -362,6 +363,89 @@ auth:
 
 The proxy must set `X-Forwarded-For`. Moving an intranet deployment from HTTP to HTTPS changes
 `auth.transport` and `auth.public_origin` and nothing else; people log in again.
+
+&nbsp;
+
+## Network postures
+
+A deployment with accounts is reachable in one of three ways. In each, the content is never
+public; only the sign-in is reachable. Every request for content needs a session or a token, and
+without one the backend answers `401` in the same words for every address.
+
+One deployment serves one organisation. Roles, groups and spaces divide access within it. They do
+not isolate one organisation from another, and a deployment is not meant to be shared between
+organisations.
+
+**What answers before sign-in.** These addresses need no credential:
+
+- the sign-in operations: the access state (`GET /api/access/me`), logging in, asking for a
+  password reset, a password link, and single sign-on;
+- under `auth.transport: https`, the MCP authorization server: `/authorize`, `/token`,
+  `/register`, `/revoke` and the `/.well-known/` metadata documents;
+- `/health`, which answers `{"status": "ok"}` and nothing more;
+- the application's own files, which carry no repository content.
+
+Before sign-in the access state names no engagement. Requests to these addresses are limited per
+client address and over all addresses together
+([`limits:`](configuration.md#limits--request-rates-where-accounts-are-served)). Wrong passwords
+slow the address they come from rather than lock the account ([Wrong passwords](#wrong-passwords)).
+
+**Every refusal is logged.** A request refused before the application sees it leaves one line in
+the backend's log, with the status, the reason and the client address:
+
+```text
+Refused: status=401 reason=session method=GET path='/api/entities' client=203.0.113.9
+```
+
+The reasons are `host` (421), `client_network`, `insufficient_scope` and the cross-site checks (403), `session` and
+`token` (401), `request_too_large` (413), and the name of the limit (429). Keep the reverse proxy's
+access log as well: it records what reached the proxy and never reached the backend.
+
+### Intranet only
+
+The deployment is reachable from the office network and nowhere else. The organisation's network
+boundary is what stands in front of it.
+
+- `auth.transport: https` where a certificate is available, `http` otherwise
+  ([Scenarios](#scenarios)).
+- `ARCH_ALLOWED_HOSTS` names the intranet host name.
+- `auth.client_networks` is optional. Set it where other networks can route to the server.
+
+### VPN or allow-listed addresses
+
+The deployment is reachable from the VPN's address range, or from a list of addresses, and from
+nowhere else.
+
+- `auth.client_networks` lists the ranges. A request from any other address is refused with
+  `403 client_network` before anything else is looked at, the sign-in operations and the MCP
+  authorization server included. Only the application's files and `/health` stay reachable.
+- Behind a reverse proxy, `auth.trusted_proxies` names the proxy, or every request appears to come
+  from the proxy's address and the list admits everyone.
+- Check the result from a client: `GET /api/access/me` answers the address the backend observes.
+
+### Reachable from the internet
+
+Anybody can reach the sign-in page. A reverse proxy terminates TLS in front of the backend, and the
+backend is reachable only through it.
+
+- `auth.transport: https` and an `https://` `auth.public_origin`. The backend then sends
+  `Strict-Transport-Security`, and the session cookie is sent over HTTPS only.
+- `auth.trusted_proxies` names the proxy, so the limits and the log see each client's own address.
+- The backend's own port is not reachable from the network. With Docker Compose the `https` setup
+  publishes it on the loopback only
+  ([Moving to HTTPS](docker-compose.md#moving-to-https)).
+- The proxy closes connections that are slow or idle. The backend sets no read timeout of its own
+  and does not cap the number of connections. Give the proxy a header timeout, a request-body
+  timeout, an idle timeout, a cap on connections per address, and a request rate limit per address
+  in front of the backend's own limits.
+- Prefer single sign-on with `auth.password_login: break_glass`. A password account has one factor;
+  a second factor is the identity provider's. Restrict at the provider who may use the application:
+  a first sign-in through the provider creates an account for anybody the provider admits.
+- `auth.mcp_oauth: false` unless MCP clients connect by OAuth. Where they do,
+  `auth.mcp_oauth_dynamic_registration: false` or `auth.mcp_oauth_redirect_hosts` narrows which
+  clients can ask a signed-in person for approval ([MCP clients](#mcp-clients)).
+- Outbound mail for password resets lets a holder recover an account on their own. An account is
+  sent at most five resets a day ([Outbound e-mail](#outbound-e-mail)).
 
 &nbsp;
 

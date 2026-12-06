@@ -476,6 +476,11 @@ setting can be checked from a client after the change.
 Caddy passes the client's `Host` header through unchanged, so `ARCH_ALLOWED_HOSTS` keeps
 naming the same host.
 
+**Reachable from the internet.** The same setup serves a deployment that anybody can reach:
+the content stays behind sign-in, and only the sign-in is reachable. What else to put in front of
+it, and which settings matter, is in
+[Network postures](access-configuration.md#network-postures).
+
 **Another reverse proxy.** A proxy the organisation already runs works in place of Caddy.
 It must pass the `Host` header through, set `X-Forwarded-For`, and leave `/api/events` and
 `/mcp/` unbuffered. Name its address in `ARCH_TRUSTED_PROXIES`. For nginx:
