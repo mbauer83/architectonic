@@ -1,0 +1,26 @@
+{
+  "accepted": [
+    "/",
+    "/entities",
+    "/e/ENG-ONE/diagrams/ARC@1.view01?tab=layout#top",
+    "/search?q=a%20b",
+    "/a/b:c/@d"
+  ],
+  "refused": [
+    "",
+    "entities",
+    "https://evil.example/",
+    "//evil.example",
+    "/\\evil.example",
+    "\\\\evil.example",
+    "/\t/evil.example",
+    "/\n/evil.example",
+    "/\r/evil.example",
+    "/ /evil.example",
+    "/entities\u0000",
+    "/entities\u007f",
+    "/entities ",
+    "/entities ",
+    "/a\\b"
+  ]
+}

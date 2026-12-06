@@ -18,6 +18,7 @@ The attempt cookie is `SameSite=Lax`: the provider's redirect back is a cross-si
 
 from __future__ import annotations
 
+import re
 import secrets
 import threading
 import time
@@ -94,9 +95,17 @@ class LoginAttempts:
             del self._held[attempt_id]
 
 
+#: What a path of this deployment never holds: a backslash, whitespace, a control character. A browser drops a
+#: tab or a line break from an address before following it, so `/\t/host` would become `//host`.
+_FOREIGN = re.compile(r"[\\\s\x00-\x1f\x7f-\x9f\ufeff]")
+
+
 def safe_next(path: str | None) -> str:
-    """Where to go after the login: a path of this deployment, or its start page."""
-    if not path or not path.startswith("/") or path.startswith("//") or "\\" in path or "\n" in path or "\r" in path:
+    """Where to go after the login: a path of this deployment, or its start page.
+
+    One leading `/` and nothing foreign — the rule the GUI holds its own return path to (`returnPath.ts`),
+    over the same cases (`tests/fixtures/return_paths.json`)."""
+    if not path or not path.startswith("/") or path.startswith("//") or _FOREIGN.search(path):
         return "/"
     return path
 
