@@ -1,8 +1,8 @@
 import { Schema } from 'effect'
 
 /**
- * References from assurance nodes out to architecture artifacts, as the store answers them: the verification's
- * report of those that no longer resolve.
+ * References from assurance nodes out to architecture artifacts, as the store answers them: one as it was
+ * registered, and the verification's report of those that no longer resolve.
  */
 
 /** One reference; `resolved_at` is null until it has been checked against the repository. */
@@ -38,3 +38,20 @@ export type AssuranceArchitectureReferences = typeof AssuranceArchitectureRefere
 export const AssuranceVerificationReferencesSchema = Schema.Struct({
   architecture_references: Schema.NullOr(AssuranceArchitectureReferencesSchema),
 })
+
+const AssuranceVerificationFindingSchema = Schema.Struct({
+  code: Schema.String,
+  message: Schema.String,
+  node_id: Schema.NullOr(Schema.String),
+  severity: Schema.String,
+})
+
+/** The reference as it was stored: the artifact id comes back canonicalised. */
+export const AssuranceArchRefRegisteredSchema = Schema.Struct({
+  assurance_node_id: Schema.String,
+  arch_artifact_id: Schema.String,
+  ref_type: Schema.String,
+  status: Schema.Literal('registered'),
+  verification_findings: Schema.optional(Schema.NullOr(Schema.Array(AssuranceVerificationFindingSchema))),
+})
+export type AssuranceArchRefRegistered = typeof AssuranceArchRefRegisteredSchema.Type

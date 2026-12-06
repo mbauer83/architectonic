@@ -1,4 +1,6 @@
 import { apiUrl } from '../../adapters/http/apiAddress'
+import { refusalMessage } from '../../adapters/http/accessClient'
+import { registerArchRef } from '../../adapters/http/assuranceArchRefClient'
 import { fetchAnalysisGraph } from '../lib/analysisGraph'
 import { fetchAnalysisCompleteness } from '../lib/analysisCompleteness'
 import { fetchNodeRecords } from '../lib/nodeRecords'
@@ -138,20 +140,13 @@ export function useGrcWizardData(analysisId: Ref<string | null>, stepKey: Ref<st
     busy.value = true
     error.value = null
     try {
-      const resp = await fetch(apiUrl('/api/assurance/arch-refs'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          assurance_node_id: risk.node_id, arch_artifact_id: archId, ref_type: ACCOUNTABLE_REF_TYPE,
-        }),
+      await registerArchRef({
+        assurance_node_id: risk.node_id, arch_artifact_id: archId, ref_type: ACCOUNTABLE_REF_TYPE,
       })
-      if (!resp.ok) {
-        const body = await resp.json().catch(() => ({})) as Record<string, unknown>
-        error.value = typeof body['error'] === 'string' ? body['error'] : `HTTP ${resp.status}`
-        return
-      }
       ownerInput.value[risk.node_id] = ''
       await loadCompleteness()
+    } catch (refused) {
+      error.value = refusalMessage(refused)
     } finally {
       busy.value = false
     }
