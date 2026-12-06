@@ -10,6 +10,8 @@ origin and states the two metadata documents an MCP client starts from:
 
 None of these addresses is under a protected prefix: an OAuth client reaches them before it has a token,
 and each authenticates what it needs to by the protocol's own means (the client, the code, the verifier).
+They are the deployment's all the same, and `is_an_oauth_address` says so for whatever holds the
+deployment's addresses to a rule: where it may be reached from, how much it reads, how often it answers.
 """
 
 from __future__ import annotations
@@ -29,6 +31,17 @@ from src.application.identity.oauth_grants import SCOPE_READ, SCOPES
 from src.infrastructure.identity.mcp_oauth import MOUNT_SCOPES, McpAuthorizationServer
 
 _METADATA_PATH = "/.well-known/oauth-authorization-server"
+
+#: Where the authorization server answers, and where its metadata and the mounts' are described.
+OAUTH_ENDPOINTS: frozenset[str] = frozenset({"/authorize", "/token", "/register", "/revoke"})
+_DESCRIBED_UNDER = ("/.well-known/oauth-authorization-server", "/.well-known/oauth-protected-resource")
+
+
+def is_an_oauth_address(path: str) -> bool:
+    """Whether `path` is one of the authorization server's addresses."""
+    return path in OAUTH_ENDPOINTS or any(
+        path == described or path.startswith(f"{described}/") for described in _DESCRIBED_UNDER
+    )
 
 
 def oauth_routes(server: McpAuthorizationServer) -> list[Route]:
