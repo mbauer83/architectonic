@@ -11,6 +11,10 @@ timeout. A relative reference that got this far finds nothing.
 The caller states both edges of the picture, so the child never derives an unbounded one from the other.
 Two callers: icon uploads (`icons.svg_rasteriser`, which sizes into the icon box) and diagram types that
 draw their own SVG (`write.artifact_write.diagram_render`, which sizes like PlantUML's PNG).
+
+A generic font family (`sans-serif`, `serif`, `monospace`) is drawn in the face this host's fontconfig
+names for it — the face PlantUML measured its labels in (`generic_font_families`) — never in resvg's
+own default, whose different widths and missing bold spread or squeeze every label PlantUML placed.
 """
 
 from __future__ import annotations
@@ -21,6 +25,8 @@ import subprocess
 import sys
 import tempfile
 
+from src.infrastructure.rendering.generic_font_families import host_generic_families
+
 TIMEOUT_SECONDS = 20.0
 
 _CHILD = """
@@ -29,6 +35,7 @@ from resvg_py import svg_to_bytes
 request = json.load(sys.stdin)
 png = svg_to_bytes(
     svg_string=request["svg"], width=request["width"], height=request["height"], background=request["background"],
+    **request["families"],
 )
 sys.stdout.buffer.write(bytes(png))
 """
@@ -50,7 +57,13 @@ def draw_svg_to_png(markup: str, *, width: int, height: int, background: str | N
     diagram is a picture on a page and must not read as black text on black in a dark viewer.
     """
     request = json.dumps(
-        {"svg": markup, "width": width, "height": height, "background": background}
+        {
+            "svg": markup,
+            "width": width,
+            "height": height,
+            "background": background,
+            "families": host_generic_families(),
+        }
     ).encode("utf-8")
     with tempfile.TemporaryDirectory(prefix="svg-raster-") as empty:
         try:
