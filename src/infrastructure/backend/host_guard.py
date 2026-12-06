@@ -14,7 +14,7 @@ from typing import Any
 
 from starlette.responses import PlainTextResponse
 
-from src.config.allowed_hosts import ENV_ALLOWED_HOSTS, AllowedHosts, allowed_hosts
+from src.config.allowed_hosts import AllowedHosts, allowed_hosts
 from src.infrastructure.backend.edge_refusals import log_refusal
 
 Scope = MutableMapping[str, Any]
@@ -49,9 +49,9 @@ class HostGuard:
         if scope["type"] == "websocket":
             await send({"type": "websocket.close", "code": 1008})
             return
+        # The setting that admits a name is the operator's to know, from the documentation and the log
+        # line above; the caller is told only that this name is not served.
         refusal = PlainTextResponse(
-            f"Invalid Host header. This backend answers only to the names in {ENV_ALLOWED_HOSTS} "
-            "and the loopback names.",
-            status_code=HOST_REFUSED_STATUS,
+            "Invalid Host header. This backend does not answer to that name.", status_code=HOST_REFUSED_STATUS,
         )
         await refusal(scope, receive, send)

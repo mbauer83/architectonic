@@ -41,7 +41,7 @@ def _provider(access: AccessRuntime) -> SingleSignOn:
         raise ApiError(
             409, "not_configured", "This deployment has no single sign-on.",
             NotConfiguredDetails(
-                capability="single-sign-on", remedy="Set auth.oidc_issuer and auth.oidc_client_id.",
+                capability="single-sign-on", remedy="Sign in with a password, or ask an administrator.",
             ),
         )
     return access.sso

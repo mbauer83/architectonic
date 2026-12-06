@@ -85,9 +85,11 @@ DOCUMENTATION_POLICY = _policy(
 #: `includeSubDomains`: other hosts under the deployment's name are not the deployment's to speak for.
 STRICT_TRANSPORT = "max-age=31536000"
 
-#: Headers every response carries, whatever its policy.
+#: Headers every response carries, whatever its policy. `X-Robots-Tag`: a deployment reachable from the
+#: internet shows a search engine its sign-in page and nothing else, and that page is not to be listed.
 _COMMON_HEADERS: tuple[tuple[bytes, bytes], ...] = (
     (b"x-content-type-options", b"nosniff"),
+    (b"x-robots-tag", b"noindex, nofollow"),
     (b"referrer-policy", b"same-origin"),
     (b"x-frame-options", b"DENY"),
 )

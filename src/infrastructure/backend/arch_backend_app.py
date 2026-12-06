@@ -375,7 +375,8 @@ def _build_app(  # type: ignore[no-untyped-def]
     )
     install_edge_policy(app, documentation_pages=documentation_pages(app), access=access)
 
-    app.add_api_route("/health", health_check, include_in_schema=False)
+    # HEAD too, which is what an uptime monitor or a load balancer often asks.
+    app.add_api_route("/health", health_check, methods=["GET", "HEAD"], include_in_schema=False)
 
     # Section views over the one document — `/docs/architecture`, `/docs/assurance`. Installed before
     # the routers only because order does not matter: the schema is generated lazily, so the views

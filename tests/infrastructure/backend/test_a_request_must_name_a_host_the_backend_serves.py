@@ -64,7 +64,7 @@ class TestTheApplication:
         response = client.get(path)
 
         assert response.status_code == HOST_REFUSED_STATUS
-        assert ENV_ALLOWED_HOSTS in response.text
+        assert ENV_ALLOWED_HOSTS not in response.text, "the setting is the operator's to know, not a stranger's"
 
     def test_the_assurance_unlock_is_refused_under_a_foreign_name(self, app: object) -> None:
         client = TestClient(app, base_url="http://attacker.example:8000")  # type: ignore[arg-type]
