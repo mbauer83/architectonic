@@ -103,10 +103,27 @@ class TestGetTypeGuidanceWithTarget:
         assert pg["source"] == "requirement"
         assert pg["target"] == "goal"
 
-    def test_entity_type_guidance_also_returned(self) -> None:
+    def test_a_pair_is_answered_with_the_pair_and_nothing_else(self) -> None:
+        """The source type's whole guidance is asked for by `filter` alone; a pair answers the pair."""
         result = get_type_guidance(filter=["requirement"], target="goal")
-        assert "entity_types" in result
-        assert any(e["name"] == "requirement" for e in result["entity_types"])
+
+        assert set(result) == {"pair_guidance", "connection_types"}
+
+    def test_the_connection_types_are_those_the_pair_permits(self) -> None:
+        result = get_type_guidance(filter=["requirement"], target="goal")
+        pair = result["pair_guidance"]
+        permitted = {*pair["outgoing"], *pair["incoming"], *pair["symmetric"]}
+
+        named = {entry["name"] for entry in result["connection_types"]}
+        assert permitted, pair
+        assert named <= permitted
+        assert len(named) < len(get_type_guidance(filter=["requirement"])["connection_types"])
+
+    def test_a_refused_pair_lists_no_connection_types(self) -> None:
+        result = get_type_guidance(filter=["requirement"], target="no-such-type")
+
+        assert "error" in result["pair_guidance"]
+        assert result["connection_types"] == []
 
     def test_target_without_filter_is_error(self) -> None:
         result = get_type_guidance(target="goal")

@@ -132,9 +132,11 @@ def get_type_guidance(
     serves it — what ``diagram.part.*`` commands are checked against.
 
     ``target`` enables pair-legality guidance: when set, ``filter`` must contain exactly one
-    concrete entity-type name (the source).  The response gains a ``pair_guidance`` block with
-    outgoing/incoming/symmetric connection types for the (source, target) pair.  A domain
-    filter, multiple source types, or ``target`` without ``filter`` is a validation error.
+    concrete entity-type name (the source).  The response is then the ``pair_guidance`` block with
+    outgoing/incoming/symmetric connection types for the (source, target) pair, and
+    ``connection_types`` narrowed to those types — not the source type's own guidance (ask with
+    ``filter`` alone for that).  A domain filter, multiple source types, or ``target`` without
+    ``filter`` is a validation error.
 
     Passing both ``diagram_type`` and ``filter`` returns the diagram type block plus entity type
     guidance for the filtered subset. Asked about nothing — no filter, diagram type or target — it
@@ -194,16 +196,32 @@ def get_type_guidance(
         result["diagram_type_guidance"] = type_guidance
 
     if filter is not None:
-        entity_section = _entity_type_guidance(filter, cats.specializations, cats.guidance_context)
-        result.update(entity_section)
+        # Asked about a pair, the answer is the pair: which connection types it permits, each with its
+        # guidance. The source type's whole guidance and every relationship type is what a caller
+        # asking about one pair had to read past — nine to ten thousand tokens for six lines.
+        permitted = _permitted_by(result.get("pair_guidance")) if target is not None else None
+        if permitted is None:
+            result.update(_entity_type_guidance(filter, cats.specializations, cats.guidance_context))
         result["connection_types"] = connection_type_guidance(
             cats.specializations,
             profile_registry=cats.profiles,
             repo_root=repo_root,
-            connection_types={str(name): info for name, info in _registry().all_connection_types().items()},
+            connection_types={
+                str(name): info for name, info in _registry().all_connection_types().items()
+                if permitted is None or str(name) in permitted
+            },
         )
 
     return result
+
+
+def _permitted_by(pair: object) -> frozenset[str]:
+    """The connection types a pair's guidance permits in any direction; none where the pair was refused."""
+    if not isinstance(pair, dict):
+        return frozenset()
+    return frozenset(
+        str(name) for direction in ("outgoing", "incoming", "symmetric") for name in pair.get(direction, ())
+    )
 
 
 GUIDANCE_EMPTY_HINT = (
