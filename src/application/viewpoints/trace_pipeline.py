@@ -102,9 +102,11 @@ def _row(
     eligible: frozenset[str],
     memo: dict[_MemoKey, RowObligations],
 ) -> TraceRow:
+    index.deadline.check()
     entity_type = index.type_of.get(entity_id, "")
     results: list[tuple[str, PatternResult]] = []
     for plan in plans:
+        index.deadline.check()
         obligations = _obligations(entity_id, entity_type, plan, index, memo)
         result = evaluate_pattern(entity_type, plan.pattern, obligations, plan.expected_types, index, eligible)
         results.append((plan.pattern.name, result))

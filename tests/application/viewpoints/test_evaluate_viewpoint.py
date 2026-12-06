@@ -4,8 +4,11 @@ complement property, timeout, repo_scope, index revision, duration.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
+import src.domain.viewpoints.viewpoint_criteria_evaluation as criteria_evaluation
 import src.domain.viewpoints.viewpoint_derived_relationship_batch as viewpoint_derived_relationship_batch_module
 from src.application.viewpoints.evaluate_viewpoint import (
     UnknownViewpointSlugError,
@@ -16,11 +19,13 @@ from src.application.viewpoints.evaluate_viewpoint import (
     resolve_viewpoint_definition,
 )
 from src.application.viewpoints.parameter_binding import ViewpointParameterError
+from src.domain.relationships.relationship_reachability import DerivedRelationshipSet, RelationshipDerivationRequest
 from src.domain.viewpoints.viewpoint_bindings import DerivedAttribute, QueryParameter
 from src.domain.viewpoints.viewpoint_condition_validation import RegistrySnapshot
 from src.domain.viewpoints.viewpoint_criteria import (
     AttributeCondition,
     EntityCriteriaGroup,
+    IncidentConnectionCondition,
     NeighborInclusion,
     ValueRef,
 )
@@ -381,6 +386,41 @@ class TestIndexRevisionAndDuration:
 
 
 class TestTimeout:
+    def test_deadline_stops_per_entity_derivations(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        clock = 0.0
+        traversals: list[tuple[float, float]] = []
+
+        def derive(request: RelationshipDerivationRequest, **kwargs: object) -> DerivedRelationshipSet:
+            nonlocal clock
+            budget = request.bounds.time_budget_seconds
+            traversals.append((clock, budget))
+            clock += budget
+            return DerivedRelationshipSet((), truncated=True)
+
+        monkeypatch.setattr(criteria_evaluation, "derive_relationships", derive)
+        registries = replace(REGISTRIES, derivation_catalog=derivation_examples.catalog())
+        entities = {entity_id: entity(artifact_id=entity_id) for entity_id in (f"ENT@{i}" for i in range(20))}
+        query = ExecutableViewpointQuery(
+            entity_criteria=EntityCriteriaGroup(
+                children=(IncidentConnectionCondition(traversal="derived", negate=True),)
+            )
+        )
+        with pytest.raises(ViewpointExecutionTimeoutError):
+            evaluate_viewpoint(
+                ViewpointExecutionRequest(query=query),
+                catalog=ViewpointCatalog(entries=()),
+                read_access=Store(entities=entities),
+                registries=registries,
+                index_generation=None,
+                max_entities=50,
+                max_connections=50,
+                default_limit=50,
+                timeout_seconds=3.0,
+                now=lambda: clock,
+            )
+
+        assert traversals == [(0.0, 2.0), (2.0, 1.0)]
+
     def test_negative_budget_always_raises_typed_error_no_partial_result(self) -> None:
         store = Store(entities={"ENT@A": entity(artifact_id="ENT@A")})
         definition = _definition(query=ExecutableViewpointQuery(entity_criteria=EntityCriteriaGroup()))

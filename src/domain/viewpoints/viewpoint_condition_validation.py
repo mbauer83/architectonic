@@ -22,6 +22,7 @@ from src.domain.viewpoints.viewpoint_criteria import (
     STRING_PATTERN_OPERATORS,
     AttributeCondition,
 )
+from src.domain.viewpoints.viewpoint_deadline import ViewpointDeadline
 from src.domain.viewpoints.viewpoint_validation_issue import ViewpointValidationIssue
 
 CriteriaContext = Literal["entity", "connection"]
@@ -76,6 +77,7 @@ class RegistrySnapshot:
     derivation_max_hops: int = 4
     derivation_max_relationships: int = 2000
     derivation_time_budget_seconds: float = 2.0
+    deadline: ViewpointDeadline = field(default_factory=ViewpointDeadline)
 
 
 def issue(

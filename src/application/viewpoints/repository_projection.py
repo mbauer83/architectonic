@@ -67,6 +67,7 @@ def project_repository(
     primary_ids: set[str] = set()
     derived_match_hops_by_id: dict[str, int] = {}
     for entity_id in candidate_entity_ids or _population_entity_ids(read_access, query.repo_scope):
+        registries.deadline.check()
         entity = read_access.get_entity(entity_id)
         if entity is None:
             continue
@@ -131,8 +132,10 @@ def project_repository(
             signal_warnings = (*signal_warnings, deferred_signal_warning)
     styled_items_list: list[tuple[EntityRecord | ConnectionRecord, Literal["entity", "connection"]]] = []
     for entity in entity_records:
+        registries.deadline.check()
         styled_items_list.append((entity, "entity"))
     for connection in connections_result.connections:
+        registries.deadline.check()
         styled_items_list.append((connection, "connection"))
     styled_items = tuple(styled_items_list)
     scale_bounds, scale_legends, scale_drift = calculate_scale_bounds(
@@ -151,6 +154,7 @@ def project_repository(
     items: list[ProjectedOccurrence] = []
     rule_hits: list[RuleItemHit] = []
     for entity in entity_records:
+        registries.deadline.check()
         entity_id = entity.artifact_id
         evaluation = evaluate_item_style(
             entity,
@@ -176,6 +180,7 @@ def project_repository(
             )
         )
     for connection in connections_result.connections:
+        registries.deadline.check()
         evaluation = evaluate_item_style(
             connection,
             "connection",
@@ -199,6 +204,7 @@ def project_repository(
             )
         )
     for connection in connections_result.derived_connections:
+        registries.deadline.check()
         items.append(
             ProjectedOccurrence(
                 item_id=connection.artifact_id,

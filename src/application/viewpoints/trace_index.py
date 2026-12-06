@@ -20,7 +20,7 @@ then a memoised set lookup per requirement reused by every row/pattern.
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from typing import Mapping
 
 from src.application.viewpoints.ports import RepositoryReadAccess
@@ -30,6 +30,7 @@ from src.domain.relationships.relationship_reachability import (
     RelationshipDerivationRequest,
     derive_relationships,
 )
+from src.domain.viewpoints.viewpoint_deadline import ViewpointDeadline
 
 REALIZATION_CONNECTION = "archimate-realization"
 
@@ -54,13 +55,16 @@ class TraceGraphIndex:
     the point: a junction *is* the relationship and passes it through certainly, while a relationship of
     a whole only potentially holds of each part. A row covered this way says so."""
     derived_truncated: bool
+    deadline: ViewpointDeadline = field(default_factory=ViewpointDeadline)
 
     def sources(self, target: str, conn_type: str) -> tuple[str, ...]:
         """Entities with a stored ``conn_type`` edge INTO ``target`` (reverse adjacency)."""
+        self.deadline.check()
         return self.incoming.get((target, conn_type), ())
 
     def targets(self, source: str, conn_type: str) -> tuple[str, ...]:
         """Entities a stored ``conn_type`` edge FROM ``source`` points at."""
+        self.deadline.check()
         return self.outgoing.get((source, conn_type), ())
 
     def realizers_of(self, requirement_id: str) -> frozenset[str]:
@@ -70,6 +74,7 @@ class TraceGraphIndex:
         Includes the members of a grouping that realizes the requirement. Whether that inference was
         needed is answered by :meth:`realized_only_potentially`, so a reader can tell a statement from
         an inference rather than the two being silently the same."""
+        self.deadline.check()
         direct = self.incoming.get((requirement_id, REALIZATION_CONNECTION), ())
         return (
             frozenset(direct)
@@ -79,6 +84,7 @@ class TraceGraphIndex:
 
     def realized_only_potentially(self, requirement_id: str, eligible: frozenset[str]) -> bool:
         """Whether every eligible realizer of this requirement came from a grouping substitution."""
+        self.deadline.check()
         stated = self.incoming.get((requirement_id, REALIZATION_CONNECTION), ())
         certain = frozenset(stated) | self.derived_realizers.get(requirement_id, frozenset())
         if any(self.type_of.get(realizer) in eligible for realizer in certain):
@@ -90,6 +96,7 @@ class TraceGraphIndex:
 
     def is_active(self, entity_id: str) -> bool:
         """A row/branch node participates unless deprecated or retired."""
+        self.deadline.check()
         return self.status_of.get(entity_id, "") not in ("deprecated", "retired")
 
 
@@ -100,10 +107,12 @@ def build_trace_graph_index(
     referenced_connection_types: frozenset[str],
     requirement_type: str,
     bounds: DerivationBounds,
+    deadline: ViewpointDeadline = ViewpointDeadline(),
 ) -> TraceGraphIndex:
     incoming: dict[tuple[str, str], list[str]] = defaultdict(list)
     outgoing: dict[tuple[str, str], list[str]] = defaultdict(list)
     for connection_id in read_access.connection_ids():
+        deadline.check()
         connection = read_access.get_connection(connection_id)
         if connection is None or connection.conn_type not in referenced_connection_types:
             continue
@@ -116,6 +125,7 @@ def build_trace_graph_index(
     name_of: dict[str, str] = {}
     requirement_ids: list[str] = []
     for entity_id in read_access.entity_ids():
+        deadline.check()
         record = read_access.get_entity(entity_id)
         if record is None:
             continue
@@ -130,7 +140,7 @@ def build_trace_graph_index(
         str(name): frozenset(info.classes) for name, info in registries.all_entity_types().items()
     }
     derived_realizers, truncated = _derived_realizer_closure(
-        read_access, registries, requirement_ids=frozenset(requirement_ids), bounds=bounds
+        read_access, registries, requirement_ids=frozenset(requirement_ids), bounds=bounds, deadline=deadline
     )
     potential_realizers = _container_member_realizers(
         incoming=incoming,
@@ -138,6 +148,7 @@ def build_trace_graph_index(
         type_of=type_of,
         requirement_ids=frozenset(requirement_ids),
         pushdowns=_container_pushdowns(registries),
+        deadline=deadline,
     )
     return TraceGraphIndex(
         incoming={key: tuple(value) for key, value in incoming.items()},
@@ -151,6 +162,7 @@ def build_trace_graph_index(
         derived_realizers=derived_realizers,
         potential_realizers=potential_realizers,
         derived_truncated=truncated,
+        deadline=deadline,
     )
 
 
@@ -200,6 +212,7 @@ def _container_member_realizers(
     type_of: Mapping[str, str],
     requirement_ids: frozenset[str],
     pushdowns: tuple[_ContainerPushdown, ...],
+    deadline: ViewpointDeadline,
 ) -> Mapping[str, frozenset[str]]:
     """Members of a container that realizes a requirement — a potential inference, kept separate.
 
@@ -217,6 +230,7 @@ def _container_member_realizers(
     members: dict[str, set[str]] = defaultdict(set)
     containers = {p.container_type: p.whole_part_connection for p in applicable}
     for requirement_id in requirement_ids:
+        deadline.check()
         pending = [
             realizer
             for realizer in incoming.get((requirement_id, REALIZATION_CONNECTION), ())
@@ -224,11 +238,13 @@ def _container_member_realizers(
         ]
         seen: set[str] = set()
         while pending:
+            deadline.check()
             container = pending.pop()
             if container in seen:
                 continue
             seen.add(container)
             for member in outgoing.get((container, containers[type_of[container]]), ()):
+                deadline.check()
                 if type_of.get(member, "") in containers:
                     pending.append(member)
                 else:
@@ -242,6 +258,7 @@ def _derived_realizer_closure(
     *,
     requirement_ids: frozenset[str],
     bounds: DerivationBounds,
+    deadline: ViewpointDeadline,
 ) -> tuple[Mapping[str, frozenset[str]], bool]:
     """ONE batched derivation over all requirement anchors → per-requirement derived realizer
     source ids. Filtered to realization edges incident (as target) to a requirement."""
@@ -249,13 +266,19 @@ def _derived_realizer_closure(
         return {}, False
     result = derive_relationships(
         RelationshipDerivationRequest(
-            anchors=requirement_ids, direction="incoming", certainty="certain_only", bounds=bounds
+            anchors=requirement_ids,
+            direction="incoming",
+            certainty="certain_only",
+            bounds=replace(bounds, time_budget_seconds=deadline.limit(bounds.time_budget_seconds)),
         ),
         read_access=read_access,
         registries=registries,
+        now=deadline.now,
+        checkpoint=deadline.check,
     )
     realizers: dict[str, set[str]] = defaultdict(set)
     for relationship in result.relationships:
+        deadline.check()
         if relationship.connection_type == REALIZATION_CONNECTION and relationship.target_id in requirement_ids:
             realizers[relationship.target_id].add(relationship.source_id)
     return {key: frozenset(value) for key, value in realizers.items()}, result.truncated

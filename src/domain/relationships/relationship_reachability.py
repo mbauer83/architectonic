@@ -159,8 +159,11 @@ def derive_relationships(
     read_access: CriteriaReadAccess,
     registries: ModuleCatalog,
     now: Callable[[], float] = monotonic,
+    checkpoint: Callable[[], None] | None = None,
 ) -> DerivedRelationshipSet:
     """Enumerate bounded relationship compositions adjacent to the requested anchors."""
+    if checkpoint is not None:
+        checkpoint()
     if request.bounds.max_hops < 2 or not request.anchors:
         return DerivedRelationshipSet(())
     # Every helper below reads the same handful of entities'/connections' adjacency
@@ -186,7 +189,9 @@ def derive_relationships(
     )
     permitted = registries.aggregated_permitted_relationships()
     queue = deque(
-        _initial_frontier(request.anchors, request.bounds.max_hops, memoized, entity_types, connection_types)
+        _initial_frontier(
+            request.anchors, request.bounds.max_hops, memoized, entity_types, connection_types, checkpoint
+        )
     )
     results: dict[tuple[str, str], DerivedRelationship] = {}
     seen_paths: set[tuple[str, ...]] = set()
@@ -194,13 +199,15 @@ def derive_relationships(
     truncated = False
 
     while queue:
+        if checkpoint is not None:
+            checkpoint()
         if now() - start_time > request.bounds.time_budget_seconds:
             truncated = True
             break
         current = queue.popleft()
         if len(current.path) >= request.bounds.max_hops:
             continue
-        for connection in _adjacent_connections(current.relation, memoized):
+        for connection in _adjacent_connections(current.relation, memoized, checkpoint):
             if connection.artifact_id in current.used_connection_ids:
                 continue
             next_relation = oriented_relation(connection, memoized, entity_types, connection_types)
@@ -247,30 +254,41 @@ def _initial_frontier(
     read_access: CriteriaReadAccess,
     entity_types: Mapping[EntityTypeName, EntityTypeInfo],
     connection_types: Mapping[ConnectionTypeName, ConnectionTypeInfo],
+    checkpoint: Callable[[], None] | None,
 ) -> Iterable[_FrontierItem]:
     discovered: dict[str, ConnectionRecord] = {}
     pending = deque((anchor, 0) for anchor in sorted(anchors))
     visited_entities: set[str] = set()
     while pending:
+        if checkpoint is not None:
+            checkpoint()
         entity_id, depth = pending.popleft()
         if entity_id in visited_entities or depth >= max_hops:
             continue
         visited_entities.add(entity_id)
         for connection in read_access.find_connections_for(entity_id, direction="any"):
+            if checkpoint is not None:
+                checkpoint()
             discovered.setdefault(connection.artifact_id, connection)
             neighbor = connection.target if connection.source == entity_id else connection.source
             if read_access.get_entity(neighbor) is not None:
                 pending.append((neighbor, depth + 1))
     for connection_id in sorted(discovered):
+        if checkpoint is not None:
+            checkpoint()
         relation = oriented_relation(discovered[connection_id], read_access, entity_types, connection_types)
         if relation is not None:
             yield _FrontierItem(relation, ((connection_id, "fwd"),), frozenset({connection_id}))
 
 
-def _adjacent_connections(relation: OrientedRelation, read_access: CriteriaReadAccess) -> Iterable[ConnectionRecord]:
+def _adjacent_connections(
+    relation: OrientedRelation, read_access: CriteriaReadAccess, checkpoint: Callable[[], None] | None
+) -> Iterable[ConnectionRecord]:
     seen: set[str] = set()
     for entity_id in (relation.source_id, relation.target_id):
         for connection in read_access.find_connections_for(entity_id, direction="any"):
+            if checkpoint is not None:
+                checkpoint()
             if connection.artifact_id not in seen:
                 seen.add(connection.artifact_id)
                 yield connection

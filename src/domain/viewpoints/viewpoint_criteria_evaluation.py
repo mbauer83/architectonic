@@ -105,6 +105,7 @@ def _evaluate_entity_node(
     registries: RegistrySnapshot,
     environment: EvaluationEnvironment,
 ) -> EvaluationOutcome:
+    registries.deadline.check()
     if isinstance(node, EntityCriteriaGroup):
         return evaluate_entity_criteria(
             node, entity, read_access=read_access, registries=registries, environment=environment
@@ -149,6 +150,7 @@ def _evaluate_connection_node(
     registries: RegistrySnapshot,
     environment: EvaluationEnvironment,
 ) -> EvaluationOutcome:
+    registries.deadline.check()
     if isinstance(node, ConnectionCriteriaGroup):
         return evaluate_connection_criteria(
             node, connection, read_access=read_access, registries=registries, environment=environment
@@ -207,6 +209,7 @@ def _direct_incident_matches(
 ) -> bool:
     any_match = False
     for connection in read_access.find_connections_for(entity.artifact_id, direction="any"):
+        registries.deadline.check()
         if condition.connection_criteria is not None:
             outcome = evaluate_connection_criteria(
                 condition.connection_criteria,
@@ -260,14 +263,17 @@ def _derived_incident_min_hops(
             DerivationBounds(
                 condition.max_hops or registries.derivation_max_hops,
                 registries.derivation_max_relationships,
-                registries.derivation_time_budget_seconds,
+                registries.deadline.limit(registries.derivation_time_budget_seconds),
             ),
         ),
         read_access=read_access,
         registries=registries.derivation_catalog,
+        now=registries.deadline.now,
+        checkpoint=registries.deadline.check,
     ).relationships
     min_hops: int | None = None
     for relationship in relationships:
+        registries.deadline.check()
         if condition.connection_criteria is not None and not _derived_matches(
             condition.connection_criteria, relationship.connection_type, relationship.certainty, relationship.hops
         ):

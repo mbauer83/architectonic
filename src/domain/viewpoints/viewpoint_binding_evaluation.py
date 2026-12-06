@@ -53,6 +53,7 @@ def evaluate_bindings(
 ) -> BindingEvaluationResult:
     values: dict[str, object] = {}
     for binding in bindings:
+        input.registries.deadline.check()
         environment = EvaluationEnvironment(bindings=values, parameters=parameters)
         selected = _select(binding, input, environment)
         values[binding.name] = _materialize(binding, selected, input, environment)
@@ -81,12 +82,14 @@ def evaluate_derived_attributes(
         if (entity := input.read_access.get_entity(entity_id)) is not None
     }
     for attribute in attributes:
+        input.registries.deadline.check()
         if attribute.traversal == "derived":
             batch_values = evaluate_relationship_derived_batch(attribute, tuple(entities), input, environment)
             for entity_id, value in batch_values.items():
                 values[(entity_id, attribute.name)] = value
             continue
         for entity_id, entity in entities.items():
+            input.registries.deadline.check()
             values[(entity_id, attribute.name)] = _evaluate_derived(attribute, entity, input, environment)
     return EvaluationEnvironment(
         bindings=environment.bindings, parameters=environment.parameters, derived_values=values
@@ -120,6 +123,7 @@ def _select(
             raise AssertionError("connection binding requires connection criteria")
         selected_connections: list[ConnectionRecord] = []
         for item_id in sorted(input.connection_ids):
+            input.registries.deadline.check()
             item = input.read_access.get_connection(item_id)
             if item is None:
                 continue
@@ -191,6 +195,7 @@ def _evaluate_derived(
     values: list[object] = []
     count = 0
     for connection in input.read_access.find_connections_for(entity.artifact_id, direction="any"):
+        input.registries.deadline.check()
         if not direction_matches(connection, entity.artifact_id, attribute.direction, input.registries):
             continue
         if (

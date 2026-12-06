@@ -66,6 +66,7 @@ def resolve_neighbor_inclusions(
     drift: set[str] = set()
     truncated = False
     for inclusion in inclusions:
+        registries.deadline.check()
         if inclusion.traversal == "derived":
             derived_result = _resolve_derived_inclusion(inclusion, primary_ids, read_access, registries, environment)
             expanded |= derived_result.expanded_ids
@@ -73,7 +74,9 @@ def resolve_neighbor_inclusions(
             truncated = truncated or derived_result.derivation_truncated
             continue
         for anchor_id in primary_ids:
+            registries.deadline.check()
             for connection in read_access.find_connections_for(anchor_id, direction="any"):
+                registries.deadline.check()
                 if inclusion.connection_criteria is not None:
                     outcome = evaluate_connection_criteria(
                         inclusion.connection_criteria,
@@ -125,15 +128,18 @@ def _resolve_derived_inclusion(
             DerivationBounds(
                 inclusion.max_hops or registries.derivation_max_hops,
                 registries.derivation_max_relationships,
-                registries.derivation_time_budget_seconds,
+                registries.deadline.limit(registries.derivation_time_budget_seconds),
             ),
         ),
         read_access=read_access,
         registries=registries.derivation_catalog,
+        now=registries.deadline.now,
+        checkpoint=registries.deadline.check,
     )
     expanded: set[str] = set()
     drift: set[str] = set()
     for relationship in derived_set.relationships:
+        registries.deadline.check()
         neighbor_id = relationship.target_id if relationship.source_id in primary_ids else relationship.source_id
         if neighbor_id in primary_ids:
             continue
@@ -223,7 +229,9 @@ def _select(
     drift: set[str] = set()
     if selection.traversal in {"direct", "both"}:
         for entity_id in scan_ids:
+            registries.deadline.check()
             for connection in read_access.find_connections_for(entity_id, direction="any"):
+                registries.deadline.check()
                 if connection.artifact_id in seen:
                     continue
                 if bridging is None:
@@ -267,14 +275,17 @@ def _select_derived(
             DerivationBounds(
                 selection.max_hops or registries.derivation_max_hops,
                 registries.derivation_max_relationships,
-                registries.derivation_time_budget_seconds,
+                registries.deadline.limit(registries.derivation_time_budget_seconds),
             ),
         ),
         read_access=read_access,
         registries=registries.derivation_catalog,
+        now=registries.deadline.now,
+        checkpoint=registries.deadline.check,
     )
     included: list[DerivedRelationship] = []
     for relationship in derived_set.relationships:
+        registries.deadline.check()
         if bridging is None:
             structural = relationship.source_id in scan_ids and relationship.target_id in scan_ids
         else:
