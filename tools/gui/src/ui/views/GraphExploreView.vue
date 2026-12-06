@@ -271,7 +271,7 @@ const onNodeDblClick = (n: GraphNode) => {
   // A viewpoint's result is a fixed population — no incremental expand/collapse.
   if (selectedViewpointSlug.value !== null) return
   if (n.expanded) {
-    collapseNode(n.id)
+    collapseNode(n.id, rootId.value)
     relayoutForMode(n.id)
   } else {
     expandNode(n.id)

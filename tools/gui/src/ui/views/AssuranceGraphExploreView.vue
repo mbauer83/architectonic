@@ -225,7 +225,7 @@ const onNodeDblClick = (n: GraphNode) => {
   // half, walking a neighbourhood is one-way: every double-click adds, nothing removes, and
   // the only way back to a readable graph is to reload and start over.
   if (n.expanded) {
-    collapseNode(n.id)
+    collapseNode(n.id, rootId.value)
     relayout(n.id)
     return
   }
