@@ -90,6 +90,10 @@ def acceptable_password(identity: Identity, password: str, *, login: str, displa
     context = PasswordContext(login=login, display_name=display_name, host=identity.host_name)
     if refusal := password_refusal(password, context):
         raise IdentityRefused(refusal.code, refusal.message)
+    if identity.breached_passwords is not None and identity.breached_passwords.contains(password):
+        raise IdentityRefused(
+            "password_breached", "This password has been exposed in a breach of another service; choose another.",
+        )
 
 
 def create_account(

@@ -160,6 +160,7 @@ state these conditions under the field.
 | `auth.trusted_proxies` | `[]` | Addresses or ranges of reverse proxies whose forwarding header is believed. |
 | `auth.client_address_header` | `X-Forwarded-For` | The header a trusted proxy reports the client address in. |
 | `auth.identity_store` | `.arch/identity/` in the workspace | Directory (or file) of the identity store. |
+| `auth.breached_passwords` | — | A directory of range files of passwords exposed in breaches. A password listed there is refused. See [below](#breached-passwords). |
 | `auth.revocation_journal` | `.arch/identity-journal/` in the workspace | Directory of the revocation journal. Keep it on a different volume than the identity store. |
 | `auth.token_default_days` | `30` | Lifetime of a token whose owner states none. |
 | `auth.token_max_days` | `90` | Longest lifetime a token may be given. At most 90. |
@@ -210,6 +211,15 @@ address the latest came. System administrators are given a notice when the count
 its last sign-in reaches the limit, and again each time it doubles. The count is by client address as
 the backend observes it: behind a reverse proxy, state `auth.trusted_proxies`, or every login is counted
 under the proxy's address.
+
+### Breached passwords
+
+`auth.breached_passwords` names a directory of range files of passwords exposed in breaches, in the
+layout the Pwned Passwords downloader writes with one file per hash prefix: `<PREFIX>.txt` for each
+five-character prefix of a SHA-1 hash, each line the rest of a hash and a count (`SUFFIX:COUNT`). A
+password whose hash is listed there is refused wherever a password is set. The lookup reads the
+directory only, so a deployment without outbound access can use it. A backend whose setting names a
+directory with no range files in it does not start.
 
 &nbsp;
 

@@ -46,6 +46,7 @@ _DEFAULTS: dict[str, object] = {
     "trusted_proxies": [],
     "client_address_header": "X-Forwarded-For",
     "identity_store": None,
+    "breached_passwords": None,
     "revocation_journal": None,
     "token_default_days": 30,
     "token_max_days": TOKEN_LIFETIME_CEILING_DAYS,
@@ -95,6 +96,8 @@ class AuthSettings:
     trusted_proxies: tuple[str, ...]
     client_address_header: str
     identity_store: str | None
+    #: A directory of k-anonymity range files of breached passwords; None checks none.
+    breached_passwords: str | None
     revocation_journal: str | None
     token_default_days: int
     token_max_days: int
@@ -298,6 +301,7 @@ def auth_settings_from(stated: Mapping[str, object]) -> AuthSettings:
         trusted_proxies=_texts(section, "trusted_proxies"),
         client_address_header=_optional_text(section, "client_address_header") or "X-Forwarded-For",
         identity_store=_optional_text(section, "identity_store"),
+        breached_passwords=_optional_text(section, "breached_passwords"),
         revocation_journal=_optional_text(section, "revocation_journal"),
         token_default_days=min(_positive(section, "token_default_days"), token_max_days),
         token_max_days=token_max_days,
