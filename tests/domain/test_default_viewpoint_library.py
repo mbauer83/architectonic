@@ -95,6 +95,16 @@ def test_the_archimate_examples_are_offered_as_diagram_scopes_and_the_rest_as_qu
     assert {slug for slug, role in roles.items() if role == "question"} == set(roles) - _KNOWN_SLUGS
 
 
+def test_the_realization_scopes_draw_modelled_connections_only() -> None:
+    """Derived connections among everything a realization scope includes outnumbered the model's own: an
+    unanchored goal realization drew 3,324 connections from a model holding 1,742."""
+    shipped_only = load_module_viewpoint_catalog(_ARCH_PACKAGE_DIR)
+    for slug in ("goal-realization", "outcome-realization", "requirements-realization"):
+        definition = shipped_only.get(slug)
+        assert definition is not None and definition.query is not None, slug
+        assert definition.query.connections.traversal == "direct", slug
+
+
 def test_every_definition_passes_save_mode_validation() -> None:
     for definition in _CATALOGS.viewpoints.entries:
         issues = validate_viewpoint_definition(

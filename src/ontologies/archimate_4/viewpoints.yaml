@@ -810,7 +810,7 @@ viewpoints:
   representation_types:
   - archimate-motivation
 - slug: goal-realization
-  version: 2
+  version: 3
   name: Goal Realization
   role: diagram-scope
   description: 'Goal Realization (Table C-16, realization). Assessed targets are goals: a goal is REALIZED
@@ -858,7 +858,7 @@ viewpoints:
       max_hops: 4
       connection_criteria: *id001
     connections:
-      traversal: both
+      traversal: direct
   presentation:
     representation: exploration
     target_types:
@@ -904,7 +904,7 @@ viewpoints:
   - archimate-motivation
   selection_mode: query
 - slug: requirements-realization
-  version: 2
+  version: 3
   name: Requirements Realization
   role: diagram-scope
   description: 'Requirements Realization (Table C-17, realization). Assessed targets are requirements:
@@ -952,7 +952,7 @@ viewpoints:
       max_hops: 4
       connection_criteria: *id003
     connections:
-      traversal: both
+      traversal: direct
   presentation:
     representation: exploration
     target_types:
@@ -1184,7 +1184,7 @@ viewpoints:
   representation_types:
   - archimate-strategy
 - slug: outcome-realization
-  version: 2
+  version: 3
   name: Outcome Realization
   role: diagram-scope
   description: 'Outcome Realization (Table C-22, realization). Assessed targets are outcomes: a outcome
@@ -1228,7 +1228,7 @@ viewpoints:
       max_hops: 4
       connection_criteria: *id004
     connections:
-      traversal: both
+      traversal: direct
   presentation:
     representation: exploration
     target_types:
