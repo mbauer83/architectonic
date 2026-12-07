@@ -270,11 +270,13 @@ _UNRESTRICTED: dict[str, Unrestricted] = {
         _WRITE_INTEGRITY, "a diagram is reconciled with the whole model it draws"),
     "src/infrastructure/cli/artifact_query_cli.py::main": Unrestricted(_HOST, "arch-query, run by the operator"),
     "src/infrastructure/derivation_strategy_wiring.py::viewpoint_execution_derive": Unrestricted(
-        _LISTED, "a candidate's derived set is evaluated over everything, for whoever refreshes it"),
+        _THE_WHOLE, "a derived set is stored for every reader of its diagram, so it is evaluated over the whole; "
+        "refresher_reach answers it only to a refresher who reads all it reaches, and the stored set is read "
+        "through the diagram, which the scoped store hides from a reader who cannot see all it selects"),
 }
 
 #: Shrink-only: a fixed path leaves the list, and nothing joins it.
-_LISTED_AT_MOST = 1
+_LISTED_AT_MOST = 0
 
 
 def _unrestricted_reads() -> set[str]:

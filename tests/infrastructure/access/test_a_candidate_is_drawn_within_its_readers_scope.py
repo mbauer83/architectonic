@@ -13,17 +13,12 @@ diagram the reader cannot read as one drawn on a diagram that is not stored. Not
 
 from __future__ import annotations
 
-import asyncio
 import json
 import re
 from pathlib import Path
 from typing import Any
 
 import pytest
-from mcp.server.context import ServerRequestContext
-from mcp.shared.exceptions import MCPError
-from mcp.types import CallToolRequestParams
-from starlette.requests import Request
 
 from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
@@ -33,16 +28,15 @@ from src.domain.artifact_id import connection_id, stable_conn_id
 from src.domain.identity.token_scope import TokenScope
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.artifact_index import shared_artifact_index
-from src.infrastructure.backend.authentication import PRINCIPAL_KEY
 from src.infrastructure.candidates.service import CandidateService
 from src.infrastructure.mcp import mcp_artifact_server
-from src.infrastructure.mcp.operation_server import enforce_tool_access
 from src.infrastructure.rendering.generate_static_includes import generate_static_includes
 from src.infrastructure.rest.routers import state
 from tests.support.access_fixtures import ENGAGEMENT, ServedAccounts, out_of_the_way_of_the_limits, serving_accounts
 from tests.support.identity_fixtures import NOW, account
 from tests.support.scoped_corpus import INSIDE, OPEN_A, OPEN_B, OPEN_VIEW, diagram_in
 from tests.support.search_visibility_fixtures import write_file
+from tests.support.tool_calls import called_as
 
 GOAL = "GOL@1000000301.Goal.widget-goal"
 TOWARDS_A = stable_conn_id(connection_id(GOAL, OPEN_A, "archimate-association"))
@@ -138,23 +132,7 @@ Served = tuple[ServedAccounts, Path, Any, dict[str, str]]
 def _tool(served: Served, mount: Any, tool: str, arguments: dict[str, Any]) -> str:
     accounts, root, wendy, _candidates = served
     _serve(root)
-    request = Request({"type": "http", "app": accounts.app, "state": {PRINCIPAL_KEY: wendy}, "headers": []})
-    params = {"name": tool, "arguments": {**arguments, "repo_root": str(root)}}
-    context = ServerRequestContext(
-        session=None, lifespan_context=None, protocol_version=None,  # type: ignore[arg-type]
-        method="tools/call", params=params, request_id=1, request=request,
-    )
-    entry = mount._lowlevel_server.get_request_handler("tools/call")  # noqa: SLF001
-
-    async def the_tool(ctx: Any) -> Any:
-        return await entry.handler(ctx, CallToolRequestParams(name=tool, arguments=params["arguments"]))
-
-    try:
-        answer = asyncio.run(enforce_tool_access(context, the_tool))
-    except MCPError as refusal:
-        return f"refused {refusal} {refusal.data}"
-    wire = answer.model_dump(by_alias=True, mode="json") if hasattr(answer, "model_dump") else dict(answer)
-    return json.dumps(wire, sort_keys=True)
+    return called_as(accounts, wendy, mount, tool, arguments, root)
 
 
 def _mcp(served: tuple[ServedAccounts, Path, Any, dict[str, str]], candidate: str) -> dict[str, str]:

@@ -95,15 +95,18 @@ def _refresh_derivation(
         raise ValueError(f"Derivation '{derivation_id}' not found in diagram '{artifact_id}'")
 
     from src.application.derivation.refresh import compute_derivation_diff  # noqa: PLC0415
+    from src.application.derivation.refresher_reach import answered_to  # noqa: PLC0415
     from src.infrastructure.artifact_index import shared_artifact_index  # noqa: PLC0415
+    from src.infrastructure.mcp.artifact_mcp.context import repo_cached  # noqa: PLC0415
 
     roots = [Path(p) for p in key.split("|") if p]
     index = shared_artifact_index(roots)
     catalogs = process_runtime_catalogs()
+    # Over the whole repository, whoever refreshes: what it selects is stored for every reader of the diagram.
     diff = compute_derivation_diff(
         path, parsed.frontmatter, vd_entry, index, catalogs.derivation, ontology_catalog=catalogs.module_catalog,
     )
-    return diff.to_dict()
+    return answered_to(diff, whole=index, seen=repo_cached(key)).to_dict()
 
 
 # ---------------------------------------------------------------------------

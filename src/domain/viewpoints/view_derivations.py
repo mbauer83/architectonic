@@ -242,3 +242,24 @@ def view_derivation_to_dict(vd: ViewDerivation) -> dict[str, object]:
 
 def view_derivations_to_raw(vds: list[ViewDerivation]) -> list[dict[str, object]]:
     return [view_derivation_to_dict(vd) for vd in vds]
+
+
+def selected_ids(frontmatter: Mapping[str, object]) -> frozenset[str]:
+    """Every entity and connection a diagram's ``view_derivations`` select or set aside, by id as stored.
+
+    What a derivation selects is what the diagram records of the model as much as what it draws: whoever
+    reads the diagram reads these ids. An entry whose selection is not a mapping selects nothing; one that is
+    is read as `parse_view_derivation` reads it, with nothing else of the entry asked for.
+    """
+    raw = frontmatter.get("view_derivations")
+    entries = raw if isinstance(raw, list) else []
+    selections = [
+        _parse_selection(entry["selection"])
+        for entry in entries if isinstance(entry, dict) and isinstance(entry.get("selection"), dict)
+    ]
+    return frozenset(
+        one for selection in selections for one in (
+            *selection.included_entity_ids, *selection.excluded_entity_ids,
+            *selection.included_connection_ids, *selection.excluded_connection_ids,
+        )
+    )
