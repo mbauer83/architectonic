@@ -76,6 +76,8 @@ class SPAStaticFiles(StaticFiles):
         try:
             response = await super().get_response(path, scope)
         except StarletteHTTPException as exc:
+            if exc.status_code == 405:
+                raise StarletteHTTPException(405, headers={"Allow": "GET, HEAD"}) from exc
             last_segment = path.rsplit("/", 1)[-1]
             if (
                 exc.status_code == 404
