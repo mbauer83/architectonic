@@ -23,6 +23,7 @@ from typing import Any
 from src.application.assurance.engagement_assignment import SoleEngagement, no_engagement
 from src.application.assurance.node_sorting import resolve_node_sort
 from src.domain.assurance.assurance_node_types import NODE_UPDATABLE
+from src.domain.assurance.classification import TLP_CLEAR
 from src.domain.assurance.node_search import rank_node_matches
 from src.domain.clock import utc_now_iso
 from src.infrastructure.assurance._edge_records import as_edge_records
@@ -182,7 +183,7 @@ class PocketBaseAssuranceStore(
         name: str,
         *,
         status: str = "draft",
-        tlp: str = "TLP:WHITE",
+        tlp: str = TLP_CLEAR,
         concern_class: str | None = None,
         disposition: str | None = None,
         uca_type: str | None = None,

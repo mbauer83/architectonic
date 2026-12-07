@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS assurance_analyses (
     method                 TEXT NOT NULL,
     architecture_anchor_id TEXT NOT NULL DEFAULT '',
     status                 TEXT NOT NULL DEFAULT 'draft',
-    tlp                    TEXT NOT NULL DEFAULT 'TLP:WHITE',
+    tlp                    TEXT NOT NULL DEFAULT 'TLP:CLEAR',
     created_at             TEXT NOT NULL,
     updated_at             TEXT NOT NULL,
     engagement             TEXT
@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS assurance_nodes (
     node_type       TEXT NOT NULL,
     name            TEXT NOT NULL,
     status          TEXT NOT NULL DEFAULT 'draft',
-    tlp             TEXT NOT NULL DEFAULT 'TLP:WHITE',
+    tlp             TEXT NOT NULL DEFAULT 'TLP:CLEAR',
     concern_class   TEXT,
     disposition     TEXT,
     uca_type        TEXT,

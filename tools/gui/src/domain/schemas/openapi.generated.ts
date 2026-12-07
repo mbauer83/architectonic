@@ -9938,7 +9938,7 @@ export interface components {
             status: string;
             /**
              * Tlp
-             * @default TLP:WHITE
+             * @default TLP:CLEAR
              */
             tlp: string;
         };
@@ -10316,7 +10316,7 @@ export interface components {
             status: string;
             /**
              * Tlp
-             * @default TLP:WHITE
+             * @default TLP:CLEAR
              */
             tlp: string;
             /** Uca Type */

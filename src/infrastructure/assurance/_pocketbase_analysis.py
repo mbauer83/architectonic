@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable, Collection
 from typing import TYPE_CHECKING, Any
 
+from src.domain.assurance.classification import TLP_CLEAR
 from src.infrastructure.assurance._analysis_records import (
     apply_analysis_update,
     as_analysis_record,
@@ -161,7 +162,7 @@ class RestAnalysisStoreMixin:
         method: str,
         architecture_anchor_id: str = "",
         *,
-        tlp: str = "TLP:WHITE",
+        tlp: str = TLP_CLEAR,
         status: str = "draft",
         engagement: str | None = None,
     ) -> str:

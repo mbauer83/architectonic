@@ -23,6 +23,7 @@ from src.domain.assurance.assurance_analysis import (
     ANALYSIS_UPDATABLE,
     permitted_analysis_updates,
 )
+from src.domain.assurance.classification import TLP_CLEAR
 from src.domain.clock import utc_now_iso as _now_iso
 from src.infrastructure.assurance._id_utils import make_analysis_id
 
@@ -105,7 +106,7 @@ def new_analysis_record(
     method: str,
     architecture_anchor_id: str = "",
     *,
-    tlp: str = "TLP:WHITE",
+    tlp: str = TLP_CLEAR,
     status: str = "draft",
     engagement: str | None = None,
 ) -> dict[str, object]:
@@ -272,7 +273,7 @@ class FileAnalysisStoreMixin:
         method: str,
         architecture_anchor_id: str = "",
         *,
-        tlp: str = "TLP:WHITE",
+        tlp: str = TLP_CLEAR,
         status: str = "draft",
         engagement: str | None = None,
     ) -> str:

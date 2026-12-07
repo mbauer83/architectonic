@@ -23,6 +23,7 @@ from src.application.assurance.engagement_assignment import SoleEngagement, no_e
 from src.application.assurance.node_sorting import sorted_node_dicts
 from src.domain.assurance.arch_ref_identity import refs_to_retarget
 from src.domain.assurance.assurance_node_types import NODE_UPDATABLE
+from src.domain.assurance.classification import TLP_CLEAR
 from src.domain.assurance.node_search import rank_node_matches
 from src.domain.clock import utc_now_iso as _now_iso
 from src.infrastructure.assurance._analysis_records import ANALYSES_DIR, GROUPS_DIR, FileAnalysisStoreMixin
@@ -155,7 +156,7 @@ class PrivateGitAssuranceStore(
         name: str,
         *,
         status: str = "draft",
-        tlp: str = "TLP:WHITE",
+        tlp: str = TLP_CLEAR,
         concern_class: str | None = None,
         disposition: str | None = None,
         uca_type: str | None = None,

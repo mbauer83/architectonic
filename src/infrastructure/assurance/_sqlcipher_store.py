@@ -26,6 +26,7 @@ from typing import Any
 from src.application.assurance.engagement_assignment import SoleEngagement, no_engagement
 from src.application.assurance.node_sorting import resolve_node_sort
 from src.domain.assurance.assurance_node_types import NODE_UPDATABLE
+from src.domain.assurance.classification import TLP_CLEAR
 from src.infrastructure.assurance import _credential_accounts as accounts
 from src.infrastructure.assurance import _sqlcipher_analysis as _analysis
 from src.infrastructure.assurance._edge_records import as_edge_records
@@ -141,7 +142,7 @@ class SQLCipherAssuranceStore(SqlFmeaAssessmentMixin, SqlArchRefMixin):
         method: str,
         architecture_anchor_id: str = "",
         *,
-        tlp: str = "TLP:WHITE",
+        tlp: str = TLP_CLEAR,
         status: str = "draft",
         engagement: str | None = None,
     ) -> str:
@@ -252,7 +253,7 @@ class SQLCipherAssuranceStore(SqlFmeaAssessmentMixin, SqlArchRefMixin):
         name: str,
         *,
         status: str = "draft",
-        tlp: str = "TLP:WHITE",
+        tlp: str = TLP_CLEAR,
         concern_class: str | None = None,
         disposition: str | None = None,
         uca_type: str | None = None,

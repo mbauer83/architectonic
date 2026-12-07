@@ -9,6 +9,8 @@ from __future__ import annotations
 from collections.abc import Collection, Sequence
 from typing import Protocol, runtime_checkable
 
+from src.domain.assurance.classification import TLP_CLEAR
+
 
 @runtime_checkable
 class ConfidentialAssuranceStore(Protocol):
@@ -35,7 +37,7 @@ class ConfidentialAssuranceStore(Protocol):
         method: str,
         architecture_anchor_id: str = "",
         *,
-        tlp: str = "TLP:WHITE",
+        tlp: str = TLP_CLEAR,
         status: str = "draft",
         engagement: str | None = None,
     ) -> str: ...
@@ -140,7 +142,7 @@ class ConfidentialAssuranceStore(Protocol):
         name: str,
         *,
         status: str = "draft",
-        tlp: str = "TLP:WHITE",
+        tlp: str = TLP_CLEAR,
         concern_class: str | None = None,
         disposition: str | None = None,
         uca_type: str | None = None,
