@@ -19,12 +19,12 @@ from src.application.operation_catalog import (
     OPERATION_CATALOG,
     SECTION_OPERATIONS,
 )
+from src.application.sync_authority import WORKFLOW_ACTIONS
 from src.infrastructure.candidate_wire import RecordedEdit
 from src.infrastructure.diagram_layout_wire import ArrangeIntent
 from src.infrastructure.mcp.artifact_mcp.mutation_registration import MUTATION_TOOL_MANIFEST
 from src.infrastructure.rest.route_policy._candidates import CANDIDATE_ROWS
 from src.infrastructure.rest.routers.rest_mutation_manifest import REST_MUTATION_MANIFEST
-from src.infrastructure.rest.routers.sync._authority import WORKFLOW_ACTIONS
 from src.infrastructure.write.artifact_write.canvas_commands import CanvasCommand
 
 

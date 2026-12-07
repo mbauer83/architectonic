@@ -133,6 +133,7 @@ def test_only_the_genuinely_nullary_tools_serve_an_empty_input_schema() -> None:
         # any type name to filter by. Filtering is `artifact_authoring_guidance(filter=[...])`.
         "artifact_help": "the unfiltered catalogue; filtering is artifact_authoring_guidance",
         "artifact_query_caller_access": "the caller and engagement come from the request",
+        "artifact_query_sync_status": "sync status covers the addressed engagement and its baseline together",
         # Its answer *is* the store-wide roster: it enumerates which architecture entities carry an
         # active signal snapshot, so a caller needs no out-of-band lookup. Scoping it to one entity
         # would defeat the read; that question is `assurance_security_metrics(anchor_entity_id=…)`.

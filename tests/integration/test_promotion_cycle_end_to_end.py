@@ -21,11 +21,11 @@ import pytest
 from src.application.artifacts.query import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import combined_artifact_index, shared_artifact_index
+from src.infrastructure.backend import sync_status_cache
 from src.infrastructure.git import enterprise_sync_state
 from src.infrastructure.git.git_sync import GitSyncManager
 from src.infrastructure.git.git_sync_enterprise import sync_enterprise
 from src.infrastructure.rest.routers import state as gui_state
-from src.infrastructure.rest.routers.sync import status_cache as sync_status_cache
 from src.infrastructure.workspace.mutation_gate import get_workspace_gate
 from src.infrastructure.write.authorized_mutation_executor import build_workspace_mutation_executor
 from src.infrastructure.write.mutation_executor_registry import install_mutation_executor

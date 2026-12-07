@@ -44,6 +44,7 @@ from src.infrastructure.mcp.artifact_mcp.scratchpad_tools import (
     register_scratchpad_read_tools,
     register_scratchpad_write_tools,
 )
+from src.infrastructure.mcp.artifact_mcp.sync_status_tools import register_sync_status_tools
 from src.infrastructure.mcp.artifact_mcp.verify_tools import (  # noqa: F401
     artifact_verify,
     artifact_verify_all,
@@ -91,6 +92,7 @@ mcp_read = OperationServer(
 
 register_query_tools(mcp_read)
 register_caller_access_tools(mcp_read)
+register_sync_status_tools(mcp_read)
 register_verify_tools(mcp_read)
 register_scratchpad_read_tools(mcp_read)
 register_change_read_tools(mcp_read)

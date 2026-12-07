@@ -82,6 +82,7 @@ READ_TOOL_RESPONSES: Mapping[str, ResponseContract] = MappingProxyType({
     # ── architecture repository ─────────────────────────────────────────────
     "artifact_query_stats": CATALOG,
     "artifact_query_caller_access": ITEM,
+    "artifact_query_sync_status": CATALOG,
     "artifact_query_list_artifacts": PAGE,
     "artifact_query_read_artifact": ITEM,
     "artifact_query_document_tables": ITEM,

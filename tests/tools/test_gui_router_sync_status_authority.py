@@ -7,6 +7,7 @@ rows (accumulating+clean+ahead=0, pending+dirty) are reported faithfully.
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 
 import pytest
@@ -14,11 +15,14 @@ import pytest
 from src.application.artifacts.query import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.operation_catalog import OPERATION_CATALOG
+from src.application.response_shaping import omit_nulls
+from src.application.sync_authority import operation_intent
 from src.infrastructure.artifact_index import shared_artifact_index
+from src.infrastructure.backend import sync_status_cache
 from src.infrastructure.git import enterprise_branch_lifecycle, enterprise_sync_state, git_work_commits
+from src.infrastructure.mcp.mcp_artifact_server import mcp_read
 from src.infrastructure.rest.routers import state as gui_state
-from src.infrastructure.rest.routers.sync import status_cache as sync_status_cache
-from src.infrastructure.rest.routers.sync._authority import operation_intent
+from src.infrastructure.rest.routers.rest_mutation_manifest import REST_MUTATION_MANIFEST
 from src.infrastructure.rest.routers.sync.router import router as sync_router
 from src.infrastructure.workspace.mutation_gate import get_workspace_gate
 from src.infrastructure.write.authorized_mutation_executor import build_workspace_mutation_executor
@@ -69,6 +73,33 @@ def _authority(client) -> dict:
     return response.json()["authority"]
 
 
+def test_mcp_sync_status_matches_rest_and_observes_live_authority(workspace) -> None:
+    client, _, enterprise = workspace
+    tool = mcp_read._tool_manager._tools["artifact_query_sync_status"].fn
+    enterprise_sync_state.record_block(enterprise, "fetch_failed", "origin unreachable")
+    with get_workspace_gate().blocking_writes("sync_in_progress"):
+        response = client.get("/api/sync/status")
+        assert response.is_success, response.text
+        result = asyncio.run(tool())
+        assert omit_nulls(result) == omit_nulls(response.json())
+        assert result["authority"]["block_kind"] == "sync_in_progress"
+        assert result["enterprise"]["health"]["reason"] == "fetch_failed"
+
+
+def test_status_measurements_belong_to_the_engagement_that_was_read(workspace, tmp_path: Path) -> None:
+    client, _, _ = workspace
+    assert client.get("/api/sync/status").json()["engagement"]["has_uncommitted_changes"] is False
+
+    other, enterprise = build_workflow_pair(tmp_path / "other")
+    write_entity(other, "REQ@1000001010.StaNew.other-engagement", "Uncommitted in the other engagement")
+    repo = ArtifactRepository(shared_artifact_index([other]), scope=UNRESTRICTED)
+    gui_state.init_state(repo, other, enterprise)
+
+    result = client.get("/api/sync/status")
+    assert result.is_success, result.text
+    assert result.json()["engagement"]["has_uncommitted_changes"] is True
+
+
 class TestAuthorityFreshness:
     def test_live_gate_transition_is_visible_immediately(self, workspace) -> None:
         client, _, _ = workspace
@@ -108,7 +139,7 @@ class TestAuthorityFreshness:
             during = _authority(client)
         assert during["denied_operations"]["diagram.layout.place"] == {"denied": True, "code": "sync_in_progress"}
         for name, decision in during["denied_operations"].items():
-            assert decision == during["denied_intents"][operation_intent(name)], name
+            assert decision == during["denied_intents"][operation_intent(name, REST_MUTATION_MANIFEST)], name
 
     def test_an_enterprise_artifact_is_written_in_place_only_in_admin_mode(self, workspace) -> None:
         """What the detail pages read instead of fetching the backend's mode themselves."""

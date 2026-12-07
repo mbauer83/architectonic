@@ -198,8 +198,8 @@ async def _on_repo_changed(repo_path: Path) -> None:
         roots = {served.root.resolve(), *([served.enterprise_root.resolve()] if served.enterprise_root else [])}
         if moved in roots:
             await asyncio.to_thread(served.repo.refresh)
+    from src.infrastructure.backend.sync_status_cache import invalidate_sync_status_cache  # noqa: PLC0415
     from src.infrastructure.rest.routers.events import event_bus  # noqa: PLC0415
-    from src.infrastructure.rest.routers.sync.status_cache import invalidate_sync_status_cache  # noqa: PLC0415
 
     invalidate_sync_status_cache(repo=repo_path)
     await event_bus.publish(
@@ -302,7 +302,7 @@ def _build_app(  # type: ignore[no-untyped-def]
                     "Starting git-sync for repos: %s",
                     ", ".join(f"{r.path}({r.role})" for r in git_repos),
                 )
-                from src.infrastructure.rest.routers.sync.status_cache import invalidate_sync_status_cache
+                from src.infrastructure.backend.sync_status_cache import invalidate_sync_status_cache
 
                 sync_mgr = GitSyncManager(
                     git_repos,

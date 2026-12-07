@@ -23,6 +23,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
+from src.infrastructure.backend import sync_status_cache
 from src.infrastructure.git.credential_refusal import GitCredentialsRequired
 from src.infrastructure.git.review_link import review_url_for
 from src.infrastructure.rest.contracts.error_responses import (
@@ -39,7 +40,6 @@ from src.infrastructure.rest.contracts.sync import (
 )
 from src.infrastructure.rest.routers._openapi import CREDENTIALS_RESPONSES, TAG_SYNC, error_response
 from src.infrastructure.rest.routers._operator_gate import LOCAL_OPERATOR_RESPONSES, require_local_operator
-from src.infrastructure.rest.routers.sync import status_cache as sync_status_cache
 
 logger = logging.getLogger(__name__)
 
@@ -93,14 +93,6 @@ async def sync_changes(repo: Literal["engagement", "enterprise"] = "engagement")
 
     artifacts = await asyncio.to_thread(list_changes, root)
     return {"repo": repo, "artifacts": artifacts}
-
-
-def _status_label(status: str) -> str:
-    return {
-        "synced": "Up to date",
-        "accumulating": "Changes in progress",
-        "pending": "Awaiting team review",
-    }.get(status, status)
 
 
 # ---------------------------------------------------------------------------

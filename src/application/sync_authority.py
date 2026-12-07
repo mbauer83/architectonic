@@ -14,12 +14,14 @@ by the intent of the REST operation that carries it, so it is never more permiss
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any, Literal
 
 from src.application.mutation_authorization import (
     AuthorizationSnapshot,
     DiscardWrite,
     MutationDenied,
+    MutationIntent,
     MutationRequest,
     PromotionWrite,
     ProposalWrite,
@@ -27,7 +29,6 @@ from src.application.mutation_authorization import (
 )
 from src.application.mutation_policy import authorize
 from src.application.operation_catalog import OPERATION_CATALOG
-from src.infrastructure.rest.routers.rest_mutation_manifest import REST_MUTATION_MANIFEST
 
 BlockKind = Literal["none", "read_only", "sync_in_progress", "sync_health"]
 
@@ -87,13 +88,15 @@ def _block_kind(snapshot: AuthorizationSnapshot) -> BlockKind:
     return "none"
 
 
-def operation_intent(name: str) -> str:
+def operation_intent(name: str, intents: Mapping[str, MutationIntent]) -> MutationIntent:
     """The intent an operation of the catalog is decided by: that of the REST operation carrying it."""
-    carriers = sorted(OPERATION_CATALOG[name].carriers & REST_MUTATION_MANIFEST.keys())
-    return REST_MUTATION_MANIFEST[carriers[0]]
+    carriers = sorted(OPERATION_CATALOG[name].carriers & intents.keys())
+    return intents[carriers[0]]
 
 
-def authority_projection(snapshot: AuthorizationSnapshot) -> dict[str, Any]:
+def authority_projection(
+    snapshot: AuthorizationSnapshot, intents: Mapping[str, MutationIntent],
+) -> dict[str, Any]:
     """The per-intent authority view every status response carries."""
     denied: dict[str, dict[str, Any]] = {}
     for action in WORKFLOW_ACTIONS:
@@ -111,5 +114,5 @@ def authority_projection(snapshot: AuthorizationSnapshot) -> dict[str, Any]:
         "blocked_reason": snapshot.sync_health.reason,
         "blocked_message": snapshot.sync_health.message or None,
         "denied_intents": denied,
-        "denied_operations": {name: denied[operation_intent(name)] for name in OPERATION_CATALOG},
+        "denied_operations": {name: denied[operation_intent(name, intents)] for name in OPERATION_CATALOG},
     }

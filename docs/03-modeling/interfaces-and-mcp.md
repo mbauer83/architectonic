@@ -55,6 +55,7 @@ looking entirely normal. See
 | `artifact_query_read_artifact` | Read-only | Read one artifact by artifact_id. |
 | `artifact_query_search_artifacts` | Read-only | Search artifacts by text query. |
 | `artifact_query_stats` | Read-only | Return model statistics: total entity/connection/diagram counts and breakdowns by domain, connection type, and group. |
+| `artifact_query_sync_status` | Read-only | Read sync status for the addressed engagement and its enterprise baseline. |
 | `artifact_query_viewpoint` | Read-only | action='list': browse the effective merged viewpoint catalog — per viewpoint its slug, version, name, purpose, stakeholders, concerns, parameters, whether it is pinned (engagement-local quick access) and, for a fork, its origin and whether it is stale. |
 | `artifact_query_witness_chain` | Read-only | The witness chain of one derived connection from a viewpoint execution, as an ordered source-to-target walk of the modelled connections it rests on: each step's connection_id, connection_type, source, target, hop_index and direction (forward, or reverse where the walk runs against the authored order). |
 | `artifact_verify` | Read-only | Verify one file or all model files. |

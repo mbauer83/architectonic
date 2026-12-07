@@ -109,8 +109,8 @@ def test_aliases_are_read_from_the_ssh_config_by_ssh(tmp_path: Path) -> None:
 
 
 def test_a_pending_submission_reports_its_link_and_another_state_does_not(tmp_path: Path) -> None:
+    from src.infrastructure.backend.sync_status_cache import _review_url_while_pending
     from src.infrastructure.git import enterprise_sync_state
-    from src.infrastructure.rest.routers.sync.status_cache import _review_url_while_pending
 
     repo = tmp_path / "enterprise"
     repo.mkdir()
