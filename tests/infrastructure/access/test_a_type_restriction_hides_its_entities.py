@@ -19,6 +19,7 @@ import pytest
 from starlette.testclient import TestClient
 
 from src.application.access.default_policies import READER
+from src.application.access.reader_visibility import NO_SPACES, visibility_of
 from src.application.access.scope_mask import Cell, MaskKey, ScopeMask
 from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED, Readable, VisibilityScope
@@ -28,7 +29,7 @@ from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state
 from tests.support.access_fixtures import ENGAGEMENT, ServedAccounts, serving_accounts
 from tests.support.identity_fixtures import account
-from tests.support.scoped_corpus import OPEN_A, two_group_repository
+from tests.support.scoped_corpus import OPEN_A, OPEN_DOC, two_group_repository
 from tests.support.search_visibility_fixtures import entity_md, write_file
 
 GOAL = "GOL@1000000301.Goal.widget-goal"
@@ -80,6 +81,32 @@ def test_entities_of_the_withheld_type_are_absent_and_the_rest_are_read(served: 
     assert GOAL in found and OPEN_A not in found
     assert grace.get(f"/api/entities/{OPEN_A}").status_code == 404, "absent, as an unknown id is"
     assert grace.get("/api/stats").json()["entities"] == 1
+
+
+def test_a_type_restriction_hides_nothing_of_another_kind(served: ServedAccounts) -> None:
+    """Types are entity types. Withheld from every kind, they once hid every diagram, document and relation
+    from a reader held from one type of entity: none of those rows has an entity type to be admitted by."""
+    grace = _grace(served)
+
+    listed = {item["artifact_id"] for item in grace.get("/api/documents", params={"limit": 200}).json()["items"]}
+
+    assert OPEN_DOC in listed
+    assert grace.get(f"/api/documents/{OPEN_DOC}").status_code == 200
+
+
+def test_only_the_entity_kind_has_types_withheld() -> None:
+    kinds = ("entity", "connection", "diagram", "document")
+    readable = {Cell(ENGAGEMENT, None, kind) for kind in kinds} | {Cell(ENGAGEMENT, None, "entity", "goal")}
+
+    scope = visibility_of(
+        _mask(readable=readable, types=frozenset({"goal", "requirement"})),
+        engagement=ENGAGEMENT, kinds=kinds, content=NO_SPACES,
+    )
+
+    assert scope.readable is not None
+    assert {entry.kind: entry.types_withheld for entry in scope.readable if entry.kind in kinds} == {
+        "entity": {"requirement"}, "connection": frozenset(), "diagram": frozenset(), "document": frozenset(),
+    }
 
 
 def _mask(*, readable: set[Cell], types: frozenset[str]) -> ScopeMask:
