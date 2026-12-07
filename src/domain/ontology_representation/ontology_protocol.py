@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, Protocol, TypeAlias, runtime_checkable
 
@@ -69,6 +69,10 @@ __all__ = [
 PrimaryOntology: TypeAlias = "OntologyModule | _FreeOntologyType"
 
 ModuleClass = Literal["architecture", "assurance"]
+
+#: A diagram type's own finishing of the SVG PlantUML drew of one of its diagrams: the finished SVG, and a
+#: warning for anything it could not finish.
+PictureFinish: TypeAlias = Callable[[str], tuple[str, list[str]]]
 
 
 @runtime_checkable
@@ -273,6 +277,15 @@ class DiagramTypeModule(Protocol):
         PlantUML draws the picture; where it cannot express a relation's declared notation — line ends, dash
         style — the server corrects that relation afterwards from the declaration, and nothing else. False for a
         type whose relations are drawn in a notation of its own, or in the one PlantUML draws.
+        """
+        ...
+
+    @property
+    def picture_finish(self) -> PictureFinish | None:
+        """How this type finishes PlantUML's picture of one of its diagrams in its own notation, if it does.
+
+        Applied first, before the relation notation and the layout (`laid_out_rendering`), on every path that
+        draws a stored diagram. None for a type whose picture is PlantUML's.
         """
         ...
 

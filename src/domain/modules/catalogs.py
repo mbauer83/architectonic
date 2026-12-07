@@ -20,7 +20,7 @@ from src.domain.ontology_representation.classification_levels import (
     ClassificationLevel,
     classification_levels_for,
 )
-from src.domain.ontology_representation.ontology_protocol import DiagramTypeModule
+from src.domain.ontology_representation.ontology_protocol import DiagramTypeModule, PictureFinish
 from src.domain.ontology_representation.ontology_types import ConnectionTypeInfo, EntityTypeInfo
 from src.domain.ontology_representation.purpose_line_elements import PurposeLineTypes
 from src.domain.ontology_representation.relation_notation import DEFAULT_NOTATION
@@ -55,6 +55,7 @@ class OntologyCatalog(Protocol):
     def matrix_abbreviations_by_connection_type(self) -> Mapping[str, str]: ...
     def own_shape_aliases(self, diagram_type: str, diagram_entities: object) -> Mapping[str, str]: ...
     def finishes_relation_notation(self, diagram_type: str) -> bool: ...
+    def picture_finish(self, diagram_type: str) -> PictureFinish | None: ...
     def reading_legend(self, diagram_type: str, drawn: DrawnDiagram) -> DiagramLegend: ...
     def matrix_connection_type_abbreviations(self) -> Mapping[str, str]: ...
 
@@ -288,6 +289,11 @@ class OntologyCatalogImpl:
         """Whether a picture of *diagram_type* is drawn in its relations' declared notation; no for an unknown type."""
         module = self._catalog.find_diagram_type(diagram_type)
         return module is not None and module.finishes_relation_notation
+
+    def picture_finish(self, diagram_type: str) -> PictureFinish | None:
+        """How a picture of *diagram_type* is finished in its type's own notation; none for an unknown type."""
+        module = self._catalog.find_diagram_type(diagram_type)
+        return module.picture_finish if module is not None else None
 
     def reading_legend(self, diagram_type: str, drawn: DrawnDiagram) -> DiagramLegend:
         """What a diagram of *diagram_type* explains of *drawn*; nothing for a type that is not registered."""

@@ -1,7 +1,10 @@
 """The one step every image path takes after PlantUML has drawn a diagram: finish the picture as the diagram states.
 
-PlantUML stays the notation, and two things are done to its picture after it, in this order:
+PlantUML stays the notation, and three things are done to its picture after it, in this order:
 
+* **The type's own notation.** A diagram whose type finishes PlantUML's picture in a notation of its own
+  (`picture_finish`) has that done first — the data-type type sets a card's header clear of its spot — and
+  it may change only what the type's step names.
 * **Relation notation.** A diagram whose type draws its relations in their declared notation
   (`finishes_relation_notation`) has each relation PlantUML drew otherwise corrected from the one notation
   declaration (`notation_correction`): its line ends and its dash style, and nothing else. This is the one
@@ -39,8 +42,10 @@ from src.application.modeling.diagram_layout_statement import DeclaresElementKin
 from src.application.modeling.diagram_relation_notation import notated_relations
 from src.application.verification._verifier_rules_rendered_picture import DrawnForSource
 from src.config.settings import plantuml_limit_size, render_dpi
+from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.layout.drawn_notation import NotatedRelation
 from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
+from src.domain.ontology_representation.ontology_protocol import PictureFinish
 from src.infrastructure.rendering.layout.composer import NotComposed, compose
 from src.infrastructure.rendering.layout.notation_correction import with_declared_notation
 from src.infrastructure.rendering.svg_extent import declared_extent
@@ -87,16 +92,22 @@ class NoCanvasSizeError(ValueError):
 
 @dataclass(frozen=True)
 class Finishing:
-    """How a diagram's picture is finished after PlantUML: the layout it is composed from, if it states one, and
-    the declared notation of each relation it draws, where its type draws relations in theirs."""
+    """How a diagram's picture is finished after PlantUML: its type's own finishing, where it has one; the
+    layout it is composed from, if it states one; and the declared notation of each relation it draws, where
+    its type draws relations in theirs."""
 
     laid_out: LaidOutDiagram | None = None
     notated: Mapping[str, NotatedRelation] = field(default_factory=dict)
+    own: PictureFinish | None = None
 
     @property
     def redraws(self) -> bool:
         """Whether the picture may be other than PlantUML's, so that a PNG of it is rasterised from its SVG."""
-        return self.laid_out is not None or bool(self.notated)
+        return self.laid_out is not None or bool(self.notated) or self.own is not None
+
+    def in_its_own_notation(self, plantuml_svg: str) -> tuple[str, list[str]]:
+        """*plantuml_svg* finished by its type's own step, and its warnings; as drawn where the type has none."""
+        return (plantuml_svg, []) if self.own is None else self.own(plantuml_svg)
 
 
 #: The finishing of a picture no stored diagram states anything about: PlantUML's, as drawn.
@@ -115,6 +126,7 @@ def finishing_of(frontmatter: Mapping[str, object], catalogs: RuntimeCatalogs) -
     return Finishing(
         laid_out=laid_out_diagram(frontmatter, catalogs.ontology),
         notated=notated_relations(frontmatter, catalogs.ontology, catalogs.connections.relation_notation),
+        own=catalogs.ontology.picture_finish(diagram_type_of(frontmatter)),
     )
 
 
@@ -137,9 +149,10 @@ def _composed(plantuml_svg: str, laid_out: LaidOutDiagram | None) -> tuple[str, 
 def finished_picture(plantuml_svg: str, finishing: Finishing) -> tuple[str, list[str]]:
     """*plantuml_svg* finished as *finishing* says — its relation notation corrected, then composed from its
     layout — or as much of that as can be done; and a warning for each step that could not."""
-    corrected, uncorrected = with_declared_notation(plantuml_svg, finishing.notated)
+    own, unfinished = finishing.in_its_own_notation(plantuml_svg)
+    corrected, uncorrected = with_declared_notation(own, finishing.notated)
     composed, uncomposed = _composed(corrected, finishing.laid_out)
-    return composed, [*uncorrected, *uncomposed]
+    return composed, [*unfinished, *uncorrected, *uncomposed]
 
 
 def png_like_plantuml(svg: str) -> bytes:
@@ -169,7 +182,8 @@ def drawn_for_source(plantuml_svg: str, loc: str) -> DrawnForSource:
         finishing = stored_finishing(Path(loc), process_runtime_catalogs())
     except (OSError, UnicodeDecodeError, ValueError):
         return DrawnForSource(plantuml_svg)
-    corrected, _uncorrected = with_declared_notation(plantuml_svg, finishing.notated)
+    own, _unfinished = finishing.in_its_own_notation(plantuml_svg)
+    corrected, _uncorrected = with_declared_notation(own, finishing.notated)
     if finishing.laid_out is None:
         return DrawnForSource(corrected)
     composed = compose(corrected, finishing.laid_out)

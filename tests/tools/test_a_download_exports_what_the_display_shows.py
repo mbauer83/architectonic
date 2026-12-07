@@ -94,6 +94,11 @@ class _Ontology:
         return False
 
     @staticmethod
+    def picture_finish(diagram_type: str) -> None:
+        """None: an ArchiMate view's picture is finished in its relations' notation, not in one of its own."""
+        del diagram_type
+
+    @staticmethod
     def reading_legend(diagram_type: str, drawn: DrawnDiagram) -> DiagramLegend:
         """An ArchiMate view's answer, which is what this fixture's body is: the legend is its type's to give."""
         del diagram_type

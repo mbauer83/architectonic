@@ -18,7 +18,7 @@ from src.domain.diagrams.rendering_options import RenderingOption
 from src.domain.diagrams.structure.declaration import ModuleRuleCheck, StructureDeclaration
 from src.domain.modules.bridges import BridgeDeclaration
 from src.domain.modules.module_types import ConnectionTypeName, EntityTypeName, _FreeOntologyType
-from src.domain.ontology_representation.ontology_protocol import ModuleClass, OntologyModule
+from src.domain.ontology_representation.ontology_protocol import ModuleClass, OntologyModule, PictureFinish
 from src.domain.ontology_representation.ontology_types import ConnectionTypeInfo, ElementClassInfo, EntityTypeInfo
 from src.domain.relationships.permitted_relationships import PermittedRelationshipSet
 
@@ -191,6 +191,11 @@ class DiagramTypeBase:
     def finishes_relation_notation(self) -> bool:
         """No, unless the type says so: a picture keeps the relation notation its renderer drew."""
         return False
+
+    @property
+    def picture_finish(self) -> PictureFinish | None:
+        """None, unless the type says so: a picture is PlantUML's."""
+        return None
 
     def reading_legend(self, drawn: DrawnDiagram) -> DiagramLegend:
         """Nothing, unless the type explains the marks it draws."""

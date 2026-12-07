@@ -8,6 +8,7 @@ from src.diagram_types._base import DiagramTypeBase
 from src.diagram_types._ontology_loader import load_diagram_ontology
 from src.diagram_types.datatype._legend import datatype_legend
 from src.diagram_types.datatype._relations import drawn_shape_aliases
+from src.diagram_types.datatype._spot_clearance import stereotypes_clear_of_spots
 from src.diagram_types.datatype.renderer import DatatypePumlRenderer
 from src.domain.diagrams.diagram_entities_schema import derive_diagram_entities_schema
 from src.domain.diagrams.diagram_ontology_loader import DiagramOntology
@@ -21,6 +22,7 @@ from src.domain.ontology_representation.ontology_protocol import (
     DiagramRenderer,
     DiagramTypeModule,
     DiagramTypeWriteGuidance,
+    PictureFinish,
     diagram_type_ui_config_from_mapping,
     element_classes_from_config,
 )
@@ -167,6 +169,11 @@ class _DatatypeDiagramType(DiagramTypeBase):
 
     def reading_legend(self, drawn: DrawnDiagram) -> DiagramLegend:
         return datatype_legend(drawn)
+
+    @property
+    def picture_finish(self) -> PictureFinish:
+        """A card's header set clear of its spot, which PlantUML sets a stereotype against (`_spot_clearance`)."""
+        return stereotypes_clear_of_spots
 
     @property
     def renderer(self) -> DiagramRenderer:
