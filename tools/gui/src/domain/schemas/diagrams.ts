@@ -36,6 +36,8 @@ export const DiagramDetailSchema = Schema.Struct({
   authored_groupings: Schema.optional(Schema.Array(AuthoredGroupingSchema)),
   /** The diagram's stated layout, as stored. Not read by any view yet; a save that omits it keeps it. */
   layout: Schema.optional(DiagramLayoutSchema),
+  /** The values the diagram states for its type's rendering options; absent where every one is at its default. */
+  rendering_options: Schema.optional(Schema.Record({ key: Schema.String, value: Schema.String })),
   extra: Schema.optional(Schema.Record({ key: Schema.String, value: Schema.Unknown })),
   /** This diagram kind's own additions — a matrix's rendered body, and whatever a future kind
    * contributes. Absent for a kind that adds nothing. */

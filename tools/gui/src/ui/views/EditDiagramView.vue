@@ -15,6 +15,7 @@ import DiagramEditHeader from '../components/DiagramEditHeader.vue'
 import DiagramEditViewpointBar from '../components/DiagramEditViewpointBar.vue'
 import DiagramEditSidebar from '../components/DiagramEditSidebar.vue'
 import DiagramPurposeFields from '../components/DiagramPurposeFields.vue'
+import DiagramRenderingOptions from '../components/DiagramRenderingOptions.vue'
 import DiagramGroupingsEditor from '../components/DiagramGroupingsEditor.vue'
 import DiagramPreviewPanel from '../components/DiagramPreviewPanel.vue'
 import DiagramSplitLayout from '../components/DiagramSplitLayout.vue'
@@ -24,6 +25,7 @@ import { usePanZoom } from '../composables/usePanZoom'
 import { useDiagramEditSelection } from '../composables/useDiagramEditSelection'
 import { useDiagramEditViewpoint } from '../composables/useDiagramEditViewpoint'
 import { useDiagramPurposeDraft } from '../composables/useDiagramPurposeDraft'
+import { useDiagramRenderingOptions } from '../composables/useDiagramRenderingOptions'
 import { useDiagramTypeEntityData } from '../composables/useDiagramTypeEntityData'
 import { useDiagramEditSvgOverlay } from '../composables/useDiagramEditSvgOverlay'
 import { sanitizeDiagramSvg } from '../lib/svgSanitize'
@@ -55,6 +57,7 @@ const {
   forWrite: viewpointForWrite,
 } = useDiagramEditViewpoint({ svc, diagramId, refreshDiscovery: () => { void selection.refreshDiscovery() } })
 const purpose = useDiagramPurposeDraft()
+const drawing = useDiagramRenderingOptions(svc, diagramType)
 const {
   typeEntityData, mergeTypeEntityData, seedFromContext, setInstanceLabel,
 } = useDiagramTypeEntityData(() => previewMutation.reset())
@@ -121,6 +124,7 @@ const load = async () => {
       viewpointSlug.value = context.diagram.viewpoint?.slug ?? null
       viewpointPinnedVersion.value = context.diagram.viewpoint?.version ?? null
       purpose.seed(context.diagram)
+      drawing.seed(context.diagram.rendering_options)
       void selection.refreshDiscovery()
       void loadProjection()
     },
@@ -163,6 +167,7 @@ const doPreview = () => {
     connection_ids: selection.finalConnIds.value,
     diagram_entities: typeEntityData.value,
     authored_groupings: groupingsForWrite(),
+    rendering_options: drawing.forWrite(),
   }))
 }
 
@@ -178,6 +183,7 @@ const doSave = async () => {
     diagram_entities: typeEntityData.value,
     authored_groupings: groupingsForWrite(),
     viewpoint: viewpointForWrite(),
+    rendering_options: drawing.forWrite(),
     ...purpose.forWrite(),
     dry_run: false,
   }))
@@ -280,6 +286,13 @@ const saveTitle = computed(() => !previewMutation.result.value ? 'Run Preview fi
             v-model:concerns="purpose.state.concerns"
             :names="purpose.state.names"
             class="purpose-slot"
+          />
+
+          <DiagramRenderingOptions
+            :options="drawing.offered.value"
+            :value-of="drawing.valueOf"
+            class="purpose-slot"
+            @choose="(name, value) => { drawing.choose(name, value); previewMutation.reset() }"
           />
 
           <div class="groupings-slot">

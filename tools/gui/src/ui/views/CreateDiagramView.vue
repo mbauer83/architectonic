@@ -27,6 +27,8 @@ import { loadViewpointSummaries } from '../lib/viewpointSummary'
 import { relatedEntitiesOf } from '../lib/relatedEntities'
 import DiagramPurposeFields from '../components/DiagramPurposeFields.vue'
 import { useDiagramPurposeDraft } from '../composables/useDiagramPurposeDraft'
+import DiagramRenderingOptions from '../components/DiagramRenderingOptions.vue'
+import { useDiagramRenderingOptions } from '../composables/useDiagramRenderingOptions'
 
 const svc = inject(modelServiceKey)!
 const route = useRoute()
@@ -41,6 +43,7 @@ const diagramEntities = ref<Record<string, unknown>>({})
 const viewpoints = ref<ViewpointSummary[]>([])
 const viewpointSlug = ref<string | null>(null)
 const purpose = useDiagramPurposeDraft()
+const drawing = useDiagramRenderingOptions(svc, diagramType)
 let _lastSuggestedName = ''
 
 const loadViewpoints = async () => {
@@ -271,6 +274,7 @@ const doPreview = () => {
       connection_ids: [...includedConnIds.value],
       diagram_entities: diagramEntities.value,
       authored_groupings: groupingsForWrite(),
+      rendering_options: drawing.forWrite(),
     }),
   )
     .then((r) => {
@@ -306,6 +310,7 @@ const doCreate = () => {
       diagram_entities: diagramEntities.value,
       authored_groupings: groupingsForWrite(),
       viewpoint: selectedViewpoint ? { slug: selectedViewpoint.slug, version: selectedViewpoint.version } : null,
+      rendering_options: drawing.forWrite(),
       ...purpose.forWrite(),
       dry_run: false,
     }),
@@ -323,6 +328,7 @@ onMounted(() => { void refreshDiscovery(); void loadViewpoints() })
 watch(viewpointSlug, () => { void refreshDiscovery() })
 watch(diagramType, () => {
   diagramEntities.value = {}
+  drawing.seed(undefined)
   preview.value = null
   previewClean.value = false
   void refreshDiscovery()
@@ -376,6 +382,12 @@ watch(diagramType, () => {
           v-model:stakeholders="purpose.state.stakeholders"
           v-model:concerns="purpose.state.concerns"
           :names="purpose.state.names"
+        />
+
+        <DiagramRenderingOptions
+          :options="drawing.offered.value"
+          :value-of="drawing.valueOf"
+          @choose="(optionName, value) => { drawing.choose(optionName, value); previewClean = false }"
         />
 
         <DiagramTypeConfigPanel

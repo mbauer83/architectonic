@@ -178,6 +178,15 @@ const TargetDeletion = Schema.Union(
   Schema.Struct({ deletion: Schema.Literal('bridge'), through: Schema.String }),
 )
 
+/** One way a diagram of the type may be drawn differently: its values, each with its words, and its default. */
+const RenderingOption = Schema.Struct({
+  name: Schema.String,
+  label: Schema.String,
+  description: Schema.String,
+  values: Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String })),
+  default: Schema.String,
+})
+
 export const DiagramStructureSchema = Schema.Struct({
   diagram_type: Schema.String,
   arrangement: Schema.NullOr(Arrangement),
@@ -186,8 +195,11 @@ export const DiagramStructureSchema = Schema.Struct({
   facets: Schema.Array(Facet),
   on_target_delete: Schema.Record({ key: Schema.String, value: TargetDeletion }),
   on_delete: Schema.Record({ key: Schema.String, value: Schema.Literal('detach', 'refuse-while-holding') }),
+  /** The ways a diagram of the type may be drawn differently; a diagram states its choice under `rendering-options`. */
+  rendering_options: Schema.Array(RenderingOption),
 })
 export type DiagramStructure = typeof DiagramStructureSchema.Type
+export type RenderingOption = DiagramStructure['rendering_options'][number]
 export type StructureFacet = DiagramStructure['facets'][number]
 export type StructureEndBound = Extract<StructureFacet, { readonly facet: 'end-bound' }>
 export type StructureArrangement = NonNullable<DiagramStructure['arrangement']>

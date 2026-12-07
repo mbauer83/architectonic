@@ -9869,6 +9869,13 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Rendering Options
+             * @description Values for the rendering options the diagram type offers (served with its structure), by option name. Absent keeps a stored diagram's own; on a replacement, values are laid over the stored ones.
+             */
+            rendering_options?: {
+                [key: string]: string;
+            } | null;
+            /**
              * Stakeholders
              * @description Who the diagram is for: prose, or {ref} to a stakeholder element.
              */
@@ -10973,6 +10980,10 @@ export interface components {
             record_type: "diagram";
             /** Rendered Filename */
             rendered_filename?: string;
+            /** Rendering Options */
+            rendering_options?: {
+                [key: string]: string;
+            };
             /** Revision */
             revision: string;
             /** Stakeholders */
@@ -11469,6 +11480,13 @@ export interface components {
             grouping_intents?: (components["schemas"]["Nest"] | components["schemas"]["Unnest"])[] | null;
             /** Name */
             name: string;
+            /**
+             * Rendering Options
+             * @description Values for the rendering options the diagram type offers (served with its structure), by option name. Absent keeps a stored diagram's own; on a replacement, values are laid over the stored ones.
+             */
+            rendering_options?: {
+                [key: string]: string;
+            } | null;
         };
         /**
          * DiagramPreviewResponse
@@ -11605,6 +11623,13 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Rendering Options
+             * @description Values for the rendering options the diagram type offers (served with its structure), by option name. Absent keeps a stored diagram's own; on a replacement, values are laid over the stored ones.
+             */
+            rendering_options?: {
+                [key: string]: string;
+            } | null;
+            /**
              * Stakeholders
              * @description Who the diagram is for: prose, or {ref} to a stakeholder element.
              */
@@ -11626,7 +11651,8 @@ export interface components {
          *
          *     `facets` in the order the evaluator walks them; `on_target_delete` keyed by connection type and
          *     `on_delete` by kind, for those the type states (a connection not listed detaches; a kind not listed
-         *     is deleted without asking). Empty throughout for a type that declares no structure.
+         *     is deleted without asking). Empty throughout for a type that declares no structure. `rendering_options` are
+         *     the ways a diagram of the type may be drawn differently, which a diagram chooses under `rendering-options`.
          */
         DiagramStructureResponse: {
             /** Arrangement */
@@ -11647,6 +11673,8 @@ export interface components {
             on_target_delete: {
                 [key: string]: components["schemas"]["CascadeStructure"] | components["schemas"]["DetachStructure"] | components["schemas"]["RefuseWhileConnectedStructure"] | components["schemas"]["BridgeStructure"];
             };
+            /** Rendering Options */
+            rendering_options: components["schemas"]["RenderingOptionStructure"][];
         };
         /**
          * DiagramSummary
@@ -14269,6 +14297,13 @@ export interface components {
             proposed_elements?: components["schemas"]["ProposedElement"][];
             /** Proposed Relations */
             proposed_relations?: components["schemas"]["ProposedRelation"][];
+            /**
+             * Rendering Options
+             * @description Values for the rendering options the diagram type offers (served with its structure), by option name. Absent keeps a stored diagram's own; on a replacement, values are laid over the stored ones.
+             */
+            rendering_options?: {
+                [key: string]: string;
+            } | null;
         };
         /** GeometryRelationContract */
         GeometryRelationContract: {
@@ -16708,6 +16743,13 @@ export interface components {
             /** Standing */
             standing: string;
         };
+        /** OptionValueStructure */
+        OptionValueStructure: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
         /** OrderingStructure */
         OrderingStructure: {
             /**
@@ -18340,6 +18382,19 @@ export interface components {
             name?: string | null;
             /** New Slug */
             new_slug?: string | null;
+        };
+        /** RenderingOptionStructure */
+        RenderingOptionStructure: {
+            /** Default */
+            default: string;
+            /** Description */
+            description: string;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Values */
+            values: components["schemas"]["OptionValueStructure"][];
         };
         /** ReplaceIconRequest */
         ReplaceIconRequest: {
