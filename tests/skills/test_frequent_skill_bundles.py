@@ -77,7 +77,8 @@ class _Repository:
         (schemata / name).write_text(json.dumps(DEFAULT_SCHEMATA[name]), encoding="utf-8")
         documents = self.root / ".arch-repo" / "documents"
         documents.mkdir(parents=True)
-        (documents / "adr.json").write_text(json.dumps(BASE_DOCUMENT_SCHEMAS["adr"]), encoding="utf-8")
+        for doc_type in ("adr", "standard"):
+            (documents / f"{doc_type}.json").write_text(json.dumps(BASE_DOCUMENT_SCHEMAS[doc_type]), encoding="utf-8")
 
     def entity(self, artifact_type: str, name: str, properties: dict[str, object] | None = None) -> str:
         written = mcp.artifact_create_entity(
@@ -203,6 +204,19 @@ def _payment_model(repository: _Repository, *, cited: bool) -> str:
     return gateway
 
 
+def _standard(repository: _Repository, title: str, scope: str, specification: str) -> str:
+    written = mcp.artifact_create_document(
+        doc_type="standard", title=title, status="accepted", dry_run=False, repo_root=str(repository.root),
+        extra_frontmatter={"applies_to": ["code"]},
+        body=(
+            f"## Scope\n\n{scope}\n\n## Motivation\n\nFailures must be traceable.\n\n"
+            f"## Summary\n\n{title}.\n\n## Specification\n\n{specification}\n"
+        ),
+    )
+    assert written["wrote"], written
+    return str(written["artifact_id"])
+
+
 class TestTheContextPackExample:
     text = (IMPLEMENTERS / "references" / "example-context-pack.md").read_text(encoding="utf-8")
 
@@ -241,12 +255,27 @@ class TestTheStoryExample:
 
     def test_its_reads_answer_what_it_says(self, repository: _Repository) -> None:
         gateway = _payment_model(repository, cited=False)
+        retrying = next(
+            row["artifact_id"] for row in repository.read("artifact_query_list_artifacts", artifact_type="requirement")
+            ["items"]
+        )
+        diagnosable = repository.entity("requirement", "Diagnosable Failures")
+        specific = _standard(
+            repository, "Payment Integration Standard", f"The [Payment Gateway Adapter]({gateway}).",
+            f"Every retry against the card provider sends the same idempotency key ([why]({retrying})).",
+        )
+        general = _standard(
+            repository, "General Coding Guidelines", "All code.",
+            f"Log every caught exception with the identifier of what failed ([why]({diagnosable})).",
+        )
 
         listing = {"source_path": "src/payments/retry.py", "include_record_types": ["entities", "connections"]}
         decisions = {"query": "retry backoff", "include_record_types": ["documents"], "limit": 5}
         relations = {"fields": ["source_name", "target_name", "conn_type", "content_snippet"]}
         widening = {"action": "execute", "slug": "element-dependencies", "parameters": {"anchor": gateway},
                     "limit": 15, "fields": ["name", "type", "anchor_modeled_distance"]}
+        guidelines = {"query": "coding guidelines", "include_record_types": ["documents"],
+                      "artifact_type": "standard", "limit": 5}
         assert _example_calls(self.text) == [
             ("artifact_query_list_artifacts", list(listing)),
             ("artifact_query_search_artifacts", list(decisions)),
@@ -254,20 +283,36 @@ class TestTheStoryExample:
             ("artifact_query_read_artifact", ["artifact_id", "detail"]),
             ("artifact_query_find_connections_for", ["entity_id", *relations]),
             ("artifact_query_viewpoint", list(widening)),
+            ("artifact_query_search_artifacts", list(guidelines)),
+            ("artifact_query_read_artifact", ["artifact_id", "section"]),
+            ("artifact_query_read_artifact", ["artifact_id", "section"]),
         ]
 
         assert repository.read("artifact_query_list_artifacts", **listing)["items"] == []
-        [found] = repository.read("artifact_query_search_artifacts", **decisions)["items"]
+        found = repository.read("artifact_query_search_artifacts", **decisions)["items"][0]
         decision = repository.read("artifact_query_read_artifact", artifact_id=found["artifact_id"], detail="full")
+        assert decision["title"] == "Retry Payments With Backoff", "the decision the story names ranks first"
         assert gateway in decision["content_text"]
         element = repository.read("artifact_query_read_artifact", artifact_id=gateway, detail="full")
-        assert [document["title"] for document in element["referenced_in_documents"]] == [decision["title"]]
+        citing = {document["doc_type"]: document for document in element["referenced_in_documents"]}
+        assert citing["adr"]["title"] == decision["title"] and citing["standard"]["document_id"] == specific
         direct = repository.read("artifact_query_find_connections_for", entity_id=gateway, **relations)["items"]
         widened = repository.read("artifact_query_viewpoint", **widening)["entities"]
+        [general_hit] = repository.read("artifact_query_search_artifacts", **guidelines)["items"]
+        assert general_hit["artifact_id"] == general
+        sections = {
+            identifier: json.dumps(repository.read(
+                "artifact_query_read_artifact", artifact_id=identifier, section="Specification"))
+            for identifier in (specific, general)
+        }
 
+        pack = " ".join(line.removeprefix(">").strip() for line in self.text.splitlines() if line.startswith(">"))
+        for rule, section in (("sends the same idempotency key", specific),
+                              ("log every caught exception with the identifier of what failed", general)):
+            assert rule in sections[section].lower() and rule in pack.lower(), "the pack quotes what the guideline says"
         assert widened[0]["name"] == element["name"], "the anchor comes first, nearest first"
         assert _answer_names(self.text) == {
-            element["name"], decision["title"],
+            element["name"], decision["title"], citing["standard"]["title"], general_hit["name"],
             *(row["target_name"] for row in direct),
             *(row["name"] for row in widened),
         }

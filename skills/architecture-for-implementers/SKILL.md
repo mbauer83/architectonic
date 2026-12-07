@@ -18,7 +18,7 @@ implementer's path through it, a few calls and kilobytes for an ordinary compone
 ## Before the change: find the context, then state it
 
 Few files are ever cited in the model, so identify the context from every source you have, weigh
-it, and stop when it runs out. Keep to about ten reads.
+it, and stop when it runs out. Keep to about a dozen reads.
 
 1. **Start from the task's own references.** A story may name a decision, an element, a
    requirement id, a document, or carry a diagram or GUI link (`…/entities/<id>`,
@@ -46,16 +46,31 @@ it, and stop when it runs out. Keep to about ten reads.
 5. **Rank and choose the anchor.** Strongest first: a reference in the task, a cited path, a
    search match corroborated by its neighbours, a bare search match. Name the anchor and why.
    When two candidates are equally likely, ask the person.
-6. **Stop.** When the budget is spent with nothing credible, say that the model does not cover
-   this area. Do not stretch a weak match. Offer to add the citation (`Source Repository`,
-   `Source Paths`) where an element fits, or to write the gap up as a finding. Offer; do not write
+6. **Stop** when the budget is spent with nothing credible: say that the model does not cover
+   this area, and do not stretch a weak match. Offer to add the citation (`Source Repository`,
+   `Source Paths`) where an element fits, or to write the gap up as a finding; do not write
    unasked.
-7. **State the pack** in at most 40 lines before writing code: the anchor and why; each
+7. **Find the guidelines that apply, and apply them.** A model may hold coding guidelines,
+   conventions, standards and principles as documents (a standard, a specification, a decision),
+   as principle or constraint elements, as requirements, or as guidance layers; `artifact_help`
+   lists the document types this one has. Search twice:
+   - **general**, for what applies to all code here:
+     `artifact_query_search_artifacts(query="coding guidelines", include_record_types=["documents"], limit=5)`,
+     then "conventions", "style guide", "best practices"; `artifact_type="standard"` narrows to
+     standards. Principles: `artifact_query_list_artifacts(artifact_type="principle", fields=["name", "status"])`.
+   - **specific** to the anchor: the standards and specifications among its
+     `referenced_in_documents` (by `doc_type`), the principles, constraints and requirements among
+     its relations, and the standards its decisions name.
+
+   Read each one that bears on the change whole, or its specifying section, and follow it while
+   writing the code. If none is found, say so; never invent one.
+8. **State the pack** in at most 40 lines before writing code: the anchor and why; each
    constraint, decision and dependent with where it came from (the task, a citation, a search, a
-   viewpoint); "the model says" kept apart from "inferred"; and your confidence. If you hold the
-   assurance tools, the hazards and controls bound to the anchor belong in it too.
-   `references/example-context-pack.md` starts from a cited path;
-   `references/example-story-to-pack.md` starts from a story that names a decision.
+   viewpoint); each guideline, why it applies and how the change will meet it; "the model says"
+   kept apart from "inferred"; and your confidence. If you hold the assurance tools, the hazards
+   and controls bound to the anchor belong in it too. `references/example-context-pack.md` starts
+   from a cited path; `references/example-story-to-pack.md` starts from a story that names a
+   decision and applies two guidelines.
 
 ## After the change: deviations
 
@@ -68,7 +83,9 @@ element is not a deviation. A deviation changes something the model states:
 - a responsibility moved between components, or a new component, interface or data object others
   now use;
 - where something runs or what it is deployed with;
-- a requirement that cannot be met as stated, or a decision whose consequences no longer hold.
+- a requirement that cannot be met as stated, or a decision whose consequences no longer hold;
+- a departure from a guideline in the pack. Check the change against each one; a departure you
+  can justify is fed back like any other deviation, with the reason.
 
 For each, work out what forced it and which elements and decisions it touches. Describe it in the
 model's terms: the relationship type that carries the meaning, checked with

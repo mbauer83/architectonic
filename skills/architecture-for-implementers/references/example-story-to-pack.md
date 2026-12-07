@@ -1,6 +1,8 @@
 # Worked example: from a story that names a decision, with no cited file
 
-The same small repository as `example-context-pack.md`, except that no element cites any file.
+The same small repository as `example-context-pack.md`, except that no element cites any file,
+and the repository holds two standards: general coding guidelines, and a payment integration
+standard that links the adapter.
 
 **Task:** "PAY-142: make failed card payments retry five times instead of three. Background: the
 decision *Retry Payments With Backoff*." The change is in `src/payments/retry.py`.
@@ -14,15 +16,21 @@ artifact_query_read_artifact(artifact_id=…, detail="full")
 artifact_query_read_artifact(artifact_id=…, detail="full")
 artifact_query_find_connections_for(entity_id=…, fields=["source_name", "target_name", "conn_type", "content_snippet"])
 artifact_query_viewpoint(action="execute", slug="element-dependencies", parameters={"anchor": "…"}, limit=15, fields=["name", "type", "anchor_modeled_distance"])
+artifact_query_search_artifacts(query="coding guidelines", include_record_types=["documents"], artifact_type="standard", limit=5)
+artifact_query_read_artifact(artifact_id=…, section="Specification")
+artifact_query_read_artifact(artifact_id=…, section="Specification")
 ```
 
 1. The path is cited nowhere: one signal fewer, not the end.
-2. The story names the decision, so it is found by two words of its title among documents.
+2. The story names the decision, so two words of its title find it first among documents.
 3. Its full read links the element it is about; that element is the anchor.
-4. The element's full read confirms the decision cites it.
+4. The element's full read lists what cites it: the decision, and a standard (`doc_type`
+   `standard`), which is the guideline specific to the anchor.
 5. Its direct relations give the requirement, the data and the dependent, with their reasons.
 6. The anchored viewpoint widens the neighbourhood, nearest first, and adds the outcome behind the
-   requirement. Six reads; the budget was not needed.
+   requirement.
+7. The general search finds the coding guidelines that apply to all code.
+8. Both guidelines are read at their `Specification`. Nine reads, within the budget.
 
 ## The pack, stated before any code
 
@@ -35,6 +43,12 @@ artifact_query_viewpoint(action="execute", slug="element-dependencies", paramete
 >   (model, viewpoint, two steps away).
 > - Accesses **Payment Attempt** (model, direct relation).
 > - **Checkout Service** depends on it (model, direct relation); longer retries lengthen its wait.
+> - Guideline **Payment Integration Standard** (cites the adapter): every retry against the card
+>   provider sends the same idempotency key. Applied: the key is made once per charge, before the
+>   loop, and sent on all five attempts.
+> - Guideline **General Coding Guidelines** (applies to all code): log every caught exception
+>   with the identifier of what failed. Applied: each caught provider failure is logged with the
+>   charge id.
 
 After the change: offer to cite `src/payments/` on the adapter so the next task finds it by path,
 and route the contradicted decision to its owner.
