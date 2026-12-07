@@ -53,6 +53,10 @@ class RepoUpgradeView(Protocol):
         Which keys of a diagram's `diagram-entities` hold records, and whether its body is reconciled
         from its bindings, are statements its diagram type makes. A step that read them any other way
         would be a second answer to a question the verifier already asks of the same catalog.
+
+        Its viewpoints are the ones the product ships, merged with no repository's: the merge refuses a
+        slug two tiers define, and a repository defining one the product has started to ship is a state
+        an upgrade exists to repair.
         """
         ...
 

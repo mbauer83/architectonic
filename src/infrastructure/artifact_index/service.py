@@ -39,7 +39,7 @@ from src.domain.ontology_representation.artifact_types import (
 )
 from src.domain.repository.artifact_location import artifact_kind
 from src.domain.search_records import KeywordRow
-from src.infrastructure.app_bootstrap import process_runtime_catalogs
+from src.infrastructure.app_bootstrap import shipped_runtime_catalogs
 
 from . import _sqlite_queries as _q
 from . import _sqlite_search
@@ -111,8 +111,10 @@ class ArtifactIndex(_ReverseReferenceQueries, _ScratchpadNoteQueries, _IconQueri
                 self.refresh()
 
     def _get_domain_names(self) -> frozenset[str]:
-
-        return process_runtime_catalogs().ontology.known_domain_names()
+        # The ontology no repository changes. The process's merged catalogs also hold the workspace
+        # repositories' viewpoints, and a merge they refuse would leave no repository indexable — the
+        # upgrade that repairs it included.
+        return shipped_runtime_catalogs().ontology.known_domain_names()
 
     def _get_record_scopes(self) -> dict[str, HeldRecordScope]:
         from src.infrastructure.app_bootstrap import get_module_registry  # noqa: PLC0415, process_runtime_catalogs

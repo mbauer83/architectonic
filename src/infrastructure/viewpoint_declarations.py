@@ -55,6 +55,13 @@ def load_module_viewpoint_catalog(package_dir: Path) -> ViewpointCatalog:
     return _load_viewpoint_catalog(package_dir / VIEWPOINTS_FILENAME)
 
 
+def shipped_viewpoint_catalog() -> ViewpointCatalog:
+    """The viewpoint definitions the product ships, before any repository's are merged in."""
+    from src.ontologies.archimate_4._loader import _PACKAGE_DIR as _ARCH_PACKAGE_DIR  # noqa: PLC0415
+
+    return load_module_viewpoint_catalog(_ARCH_PACKAGE_DIR)
+
+
 def load_viewpoint_catalog_for_repos(
     *,
     enterprise_root: Path | None,
@@ -77,9 +84,7 @@ def load_effective_viewpoint_catalog(roots: Sequence[Path]) -> ViewpointCatalog:
     never disagree (WU-E6a/E7a: the write tool's slug-uniqueness/read-only checks and the
     read tool's ``list``/``execute`` must see the same catalog a given ``repo_root`` implies).
     """
-    from src.ontologies.archimate_4._loader import _PACKAGE_DIR as _ARCH_PACKAGE_DIR  # noqa: PLC0415
-
-    module_catalog = load_module_viewpoint_catalog(_ARCH_PACKAGE_DIR)
+    module_catalog = shipped_viewpoint_catalog()
     repo_catalog = ViewpointCatalog.empty()
     for root in roots:
         repo_catalog = repo_catalog | load_viewpoint_catalog_file(root)

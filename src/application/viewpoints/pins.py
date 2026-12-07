@@ -23,8 +23,12 @@ class PinnedSlugs:
     pruned: tuple[str, ...]  # unknown slugs dropped from ``slugs`` — surface as a warning
 
 
+#: Where a repository keeps its pins, relative to its root.
+PINS_PATH = f"{ARCH_REPO}/{_PINS_FILE}"
+
+
 def _pins_path(repo_root: Path) -> Path:
-    return repo_root / ARCH_REPO / _PINS_FILE
+    return repo_root / PINS_PATH
 
 
 def _deduplicated(slugs: tuple[str, ...]) -> tuple[str, ...]:
@@ -44,9 +48,7 @@ def load_pinned_slugs(repo_root: Path, *, known_slugs: frozenset[str]) -> Pinned
     path = _pins_path(repo_root)
     if not path.exists():
         return PinnedSlugs(slugs=(), pruned=())
-    loaded = parse_yaml(path.read_text(encoding="utf-8"))
-    raw = loaded if isinstance(loaded, list) else []
-    ordered = _deduplicated(tuple(str(item) for item in raw))
+    ordered = pinned_slugs_in(path.read_text(encoding="utf-8"))
     kept = tuple(slug for slug in ordered if slug in known_slugs)
     pruned = tuple(slug for slug in ordered if slug not in known_slugs)
     return PinnedSlugs(slugs=kept, pruned=pruned)
@@ -55,5 +57,17 @@ def load_pinned_slugs(repo_root: Path, *, known_slugs: frozenset[str]) -> Pinned
 def save_pinned_slugs(repo_root: Path, slugs: tuple[str, ...]) -> None:
     path = _pins_path(repo_root)
     path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(pins_text(slugs), encoding="utf-8")
+
+
+def pinned_slugs_in(text: str) -> tuple[str, ...]:
+    """The slugs a pins file's *text* names, deduplicated in file order; nothing when it is not a list."""
+    loaded = parse_yaml(text)
+    raw = loaded if isinstance(loaded, list) else []
+    return _deduplicated(tuple(str(item) for item in raw))
+
+
+def pins_text(slugs: tuple[str, ...]) -> str:
+    """The text of a pins file naming *slugs*: the one spelling every writer of the file uses."""
     dumped = yaml.dump(list(_deduplicated(slugs)), default_flow_style=False, allow_unicode=True, sort_keys=False)
-    path.write_text(dumped if isinstance(dumped, str) else "", encoding="utf-8")
+    return dumped if isinstance(dumped, str) else ""

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.application.verification.artifact_verifier_registry import ArtifactRegistry
-from src.infrastructure.app_bootstrap import process_runtime_catalogs
+from src.infrastructure.app_bootstrap import shipped_runtime_catalogs
 from src.infrastructure.atomic_file import write_atomic
 from src.infrastructure.repository_upgrade.config_store import (
     read_applied_steps,
@@ -20,7 +20,7 @@ from src.infrastructure.repository_upgrade.config_store import (
 @lru_cache(maxsize=1)
 def _known_entity_type_names() -> frozenset[str]:
 
-    return process_runtime_catalogs().ontology.all_entity_type_names()
+    return shipped_runtime_catalogs().ontology.all_entity_type_names()
 
 
 @dataclass(frozen=True)
@@ -57,7 +57,7 @@ class FilesystemRepoUpgradeView:
 
     @property
     def catalogs(self) -> RuntimeCatalogs:
-        return process_runtime_catalogs()
+        return shipped_runtime_catalogs()
 
     @property
     def registry(self) -> ArtifactRegistry:
