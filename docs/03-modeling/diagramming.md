@@ -381,6 +381,20 @@ viewpoint, and gone when you reload. The panel is absent on diagrams that permit
   nesting row because the instance is identical for them: the model distinguishes a part that cannot
   exist without its whole from one that can and may be shared, and the picture does not.
 
+  Each diagram type explains its own marks, and only the ones it draws:
+
+  | Type | The legend lists |
+  | --- | --- |
+  | ArchiMate | element-kind fills, corner shapes, glyphs, relationship lines, nesting |
+  | C4 | C4-PlantUML's own legend: each element and boundary kind drawn, in its shape and colour; the stereotypes stay on the elements |
+  | Data type | the spot of each classifier kind drawn (class, abstract class, datatype, enumeration, primitive, interface) and the line of each relationship drawn |
+  | Sequence | the line of each sort of message drawn (sync, async, reply, …) and the figure of each kind of participant |
+  | Activity | the start and end marks drawn, and the mark of each kind of node (action, decision, fork, object node, …) |
+
+  Each row names the kind as its diagram type declares it. A C4 legend carries no key for an
+  attribute colouring, because an attribute colouring does not recolour C4 elements. Other diagram
+  types offer no legend checkbox.
+
 **A download exports what is on screen**, legend included, in SVG or PNG. The picture and the file
 come from the same rendered body rather than from two paths that agree by construction.
 
