@@ -11,11 +11,11 @@ import {
 import type { AdHocExecution } from '../lib/adHocExecution'
 import type { ParameterDraft } from '../lib/viewpointExecutionParameters'
 import { viewpointSummaryFromEnvelope } from '../lib/viewpointSummary'
-import { VERIFIED_KEYS, executionQuery, parametersFromQuery } from '../lib/viewpointUrlState'
+import { VERIFIED_KEYS, executionQuery, parametersFromQuery, withoutViewpointQuery } from '../lib/viewpointUrlState'
 import {
   buildConnectionStyleIndex, buildConnectionSummaryIndex, explorationRedirectFor, projectionByItemId,
 } from '../views/GraphExploreView.helpers'
-import { useViewpointExecution } from './useViewpointExecution'
+import { useViewpointExecution, type ViewpointExecutionReads } from './useViewpointExecution'
 import { useViewpointParameterPrompt, type ResolvedViewpointExecution } from './useViewpointParameterPrompt'
 
 /** What the exploration surface does with a population; supplied by the view that owns the graph. */
@@ -40,11 +40,10 @@ interface ViewpointExplorationActions {
  * exploration arrive as actions, so the saved, unanchored and ad-hoc routes share one path.
  */
 export function useGraphViewpointExploration(
-  svc: ModelService,
-  input: { adHoc: Ref<AdHocExecution | undefined>; rootId: Ref<string> },
+  svc: ViewpointExecutionReads & Pick<ModelService, 'listViewpointDefinitions'>,
+  adHoc: Ref<AdHocExecution | undefined>,
   actions: ViewpointExplorationActions,
 ) {
-  const { adHoc, rootId } = input
   const route = useRoute()
   const router = useRouter()
 
@@ -98,7 +97,9 @@ export function useGraphViewpointExploration(
         typeof route.query[key] === 'string' ? [[key, route.query[key]]] : [],
       ))
       : {}
-    void router.replace({ query: { ...executionQuery(resolved.slug, resolved.parameters), ...pins } })
+    void router.replace({ query: {
+      ...withoutViewpointQuery(route.query), ...executionQuery(resolved.slug, resolved.parameters), ...pins,
+    } })
     await viewpointExecution.execute(resolved)
     actions.populate()
   }
@@ -122,7 +123,7 @@ export function useGraphViewpointExploration(
     selectedViewpointSlug.value = viewpoint?.slug ?? null
     if (!viewpoint) {
       viewpointExecution.clear()
-      void router.replace({ query: rootId.value ? { id: rootId.value } : {} })
+      void router.replace({ query: withoutViewpointQuery(route.query) })
       actions.loadRoot()
       return
     }

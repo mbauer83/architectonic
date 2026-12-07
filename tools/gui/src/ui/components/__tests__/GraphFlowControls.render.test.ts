@@ -44,6 +44,15 @@ describe('a graph explorer\'s reading controls', () => {
   it('say why the toggle is unavailable under reduced motion', () => {
     const { host, flow } = mount({ reducedMotion: true })
     expect(flow.getAttribute('aria-disabled')).toBe('true')
-    expect(host.textContent).toContain('reduced motion')
+    expect(flow.textContent?.trim()).toBe('Flow off')
+    expect(host.textContent).toContain('Reduced motion')
+  })
+
+  it('reflects the active still emphasis when flow is on under reduced motion', () => {
+    const { host, flow } = mount({ flowOn: true, reducedMotion: true })
+    expect(flow.getAttribute('aria-pressed')).toBe('true')
+    expect(flow.textContent?.trim()).toBe('Flow on (still)')
+    expect(host.textContent).toContain('still emphasis')
+    expect(host.querySelectorAll('[data-reach]').length).toBeGreaterThan(0)
   })
 })

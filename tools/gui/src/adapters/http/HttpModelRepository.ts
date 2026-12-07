@@ -48,7 +48,7 @@ import {
 } from '../../domain/schemas'
 import {
   buildUrl, deleteNoContent, deleteReq, entityAddress, fetchEveryPage, fetchJson, fetchJsonNotFound,
-  fetchWithTimeout, patchJson, postJson, putJson,
+  fetchWithTimeout, patchJson, postEveryPage, postJson, putJson,
 } from './httpTransport'
 import { encodeIdentitySegment } from '../../domain/identitySegments'
 import { bodyBelowARestatedTitle } from '../../domain/restatedTitle'
@@ -153,8 +153,8 @@ export const makeHttpModelRepository = (): ModelRepository => ({
       '/connections', { entity_id: entityId, direction, conn_type: connType }, ConnectionListResponseSchema,
     ).pipe(Effect.map((response) => response.items)),
   getConnectionsAmong: (entityIds: readonly string[]) =>
-    fetchEveryPage(
-      '/connections/among', { entity_ids: entityIds.join(',') }, ConnectionListResponseSchema,
+    postEveryPage(
+      '/connections/among', { entity_ids: entityIds }, ConnectionListResponseSchema,
     ).pipe(Effect.map((response) => response.items)),
   getClassificationLevels: () =>
     fetchJson(buildUrl('/ontology/classification-levels'), ClassificationLevelsResponseSchema),

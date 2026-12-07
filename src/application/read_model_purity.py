@@ -54,10 +54,8 @@ class ModelPureRead:
     what: str
     rest_templates: tuple[str, ...] = ()
     mcp_tools: tuple[str, ...] = ()
-    #: Why a REST address here is not yet ``conditional_read="etag"`` though the read qualifies.
-    #: Empty means every REST address listed is expected to be conditional. Nothing is pending as of
-    #: 0.2.0; the field stays because the *next* qualifying read will be found before it is marked,
-    #: and recording that beats leaving it undeclared.
+    #: Why a model-pure read is ineligible for conditional GET at its REST address.
+    #: Empty means every REST address listed is expected to be conditional.
     rest_pending: str = ""
     tags: frozenset[str] = field(default_factory=frozenset)
     #: What the body depends on beside the request, and so which validator both transports use.
@@ -117,6 +115,7 @@ MODEL_PURE_READS: tuple[ModelPureRead, ...] = (
     ModelPureRead(
         what="The connections among a set of entities — the induced subgraph over them.",
         rest_templates=("/api/connections/among",),
+        rest_pending="The POST carries entity IDs and pagination in its body, outside the conditional GET contract.",
     ),
     ModelPureRead(
         what="The entities one diagram places.",
@@ -157,7 +156,7 @@ def conditional_rest_templates() -> frozenset[str]:
 
 
 def pending_rest_templates() -> frozenset[str]:
-    """REST templates that qualify and are not conditional yet, with a reason recorded."""
+    """Model-pure REST templates excluded from conditional GET, with a reason recorded."""
     return frozenset(
         template for read in MODEL_PURE_READS if read.rest_pending for template in read.rest_templates
     )

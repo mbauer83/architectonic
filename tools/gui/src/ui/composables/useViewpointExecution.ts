@@ -5,12 +5,14 @@ import type { ViewpointExecutionRequest, ViewpointExecutionResult, ViewpointProj
 import { readApiErrorBody, readErrorMessage } from '../lib/errors'
 import type { ErrorBody } from '../../domain/schemas/errors'
 
+export type ViewpointExecutionReads = Pick<ModelService, 'executeViewpoint' | 'executeViewpointProjection'>
+
 /**
  * Fetches a viewpoint's fixed content and its styled repository projection together — the
  * one data source every execution representation (exploration, table, matrix, diagram)
  * builds on, so they can never disagree about what a viewpoint returned.
  */
-export function useViewpointExecution(svc: ModelService) {
+export function useViewpointExecution(svc: ViewpointExecutionReads) {
   const result = ref<ViewpointExecutionResult | null>(null)
   const projection = ref<ViewpointProjection | null>(null)
   const loading = ref(false)

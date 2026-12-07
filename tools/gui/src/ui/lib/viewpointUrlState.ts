@@ -13,6 +13,12 @@ import type { ViewpointExecutionResult } from '../../domain'
 const PARAM_PREFIX = 'param.'
 export const VERIFIED_KEYS = ['vpv', 'vpd', 'gen'] as const
 
+/** Strip the execution and its pins while preserving the surface's other address state. */
+export const withoutViewpointQuery = (query: LocationQuery): LocationQuery =>
+  Object.fromEntries(Object.entries(query).filter(([key]) =>
+    key !== 'viewpoint' && !key.startsWith(PARAM_PREFIX) && !VERIFIED_KEYS.some((pin) => pin === key),
+  ))
+
 /** The live-link query for an execution: slug + its resolved parameters, nothing else —
  * stale parameters or verification pins from a previous viewpoint never leak in. */
 export const executionQuery = (slug: string, parameters: Record<string, unknown>): LocationQueryRaw => {

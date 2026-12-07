@@ -4,7 +4,7 @@ import { encodeIdentitySegment } from '../../domain/identitySegments'
 import { Effect, Schema, ParseResult } from 'effect'
 import { NetworkError, NotFoundError } from '../../domain/errors'
 import { TIMEOUT_BUDGET_MS, timeoutBudgetForPath } from './routeTimeoutPolicy'
-import { walkEveryPage, type PageEnvelope } from './pageWalk'
+import { LARGEST_PAGE, walkEveryPage, walkEveryPageFrom, type EveryPage, type PageEnvelope } from './pageWalk'
 
 // Shared HTTP transport for the REST adapters: URL building, timeout-bounded fetch,
 // and schema-decoded JSON verbs. Adapter files compose these; error mapping to the
@@ -134,13 +134,12 @@ const withoutCursor = ({ next_cursor: _cursor, ...rest }: PageEnvelope<unknown>)
 const cursorOf = (page: PageEnvelope<unknown>): object =>
   'next_cursor' in page ? { next_cursor: page.next_cursor } : {}
 
-export const fetchEveryPage = <A extends PageOf, I>(
-  path: string,
-  params: UrlParams,
+const decodeEveryPage = <A extends PageOf, I>(
+  request: () => Promise<EveryPage<unknown, PageEnvelope<unknown>>>,
   schema: Schema.Schema<A, I>,
 ): Effect.Effect<A, NetworkError | ParseResult.ParseError> =>
   Effect.tryPromise({
-    try: () => walkEveryPage<unknown>(buildUrl(path, params), (url) => fetchWithTimeout(url)),
+    try: request,
     catch: (e) => new NetworkError({ status: 0, message: String(e) }),
   }).pipe(
     // The last page's cursor, in the form the route serves it: a null-omitting route leaves it absent,
@@ -150,6 +149,25 @@ export const fetchEveryPage = <A extends PageOf, I>(
       : Effect.fail(new NetworkError({ status: walk.status, message: `HTTP ${walk.status}` }))),
     Effect.flatMap(Schema.decodeUnknown(schema)),
   )
+
+export const fetchEveryPage = <A extends PageOf, I>(path: string, params: UrlParams, schema: Schema.Schema<A, I>) =>
+  decodeEveryPage(() => walkEveryPage<unknown>(buildUrl(path, params), (url) => fetchWithTimeout(url)), schema)
+
+const jsonPost = (body: unknown): RequestInit => ({
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})
+
+/** Walk a read whose filters and pagination both travel in a JSON body. */
+export const postEveryPage = <A extends PageOf, I>(
+  path: string, body: Readonly<Record<string, unknown>>, schema: Schema.Schema<A, I>,
+) => decodeEveryPage(() => {
+  const url = buildUrl(path)
+  return walkEveryPageFrom<unknown>((cursor) =>
+    fetchWithTimeout(url, jsonPost({ ...body, limit: LARGEST_PAGE, cursor: cursor ?? undefined })),
+  )
+}, schema)
 
 export const fetchJsonNotFound = <A, I>(
   url: string,
@@ -186,11 +204,7 @@ export const postJson = <A, I>(
 ): Effect.Effect<A, NetworkError | ParseResult.ParseError> =>
   Effect.tryPromise({
     try: async () => {
-      const resp = await fetchWithTimeout(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      })
+      const resp = await fetchWithTimeout(url, jsonPost(body))
       if (!resp.ok) {
         const text = await resp.text().catch(() => resp.statusText)
         throw new NetworkError({ status: resp.status, message: text })

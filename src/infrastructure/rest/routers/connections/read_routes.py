@@ -28,7 +28,7 @@ from src.infrastructure.rest.contracts.authoring_catalogs import (
     OntologyPairResponse,
     RelationNotationsResponse,
 )
-from src.infrastructure.rest.contracts.connections import ConnectionListResponse
+from src.infrastructure.rest.contracts.connections import ConnectionListResponse, ConnectionsAmongRequest
 from src.infrastructure.rest.contracts.errors import ApiError, FieldError, ValidationErrorDetails
 from src.infrastructure.rest.contracts.search import KeywordSearchResponse
 from src.infrastructure.rest.contracts.write_help import WriteHelpResponse
@@ -63,10 +63,10 @@ def register_connection_read_routes(router: APIRouter) -> None:
         cut = page_in_order(conns, key=by_artifact_id, request=page)
         return {**page_body(cut), "items": [s.connection_to_dict(c) for c in cut.items]}
 
-    @router.get("/api/connections/among", tags=[TAG_CONNECTIONS],
+    @router.post("/api/connections/among", tags=[TAG_CONNECTIONS],
         summary="Connections with both endpoints in a set of entities",
         response_model=ConnectionListResponse)
-    def get_connections_among(entity_ids: str, page: PageQuery) -> dict[str, Any]:
+    def get_connections_among(body: ConnectionsAmongRequest) -> dict[str, Any]:
         """The model's connections among these entities — the induced subgraph over the set.
 
         What a picture of a set of elements draws without being told: a connection with one
@@ -78,17 +78,16 @@ def register_connection_read_routes(router: APIRouter) -> None:
         The same invariant a viewpoint's population already states, and the same rule a diagram's
         membership already resolves; this exposes it once rather than adding a third reading.
 
-        ``entity_ids`` is comma-separated, and unknown ids simply match nothing: the caller is
-        naming a set to look within, not addressing a resource that must exist. Paged by artifact id.
+        The caller supplies the entity IDs as an array. Results are paged by artifact id.
         """
-        wanted = [entity_id.strip() for entity_id in entity_ids.split(",") if entity_id.strip()]
+        wanted = [identifier for entity_id in body.entity_ids if (identifier := entity_id.strip())]
         repo = s.get_repo()
         found = [
             connection
             for connection_id in connections_among(repo, wanted)
             if (connection := repo.get_connection(connection_id)) is not None
         ]
-        cut = page_in_order(found, key=by_artifact_id, request=page)
+        cut = page_in_order(found, key=by_artifact_id, request=body.page_request())
         return {**page_body(cut), "items": [s.connection_to_dict(connection) for connection in cut.items]}
 
     @router.get("/api/search", tags=[TAG_ENTITIES], summary="Keyword search over artifacts",

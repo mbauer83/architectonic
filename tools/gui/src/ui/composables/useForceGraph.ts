@@ -52,6 +52,7 @@ export function useForceGraph(
   width: () => number,
   height: () => number,
   initialLayout: LayoutMode = 'force',
+  drawnEdges?: () => readonly GraphEdge[],
 ) {
   const nodes = ref<GraphNode[]>([])
   const edges = ref<GraphEdge[]>([])
@@ -119,7 +120,7 @@ export function useForceGraph(
   /** One cooled step. False once the run is over — either cold, or already at rest. */
   const stepCooling = (): boolean => {
     const moving = simulationStep(
-      nodes.value, edges.value, options, { x: width() / 2, y: height() / 2 }, alpha,
+      nodes.value, drawnEdges?.() ?? edges.value, options, { x: width() / 2, y: height() / 2 }, alpha,
     )
     alpha = coolerAlpha(alpha)
     return moving && !isCold(alpha)
@@ -313,41 +314,33 @@ export function useForceGraph(
     return { cx: center.x, cy: center.y }
   }
 
-  /** Remove a node and all nodes that were added exclusively by its expansion. */
-  const collapseNode = (id: string) => {
-    const toRemove = new Set<string>()
-    const collect = (nodeId: string) => {
-      for (const n of nodes.value) {
-        if (n.addedBy === nodeId && !toRemove.has(n.id)) {
-          toRemove.add(n.id)
-          collect(n.id)
-        }
+  /** Withdraw this expansion, keeping the root and every node reached through still-explored nodes. */
+  const collapseNode = (id: string, rootId: string) => {
+    const byId = new Map(nodes.value.map((node) => [node.id, node]))
+    const collapsed = byId.get(id)
+    if (!collapsed || !byId.has(rootId)) return
+    collapsed.expanded = false
+
+    // The edges, rather than the arrival's addedBy marker, describe a multi-hop traversal.
+    // A reached but unexpanded node is visible and cannot sponsor any further reaches.
+    const neighbours = new Map<string, string[]>(nodes.value.map((node) => [node.id, []]))
+    for (const { source, target } of edges.value) {
+      neighbours.get(source)?.push(target)
+      neighbours.get(target)?.push(source)
+    }
+    const retained = new Set([rootId])
+    const pending = [rootId]
+    for (const current of pending) {
+      if (!byId.get(current)?.expanded) continue
+      for (const next of neighbours.get(current) ?? []) {
+        if (retained.has(next) || !byId.has(next)) continue
+        retained.add(next)
+        pending.push(next)
       }
     }
-    collect(id)
-    // A node stays when another explored node also reaches it: it is part of that node's
-    // neighbourhood too. A relation to a neighbour nobody expanded does not hold it — the graph
-    // holds the relations among everything drawn, so nearly every node has one of those, and
-    // counting them made a collapse remove nothing.
-    const retainedSet = new Set(
-      nodes.value.filter((n) => !toRemove.has(n.id) && n.expanded).map((n) => n.id),
-    )
-    const safeToRemove = new Set<string>()
-    for (const rid of toRemove) {
-      const hasOutsideEdge = edges.value.some((e) =>
-        (e.source === rid || e.target === rid) &&
-        retainedSet.has(e.source === rid ? e.target : e.source) &&
-        e.source !== id && e.target !== id,
-      )
-      if (!hasOutsideEdge) safeToRemove.add(rid)
-    }
-    if (safeToRemove.size === 0) return
-    nodes.value = nodes.value.filter((n) => !safeToRemove.has(n.id))
-    edges.value = edges.value.filter(
-      (e) => !safeToRemove.has(e.source) && !safeToRemove.has(e.target),
-    )
-    const collapsed = nodes.value.find((n) => n.id === id)
-    if (collapsed) collapsed.expanded = false
+
+    nodes.value = nodes.value.filter((node) => retained.has(node.id))
+    edges.value = edges.value.filter((edge) => retained.has(edge.source) && retained.has(edge.target))
   }
 
   const applyForceLayout = () => {

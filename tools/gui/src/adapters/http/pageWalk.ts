@@ -55,25 +55,39 @@ export interface PageReading<T, Envelope> {
  * says where the items and the cursor are. A page that does not answer `ok` stops the walk and its
  * status is the outcome, so a locked store (423) reads as locked, never as an empty collection.
  */
-export async function walkPagesBy<T, Envelope>(
-  url: string,
+async function walkFrom<T, Envelope>(
+  fetchPage: (cursor: string | null) => Promise<Response>,
   reading: PageReading<T, Envelope>,
-  fetchPage: PageFetcher = fetchFromServer,
 ): Promise<EveryPage<T, Envelope>> {
-  const first = await fetchPage(pageUrl(url, null))
+  const first = await fetchPage(null)
   if (!first.ok) return { ok: false, status: first.status }
   const envelope = await first.json() as Envelope
   const items: T[] = [...reading.itemsOf(envelope)]
   let last = envelope
   let cursor = reading.cursorOf(envelope)
   while (cursor !== null) {
-    const resp = await fetchPage(pageUrl(url, cursor))
+    const resp = await fetchPage(cursor)
     if (!resp.ok) return { ok: false, status: resp.status }
     last = await resp.json() as Envelope
     items.push(...reading.itemsOf(last))
     cursor = reading.cursorOf(last)
   }
   return { ok: true, status: first.status, items, envelope, last }
+}
+
+export function walkPagesBy<T, Envelope>(
+  url: string,
+  reading: PageReading<T, Envelope>,
+  fetchPage: PageFetcher = fetchFromServer,
+): Promise<EveryPage<T, Envelope>> {
+  return walkFrom((cursor) => fetchPage(pageUrl(url, cursor)), reading)
+}
+
+/** Walk a response envelope whose caller supplies the cursor to each request. */
+export function walkEveryPageFrom<T, Envelope extends PageEnvelope<T> = PageEnvelope<T>>(
+  fetchPage: (cursor: string | null) => Promise<Response>,
+): Promise<EveryPage<T, Envelope>> {
+  return walkFrom(fetchPage, { itemsOf: (page) => page.items, cursorOf: (page) => page.next_cursor ?? null })
 }
 
 /** Walk the pages of a collection whose answer is the page envelope, reading each page's items through
@@ -91,5 +105,5 @@ export function walkEveryPage<T, Envelope extends PageEnvelope<T> = PageEnvelope
   url: string,
   fetchPage: PageFetcher = fetchFromServer,
 ): Promise<EveryPage<T, Envelope>> {
-  return walkEveryPageOf<T, Envelope>(url, (page) => page.items, fetchPage)
+  return walkEveryPageFrom<T, Envelope>((cursor) => fetchPage(pageUrl(url, cursor)))
 }

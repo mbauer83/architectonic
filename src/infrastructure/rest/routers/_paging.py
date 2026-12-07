@@ -12,16 +12,17 @@ from typing import Annotated
 
 from fastapi import Depends, Query
 
-from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, PageRequest, SortKey
+from src.domain.paging import PageRequest, SortKey
+from src.infrastructure.rest.contracts.paging import PAGE_CURSOR_DESCRIPTION, PAGE_LIMIT_DESCRIPTION
 
 
 def _page_request(
     limit: Annotated[int | None, Query(
         ge=1,
-        description=f"Items per page; default {DEFAULT_LIMIT}, at most {MAX_LIMIT} (a larger number is clamped).",
+        description=PAGE_LIMIT_DESCRIPTION,
     )] = None,
     cursor: Annotated[str | None, Query(
-        description="The `next_cursor` of the previous page; omitted for the first.",
+        description=PAGE_CURSOR_DESCRIPTION,
     )] = None,
 ) -> PageRequest:
     return PageRequest(limit=limit, cursor=cursor)

@@ -9,6 +9,7 @@ PATCH/DELETE by composite id, plus its associated-entities sub-resource.
 from __future__ import annotations
 
 from pathlib import Path
+from urllib.parse import urlencode
 
 import pytest
 
@@ -218,7 +219,7 @@ class TestGetConnections:
         assert r.json()["items"] == []
 
 
-class TestGetConnectionsAmong:
+class TestConnectionsAmong:
     """The induced subgraph over a set of entities: complete over what is drawn, and the same
     answer whichever node the caller arrived by."""
 
@@ -235,36 +236,36 @@ class TestGetConnectionsAmong:
         edge between its two neighbours is incident to neither endpoint the star asked about."""
         star = self._pairs(sync_client.get(f"/api/connections?entity_id={SRC_ID}"))
         among = self._pairs(
-            sync_client.get(f"/api/connections/among?entity_ids={SRC_ID},{TGT_ID},{FAR_ID}")
+            sync_client.post("/api/connections/among", json={"entity_ids": [SRC_ID, TGT_ID, FAR_ID]})
         )
 
         assert among - star == {(TGT_ID, FAR_ID)}
 
     def test_it_leaves_out_a_connection_with_an_endpoint_outside_the_set(self, sync_client) -> None:
         """A connection with one end outside the set has nothing to attach to."""
-        among = self._pairs(sync_client.get(f"/api/connections/among?entity_ids={SRC_ID},{TGT_ID}"))
+        among = self._pairs(sync_client.post("/api/connections/among", json={"entity_ids": [SRC_ID, TGT_ID]}))
 
         assert among == {(SRC_ID, TGT_ID)}
 
     def test_the_answer_does_not_depend_on_the_order_the_set_is_named_in(self, sync_client) -> None:
-        forwards = f"{SRC_ID},{TGT_ID},{FAR_ID}"
-        backwards = f"{FAR_ID},{TGT_ID},{SRC_ID}"
+        forwards = [SRC_ID, TGT_ID, FAR_ID]
+        backwards = list(reversed(forwards))
 
-        assert self._ids(sync_client.get(f"/api/connections/among?entity_ids={forwards}")) == self._ids(
-            sync_client.get(f"/api/connections/among?entity_ids={backwards}")
+        assert self._ids(sync_client.post("/api/connections/among", json={"entity_ids": forwards})) == self._ids(
+            sync_client.post("/api/connections/among", json={"entity_ids": backwards})
         )
 
     def test_an_id_the_model_does_not_have_matches_nothing_rather_than_404s(
         self, sync_client
     ) -> None:
         """The caller names a set to look within, not a resource that must exist."""
-        response = sync_client.get(f"/api/connections/among?entity_ids={SRC_ID},REQ@9.ZZZ.nothing")
+        response = sync_client.post("/api/connections/among", json={"entity_ids": [SRC_ID, "REQ@9.ZZZ.nothing"]})
 
         assert response.status_code == 200
         assert response.json()["items"] == []
 
     def test_an_empty_set_has_no_connections_among_it(self, sync_client) -> None:
-        response = sync_client.get("/api/connections/among?entity_ids=")
+        response = sync_client.post("/api/connections/among", json={"entity_ids": []})
 
         assert response.status_code == 200
         assert response.json()["items"] == []
@@ -273,14 +274,47 @@ class TestGetConnectionsAmong:
         """Type, endpoints and both endpoint names, so a canvas renders an edge from one answer."""
         row = next(
             item
-            for item in sync_client.get(
-                f"/api/connections/among?entity_ids={SRC_ID},{TGT_ID}"
+            for item in sync_client.post(
+                "/api/connections/among", json={"entity_ids": [SRC_ID, TGT_ID]}
             ).json()["items"]
         )
 
         assert row["conn_type"] == "archimate-association"
         assert (row["source"], row["target"]) == (SRC_ID, TGT_ID)
         assert (row["source_name"], row["target_name"]) == ("Source Conn", "Target Conn")
+
+
+    def test_post_accepts_a_population_larger_than_an_http_request_line(self, sync_client) -> None:
+        ids = [SRC_ID, TGT_ID, *(f"REQ@1790000000.{i:06}.unindexed-entity" for i in range(2400))]
+        target = "/api/connections/among?" + urlencode({"entity_ids": ",".join(ids)})
+        # Uvicorn's h11 implementation defaults to a 16 KiB incomplete-event buffer.
+        assert len(f"GET {target} HTTP/1.1\r\n".encode()) > 16 * 1024
+
+        response = sync_client.post("/api/connections/among", json={"entity_ids": ids})
+
+        assert response.status_code == 200
+        assert self._pairs(response) == {(SRC_ID, TGT_ID)}
+
+    def test_post_continues_in_artifact_order_using_the_cursor_in_the_body(self, sync_client) -> None:
+        body = {"entity_ids": [SRC_ID, TGT_ID, FAR_ID], "limit": 1}
+        first = sync_client.post("/api/connections/among", json=body)
+        assert first.status_code == 200
+        assert first.json()["next_cursor"] is not None
+
+        second = sync_client.post(
+            "/api/connections/among", json={**body, "cursor": first.json()["next_cursor"]}
+        )
+
+        assert second.status_code == 200
+        first_id, = self._ids(first)
+        second_id, = self._ids(second)
+        assert first_id < second_id
+        assert first.json()["total"] == second.json()["total"]
+
+    def test_retired_get_answers_method_not_allowed(self, sync_client) -> None:
+        response = sync_client.request("GET", "/api/connections/among", params={"entity_ids": SRC_ID})
+
+        assert response.status_code == 405
 
 
 class TestGetNeighbors:

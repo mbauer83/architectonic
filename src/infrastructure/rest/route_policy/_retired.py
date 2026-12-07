@@ -1,4 +1,4 @@
-"""Every address 0.2.0 retires, and the canonical operation that replaced it.
+"""Every retired address and the canonical operation that replaced it.
 
 A permanent record, complete and constant. What needs it is the retired-literal scan, which fails a
 reference to any of these addresses anywhere in the tree — long after the route itself is gone — and
@@ -32,6 +32,8 @@ RETIRED_ROUTES: dict[tuple[str, str], str] = {
     ("GET", "/api/entity-schemata"): "entities_read_entity_schema",
     ("GET", "/api/neighbors"): "connections_read_entity_neighbors",
     # ── connections ───────────────────────────────────────────────────────────
+    # A large entity set can exceed the HTTP request line limit.
+    ("GET", "/api/connections/among"): "connections_list_connections_among",
     ("POST", "/api/connection"): "connections_create_connection",
     ("POST", "/api/connection/edit"): "connections_update_connection",
     ("POST", "/api/connection/remove"): "connections_delete_connection",

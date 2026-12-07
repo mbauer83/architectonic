@@ -1,6 +1,33 @@
 import { describe, expect, it } from 'vitest'
 import { useForceGraph } from './useForceGraph'
 
+describe('the force layout edge set', () => {
+  it('settles like a graph without the hidden relation until it is drawn', () => {
+    const rootEdge = { source: 'root', target: 'left', connType: 'r' }
+    const neighbourEdge = { source: 'left', target: 'right', connType: 'r' }
+    let drawn = [rootEdge]
+    const graph = useForceGraph(() => 1200, () => 800, 'force', () => drawn)
+    graph.addEdge(rootEdge)
+    graph.addEdge(neighbourEdge)
+
+    const comparable = useForceGraph(() => 1200, () => 800)
+    comparable.addEdge(rootEdge)
+    const settle = (candidate: ReturnType<typeof useForceGraph>) => {
+      candidate.nodes.value = ['root', 'left', 'right'].map((id, i) => ({
+        id, label: id, type: 'X', x: 200 + i * 300, y: 400,
+        vx: 0, vy: 0, expanded: false, pinned: false,
+      }))
+      candidate.settleForceLayout()
+      return candidate.nodes.value.map(({ x, y }) => ({ x, y }))
+    }
+
+    expect(settle(graph)).toEqual(settle(comparable))
+    drawn = [rootEdge, neighbourEdge]
+    comparable.addEdge(neighbourEdge)
+    expect(settle(graph)).toEqual(settle(comparable))
+  })
+})
+
 describe('applyGroupClusterLayout', () => {
   it('spreads a multi-group population across more than one Y position', () => {
     const graph = useForceGraph(() => 1200, () => 800)
@@ -75,7 +102,7 @@ describe('collapseNode', () => {
     // The graph holds the relations among everything drawn, so `a1` has one to the unexpanded `b`.
     graph.addEdge({ source: 'b', target: 'a1', connType: 'r' })
 
-    graph.collapseNode('a')
+    graph.collapseNode('a', 'root')
 
     expect(ids(graph)).toEqual(['a', 'b', 'root'])
   })
@@ -84,8 +111,40 @@ describe('collapseNode', () => {
     const graph = walked()
     graph.addEdge({ source: 'root', target: 'a1', connType: 'r' })
 
-    graph.collapseNode('a')
+    graph.collapseNode('a', 'root')
 
     expect(ids(graph)).toEqual(['a', 'a1', 'b', 'root'])
+  })
+
+  it('collapses an explored interior node from the initial multi-hop traversal', () => {
+    const graph = useForceGraph(() => 1200, () => 800)
+    // The initial assurance result has no addedBy markers, and all nodes before the last hop
+    // are marked explored. The links describe which branches depend on the interior node.
+    for (const id of ['root', 'a', 'b', 'a1', 'b1']) graph.addNode({ id, label: id, type: 'X' })
+    for (const [source, target] of [['root', 'a'], ['root', 'b'], ['a', 'a1'], ['b', 'b1'], ['a1', 'b1']]) {
+      graph.addEdge({ source, target, connType: 'r' })
+    }
+    for (const id of ['root', 'a', 'b']) graph.markExpanded(id)
+
+    graph.collapseNode('a', 'root')
+
+    expect(ids(graph)).toEqual(['a', 'b', 'b1', 'root'])
+    expect(graph.nodes.value.find((n) => n.id === 'a')?.expanded).toBe(false)
+    expect(graph.edges.value.every((edge) => edge.source !== 'a1' && edge.target !== 'a1')).toBe(true)
+  })
+
+  it('keeps the deeper part of a merged traversal reached through an explored alternate path', () => {
+    const graph = walked()
+    // A multi-hop merge gives every arrival the same addedBy, even below an explored interior node.
+    graph.addNode({ id: 'a2', label: 'a2', type: 'X', addedBy: 'a' })
+    graph.addEdge({ source: 'a1', target: 'a2', connType: 'r' })
+    graph.addEdge({ source: 'b', target: 'a1', connType: 'r' })
+    graph.markExpanded('a1')
+    graph.markExpanded('b')
+
+    graph.collapseNode('a', 'root')
+
+    expect(ids(graph)).toEqual(['a', 'a1', 'a2', 'b', 'root'])
+    expect(graph.nodes.value.find((n) => n.id === 'a')?.expanded).toBe(false)
   })
 })

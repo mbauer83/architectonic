@@ -34,7 +34,7 @@ def _success_response(operation: dict[str, Any]) -> tuple[str, dict[str, Any]] |
     return None
 
 
-def _component_name(schema: dict[str, Any]) -> str | None:
+def schema_component_name(schema: dict[str, Any]) -> str | None:
     ref = schema.get("$ref")
     if isinstance(ref, str) and ref.startswith("#/components/schemas/"):
         return ref.rsplit("/", 1)[1]
@@ -69,7 +69,7 @@ def contract_violation(
     json_body = content.get("application/json")
     if json_body is None:
         return "declares no application/json body"
-    name = _component_name(json_body.get("schema") or {})
+    name = schema_component_name(json_body.get("schema") or {})
     if name is None:
         return "declares an inline schema rather than a named component"
     if not _is_closed(components.get(name) or {}):
@@ -91,7 +91,7 @@ def _bodyless_violation(
     if alternative is None:
         return None
     schema = ((alternative.get("content") or {}).get("application/json") or {}).get("schema") or {}
-    if _component_name(schema) is None:
+    if schema_component_name(schema) is None:
         return "declares a 200 alternative with no named component"
     return None
 

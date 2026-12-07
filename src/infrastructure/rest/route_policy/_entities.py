@@ -77,8 +77,8 @@ CONNECTION_ROWS: tuple[RouteRow, ...] = (
         # Its own address rather than a second filter on the collection: the two are different
         # questions, and choosing between them by which parameter arrived is how one address came
         # to answer two — see `/api/ontology/classification` and `/api/ontology/pairs`.
-        "GET", "/api/connections/among", "collection", "connections_list_connections_among", TYPED,
-        cache_directive="no-cache", conditional_read="etag", timeout_class="derived-graph",
+        "POST", "/api/connections/among", "operation", "connections_list_connections_among", TYPED,
+        timeout_class="derived-graph",
         response=PAGE,
     ),
     RouteRow(

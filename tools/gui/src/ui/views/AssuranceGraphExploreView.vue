@@ -42,7 +42,9 @@ const onCanvasResized = (width: number, height: number) => {
 const {
   nodes, edges, options, layoutMode, addNode, addEdge, markExpanded, collapseNode,
   animateForceLayout, applyGroupClusterLayout, applyRadialLayout,
-} = useForceGraph(() => svgWidth.value, () => svgHeight.value)
+} = useForceGraph(
+  () => svgWidth.value, () => svgHeight.value, 'force', (): readonly GraphEdge[] => neighbourRelations.drawn.value,
+)
 
 // The relations of what was explored are drawn; those between two neighbours on request (B173).
 const neighbourRelations = useNeighbourRelations({ nodes, edges, rootId, offered: computed(() => true) })
@@ -115,6 +117,10 @@ const switchLayout = (mode: LayoutMode) => {
   else if (mode === 'radial') applyHopRadialLayout()
   else animateForceLayout(keepFramed)
 }
+
+watch(() => neighbourRelations.drawn.value.length, () => {
+  if (layoutMode.value === 'force') animateForceLayout(keepFramed)
+})
 
 /** The spacing rung in force, so the toolbar can show which one is chosen. */
 const spacing = ref<SpacingPreset>(SPACING_PRESETS[1])
@@ -219,7 +225,7 @@ const onNodeDblClick = (n: GraphNode) => {
   // half, walking a neighbourhood is one-way: every double-click adds, nothing removes, and
   // the only way back to a readable graph is to reload and start over.
   if (n.expanded) {
-    collapseNode(n.id)
+    collapseNode(n.id, rootId.value)
     relayout(n.id)
     return
   }
