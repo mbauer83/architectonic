@@ -5,6 +5,7 @@ applied_upgrade_steps:
 - d17-view-derivation-machine-roots
 - d18-c4-direction-rendering-option
 - d18-unstated-property-rows
+- d19-source-evidence-declarations
 - d9-multiplicity-rename
 - default-document-types-ensure
 - default-schemata-ensure
@@ -12,5 +13,5 @@ applied_upgrade_steps:
 - stress-analysis-candidate-columns
 - stress-analysis-naive-owns-scope
 - viewpoint-selection-mode-stamp
-format_contract_version: '11'
+format_contract_version: '12'
 required_defaults_policy: strict

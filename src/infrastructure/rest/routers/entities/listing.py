@@ -73,12 +73,15 @@ def select_entity_population(
     order: str,
     page: PageRequest,
     updated_since: str | None = None,
+    cited_ids: frozenset[str] | None = None,
 ) -> Page[EntityRecord]:
     """The page of the filtered, ordered population a list request describes.
 
     Ordering over the whole population and cutting the page afterwards is what makes a sorted column
     mean "the newest in the repository" rather than "the newest on this page"; the cursor continues
     after the last record's key in that order, so a write between pages repeats and skips nothing.
+    ``cited_ids``, when given, keeps only those ids: the by-path read's answer, which the MCP listing
+    narrows to as well.
     """
     records = browsable_entities(
         repo.list_entities(domain=domain, artifact_type=artifact_type, status=status, group=group),
@@ -87,6 +90,8 @@ def select_entity_population(
     )
     if allowed_types is not None:
         records = [record for record in records if record.artifact_type in allowed_types]
+    if cited_ids is not None:
+        records = [record for record in records if record.artifact_id in cited_ids]
     listed, ordering = ordered_listing(
         records, fields=ENTITY_SORT_ATTRS, sort=sort, order=order, updated_since=updated_since,
     )

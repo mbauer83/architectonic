@@ -8083,6 +8083,36 @@ export interface components {
             type: string;
         };
         /**
+         * AttributeLinkContract
+         * @description One address an element's attribute holds, and where following it leads.
+         *
+         *     ``internal``: it resolves to an artifact of this repository, named by ``artifact_id`` and ``kind``.
+         *     ``external``: following ``href`` leaves the product. ``unresolvable``: it leads nowhere a reader can
+         *     be sent, for the ``reason`` given.
+         */
+        AttributeLinkContract: {
+            /** Artifact Id */
+            artifact_id?: string;
+            /** Attribute */
+            attribute: string;
+            /** Href */
+            href?: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind?: "entity" | "document" | "diagram";
+            /** Reason */
+            reason?: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "internal" | "external" | "unresolvable";
+            /** Text */
+            text: string;
+        };
+        /**
          * AttributeOfferResponse
          * @description One attribute, as a reading control can offer it.
          *
@@ -13408,6 +13438,11 @@ export interface components {
             artifact_id: string;
             /** Artifact Type */
             artifact_type: string;
+            /**
+             * Attribute Links
+             * @default []
+             */
+            attribute_links: components["schemas"]["AttributeLinkContract"][];
             /**
              * Attributes
              * @default {}
@@ -35824,6 +35859,10 @@ export interface operations {
                 scope?: string | null;
                 /** @description The field the list is ordered by: name, type, status or last_updated (entities also domain). Unknown or absent orders by artifact id. */
                 sort?: string | null;
+                /** @description Only what cites this path in its source evidence: a file, a directory ending in '/', relative to the repository root. A cited directory covers every file under it; a directory asked for also matches what is cited under it. */
+                source_path?: string | null;
+                /** @description With source_path: only citations of this repository. Addresses are compared without their scheme, login, '.git' suffix or trailing '/'. Absent, every cited repository is searched. */
+                source_repository?: string | null;
                 status?: string | null;
                 /** @description Only what was written at or after this moment (UTC): YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ. An artifact with no write stamp is left out. */
                 updated_since?: string | null;

@@ -8,9 +8,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
 from src.application._diagram_entity_extraction import NOTHING_HELD, extract_diagram_entities
 from src.application.artifacts._query_helpers import read_entity as serialize_entity
+from src.application.artifacts.attribute_links import element_attribute_links
 from src.application.artifacts.entity_references import diagram_reference_dicts, references_to
 from src.application.artifacts.parsing import decode_entity_properties, parse_entity_content_sections
 from src.application.artifacts.schema import load_attribute_schema
+from src.application.artifacts.source_citations import citing_artifact_ids
 from src.application.entity_type_predicates import is_internal_entity_type
 from src.application.modeling.proposal_composition import composed_view
 from src.application.modeling.proposal_standing import standing_subject
@@ -21,6 +23,7 @@ from src.application.verification._verifier_contribution_runner import held_reco
 from src.application.verification.advice_report import element_advice
 from src.application.viewpoints.diagram_purpose import diagrams_addressing
 from src.domain.baseline_standing import BASELINE_STANDING
+from src.domain.ontology_representation.artifact_types import EntityRecord
 from src.infrastructure.advice_wire import acknowledgements
 from src.infrastructure.rest.contracts.catalog import (
     BackendIdentityResponse,
@@ -34,6 +37,7 @@ from src.infrastructure.rest.contracts.entities import (
 )
 from src.infrastructure.rest.dependencies import caller_administers_the_deployment, runtime_catalogs_dependency
 from src.infrastructure.rest.routers import state as s
+from src.infrastructure.rest.routers._citation_query import CitationFilter
 from src.infrastructure.rest.routers._deletion_answer import DELETION_WITH_RESULT, deletion_answer
 from src.infrastructure.rest.routers._listing_query import ListingQuery
 from src.infrastructure.rest.routers._openapi import (
@@ -134,6 +138,7 @@ def list_entities(
     scope: str | None = None,
     group: str | None = None,
     meta_ontology: str | None = None,
+    cited: CitationFilter = None,
     catalogs: RuntimeCatalogs = Depends(runtime_catalogs_dependency),
 ) -> dict[str, Any]:
     repo = s.get_repo()
@@ -142,6 +147,7 @@ def list_entities(
         catalogs,
         domain=domain, artifact_type=artifact_type, status=status, group=group, scope=scope,
         allowed_types=_meta_ontology_types(meta_ontology, request),
+        cited_ids=citing_artifact_ids(repo, cited) if cited is not None else None,
         sort=listing.sort, order=listing.order, updated_since=listing.updated_since, page=page,
     )
     return {**page_body(entities), "items": build_entity_list_rows(list(entities.items), repo)}
@@ -203,6 +209,7 @@ def read_entity(
         subject = standing_subject(entity_rec)
         result[BASELINE_STANDING] = s.baseline_standing_reader()(subject).to_mapping()
         result["advice"] = element_advice(entity_rec, repo, catalogs).as_payload(roots=repo.repo_roots)
+        result["attribute_links"] = _attribute_links(entity_rec, catalogs)
         # The author's own pending change, laid over the baseline they cannot write. Without this a
         # read returns the enterprise values while the badge names fields that differ — so the next
         # edit is written over work the author cannot see, and accepting both in order undoes the
@@ -213,6 +220,10 @@ def read_entity(
         # never heard of and its closed contract refuses.
         result = composed_view(result, s.pending_change_reader()(subject), kind="entity")
     return result
+
+
+def _attribute_links(entity: EntityRecord, catalogs: RuntimeCatalogs) -> list[dict[str, object]]:
+    return [link.as_payload() for link in element_attribute_links(entity, s.maybe_engagement_root(), catalogs)]
 
 
 @router.get("/api/entities/{artifact_id}/context", tags=[TAG_ENTITIES],
@@ -251,6 +262,7 @@ def read_entity_context(
             diagrams_addressing(entity_rec.artifact_id, repo.list_diagrams(), catalogs.viewpoints)
         )
         context["entity"]["advice"] = element_advice(entity_rec, repo, catalogs).as_payload(roots=repo.repo_roots)
+        context["entity"]["attribute_links"] = _attribute_links(entity_rec, catalogs)
     return context
 
 

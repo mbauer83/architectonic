@@ -5,6 +5,7 @@ from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.artifacts._search import ALL_SEARCHABLE_KINDS
 from src.application.artifacts.document_table_rows import tables_of_stored_document
+from src.application.artifacts.source_citations import citing_artifact_ids
 from src.application.entity_type_predicates import is_internal_entity_type
 from src.application.modeling.enterprise_reference import through_proxy
 from src.application.modeling.proposal_standing import (
@@ -17,6 +18,7 @@ from src.application.response_shaping import hoisted_page_body
 from src.domain.baseline_standing import BASELINE_STANDING
 from src.domain.modules.catalogs import OntologyCatalog
 from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, page_after
+from src.domain.source_evidence.citation_query import citation_query_asked
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.document_part_wire import tables_as_served
 from src.infrastructure.mcp.artifact_mcp.context import (
@@ -95,6 +97,12 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
             "Domain values (case-insensitive): 'common', 'motivation', 'strategy', 'business', "
             "'application', 'technology', 'implementation'; "
             "for diagram-only types, domain = diagram type name (e.g. 'activity')."
+            "\n\nsource_path: only what cites this path in its source evidence (`Source Paths` on an "
+            "entity, the metadata block of a connection): a file, or a directory ending in '/', relative to "
+            "the repository root. A cited directory covers every file under it; a directory asked for also "
+            "matches what is cited under it. source_repository narrows it to citations of one repository, "
+            "compared without scheme, login, '.git' suffix or trailing '/'; absent, every cited repository "
+            "is searched."
             "\n\ngroup: filter to a specific model-project / diagram-collection / document-collection "
             "slug. Only valid when include_record_types contains a single family."
             "\n\nhost_diagram_id in results: null = model entity (standalone file, shareable). "
@@ -120,8 +128,11 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
         sort: Literal["name", "type", "status", "record_type", "last_updated"] | None = None,
         order: Literal["asc", "desc"] = "asc",
         updated_since: str | None = None,
+        source_path: str | None = None,
+        source_repository: str | None = None,
     ) -> dict[str, object]:
         _validate_group_scope(group, include_record_types)
+        cited = citation_query_asked(source_path, source_repository)
         roots = resolve_repo_roots(
             repo_scope=repo_scope,
             repo_root=repo_root,
@@ -146,6 +157,9 @@ def register_query_list_read_tools(mcp: MCPServer) -> None:
         # Apply group filter in-memory (list_artifacts is summary-only — group field available)
         if group is not None:
             summaries = [s for s in summaries if s.group == group]
+        if cited is not None:
+            cited_ids = citing_artifact_ids(repo, cited)
+            summaries = [s for s in summaries if s.artifact_id in cited_ids]
         # A promoted element's proxy is system-managed and stands for the enterprise element, which is listed
         # under its own id: as REST lists entities, the proxy is not listed, so no caller is handed its id. A
         # caller who names the internal type asks for the proxies themselves, and is given them.

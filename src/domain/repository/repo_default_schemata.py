@@ -12,6 +12,7 @@ from src.domain.repository.repo_default_arc42 import ARC42_DOCUMENT_SCHEMA
 from src.domain.repository.repo_default_assurance_document_types import ASSURANCE_DOCUMENT_SCHEMAS
 from src.domain.repository.repo_default_assurance_schemata import ASSURANCE_ATTRIBUTE_SCHEMATA
 from src.domain.repository.repo_default_attribute_schemata import ARCHIMATE_ATTRIBUTE_SCHEMATA
+from src.domain.repository.repo_default_source_evidence_schemata import with_connection_source_evidence
 from src.domain.repository.repo_default_stress_analysis import STRESS_ANALYSIS, STRESS_ANALYSIS_SCHEMA
 
 BASE_DOCUMENT_SCHEMAS: dict[str, dict] = {
@@ -96,7 +97,9 @@ BASE_DOCUMENT_SCHEMAS: dict[str, dict] = {
 #: Every document type a repository is given, at creation, on repair and on upgrade alike.
 SHIPPED_DOCUMENT_SCHEMAS: dict[str, dict] = {**BASE_DOCUMENT_SCHEMAS, **ASSURANCE_DOCUMENT_SCHEMAS}
 
-DEFAULT_SCHEMATA: dict[str, dict] = {
+#: The source-evidence keys are merged into every ArchiMate relationship's metadata schema, so the types
+#: other than influence are added by the merge.
+DEFAULT_SCHEMATA: dict[str, dict] = with_connection_source_evidence({
     **ASSURANCE_ATTRIBUTE_SCHEMATA,
     **ARCHIMATE_ATTRIBUTE_SCHEMATA,
     "connection-metadata.archimate-influence.schema.json": {
@@ -302,4 +305,4 @@ DEFAULT_SCHEMATA: dict[str, dict] = {
         },
         "additionalProperties": True,
     },
-}
+})

@@ -243,6 +243,10 @@ _REMOTE_URL_HEAD = re.compile(r"\A(?:git@|(?:git\+)?ssh://)\Z")
 #: The head of a personal access token's text; anything locating it is deciding what a token is.
 _ACCESS_TOKEN_HEAD = re.compile(r"arch_pat")
 
+#: Where a cited path's line range opens: `#L` followed by its first line. Not followed by a letter,
+#: which keeps the probe off a PlantUML colour such as `#LightYellow`.
+_LINE_RANGE_MARKER = re.compile(r"#L(?![a-z])")
+
 #: A paging request's continuation token, by the name every route and tool takes it under.
 _CURSOR_ARGUMENT = re.compile(r"\Acursor\Z")
 _CURSOR_ANNOTATION = re.compile(r"\Astr \| None\Z")
@@ -886,9 +890,10 @@ SYNTAX_READERS: tuple[SyntaxReader, ...] = (
     ),
     SyntaxReader(
         syntax="a git remote URL — the protocol a credential is supplied for, its host and repository path",
-        owners=(Path("src/infrastructure/git/git_auth.py"),),
+        owners=(Path("src/domain/remote_url.py"), Path("src/infrastructure/git/git_auth.py")),
         instead=(
-            "`src.infrastructure.git.git_auth`: `read_remote_url` for the protocol, host and path, "
+            "`src.domain.remote_url.read_remote_url` for the protocol, host and path; "
+            "`src.infrastructure.git.git_auth`: "
             "`protocol_of_url` for the protocol alone, `redacted_url` to name one without its userinfo, "
             "`remote_urls` for where `origin` is fetched and pushed (`RemoteUrls.pushed_to`, `.all`)"
         ),
@@ -914,6 +919,21 @@ SYNTAX_READERS: tuple[SyntaxReader, ...] = (
             "authentication accepts would store a working credential"
         ),
         literal_probe=_ACCESS_TOKEN_HEAD,
+    ),
+    SyntaxReader(
+        syntax="a cited path — one `Source Paths` entry: a file, a directory ending in `/`, or `path#L10-L42`",
+        owners=(Path("src/domain/source_evidence/cited_path.py"),),
+        instead=(
+            "`src.domain.source_evidence.cited_path`: `read_cited_path` for the citation or the reason it is "
+            "refused, `written` to spell one, `covers` for whether a citation cites a file"
+        ),
+        incident=(
+            "registered with its owner, before a second reader: the verifier's unit rules, the by-path read and "
+            "the hosting links in the GUI all need to know where a path ends and its range begins, and the "
+            "reverse-architecture skill writes the form while reading. Three readings of whether `#L5-L5` and "
+            "`#L5` are one range, or whether `src/` covers `src/a.py`, would answer one question three ways"
+        ),
+        literal_probe=_LINE_RANGE_MARKER,
     ),
 )
 

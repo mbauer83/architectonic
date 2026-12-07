@@ -90,7 +90,7 @@ Then run 2–3 targeted searches per proposed entity using different terms (reso
 
 Present a structured proposal with these sections:
 
-- **New entities** — type, name, terraform source, one-line rationale
+- **New entities** — type, name, the source paths it will cite, one-line rationale
 - **Entities to update** — artifact ID, what changes, why
 - **New connections** — source → type → target, one-line rationale
 - **Diagram proposals** — title, audience, architectural question answered. The audience becomes the
@@ -135,4 +135,12 @@ Names: descriptive, technology-agnostic. "Production Kubernetes Cluster" not "mo
 
 Summary: one sentence — what the element *is* and its *architectural role*.
 
-Properties: always include `Terraform source` citing the exact relative file path (e.g. `cloud/production/20_aks.tf`). Also include region, SKU/tier, version, HA config, node counts. Omit tags and operational metadata.
+Properties: cite the code each element was read from in the source-evidence block, which every structure and behaviour kind, data object and artifact declares:
+
+- `Source Repository` — the address the IaC repository is cloned from (e.g. `https://github.com/acme/infra.git`). Required whenever either of the other two is stated.
+- `Source Revision` — the full 40-character commit hash the analysis read (`git rev-parse HEAD`), never a branch or tag.
+- `Source Paths` — a list of paths relative to that repository's root: a file (`cloud/production/20_aks.tf`), a directory ending in `/` (`cloud/modules/aks/`), or a line range of a file (`cloud/production/20_aks.tf#L12-L48`, which needs the revision). An element built from several files cites each.
+
+The same three keys go in a connection's metadata block when the relation was read from code (a security rule, a peering, a role assignment). Groupings do not declare the block; name their source in the summary instead. The verifier reports a revision or paths without a repository (W051), a range without a revision (W052) and a path it cannot read (W053).
+
+Also include region, SKU/tier, version, HA config, node counts. Omit tags and operational metadata.

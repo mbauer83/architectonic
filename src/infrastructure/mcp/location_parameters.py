@@ -66,6 +66,8 @@ NOT_LOCATIONS: Mapping[str, str] = {
     "source_entity": "an artifact id, looked up in the index",
     "source_format": "an image format, from a closed set",
     "source_id": "an assurance node id, looked up in the store",
+    "source_path": "a path in a cited source repository, compared with citations as text, never opened",
+    "source_repository": "a cited repository's address, compared with citations as text, never fetched",
     "target": "where a change is saved (engagement or enterprise), or a guidance topic",
     "target_entity": "an artifact id, looked up in the index",
     "target_id": "an assurance node id, looked up in the store",

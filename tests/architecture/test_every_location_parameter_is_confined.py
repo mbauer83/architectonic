@@ -53,6 +53,8 @@ REST_NOT_LOCATIONS: dict[tuple[str, str], str] = {
     ("query", "group"): "a filter compared with each listed artifact's collection, never joined to a path",
     ("query", "purl"): "a package URL identifying a component, never fetched",
     ("query", "source_id"): "an artifact id, looked up in the index",
+    ("query", "source_path"): "a path in a cited source repository, compared with citations as text, never opened",
+    ("query", "source_repository"): "a cited repository's address, compared with citations as text, never fetched",
     ("query", "source_type"): "an artifact type name",
     ("query", "target"): "a guidance topic",
     ("query", "target_id"): "an artifact id, looked up in the index",

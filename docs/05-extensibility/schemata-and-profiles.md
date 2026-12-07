@@ -40,6 +40,49 @@ For example, requiring a `rationale` and a `priority` enum on every `principle`:
 
 &nbsp;
 
+## Shipped attributes on structure and behaviour
+
+Every active structure and behaviour kind, `data-object` and `artifact` ships three source-evidence
+attributes and `Lifecycle State`. All four are optional.
+
+| Attribute | Type | Meaning |
+| --- | --- | --- |
+| `Source Repository` | string, `uri` | The address the cited repository is cloned from. |
+| `Source Revision` | string, a full 40-character commit hash | The revision the citation was read at. |
+| `Source Paths` | list of strings | Paths relative to the cited repository's root. |
+| `Lifecycle State` | one of `Planned`, `In Development`, `Active`, `Deprecated`, `Retired` | Where the element stands in its life. |
+
+A `Source Paths` entry is a file (`src/shop/cart.py`), a directory ending in `/` (`src/shop/`), which
+covers every file under it, or a line range of a file (`src/shop/cart.py#L10-L42`, or `#L10` for one
+line). Paths may not start with `/`, hold `\`, `*`, `?`, an empty segment, or a `.` or `..` segment.
+
+The repository anchors the block. The verifier reports:
+
+- **W051** when a revision or paths are stated without `Source Repository`;
+- **W052** when a line range is cited without `Source Revision`, since line numbers drift;
+- **W053** when a `Source Paths` entry is not a path in the form above;
+- **W042** when `Source Revision` is not a full lowercase commit hash.
+
+The ArchiMate relationship types carry the same three keys in their connection metadata block (see
+[Connection metadata schemata](#connection-metadata-schemata)).
+
+To find what cites a path, list entities with `source_path` (and optionally `source_repository`) on
+`GET /api/entities`, or pass the same arguments to `artifact_query_list_artifacts`, which lists
+connections as well. A path asked for matches citations of that file and of any directory above it; a
+directory asked for also matches everything cited under it. Repository addresses are compared without
+scheme, login, host case, a `.git` suffix or a trailing `/`, so `git@github.com:acme/shop.git` and
+`https://github.com/acme/shop` are one repository.
+
+The GUI shows each address an element holds (an attribute declared `"format": "uri"`, or a
+`Source Paths` entry) in one of three states: a link to the artifact when it resolves to one in this
+repository, a link marked as leaving the application when it is a web address or a file on GitHub,
+GitLab or Azure DevOps, and the address marked as unresolvable, with the reason, otherwise.
+
+`arch-repair upgrade` adds these declarations to the schema files a repository already holds, keeping
+any declaration of the same name the repository made itself.
+
+&nbsp;
+
 ## Frontmatter schemata
 
 `frontmatter.{entity|outgoing|diagram}.schema.json` constrains the YAML frontmatter fields
@@ -179,6 +222,9 @@ attributes exactly as an entity one does —
 `attributes:` and named-profile bindings — and resolves through the same order and the same
 quarantine rules. Like the other schemata here, this one is opt-in per connection type —
 absent any schema, the metadata block validates freely.
+
+Every shipped ArchiMate relationship schema declares the source-evidence block (`Source Repository`,
+`Source Revision`, `Source Paths`), checked by the same rules as on an element.
 
 The shipped ArchiMate influence schema provides an optional `polarity` property with
 `positive` and `negative` values. ArchiMate diagrams render these as a green plus or red

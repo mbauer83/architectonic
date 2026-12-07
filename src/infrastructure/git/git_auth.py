@@ -25,19 +25,16 @@ import sys
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Literal
 from urllib.parse import urlsplit, urlunsplit
 
 from src.application.git_process_environment import git_process_environment
 from src.config.secret_files import secret_from_environment
+from src.domain.remote_url import RemoteProtocol, read_remote_url
 from src.infrastructure.git.git_askpass import (
     DEFAULT_TOKEN_USERNAME,
     build_git_env,
     create_askpass_script,
 )
-
-#: The protocols this module supplies a credential for.
-RemoteProtocol = Literal["ssh", "https"]
 
 
 class GitCredentialError(RuntimeError):
@@ -136,37 +133,8 @@ def detect_remote_protocols(repo_path: Path) -> frozenset[RemoteProtocol]:
 
 
 # ---------------------------------------------------------------------------
-# Reading a remote URL — the one reader of the forms git accepts for a remote
+# What a remote URL needs — read by `src.domain.remote_url`, the one reader of the forms git accepts
 # ---------------------------------------------------------------------------
-
-#: The URL schemes a credential is supplied for, by the protocol that supplies it.
-_SCHEMES: dict[str, RemoteProtocol] = {"ssh": "ssh", "git+ssh": "ssh", "https": "https", "http": "https"}
-
-
-@dataclass(frozen=True)
-class RemoteUrl:
-    """A remote URL read once: the protocol a credential is supplied for, the host, the repository path."""
-
-    text: str
-    protocol: RemoteProtocol
-    host: str
-    path: str
-
-
-def read_remote_url(url: str) -> RemoteUrl | None:
-    """*url* read as a remote reached over ssh or https, in URL form or scp form (`user@host:path`,
-    `host-alias:path`); None for a local path (a drive letter is a one-letter "host"), `file://`, `git://`
-    and the rest, which need no credential this module supplies."""
-    if "://" in url:
-        parts = urlsplit(url)
-        protocol = _SCHEMES.get(parts.scheme)
-        return RemoteUrl(url, protocol, parts.hostname.lower(), parts.path) if protocol and parts.hostname else None
-    head, colon, path = url.partition(":")
-    host = head.rpartition("@")[2]
-    if not colon or "/" in head or len(head) < 2 or not host:
-        return None
-    return RemoteUrl(url, "ssh", host.lower(), path)
-
 
 def cleartext_remotes(urls: Iterable[str]) -> tuple[str, ...]:
     """The remotes in *urls* reached over plain `http://`, each without its userinfo: what a credential
