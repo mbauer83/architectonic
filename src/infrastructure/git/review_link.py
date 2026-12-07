@@ -16,7 +16,8 @@ from collections.abc import Callable
 from pathlib import Path
 from urllib.parse import quote, urlencode
 
-from src.infrastructure.git.git_auth import read_remote_url, remote_urls
+from src.domain.remote_url import read_remote_url
+from src.infrastructure.git.git_auth import remote_urls
 from src.infrastructure.git.git_repository_state import UPSTREAM_BRANCH
 
 #: Resolves an ssh host alias to the host it names, or None when nothing resolves it.

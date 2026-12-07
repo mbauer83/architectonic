@@ -890,9 +890,10 @@ SYNTAX_READERS: tuple[SyntaxReader, ...] = (
     ),
     SyntaxReader(
         syntax="a git remote URL — the protocol a credential is supplied for, its host and repository path",
-        owners=(Path("src/infrastructure/git/git_auth.py"),),
+        owners=(Path("src/domain/remote_url.py"), Path("src/infrastructure/git/git_auth.py")),
         instead=(
-            "`src.infrastructure.git.git_auth`: `read_remote_url` for the protocol, host and path, "
+            "`src.domain.remote_url.read_remote_url` for the protocol, host and path; "
+            "`src.infrastructure.git.git_auth`: "
             "`protocol_of_url` for the protocol alone, `redacted_url` to name one without its userinfo, "
             "`remote_urls` for where `origin` is fetched and pushed (`RemoteUrls.pushed_to`, `.all`)"
         ),

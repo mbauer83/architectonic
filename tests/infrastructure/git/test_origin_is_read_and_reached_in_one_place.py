@@ -1,6 +1,6 @@
 """A remote URL has one reader, `origin` is reached through two runners, and the held credentials one owner.
 
-- **One reading of a remote URL** (`git_auth.read_remote_url`). The credential prompt, the refusal and the
+- **One reading of a remote URL** (`remote_url.read_remote_url`). The credential prompt, the refusal and the
   pull-request link each parsed the URL forms themselves and disagreed about a one-letter "host": a Windows
   drive letter was local to one and an ssh host to another.
 - **Where git reaches origin** (`RemoteUrls`): the fetch URL apart from the push URLs, so no reader has to
