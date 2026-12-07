@@ -2,7 +2,7 @@
 name: architecture-for-implementers
 description: >
   Use when implementing a story or changing code, an interface, data or a deployment in a system
-  modelled in Architectonic, before coding and after: the model elements citing the files, what
+  modelled in Architectonic, before coding and after: the model elements the change touches, what
   constrains them and why, what depends on them, the decisions that apply; then where the build
   departs from the model and who to tell, by which route ("I changed X, should I tell someone?").
   Not for typos, formatting, renames or test-only edits.
@@ -10,79 +10,104 @@ description: >
 
 # Implementing against an Architectonic model
 
-The model states what the code is meant to be: which components exist, what they serve and
-depend on, what requirements they realise, and which decisions bind them. Read that before the
-change, so the change respects it; compare after, so the model stays true. How to read, page and
-answer is in `architectonic-orient`; this skill is the implementer's path through it. The reads
-below take three or four calls and a few kilobytes for an ordinary component.
+The model states what the code is meant to be: which components exist, what they serve and depend
+on, what requirements they realise, and which decisions bind them. Read it before the change and
+compare after. Reading, paging and answering are in `architectonic-orient`; this is the
+implementer's path through it, a few calls and kilobytes for an ordinary component.
 
-## Before the change: the context pack
+## Before the change: find the context, then state it
 
-1. **Find the elements by path.**
-   `artifact_query_list_artifacts(source_path="src/payments/", include_record_types=["entities", "connections"])`
-   lists what cites a file or directory in its source evidence (`Source Paths`). A file asked for
-   also matches a directory cited above it. Add `source_repository=` when the model cites several
-   repositories. Over REST: `GET /api/entities?source_path=…`.
-2. **If nothing cites the path,** search by the noun of the thing (the service, the concept), not
-   the file name: `artifact_query_search_artifacts(query="payment gateway", include_record_types=["entities"], limit=5)`.
-   When you have resolved the element this way, offer to add the citation (`Source Repository`,
-   `Source Paths`, and `Source Revision` when you cite line ranges) so the next task finds it by
-   path. Offer; do not write it unasked. It is a model write and follows the routes below.
-3. **Read the element:** `artifact_query_read_artifact(artifact_id=…, detail="full")`. Its
-   `referenced_in_documents` are the decisions that cite it: read only the section that cites it
-   (`section="Decision"`).
-4. **Its direct relations:** `artifact_query_find_connections_for(entity_id=…, fields=["source_name", "target_name", "conn_type", "content_snippet"])`.
-   The requirements it realises and the data it accesses constrain it; the elements it serves or
-   flows to, and those that access it, depend on it. `content_snippet` is the relation's
-   description, usually the reason.
-5. **What it leads to further away:** `artifact_query_find_neighbors(entity_id=…, traversal="derived", max_hops=2)`
-   adds the relations reached through other elements, such as the outcome a realised requirement
-   serves. On a heavily connected element, add `conn_type=` instead of more hops; never three hops
-   with `include_potential`.
-6. **If you hold the assurance tools,** the hazards, controls and open findings bound to the
-   element are part of the pack; the assurance skills say how to read them.
-7. **State the pack** in at most 40 lines before writing code: the element, each constraint with
-   its reason, the dependents, the decisions, and anything the model marks as draft or open.
-   `references/example-context-pack.md` shows one.
+Few files are ever cited in the model, so identify the context from every source you have, weigh
+it, and stop when it runs out. Keep to about a dozen reads.
+
+1. **Start from the task's own references.** A story may name a decision, an element, a
+   requirement id, a document, or carry a diagram or GUI link (`…/entities/<id>`,
+   `…/diagrams/<id>`). Resolve each: read an id directly with
+   `artifact_query_read_artifact(artifact_id=…, detail="full")`; find a named decision with
+   `artifact_query_search_artifacts(query="retry backoff", include_record_types=["documents"], limit=5)`.
+   A decision's text links the elements it is about; an element's `referenced_in_documents` lists
+   the decisions that cite it.
+2. **Check the cited path,** a strong signal but not the gate:
+   `artifact_query_list_artifacts(source_path="src/payments/retry.py", include_record_types=["entities", "connections"])`
+   matches citations of the file and of every directory above it; ask for the directory too.
+3. **Triangulate when nothing is cited or named,** from what the code offers: the module, package
+   and service names; the identifiers in the change; imports and the external systems touched
+   (APIs, queues, tables); the repository's README and docs; deployment names. Make a few
+   targeted searches with filters, such as
+   `artifact_query_search_artifacts(query="payment gateway", include_record_types=["entities"], domain="application", limit=5)`,
+   `artifact_type="data-object"` for a table, or `domain="technology"` for a queue or container.
+   Never search with a sentence or a file name.
+4. **Widen and corroborate a candidate:** its direct relations,
+   `artifact_query_find_connections_for(entity_id=…, fields=["source_name", "target_name", "conn_type", "content_snippet"])`,
+   then an anchored viewpoint for the neighbourhood, nearest first:
+   `artifact_query_viewpoint(action="execute", slug="element-dependencies", parameters={"anchor": "…"}, limit=15, fields=["name", "type", "anchor_modeled_distance"])`
+   (`element-dependents` for the other direction). A candidate whose neighbours match what the
+   code imports and calls is corroborated; one whose neighbours do not is a weak match.
+5. **Rank and choose the anchor.** Strongest first: a reference in the task, a cited path, a
+   search match corroborated by its neighbours, a bare search match. Name the anchor and why.
+   When two candidates are equally likely, ask the person.
+6. **Stop** when the budget is spent with nothing credible: say that the model does not cover
+   this area, and do not stretch a weak match. Offer to add the citation (`Source Repository`,
+   `Source Paths`) where an element fits, or to write the gap up as a finding; do not write
+   unasked.
+7. **Find the guidelines that apply, and apply them.** A model may hold coding guidelines,
+   conventions, standards and principles as documents (a standard, a specification, a decision),
+   as principle or constraint elements, as requirements, or as guidance layers; `artifact_help`
+   lists the document types this one has. Search twice:
+   - **general**, for what applies to all code here:
+     `artifact_query_search_artifacts(query="coding guidelines", include_record_types=["documents"], limit=5)`,
+     then "conventions", "style guide", "best practices"; `artifact_type="standard"` narrows to
+     standards. Principles: `artifact_query_list_artifacts(artifact_type="principle", fields=["name", "status"])`.
+   - **specific** to the anchor: the standards and specifications among its
+     `referenced_in_documents` (by `doc_type`), the principles, constraints and requirements among
+     its relations, and the standards its decisions name.
+
+   Read each one that bears on the change whole, or its specifying section, and follow it while
+   writing the code. If none is found, say so; never invent one.
+8. **State the pack** in at most 40 lines before writing code: the anchor and why; each
+   constraint, decision and dependent with where it came from (the task, a citation, a search, a
+   viewpoint); each guideline, why it applies and how the change will meet it; "the model says"
+   kept apart from "inferred"; and your confidence. If you hold the assurance tools, the hazards
+   and controls bound to the anchor belong in it too. `references/example-context-pack.md` starts
+   from a cited path; `references/example-story-to-pack.md` starts from a story that names a
+   decision and applies two guidelines.
 
 ## After the change: deviations
 
-Compare what you built with the pack, at the model's granularity. The model describes
-components, interfaces, data, relations between them and where they run. It does not describe
-functions or classes, so refactoring inside one element is not a deviation. A deviation is a
-change to something the model states:
+Compare what you built with the pack at the model's granularity: components, interfaces, data, the
+relations between them and where they run, not functions or classes. Refactoring inside one
+element is not a deviation. A deviation changes something the model states:
 
-- a dependency added or removed between modelled elements, or one that now goes another way
-  (direct call instead of through a queue);
-- a responsibility moved from one component to another, or a new component, interface or data
-  object that others now use;
-- a change to where something runs or what it is deployed with;
-- a requirement that cannot be met as stated, or a decision whose consequences no longer hold.
+- a dependency added, removed or rerouted between modelled elements (a direct call instead of
+  through a queue);
+- a responsibility moved between components, or a new component, interface or data object others
+  now use;
+- where something runs or what it is deployed with;
+- a requirement that cannot be met as stated, or a decision whose consequences no longer hold;
+- a departure from a guideline in the pack. Check the change against each one; a departure you
+  can justify is fed back like any other deviation, with the reason.
 
-For each, work out what forced it (a constraint, a defect in the plan, something the requirement
-did not foresee), and which modelled elements and decisions it touches. Then describe it in the
-model's own terms: the relationship type that carries the meaning (serving, flow, access,
-realisation), checked with `artifact_authoring_guidance(filter=["application-component"], target="data-object")`
-for what is permitted between two types; the reason in the connection's description; and a
-decision record when it reverses or bends a decision. Update the citation if files moved.
+For each, work out what forced it and which elements and decisions it touches. Describe it in the
+model's terms: the relationship type that carries the meaning, checked with
+`artifact_authoring_guidance(filter=["application-component"], target="data-object")`; the reason
+in the connection's description; a decision record when it bends a decision; the citation if files
+moved.
 
 ## Feeding it back
 
-Choose the route by who owns the element and what you may do. Every write is shown first with
-`dry_run=true`, and the person agrees before it is made.
+Choose the route by who owns the element and what you may do (`artifact_query_caller_access`
+answers your roles). Show every write first with `dry_run=true`; the person agrees before it is
+made.
 
-- **The engagement's own element, and you hold a writer role:** edit it, verify, and save with a
-  message that says what changed and why: `artifact_save_changes(message="…")`. Saving commits and
-  pushes the engagement repository by default; ask before saving.
-- **Enterprise content** (an element that `artifact_query_read_artifact(artifact_id=…, repo_scope="engagement")`
-  does not find): the edit is recorded as a change, not
-  written. List it with `artifact_list_changes`; `artifact_submit_changes(artifact_ids=[…])` sends
-  it for review, so only when the person says so.
-- **A deviation that reopens a design choice:** propose it as a candidate architecture for the
-  architect (`candidate_create`) rather than editing the baseline. Candidates need a role on the
-  whole engagement.
-- **No write role:** write the finding for the element's owner: the element names, what the model
-  says, what was built, why, and the change you suggest. The product has no finding record yet.
+- **The engagement's own element, and a writer role:** edit, verify, and save with a message
+  saying what changed and why: `artifact_save_changes(message="…")`. A save commits and pushes by
+  default, so ask first; `artifact_query_sync_status` shows the result.
+- **Enterprise content** (not found by `artifact_query_read_artifact(artifact_id=…, repo_scope="engagement")`):
+  the edit is recorded as a change. `artifact_list_changes` lists it;
+  `artifact_submit_changes(artifact_ids=[…])` sends it for review, only when the person says so.
+- **A deviation that reopens a design choice:** a candidate architecture for the architect
+  (`candidate_create`), not an edit of the baseline. It needs a role on the whole engagement.
+- **No write role:** write the finding for the element's owner: the elements, what the model says,
+  what was built, why, and the change you suggest.
 
-Never promote to the enterprise from implementation work: promotion is the architect's decision.
-Never edit the repository's files by hand: the tools verify every write.
+Never promote to the enterprise from implementation work, and never edit repository files by hand.

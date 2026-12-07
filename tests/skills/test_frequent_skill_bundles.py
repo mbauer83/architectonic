@@ -7,7 +7,8 @@ against a repository the test builds, never against the self-model, whose conten
 
 * `architectonic-orient`: the reading contract in `SKILL.md`, `references/example-coverage-answer.md`
   and `scripts/walk_pages.py`;
-* `architecture-for-implementers`: `references/example-context-pack.md`.
+* `architecture-for-implementers`: `references/example-context-pack.md` and
+  `references/example-story-to-pack.md`.
 
 An example is held twice over: its calls, in order and with their argument names, are the calls this
 test makes, and every name its answer puts in bold is one those calls answered.
@@ -76,7 +77,8 @@ class _Repository:
         (schemata / name).write_text(json.dumps(DEFAULT_SCHEMATA[name]), encoding="utf-8")
         documents = self.root / ".arch-repo" / "documents"
         documents.mkdir(parents=True)
-        (documents / "adr.json").write_text(json.dumps(BASE_DOCUMENT_SCHEMAS["adr"]), encoding="utf-8")
+        for doc_type in ("adr", "standard"):
+            (documents / f"{doc_type}.json").write_text(json.dumps(BASE_DOCUMENT_SCHEMAS[doc_type]), encoding="utf-8")
 
     def entity(self, artifact_type: str, name: str, properties: dict[str, object] | None = None) -> str:
         written = mcp.artifact_create_entity(
@@ -175,32 +177,51 @@ class TestTheCoverageExample:
         assert {row["name"] for row in covered} == {"Retry Failed Payments", "Show Payment Receipts"}
 
 
+def _payment_model(repository: _Repository, *, cited: bool) -> str:
+    """The repository both implementer examples describe; the adapter cites `src/payments/` or nothing."""
+    citation: dict[str, object] = {
+        "Source Repository": "https://git.example.com/shop.git", "Source Paths": ["src/payments/"],
+    }
+    gateway = repository.entity("application-component", "Payment Gateway Adapter", citation if cited else None)
+    requirement = repository.entity("requirement", "Retry Failed Payments")
+    outcome = repository.entity("outcome", "Fewer Lost Sales")
+    attempt = repository.entity("data-object", "Payment Attempt")
+    checkout = repository.entity("application-component", "Checkout Service")
+    repository.relate(gateway, requirement, "archimate-realization", "Retries a failed charge.")
+    repository.relate(requirement, outcome, "archimate-realization", "Fewer abandoned carts.")
+    repository.relate(gateway, attempt, "archimate-access", "Records every attempt.")
+    repository.relate(gateway, checkout, "archimate-serving", "Checkout charges through it.")
+    decision = mcp.artifact_create_document(
+        doc_type="adr", title="Retry Payments With Backoff", status="accepted", dry_run=False,
+        repo_root=str(repository.root),
+        body=(
+            "## Context\n\nProviders fail transiently.\n\n"
+            f"## Decision\n\nThe [Payment Gateway Adapter]({gateway}) retries with backoff, at most three "
+            "times.\n\n## Consequences\n\nA failure takes longer to report.\n"
+        ),
+    )
+    assert decision["wrote"], decision
+    return gateway
+
+
+def _standard(repository: _Repository, title: str, scope: str, specification: str) -> str:
+    written = mcp.artifact_create_document(
+        doc_type="standard", title=title, status="accepted", dry_run=False, repo_root=str(repository.root),
+        extra_frontmatter={"applies_to": ["code"]},
+        body=(
+            f"## Scope\n\n{scope}\n\n## Motivation\n\nFailures must be traceable.\n\n"
+            f"## Summary\n\n{title}.\n\n## Specification\n\n{specification}\n"
+        ),
+    )
+    assert written["wrote"], written
+    return str(written["artifact_id"])
+
+
 class TestTheContextPackExample:
     text = (IMPLEMENTERS / "references" / "example-context-pack.md").read_text(encoding="utf-8")
 
     def test_its_reads_answer_what_it_says(self, repository: _Repository) -> None:
-        gateway = repository.entity(
-            "application-component", "Payment Gateway Adapter",
-            properties={"Source Repository": "https://git.example.com/shop.git", "Source Paths": ["src/payments/"]},
-        )
-        requirement = repository.entity("requirement", "Retry Failed Payments")
-        outcome = repository.entity("outcome", "Fewer Lost Sales")
-        attempt = repository.entity("data-object", "Payment Attempt")
-        checkout = repository.entity("application-component", "Checkout Service")
-        repository.relate(gateway, requirement, "archimate-realization", "Retries a failed charge.")
-        repository.relate(requirement, outcome, "archimate-realization", "Fewer abandoned carts.")
-        repository.relate(gateway, attempt, "archimate-access", "Records every attempt.")
-        repository.relate(gateway, checkout, "archimate-serving", "Checkout charges through it.")
-        decision = mcp.artifact_create_document(
-            doc_type="adr", title="Retry Payments With Backoff", status="accepted", dry_run=False,
-            repo_root=str(repository.root),
-            body=(
-                "## Context\n\nProviders fail transiently.\n\n"
-                f"## Decision\n\nThe [Payment Gateway Adapter]({gateway}) retries with backoff, at most three "
-                "times.\n\n## Consequences\n\nA failure takes longer to report.\n"
-            ),
-        )
-        assert decision["wrote"], decision
+        gateway = _payment_model(repository, cited=True)
 
         listing = {"source_path": "src/payments/retry.py", "include_record_types": ["entities", "connections"]}
         relations = {"fields": ["source_name", "target_name", "conn_type", "content_snippet"]}
@@ -229,6 +250,74 @@ class TestTheContextPackExample:
         }
 
 
+class TestTheStoryExample:
+    text = (IMPLEMENTERS / "references" / "example-story-to-pack.md").read_text(encoding="utf-8")
+
+    def test_its_reads_answer_what_it_says(self, repository: _Repository) -> None:
+        gateway = _payment_model(repository, cited=False)
+        retrying = next(
+            row["artifact_id"] for row in repository.read("artifact_query_list_artifacts", artifact_type="requirement")
+            ["items"]
+        )
+        diagnosable = repository.entity("requirement", "Diagnosable Failures")
+        specific = _standard(
+            repository, "Payment Integration Standard", f"The [Payment Gateway Adapter]({gateway}).",
+            f"Every retry against the card provider sends the same idempotency key ([why]({retrying})).",
+        )
+        general = _standard(
+            repository, "General Coding Guidelines", "All code.",
+            f"Log every caught exception with the identifier of what failed ([why]({diagnosable})).",
+        )
+
+        listing = {"source_path": "src/payments/retry.py", "include_record_types": ["entities", "connections"]}
+        decisions = {"query": "retry backoff", "include_record_types": ["documents"], "limit": 5}
+        relations = {"fields": ["source_name", "target_name", "conn_type", "content_snippet"]}
+        widening = {"action": "execute", "slug": "element-dependencies", "parameters": {"anchor": gateway},
+                    "limit": 15, "fields": ["name", "type", "anchor_modeled_distance"]}
+        guidelines = {"query": "coding guidelines", "include_record_types": ["documents"],
+                      "artifact_type": "standard", "limit": 5}
+        assert _example_calls(self.text) == [
+            ("artifact_query_search_artifacts", list(decisions)),
+            ("artifact_query_list_artifacts", list(listing)),
+            ("artifact_query_read_artifact", ["artifact_id", "detail"]),
+            ("artifact_query_read_artifact", ["artifact_id", "detail"]),
+            ("artifact_query_find_connections_for", ["entity_id", *relations]),
+            ("artifact_query_viewpoint", list(widening)),
+            ("artifact_query_search_artifacts", list(guidelines)),
+            ("artifact_query_read_artifact", ["artifact_id", "section"]),
+            ("artifact_query_read_artifact", ["artifact_id", "section"]),
+        ]
+
+        assert repository.read("artifact_query_list_artifacts", **listing)["items"] == []
+        found = repository.read("artifact_query_search_artifacts", **decisions)["items"][0]
+        decision = repository.read("artifact_query_read_artifact", artifact_id=found["artifact_id"], detail="full")
+        assert decision["title"] == "Retry Payments With Backoff", "the decision the story names ranks first"
+        assert gateway in decision["content_text"]
+        element = repository.read("artifact_query_read_artifact", artifact_id=gateway, detail="full")
+        citing = {document["doc_type"]: document for document in element["referenced_in_documents"]}
+        assert citing["adr"]["title"] == decision["title"] and citing["standard"]["document_id"] == specific
+        direct = repository.read("artifact_query_find_connections_for", entity_id=gateway, **relations)["items"]
+        widened = repository.read("artifact_query_viewpoint", **widening)["entities"]
+        [general_hit] = repository.read("artifact_query_search_artifacts", **guidelines)["items"]
+        assert general_hit["artifact_id"] == general
+        sections = {
+            identifier: json.dumps(repository.read(
+                "artifact_query_read_artifact", artifact_id=identifier, section="Specification"))
+            for identifier in (specific, general)
+        }
+
+        pack = " ".join(line.removeprefix(">").strip() for line in self.text.splitlines() if line.startswith(">"))
+        for rule, section in (("sends the same idempotency key", specific),
+                              ("log every caught exception with the identifier of what failed", general)):
+            assert rule in sections[section].lower() and rule in pack.lower(), "the pack quotes what the guideline says"
+        assert widened[0]["name"] == element["name"], "the anchor comes first, nearest first"
+        assert _answer_names(self.text) == {
+            element["name"], decision["title"], citing["standard"]["title"], general_hit["name"],
+            *(row["target_name"] for row in direct),
+            *(row["name"] for row in widened),
+        }
+
+
 def _walk_pages() -> ModuleType:
     spec = importlib.util.spec_from_file_location("walk_pages", ORIENT / "scripts" / "walk_pages.py")
     assert spec and spec.loader
@@ -238,13 +327,13 @@ def _walk_pages() -> ModuleType:
 
 
 class TestWalkPages:
-    def test_it_walks_a_listing_of_several_pages_to_its_end(self, repository: _Repository) -> None:
+    @staticmethod
+    def _over_rest(repository: _Repository, names: set[str]) -> tuple[Any, list[dict[str, str]]]:
         from starlette.testclient import TestClient
 
         from src.infrastructure.app_bootstrap import install_module_registry
         from src.infrastructure.rest.routers.entities.router import router as entities_router
 
-        names = {f"Requirement {number}" for number in range(5)}
         for name in names:
             repository.entity("requirement", name)
         gui_state.init_state(
@@ -254,17 +343,36 @@ class TestWalkPages:
         install_module_registry(app)
         client = TestClient(app)
         pages: list[dict[str, str]] = []
+        walk_pages = _walk_pages()
 
         def fetch(path: str, params: dict[str, str]) -> Any:
             pages.append(dict(params))
             response = client.get(path, params=params)
-            assert response.status_code == 200, response.text
+            if response.status_code != 200:
+                raise walk_pages.refusal(response.status_code, response.content)
             return response.json()
 
-        rows = list(_walk_pages().walk(fetch, "/api/entities", {"artifact_type": "requirement"}, limit=2))
+        return (walk_pages, fetch), pages
+
+    def test_it_walks_a_listing_of_several_pages_to_its_end(self, repository: _Repository) -> None:
+        names = {f"Requirement {number}" for number in range(5)}
+        (walk_pages, fetch), pages = self._over_rest(repository, names)
+
+        rows = list(walk_pages.walk(fetch, "/api/entities", {"artifact_type": "requirement"}, limit=2))
 
         assert {row["name"] for row in rows} == names and len(rows) == len(names)
         assert len(pages) == 3 and "cursor" not in pages[0] and all("cursor" in page for page in pages[1:])
+
+    def test_a_key_the_listing_does_not_declare_stops_it_with_the_keys_it_accepts(
+        self, repository: _Repository
+    ) -> None:
+        (walk_pages, fetch), _ = self._over_rest(repository, {"Requirement"})
+
+        with pytest.raises(walk_pages.Refused) as refused:
+            list(walk_pages.walk(fetch, "/api/entities", {"colour": "red"}))
+
+        assert str(refused.value).startswith("422 validation_error: Unknown query parameter(s): 'colour'.")
+        assert "artifact_type" in str(refused.value)
 
     def test_it_refuses_an_answer_that_is_not_a_page(self) -> None:
         walk_pages = _walk_pages()

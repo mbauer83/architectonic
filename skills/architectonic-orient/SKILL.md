@@ -4,87 +4,77 @@ description: >
   Use first for any question answered from an Architectonic architecture model, before calling
   its read tools: what something is and why it exists, which decisions apply, what depends on
   what, which requirements are met, what to back up or deploy, what changed, where a newcomer
-  starts, which diagram shows something, which engagement you are in and what you may do. Answers in the asker's terms. Reading only; not for general architecture advice or editing.
+  starts, which diagram shows something, which engagement you are in and what you may do.
+  Answers in the asker's terms. Reading only; not for general architecture advice or editing.
 ---
 
 # Finding and understanding what an Architectonic repository holds
 
-The repository is a graph: typed **entities** joined by typed **connections**, plus **diagrams**
-that draw parts of it and **documents** (decisions, specifications) that cite it. It lives in an
-**engagement** (a project's repository) above a shared **enterprise** baseline; reads cover both
-unless `repo_scope` says otherwise.
+The repository is a graph of typed **entities** and **connections**, with **diagrams** that draw
+parts of it and **documents** (decisions, specifications) that cite it. It lives in an
+**engagement** above a shared **enterprise** baseline; reads cover both unless `repo_scope` narrows.
 
 ## Where you are
 
-- Four MCP mounts: `/mcp/read`, `/mcp/write`, `/mcp/assurance-read`, `/mcp/assurance-write`. Your
-  tool list holds only what your token may call. No `artifact_create_entity` in it: you are a
-  reader. No assurance tool in it: no clearance, or no assurance store.
-- The engagement is part of the address: `/e/<name>/…` on MCP, REST and the GUI alike. Where a
-  deployment serves several engagements, an address without it reaches none.
-- Start with `artifact_query_stats` to confirm which repository answers.
-- Who you are and what you may do: there is no MCP read for it. Over REST, `GET /api/access/me`;
-  in the GUI, the account menu.
-- **"Not found" can mean "not yours to see".** Content outside the spaces a role covers, and
-  assurance records above a clearance, are answered as not existing. You cannot tell which; say so
-  rather than claiming the thing does not exist.
+- `artifact_query_caller_access` says who you act as, which engagement the address names, which
+  others you can read, your roles and what you may read and write. `artifact_query_stats` confirms
+  which repository answers. The engagement is in the address, `/e/<name>/…`, on MCP, REST and GUI.
+- **"Not found" can mean "not yours to see".** Content outside the spaces a role or token covers,
+  and assurance records above a clearance, are answered as not existing. Say so; never claim the
+  thing does not exist.
 
 ## The reading contract
 
 Lists answer `{items, next_cursor, total}`, 50 rows a page (search: 10). For more, pass
-`next_cursor` back as `cursor`; stop when it is null or absent. Ask only for the row keys you need with
-`fields`; a key every row shares is stated once in `every_row`. Reads default to
-`detail="summary"`; use `"full"` for the one artifact you will quote. A read too large for one
-answer is refused with `response_too_large` and a `narrow_by` hint: do what it says rather than
-retrying. In search, `total` counts what was ranked so far, not what matches: never report it as a
-count. Assurance answers with `visibility_limited` cover only what you may see: say so. An id
-carries its type prefix and a name slug (`REQ@1700000000.AbCdEf.retry-failed-payments`), so you can
-often skip a read just to learn what an id is.
+`next_cursor` back as `cursor`; stop when it is null or absent. Ask only for the row keys you need
+with `fields`; a key every row shares is stated once in `every_row`. Reads default to
+`detail="summary"`; use `"full"` for the one artifact you will quote. A read too large is refused
+with `response_too_large` and a `narrow_by` hint: do what it says. In search, `total` counts what
+was ranked so far, not what matches: never report it as a count. Assurance answers with
+`visibility_limited` cover only what you may see: say so. An id carries its type and a name slug
+(`REQ@1700000000.AbCdEf.retry-failed-payments`).
 
 ## From the question to the reads
 
 | The question | The reads |
 |---|---|
-| "Do we have / what is X?" | `artifact_query_search_artifacts(query="single sign-on", limit=5)` with one or two nouns, never a sentence; no hit, try a synonym. Results interleave entities, diagrams and documents, each ranked within its kind. |
-| "Why does X exist? What was decided?" | `artifact_query_read_artifact(artifact_id=…, detail="full")`: its `referenced_in_documents` lists the decisions that cite it. Read only the section you need with `section="Decision"`. Then what it realises: its outbound `archimate-realization` relations. |
-| "What is X connected to? What depends on it?" | `artifact_query_find_connections_for(entity_id=…, fields=["source_name", "target_name", "conn_type", "content_snippet"])`: every direct relation, with its description as the reason. Direction carries the meaning: where X serves or flows to another element, that element depends on X; where an element accesses X, it depends on X. On a heavily connected element, narrow by `conn_type` (`archimate-serving` first). |
-| "What does X lead to further away?" | `artifact_query_find_neighbors(entity_id=…, traversal="derived", max_hops=2)`: the relations reached through other elements (the outcome a requirement it realises serves, say), each with its path. Direct relations are not repeated there. Never three hops with `include_potential`: the answer is mostly noise. |
-| "Are the requirements or goals covered?" | `artifact_query_viewpoint(action="execute", slug="motivation-coverage", parameters={"scope": ["requirement"], "gaps_only": true})`: the verdicts are the rows of `trace_table`, not the `entities` list. `group=` in `parameters` narrows it to an area. For one requirement, its inbound `archimate-realization` connections. |
-| "Which X are there? What is drafted? What is in this area?" | `artifact_query_list_artifacts(artifact_type="requirement", status="draft", fields=["name", "status"])`, or `group=` for an area. Decisions of an area: `include_record_types=["documents"]` with `group=`. |
-| "What changed since…?" | `artifact_query_list_artifacts(updated_since="2026-11-01", sort="last_updated", order="desc")`. It lists what was written, not what the change was. |
-| "Which element is this file?" | `artifact_query_list_artifacts(source_path="src/payments/")`; then use `architecture-for-implementers`. |
-| "Show me the picture." | Hand over the GUI address of the diagram, `<deployment>/diagrams/<id>`. To describe one, read it: it names the entities and connections it draws. |
-| "What does this type mean?" | `artifact_help` and `artifact_authoring_guidance(filter=["technology-node"])`, served on the write mount; over REST, `GET /api/authoring-guidance?entity_type=technology-node`. On a read-only token without either, say so and point to the GUI. |
+| "Do we have / what is X?" | `artifact_query_search_artifacts(query="single sign-on", limit=5)`: one or two nouns, never a sentence; no hit, a synonym. `include_record_types` or `artifact_type` narrow it. |
+| "Why does X exist? What was decided?" | `artifact_query_read_artifact(artifact_id=…, detail="full")`: `referenced_in_documents` are the decisions citing it; read just `section="Decision"` of one. |
+| "What is X connected to? What depends on it?" | `artifact_query_find_connections_for(entity_id=…, fields=["source_name", "target_name", "conn_type", "content_snippet"])`. Where X serves or flows to an element, or an element accesses X, that element depends on X. Narrow a busy element by `conn_type`. |
+| "What does X lead to further away?" | `artifact_query_find_neighbors(entity_id=…, traversal="derived", max_hops=2)`; never three hops with `include_potential`. |
+| "Are the requirements or goals covered?" | `artifact_query_viewpoint(action="execute", slug="motivation-coverage", parameters={"scope": ["requirement"], "gaps_only": true})`: verdicts are the rows of `trace_table`. |
+| "Which X are there? What changed since…?" | `artifact_query_list_artifacts(artifact_type="requirement", status="draft", fields=["name"])`; `group=` for an area; `updated_since="2026-11-01"` with `sort="last_updated"`. |
+| "Which element is this file?" | `artifact_query_list_artifacts(source_path="src/payments/")`, then `architecture-for-implementers`. |
+| "What does this type mean?" | `artifact_authoring_guidance(filter=["technology-node"])`; `artifact_help` for the catalogue. |
+| "Is my save or review through?" | `artifact_query_sync_status`. |
+| "Show me the picture." | The GUI address, `<deployment>/diagrams/<id>`; a diagram read names what it draws. |
 
-Viewpoints are saved queries: `action="list"`, then `action="read"` on a candidate, then execute.
-Many shipped ones are scopes for drawing a kind of diagram, and select hundreds of elements; an
-execution answers the first 10 entities and says `truncated`. Do not answer a question from an
-unanchored one; prefer the reads above.
+**A role's own question.** `artifact_query_viewpoint(action="list", stakeholder="Operational Managers")`
+lists the viewpoints written for that role, with their concerns; `action="read"` one before
+executing it. Execute with an anchor where it takes one (nearest rows come first) and with
+`fields`; an unanchored ArchiMate viewpoint selects hundreds of elements and answers the first
+few, so prefer the reads above for a specific question.
 
 ## Answering
 
-Answer in the asker's words: element names, not ids; no type names unless asked; a decision's
-status as it stands (`accepted`, `draft`). Say what the model does not hold instead of filling the
-gap from general knowledge. When an answer was cut short, say so. Give a person the GUI address
-(`<deployment>/entities/<id>`) to look for themselves.
+Element names, not ids; no type names unless asked; a decision's status as it stands. Say what the
+model does not hold instead of filling the gap. Say when an answer was cut short. Give a person
+the GUI address (`<deployment>/entities/<id>`). A worked answer is in
+`references/example-coverage-answer.md`.
 
-A worked answer, the calls and what was said, is in `references/example-coverage-answer.md`.
+## Over REST
 
-## Over REST, and in scripts
-
-The same reads are served over REST (`GET /api/search?q=…`, `GET /api/entities?source_path=…`,
-`GET /api/entities/{id}`, `GET /api/entities/{id}/neighbors`, `GET /api/connections?entity_id=…`,
-`POST /api/viewpoints/execute`), with a token as `Authorization: Bearer …`. Argument names differ
-from MCP, and a query key a route does not know may be ignored rather than refused: take the names
-from the deployment's `/openapi.json`, not from the MCP tool. To walk a whole listing to a file,
-run `scripts/walk_pages.py --help`.
+The same reads are on REST (`GET /api/search?q=…`, `GET /api/entities?source_path=…`,
+`GET /api/entities/{id}`, `GET /api/connections?entity_id=…`, `POST /api/viewpoints/execute`),
+with `Authorization: Bearer …`. Names differ from MCP; a key a route does not declare is refused
+with a 422 `validation_error` that lists the keys it accepts, so correct the request from it. To
+walk a whole listing to a file: `scripts/walk_pages.py --help`.
 
 ## Where other work goes
 
-- Changing code against the model: `architecture-for-implementers`.
-- Writing the model (entities, relations, diagrams, documents, sketches): `architecture-modelling`.
-- Infrastructure as code into the model: `reverse-architecture`.
-- Safety, incidents, risk and compliance, security signals: the assurance skills
-  (`stpa-analysis`, `cast-investigation`, `grc-management`, `assurance-case`).
-- Lifecycle words: the product's statuses are per kind. "Released" reads as `active` for an
-  element and `accepted` for a decision; "archived" as `deprecated` or `superseded`; a proposed
-  edit to enterprise content is a change in `draft` or `submitted`.
+Changing code against the model: `architecture-for-implementers`. Writing the model:
+`architecture-modelling`; infrastructure as code: `reverse-architecture`. Safety, incidents, risk,
+compliance: `stpa-analysis`, `cast-investigation`, `grc-management`, `assurance-case`. Lifecycle
+words: "released" is `active` for an element and `accepted` for a decision; "archived" is
+`deprecated` or `superseded`; a proposed edit to enterprise content is a change in `draft` or
+`submitted`.
