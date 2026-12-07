@@ -4,6 +4,7 @@ applied_upgrade_steps:
 - d12-grouping-ids-and-drawn-relation-keys
 - d17-view-derivation-machine-roots
 - d18-unstated-property-rows
+- d19-source-evidence-declarations
 - d9-multiplicity-rename
 - default-document-types-ensure
 - default-schemata-ensure
@@ -11,5 +12,5 @@ applied_upgrade_steps:
 - stress-analysis-candidate-columns
 - stress-analysis-naive-owns-scope
 - viewpoint-selection-mode-stamp
-format_contract_version: '10'
+format_contract_version: '12'
 required_defaults_policy: strict

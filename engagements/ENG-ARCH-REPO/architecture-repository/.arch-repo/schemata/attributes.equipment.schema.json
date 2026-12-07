@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "attributes.equipment.schema.json",
+  "title": "Equipment Attribute Schema",
+  "description": "Attribute schema for Properties table in Equipment entities.",
+  "type": "object",
+  "required": [],
+  "properties": {
+    "Source Repository": {
+      "type": "string",
+      "format": "uri",
+      "description": "Where the code lives. Enforced as a uri: the value must be an absolute reference carrying a scheme, an SCP-like SSH address, as a git remote is usually written, or a relative path to something this repository manages."
+    },
+    "Source Revision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$",
+      "description": "The commit the source paths were read at, as its full 40-character hash. A tag or a branch moves, so neither pins anything. Needs Source Repository."
+    },
+    "Source Paths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Paths relative to the repository root: a file, a directory ending in '/', or a file with a line range (path#L10-L42), which needs Source Revision. No globs: a directory covers everything under it. Needs Source Repository."
+    },
+    "Lifecycle State": {
+      "type": "string",
+      "enum": [
+        "Planned",
+        "In Development",
+        "Active",
+        "Deprecated",
+        "Retired"
+      ],
+      "description": "Where the thing this element describes is in its life: Planned, In Development, Active, Deprecated or Retired. Distinct from the record's status, which says whether its description is settled."
+    }
+  },
+  "additionalProperties": true
+}
