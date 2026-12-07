@@ -8,12 +8,12 @@ it writes a new diagram through the one write path — the same composition the 
 candidate is drawn on.
 
 **What the diagram holds is the model's, never the candidate's.** It draws the entities of the scope the
-model holds and the relations among them, as the generated view does. What the candidate creates, renames
-or connects stays in its operations and reaches the model only when it is applied; the canvas draws it over
-the saved diagram as it does over any stored one. So saving is an explicit write of a view of the current
-model, made by its author, and nothing of the candidate is written by it. A candidate whose scope holds
-nothing the model has (an empty start) has no view to save, and is refused: an ArchiMate diagram that draws
-nothing is not a diagram the verifier accepts (E303).
+model holds and its author may read, and the relations among them, as the generated view does. What the
+candidate creates, renames or connects stays in its operations and reaches the model only when it is
+applied; the canvas draws it over the saved diagram as it does over any stored one. So saving is an
+explicit write of a view of the current model, made by its author, and nothing of the candidate is written
+by it. A candidate whose scope holds nothing the model has (an empty start) has no view to save, and is
+refused: an ArchiMate diagram that draws nothing is not a diagram the verifier accepts (E303).
 
 The diagram is written first and the candidate named after it: the candidate store lies outside the write
 path's transaction, as it does for an apply. If the candidate changed meanwhile, the diagram stays — a view
@@ -26,8 +26,6 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, TypeAlias
 
-from src.application.artifacts.repository import ArtifactRepository
-from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.change_sets.base import record_revision
 from src.application.change_sets.candidate_apply import TERMINAL
 from src.application.change_sets.candidate_recorded_form import to_mapping
@@ -65,8 +63,7 @@ def save_as_diagram(
             "candidate drawn on no stored diagram is generated as."
         )
     body = generated_composition(
-        ArtifactRepository(service.index, scope=UNRESTRICTED),
-        [one for layer in stack for one in layer.scope], name or candidate.name,
+        service.model, [one for layer in stack for one in layer.scope], name or candidate.name,
     )
     if not body.entity_ids:
         raise ValueError(

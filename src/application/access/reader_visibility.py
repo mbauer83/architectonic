@@ -18,7 +18,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 
 from src.application.access.policy_model import ENTERPRISE
-from src.application.access.scope_mask import Cell, MaskAction, ScopeMask
+from src.application.access.scope_mask import ENTITY, Cell, MaskAction, ScopeMask
 from src.application.artifacts.visibility import UNRESTRICTED, Readable, VisibilityScope
 
 #: The groups of each kind that each space holds of the served engagement: space → kind → group names, or
@@ -45,19 +45,22 @@ def visibility_of(
     readable: list[Readable] = []
     whole = True
 
-    def place(repository: str, space: str | None) -> frozenset[str]:
-        return mask.types_withheld(action, repository, space)
+    def place(kind: str, repository: str, space: str | None) -> frozenset[str]:
+        # Types are entity types: they withhold entities, and nothing of another kind.
+        return mask.types_withheld(action, repository, space) if kind == ENTITY else frozenset()
 
     for kind in kinds:
         if mask.permits(action, Cell(ENTERPRISE, None, kind)):
-            readable.append(Readable("enterprise", kind, types_withheld=(withheld := place(ENTERPRISE, None))))
+            withheld = place(kind, ENTERPRISE, None)
+            readable.append(Readable("enterprise", kind, types_withheld=withheld))
             whole = whole and not withheld
         elif action == "read":
             whole = False
         if engagement is None:
             continue
         if mask.permits(action, Cell(engagement, None, kind)):
-            readable.append(Readable("engagement", kind, types_withheld=(withheld := place(engagement, None))))
+            withheld = place(kind, engagement, None)
+            readable.append(Readable("engagement", kind, types_withheld=withheld))
             whole = whole and not withheld
             continue
         whole = False
@@ -67,7 +70,7 @@ def visibility_of(
             # Each space as its own entry: a type may be withheld in one space and not in another.
             groups = of_space.get(kind, frozenset())
             if groups is None or groups:
-                readable.append(Readable("engagement", kind, groups, place(engagement, space)))
+                readable.append(Readable("engagement", kind, groups, place(kind, engagement, space)))
     if whole:
         return UNRESTRICTED
     if action == "read" and engagement is not None and _reads_some_of(mask, engagement):

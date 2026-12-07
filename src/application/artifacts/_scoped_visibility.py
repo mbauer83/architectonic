@@ -13,6 +13,7 @@ from src.domain.artifact_id import canonical_reference_key
 from src.domain.diagrams.recorded_references import recorded_reference_keys
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, DiagramRecord, EntityRecord
 from src.domain.repository.groups import UNCATEGORIZED
+from src.domain.viewpoints.view_derivations import selected_ids
 
 
 class ScopedVisibility:
@@ -68,9 +69,9 @@ class ScopedVisibility:
     def _sees_diagram(self, record: DiagramRecord) -> bool:
         if not self._admits("diagram", record):
             return False
-        shown = recorded_reference_keys(record.extra) | {
-            canonical_reference_key(entity_id) for entity_id in diagram_bound_entity_ids(record.extra)
-        }
+        # What it draws, what it binds, and what its derivations select or set aside: each is read with it.
+        recorded = (*diagram_bound_entity_ids(record.extra), *selected_ids(record.extra))
+        shown = recorded_reference_keys(record.extra) | {canonical_reference_key(one) for one in recorded}
         return shown.isdisjoint(self._hidden_references)
 
     def _sees_id(self, artifact_id: str) -> bool:

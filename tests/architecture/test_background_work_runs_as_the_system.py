@@ -12,9 +12,9 @@ Two registers, each over the whole of `src/`:
 * **Where the repository is read with `UNRESTRICTED`.** Each use outside the domain and the module that
   defines it is classified: the system's own work under a named entry point; the whole repository that
   every per-principal reader narrows; a read inside a submitted job that the write path makes for the
-  integrity of the write; a command on the host; or a per-principal path that reads more than its
-  principal may, listed until it is fixed. A new use fails until it is classified; the listed ones may
-  only shrink.
+  integrity of the write; or a command on the host. A new use fails until it is classified. There is no
+  fifth kind: a path that reads for one principal reads with `reader_scope()`. Four such paths were once
+  listed here, the candidate service's three and the view derivation, and the list was emptied (B197).
 
 Before this register `SYSTEM` was defined and bound nowhere: start-up, the watcher, the index refresh and
 the remote poll ran as nobody, which a single-user process reads as the local user, and an account
@@ -241,13 +241,8 @@ _SYSTEM_WORK = "the server's own work"
 _THE_WHOLE = "the whole that per-principal readers narrow"
 _WRITE_INTEGRITY = "a read for the integrity of a submitted write"
 _HOST = "a command on the host"
-_LISTED = "a per-principal path that reads more than its principal may"
 
 _WRITE = "src/infrastructure/write/artifact_write"
-_CANDIDATES_READ_THE_RAW_INDEX = (
-    "the candidate service reads the raw index throughout (get_diagram, list_documents), not only here; "
-    "narrowing it is a change of the service, not of this line"
-)
 
 _UNRESTRICTED: dict[str, Unrestricted] = {
     "src/application/access/system_work.py::as_the_system": Unrestricted(_SYSTEM_WORK, "binds it with SYSTEM"),
@@ -274,16 +269,13 @@ _UNRESTRICTED: dict[str, Unrestricted] = {
         _WRITE_INTEGRITY, "a diagram is reconciled with the whole model it draws"),
     "src/infrastructure/cli/artifact_query_cli.py::main": Unrestricted(_HOST, "arch-query, run by the operator"),
     "src/infrastructure/derivation_strategy_wiring.py::viewpoint_execution_derive": Unrestricted(
-        _LISTED, "a candidate's derived set is evaluated over everything, for whoever refreshes it"),
-    "src/infrastructure/candidates/service.py::CandidateService.drawing": Unrestricted(
-        _LISTED, _CANDIDATES_READ_THE_RAW_INDEX),
-    "src/infrastructure/candidates/picture.py::start_of": Unrestricted(_LISTED, _CANDIDATES_READ_THE_RAW_INDEX),
-    "src/infrastructure/candidates/diagram_save.py::save_as_diagram": Unrestricted(
-        _LISTED, _CANDIDATES_READ_THE_RAW_INDEX),
+        _THE_WHOLE, "a derived set is stored for every reader of its diagram, so it is evaluated over the whole; "
+        "refresher_reach answers it only to a refresher who reads all it reaches, and the stored set is read "
+        "through the diagram, which the scoped store hides from a reader who cannot see all it selects"),
 }
 
-#: Shrink-only: a fixed path leaves the list, and nothing joins it.
-_LISTED_AT_MOST = 4
+#: What an unrestricted read may be. A per-principal path is none of them.
+_KINDS = frozenset({_SYSTEM_WORK, _THE_WHOLE, _WRITE_INTEGRITY, _HOST})
 
 
 def _unrestricted_reads() -> set[str]:
@@ -307,5 +299,5 @@ class TestUnrestrictedReads:
     def test_the_register_names_only_reads_that_exist(self) -> None:
         assert not sorted(set(_UNRESTRICTED) - _unrestricted_reads())
 
-    def test_the_per_principal_paths_that_read_everything_only_shrink(self) -> None:
-        assert sum(1 for read in _UNRESTRICTED.values() if read.kind == _LISTED) <= _LISTED_AT_MOST
+    def test_no_per_principal_path_reads_everything(self) -> None:
+        assert not {site: read.kind for site, read in _UNRESTRICTED.items() if read.kind not in _KINDS}

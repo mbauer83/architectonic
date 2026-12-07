@@ -4,7 +4,9 @@ the bare ``ModelQuery``/``SourceModelSnapshot`` a strategy normally sees:
 - ``viewpoint_execution`` needs a ``ViewpointCatalog`` and a ``RegistrySnapshot``, both
   built from real repo-root paths. The roots are those of the model the refresh is querying
   (`_repo_roots`), never roots stated in the parameters: parameters are stored with the diagram
-  and a stored root is one machine's path.
+  and a stored root is one machine's path. It reads the whole of those roots, whoever refreshes:
+  what a derivation selects is stored in the diagram for all its readers, so it cannot be one
+  reader's view; whom the answer is given to is `application.derivation.refresher_reach`'s.
 - ``derived_relationships`` needs the ontology ``ModuleCatalog`` the relationship-
   derivation engine reads its rule tables from — roots-independent, so no ``params`` data
   is needed, but its construction still lives at the composition root.

@@ -47,6 +47,11 @@ def _parse_path_key(path_key: str) -> list[tuple[str, bool]]:
     return steps
 
 
+def connection_ids_of_path(path_key: str) -> list[str]:
+    """The connections a path key steps along, in order."""
+    return [conn_id for conn_id, _ in _parse_path_key(path_key)]
+
+
 def _is_path_well_formed(path_key: str, known_connection_ids: set[str]) -> bool:
     """Return True if every step id in the path key exists in known_connection_ids."""
     for conn_id, _ in _parse_path_key(path_key):
