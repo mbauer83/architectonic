@@ -274,8 +274,7 @@ class TestTheStoryExample:
         relations = {"fields": ["source_name", "target_name", "conn_type", "content_snippet"]}
         widening = {"action": "execute", "slug": "element-dependencies", "parameters": {"anchor": gateway},
                     "limit": 15, "fields": ["name", "type", "anchor_modeled_distance"]}
-        guidelines = {"query": "coding guidelines", "include_record_types": ["documents"],
-                      "artifact_type": "standard", "limit": 5}
+        guidelines = {"query": "coding guidelines", "include_record_types": ["documents"], "limit": 5}
         assert _example_calls(self.text) == [
             ("artifact_query_search_artifacts", list(decisions)),
             ("artifact_query_list_artifacts", list(listing)),

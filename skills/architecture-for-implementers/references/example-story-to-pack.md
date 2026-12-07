@@ -16,7 +16,7 @@ artifact_query_read_artifact(artifact_id=…, detail="full")
 artifact_query_read_artifact(artifact_id=…, detail="full")
 artifact_query_find_connections_for(entity_id=…, fields=["source_name", "target_name", "conn_type", "content_snippet"])
 artifact_query_viewpoint(action="execute", slug="element-dependencies", parameters={"anchor": "…"}, limit=15, fields=["name", "type", "anchor_modeled_distance"])
-artifact_query_search_artifacts(query="coding guidelines", include_record_types=["documents"], artifact_type="standard", limit=5)
+artifact_query_search_artifacts(query="coding guidelines", include_record_types=["documents"], limit=5)
 artifact_query_read_artifact(artifact_id=…, section="Specification")
 artifact_query_read_artifact(artifact_id=…, section="Specification")
 ```
