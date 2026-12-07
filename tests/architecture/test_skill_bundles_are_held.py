@@ -1,0 +1,125 @@
+"""What a skill ships beside its `SKILL.md` is held by a test, names only shipped viewpoints, and carries
+no id of this repository's own model.
+
+Three rules of the skills rework (B166), each against the product's own declaration:
+
+* **An untested bundled file is not shipped.** A worked example, a script or a reference states facts
+  about the product that the tool-name gate cannot read. Each file under `skills/` other than a
+  `SKILL.md` is named by a test under `tests/skills/`, or stands in the register below of files that
+  predate the rule. The register only shrinks: a file it names that is gone, or that a test now
+  holds, fails here until its row is removed.
+* **A viewpoint a skill names is one every deployment has.** A skill is served to deployments whose
+  engagement catalogues differ; a slug only one engagement defines answers "unknown viewpoint"
+  everywhere else.
+* **No self-model id in a shipped skill.** An id resolves in one engagement in the world, this
+  repository's own; anywhere else it is a dangling reference an agent will try to read.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from src.domain.artifact_id import is_entity_id, stable_id
+from src.infrastructure.viewpoint_declarations import load_module_viewpoint_catalog
+from src.ontologies.archimate_4._loader import _PACKAGE_DIR as ARCHIMATE_PACKAGE
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SKILLS = REPO_ROOT / "skills"
+SKILL_TESTS = REPO_ROOT / "tests" / "skills"
+SELF_MODEL = REPO_ROOT / "engagements"
+
+#: Bundled files shipped before every bundled file needed a test. Shrink-only.
+UNTESTED_BEFORE_THE_RULE = frozenset({
+    "architecture-modelling/references/task-sequences.md",
+    "architecture-modelling/references/tool-examples.md",
+    "assurance-case/assets/assurance-case-template.md",
+    "assurance-case/references/gsn-method.md",
+    "assurance-case/scripts/completeness_check.md",
+    "assurance-case/scripts/draft_gsn_from_hazards.md",
+    "cast-investigation/assets/cast-investigation-template.md",
+    "cast-investigation/references/cast-method.md",
+    "grc-management/assets/compliance-statement-template.md",
+    "grc-management/assets/risk-assessment-template.md",
+    "grc-management/references/grc-method.md",
+    "grc-management/scripts/sbom_cve_context_pull.md",
+    "stpa-analysis/assets/stpa-analysis-template.md",
+    "stpa-analysis/references/stpa-method.md",
+    "usability-scenario-run/harness-setup.md",
+    "usability-scenario-run/method.md",
+})
+
+#: Skill files that still name self-model ids, from before the rule. Shrink-only.
+SELF_MODEL_IDS_BEFORE_THE_RULE = frozenset({
+    "architecture-modelling/SKILL.md",
+    "architecture-modelling/references/task-sequences.md",
+})
+
+_SLUG_ARGUMENT = re.compile(r"""\bslug\s*=\s*["']([a-z0-9-]+)["']""")
+_ARTIFACT_SUFFIXES = (".outgoing.md", ".md", ".puml")
+
+
+def _bundled() -> set[str]:
+    return {
+        path.relative_to(SKILLS).as_posix()
+        for path in SKILLS.rglob("*")
+        if path.is_file() and path.name != "SKILL.md" and "__pycache__" not in path.parts
+    }
+
+
+def _skill_texts() -> dict[str, str]:
+    return {
+        path.relative_to(SKILLS).as_posix(): path.read_text(encoding="utf-8")
+        for path in sorted(SKILLS.rglob("*"))
+        if path.is_file() and path.suffix in {".md", ".py"} and "__pycache__" not in path.parts
+    }
+
+
+def _tested(bundled: set[str]) -> set[str]:
+    tests = "\n".join(path.read_text(encoding="utf-8") for path in SKILL_TESTS.rglob("test_*.py"))
+    return {name for name in bundled if Path(name).name in tests and Path(name).parts[0] in tests}
+
+
+def _self_model_stems() -> set[str]:
+    stems = set()
+    for path in SELF_MODEL.rglob("*@*"):
+        name = path.name
+        for suffix in _ARTIFACT_SUFFIXES:
+            name = name.removesuffix(suffix)
+        if is_entity_id(name):
+            stems.add(stable_id(name))
+    return stems
+
+
+def test_every_bundled_file_is_held_by_a_test() -> None:
+    bundled = _bundled()
+    untested = bundled - _tested(bundled) - UNTESTED_BEFORE_THE_RULE
+
+    assert untested == set(), "a bundled file needs a test under tests/skills/ naming it"
+
+
+def test_the_register_of_untested_files_only_shrinks() -> None:
+    bundled = _bundled()
+    stale = {name for name in UNTESTED_BEFORE_THE_RULE if name not in bundled or name in _tested(bundled)}
+
+    assert stale == set(), "remove these rows: the file is gone or a test now holds it"
+
+
+def test_a_viewpoint_a_skill_names_ships_with_the_product() -> None:
+    shipped = {definition.slug for definition in load_module_viewpoint_catalog(ARCHIMATE_PACKAGE).entries}
+    named = {
+        (where, slug) for where, text in _skill_texts().items() for slug in _SLUG_ARGUMENT.findall(text)
+    }
+
+    assert named, "no skill names a viewpoint: the check reads nothing"
+    assert {(where, slug) for where, slug in named if slug not in shipped} == set()
+
+
+def test_no_skill_carries_an_id_of_this_repositorys_own_model() -> None:
+    stems = _self_model_stems()
+    assert stems, "the self-model was not found: the check reads nothing"
+
+    carrying = {where for where, text in _skill_texts().items() if any(stem in text for stem in stems)}
+
+    assert carrying - SELF_MODEL_IDS_BEFORE_THE_RULE == set()
+    assert SELF_MODEL_IDS_BEFORE_THE_RULE - carrying == set(), "remove these rows: the ids are gone"

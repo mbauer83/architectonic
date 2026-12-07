@@ -12,6 +12,7 @@ from src.infrastructure.docs.mcp_docs import (
     replace_regions,
     unknown_readme_mentions,
 )
+from src.infrastructure.docs.skills_docs import SkillInfo, collect_skills, render_skills_table
 
 
 def test_replace_regions_updates_matching_marker_only() -> None:
@@ -91,8 +92,9 @@ def test_generate_documents_reports_stale_content(tmp_path: Path) -> None:
     (assurance / "mcp-tools.md").write_text(
         "<!-- mcp-tools:begin assurance-read -->\nold\n<!-- mcp-tools:end assurance-read -->\n"
     )
+    (modeling / "skills.md").write_text("<!-- mcp-tools:begin skills -->\nold\n<!-- mcp-tools:end skills -->\n")
 
-    documents = generate_documents(tmp_path, {"arch-read": "new", "assurance-read": "new"})
+    documents = generate_documents(tmp_path, {"arch-read": "new", "assurance-read": "new", "skills": "new"})
 
     assert all(isinstance(document, GeneratedDocument) for document in documents)
     assert all(document.changed for document in documents)
@@ -104,3 +106,35 @@ def test_unknown_readme_mentions(tmp_path: Path) -> None:
     (tmp_path / "README.md").write_text("Use `artifact_query_stats` and `artifact_missing`.")
 
     assert unknown_readme_mentions(tmp_path, {"artifact_query_stats"}) == {"artifact_missing"}
+
+
+class TestTheSkillsTable:
+    """The published table states what an agent's host reads: each skill's own name and description."""
+
+    @staticmethod
+    def _skill(root: Path, directory: str, frontmatter: str) -> None:
+        (root / directory).mkdir(parents=True)
+        (root / directory / "SKILL.md").write_text(f"---\n{frontmatter}---\n\n# Body\n", encoding="utf-8")
+
+    def test_a_row_is_the_skills_frontmatter_with_its_folded_description(self, tmp_path: Path) -> None:
+        self._skill(tmp_path, "look-up", "name: look-up\ndescription: >\n  Reads the model.\n  Never writes.\n")
+        (tmp_path / "look-up" / "references").mkdir()
+        (tmp_path / "look-up" / "references" / "example.md").write_text("x", encoding="utf-8")
+
+        skills = collect_skills(tmp_path)
+
+        assert skills == [SkillInfo(name="look-up", description="Reads the model. Never writes.", files=2)]
+        assert "| `look-up` | 2 | Reads the model. Never writes. |" in render_skills_table(skills)
+
+    def test_a_skill_named_unlike_its_directory_is_refused(self, tmp_path: Path) -> None:
+        """A host loads a skill by its directory; a table naming it otherwise sends a reader elsewhere."""
+        self._skill(tmp_path, "look-up", "name: lookup\ndescription: Reads.\n")
+
+        with pytest.raises(ValueError, match="its directory is 'look-up'"):
+            collect_skills(tmp_path)
+
+    def test_a_skill_without_a_description_is_refused(self, tmp_path: Path) -> None:
+        self._skill(tmp_path, "look-up", "name: look-up\n")
+
+        with pytest.raises(ValueError, match="needs a name and a description"):
+            collect_skills(tmp_path)

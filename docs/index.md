@@ -17,6 +17,7 @@ New here? Start with the [Quickstart in the README](../README.md#quickstart), th
 - **Safety / security analyst** → [Assurance methods](04-assurance/methods.md) and
   [Storage & confidentiality](04-assurance/storage-and-confidentiality.md).
 - **Running AI agents against the model** → [Interfaces & MCP](03-modeling/interfaces-and-mcp.md),
+  [Agent skills](03-modeling/skills.md),
   [Authoring guidance](05-extensibility/guidance.md), and the
   [assurance MCP tools](04-assurance/mcp-tools.md).
 
@@ -51,6 +52,7 @@ New here? Start with the [Quickstart in the README](../README.md#quickstart), th
 - [Stress test set](03-modeling/stress-test-set.md)
 - [Motivation coverage](03-modeling/coverage-semantics.md)
 - [Interfaces & MCP](03-modeling/interfaces-and-mcp.md)
+- [Agent skills](03-modeling/skills.md)
 
 &nbsp;
 

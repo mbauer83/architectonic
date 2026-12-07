@@ -99,7 +99,9 @@ that gets skipped without saying so. Run one at a time, never concurrently.
 - a REST operation added, renamed or removed → `src/application/access/access.cedarschema` is stale:
   regenerate it with `uv run python -m src.application.access.policy_schema`, and run
   `tests/infrastructure/access/test_the_policy_engine_conforms.py`, which holds it
-- an MCP tool's registration, name, arguments or description → 5
+- an MCP tool's registration, name, arguments or description → 5; and a skill added or removed, its
+  `name` or `description` changed, or a file added to or removed from it, since 5 also writes the
+  skills table
 - a dependency added, removed or re-locked → 9 and 10, after `uv sync --all-groups --all-extras` (the
   licence gate reads installed metadata, and an extra CI installs — `cloud-archive` — reads as
   `UNKNOWN` when it is missing); and for npm, `npm ci` in `tools/gui/`, which installs from the lock
