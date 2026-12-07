@@ -1,12 +1,7 @@
-"""Security-posture REST surface: metrics over the active signal snapshot and the
-audited VEX mutation route. Reads are unlock-gated and exposure-filtered before aggregation;
-VEX writes pass the signal-mutation capability gate (typed denial) and land data + audit in one
-transaction.
+"""Security-signal reads over active snapshots and BOM ingestion.
 
-Every route here is anchored to one architecture artifact, so the anchor is a path segment and no
-body repeats it. ``Cache-Control: no-store`` is no longer written by hand: the manifest declares it
-for the whole ``/api/assurance`` prefix and the cache-directive middleware applies it, which is what
-makes it impossible for the next route added here to be the one that forgets.
+Reads are unlock-gated and exposure-filtered before aggregation.
+The route manifest applies ``Cache-Control: no-store`` across the assurance surface.
 """
 
 from __future__ import annotations
@@ -15,27 +10,13 @@ from dataclasses import asdict
 from typing import Any
 
 from fastapi import APIRouter, Query, status
-from pydantic import BaseModel, ConfigDict
 
-from src.application.assurance.exposure import AssuranceExposurePolicy, exposure_policy_of
 from src.application.response_contract import Detail
 from src.application.response_shaping import records_page
-from src.application.security_signals.capability import SignalMutationDenied
 from src.application.security_signals.metrics import compute_security_metrics
 from src.application.security_signals.read_token import AvailabilityState, evaluate_pinned
-from src.application.security_signals.vex import (
-    RecordVexRequest,
-    VexInvalid,
-    VexNothingAssessed,
-    list_vex_revisions,
-    record_vex_assessment,
-)
 from src.application.security_signals.vex_reads import assessed_findings_page
-from src.config.git_identity import recording_identity
 from src.infrastructure.assurance.anchor_reader import signal_anchor
-from src.infrastructure.assurance.signal_gate import current_signal_mutation_capability
-from src.infrastructure.assurance.write_serialization import run_write
-from src.infrastructure.mcp.assurance_mcp.context import AssuranceContext, get_assurance_context
 from src.infrastructure.rest.contracts.assurance_signals import (
     SecurityComponentListResponse,
     SecurityComponentResponse,
@@ -44,23 +25,23 @@ from src.infrastructure.rest.contracts.assurance_signals import (
     SecuritySignalStatsResponse,
     SignalAnchorTypeListResponse,
     SignalIngestResponse,
-    VexAssessmentListResponse,
-    VexAssessmentResponse,
     VulnerabilityImpactResponse,
 )
 from src.infrastructure.rest.contracts.errors import (
     ApiError,
-    DenialDetails,
     ErrorCode,
     FieldError,
     ValidationErrorDetails,
 )
+from src.infrastructure.rest.contracts.wire_shape import Stated
 from src.infrastructure.rest.routers._openapi import TAG_ASSURANCE_SECURITY
 from src.infrastructure.rest.routers._paging import PageQuery
 from src.infrastructure.rest.routers.assurance._http import not_found as _not_found
-from src.infrastructure.rest.routers.assurance._http import store_locked as _store_locked
+from src.infrastructure.rest.routers.assurance._signal_access import mutating_context, readable_context
+from src.infrastructure.rest.routers.assurance._vex_routes import vex_router
 
 signals_router = APIRouter(tags=[TAG_ASSURANCE_SECURITY])
+signals_router.include_router(vex_router)
 
 _NO_SIGNALS_STORE = "no co-located signals store"
 
@@ -71,47 +52,11 @@ _NO_SIGNALS_STORE = "no co-located signals store"
 # same body for the same command.
 
 
-def _policy() -> tuple[AssuranceContext, AssuranceExposurePolicy]:
-    # Defined locally (not imported) so the context lookup is patched at this module.
-    ctx = get_assurance_context()
-    return ctx, exposure_policy_of(ctx)
-
-
-def _readable_context() -> tuple[AssuranceContext, AssuranceExposurePolicy]:
-    """The context for a read, or the locked refusal — one place, so no read forgets the gate."""
-    ctx, policy = _policy()
-    if policy.check_locked():
-        raise _store_locked()
-    return ctx, policy
-
-
-def _mutating_context() -> AssuranceContext:
-    """The context for a signal write, having passed the capability gate.
-
-    A denial is an error rather than a 403 body a caller has to recognise: ``reason_code`` is what
-    a client branches on, and ``store_locked`` is a different remedy from a withheld capability.
-    """
-    ctx = get_assurance_context()
-    capability = current_signal_mutation_capability(unlocked=ctx.is_available())
-    if isinstance(capability, SignalMutationDenied):
-        if capability.reason_code == "store_locked":
-            raise _store_locked()
-        raise ApiError(
-            status.HTTP_403_FORBIDDEN,
-            "signal_mutation_denied",
-            capability.message,
-            DenialDetails(reason_code=capability.reason_code),
-        )
-    if ctx.snapshot_store is None:  # unreachable when the capability allowed the write
-        raise _store_locked()
-    return ctx
-
-
 @signals_router.get("/api/assurance/arch-artifacts/{arch_artifact_id}/security-metrics",
     summary="Security posture for one anchor", response_model=SecurityMetricsResponse,
     response_model_exclude_unset=True)
 def security_metrics(arch_artifact_id: str) -> dict[str, Any]:
-    ctx, pol = _readable_context()
+    ctx, pol = readable_context()
     anchor = signal_anchor(arch_artifact_id)
     snapshot_store = ctx.snapshot_store
     vex_store = ctx.vex_store
@@ -151,7 +96,7 @@ def security_components(arch_artifact_id: str, page: PageQuery) -> dict[str, Any
     """Components of the anchor's active signal snapshot (exposure-filtered)."""
     from src.application.security_signals.signals_read import list_active_components  # noqa: PLC0415
 
-    ctx, pol = _readable_context()
+    ctx, pol = readable_context()
     snapshot_store = ctx.snapshot_store
     if snapshot_store is None:
         return {**records_page([], page, by=("component_id",)), "reason": _NO_SIGNALS_STORE}
@@ -176,7 +121,7 @@ def security_component(component_id: str) -> dict[str, Any]:
     Above-ceiling components answer 404, identically to absent ones: a distinguishable refusal
     would disclose that the component exists.
     """
-    ctx, pol = _readable_context()
+    ctx, pol = readable_context()
     snapshot_store = ctx.snapshot_store
     if snapshot_store is None:
         raise _not_found(_NO_SIGNALS_STORE)
@@ -203,7 +148,7 @@ def security_findings(
     (`vex_revisions`). Exposure-filtered."""
     from src.application.security_signals.signals_read import list_active_findings  # noqa: PLC0415
 
-    ctx, pol = _readable_context()
+    ctx, pol = readable_context()
     snapshot_store = ctx.snapshot_store
     if snapshot_store is None:
         return {**records_page([], page, by=("finding_id",)), "reason": _NO_SIGNALS_STORE}
@@ -223,20 +168,14 @@ def security_stats() -> dict[str, Any]:
     """Signal-snapshot aggregate counts (snapshots + active-snapshot components/findings)."""
     from src.application.security_signals.signals_read import signals_stats  # noqa: PLC0415
 
-    ctx, pol = _readable_context()
+    ctx, pol = readable_context()
     snapshot_store = ctx.snapshot_store
     if snapshot_store is None:
         return {"reason": _NO_SIGNALS_STORE}
     return dict(signals_stats(snapshot_store=snapshot_store, policy=pol))
 
 
-class _ClosedBody(BaseModel):
-    """A request body that rejects what it does not declare — including a repeated path identity."""
-
-    model_config = ConfigDict(extra="forbid")
-
-
-class IngestSignalsBody(_ClosedBody):
+class IngestSignalsBody(Stated):
     bom: dict[str, Any]
     vulnerabilities: list[dict[str, Any]] = []
     request_id: str = ""
@@ -260,7 +199,7 @@ def ingest_security_signals(arch_artifact_id: str, body: IngestSignalsBody) -> d
         ingest_supplied_bom,
     )
 
-    ctx = _mutating_context()
+    ctx = mutating_context()
     assert ctx.snapshot_store is not None  # noqa: S101 — established by the capability gate
     payload = dict(ingest_outcome_payload(ingest_supplied_bom(
         arch_artifact_id,
@@ -304,78 +243,6 @@ def _reject_failed_ingest(payload: dict[str, Any]) -> None:
     raise ApiError(status_code, code, message)
 
 
-class RecordVexBody(_ClosedBody):
-    canonical_component_id: str
-    canonical_vulnerability_id: str
-    vex_status: str
-    justification: str = ""
-    source: str = ""
-
-
-@signals_router.post("/api/assurance/arch-artifacts/{arch_artifact_id}/vex-assessments",
-    summary="Record a VEX assessment", response_model=VexAssessmentResponse)
-def record_vex(arch_artifact_id: str, body: RecordVexBody) -> dict[str, Any]:
-    ctx = _mutating_context()
-    vex_store, snapshot_store = ctx.vex_store, ctx.snapshot_store
-    if vex_store is None or snapshot_store is None:  # unreachable when the capability allowed the write
-        raise _store_locked()
-    result = run_write(lambda: record_vex_assessment(
-        RecordVexRequest(
-            anchor_entity_id=signal_anchor(arch_artifact_id),
-            canonical_component_id=body.canonical_component_id,
-            canonical_vulnerability_id=body.canonical_vulnerability_id,
-            vex_status=body.vex_status,
-            justification=body.justification,
-            author=recording_identity(),
-            source=body.source,
-        ),
-        store=vex_store, findings=snapshot_store,
-    ))
-    if isinstance(result, VexNothingAssessed):
-        raise _not_found(result.message)
-    if isinstance(result, VexInvalid):
-        raise ApiError(
-            status.HTTP_422_UNPROCESSABLE_CONTENT,
-            "invalid_vex_assessment",
-            "the assessment was rejected",
-            ValidationErrorDetails(
-                field_errors=[FieldError(field=e.field, message=e.message) for e in result.errors]
-            ),
-        )
-    return {
-        "assessment_id": result.assessment_id,
-        "revision": result.revision,
-        "created_at": result.created_at,
-    }
-
-
-@signals_router.get("/api/assurance/arch-artifacts/{arch_artifact_id}/vex-assessments",
-    summary="VEX revisions for one component/vulnerability pair",
-    response_model=VexAssessmentListResponse,
-    response_model_exclude_unset=True)
-def list_vex(
-    arch_artifact_id: str,
-    canonical_component_id: str,
-    canonical_vulnerability_id: str,
-    page: PageQuery,
-) -> dict[str, Any]:
-    ctx, pol = _readable_context()
-    vex_store, snapshot_store = ctx.vex_store, ctx.snapshot_store
-    if vex_store is None or snapshot_store is None:
-        return {**records_page([], page, by=_VEX_ORDER), "visibility_limited": pol.scope().visibility_limited}
-    visible = list_vex_revisions(
-        signal_anchor(arch_artifact_id), canonical_component_id, canonical_vulnerability_id,
-        store=vex_store, findings=snapshot_store, policy=pol,
-    )
-    if isinstance(visible, VexNothingAssessed):
-        raise _not_found(visible.message)
-    return {**records_page(visible, page, by=_VEX_ORDER), "visibility_limited": pol.scope().visibility_limited}
-
-
-#: A pair's revisions in the order they were recorded.
-_VEX_ORDER = ("revision", "assessment_id")
-
-
 @signals_router.get("/api/assurance/vulnerabilities/{identifier}/impact",
     summary="Entities affected by one vulnerability", response_model=VulnerabilityImpactResponse,
     response_model_exclude_unset=True)
@@ -388,7 +255,7 @@ def vulnerability_impact(identifier: str) -> dict[str, Any]:
     """
     from src.infrastructure.assurance.signal_impact import find_vulnerability_impact  # noqa: PLC0415
 
-    ctx, pol = _readable_context()
+    ctx, pol = readable_context()
     snapshot_store = ctx.snapshot_store
     vex_store = ctx.vex_store
     if snapshot_store is None or vex_store is None:

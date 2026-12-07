@@ -19,7 +19,7 @@ from tests.support.api_app import build_api_app
 
 pytest.importorskip("sqlcipher3", reason="sqlcipher3 not installed")
 
-_CTX_PATH = "src.infrastructure.rest.routers.assurance._signals_routes.get_assurance_context"
+_CTX_PATH = "src.infrastructure.rest.routers.assurance._signal_access.get_assurance_context"
 def _snapshot_route(snapshot_id: str) -> str:
     return f"/api/assurance/security-snapshots/{snapshot_id}"
 

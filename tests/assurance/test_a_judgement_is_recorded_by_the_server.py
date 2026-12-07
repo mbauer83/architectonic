@@ -20,7 +20,7 @@ from tests.support.api_app import build_api_app
 pytest.importorskip("sqlcipher3", reason="sqlcipher3 not installed")
 
 _FMEA_CTX = "src.infrastructure.rest.routers.assurance._fmea_routes.get_assurance_context"
-_SIGNALS_CTX = "src.infrastructure.rest.routers.assurance._signals_routes.get_assurance_context"
+_SIGNALS_CTX = "src.infrastructure.rest.routers.assurance._signal_access.get_assurance_context"
 _RECORDER = "Configured Analyst <analyst@example.invalid>"
 
 
