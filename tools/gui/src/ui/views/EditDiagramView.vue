@@ -362,42 +362,4 @@ const saveTitle = computed(() => !previewMutation.result.value ? 'Run Preview fi
   </div>
 </template>
 
-<style scoped>
-/* The sidebar is sticky and has its column to itself: a sticky item slides within its grid
-   container, so anything beneath it in its own column is something it would cover. */
-.canvas-col { min-width: 0; }
-.home-slot { margin-top: 12px; }
-.purpose-slot { margin-top: 10px; }
-.groupings-slot { margin-top: 10px; }
-.page { max-width: 100%; }
-
-.img-container {
-  position: relative; overflow: hidden; background: var(--paper);
-  border: 1px solid var(--border); border-radius: 8px; min-height: 500px;
-  cursor: grab; user-select: none;
-}
-.img-container:active { cursor: grabbing; }
-.no-img { padding: 60px 40px; text-align: center; color: var(--on-paper); font-size: 13px; }
-.err-txt { color: var(--danger); }
-
-.svg-wrap :deep(svg) { display: block; max-width: none; }
-.svg-wrap :deep([data-entity-id]) { cursor: pointer; }
-.svg-wrap :deep([data-entity-id]:hover) polygon,
-.svg-wrap :deep([data-entity-id]:hover) rect { stroke: #ef4444 !important; stroke-width: 2 !important; }
-.svg-wrap :deep(a[data-entity-id]:hover) text { fill: #ef4444 !important; }
-.svg-wrap :deep(rect[data-entity-id]:hover),
-.svg-wrap :deep(polygon[data-entity-id]:hover) { stroke: #ef4444 !important; stroke-width: 2 !important; }
-.svg-wrap :deep(.svg-remove) { opacity: 0.4; }
-.svg-wrap :deep(.svg-remove) polygon,
-.svg-wrap :deep(.svg-remove) rect,
-.svg-wrap :deep(.svg-remove) path { stroke: #ef4444 !important; stroke-width: 2.5 !important; }
-.svg-wrap :deep([data-conn-id]) { cursor: pointer; }
-.svg-wrap :deep([data-conn-id]:hover) path,
-.svg-wrap :deep([data-conn-id]:hover) polygon { stroke: #6366f1 !important; stroke-width: 2 !important; }
-.svg-wrap :deep(.svg-viewpoint-ghosted) { opacity: 0.3; filter: grayscale(60%); }
-.svg-wrap :deep(.svg-viewpoint-hidden) { display: none; }
-
-.reset-btn { position: absolute; top: 8px; right: 8px; padding: 4px 10px; background: var(--overlay); border: 1px solid var(--border-strong); border-radius: 5px; font-size: 12px; cursor: pointer; color: var(--text-2); }
-.reset-btn:hover { background: var(--surface); }
-.zoom-hint { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); font-size: 11px; color: var(--muted); background: var(--overlay); padding: 2px 8px; border-radius: 4px; pointer-events: none; white-space: nowrap; }
-</style>
+<style scoped src="./EditDiagramView.css"></style>
