@@ -397,9 +397,11 @@ organisations.
 - `/health`, which answers `{"status": "ok"}` and nothing more;
 - the application's own files, which carry no repository content.
 
-Before sign-in the access state names no engagement. Requests to these addresses are limited per
-client address and over all addresses together
-([`limits:`](configuration.md#limits--request-rates-where-accounts-are-served)). Wrong passwords
+Before sign-in the access state names no engagement. The sign-in requests among these (logging in,
+a password reset, setting a password with a link, single sign-on, `/authorize`, `/token` and
+`/register`) are limited per client address and over all addresses together
+([`limits:`](configuration.md#limits--request-rates-where-accounts-are-served)). Reading the access
+state and the other addresses are not limited. Wrong passwords
 slow the address they come from rather than lock the account ([Wrong passwords](#wrong-passwords)).
 
 **Every refusal is logged.** A request refused before the application sees it leaves one line in

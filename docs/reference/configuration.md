@@ -252,8 +252,8 @@ limits:
   heavy_per_minute: 30    # heavy operations one principal may start in a minute
   writes_per_minute: 120  # writes one token, or one browser session, may make in a minute
   account_writes_per_minute: 300  # writes one account may make in a minute, over all its tokens and sessions
-  address_sign_ins_per_minute: 60  # requests before sign-in from one client address in a minute
-  sign_ins_per_minute: 180         # requests before sign-in from every address together in a minute
+  address_sign_ins_per_minute: 60  # sign-in requests from one client address in a minute
+  sign_ins_per_minute: 180         # sign-in requests from every address together in a minute
 ```
 
 | Setting | Default | Meaning |
@@ -262,8 +262,8 @@ limits:
 | `limits.heavy_per_minute` | `30` | Heavy operations one principal may start in a minute. |
 | `limits.writes_per_minute` | `120` | Writes one personal access token, or one browser session, may make in a minute. |
 | `limits.account_writes_per_minute` | `300` | Writes one account may make in a minute, over all its tokens and sessions together. |
-| `limits.address_sign_ins_per_minute` | `60` | Requests made before sign-in that one client address may make in a minute. |
-| `limits.sign_ins_per_minute` | `180` | Requests made before sign-in that every client address together may make in a minute. |
+| `limits.address_sign_ins_per_minute` | `60` | Sign-in requests that one client address may make in a minute. |
+| `limits.sign_ins_per_minute` | `180` | Sign-in requests that every client address together may make in a minute. |
 
 A *heavy* operation is one that derives from the model or the assurance store: graph traversal, viewpoint
 execution and queries, diagram rendering and layout, comparisons, imports and bulk writes, verification and
@@ -276,11 +276,13 @@ Writes are counted per credential and per account. The account's ceiling keeps s
 multiplying what one account may write. Its default of 300 lets one person work in a browser session and run
 two agents on tokens of their own, each near the per-credential limit, while a third credential adds nothing.
 
-A request made before sign-in has no principal to count against. These are the operations that answer
-without a login (the access state, logging in, a password reset, a password link, single sign-on) and the
-MCP authorization server's endpoints (`/authorize`, `/token`, `/register`, `/revoke`). They are counted per
-client address, as `auth.client_address_header` and `auth.trusted_proxies` observe it, and over every
-address together. The overall limit also protects sign-ins in progress: an MCP authorization request or a
+A sign-in request has no principal to count against. The sign-in requests are logging in, asking for a
+password reset, setting a password with a password link, starting and completing single sign-on, and the
+MCP authorization server's `/authorize`, `/token` and `/register`. They are counted per client address, as
+`auth.client_address_header` and `auth.trusted_proxies` observe it, and over every address together. Other
+requests that answer before sign-in are not counted: the access state the login page reads on every load,
+checking a password link, `/revoke` and the `/.well-known/` metadata. Neither is a request made by someone
+already signed in. The overall limit also protects sign-ins in progress: an MCP authorization request or a
 single sign-on attempt is held for ten minutes, and at most 2000 of each are held. At the default of 180 a
 minute, a flood of requests cannot displace one that is in progress. A value above 199 gives up that
 protection.

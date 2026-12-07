@@ -9,9 +9,9 @@ What is limited is read from the operation catalog and the operation's route-pol
   `limits.writes_per_minute` are made in a minute, and per account, over all its credentials together, at most
   `limits.account_writes_per_minute`, so that several credentials do not multiply one account's writes.
 
-A request made before sign-in has no principal; it is counted per client address and over every address by
-`admit_before_sign_in`, which `backend.limits_before_sign_in` applies to the public operations and the
-authorization server's endpoints alike.
+A step of signing in made by nobody has no principal; it is counted per client address and over every address
+by `admit_before_sign_in`, which `backend.limits_before_sign_in` applies to the operations whose row is
+`sign_in` and to the authorization server's sign-in endpoints alike.
 
 An operation that is both counts against both, and is refused without spending either when one of them refuses
 it. A refusal is `429 rate_limited` with `Retry-After` on REST, and the same code in band on MCP.
@@ -61,8 +61,8 @@ NOTHING = Demand(heavy=False, write=False)
 
 def demand_of_row(row: RouteRow) -> Demand:
     """What a request of `row`'s operation asks of its principal's limits. A public operation — logging in,
-    reached by nobody — asks nothing of them: it has no principal to count against, and is counted before
-    sign-in instead (`admit_before_sign_in`)."""
+    reached by nobody — asks nothing of them: it has no principal to count against, and where it is a step of
+    signing in it is counted before sign-in instead (`admit_before_sign_in`)."""
     if row.gate == "public":
         return NOTHING
     return Demand(heavy=row.operation.cost == "heavy", write=row.mutation_domain != "none")
@@ -128,8 +128,8 @@ class RateLimits:
         return self._taking(self._claims(principal, demand))
 
     def admit_before_sign_in(self, address: str | None) -> Held | RateLimited:
-        """Admit a request made by nobody from client `address`, counted against it and against every address
-        together; or the limit it meets, having taken nothing."""
+        """Admit a step of signing in made by nobody from client `address`, counted against it and against every
+        address together; or the limit it meets, having taken nothing."""
         return self._taking([
             Rate(
                 "address_sign_ins_per_minute", f"sign-in:{address or 'unknown'}",
@@ -225,7 +225,7 @@ def with_rate_limit_responses(document: dict[str, Any]) -> dict[str, Any]:
     for template, operations in document.get("paths", {}).items():
         for method, operation in operations.items():
             row = BY_KEY.get((method.upper(), template))
-            if row is None or (demand_of_row(row) == NOTHING and row.gate != "public"):
+            if row is None or (demand_of_row(row) == NOTHING and not row.sign_in):
                 continue
             operation.setdefault("responses", {}).setdefault("429", {
                 "description": _REFUSAL,
