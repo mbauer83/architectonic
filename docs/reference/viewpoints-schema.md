@@ -33,12 +33,25 @@ upgrade` stamps a mode; a dual-DIVERGENT pre-change definition is never guessed 
 upgrade requires `--resolve-selection <slug>=scope|query` and, unresolved, exits with the
 distinct unresolved-migration status having written nothing anywhere.
 
+`role: question | diagram-scope` states what the definition is offered as: a `question` is
+answered by executing it, a `diagram-scope` states which elements a diagram of its kind may show.
+It defaults to `question` and is omitted on write when it has that value. Every catalogue listing
+puts questions first; see
+[Questions and diagram scopes](../03-modeling/viewpoints.md#questions-and-diagram-scopes).
+
+A repository may not define a slug the module ships: the catalogue merges the tiers by slug and
+refuses a duplicate. When a release ships a slug a repository already uses, `arch-repair upgrade`
+settles it (format 13): a local definition with the shipped one's content is removed, and one
+with other content keeps it under `<slug>-local` (or `<slug>-local-2`, …), with the diagram and
+matrix applications, pins and forks that named it respelled.
+
 ```yaml
 viewpoints:
   # A flat filter
   - slug: application-components
     version: 1
     name: Application Components
+    role: question             # question | diagram-scope — what it is offered as
     purpose: informing        # informing | designing | deciding
     content: overview          # overview | coherence | details
     selection_mode: query      # scope | query — which selection layer is ACTIVE

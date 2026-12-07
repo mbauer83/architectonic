@@ -23,7 +23,8 @@ Three related but distinct things share the word "viewpoint":
   stakeholders/concerns description, a **query** (which entities/connections match), and a
   **presentation** (how to show them). Definitions live in a two-tier catalog — an
   informative library shipped by the `archimate_4` module (the ArchiMate Appendix-C example
-  viewpoints plus a few tool-specific impact-analysis ones), plus repo-authored definitions in
+  viewpoints plus the tool's own question viewpoints, [below](#questions-and-diagram-scopes)), plus
+  repo-authored definitions in
   `.arch-repo/viewpoints.yaml` at the enterprise and engagement tiers, merged the same way
   [specializations](../05-extensibility/ontology-modules.md#specializations) are.
 - **`ViewpointApplication`** — pinning an *existing* diagram or matrix to a definition (at a
@@ -38,6 +39,49 @@ Three related but distinct things share the word "viewpoint":
   and executed together as a complete, unsaved viewpoint through the **Query model** page
   (below) — anonymous execution uses the same evaluation and presentation semantics as a saved
   definition, and persists nothing.
+
+&nbsp;
+
+## Questions and diagram scopes
+
+Every definition states what it is offered as, in its `role`:
+
+- **`question`** (the default) — executing it answers something a reader asks. Its result is
+  the answer: a list of gaps, the elements of one group, what one element reads and writes.
+- **`diagram-scope`** — it states which elements a diagram of its kind may show. It is sound as
+  the scope of an authored diagram. Executed on its own it returns every element of those
+  types, which on a model of a few hundred elements is more than a reader can use.
+
+The catalogue lists questions first and diagram scopes after them, each in slug order, in the
+GUI, over REST (`GET /api/viewpoints`) and over MCP (`artifact_query_viewpoint`,
+`action='list'`). The GUI marks a diagram scope in the catalogue, and the editor's **General**
+tab sets the role.
+
+The 25 ArchiMate example viewpoints are diagram scopes. The question viewpoints the module
+ships:
+
+| Viewpoint | Parameters | Answers |
+|---|---|---|
+| `requirements-without-realization` | `group`, `status` | Which requirements does no element realize? A table of the gaps. |
+| `components-without-trace` | `group` | Which application components trace to no requirement or goal? A table of the gaps. |
+| `motivation-coverage` | `scope`, `gaps_only`, `group` | Is each goal, outcome and requirement covered along every branch? See [Motivation coverage](coverage-semantics.md). |
+| `intent-to-implementation` | `anchor` | What realizes this element, and what does it realize in turn? |
+| `group-overview` | `group` (required) | What does this group hold, and how are its parts connected? |
+| `deployment` | `group` | What is deployed, and what runs on what? |
+| `data-access` | `anchor` | Who reads or writes this data object, or what data does this element access? |
+| `element-dependents` | `anchor` | What is affected if this element changes? See [Impact analysis](impact-analysis.md). |
+| `element-dependencies` | `anchor` | What does this element depend on? |
+| `process-technology-support` | `anchor` | Which technology supports this process? |
+| `security-posture` | — | Which components carry known vulnerabilities? Its verdict is a styling rule, so the GUI is the surface that shows it. |
+
+The two gap viewpoints select the gaps themselves: their condition reads the modelled
+connections only, so the result is the gap list on every surface and answers in milliseconds. A
+requirement or component reached only through a longer chain of relations counts as a gap
+there; `motivation-coverage` judges whole chains.
+
+The three realization scopes (`goal-realization`, `outcome-realization`,
+`requirements-realization`) draw the connections the model holds. The derived reach that decides
+whether a target is realized is part of their styling and is unchanged.
 
 &nbsp;
 

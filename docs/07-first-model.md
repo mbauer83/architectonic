@@ -120,17 +120,17 @@ an agent to extend your model; the verifier holds it to the same rules it holds 
 
 ## 5. Ask the model your question
 
-Now make the model answer. Open **Viewpoints** and execute **Requirements Coverage
-(gaps)** — the shipped viewpoint that badges every requirement by whether *anything*
-realizes it. Your requirement shows as realized, with the component as the reason; any
-requirement you add without a realizing element shows as an explicit gap, not a blank.
+Now make the model answer. Open **Viewpoints** and execute **Requirements Without
+Realization** — the shipped viewpoint that lists every requirement no element realizes. Your
+requirement is absent from the list, because the component realizes it; any requirement you add
+without a realizing element appears in it.
 
 Two more ways to ask, worth trying with the same tiny model:
 
 - **Graph exploration** (`/graph`): start from the goal and walk outward — the chain
   goal ← requirement ← component is your question, answered visually.
 - **An agent asks for you**: `artifact_query_viewpoint (action="execute",
-  slug="requirements-coverage-gaps")` returns the same verdicts as structured data.
+  slug="requirements-without-realization")` returns the same list as structured data.
 
 &nbsp;
 
