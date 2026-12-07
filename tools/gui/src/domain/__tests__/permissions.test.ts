@@ -37,6 +37,7 @@ describe('the permission answer', () => {
       return answer.allowed ? null : answer.reason
     }
     expect(reason('not_permitted')).toBe('Not permitted for your role')
+    expect(reason('no_clearance')).toBe('You hold no clearance for the assurance store')
     expect(reason('read_only')).toBe('The workspace is read-only')
     expect(reason('admin_mode_required')).toContain('admin mode')
     expect(reason('sync_health', 'The remote cannot be reached')).toBe('The remote cannot be reached')

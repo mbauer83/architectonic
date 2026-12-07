@@ -44,6 +44,7 @@ DenialReason = Literal[
     "token_assurance",
     "token_destructive",
     "not_permitted",
+    "no_clearance",
     "policy_error",
     "password_change_required",
 ]
