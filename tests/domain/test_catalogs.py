@@ -13,10 +13,10 @@ from src.domain.modules.catalogs import (
     ConnectionSemantics,
     ConnectionSemanticsImpl,
     DiagramTypeCatalog,
-    DiagramTypeCatalogImpl,
     OntologyCatalog,
     OntologyCatalogImpl,
 )
+from src.domain.modules.diagram_type_catalog import DiagramTypeCatalogImpl
 from src.domain.modules.module_catalog import ModuleCatalog, ModuleCatalogBuilder
 from src.domain.modules.module_types import ConnectionTypeName, ElementClassName, EntityTypeName
 from src.domain.ontology_representation.ontology_types import ConnectionTypeInfo, ElementClassInfo, EntityTypeInfo

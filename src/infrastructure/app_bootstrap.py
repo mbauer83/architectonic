@@ -19,9 +19,9 @@ from src.domain.guidance.guidance_hierarchy import GuidanceHierarchy
 from src.domain.modules.catalogs import (
     ConnectionSemanticsImpl,
     DiagramTypeCatalog,
-    DiagramTypeCatalogImpl,
     OntologyCatalogImpl,
 )
+from src.domain.modules.diagram_type_catalog import DiagramTypeCatalogImpl
 from src.domain.modules.module_catalog import ModuleCatalog, ModuleCatalogBuilder
 from src.domain.modules.module_filter import module_skip_reason
 from src.domain.modules.module_registry import ModuleRegistry

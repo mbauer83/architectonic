@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from src.diagram_types.fmea_matrix import module as fmea_matrix
-from src.domain.modules.catalogs import DiagramTypeCatalogImpl
+from src.domain.modules.diagram_type_catalog import DiagramTypeCatalogImpl
 from src.infrastructure.app_bootstrap import build_module_registry, complete_diagram_type_catalog
 
 
