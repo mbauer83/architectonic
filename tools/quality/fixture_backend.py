@@ -283,8 +283,11 @@ def fixture_backend(
 
         if root is None:
             root = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="arch-fixture-")))
-        with frozen_now(fixed_instant) if fixed_instant is not None else contextlib.nullcontext():
+        if fixed_instant is None:
             workspace = build_fixture_workspace(root)
+        else:
+            with frozen_now(fixed_instant):
+                workspace = build_fixture_workspace(root)
         if grow is not None:
             grow(workspace)
         port = _free_port()
