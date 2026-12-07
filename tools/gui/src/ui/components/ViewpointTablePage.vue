@@ -58,7 +58,7 @@ const selectedViewpointPresentation = computed(() => {
   return envelope ? presentationFromMapping(envelope.presentation) : null
 })
 const viewpointDiagnostics = computed(() => computeExecutionDiagnostics(
-  viewpointExecution.result.value, selectedViewpointPresentation.value, 'table',
+  viewpointExecution.result.value, selectedViewpointPresentation.value, 'table', viewpointExecution.loading.value,
 ))
 const viewpointLegend = computed(() =>
   deriveLegend(selectedViewpointPresentation.value, viewpointExecution.projection.value?.rule_outcomes ?? []))

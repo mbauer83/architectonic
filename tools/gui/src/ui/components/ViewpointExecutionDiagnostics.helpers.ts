@@ -10,6 +10,8 @@ import type { ScaleLegendData, StyleRuleOutcome, ViewpointExecutionResult } from
 import { tokenColor } from '../lib/viewpointStyleTokens'
 
 export interface ExecutionDiagnostics {
+  /** An execution is in flight. A result still on screen from a previous run is kept until it returns. */
+  readonly running: boolean
   readonly isEmpty: boolean
   readonly emptyReason: string | null
   /** True statement about an absent TARGET population ("this model contains no X;
@@ -66,16 +68,18 @@ export const computeExecutionDiagnostics = (
   result: ViewpointExecutionResult | null,
   presentation: PresentationNode | null,
   representation: Representation,
+  running: boolean,
 ): ExecutionDiagnostics => {
   const totalEntityCount = result?.total_entity_count ?? 0
   const returnedEntityCount = result?.returned_entity_count ?? 0
   const totalConnectionCount = result?.total_connection_count ?? 0
   const returnedConnectionCount = result?.returned_connection_count ?? 0
   // A never-run state (e.g. the parameter dialog was cancelled) is NOT an empty result:
-  // "no entities match" would be a statement about a query that never executed.
+  // "no entities match" would be a statement about a query that never executed. Nor is a run
+  // still in flight a never-run one: until its result returns, the viewpoint is running.
   const isEmpty = result !== null && totalEntityCount === 0
   const emptyReason = result === null
-    ? 'Not executed — this viewpoint has not been run.'
+    ? running ? 'Running — this viewpoint is being executed.' : 'Not executed — this viewpoint has not been run.'
     : isEmpty
       ? "No entities in the current model match this viewpoint's criteria."
       : returnedEntityCount === 0
@@ -87,6 +91,7 @@ export const computeExecutionDiagnostics = (
       'expanded context members are dropped before primary matches.'
     : null
   return {
+    running,
     isEmpty,
     emptyReason,
     absenceStatement: absenceStatementFor(result),

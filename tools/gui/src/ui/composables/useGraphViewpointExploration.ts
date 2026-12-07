@@ -78,6 +78,7 @@ export function useGraphViewpointExploration(
   )
   const diagnostics = computed(() => computeExecutionDiagnostics(
     viewpointExecution.result.value, selectedPresentation.value, currentRepresentation.value,
+    viewpointExecution.loading.value,
   ))
   const selectedEnvelope = computed(() => envelopeFor(selectedViewpointSlug.value) ?? null)
   const legend = computed(() =>
