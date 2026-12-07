@@ -1,6 +1,12 @@
 """Candidate operations shared by the HTTP and MCP transports.
 
 A stress analysis is started in `analysis_start` and read in `analysis_reads`, over these candidates.
+
+**The model is read as the principal the service acts for reads it** (`reader_scope()`, bound by the
+transport before the service is built): what a candidate is drawn on, compared with and saved as is what
+that reader may see. An entity, relation or diagram outside it is absent, as one that does not exist is,
+and nothing counts it (`application.artifacts.scoped_store`). The candidates themselves, and the version
+of the model a change is recorded against, are not content a reader is narrowed in.
 """
 from __future__ import annotations
 
@@ -11,7 +17,8 @@ from typing import Any
 
 from src.application.artifacts.document_table_rows import DocumentTables, tables_of_stored_document
 from src.application.artifacts.repository import ArtifactRepository
-from src.application.artifacts.visibility import UNRESTRICTED
+from src.application.artifacts.scoped_store import read_through
+from src.application.artifacts.visibility import reader_scope
 from src.application.change_sets.base import record_revision
 from src.application.change_sets.candidate_apply import TERMINAL, application_of
 from src.application.change_sets.candidate_architecture import CandidateArchitecture
@@ -61,7 +68,10 @@ class CandidateService:
         self.root = root
         self.store = CandidateArchitectureStore(root)
         self.index = shared_artifact_index(root)
-        self.registry = ArtifactRegistry(self.index)
+        scope = reader_scope()
+        #: The model as this service's principal reads it: what candidates are drawn on and read against.
+        self.model = ArtifactRepository(self.index, scope=scope)
+        self.registry = ArtifactRegistry(read_through(self.index, scope))
 
     def list(self) -> list[dict[str, Any]]:
         return [{"id": c.id, "name": c.name, "description": c.description, "state": c.state, "parent": c.parent_id,
@@ -280,7 +290,7 @@ class CandidateService:
 
     def _hosting(self, diagram: str) -> DiagramRecord:
         """The stored diagram *diagram* names, refused where none is stored or its type hosts no candidate."""
-        drawing = self.index.get_diagram(diagram)
+        drawing = self.model.get_diagram(diagram)
         if drawing is None:
             raise NotStored(f"No diagram {diagram} is stored.")
         return refuse_unless_it_hosts(drawing)
@@ -289,8 +299,7 @@ class CandidateService:
         self, diagram: str | None, scope: Sequence[str], name: str, ontology: DeclaresElementKinds,
     ) -> dict[str, Any] | None:
         """The stored *diagram*'s geometry, else a view generated from *scope*; None where there is neither."""
-        everything = ArtifactRepository(self.index, scope=UNRESTRICTED)
-        return scope_drawing(everything, diagram, scope, name, self.root, ontology)
+        return scope_drawing(self.model, diagram, scope, name, self.root, ontology)
 
     def check(self, ids: Sequence[str]) -> dict[str, Any]:
         selected = [self.store.require(ref) for ref in ids]

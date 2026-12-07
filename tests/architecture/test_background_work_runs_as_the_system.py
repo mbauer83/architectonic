@@ -244,10 +244,6 @@ _HOST = "a command on the host"
 _LISTED = "a per-principal path that reads more than its principal may"
 
 _WRITE = "src/infrastructure/write/artifact_write"
-_CANDIDATES_READ_THE_RAW_INDEX = (
-    "the candidate service reads the raw index throughout (get_diagram, list_documents), not only here; "
-    "narrowing it is a change of the service, not of this line"
-)
 
 _UNRESTRICTED: dict[str, Unrestricted] = {
     "src/application/access/system_work.py::as_the_system": Unrestricted(_SYSTEM_WORK, "binds it with SYSTEM"),
@@ -275,15 +271,10 @@ _UNRESTRICTED: dict[str, Unrestricted] = {
     "src/infrastructure/cli/artifact_query_cli.py::main": Unrestricted(_HOST, "arch-query, run by the operator"),
     "src/infrastructure/derivation_strategy_wiring.py::viewpoint_execution_derive": Unrestricted(
         _LISTED, "a candidate's derived set is evaluated over everything, for whoever refreshes it"),
-    "src/infrastructure/candidates/service.py::CandidateService.drawing": Unrestricted(
-        _LISTED, _CANDIDATES_READ_THE_RAW_INDEX),
-    "src/infrastructure/candidates/picture.py::start_of": Unrestricted(_LISTED, _CANDIDATES_READ_THE_RAW_INDEX),
-    "src/infrastructure/candidates/diagram_save.py::save_as_diagram": Unrestricted(
-        _LISTED, _CANDIDATES_READ_THE_RAW_INDEX),
 }
 
 #: Shrink-only: a fixed path leaves the list, and nothing joins it.
-_LISTED_AT_MOST = 4
+_LISTED_AT_MOST = 1
 
 
 def _unrestricted_reads() -> set[str]:
