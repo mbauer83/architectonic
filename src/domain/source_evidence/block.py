@@ -9,6 +9,8 @@ function:
 * `Source Repository` alone is a valid block.
 * `Source Revision` and `Source Paths` each need `Source Repository`: a revision or a path of no
   repository cites nothing.
+* Each path is written in the cited-path syntax (`cited_path`), which permits no glob.
+* A line range needs `Source Revision`: a range without a pin means nothing after the next commit.
 
 `Source Revision`'s own form — a full commit hash, never a tag or a branch, because those move — is
 a constraint of the attribute and is declared as its schema pattern from `FULL_COMMIT_HASH_PATTERN`.
@@ -19,6 +21,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TypeAlias
+
+from src.domain.source_evidence.cited_path import CitedPath, UnreadableCitation, read_cited_path
 
 SOURCE_REPOSITORY = "Source Repository"
 SOURCE_REVISION = "Source Revision"
@@ -39,7 +43,14 @@ class StatedWithoutRepository:
     attribute: str
 
 
-SourceEvidenceBreach: TypeAlias = StatedWithoutRepository
+@dataclass(frozen=True)
+class RangeWithoutRevision:
+    """A path cites a range of lines and no revision pins it."""
+
+    path: str
+
+
+SourceEvidenceBreach: TypeAlias = StatedWithoutRepository | UnreadableCitation | RangeWithoutRevision
 
 
 def _is_stated(value: object) -> bool:
@@ -50,16 +61,31 @@ def _is_stated(value: object) -> bool:
     return value is not None
 
 
+def _path_breaches(values: Mapping[str, object]) -> tuple[SourceEvidenceBreach, ...]:
+    paths = values.get(SOURCE_PATHS)
+    if not isinstance(paths, list | tuple):
+        return ()
+    readings = [read_cited_path(str(text)) for text in paths]
+    pinned = _is_stated(values.get(SOURCE_REVISION))
+    unreadable = tuple(reading for reading in readings if isinstance(reading, UnreadableCitation))
+    unpinned = tuple(
+        RangeWithoutRevision(str(text))
+        for text, reading in zip(paths, readings, strict=True)
+        if isinstance(reading, CitedPath) and reading.lines is not None and not pinned
+    )
+    return unreadable + unpinned
+
+
 def block_breaches(values: Mapping[str, object]) -> tuple[SourceEvidenceBreach, ...]:
-    """What the source-evidence block stated in *values* breaks of the unit's rules, in attribute order.
+    """What the source-evidence block stated in *values* breaks of the unit's rules.
 
     *values* are an element's decoded attributes or a connection's metadata block. A block nobody
-    stated breaks nothing.
+    stated breaks nothing. The repository's absence comes first, then each path the syntax refuses,
+    then each range no revision pins.
     """
-    if _is_stated(values.get(SOURCE_REPOSITORY)):
-        return ()
-    return tuple(
+    unanchored = () if _is_stated(values.get(SOURCE_REPOSITORY)) else tuple(
         StatedWithoutRepository(attribute)
         for attribute in (SOURCE_REVISION, SOURCE_PATHS)
         if _is_stated(values.get(attribute))
     )
+    return unanchored + _path_breaches(values)

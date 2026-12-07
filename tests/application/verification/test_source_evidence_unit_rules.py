@@ -81,3 +81,24 @@ class TestOnAConnection:
 
     def test_paths_without_the_repository_is_w051(self, tmp_path: Path) -> None:
         assert self._check(tmp_path, {"Source Paths": ["src/"]}) == ["W051"]
+
+
+class TestThePaths:
+    def test_a_range_needs_a_revision(self) -> None:
+        assert _codes({"Source Repository": _REPOSITORY, "Source Paths": '["src/a.py#L1-L9", "src/b.py"]'}) == [
+            "W052"
+        ]
+
+    def test_a_pinned_range_is_silent(self) -> None:
+        assert _codes({
+            "Source Repository": _REPOSITORY, "Source Revision": _REVISION, "Source Paths": '["src/a.py#L1-L9"]',
+        }) == []
+
+    @pytest.mark.parametrize("path", ["src/*.py", "/src/a.py", "src/../a.py", "src/#L1"])
+    def test_a_path_the_syntax_does_not_permit_is_w053(self, path: str) -> None:
+        assert _codes({
+            "Source Repository": _REPOSITORY, "Source Revision": _REVISION, "Source Paths": json.dumps([path]),
+        }) == ["W053"]
+
+    def test_each_breach_is_its_own_finding(self) -> None:
+        assert _codes({"Source Paths": '["src/a.py#L3", "src/*"]'}) == ["W051", "W053", "W052"]
