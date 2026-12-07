@@ -63,7 +63,7 @@ const labelDrag = (line: DiagramDrawnLine, label: Extent, start: PicturePoint): 
       const centre = labelCentre(course, placed)
       const [width, height] = [label.right - label.left, label.bottom - label.top]
       return routeStep(line, 'Move the label', restated(line, { label: placed }),
-        [{ box: { x: centre.x - width / 2, y: centre.y - height / 2, width, height }, tone: 'zone' }])
+        [{ box: { x: centre.x - width / 2, y: centre.y - height / 2, width, height }, tone: 'carried' }])
     },
   }
 }
@@ -77,7 +77,7 @@ const endTextDrag = (line: DiagramDrawnLine, end: 0 | 1, text: Extent, start: Pi
       const offset = { dx: kept(was.dx + at.x - start.x), dy: kept(was.dy + at.y - start.y) }
       const box = boxOfExtent(text)
       return routeStep(line, 'Move the text at its end', restated(line, { [key]: offset }),
-        [{ box: { ...box, x: box.x + offset.dx - was.dx, y: box.y + offset.dy - was.dy }, tone: 'zone' }])
+        [{ box: { ...box, x: box.x + offset.dx - was.dx, y: box.y + offset.dy - was.dy }, tone: 'carried' }])
     },
   }
 }

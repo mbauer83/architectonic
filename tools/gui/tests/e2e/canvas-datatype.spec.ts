@@ -412,6 +412,27 @@ test('a card dragged on the paper moves there, the picture arranged by hand; Und
     expect(Math.abs((await boxOf(card(editor, FRONTMATTER))).x - before.x)).toBeLessThan(2)
   })
 
+test('a card being moved is outlined as a selected card is, at the same contrast (B176.5)', async ({ page }) => {
+  const editor = await openEditor(page)
+  const middle = await inCard(card(editor, FRONTMATTER), 0.5)
+  await page.mouse.click(middle.x, middle.y)
+  const selected = page.getByTestId('canvas-selected').first()
+  await expect(selected).toBeVisible()
+  const lookOf = (mark: Locator) => mark.evaluate((element) => {
+    const style = getComputedStyle(element)
+    return { width: style.borderTopWidth, colour: style.borderTopColor, line: style.borderTopStyle }
+  })
+  const selection = await lookOf(selected)
+  const before = await boxOf(card(editor, FRONTMATTER))
+
+  await dragOver(page, middle, { x: before.x + 120, y: before.y + 60 })
+  const carried = editor.locator('[data-tone="carried"]')
+  await expect(carried).toHaveCount(1)
+  expect(await lookOf(carried)).toEqual(selection)
+  await page.screenshot({ path: 'test-results/b176-5-carried.png' })
+  await page.mouse.up()
+})
+
 test('at fit zoom a finding\'s mark beside the rightmost card is inside the picture (B176.4)', async ({ page }) => {
   const editor = await openEditor(page)
   const marks = editor.locator('[data-testid^="finding-mark-"]')

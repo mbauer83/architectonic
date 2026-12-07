@@ -154,12 +154,13 @@ export interface PicturePoint { readonly x: number; readonly y: number }
 
 /**
  * What a drag draws over the picture while it is under way (picture units): a ghost arrow or a slot marker (an
- * axis-aligned line), the target outlined, a zone shaded, a part dimmed.
+ * axis-aligned line), the target outlined, a zone shaded, a part dimmed, a part carried where it would go — outlined as
+ * a selected part is, so a move reads at the selection's contrast.
  */
 export type GestureMark =
   | { readonly line: { readonly x1: number; readonly y1: number; readonly x2: number; readonly y2: number }
     readonly tone: 'ghost' | 'slot' }
-  | { readonly box: PictureBox; readonly tone: 'target' | 'zone' | 'dim' | 'breach' }
+  | { readonly box: PictureBox; readonly tone: 'target' | 'zone' | 'dim' | 'breach' | 'carried' }
   | { readonly handle: CanvasHandle; readonly tone: 'handle' }
 
 /**
