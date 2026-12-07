@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from src.domain.ontology_representation.attribute_scales import ORDINAL_SCALE, SCALE_KEYWORD
 from src.domain.repository.repo_default_source_evidence_schemata import (
+    LIFECYCLE_STATE_ENUM,
     source_repository_property,
     with_source_evidence,
 )
@@ -22,9 +23,6 @@ from src.domain.repository.repo_default_source_evidence_schemata import (
 # Sensitivity description). Single-sourced so business-object and any future using schema agree.
 SENSITIVITY_ENUM = ["Public", "Internal", "Confidential", "Strictly Confidential"]
 
-# Portfolio lifecycle stage for a component/module/endpoint — distinct from a business object
-# instance's own "Lifecycle States" list, which tracks an information item's states.
-LIFECYCLE_STATE_ENUM = ["Planned", "In Development", "Active", "Deprecated", "Retired"]
 
 # What this element emits and whether anyone is watching, in ascending order. Ranked, so a query
 # can ask for "less observable than alerting".

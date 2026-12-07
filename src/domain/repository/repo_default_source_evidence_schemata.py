@@ -8,6 +8,10 @@ requirement already reach it through requirement markers. The same fragment is m
 metadata schema (`connection-metadata.<type>.schema.json`) of every ArchiMate relationship, because a
 relation can be implemented somewhere as an element can.
 
+The same kinds carry `Lifecycle State`: where the thing an element describes is in its life, distinct
+from the record's own `status`. The vocabulary is the one the `service`, `module` and `endpoint`
+profiles have shipped since they were written; those profiles keep their own declaration of it.
+
 The kinds are listed rather than computed from the ontology's element classes, because the shipped
 schemata are data a repository receives as files; `tests/domain/test_source_evidence_schemata.py`
 holds the list equal to what the classes say.
@@ -48,6 +52,15 @@ SOURCE_EVIDENCE_CONNECTION_TYPES: tuple[str, ...] = (
     "archimate-specialization", "archimate-flow", "archimate-triggering",
 )
 
+#: Where the described thing is in its life — distinct from a business object instance's own
+#: "Lifecycle States" list, which tracks an information item's states.
+LIFECYCLE_STATE_ENUM = ["Planned", "In Development", "Active", "Deprecated", "Retired"]
+LIFECYCLE_STATE = "Lifecycle State"
+_LIFECYCLE_STATE_DESCRIPTION = (
+    "Where the thing this element describes is in its life: Planned, In Development, Active, Deprecated "
+    "or Retired. Distinct from the record's status, which says whether its description is settled."
+)
+
 #: Derived from the `uri` rule itself, not written out beside it, so this cannot come to disagree
 #: with what the checker admits — which is exactly what it did.
 SOURCE_REPOSITORY_DESCRIPTION = (
@@ -78,6 +91,11 @@ def source_evidence_properties() -> dict[str, dict]:
         },
         SOURCE_PATHS: {"type": "array", "items": {"type": "string"}, "description": _SOURCE_PATHS_DESCRIPTION},
     }
+
+
+def lifecycle_state_property() -> dict:
+    """The `Lifecycle State` declaration the element kinds of the fragment carry."""
+    return {"type": "string", "enum": LIFECYCLE_STATE_ENUM, "description": _LIFECYCLE_STATE_DESCRIPTION}
 
 
 def _title_of(type_slug: str) -> str:
@@ -112,18 +130,21 @@ def _connection_fragment_only_schema(connection_type: str) -> dict:
     }
 
 
-def _merged(schemata: Mapping[str, dict], keyed: Mapping[str, dict]) -> dict[str, dict]:
-    """*schemata* with the fragment merged into each schema of *keyed*: the one *schemata* holds under that
+def _merged(
+    schemata: Mapping[str, dict], keyed: Mapping[str, dict], fragment: Mapping[str, dict],
+) -> dict[str, dict]:
+    """*schemata* with *fragment* merged into each schema of *keyed*: the one *schemata* holds under that
     key, which keeps what it declares, or else the fragment-only schema *keyed* gives."""
     merged = dict(schemata)
     for key, fragment_only in keyed.items():
         base = merged.get(key) or fragment_only
-        merged[key] = {**base, "properties": {**base["properties"], **source_evidence_properties()}}
+        merged[key] = {**base, "properties": {**base["properties"], **fragment}}
     return merged
 
 
 def with_source_evidence(schemata: Mapping[str, dict]) -> dict[str, dict]:
-    """*schemata* with the fragment merged into the base schema of every kind that carries it.
+    """*schemata* with the fragment, and `Lifecycle State`, merged into the base schema of every kind
+    that carries them.
 
     A kind whose base schema is in *schemata* keeps what it declares, and the fragment follows it; a
     kind without one is given a base schema holding the fragment alone.
@@ -131,7 +152,7 @@ def with_source_evidence(schemata: Mapping[str, dict]) -> dict[str, dict]:
     return _merged(schemata, {
         f"attributes.{type_slug}.schema.json": _fragment_only_schema(type_slug)
         for type_slug in SOURCE_EVIDENCE_ENTITY_TYPES
-    })
+    }, {**source_evidence_properties(), LIFECYCLE_STATE: lifecycle_state_property()})
 
 
 def with_connection_source_evidence(schemata: Mapping[str, dict]) -> dict[str, dict]:
@@ -140,4 +161,4 @@ def with_connection_source_evidence(schemata: Mapping[str, dict]) -> dict[str, d
     return _merged(schemata, {
         f"connection-metadata.{connection_type}.schema.json": _connection_fragment_only_schema(connection_type)
         for connection_type in SOURCE_EVIDENCE_CONNECTION_TYPES
-    })
+    }, source_evidence_properties())
