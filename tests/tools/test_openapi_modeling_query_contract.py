@@ -15,6 +15,7 @@ import importlib
 
 import pytest
 
+from src.infrastructure.rest.route_policy import ROUTE_POLICY
 from tests.support.api_app import build_api_app
 
 #: The modelling surface, by module path under `rest.routers`. Each surface with more than one
@@ -46,16 +47,12 @@ _MEDIA_PATHS = {
 # Write operations declare the mutation-gate / authorization error contract.
 _WRITE_STATUSES = {"400", "403", "409", "423"}
 _WRITE_METHODS = {"post", "put", "patch", "delete"}
-# Reads-via-POST that execute a query rather than mutate — no write-gate statuses expected.
-_READ_VIA_POST = {
-    "/api/viewpoints/execute",
-    "/api/viewpoints/export-csv",
-    "/api/viewpoints/execute-projection",
-    "/api/viewpoints/execute-diagram",
-    "/api/viewpoints/summarize",
-    "/api/viewpoints/export-render",
-    "/api/identifiers/allocate",
-}
+# Write-shaped operations that mutate nothing — query execution, previews, identifier minting — carry
+# no write-gate statuses. The route-policy manifest owns that classification (`mutation_domain`), so
+# it is read from there: a hand list here went stale when connections-among moved to a POST body.
+_READ_VIA_POST = frozenset(
+    (row.method.lower(), row.template) for row in ROUTE_POLICY if row.mutation_domain == "none"
+)
 
 
 @pytest.fixture(scope="module")
@@ -109,7 +106,7 @@ def test_every_operation_documents_its_success_body(spec: dict) -> None:
 def test_write_operations_declare_the_error_contract(spec: dict) -> None:
     missing = []
     for path, method, op in _operations(spec):
-        if method not in _WRITE_METHODS or path in _READ_VIA_POST:
+        if method not in _WRITE_METHODS or (method, path) in _READ_VIA_POST:
             continue
         declared = set(op.get("responses", {}))
         if not _WRITE_STATUSES <= declared:
