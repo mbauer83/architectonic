@@ -16,6 +16,7 @@ from src.application.artifacts.query import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.app_bootstrap import install_module_registry
 from src.infrastructure.artifact_index import shared_artifact_index
+from src.infrastructure.mcp.mcp_artifact_server import mcp_read
 from src.infrastructure.rest.routers import state as gui_state
 from src.infrastructure.rest.routers.connections.router import router as connections_router
 from tests.support.api_app import build_api_app
@@ -204,3 +205,47 @@ class TestGlobalSearchPagesByRank:
         hits = client.get("/api/search?q=Requirement").json()["items"]
 
         assert hits and all("path" not in hit for hit in hits)
+
+
+@pytest.mark.parametrize(("query", "filters", "expected_kind"), [
+    (_CONN_TOKEN, {"include_record_types": ["connections"]}, "connection"),
+    ("Alpha", {"include_record_types": ["entities"], "domain": ["MOTIVATION", "Business"]}, "entity"),
+    ("Alpha", {"include_record_types": ["entities"], "artifact_type": ["requirement", "goal"]}, "entity"),
+    (_CONN_TOKEN, {
+        "include_record_types": ["documents", "connections"],
+        "prefer_record_type": "document", "strict_record_type": True,
+    }, "document"),
+])
+def test_search_filters_select_the_same_hits_as_mcp(search_client, query, filters, expected_kind) -> None:
+    client, repo = search_client
+    response = client.get("/api/search", params={"q": query, **filters})
+    assert response.is_success, response.text
+    tool = mcp_read._tool_manager._tools["artifact_query_search_artifacts"].fn
+    mcp = tool(query, repo_root=str(repo.repo_roots[0]), repo_scope="engagement", **filters)
+    hits = response.json()["items"]
+    assert {hit["record_type"] for hit in hits} == {expected_kind}
+    assert [hit["artifact_id"] for hit in hits] == [hit["artifact_id"] for hit in mcp["items"]]
+    for key, excluded in (("domain", "Business"), ("artifact_type", "goal")):
+        if key in filters:
+            narrowed = {**filters, key: [excluded]}
+            rest_empty = client.get("/api/search", params={"q": query, **narrowed})
+            assert rest_empty.is_success, rest_empty.text
+            mcp_empty = tool(query, repo_root=str(repo.repo_roots[0]), repo_scope="engagement", **narrowed)
+            assert rest_empty.json()["items"] == mcp_empty["items"] == []
+
+
+def test_search_default_page_size_and_cursor_match_mcp(search_client) -> None:
+    client, repo = search_client
+    root = repo.repo_roots[0]
+    for number in range(12):
+        artifact_id = f"REQ@1000000050.Limit{number:02d}.paging-probe-{number}"
+        path = root / "model" / "motivation" / "requirement" / f"{artifact_id}.md"
+        _write(path, _entity_md(artifact_id, f"PagingProbe {number}"))
+    repo.refresh()
+
+    rest = client.get("/api/search", params={"q": "PagingProbe"}).json()
+    tool = mcp_read._tool_manager._tools["artifact_query_search_artifacts"].fn
+    mcp = tool("PagingProbe", repo_root=str(root), repo_scope="engagement")
+    assert len(rest["items"]) == len(mcp["items"]) == 10
+    assert rest["next_cursor"] == mcp["next_cursor"] and rest["next_cursor"] is not None
+    assert [hit["artifact_id"] for hit in rest["items"]] == [hit["artifact_id"] for hit in mcp["items"]]

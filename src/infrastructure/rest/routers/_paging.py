@@ -12,8 +12,15 @@ from typing import Annotated
 
 from fastapi import Depends, Query
 
+from src.application.artifacts.keyword_search import SEARCH_PAGE_SIZE
 from src.domain.paging import PageRequest, SortKey
-from src.infrastructure.rest.contracts.paging import PAGE_CURSOR_DESCRIPTION, PAGE_LIMIT_DESCRIPTION
+from src.infrastructure.rest.contracts.paging import (
+    PAGE_CURSOR_DESCRIPTION,
+    PAGE_LIMIT_DESCRIPTION,
+    page_limit_description,
+)
+
+_Cursor = Annotated[str | None, Query(description=PAGE_CURSOR_DESCRIPTION)]
 
 
 def _page_request(
@@ -21,15 +28,23 @@ def _page_request(
         ge=1,
         description=PAGE_LIMIT_DESCRIPTION,
     )] = None,
-    cursor: Annotated[str | None, Query(
-        description=PAGE_CURSOR_DESCRIPTION,
-    )] = None,
+    cursor: _Cursor = None,
 ) -> PageRequest:
     return PageRequest(limit=limit, cursor=cursor)
 
 
 #: A route's page arguments: `limit` and `cursor`, as one value.
 PageQuery = Annotated[PageRequest, Depends(_page_request)]
+
+
+def _keyword_search_page_request(
+    limit: Annotated[int, Query(ge=1, description=page_limit_description(SEARCH_PAGE_SIZE))] = SEARCH_PAGE_SIZE,
+    cursor: _Cursor = None,
+) -> PageRequest:
+    return PageRequest(limit=limit, cursor=cursor)
+
+
+KeywordSearchPageQuery = Annotated[PageRequest, Depends(_keyword_search_page_request)]
 
 
 def row_by_id(row: Mapping[str, object]) -> SortKey:

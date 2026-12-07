@@ -5,9 +5,9 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 
 from src.application.artifacts.document_part_edits import RowChangedSinceRead
 from src.application.artifacts.document_schema import (
@@ -194,9 +194,14 @@ def list_documents(
 
 @router.get("/api/documents/{artifact_id}", tags=[TAG_DOCUMENTS], summary="Read a document by id",
     response_model=DocumentDetailResponse, responses=READ_RESPONSES)
-def read_document(artifact_id: str) -> dict[str, Any]:
+def read_document(
+    artifact_id: str,
+    section: Annotated[str | None, Query(
+        description="Return the text under this second-level heading, matched case-insensitively.",
+    )] = None,
+) -> dict[str, Any]:
     repo = s.get_repo()
-    result = repo.read_artifact(artifact_id, mode="full")
+    result = repo.read_artifact(artifact_id, mode="full", section=section)
     doc = repo.get_document(artifact_id)
     if result is None or doc is None:
         raise HTTPException(404, f"Not found: {artifact_id!r}")

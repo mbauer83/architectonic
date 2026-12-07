@@ -35427,7 +35427,10 @@ export interface operations {
     };
     documents_read_document: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Return the text under this second-level heading, matched case-insensitively. */
+                section?: string | null;
+            };
             header?: never;
             path: {
                 artifact_id: string;
@@ -39349,11 +39352,21 @@ export interface operations {
     entities_search_artifacts: {
         parameters: {
             query: {
+                /** @description Match entities with these types. */
+                artifact_type?: string[] | null;
                 /** @description The `next_cursor` of the previous page; omitted for the first. */
                 cursor?: string | null;
-                /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
-                limit?: number | null;
+                /** @description Match entities in these domains, case-insensitively. */
+                domain?: string[] | null;
+                /** @description Kinds to search. With no selection, search every kind except connections. */
+                include_record_types?: ("entities" | "connections" | "diagrams" | "documents" | "scratchpads" | "scratchpad-notes")[] | null;
+                /** @description Items per page; default 10, at most 200 (a larger number is clamped). */
+                limit?: number;
+                /** @description Record type to prefer in ranking. */
+                prefer_record_type?: ("entity" | "connection" | "diagram" | "document" | "scratchpad" | "scratchpad-note") | null;
                 q: string;
+                /** @description Restrict results to the preferred type. */
+                strict_record_type?: boolean;
             };
             header?: never;
             path?: never;

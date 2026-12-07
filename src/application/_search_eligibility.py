@@ -76,7 +76,7 @@ class EntityEligibility:
         return EntityEligibility(
             excluded_entity_types=excluded_entity_types,
             entity_types=frozenset(entity_types or ()),
-            domains=frozenset(domains or ()),
+            domains=frozenset(domain.casefold() for domain in domains or ()),
             visible_diagram_entity_types=visible_diagram_entity_types,
         )
 
@@ -100,7 +100,7 @@ class EntityEligibility:
         return (
             artifact_type not in self.excluded_entity_types
             and (not self.entity_types or artifact_type in self.entity_types)
-            and (not self.domains or domain in self.domains)
+            and (not self.domains or domain.casefold() in self.domains)
         )
 
     def admits_ownership(self, artifact_type: str, host_diagram_id: str | None) -> bool:
