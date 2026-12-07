@@ -177,6 +177,7 @@ onMounted(async () => {
     >
       <SyncStatusCluster
         v-if="!administering"
+        class="nav__status"
         :authority-known="authorityKnown"
         :authority="authority"
         :enterprise="entStatus"
@@ -229,12 +230,16 @@ onMounted(async () => {
 .nav { display: flex; align-items: center; gap: 20px; padding: 0 24px; height: 48px; background: var(--nav); color: var(--nav-text); position: sticky; top: 0; z-index: 10; }
 .nav__brand { font-weight: 600; font-size: 15px; color: var(--nav-text); white-space: nowrap; flex-shrink: 0; }
 .nav__brand:hover { text-decoration: none; color: #93c5fd; }
-/* Shrink order: the status landmark gives way first, then search; the primary links keep their
+/* Shrink order: the search gives way first, then the status landmark; the primary links keep their
    size. It used to be the other way round, and what "the links truncate first" costs depends on
    how many there are: with one more destination in the bar, 1440px — the ordinary laptop width —
    cut "Viewpoints" mid-word and clipped Assurance out of the bar entirely, so a whole section had
    no way in. A status sentence losing its tail still reads; a destination that is not drawn is
-   gone. */
+   gone. The search before the status: an empty field narrower by a few characters loses nothing,
+   and with the engagement switcher and the account control in the bar the status shrank first and
+   read "Enterprise up t…" at 1440px. Flex shrinks every item at once, weighted, so the status's
+   weight is a ten-thousandth rather than zero: below a layout unit while the search can still give, and the
+   status still yields once the search is at its floor. */
 .nav__links { display: flex; gap: 4px; flex-wrap: nowrap; flex-shrink: 0; }
 .nav__links a { color: var(--nav-link); font-size: 13px; padding: 4px 8px; border-radius: 4px; white-space: nowrap; }
 .nav__links a.router-link-active { color: var(--nav-text); font-weight: 500; background: var(--nav-active); }
@@ -243,6 +248,7 @@ onMounted(async () => {
   color: var(--nav-link); font-weight: 400; background: transparent; }
 .nav__links a.nav__link--forced-active { color: var(--nav-text); font-weight: 500; background: var(--nav-active); }
 .nav__workflow { margin-inline-start: auto; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.nav__status { flex-shrink: 0.0001; }
 .nav__search { display: flex; align-items: center; min-width: 0; position: relative; }
 .nav__search-input { width: clamp(140px, 18vw, 260px); min-width: 88px; max-width: 100%; padding: 5px 10px; border-radius: 5px; border: 1px solid var(--nav-field-border); background: var(--nav-field); color: var(--nav-text); font-size: 13px; outline: none; transition: width .2s, border-color .15s; }
 .nav__search-input::placeholder { color: var(--nav-link); }
