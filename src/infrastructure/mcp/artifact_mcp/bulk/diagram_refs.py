@@ -91,8 +91,15 @@ def auto_sync_diagrams(
     clear_repo_caches: Callable[[Path], None],
     diagram_ids: list[str],
     dry_run: bool,
+    reconciled: set[Path],
     store_factory: Callable[[], LookupStore] | None = None,
 ) -> list[dict[str, object]]:
+    """Reconcile each of *diagram_ids*, adding the file of every one of them to *reconciled*.
+
+    Every one, not only those the sync wrote: a batch verifies what it reconciled, and a diagram the
+    sync could not bring into line — a hand-laid body that still draws what the batch deleted — is
+    written by nobody and would otherwise go unverified while the batch reports itself valid.
+    """
     actions: list[dict[str, object]] = []
     for diagram_id in sorted(set(diagram_ids)):
         if store_factory is not None:
@@ -107,6 +114,7 @@ def auto_sync_diagrams(
             artifact_id=diagram_id,
             dry_run=dry_run,
         )
+        reconciled.add(result.path.resolve())
         actions.append(
             {
                 "artifact_id": diagram_id,

@@ -285,6 +285,7 @@ def _sync_verify_and_commit(
     operation_id: str,
 ) -> tuple[bool, dict[str, object]]:
     """Whether the batch was committed, and what verifying it as a whole found either way."""
+    reconciled: set[Path] = set()
     if auto_sync_enabled:
         operation_registry.set_phase(operation_id, "sync_diagrams")
         auto_sync_diagram_ids = collect_bulk_write_auto_sync_diagram_ids(
@@ -311,6 +312,7 @@ def _sync_verify_and_commit(
             clear_repo_caches=clear_repo_caches,
             diagram_ids=auto_sync_diagram_ids,
             dry_run=dry_run,
+            reconciled=reconciled,
             store_factory=lambda: staged_store(
                 live_root=live_root,
                 staged_root=staged_root,
@@ -321,7 +323,7 @@ def _sync_verify_and_commit(
     operation_registry.set_phase(operation_id, "verify")
     verification = stage_batch_verification(
         staged_root,
-        changed_paths=changed_paths,
+        changed_paths={*changed_paths, *reconciled},
         directly_changed_paths=changed_paths,
         live_root=live_root,
     )

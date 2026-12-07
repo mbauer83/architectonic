@@ -166,6 +166,7 @@ def _execute_staged_delete_batch(
         )
 
     auto_sync_actions: list[dict[str, object]] = []
+    reconciled: set[Path] = set()
     if not skipped and auto_sync_ids:
         operation_registry.set_phase(operation_id, "sync_diagrams")
         auto_sync_actions = auto_sync_diagrams(
@@ -181,6 +182,7 @@ def _execute_staged_delete_batch(
             clear_repo_caches=clear_repo_caches,
             diagram_ids=auto_sync_ids,
             dry_run=False,
+            reconciled=reconciled,
             store_factory=lambda: staged_store(
                 live_root=live_root,
                 staged_root=staged_root,
@@ -192,7 +194,7 @@ def _execute_staged_delete_batch(
         skipped=skipped,
         staged_root=staged_root,
         live_root=live_root,
-        changed_paths=changed_paths,
+        changed_paths={*changed_paths, *reconciled},
         directly_changed_paths=changed_paths,
         operation_id=operation_id,
     )
