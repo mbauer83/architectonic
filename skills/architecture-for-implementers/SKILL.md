@@ -5,7 +5,7 @@ description: >
   modelled in Architectonic, before coding and after: the model elements the change touches, what
   constrains them and why, what depends on them, the decisions that apply; then where the build
   departs from the model and who to tell, by which route ("I changed X, should I tell someone?").
-  Not for typos, formatting, renames or test-only edits.
+  Not for planning or choosing between designs, typos, formatting, renames or test-only edits.
 ---
 
 # Implementing against an Architectonic model
