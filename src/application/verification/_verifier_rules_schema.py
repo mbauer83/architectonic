@@ -12,6 +12,7 @@ from src.application.artifacts.schema import (
     load_frontmatter_schema,
     validate_against_schema,
 )
+from src.application.verification._verifier_rules_source_evidence import source_evidence_issues
 from src.application.verification.artifact_verifier_types import Issue, Severity, VerificationResult
 from src.domain.ontology_representation.profile_registry import ProfileRegistry
 from src.domain.ontology_representation.property_value import decode_lenient, get_adhoc_type
@@ -125,7 +126,9 @@ def stated_property_issues(
     shown has to be the one the entity write gives.
 
     Cells are decoded by the schema's declared type. A cell that cannot be decoded is a blocking
-    E042; every other constraint violation is a W042 warning until schemas are fully remediated.
+    E042; every other constraint violation is a W042 warning until schemas are fully remediated. The
+    source-evidence block's unit rules are asked of the decoded values too, so the lift preview is
+    told what the entity write is told.
     """
     issues: list[Issue] = []
     # Schema-driven decode: convert raw cell strings to typed values before
@@ -160,6 +163,8 @@ def stated_property_issues(
                 loc,
             )
         )
+
+    issues.extend(source_evidence_issues(decoded, subject=artifact_type, loc=loc))
 
     missing_recommended = [name for name in schema.get("x-recommended", []) if name not in decoded]
     if missing_recommended:
@@ -218,6 +223,7 @@ def check_connection_metadata_schema(
                 loc,
             )
         )
+    result.issues.extend(source_evidence_issues(metadata, subject=connection_type, loc=loc))
 
 
 def stated_properties(content: str) -> dict[str, str] | None:

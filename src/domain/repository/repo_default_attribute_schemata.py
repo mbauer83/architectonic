@@ -13,7 +13,10 @@ is guidance, not a gate. Property keys follow the display-key (Title Case) conve
 from __future__ import annotations
 
 from src.domain.ontology_representation.attribute_scales import ORDINAL_SCALE, SCALE_KEYWORD
-from src.domain.ontology_representation.format_rules import accepted_forms_phrase
+from src.domain.repository.repo_default_source_evidence_schemata import (
+    source_repository_property,
+    with_source_evidence,
+)
 
 # Planner-friendly classification vocabulary; maps onto the TLP scale (documented in the
 # Sensitivity description). Single-sourced so business-object and any future using schema agree.
@@ -42,11 +45,6 @@ _TELEMETRY_DESCRIPTION = (
     "What this element emits and whether anyone is watching: None, Logs, Metrics and Logs, "
     "Alerting, or Synthetic Probing. A general property of the element, not a judgement about "
     "any particular failure."
-)
-#: Derived from the `uri` rule itself, not written out beside it, so this cannot come to disagree
-#: with what the checker admits — which is exactly what it did.
-_SOURCE_REPO_DESCRIPTION = (
-    f"Where the code lives. Enforced as a uri: the value must be {accepted_forms_phrase('uri')}."
 )
 
 
@@ -82,7 +80,9 @@ def _telemetry_only_schema(type_slug: str, title: str, subject: str) -> dict:
     }
 
 
-ARCHIMATE_ATTRIBUTE_SCHEMATA: dict[str, dict] = {
+#: The source-evidence fragment is merged into the base schema of every kind that carries it — see
+#: `repo_default_source_evidence_schemata` — so those kinds not listed here are added by the merge.
+ARCHIMATE_ATTRIBUTE_SCHEMATA: dict[str, dict] = with_source_evidence({
     "attributes.business-object.schema.json": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": "attributes.business-object.schema.json",
@@ -132,7 +132,7 @@ ARCHIMATE_ATTRIBUTE_SCHEMATA: dict[str, dict] = {
             "Runtime Environments": _str_list("One entry per runtime environment."),
             "Communication Protocols & Versions": _str_list("One entry per protocol, including version."),
             "Owner": {"type": "string", "description": "Responsible party for the service."},
-            "Source Repository": {"type": "string", "format": "uri", "description": _SOURCE_REPO_DESCRIPTION},
+            "Source Repository": source_repository_property(),
             "Lifecycle State": {
                 "type": "string", "enum": LIFECYCLE_STATE_ENUM, "description": _LIFECYCLE_STATE_DESCRIPTION,
             },
@@ -188,4 +188,4 @@ ARCHIMATE_ATTRIBUTE_SCHEMATA: dict[str, dict] = {
     "attributes.system-software.schema.json": _telemetry_only_schema(
         "system-software", "System Software Attribute Schema", "System Software",
     ),
-}
+})
