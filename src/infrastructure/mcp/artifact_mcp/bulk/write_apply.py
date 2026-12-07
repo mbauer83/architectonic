@@ -202,6 +202,14 @@ def _with_refs_resolved(item: dict[str, Any], ref_map: dict[str, str]) -> dict[s
     return resolved
 
 
+def _document_changes(item: dict[str, Any]) -> dict[str, Any]:
+    """A document edit's fields: each one the item does not state passed as unchanged."""
+    unchanged: dict[str, Any] = dict.fromkeys(
+        ("title", "body", "keywords", "extra_frontmatter", "status", "version", "last_updated"),
+    )
+    return {**unchanged, **_changes(item, "document")}
+
+
 def _changes(item: dict[str, Any], kind: ArtifactKind) -> dict[str, Any]:
     """The fields *item* asks to change, taken from the catalogue rather than listed again here.
 
@@ -256,8 +264,7 @@ def _apply_single_edit(
             registry=registry,
             artifact_id=str(item["artifact_id"]),
             dry_run=False,
-            **{"title": None, "body": None, "keywords": None, "extra_frontmatter": None, "status": None,
-               "version": None, "last_updated": None, **_changes(item, "document")},
+            **_document_changes(item),
         )
     if op == "edit_diagram":
         return artifact_write_ops.edit_diagram(
@@ -270,15 +277,18 @@ def _apply_single_edit(
             **_changes(item, "diagram"),
         )
     if op == "create_diagram":
-        stated = {key: value for key, value in item.items() if key not in {"op", "_ref"}}
+        stated: dict[str, Any] = {key: value for key, value in item.items() if key not in {"op", "_ref"}}
+        created: dict[str, Any] = {
+            "puml": "", "artifact_id": None, "version": "0.1.0", "status": "draft", **stated,
+            "group": stated.get("group") or UNCATEGORIZED,
+        }
         return artifact_write_ops.create_diagram(
             repo_root=staged_root,
             verifier=verifier,
             clear_repo_caches=clear_repo_caches,
             dry_run=False,
             last_updated=None,
-            **{"puml": "", "artifact_id": None, "version": "0.1.0", "status": "draft", **stated,
-               "group": stated.get("group") or UNCATEGORIZED},
+            **created,
         )
     source_entity = expand_artifact_id(registry, str(item["source_entity"]))
     target_entity = expand_artifact_id(registry, str(item["target_entity"]))
