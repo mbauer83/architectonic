@@ -44,6 +44,7 @@ looking entirely normal. See
 | `artifact_diagram_scaffold` | Read-only | Generate a ready-to-edit @startuml…@enduml scaffold from a list of entity IDs. |
 | `artifact_help` | Read-only | Return the full catalog of artifact types, entity types (by domain), connection types (by language), diagram types (with accepted domains), and the entity types a diagram's or viewpoint's stakeholders / concerns may reference. |
 | `artifact_list_changes` | Read-only | List the local changes this repository is holding: edits to artifacts promoted to the enterprise repository, which cannot be written here and are recorded as local changes instead. |
+| `artifact_query_caller_access` | Read-only | Read who this MCP call acts as, the engagement it addresses, the engagements it can read, its direct and group role assignments, and its effective read and write permissions. |
 | `artifact_query_datatype_types` | Read-only | List available attribute types for datatype diagrams. |
 | `artifact_query_diagram_layout` | Read-only | What arranging a diagram needs, as it is drawn now: each element's layout key, label, extent and the box it sits in; each box's key, kind (domain, type, grouping, element) and extent; each relation's key and the element keys it joins; and the stored layout block (absent while PlantUML arranges the diagram), whose entries are what a layout patch states as based_on. |
 | `artifact_query_document_tables` | Read-only | Read the rows of the typed tables a document's type declares. |

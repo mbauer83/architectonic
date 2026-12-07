@@ -167,6 +167,7 @@ def test_explicit_operation_id_cannot_bypass_catalog_registration() -> None:
 # These reviewed pairs distinguish actions with identical target shapes, such as update and delete.
 # Changing either transport's public mapping requires reviewing its counterpart.
 _SHARED_OPERATIONS = """
+artifact_query_caller_access access_read_state
 artifact_create_entity entities_create_entity
 artifact_edit_entity entities_update_entity
 artifact_delete_entity entities_delete_entity

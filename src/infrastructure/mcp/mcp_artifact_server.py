@@ -18,6 +18,7 @@ from src.infrastructure.mcp.artifact_mcp import (
     register_verify_tools,
     register_write_tools,
 )
+from src.infrastructure.mcp.artifact_mcp.caller_access_tools import register_caller_access_tools
 from src.infrastructure.mcp.artifact_mcp.candidate_tools import (
     register_candidate_read_tools,
     register_candidate_write_tools,
@@ -89,6 +90,7 @@ mcp_read = OperationServer(
 )
 
 register_query_tools(mcp_read)
+register_caller_access_tools(mcp_read)
 register_verify_tools(mcp_read)
 register_scratchpad_read_tools(mcp_read)
 register_change_read_tools(mcp_read)
