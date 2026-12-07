@@ -191,6 +191,13 @@ def test_write_server_catalog_and_guidance_are_read_only_yaml_tools() -> None:
             assert tool.fn_metadata.output_schema is None, name
 
 
+@pytest.mark.parametrize("name", ["artifact_help", "artifact_authoring_guidance"])
+def test_architecture_read_mount_offers_the_same_guidance_as_the_write_mount(name: str) -> None:
+    read_tool = _served_tools(mcp_read)[name]
+    write_tool = _served_tools(mcp_write)[name]
+    assert read_tool == write_tool
+
+
 def test_architecture_write_mount_annotations_match_expected_intent() -> None:
     tools = _served_tools(mcp_write)
 

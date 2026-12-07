@@ -49,6 +49,7 @@ from src.infrastructure.mcp.artifact_mcp.verify_tools import (  # noqa: F401
     artifact_verify_file,
 )
 from src.infrastructure.mcp.artifact_mcp.write import sync_ops as _sync_ops
+from src.infrastructure.mcp.artifact_mcp.write.entity import register_guidance
 
 # Re-export tool functions for direct calling in tests.
 from src.infrastructure.mcp.artifact_mcp.write_tools import (  # noqa: F401
@@ -93,6 +94,7 @@ register_scratchpad_read_tools(mcp_read)
 register_change_read_tools(mcp_read)
 register_candidate_read_tools(mcp_read)
 register_layout_read_tools(mcp_read)
+register_guidance(mcp_read)
 install_call_tool_normalizer(mcp_read)
 
 
