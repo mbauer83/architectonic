@@ -277,8 +277,8 @@ class TestTheStoryExample:
         guidelines = {"query": "coding guidelines", "include_record_types": ["documents"],
                       "artifact_type": "standard", "limit": 5}
         assert _example_calls(self.text) == [
-            ("artifact_query_list_artifacts", list(listing)),
             ("artifact_query_search_artifacts", list(decisions)),
+            ("artifact_query_list_artifacts", list(listing)),
             ("artifact_query_read_artifact", ["artifact_id", "detail"]),
             ("artifact_query_read_artifact", ["artifact_id", "detail"]),
             ("artifact_query_find_connections_for", ["entity_id", *relations]),

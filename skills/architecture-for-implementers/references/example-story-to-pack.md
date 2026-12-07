@@ -10,8 +10,8 @@ decision *Retry Payments With Backoff*." The change is in `src/payments/retry.py
 ## The reads
 
 ```
-artifact_query_list_artifacts(source_path="src/payments/retry.py", include_record_types=["entities", "connections"])
 artifact_query_search_artifacts(query="retry backoff", include_record_types=["documents"], limit=5)
+artifact_query_list_artifacts(source_path="src/payments/retry.py", include_record_types=["entities", "connections"])
 artifact_query_read_artifact(artifact_id=…, detail="full")
 artifact_query_read_artifact(artifact_id=…, detail="full")
 artifact_query_find_connections_for(entity_id=…, fields=["source_name", "target_name", "conn_type", "content_snippet"])
@@ -21,8 +21,9 @@ artifact_query_read_artifact(artifact_id=…, section="Specification")
 artifact_query_read_artifact(artifact_id=…, section="Specification")
 ```
 
-1. The path is cited nowhere: one signal fewer, not the end.
-2. The story names the decision, so two words of its title find it first among documents.
+1. The story names the decision, so that is resolved first: two words of its title find it first
+   among documents.
+2. The path is cited nowhere: one signal fewer, not the end.
 3. Its full read links the element it is about; that element is the anchor.
 4. The element's full read lists what cites it: the decision, and a standard (`doc_type`
    `standard`), which is the guideline specific to the anchor.
