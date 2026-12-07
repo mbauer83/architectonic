@@ -13,6 +13,7 @@ from src.application.artifacts._query_helpers import (
     matches_connection_sets,
     matches_diagram,
     matches_diagram_sets,
+    matches_document_sets,
     matches_entity,
     matches_entity_sets,
     read_connection,
@@ -303,8 +304,7 @@ class ArtifactIndex(_ReverseReferenceQueries, _ScratchpadNoteQueries, _IconQueri
     ) -> list[DocumentRecord]:
         return self._list_sorted(
             self._mem.documents,
-            lambda r: (doc_type is None or r.doc_type == doc_type)
-            and (status is None or r.status == status)
+            lambda r: matches_document_sets(r, to_set(doc_type), to_set(status))
             and (group is None or r.group == group),
         )
 
@@ -345,7 +345,7 @@ class ArtifactIndex(_ReverseReferenceQueries, _ScratchpadNoteQueries, _IconQueri
                 out.extend(
                     summary_from_document(r)
                     for r in self._mem.documents.values()
-                    if (not statuses or r.status in statuses)
+                    if matches_document_sets(r, types, statuses)
                 )
         return sorted(out, key=lambda s: s.artifact_id)
 
