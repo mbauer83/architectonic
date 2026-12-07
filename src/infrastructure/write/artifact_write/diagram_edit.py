@@ -268,9 +268,17 @@ def edit_diagram(
 
     # Determine PUML body: drawn from the elements, where they are the diagram's body; else the one supplied.
     drawn: DrawnBody | None = None
+    # Only an edit that states something the picture is drawn from draws it again. Who a view is for,
+    # what it answers, its status or its keywords are not drawn; redrawing for them re-derived a
+    # scope-bound view from the model as it is now and changed what it drew (B144).
+    states_the_drawing = any(value is not None for value in (
+        diagram_entities, diagram_connections, bindings, view_derivations, authored_groupings, layout,
+        manual_layout, name,
+    )) or rebuild_layout or edge_labels is not EDGE_LABELS_UNSET or viewpoint is not VIEWPOINT_UNSET
     if (
         isinstance(eff_diagram_entities, dict)
         and puml is None
+        and states_the_drawing
         and diagram_entities_are_authoritative(verifier, diagram_type)
     ):
         elements = DiagramElements(
