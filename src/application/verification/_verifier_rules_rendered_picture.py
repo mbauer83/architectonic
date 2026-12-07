@@ -47,7 +47,8 @@ with a dozen overlaps reads as one statement about that picture rather than a do
 A diagram that states a layout is judged on the picture drawn from it, not on PlantUML's: the rule is
 told what is drawn for each source (`drawn`), and a laid-out picture is composed before it is read.
 
-The rules of a stated layout are `_verifier_rules_layout` (E370–E373, W375–W379); E374–E379 are free.
+The rules of a stated layout are `_verifier_rules_layout` (E370–E373, W375–W379); E374 is a diagram's stated
+rendering options (`_verifier_rules_rendering_options`); E375–E379 are free.
 """
 
 from __future__ import annotations

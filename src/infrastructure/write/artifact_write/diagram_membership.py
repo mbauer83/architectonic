@@ -28,9 +28,11 @@ from typing import NamedTuple
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.domain.diagrams.bindings import SCOPE_KEYS, scope_entity_ids
 from src.domain.diagrams.diagram_type_field import stated_diagram_type
+from src.domain.diagrams.rendering_options import options_as_stored, stated_options
 from src.infrastructure.rendering.diagram_selection import connections_among, resolve_diagram_selection
 
 from .coerce import as_optional_str_list
+from .diagram_edit import declared_rendering_options
 from .diagram_generated_body import generated_body, instance_statements
 from .diagram_references import diagram_entities_are_authoritative, full_entity_spellings
 from .parse_existing import ParsedDiagram
@@ -128,6 +130,7 @@ def rendered_membership(
     authored_groupings: list[dict[str, object]] | None = None,
     manual_layout: bool | None = None,
     diagram_entities: dict[str, object] | None = None,
+    rendering_options: dict[str, str] | None = None,
 ) -> RenderedMembership:
     """Resolve a stated membership into a body and the references that match it.
 
@@ -145,19 +148,10 @@ def rendered_membership(
     it back.
 
     ``diagram_entities`` is what the same edit states about the diagram's drawings, None where it
-    states nothing and the stored statements stand. Either way the body draws them (`generated_body`).
+    states nothing and the stored statements stand. Either way the body draws them (`generated_body`), and
+    with the rendering options the diagram stores, *rendering_options* laid over them.
     """
-    from src.application.repo_path_helpers import diagram_source_root  # noqa: PLC0415
-
-    from .named_diagram import diagram_a_write_names  # noqa: PLC0415
-    from .parse_existing import parse_diagram_file  # noqa: PLC0415
-
-    _find = verifier.registry.find_file_by_id if verifier.registry is not None else None
-    diagram_path = diagram_a_write_names(repo_root, artifact_id, _find)
-    if diagram_path is None:
-        raise ValueError(f"Diagram '{artifact_id}' not found under {diagram_source_root(repo_root)}")
-
-    parsed = parse_diagram_file(diagram_path)
+    parsed = _stored_diagram(repo_root, verifier, artifact_id)
     refusal = membership_refusal(parsed, verifier, manual_layout=manual_layout)
     if refusal is not None:
         raise ValueError(refusal)
@@ -186,8 +180,31 @@ def rendered_membership(
         puml=generated_body(
             parsed, entities, connections, repo_root=repo_root, verifier=verifier, groupings=groupings,
             instances=instance_statements(parsed, diagram_entities),
+            rendering_options=options_as_stored(
+                declared_rendering_options(verifier, stated_diagram_type(fm)), stated_options(fm), rendering_options,
+            ),
         ),
         entity_ids_used=entity_ids_used,
         connection_ids_used=connection_ids_used,
         authored_groupings=groupings,
     )
+
+
+def rendering_options_redraw_the_body(repo_root: Path, verifier: ArtifactVerifier, artifact_id: str) -> bool:
+    """Whether a change of the stored diagram's rendering options is drawn by regenerating its body from the
+    model, as a membership change is — true exactly where its body is the generator's to rewrite. A body drawn
+    from the diagram's own elements is redrawn by the edit itself, and one kept as written is not redrawn."""
+    return membership_refusal(_stored_diagram(repo_root, verifier, artifact_id), verifier) is None
+
+
+def _stored_diagram(repo_root: Path, verifier: ArtifactVerifier, artifact_id: str) -> ParsedDiagram:
+    from src.application.repo_path_helpers import diagram_source_root  # noqa: PLC0415
+
+    from .named_diagram import diagram_a_write_names  # noqa: PLC0415
+    from .parse_existing import parse_diagram_file  # noqa: PLC0415
+
+    _find = verifier.registry.find_file_by_id if verifier.registry is not None else None
+    diagram_path = diagram_a_write_names(repo_root, artifact_id, _find)
+    if diagram_path is None:
+        raise ValueError(f"Diagram '{artifact_id}' not found under {diagram_source_root(repo_root)}")
+    return parse_diagram_file(diagram_path)

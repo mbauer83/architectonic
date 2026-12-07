@@ -21,6 +21,7 @@ from src.domain.artifact_id import stable_conn_id
 from src.domain.diagrams.grouping_intents import Nest, Unnest, regrouped
 from src.domain.diagrams.layout.arrange_intents import read_intents
 from src.domain.diagrams.layout.layout_block import LAYOUT_KEY, read_layout
+from src.domain.diagrams.rendering_options import stated_options
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.infrastructure.artifact_home_wire import Rehomeable
 from src.infrastructure.diagram_layout_reconciliation import LayoutChange, reconciled_source_and_layout
@@ -81,6 +82,9 @@ class DiagramComposition(BaseModel):
     #: compiled by the one grouping compiler (`grouping_intents.regrouped`). Applied here, every surface
     #: that renders or writes a composition reads the same groupings, and none can forget the intents.
     grouping_intents: list[RegroupIntent] | None = None
+    rendering_options: dict[str, str] | None = Field(default=None, description=(
+        "Values for the rendering options the diagram type offers (served with its structure), by option name. "
+        "Absent keeps a stored diagram's own; on a replacement, values are laid over the stored ones."))
     #: The boxes the grouping intents changed the members of: their stored placement no longer fits, so a
     #: replacement fits them again round their members, as the arrange route does.
     _refit: frozenset[str] = PrivateAttr(default_factory=frozenset)
@@ -213,6 +217,7 @@ class RenderedComposition:
 def render_composition(
     body: DiagramComposition, *, repo: Any, repo_root: Path,
     proposed_entities: tuple[EntityRecord, ...] = (), proposed_connections: tuple[ConnectionRecord, ...] = (),
+    stored_options: Mapping[str, str] | None = None,
 ) -> RenderedComposition:
     """Resolve a composition and render it, once, for preview and for both writes.
 
@@ -220,6 +225,9 @@ def render_composition(
     `authored_groupings`, so custom boxes were invisible until the write; and preview rendered with
     connection *bindings* still attached while the writes stripped them first, so the two were not
     rendering the same input either. A preview is only worth having if it is the write's own picture.
+
+    Drawn with the rendering options the composition states, laid over *stored_options* — those of the diagram
+    it replaces.
     """
     from src.infrastructure.icons.diagram_icons import DiagramIconSource  # noqa: PLC0415
     from src.infrastructure.icons.library_source import LibraryIconSource  # noqa: PLC0415
@@ -254,6 +262,7 @@ def render_composition(
         authored_groupings=body.authored_groupings,
         # The diagram's own icons first, uploads not yet saved included, so a preview draws what the save will.
         icon_source=DiagramIconSource(de, LibraryIconSource(repo)),
+        rendering_options={**(stored_options or {}), **(body.rendering_options or {})},
     )
     return RenderedComposition(
         entities=entities, connections=connections,
@@ -306,10 +315,11 @@ def replace_diagram(
     from src.infrastructure.write.artifact_write.enterprise_edit_arguments import KEYWORDS_UNSET  # noqa: PLC0415
 
     def save(repo_root: Path, repo: Any, verifier: Any, clear: Callable[[Path], None], dry_run: bool) -> WriteResult:
-        identified = body.identified(
-            catalog=verifier.runtime_catalogs.diagram_types, stored_frontmatter=_stored_frontmatter(artifact_id, repo),
+        stored = _stored_frontmatter(artifact_id, repo)
+        identified = body.identified(catalog=verifier.runtime_catalogs.diagram_types, stored_frontmatter=stored)
+        composed = render_composition(
+            identified, repo=repo, repo_root=repo_root, stored_options=stated_options(stored or {}),
         )
-        composed = render_composition(identified, repo=repo, repo_root=repo_root)
         source, layout = source_and_layout_to_store(
             artifact_id, identified, composed, root, catalogs.ontology, live_repo,
         )
@@ -324,6 +334,7 @@ def replace_diagram(
             **body.stated_viewpoint(),
             stakeholders=entries_as_stated(body.stakeholders), concerns=entries_as_stated(body.concerns),
             committed_repo=committed_repository(repo), manual_layout=body.manual_layout,
+            rendering_options=body.rendering_options,
         )
 
     from src.infrastructure.diagram_part_save import model_commands_of, with_parts_applied  # noqa: PLC0415

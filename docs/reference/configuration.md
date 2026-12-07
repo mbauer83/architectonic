@@ -118,7 +118,8 @@ backend:
                               # --allow-remote-without-auth does the same for one run
 
 diagrams:
-  archimate_type_markers: icons   # icons | labels
+  archimate_type_markers: icons   # icons | labels: how an ArchiMate view marks
+                                  # an element's type unless the view chooses
   sprite_scale: 1.5
   render_dpi: 150
   plantuml_limit_size: 16384

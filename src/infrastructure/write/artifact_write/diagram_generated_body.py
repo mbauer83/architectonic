@@ -11,7 +11,7 @@ them. Both regenerate through here.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from src.application.diagram_occurrences import occurrence_statements
@@ -19,6 +19,7 @@ from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.domain.artifact_id import canonical_entity_key
 from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.relation_key import labels_by_relation
+from src.domain.diagrams.rendering_options import stated_options
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 
 from .diagram_body_preparation import icons_for
@@ -61,8 +62,10 @@ def generated_body(
     verifier: ArtifactVerifier,
     groupings: list[dict[str, object]],
     instances: dict[str, object] | None,
+    rendering_options: Mapping[str, str] | None = None,
 ) -> str:
-    """The stored diagram's body over *entities* and *connections*, drawn by its type's renderer."""
+    """The stored diagram's body over *entities* and *connections*, drawn by its type's renderer with the
+    rendering options it states — or *rendering_options*, what the edit in hand stores in their place."""
     from src.infrastructure.rendering.diagram_builder import generate_puml_body  # noqa: PLC0415
 
     frontmatter = parsed.frontmatter
@@ -81,4 +84,5 @@ def generated_body(
         edge_labels=labels_by_relation(frontmatter.get("edge-labels")) or None,
         authored_groupings=groupings or None,
         icon_source=icons_for(verifier, instances),
+        rendering_options=stated_options(frontmatter) if rendering_options is None else rendering_options,
     )

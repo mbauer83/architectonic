@@ -40,6 +40,7 @@ from src.diagram_types.datatype._relations import (
 )
 from src.diagram_types.datatype._relations import safe_alias as _safe_alias
 from src.diagram_types.datatype._relations import safe_text as _safe_text
+from src.domain.diagrams.rendering_options import RenderingChoices
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.domain.ontology_representation.ontology_protocol import DiagramRendererReferences
 from src.infrastructure.rendering.puml_label_wrapping import label_wrap_skinparams
@@ -217,6 +218,7 @@ class DatatypePumlRenderer:
         *,
         diagram_entities: Mapping[str, object] | None = None,
         diagram_connections: list[dict[str, object]] | None = None,
+        rendering_options: RenderingChoices | None = None,
     ) -> str:
         del entities, connections, diagram_type, repo_root
         kd = diagram_entities or {}

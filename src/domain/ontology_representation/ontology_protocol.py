@@ -16,6 +16,7 @@ from src.domain.diagrams.diagram_type_config import (
     diagram_type_ui_config_from_mapping,
     element_classes_from_config,
 )
+from src.domain.diagrams.rendering_options import RenderingChoices, RenderingOption
 from src.domain.diagrams.structure.declaration import ModuleRuleCheck, StructureDeclaration
 from src.domain.modules.bridges import BridgeDeclaration
 from src.domain.modules.module_types import (
@@ -167,6 +168,7 @@ class DiagramRenderer(Protocol):
         *,
         diagram_entities: Mapping[str, object] | None = None,
         diagram_connections: list[dict[str, object]] | None = None,
+        rendering_options: RenderingChoices | None = None,
     ) -> str: ...
 
     def inject_includes(self, body: str, repo_root: Path) -> str: ...
@@ -301,6 +303,13 @@ class DiagramTypeModule(Protocol):
 
     def structure_checks(self) -> Mapping[str, ModuleRuleCheck]:
         """The checks behind the module rules `structure` names, keyed by code."""
+        ...
+
+    @property
+    def rendering_options(self) -> tuple[RenderingOption, ...]:
+        """The ways a diagram of this type may be drawn differently (`src.domain.diagrams.rendering_options`),
+        served beside `structure`; a diagram states its choice of each, and every body drawn for it is drawn
+        with the values it chose and the defaults for the rest. Empty for a type that offers none."""
         ...
 
     @property

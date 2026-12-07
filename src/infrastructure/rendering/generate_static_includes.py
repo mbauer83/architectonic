@@ -20,7 +20,6 @@ from pathlib import Path
 from typing import Any
 
 from src.config.repo_paths import DIAGRAM_CATALOG
-from src.config.settings import archimate_type_markers
 from src.domain.diagrams.diagram_type_field import stated_diagram_type
 from src.domain.repository.repo_layout import GENERATED_INCLUDE_BASENAMES
 from src.domain.viewpoints.viewpoint_style_values import PAGE_GROUND
@@ -39,20 +38,20 @@ def _generate_glyph_include(repo_root: Path) -> str:
     from src.infrastructure.app_bootstrap import get_module_registry  # noqa: PLC0415
 
     registry = get_module_registry()
-    mode = archimate_type_markers()
+    # Every glyph, whatever the deployment's default: each view chooses its own type markers, and a body
+    # carries only the sprites its glyphs name.
     lines = [
         "' _archimate-glyphs.puml — generated ArchiMate glyph sprites",
         "' Auto-generated — do not edit manually.",
         "",
+        "hide stereotype",
+        "",
     ]
-    if mode == "icons":
-        lines.append("hide stereotype")
-        lines.append("")
-        for om in registry.all_ontologies().values():
-            for artifact_type in sorted(om.entity_types):
-                sprite_line = om.sprite_for(str(artifact_type))
-                if sprite_line:
-                    lines.append(sprite_line)
+    for om in registry.all_ontologies().values():
+        for artifact_type in sorted(om.entity_types):
+            sprite_line = om.sprite_for(str(artifact_type))
+            if sprite_line:
+                lines.append(sprite_line)
     return "\n".join(lines) + "\n"
 
 

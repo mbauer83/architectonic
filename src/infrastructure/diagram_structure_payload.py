@@ -4,14 +4,18 @@ The domain's facets, arrangements and deletion rules are frozen dataclasses; eac
 with its class name in kebab case (`EndBound` is `{"facet": "end-bound", ...}`). One writing for both surfaces:
 `GET /api/diagram-types/{type}/structure` (whose closed response model `rest/contracts/diagram_structure.py`
 builds from the same dataclasses) and the `structure` block of `artifact_authoring_guidance` for a diagram type.
+The rendering options a type offers are served in the same document, since a client building a diagram's
+controls asks the type once.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import fields, is_dataclass
 from typing import cast
 
+from src.domain.diagrams.rendering_options import RenderingOption
 from src.domain.diagrams.structure.declaration import StructureDeclaration
 
 
@@ -33,8 +37,10 @@ def _plain(value: object, tag_key: str | None = None) -> object:
     return value
 
 
-def structure_payload(diagram_type: str, declaration: StructureDeclaration) -> dict[str, object]:
-    """`declaration` as `DiagramStructureResponse` reads it."""
+def structure_payload(
+    diagram_type: str, declaration: StructureDeclaration, rendering_options: Sequence[RenderingOption] = (),
+) -> dict[str, object]:
+    """`declaration`, and the rendering options the type offers beside it, as `DiagramStructureResponse` reads them."""
     return {
         "diagram_type": diagram_type,
         "arrangement": _plain(declaration.arrangement, "arrangement") if declaration.arrangement else None,
@@ -43,4 +49,5 @@ def structure_payload(diagram_type: str, declaration: StructureDeclaration) -> d
         "facets": [_plain(facet, "facet") for facet in declaration.facets],
         "on_target_delete": {name: _plain(rule, "deletion") for name, rule in declaration.on_target_delete.items()},
         "on_delete": dict(declaration.on_delete),
+        "rendering_options": [_plain(option) for option in rendering_options],
     }

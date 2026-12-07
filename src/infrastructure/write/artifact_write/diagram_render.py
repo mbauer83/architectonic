@@ -1,5 +1,6 @@
 """Diagram PlantUML rendering helpers (PNG, SVG, and entity-body rendering)."""
 
+from collections.abc import Mapping
 from pathlib import Path
 
 from src.application.plantuml_drawing import Drawing, Drawn, NotDrawn, PictureFormat, WhyNotDrawn
@@ -7,6 +8,7 @@ from src.application.plantuml_pictures import DRAWN
 from src.application.puml_directive_policy import find_unsafe_puml_directives
 from src.application.repo_path_helpers import rendered_dir_for_diagram, repo_root_for_diagram_path
 from src.domain.diagrams.diagram_type_field import diagram_type_of
+from src.domain.diagrams.rendering_options import resolved_options
 from src.domain.icons.resolved_icon import IconSource
 from src.domain.ontology_representation.renderer_capabilities import IconPresentingRenderer
 from src.infrastructure.rendering import plantuml_runner
@@ -96,6 +98,7 @@ def _render_diagram_entities_puml(
     edge_labels: dict[str, str] | None = None,
     candidate: object = None,
     icon_source: IconSource | None = None,
+    rendering_options: Mapping[str, object] | None = None,
 ) -> str:
     from src.infrastructure.diagram_type_registry import get_diagram_type  # noqa: PLC0415
 
@@ -118,6 +121,7 @@ def _render_diagram_entities_puml(
         root_apart_from_this_write(repo_root),
         diagram_entities=prepared_entities,
         diagram_connections=diagram_connections,
+        rendering_options=resolved_options(diagram_type_mod.rendering_options, rendering_options or {}),
         **extra,
     )
 

@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from src.application.repository_upgrade.ports import UpgradeStep
+from src.application.repository_upgrade.steps.c4_direction_rendering_option import C4DirectionRenderingOptionStep
 from src.application.repository_upgrade.steps.connection_metadata_scan import ConnectionMetadataScanStep
 from src.application.repository_upgrade.steps.default_document_types_ensure import DefaultDocumentTypesEnsureStep
 from src.application.repository_upgrade.steps.default_schemata_ensure import DefaultSchemataEnsureStep
@@ -67,7 +68,10 @@ from src.domain.repository.repository_upgrade import StepIdentity
 # reads: a message still using the old one would no longer close the activation it closed.
 # "9" takes `repo_roots` out of the parameters of a stored `viewpoint_execution` view derivation: a
 # path of the machine that wrote the diagram, which 0.13.0 stopped reading and 0.14.0 stops storing.
-FORMAT_CONTRACT_VERSION = "9"
+# "11" moves a C4 diagram's `diagram-entities._direction` to its `direction` rendering option, the only
+# place 0.14.0 reads it: a diagram still stating the old key would be drawn left to right again. ("10" is
+# another 0.14.0 change of the same release line.)
+FORMAT_CONTRACT_VERSION = "11"
 
 
 def stamped_by_a_newer_product(recorded: str) -> bool:
@@ -102,6 +106,7 @@ def build_registry(selection_resolutions: Mapping[str, SelectionMode] | None = N
     registry.register(MultiplicityRenameStep())
     registry.register(SequenceDeactivateSourceRenameStep())
     registry.register(ViewDerivationMachineRootsStep())
+    registry.register(C4DirectionRenderingOptionStep())
     registry.register(GroupMetaOntologyRenameStep())
     registry.register(DiagramIdentityKeysStep())
     registry.register(EntityListNamesElementsStep())

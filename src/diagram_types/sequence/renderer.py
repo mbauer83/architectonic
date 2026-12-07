@@ -25,6 +25,7 @@ from typing import Any
 
 from src.diagram_types.sequence._annotations import ANCHORED_KINDS, Annotations
 from src.diagram_types.sequence._messages import MessageEnds, message_line
+from src.domain.diagrams.rendering_options import RenderingChoices
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.domain.ontology_representation.ontology_protocol import DiagramRendererReferences
 from src.infrastructure.rendering.puml_label_wrapping import label_wrap_skinparams
@@ -59,6 +60,7 @@ class SequencePumlRenderer:
         *,
         diagram_entities: Mapping[str, object] | None = None,
         diagram_connections: list[dict[str, object]] | None = None,
+        rendering_options: RenderingChoices | None = None,
     ) -> str:
         del diagram_type, entities, connections
         diagram_name = re.sub(r"[^a-zA-Z0-9_-]", "-", name.lower()).strip("-") or "sequence"

@@ -162,6 +162,7 @@ def _rewrite_foreign_diagram(diagram_path: Path, drec: dict, repo_root: Path, wa
         format_diagram_puml,
     )
     from src.domain.diagrams.recorded_references import pruned_groupings  # noqa: PLC0415
+    from src.domain.diagrams.rendering_options import stated_options  # noqa: PLC0415
     from src.infrastructure.write.artifact_write.boundary import modification_stamp  # noqa: PLC0415
     from src.infrastructure.write.artifact_write.diagram_render import _render_diagram_entities_puml  # noqa: PLC0415
     from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file  # noqa: PLC0415
@@ -189,6 +190,7 @@ def _rewrite_foreign_diagram(diagram_path: Path, drec: dict, repo_root: Path, wa
             )
         new_body = _render_diagram_entities_puml(
             diagram_type_of(fm), str(fm.get("name", "")), new_de, new_dc, repo_root,
+            rendering_options=stated_options(fm),
         )
     else:
         new_body = parsed.puml_body

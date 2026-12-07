@@ -74,6 +74,7 @@ def conn_row_touches(conn_row: object, entity_ids: set[str]) -> bool:
 def is_puml_customised(diagram_path: Path, fm: dict) -> bool:
     """True if the PUML body differs from a fresh render of its diagram-entities."""
     from src.application.repo_path_helpers import repo_root_for_diagram_path  # noqa: PLC0415
+    from src.domain.diagrams.rendering_options import stated_options  # noqa: PLC0415
     from src.infrastructure.write.artifact_write.diagram_render import (  # noqa: PLC0415
         _render_diagram_entities_puml,
     )
@@ -93,6 +94,7 @@ def is_puml_customised(diagram_path: Path, fm: dict) -> bool:
             de,
             dc if isinstance(dc, list) else None,
             repo_root,
+            rendering_options=stated_options(fm),
         )
         parsed = parse_diagram_file(diagram_path)
         return parsed.puml_body.strip() != expected.strip()

@@ -17,7 +17,8 @@ if TYPE_CHECKING:
 import src.diagram_types.c4._manifest  # noqa: F401
 from src.diagram_types._base import DiagramTypeBase
 from src.diagram_types._ontology_loader import load_diagram_ontology
-from src.diagram_types.c4.renderer import DIRECTION_KEY, C4PumlRenderer
+from src.diagram_types.c4._rendering_options import c4_rendering_options
+from src.diagram_types.c4.renderer import C4PumlRenderer
 from src.domain.concept_scope import ConceptScope
 from src.domain.diagrams.bindings import (
     EXCLUDED_IDS_KEY,
@@ -29,6 +30,7 @@ from src.domain.diagrams.diagram_entities_schema import derive_diagram_entities_
 from src.domain.diagrams.diagram_ontology_loader import DiagramOntology
 from src.domain.diagrams.diagram_ontology_merge import merge_ontology_into_diagram_only_types
 from src.domain.diagrams.diagram_type_config import puml_notes_from_config
+from src.domain.diagrams.rendering_options import RenderingOption
 from src.domain.modules.bridges import BridgeDeclaration
 from src.domain.modules.module_types import ConnectionTypeName, DiagramTypeName, EntityTypeName, FreeOntology
 from src.domain.ontology_representation.ontology_protocol import (
@@ -119,6 +121,11 @@ class _C4DiagramType(DiagramTypeBase):
         return self._ontology.bridges
 
     @property
+    def rendering_options(self) -> tuple[RenderingOption, ...]:
+        """Which way the picture reads, and whether a node shows its description."""
+        return c4_rendering_options(self._config.get("c4") or {})
+
+    @property
     def renderer(self) -> DiagramRenderer:
         return self._renderer
 
@@ -160,17 +167,6 @@ class _C4DiagramType(DiagramTypeBase):
                     "Omit for standalone mode (explicit diagram entities and c4-uses connections)."
                 ),
             }
-        props[DIRECTION_KEY] = {
-            "type": "string",
-            "enum": ["left_to_right", "top_to_bottom"],
-            "description": (
-                "Layout direction for the generated body (default left_to_right). Set to "
-                "top_to_bottom when a view nests boundaries — a grouping, or a deployment node "
-                "inside another — and the render fails: left-to-right with orthogonal routing and a "
-                "nested cluster is a combination GraphViz cannot lay out, and the direction is the "
-                "one of the three this diagram can give up."
-            ),
-        }
         props[INCLUDED_IDS_KEY] = {
             "type": "array", "items": {"type": "string"},
             "description": (

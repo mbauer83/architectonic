@@ -26,6 +26,7 @@ from src.application.verification._verifier_rules_layout import check_groupings_
 from src.application.verification._verifier_rules_puml_completeness import check_puml_relation_rules
 from src.application.verification._verifier_rules_puml_declarations import check_puml_alias_declarations
 from src.application.verification._verifier_rules_purpose_lines import check_purpose_lines
+from src.application.verification._verifier_rules_rendering_options import check_rendering_options
 from src.application.verification._verifier_rules_schema import check_frontmatter_schema
 from src.application.verification._verifier_rules_viewpoint import check_viewpoint_for_diagram_type
 from src.application.verification.artifact_verifier_parsing import (
@@ -125,7 +126,7 @@ RULE_CODES: frozenset[str] = frozenset({
     "A341", "E001", "E011", "E012", "E013", "E014", "E021", "E022", "E031", "E042", "E043", "E045", "E101",
     "E102", "E104", "E180", "E185", "E186", "E187", "E301", "E302", "E303", "E304", "E305", "E306", "E307",
     "E308", "E309", "E310", "E311", "E312", "E313", "E314", "E315", "E316", "E317", "E318", "E319", "E320",
-    "E335", "E340", "E364", "E365", "E370", "E371", "E372", "E373", "E401", "E402", "E403", "E404", "E405",
+    "E335", "E340", "E364", "E365", "E370", "E371", "E372", "E373", "E374", "E401", "E402", "E403", "E404", "E405",
     "E406", "E407", "E408", "E409", "E410", "E411", "E412", "E413", "E414", "W002", "W031", "W041", "W042",
     "W043", "W044", "W046", "W155", "W156", "W160", "W180", "W181", "W182", "W183", "W303", "W304", "W305",
     "W306", "W307", "W321", "W322", "W361", "W362", "W375", "W376", "W377", "W378", "W379", "W387",
@@ -199,6 +200,8 @@ def verify_diagram(
     check_puml_alias_declarations(content, fm, result, loc, diagram_type_catalog=ctx.catalogs.diagram_types)
     check_edge_label_overrides(content, fm, result, loc)
     check_groupings_are_identified(fm, result, loc)
+    if (stated_type := ctx.catalogs.diagram_types.find_diagram_type(stated_diagram_type(fm))) is not None:
+        check_rendering_options(fm, stated_type.rendering_options, result, loc)
 
     if repo_root is not None:
         check_frontmatter_schema(fm, repo_root, "diagram", result, loc)

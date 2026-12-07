@@ -40,7 +40,8 @@ _DEFAULTS: dict[str, dict[str, object]] = {
         "allow_remote_without_auth": False,
     },
     "diagrams": {
-        "archimate_type_markers": "labels",
+        # The default of every ArchiMate view's `type_markers` rendering option; a view may choose otherwise.
+        "archimate_type_markers": "icons",
         "sprite_scale": 1.5,
         "render_dpi": 150,
         "plantuml_limit_size": 16384,
@@ -305,8 +306,9 @@ def backend_min_log_level() -> str:
 
 
 def archimate_type_markers() -> str:
-    value = load_settings()["diagrams"].get("archimate_type_markers", "labels")
-    return value if value in {"labels", "icons"} else "labels"
+    """How an ArchiMate view marks an element's type unless the view chooses: `icons` or `labels`."""
+    value = load_settings()["diagrams"].get("archimate_type_markers", "icons")
+    return value if value in {"labels", "icons"} else "icons"
 
 
 def sprite_scale() -> float:

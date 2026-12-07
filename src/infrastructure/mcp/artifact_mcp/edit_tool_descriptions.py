@@ -33,6 +33,17 @@ PURPOSE_LINES_ARGUMENT = (
     "own. On edit, omit a list to keep it and pass [] to clear it."
 )
 
+#: Said once for create and edit, so the two cannot describe the options apart.
+RENDERING_OPTIONS_ARGUMENT = (
+    "rendering_options: how the diagram is drawn, as {name: value} for options its type offers — ArchiMate "
+    "views offer direction (top_to_bottom | left_to_right) and type_markers (icons | labels); C4 views "
+    "direction (left_to_right | top_to_bottom) and node_descriptions (hidden | shown). Every type's options, "
+    "values and defaults are served beside its structure (artifact_authoring_guidance diagram_type=…, "
+    "structure.rendering_options). A name or value the type does not offer is refused. On edit, values are "
+    "laid over the stored ones (omit to keep them) and the body is redrawn with them, except a body kept as "
+    "written (manual-layout); a value equal to the default is not stored."
+)
+
 EDIT_ENTITY_DESCRIPTION = (
     "Edit an existing entity. Pass only fields to change; omitted fields are preserved. "
     "Supports name, summary, properties, notes, keywords, version, status, "
@@ -115,7 +126,7 @@ EDIT_DIAGRAM_DESCRIPTION = (
     "{slug, version, enforcement_override?, derivation_params?}; omit to keep the existing "
     "application (if any) unchanged. Call artifact_query_viewpoint(action='list') to discover "
     "slugs/versions; a viewpoint applied to a diagram type it does not list in representation_types "
-    "is allowed and reported as W183. " + PURPOSE_LINES_ARGUMENT + " "
+    "is allowed and reported as W183. " + PURPOSE_LINES_ARGUMENT + " " + RENDERING_OPTIONS_ARGUMENT + " "
     "group (str|None — re-home to a different diagram-collection slug; moves the source "
     "file and its rendered PNG/SVG; only applies to the default write path, not mode= "
     "dispatch or puml='auto-sync'). "

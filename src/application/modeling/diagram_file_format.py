@@ -19,6 +19,7 @@ from src.domain.diagrams.diagram_format_version import DIAGRAM_FORMAT_VERSION_KE
 from src.domain.diagrams.diagram_type_field import DIAGRAM_TYPE_KEY
 from src.domain.diagrams.layout.layout_block import LAYOUT_KEY, layout_as_written, read_layout
 from src.domain.diagrams.layout.layout_checks import pruned_to
+from src.domain.diagrams.rendering_options import RENDERING_OPTIONS_KEY, stated_options
 from src.domain.purpose_lines import (
     CONCERNS_KEY,
     STAKEHOLDERS_KEY,
@@ -47,6 +48,7 @@ class CarriedDiagramFields(TypedDict, total=False):
     keywords: list[str]
     diagram_format_version: int
     manual_layout: bool
+    rendering_options: dict[str, str]
     tlp: str
     viewpoint: dict[str, object]
     purpose_lines: PurposeLines
@@ -79,6 +81,8 @@ def carried_diagram_fields(frontmatter: Mapping[str, object]) -> CarriedDiagramF
         carried["diagram_format_version"] = stated_format_version(frontmatter)
     if frontmatter.get("manual-layout") is True:
         carried["manual_layout"] = True
+    if chosen := stated_options(frontmatter):
+        carried["rendering_options"] = chosen
     if isinstance(tlp := frontmatter.get("tlp"), str) and tlp:
         carried["tlp"] = tlp
     if isinstance(viewpoint := frontmatter.get("viewpoint"), dict):
@@ -122,6 +126,7 @@ def format_diagram_puml(
     authored_groupings: list[dict[str, object]] | None = None,
     manual_layout: bool = False,
     layout: dict[str, object] | None = None,
+    rendering_options: Mapping[str, str] | None = None,
 ) -> str:
     # A diagram name is a single-line label. Collapse control characters in the
     # (user-controlled) name so it cannot break out of the frontmatter `name:` value
@@ -142,6 +147,8 @@ def format_diagram_puml(
         frontmatter[DIAGRAM_FORMAT_VERSION_KEY] = diagram_format_version
     if manual_layout:
         frontmatter["manual-layout"] = True  # hand-tuned body: sync reconciles bindings only
+    if rendering_options:
+        frontmatter[RENDERING_OPTIONS_KEY] = dict(rendering_options)
     if tlp:
         frontmatter["tlp"] = tlp
     if viewpoint is not None:
@@ -187,7 +194,7 @@ def format_diagram_puml(
 
     ordered_keys = [
         "artifact-id", "artifact-type", "name", "version", "status", "keywords",
-        "diagram-type", "diagram-format-version", "manual-layout", "tlp", "viewpoint",
+        "diagram-type", "diagram-format-version", "manual-layout", RENDERING_OPTIONS_KEY, "tlp", "viewpoint",
         STAKEHOLDERS_KEY, CONCERNS_KEY,
         "entity-ids-used", "connection-ids-used", "diagram-entities", "connections",
         "view_derivations", "bindings", "edge-labels", "authored-groupings", LAYOUT_KEY,

@@ -6,6 +6,7 @@ from typing import Any
 
 from src.diagram_types._base import DiagramTypeBase
 from src.domain.concept_scope import ConceptScope
+from src.domain.diagrams.rendering_options import RenderingChoices
 from src.domain.modules.module_types import ConnectionTypeName, DiagramTypeName, EntityTypeName, FreeOntology
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.domain.ontology_representation.ontology_protocol import (
@@ -32,6 +33,7 @@ class _MatrixRenderer:
         *,
         diagram_entities: Mapping[str, object] | None = None,
         diagram_connections: list[dict[str, object]] | None = None,
+        rendering_options: RenderingChoices | None = None,
     ) -> str:
         del name, entities, connections, diagram_type, repo_root, diagram_entities, diagram_connections
         raise ValueError("Matrix diagrams use the markdown matrix renderer")

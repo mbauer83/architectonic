@@ -13,6 +13,7 @@ from src.domain.diagrams.diagram_type_config import (
     DiagramTypeWriteGuidance,
     diagram_type_ui_config_from_mapping,
 )
+from src.domain.diagrams.rendering_options import RenderingOption
 from src.domain.diagrams.structure.declaration import ModuleRuleCheck, StructureDeclaration
 from src.domain.modules.bridges import BridgeDeclaration
 from src.domain.modules.module_types import ConnectionTypeName, EntityTypeName, _FreeOntologyType
@@ -157,6 +158,11 @@ class DiagramTypeBase:
     def structure_checks(self) -> Mapping[str, ModuleRuleCheck]:
         """No module checks, unless the type supplies them for the module rules it names."""
         return {}
+
+    @property
+    def rendering_options(self) -> tuple[RenderingOption, ...]:
+        """None, unless the type offers ways a diagram of it may be drawn differently."""
+        return ()
 
     @property
     def hosts_candidates(self) -> bool:

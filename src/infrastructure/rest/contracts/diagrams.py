@@ -343,6 +343,9 @@ class DiagramDetailResponse(NullsOmitted):
     authored_groupings: list[AuthoredGroupingResponse] | None = None
     #: The diagram's stated layout. Absent when PlantUML arranges the picture.
     layout: DiagramLayoutContract | None = None
+    #: The values the diagram states for the rendering options its type offers (served with the type's
+    #: structure), by option name. Absent where it states none and every option is drawn at its default.
+    rendering_options: dict[str, str] | None = None
     #: Frontmatter this surface does not model, returned as written.
     extra: dict[str, Any] | None = None
     viewpoint: ViewpointApplicationResponse | None = None

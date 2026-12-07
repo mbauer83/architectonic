@@ -1312,7 +1312,8 @@
      "swimlane-maps-to": {
       "deletion": "detach"
      }
-    }
+    },
+    "rendering_options": []
    }
   },
   "datatype": {
@@ -2282,7 +2283,8 @@
      "dt-realization": {
       "deletion": "detach"
      }
-    }
+    },
+    "rendering_options": []
    }
   },
   "sequence": {
@@ -2799,7 +2801,8 @@
      "seq-to": {
       "deletion": "cascade"
      }
-    }
+    },
+    "rendering_options": []
    }
   }
  }

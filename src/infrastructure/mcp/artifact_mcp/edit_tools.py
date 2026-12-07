@@ -207,6 +207,7 @@ def artifact_edit_diagram(
     group: str | None = None,
     manual_layout: bool | None = None,
     layout: dict[str, object] | None = None,
+    rendering_options: dict[str, str] | None = None,
     dry_run: bool = True,
     repo_root: str | None = None,
 ) -> dict[str, object]:
@@ -244,7 +245,7 @@ def artifact_edit_diagram(
                 ("bindings", bindings), ("version", version), ("status", status), ("tlp", tlp),
                 ("viewpoint", viewpoint), ("stakeholders", stakeholders), ("concerns", concerns),
                 ("edge_labels", edge_labels), ("authored_groupings", authored_groupings), ("group", group),
-                ("manual_layout", manual_layout), ("layout", layout),
+                ("manual_layout", manual_layout), ("layout", layout), ("rendering_options", rendering_options),
             ) if value is not None
         )
         if ignored:
@@ -277,7 +278,10 @@ def artifact_edit_diagram(
         return out
 
     states_membership = entity_ids is not None or connection_ids is not None or authored_groupings is not None
-    if puml is None and states_membership:
+    # A body the model generates is drawn again with the options an edit states, as for a membership.
+    redraws_for_options = rendering_options is not None and not states_membership and puml is None and (
+        artifact_write_ops.rendering_options_redraw_the_body(root, verifier, artifact_id))
+    if puml is None and (states_membership or redraws_for_options):
         # Membership or grouping stated without a body: the picture is regenerated from it, so a
         # removal is a removal and a box appears. Composed into this same edit rather than written
         # separately, so anything else the call carries still applies. A diagram whose body is not
@@ -285,7 +289,7 @@ def artifact_edit_diagram(
         puml, entity_ids, connection_ids, authored_groupings = artifact_write_ops.rendered_membership(
             repo_root=root, store=repo_cached(key), verifier=verifier, artifact_id=artifact_id,
             entity_ids=entity_ids, connection_ids=connection_ids, authored_groupings=authored_groupings,
-            manual_layout=manual_layout, diagram_entities=diagram_entities)
+            manual_layout=manual_layout, diagram_entities=diagram_entities, rendering_options=rendering_options)
 
     kwargs: dict[str, Any] = {
         k: v for k, v in (
@@ -296,7 +300,7 @@ def artifact_edit_diagram(
             ("viewpoint", viewpoint), ("stakeholders", stakeholders), ("concerns", concerns),
             ("entity_ids_used", entity_ids), ("connection_ids_used", connection_ids),
             ("authored_groupings", authored_groupings),
-            ("manual_layout", manual_layout), ("layout", layout),
+            ("manual_layout", manual_layout), ("layout", layout), ("rendering_options", rendering_options),
         ) if v is not None
     }
     if edge_labels is not None:

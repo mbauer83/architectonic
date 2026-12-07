@@ -55,5 +55,6 @@ def create_composed_diagram(
         connection_ids_used=composed.connection_ids_used, authored_groupings=body.authored_groupings,
         layout=filing.layout, version=filing.version, status=filing.status, last_updated=None, tlp=filing.tlp,
         connection_inference="none", bindings=composed.conn_bindings or None, viewpoint=filing.viewpoint,
-        stakeholders=filing.stakeholders, concerns=filing.concerns, dry_run=dry_run,
+        stakeholders=filing.stakeholders, concerns=filing.concerns, rendering_options=body.rendering_options,
+        dry_run=dry_run,
     )
