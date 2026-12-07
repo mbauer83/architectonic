@@ -135,3 +135,16 @@ export const scopeNodes = (
 
 /** An address of the assurance API: `path` under `/api/assurance`, in the page's engagement. */
 export const assuranceUrl = (path: string): string => apiUrl(`/api/assurance${path}`)
+
+/**
+ * What the authoring panel says when the store refused a node or edge write: `null` when it did not.
+ *
+ * A locked store is named as such; any other refusal shows the server's `error` sentence, or the
+ * status when the body carries none.
+ */
+export async function writeRefusal(resp: Response): Promise<string | null> {
+  if (resp.status === 423) return 'Store is locked.'
+  if (resp.ok) return null
+  const body = await resp.json().catch(() => ({})) as Record<string, unknown>
+  return typeof body['error'] === 'string' ? body['error'] : `HTTP ${resp.status}`
+}
