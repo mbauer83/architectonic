@@ -89,6 +89,11 @@ class _FakeModule:
         return {}
 
     @property
+    def rendering_options(self) -> tuple:
+        """The type offers no way to be drawn differently, as most types do not."""
+        return ()
+
+    @property
     def held_record_keys(self) -> frozenset[str]:
         return frozenset()
 
