@@ -20,6 +20,7 @@ import argparse
 import json
 import os
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable, Iterator, Mapping
@@ -30,6 +31,26 @@ Fetch = Callable[[str, Mapping[str, str]], Mapping[str, Any]]
 
 class NotAPage(ValueError):
     """The address answered something other than a page of rows."""
+
+
+class Refused(ValueError):
+    """The deployment refused the request; the message is its own, which names what to change."""
+
+
+def refusal(status: int, body: bytes) -> Refused:
+    """The refusal a non-200 answer carries: the error's message, and each field error with it.
+
+    A query key the operation does not declare is refused with 422 `validation_error`, whose
+    message lists the keys the operation accepts.
+    """
+    try:
+        answer = json.loads(body)
+    except ValueError:
+        return Refused(f"{status}: {body[:200]!r}")
+    error = answer.get("detail") if isinstance(answer, dict) else None
+    if not isinstance(error, dict) or "message" not in error:
+        return Refused(f"{status}: {answer}")
+    return Refused(f"{status} {error.get('code', 'refused')}: {error['message']}")
 
 
 def walk(fetch: Fetch, path: str, params: Mapping[str, str], limit: int = 200) -> Iterator[Mapping[str, Any]]:
@@ -62,9 +83,12 @@ def http_fetch(base: str, engagement: str | None, token: str | None) -> Fetch:
         request = urllib.request.Request(url, headers={"Accept": "application/json"})
         if token:
             request.add_header("Authorization", f"Bearer {token}")
-        with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310 - the caller names the deployment
-            answer: Mapping[str, Any] = json.load(response)
-            return answer
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310 - the caller names the deployment
+                answer: Mapping[str, Any] = json.load(response)
+                return answer
+        except urllib.error.HTTPError as refused:
+            raise refusal(refused.code, refused.read()) from None
 
     return fetch
 
@@ -100,11 +124,15 @@ def main(argv: list[str] | None = None) -> int:
         with open(args.token_file, encoding="utf-8") as handle:
             token = handle.read().strip()
     rows = walk(http_fetch(args.base, args.engagement, token), args.path, dict(args.param), args.limit)
-    if args.output:
-        with open(args.output, "w", encoding="utf-8") as out:
-            count = write_rows(rows, out)
-    else:
-        count = write_rows(rows, sys.stdout)
+    try:
+        if args.output:
+            with open(args.output, "w", encoding="utf-8") as out:
+                count = write_rows(rows, out)
+        else:
+            count = write_rows(rows, sys.stdout)
+    except (Refused, NotAPage) as stopped:
+        print(stopped, file=sys.stderr)
+        return 2
     print(f"{count} rows", file=sys.stderr)
     return 0
 

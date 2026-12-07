@@ -238,13 +238,13 @@ def _walk_pages() -> ModuleType:
 
 
 class TestWalkPages:
-    def test_it_walks_a_listing_of_several_pages_to_its_end(self, repository: _Repository) -> None:
+    @staticmethod
+    def _over_rest(repository: _Repository, names: set[str]) -> tuple[Any, list[dict[str, str]]]:
         from starlette.testclient import TestClient
 
         from src.infrastructure.app_bootstrap import install_module_registry
         from src.infrastructure.rest.routers.entities.router import router as entities_router
 
-        names = {f"Requirement {number}" for number in range(5)}
         for name in names:
             repository.entity("requirement", name)
         gui_state.init_state(
@@ -254,17 +254,36 @@ class TestWalkPages:
         install_module_registry(app)
         client = TestClient(app)
         pages: list[dict[str, str]] = []
+        walk_pages = _walk_pages()
 
         def fetch(path: str, params: dict[str, str]) -> Any:
             pages.append(dict(params))
             response = client.get(path, params=params)
-            assert response.status_code == 200, response.text
+            if response.status_code != 200:
+                raise walk_pages.refusal(response.status_code, response.content)
             return response.json()
 
-        rows = list(_walk_pages().walk(fetch, "/api/entities", {"artifact_type": "requirement"}, limit=2))
+        return (walk_pages, fetch), pages
+
+    def test_it_walks_a_listing_of_several_pages_to_its_end(self, repository: _Repository) -> None:
+        names = {f"Requirement {number}" for number in range(5)}
+        (walk_pages, fetch), pages = self._over_rest(repository, names)
+
+        rows = list(walk_pages.walk(fetch, "/api/entities", {"artifact_type": "requirement"}, limit=2))
 
         assert {row["name"] for row in rows} == names and len(rows) == len(names)
         assert len(pages) == 3 and "cursor" not in pages[0] and all("cursor" in page for page in pages[1:])
+
+    def test_a_key_the_listing_does_not_declare_stops_it_with_the_keys_it_accepts(
+        self, repository: _Repository
+    ) -> None:
+        (walk_pages, fetch), _ = self._over_rest(repository, {"Requirement"})
+
+        with pytest.raises(walk_pages.Refused) as refused:
+            list(walk_pages.walk(fetch, "/api/entities", {"colour": "red"}))
+
+        assert str(refused.value).startswith("422 validation_error: Unknown query parameter(s): 'colour'.")
+        assert "artifact_type" in str(refused.value)
 
     def test_it_refuses_an_answer_that_is_not_a_page(self) -> None:
         walk_pages = _walk_pages()
