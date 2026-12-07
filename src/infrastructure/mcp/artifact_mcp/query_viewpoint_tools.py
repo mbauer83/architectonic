@@ -15,6 +15,7 @@ from src.application.viewpoints.evaluate_viewpoint import (
     ViewpointExecutionTimeoutError,
     evaluate_viewpoint,
 )
+from src.application.viewpoints.listing import list_viewpoints
 from src.application.viewpoints.parameter_binding import ViewpointParameterError
 from src.application.viewpoints.pins import load_pinned_slugs
 from src.application.viewpoints.result_summaries import ordered_witness_chain
@@ -53,9 +54,12 @@ from src.infrastructure.viewpoints_snapshot import configured_registry_snapshot
 from src.infrastructure.write.artifact_write.viewpoint_type_guidance import summarize_scope
 
 #: What a listing row names a viewpoint by: enough to choose one and to know what executing it takes.
-#: The rest — its description, the plain-language query summary, scope, stakeholders and concerns — is
+#: The rest — its description, the plain-language query summary and scope — is
 #: the definition's, read with action='read'. Listed whole, the catalogue was ~80 KB as sent.
-_LISTED = ("slug", "version", "name", "purpose", "parameters", "pinned", "forked_from", "fork_status")
+_LISTED = (
+    "slug", "version", "name", "purpose", "stakeholders", "concerns", "parameters", "pinned", "forked_from",
+    "fork_status",
+)
 
 
 def _viewpoint_entry(
@@ -120,8 +124,9 @@ def register_query_viewpoint_tools(mcp: MCPServer) -> None:
         title="Artifact Query: Viewpoints",
         description=(
             "action='list': browse the effective merged viewpoint catalog — per viewpoint its "
-            "slug, version, name, purpose, parameters, whether it is pinned (engagement-repo-local "
+            "slug, version, name, purpose, stakeholders, concerns, parameters, whether it is pinned (engagement-local "
             "quick access) and, for a fork, its origin and whether it is stale. "
+            "Pass stakeholder to match a stakeholder's full label (case-insensitive) or artifact id. "
             "action='read' (slug=...): one viewpoint whole — description, content, stakeholders, "
             "concerns, representation types, a scope summary and a plain-language query_summary, "
             "so you see what it means before executing it. "
@@ -153,7 +158,10 @@ def register_query_viewpoint_tools(mcp: MCPServer) -> None:
         parameters: dict[str, object] | None = None,
         repo_root: str | None = None,
         repo_scope: RepoScope = "both",
+        stakeholder: str | None = None,
     ) -> dict[str, object]:
+        if stakeholder is not None and action != "list":
+            raise ValueError("stakeholder is only accepted with action='list'")
         roots = resolve_repo_roots(repo_scope=repo_scope, repo_root=repo_root, repo_preset=None, enterprise_root=None)
         merged_catalog = load_effective_viewpoint_catalog(roots)
 
@@ -168,7 +176,7 @@ def register_query_viewpoint_tools(mcp: MCPServer) -> None:
                 return {"viewpoint": _viewpoint_entry(definition, pinned_slugs=pinned_slugs, merged=merged_catalog)}
             entries = [
                 project(_viewpoint_entry(d, pinned_slugs=pinned_slugs, merged=merged_catalog), _LISTED)
-                for d in sorted(merged_catalog.entries, key=lambda d: d.slug)
+                for d in list_viewpoints(merged_catalog, stakeholder=stakeholder)
             ]
             return {"viewpoints": entries}
 

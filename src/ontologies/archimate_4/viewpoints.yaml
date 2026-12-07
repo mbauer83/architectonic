@@ -1451,8 +1451,8 @@ viewpoints:
   content:
   - coherence
   stakeholders:
-  - enterprise-architects
-  - operational-managers
+  - Enterprise Architects
+  - Operational Managers
   concerns:
   - what is affected if this element changes
   query:
@@ -1501,8 +1501,8 @@ viewpoints:
   content:
   - coherence
   stakeholders:
-  - enterprise-architects
-  - operational-managers
+  - Enterprise Architects
+  - Operational Managers
   concerns:
   - what does this element depend on
   query:
@@ -1551,8 +1551,8 @@ viewpoints:
   content:
   - coherence
   stakeholders:
-  - enterprise-architects
-  - infrastructure-architects
+  - Enterprise Architects
+  - Infrastructure Architects
   concerns:
   - what technology indirectly supports this process
   query:

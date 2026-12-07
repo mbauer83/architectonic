@@ -40218,7 +40218,10 @@ export interface operations {
     };
     viewpoints_list_viewpoints: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Match a stakeholder's full label (case-insensitive) or artifact id. */
+                stakeholder?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
