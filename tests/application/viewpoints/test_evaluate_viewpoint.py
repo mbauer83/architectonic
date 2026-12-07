@@ -187,6 +187,52 @@ class TestAnchorIds:
         by_id = {e.id: e.anchor_modeled_distance for e in result.entities}
         assert by_id == {"ENT@A": 0, "ENT@B": 1}
 
+    def test_anchored_limit_keeps_the_nearest_expanded_entities(self) -> None:
+        store = Store(
+            entities={f"ENT@{suffix}": entity(artifact_id=f"ENT@{suffix}") for suffix in ("A", "B", "X", "Y", "Z")},
+            connections=[
+                connection(artifact_id="CON@far", source="ENT@B", target="ENT@A"),
+                connection(artifact_id="CON@near-x", source="ENT@Z", target="ENT@X"),
+                connection(artifact_id="CON@near-y", source="ENT@Z", target="ENT@Y"),
+            ],
+        )
+        anchored = self._anchored_query()
+        assert anchored.entity_criteria is not None
+        other_primary = AttributeCondition(attribute="id", comparator="eq", value=ValueRef(literal="ENT@B"))
+        query = replace(
+            anchored,
+            entity_criteria=EntityCriteriaGroup(
+                conjunction="or", children=(*anchored.entity_criteria.children, other_primary),
+            ),
+            include_connected=(NeighborInclusion(),),
+        )
+        request = ViewpointExecutionRequest(query=query, parameters={"anchor": "ENT@Z"}, limit=4)
+        catalog = ViewpointCatalog.empty()
+        result = _run(request, catalog=catalog, read_access=store)
+        styled = project_viewpoint_repository(
+            None, query, catalog=catalog, read_access=store, registries=REGISTRIES,
+            parameters=request.parameters, limit=4, connection_limit=20,
+        )
+
+        assert [(row.id, row.anchor_modeled_distance) for row in result.entities] == [
+            ("ENT@B", None), ("ENT@Z", 0), ("ENT@X", 1), ("ENT@Y", 1),
+        ]
+        assert {item.item_id for item in styled.projection.items if item.item_kind == "entity"} == {
+            "ENT@B", "ENT@X", "ENT@Y", "ENT@Z",
+        }
+
+        unanchored = replace(
+            query, parameters=(), entity_criteria=replace(
+                query.entity_criteria, children=(
+                    other_primary, AttributeCondition(attribute="id", comparator="eq", value=ValueRef(literal="ENT@Z")),
+                ),
+            ),
+        )
+        legacy = _run(replace(request, query=unanchored, parameters=None), catalog=catalog, read_access=store)
+        assert [(row.id, row.anchor_modeled_distance) for row in legacy.entities] == [
+            ("ENT@A", None), ("ENT@B", None), ("ENT@X", None), ("ENT@Z", None),
+        ]
+
     def test_only_the_unmatched_anchored_expansion_warns(self) -> None:
         store = Store(
             entities={entity_id: entity(artifact_id=entity_id) for entity_id in ("ENT@A", "ENT@B")},

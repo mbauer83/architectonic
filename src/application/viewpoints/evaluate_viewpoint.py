@@ -23,8 +23,8 @@ from src.application.viewpoints.projection_retention import (
     RetainedProjection,
     connection_ends,
     entity_limit,
+    projection_anchor_distances,
     retained_connection_ids,
-    retained_entity_ids,
     retained_projection,
     retention_order,
 )
@@ -42,7 +42,6 @@ from src.application.viewpoints.viewpoint_resolution import (
 from src.domain.clock import utc_now_iso
 from src.domain.ontology_representation.artifact_types import EntityRecord
 from src.domain.viewpoints.viewpoint_aggregation import AggregateConnection
-from src.domain.viewpoints.viewpoint_anchor_distance import anchor_modeled_distances
 from src.domain.viewpoints.viewpoint_condition_validation import RegistrySnapshot
 from src.domain.viewpoints.viewpoint_deadline import ViewpointDeadline
 from src.domain.viewpoints.viewpoint_deadline import (
@@ -142,7 +141,8 @@ def project_viewpoint_repository(
         signal_capability=signal_capability,
         signal_warnings=(prepared.signal_warning,) if prepared.signal_warning else (),
     )
-    return retained_projection(projection, limit, connection_limit, read_access)
+    distances = projection_anchor_distances(projection, prepared.anchor_ids)
+    return retained_projection(projection, limit, connection_limit, read_access, distances=distances)
 
 
 def evaluate_viewpoint(
@@ -193,7 +193,8 @@ def evaluate_viewpoint(
         signal_warnings=(prepared.signal_warning,) if prepared.signal_warning else (),
     )
 
-    primary_ids, expanded_ids = retention_order(projection)
+    distances = projection_anchor_distances(projection, prepared.anchor_ids)
+    primary_ids, expanded_ids = retention_order(projection, distances)
     derived_match_hops_by_id = {
         item.item_id: item.derived_match_hops
         for item in projection.items
@@ -205,7 +206,8 @@ def evaluate_viewpoint(
         if item.item_kind == "entity" and item.column_values is not None
     }
     total_entity_count = len(primary_ids) + len(expanded_ids)
-    retained_id_set = retained_entity_ids(projection, limit)
+    retained_ids = (primary_ids + expanded_ids)[:limit]
+    retained_id_set = frozenset(retained_ids)
     retained_connection_set = retained_connection_ids(projection, retained_id_set, connection_limit, read_access)
     membership_by_id: dict[str, Membership] = {entity_id: "primary" for entity_id in primary_ids}
     membership_by_id.update({entity_id: "expanded" for entity_id in expanded_ids})
@@ -249,11 +251,9 @@ def evaluate_viewpoint(
         )
     connection_summaries.sort(key=lambda summary: summary.id)
 
-    distances = anchor_modeled_distances(prepared.anchor_ids, connection_summaries)
-
     retained_entities: list[EntityRecord] = []
     entity_summaries: list[EntityItemSummary] = []
-    for entity_id in sorted(retained_id_set):
+    for entity_id in retained_ids if prepared.anchor_ids else sorted(retained_ids):
         deadline.check()
         record = read_access.get_entity(entity_id)
         if record is None:
