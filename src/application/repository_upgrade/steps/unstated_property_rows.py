@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from src.application.repository_upgrade.ports import RepoUpgradeView, RepoUpgradeWriter
 from src.application.repository_upgrade.steps._frontmatter_scan import list_frontmatter_candidate_files
-from src.domain.repository.artifact_location import artifact_kind_at
+from src.domain.repository.artifact_location import artifact_kind_declared_at
 from src.domain.repository.properties_section import read_properties, without_unstated_values
 from src.domain.repository.repository_upgrade import AppliedFinding, ScannedSurface, UpgradeFinding
 
@@ -22,7 +22,8 @@ from src.domain.repository.repository_upgrade import AppliedFinding, ScannedSurf
 def _entity_files(view: RepoUpgradeView) -> list[tuple[str, str]]:
     found: list[tuple[str, str]] = []
     for rel in list_frontmatter_candidate_files(view):
-        if artifact_kind_at(rel) != "entity":
+        kind = artifact_kind_declared_at(rel)
+        if kind is None or not kind.states_properties_table:
             continue
         content = view.read_text(rel)
         if content is not None:
