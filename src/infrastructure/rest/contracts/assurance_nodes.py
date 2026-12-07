@@ -20,9 +20,15 @@ from typing import Any, Literal
 from pydantic import Field, RootModel
 
 from src.infrastructure.rest.contracts.assurance_analyses import AssuranceAnalysisSummary
-from src.infrastructure.rest.contracts.paging import PageEnvelope
+from src.infrastructure.rest.contracts.paging import PageBody, PageEnvelope
 from src.infrastructure.rest.contracts.verification import AssuranceVerificationFinding
 from src.infrastructure.rest.contracts.wire_shape import Closed
+
+
+class AssuranceEdgesAmongRequest(PageBody):
+    """The assurance node set for an induced subgraph, with optional paging."""
+
+    node_ids: list[str] = Field(description="Assurance node identifiers to look within. Unknown ids match nothing.")
 
 
 class AssuranceNodeRecord(Closed):

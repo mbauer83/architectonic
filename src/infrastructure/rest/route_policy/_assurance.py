@@ -174,6 +174,10 @@ NODE_ROWS: tuple[RouteRow, ...] = (
         mutation_domain="assurance",
     ),
     RouteRow(
+        "POST", "/api/assurance/edges/among", "operation", "assurance_list_edges_among", TYPED,
+        timeout_class="derived-graph", response=PAGE,
+    ),
+    RouteRow(
         "DELETE", "/api/assurance/edges/{edge_id}", "detail", "assurance_delete_edge", BODYLESS,
         identity_parameters=("edge_id",), mutation_domain="assurance",
     ),

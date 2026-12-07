@@ -104,6 +104,7 @@ export const OPERATION_SUMMARIES: Readonly<Record<string, string>> = {
   "assurance_list_baselines": "List Baselines",
   "assurance_list_diagrams": "List Assurance Diagrams",
   "assurance_list_edges": "List Assurance Edges",
+  "assurance_list_edges_among": "List Assurance Edges Among",
   "assurance_list_groups": "List Groups",
   "assurance_list_gsn_publications": "List Gsn Publications",
   "assurance_list_nodes": "List Assurance Nodes",

@@ -137,7 +137,9 @@ class TestEdgeListEnrichment:
         client = _client(store, "TLP:RED")
 
         def among(*node_ids: str) -> set[str]:
-            body = client.get("/api/assurance/edges", params={"among": ",".join(node_ids)}).json()
+            answer = client.post("/api/assurance/edges/among", json={"node_ids": node_ids})
+            assert answer.status_code == 200
+            body = answer.json()
             assert body["total"] == len(body["items"])
             return {edge["edge_id"] for edge in body["items"]}
 
@@ -149,7 +151,31 @@ class TestEdgeListEnrichment:
     def test_among_never_names_an_edge_to_a_withheld_node(self, seeded) -> None:  # type: ignore[no-untyped-def]
         store, ids, edges = seeded
         client = _client(store, "TLP:AMBER")
-        answer = client.get("/api/assurance/edges", params={"among": ",".join(ids.values())})
+        answer = client.post("/api/assurance/edges/among", json={"node_ids": list(ids.values())})
+        assert answer.status_code == 200
+        assert answer.headers["Cache-Control"] == "no-store"
+        assert answer.json() == client.get("/api/assurance/edges").json()
         assert answer.json()["total"] == 1
         assert edges["hidden"] not in answer.text
         assert ids["red_loss"] not in answer.text
+
+    def test_among_continues_from_the_cursor_in_the_body(self, seeded) -> None:  # type: ignore[no-untyped-def]
+        store, ids, edges = seeded
+        client = _client(store, "TLP:RED")
+        route = "/api/assurance/edges/among"
+        request = {"node_ids": list(ids.values()), "limit": 1}
+        first = client.post(route, json=request)
+        assert first.status_code == 200
+        assert first.json()["total"] == 2
+        assert first.json()["next_cursor"] is not None
+        second = client.post(route, json={**request, "cursor": first.json()["next_cursor"]})
+        assert second.status_code == 200
+        assert second.json()["next_cursor"] is None
+        assert [page.json()["items"][0]["edge_id"] for page in (first, second)] == sorted(edges.values())
+
+    def test_collection_get_no_longer_filters_by_among(self, seeded) -> None:  # type: ignore[no-untyped-def]
+        store, ids, _edges = seeded
+        client = _client(store, "TLP:RED")
+        answer = client.get("/api/assurance/edges", params={"among": ids["hazard"]})
+        assert answer.status_code == 200
+        assert answer.json()["total"] == 2
