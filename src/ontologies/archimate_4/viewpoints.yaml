@@ -816,7 +816,7 @@ viewpoints:
   description: 'Goal Realization (Table C-16, realization). Assessed targets are goals: a goal is REALIZED
     iff it has an incoming archimate-realization (direct, or derived up to 4 modeled hops); realized targets
     band green and unrealized ones red, while the elements realizing them are included as unbanded context.
-    Shows existing realization links only — it does not isolate gaps; use the coverage-gap views for gap
+    Shows existing realization links only — it does not isolate gaps; use motivation-coverage for gap
     analysis. Starting point for modeling, not a normative or exhaustive list.'
   purpose:
   - designing
@@ -911,7 +911,7 @@ viewpoints:
     a requirement is REALIZED iff it has an incoming archimate-realization (direct, or derived up to 4
     modeled hops); realized targets band green and unrealized ones red, while the elements realizing them
     are included as unbanded context. Shows existing realization links only — it does not isolate gaps;
-    use the requirements-coverage-gaps view for gap analysis. Starting point for modeling, not a normative
+    use requirements-without-realization for gap analysis. Starting point for modeling, not a normative
     or exhaustive list.'
   purpose:
   - designing
@@ -1190,8 +1190,8 @@ viewpoints:
   description: 'Outcome Realization (Table C-22, realization). Assessed targets are outcomes: a outcome
     is REALIZED iff it has an incoming archimate-realization (direct, or derived up to 4 modeled hops);
     realized targets band green and unrealized ones red, while the elements realizing them are included
-    as unbanded context. Shows existing realization links only — it does not isolate gaps; use the coverage-gap
-    views for gap analysis. Starting point for modeling, not a normative or exhaustive list.'
+    as unbanded context. Shows existing realization links only — it does not isolate gaps; use motivation-coverage
+    for gap analysis. Starting point for modeling, not a normative or exhaustive list.'
   purpose:
   - designing
   - deciding
@@ -1617,12 +1617,14 @@ viewpoints:
     representation: diagram
   representation_types:
   - archimate-layered
-- slug: requirements-coverage-gaps
+- slug: requirements-without-realization
   version: 1
-  name: Requirements Coverage (gaps)
-  description: 'Coverage table over every requirement: a requirement with no incoming archimate-realization
-    (direct, or derived up to 4 modeled hops) is badged critical — the gap set. Realized requirements
-    are badged positive. The critical rule''s applied count in the execution outcomes IS the gap count.'
+  name: Requirements Without Realization
+  description: 'The requirements that no element is modelled to realize: each requirement with no incoming
+    archimate-realization connection. The condition reads the modelled connections only, so the result
+    is the gap list itself, the same on every surface, and it answers in milliseconds. A requirement
+    realized only through a longer chain counts as a gap here; motivation-coverage judges whole chains.
+    Narrow it to groups with group and to lifecycle states with status.'
   purpose:
   - deciding
   - informing
@@ -1630,7 +1632,6 @@ viewpoints:
   - overview
   stakeholders:
   - Enterprise Architects
-  - ICT Architects
   - Business Analysts
   - Requirements Managers
   concerns:
@@ -1647,6 +1648,45 @@ viewpoints:
         attribute: type
         comparator: eq
         value: requirement
+      - kind: condition
+        attribute: group
+        comparator: in
+        value:
+          from: parameter
+          name: group
+      - kind: condition
+        attribute: status
+        comparator: in
+        value:
+          from: parameter
+          name: status
+      - kind: incident
+        direction: incoming
+        traversal: direct
+        connection_criteria:
+          kind: group
+          conjunction: and
+          children:
+          - kind: condition
+            attribute: type
+            comparator: eq
+            value: archimate-realization
+        negate: true
+    connections:
+      enabled: false
+    parameters:
+    - name: group
+      type: slug
+      cardinality: many
+      min_items: 1
+      required: false
+      description: Restrict the list to these model groups. Omit to list every group.
+    - name: status
+      type: string
+      cardinality: many
+      min_items: 1
+      required: false
+      description: Restrict the list to these lifecycle states, such as draft or active. Omit to list every state.
   presentation:
     representation: table
     target_types:
@@ -1659,43 +1699,13 @@ viewpoints:
     - label: Group
       source: group
     group_by: group
-    styling_rules:
-    - capability: badges
-      applies_to:
-      - requirement
-      mode: match
-      match_criteria:
-        kind: group
-        conjunction: and
-        children:
-        - kind: incident
-          direction: incoming
-          traversal: both
-          max_hops: 4
-          connection_criteria: *id002
-      value: positive
-    - capability: badges
-      applies_to:
-      - requirement
-      mode: match
-      match_criteria:
-        kind: group
-        conjunction: and
-        children:
-        - kind: incident
-          direction: incoming
-          traversal: both
-          max_hops: 4
-          connection_criteria: *id002
-          negate: true
-      value: critical
-- slug: component-traceability-gaps
+- slug: components-without-trace
   version: 1
-  name: Component Traceability (gaps)
-  description: 'Coverage table over every application component: a component conforms iff a forward structural
-    chain (composition/aggregation/assignment/realization, direct or derived up to 4 modeled hops) reaches
-    a goal or requirement; non-conforming components are badged critical — the gap set. The critical rule''s
-    applied count in the execution outcomes IS the gap count.'
+  name: Components Without Trace
+  description: 'The application components that trace to no requirement or goal: each component with no
+    outgoing composition, aggregation, assignment or realization connection to a requirement or a goal.
+    The condition reads the modelled connections only, so the result is the gap list itself, the same
+    on every surface. Narrow it to groups with group.'
   purpose:
   - deciding
   - informing
@@ -1718,6 +1728,47 @@ viewpoints:
         attribute: type
         comparator: eq
         value: application-component
+      - kind: condition
+        attribute: group
+        comparator: in
+        value:
+          from: parameter
+          name: group
+      - kind: incident
+        direction: outgoing
+        traversal: direct
+        connection_criteria:
+          kind: group
+          conjunction: and
+          children:
+          - kind: condition
+            attribute: type
+            comparator: in
+            value:
+            - archimate-composition
+            - archimate-aggregation
+            - archimate-assignment
+            - archimate-realization
+        endpoint_criteria:
+          kind: group
+          conjunction: and
+          children:
+          - kind: condition
+            attribute: type
+            comparator: in
+            value:
+            - goal
+            - requirement
+        negate: true
+    connections:
+      enabled: false
+    parameters:
+    - name: group
+      type: slug
+      cardinality: many
+      min_items: 1
+      required: false
+      description: Restrict the list to these model groups. Omit to list every group.
   presentation:
     representation: table
     target_types:
@@ -1730,58 +1781,175 @@ viewpoints:
     - label: Group
       source: group
     group_by: group
-    styling_rules:
-    - capability: badges
-      applies_to:
-      - application-component
-      mode: match
-      match_criteria:
+- slug: group-overview
+  version: 1
+  name: Group Overview
+  description: 'Everything one model group holds, and the connections modelled among it: what an area
+    contains and how its parts relate. No derived connection is drawn, so the picture holds the
+    relations someone stated.'
+  purpose:
+  - informing
+  content:
+  - overview
+  stakeholders:
+  - Enterprise Architects
+  - Solution Architects
+  - Domain Architects
+  concerns:
+  - reduction of complexity
+  - dependencies
+  selection_mode: query
+  query:
+    query_schema: 1
+    entity_criteria:
+      kind: group
+      conjunction: and
+      children:
+      - kind: condition
+        attribute: group
+        comparator: in
+        value:
+          from: parameter
+          name: group
+    connections:
+      traversal: direct
+    parameters:
+    - name: group
+      type: slug
+      cardinality: many
+      min_items: 1
+      required: true
+      description: The model group to show, or several.
+  presentation:
+    representation: exploration
+    group_by: type
+- slug: deployment
+  version: 1
+  name: Deployment
+  description: 'The technology-domain elements, nodes, system software, devices, artifacts, networks and
+    paths, with the connections modelled among them: what is deployed and what runs on what. A function,
+    process, service, event, role or collaboration of the common domain is included when it is specialized
+    as a technology one, and left out otherwise. Narrow it to groups with group.'
+  purpose:
+  - informing
+  - designing
+  content:
+  - coherence
+  stakeholders:
+  - Infrastructure Architects
+  - Solution Architects
+  - Operational Managers
+  concerns:
+  - structure of application platforms and how they relate to supporting technology
+  - stability
+  selection_mode: query
+  query:
+    query_schema: 1
+    entity_criteria:
+      kind: group
+      conjunction: and
+      children:
+      - kind: group
+        conjunction: or
+        children:
+        - kind: condition
+          attribute: domain
+          comparator: eq
+          value: technology
+        - kind: condition
+          attribute: specialization
+          comparator: in
+          value:
+          - technology-collaboration
+          - technology-event
+          - technology-function
+          - technology-process
+          - technology-role
+          - technology-service
+      - kind: condition
+        attribute: group
+        comparator: in
+        value:
+          from: parameter
+          name: group
+    connections:
+      traversal: direct
+    parameters:
+    - name: group
+      type: slug
+      cardinality: many
+      min_items: 1
+      required: false
+      description: Restrict the picture to these model groups. Omit to show every group.
+  presentation:
+    representation: exploration
+    group_by: group
+- slug: data-access
+  version: 1
+  name: Data Access
+  description: 'Who reads or writes one element, or what one element reads and writes: the anchor and
+    every element joined to it by a modelled archimate-access connection, with those connections. Anchor
+    it on a data object to see its readers and writers, or on a component or a behaviour to see the
+    data it accesses.'
+  purpose:
+  - informing
+  - deciding
+  content:
+  - details
+  stakeholders:
+  - Information Architects
+  - Application Architects
+  - Solution Architects
+  concerns:
+  - structure and dependencies of the used data and information
+  - impact of change
+  selection_mode: query
+  query:
+    query_schema: 1
+    entity_criteria:
+      kind: group
+      conjunction: and
+      children:
+      - kind: condition
+        attribute: id
+        comparator: eq
+        value:
+          from: parameter
+          name: anchor
+    include_connected:
+    - connection_criteria:
         kind: group
         conjunction: and
         children:
-        - kind: incident
-          direction: outgoing
-          traversal: both
-          max_hops: 4
-          connection_criteria: &id005
-            kind: group
-            conjunction: and
-            children:
-            - kind: condition
-              attribute: type
-              comparator: in
-              value:
-              - archimate-composition
-              - archimate-aggregation
-              - archimate-assignment
-              - archimate-realization
-          endpoint_criteria: &id006
-            kind: group
-            conjunction: and
-            children:
-            - kind: condition
-              attribute: type
-              comparator: in
-              value:
-              - goal
-              - requirement
-      value: positive
-    - capability: badges
-      applies_to:
-      - application-component
-      mode: match
-      match_criteria:
+        - kind: condition
+          attribute: type
+          comparator: eq
+          value: archimate-access
+    connections:
+      traversal: direct
+      criteria:
         kind: group
         conjunction: and
         children:
-        - kind: incident
-          direction: outgoing
-          traversal: both
-          max_hops: 4
-          connection_criteria: *id005
-          endpoint_criteria: *id006
-          negate: true
-      value: critical
+        - kind: condition
+          attribute: type
+          comparator: eq
+          value: archimate-access
+    parameters:
+    - name: anchor
+      type: entity-id
+      required: true
+      description: The data object whose readers and writers are listed, or the element whose data access is listed
+  presentation:
+    representation: table
+    columns:
+    - label: Element
+      source: name
+    - label: Type
+      source: type
+    - label: Group
+      source: group
+    group_by: type
 - slug: security-posture
   version: 1
   name: Security Posture
@@ -1845,8 +2013,8 @@ viewpoints:
     constituent is, because an aggregate is not realized -- its constituents are. A direct requirement -influence-> goal is a shortcut branch (gap, flagged);
     a plain association is reported as ambiguous rather than asserted as realization. The
     behaviour/business/application columns are DIAGNOSTIC observations, never gaps — an
-    application-only requirement passes overall. Complements requirements-coverage-gaps, which
-    answers the narrower question "does this requirement have any incoming realization?".'
+    application-only requirement passes overall. Complements requirements-without-realization, which
+    answers the narrower question "does any element realize this requirement directly?".'
   purpose:
   - deciding
   - informing

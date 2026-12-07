@@ -80,10 +80,13 @@ def test_no_common_type_scope_ever_uses_a_domain_condition_to_layer_scope() -> N
     # layer-scope via a `domain` condition, since it would silently exclude domain-neutral
     # common entities) — it doesn't bind a real, user-authored engagement viewpoint that
     # may exist alongside the shipped library in this environment's configured workspace.
+    # It binds the diagram scopes, which stand for a layer: a question viewpoint selects its answer, and
+    # one that conditions on `domain` says in its description what it leaves out (`deployment` takes a
+    # common-domain element by its technology specialization).
     shipped_only = load_module_viewpoint_catalog(_ARCH_PACKAGE_DIR)
     core_element_slugs = {"layered", "requirements-realization", "outcome-realization"}
     for definition in shipped_only.entries:
-        if definition.slug in core_element_slugs or definition.query is None:
+        if definition.slug in core_element_slugs or definition.query is None or definition.role == "question":
             continue
         for child in definition.query.entity_criteria.children:
             if isinstance(child, AttributeCondition):
