@@ -277,19 +277,12 @@ def artifact_edit_diagram(
         out["deleted_diagram"] = result.deleted_diagram
         return out
 
-    states_membership = entity_ids is not None or connection_ids is not None or authored_groupings is not None
-    # A body the model generates is drawn again with the options an edit states, as for a membership.
-    redraws_for_options = rendering_options is not None and not states_membership and puml is None and (
-        artifact_write_ops.rendering_options_redraw_the_body(root, verifier, artifact_id))
-    if puml is None and (states_membership or redraws_for_options):
-        # Membership or grouping stated without a body: the picture is regenerated from it, so a
-        # removal is a removal and a box appears. Composed into this same edit rather than written
-        # separately, so anything else the call carries still applies. A diagram whose body is not
-        # the generator's to rewrite is refused.
-        puml, entity_ids, connection_ids, authored_groupings = artifact_write_ops.rendered_membership(
-            repo_root=root, store=repo_cached(key), verifier=verifier, artifact_id=artifact_id,
-            entity_ids=entity_ids, connection_ids=connection_ids, authored_groupings=authored_groupings,
-            manual_layout=manual_layout, diagram_entities=diagram_entities, rendering_options=rendering_options)
+    # Membership, groupings or options stated without a body: the picture is regenerated from them, composed
+    # into this same edit so anything else the call carries still applies. One function for every surface.
+    puml, entity_ids, connection_ids, authored_groupings = artifact_write_ops.drawn_for_edit(
+        repo_root=root, store=repo_cached(key), verifier=verifier, artifact_id=artifact_id, puml=puml,
+        entity_ids=entity_ids, connection_ids=connection_ids, authored_groupings=authored_groupings,
+        manual_layout=manual_layout, diagram_entities=diagram_entities, rendering_options=rendering_options)
 
     kwargs: dict[str, Any] = {
         k: v for k, v in (

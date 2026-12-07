@@ -267,14 +267,9 @@ def _apply_single_edit(
             **_document_changes(item),
         )
     if op == "edit_diagram":
-        return artifact_write_ops.edit_diagram(
-            assert_write_root=assert_engagement_write_root,
-            repo_root=staged_root,
-            verifier=verifier,
-            clear_repo_caches=clear_repo_caches,
-            artifact_id=str(item["artifact_id"]),
-            dry_run=False,
-            **_changes(item, "diagram"),
+        return _apply_diagram_edit(
+            item=item, registry=registry, verifier=verifier, clear_repo_caches=clear_repo_caches,
+            staged_root=staged_root,
         )
     if op == "create_diagram":
         stated: dict[str, Any] = {key: value for key, value in item.items() if key not in {"op", "_ref"}}
@@ -313,4 +308,42 @@ def _apply_single_edit(
         connection_type=item["connection_type"],
         dry_run=False,
         **_changes(item, "connection"),
+    )
+
+
+def _apply_diagram_edit(
+    *,
+    item: dict[str, Any],
+    registry: ArtifactRegistry,
+    verifier: ArtifactVerifier,
+    clear_repo_caches: Callable[[Path], None],
+    staged_root: Path,
+):
+    """A diagram edit drawn as the single tool draws it (`drawn_for_edit`), over the batch's staged model.
+
+    A stated membership, grouping or rendering option without a body regenerates a body the model
+    generates; written as stated, the lists changed and the picture did not.
+    """
+    artifact_id = str(item["artifact_id"])
+    changes = _changes(item, "diagram")
+    drawn = artifact_write_ops.drawn_for_edit(
+        repo_root=staged_root, store=registry.store, verifier=verifier, artifact_id=artifact_id,
+        puml=changes.get("puml"), entity_ids=changes.get("entity_ids_used"),
+        connection_ids=changes.get("connection_ids_used"), authored_groupings=changes.get("authored_groupings"),
+        manual_layout=changes.get("manual_layout"), diagram_entities=changes.get("diagram_entities"),
+        rendering_options=changes.get("rendering_options"),
+    )
+    for field, value in zip(
+        ("puml", "entity_ids_used", "connection_ids_used", "authored_groupings"), drawn, strict=True,
+    ):
+        if value is not None:
+            changes[field] = value
+    return artifact_write_ops.edit_diagram(
+        assert_write_root=assert_engagement_write_root,
+        repo_root=staged_root,
+        verifier=verifier,
+        clear_repo_caches=clear_repo_caches,
+        artifact_id=artifact_id,
+        dry_run=False,
+        **changes,
     )
