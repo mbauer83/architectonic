@@ -97,6 +97,11 @@ def matches_diagram_sets(rec: DiagramRecord, types: set[str], statuses: set[str]
     return (not types or rec.artifact_type in types) and (not statuses or rec.status in statuses)
 
 
+def matches_document_sets(rec: DocumentRecord, types: set[str], statuses: set[str]) -> bool:
+    """A document's type is its `doc_type`; a type filter narrows documents as it narrows every other kind."""
+    return (not types or rec.doc_type in types) and (not statuses or rec.status in statuses)
+
+
 # ---------------------------------------------------------------------------
 # Graph helpers
 # ---------------------------------------------------------------------------
