@@ -16,19 +16,6 @@ _CATALOGS = build_runtime_catalogs(get_module_registry())
 _DEFINITIONS_BY_SLUG = {d.slug: d for d in _CATALOGS.viewpoints.entries}
 
 _CORE_ELEMENT_SLUGS = frozenset({"layered"})
-# Custom, non-spec definitions shipped alongside the standard library — they have no
-# ArchiMate spec table to compare against, so they're excluded here.
-_CUSTOM_SLUGS = frozenset(
-    {
-        "element-dependents",
-        "element-dependencies",
-        "process-technology-support",
-        "requirements-coverage-gaps",
-        "component-traceability-gaps",
-        "security-posture",
-        "motivation-coverage",
-    }
-)
 # The realization family deliberately deviates from the bare spec tables: each member
 # assesses ONE target population (banded realized/unrealized) and includes its realizers
 # as unbanded context, instead of rendering an undifferentiated type/domain dump. Their
@@ -46,7 +33,8 @@ def test_every_table_has_a_shipped_definition() -> None:
     # must not be sensitive to whatever real engagement/enterprise content this
     # environment's configured workspace happens to have alongside the shipped library.
     shipped_only = load_module_viewpoint_catalog(_ARCH_PACKAGE_DIR)
-    shipped = {d.slug for d in shipped_only.entries} - _CUSTOM_SLUGS
+    # A question viewpoint is this tool's own; only the diagram scopes transcribe an ArchiMate table.
+    shipped = {d.slug for d in shipped_only.entries if d.role == "diagram-scope"}
     tables = {table.slug for table in STANDARD_VIEWPOINT_TABLES}
     assert shipped == tables
 
