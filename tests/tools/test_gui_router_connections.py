@@ -315,6 +315,7 @@ class TestConnectionsAmong:
         response = sync_client.request("GET", "/api/connections/among", params={"entity_ids": SRC_ID})
 
         assert response.status_code == 405
+        assert response.headers["Allow"] == "POST"
 
 
 class TestGetNeighbors:

@@ -1,28 +1,32 @@
 import { Either, Schema } from 'effect'
 import { apiUrl } from '../../adapters/http/apiAddress'
+import { fetchWithTimeout } from '../../adapters/http/httpTransport'
+import { LARGEST_PAGE } from '../../adapters/http/pageWalk'
 import { AssuranceEdgeListSchema, type AssuranceEnrichedEdge } from '../../domain/schemas/assurance'
 
 /**
  * Every assurance edge with both ends among *nodeIds*: what a picture of those nodes draws.
  *
  * A node's neighbourhood names the edges of the nodes the traversal stood on, so an edge between two
- * of its neighbours is in no neighbourhood until one of them is expanded. This asks the edge listing
- * for the set as one question (`?among=`), the way the architecture explorer asks for the connections
- * among its entities, and walks every page.
+ * of its neighbours is in no neighbourhood until one of them is expanded. The among operation
+ * takes the node set in the request body and returns the edges page by page.
  *
  * Quiet on failure: the neighbourhood is already drawn and stays true without these, so a refusal — a
  * store locked meanwhile, a request the server would not take — leaves the picture as the traversal
  * gave it rather than taking it away.
  */
 export const fetchAssuranceEdgesAmong = async (
-  nodeIds: readonly string[], request: typeof fetch = fetch,
+  nodeIds: readonly string[], request: typeof fetchWithTimeout = fetchWithTimeout,
 ): Promise<readonly AssuranceEnrichedEdge[]> => {
   if (nodeIds.length < 2) return []
   const found: AssuranceEnrichedEdge[] = []
   let cursor: string | null = null
   do {
-    const query = new URLSearchParams({ among: nodeIds.join(','), ...(cursor ? { cursor } : {}) })
-    const page = await request(apiUrl(`/api/assurance/edges?${query.toString()}`))
+    const page = await request(apiUrl('/api/assurance/edges/among'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ node_ids: nodeIds, limit: LARGEST_PAGE, cursor: cursor ?? undefined }),
+    })
       .then(async (response) => (response.ok ? await response.json() as unknown : null))
       .catch(() => null)
     const decoded = Schema.decodeUnknownEither(AssuranceEdgeListSchema)(page)
@@ -43,7 +47,7 @@ export const fetchAssuranceEdgesAmong = async (
 export const addEdgesAmong = async (
   drawnIds: () => readonly string[],
   addEdge: (edge: { source: string; target: string; connType: string }) => void,
-  request: typeof fetch = fetch,
+  request: typeof fetchWithTimeout = fetchWithTimeout,
 ): Promise<void> => {
   const among = await fetchAssuranceEdgesAmong(drawnIds(), request)
   const drawn = new Set(drawnIds())

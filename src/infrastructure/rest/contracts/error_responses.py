@@ -28,8 +28,10 @@ from typing import TYPE_CHECKING, Any
 from fastapi import HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.routing import iter_route_contexts
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.requests import Request
+from starlette.routing import Match, Route
 
 from src.application.artifacts.write_effects import OutsideYourScope
 from src.infrastructure.git.credential_refusal import GitCredentialsRequired
@@ -189,6 +191,20 @@ def _detail_message(detail: object) -> str:
     return str(detail)
 
 
+def _allowed_methods(request: Request) -> set[str]:
+    """Collect matching methods, giving a literal address priority over an identity template."""
+    literal: set[str] = set()
+    parameterized: set[str] = set()
+    for route in iter_route_contexts(request.app.routes):
+        if not isinstance(route.original_route, Route) or not route.methods:
+            continue
+        match, _ = route.matches(request.scope)
+        if match is not Match.NONE:
+            methods = parameterized if route.param_convertors else literal
+            methods.update(route.methods)
+    return literal or parameterized
+
+
 async def http_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """Every ``HTTPException`` raise site, mapped into the envelope with its status kept.
 
@@ -205,10 +221,18 @@ async def http_exception_handler(request: Request, exc: Exception) -> JSONRespon
         if code in ("forbidden", "write_rejected")
         else None
     )
+    headers = dict(exc.headers or {})
+    if exc.status_code == 405:
+        # Starlette's first partial match supplies only that route's methods.
+        allowed = _allowed_methods(request)
+        if allowed:
+            headers = {key: value for key, value in headers.items() if key.lower() != "allow"}
+            headers["Allow"] = ", ".join(sorted(allowed))
     return _envelope(
         exc.status_code,
         ErrorBody(code=code, message=message, details=details, request_id=request_id),
         request_id=request_id,
+        extra=headers,
     )
 
 

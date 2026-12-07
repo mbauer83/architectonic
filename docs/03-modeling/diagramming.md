@@ -422,7 +422,7 @@ one step away that this diagram does not draw, and **Derived** counts the relati
 from the drawn ones, certain and potential (see [Impact analysis](impact-analysis.md)).
 
 **Animate** runs the direction of flow along the lit lines and stays on until it is switched off.
-In a browser set to reduced motion it stays off, and the arrowheads carry the direction.
+With reduced motion enabled, a previously enabled flow is shown with still emphasis, and the arrowheads show its direction.
 
 **Frame the reading** (`F`) zooms to what is lit. **Copy link** copies an address that restores the
 selection, the reach and the window; the address bar carries the same three as you read, and the

@@ -39,7 +39,7 @@ def _admissible_anchor(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(anchor_module, "anchor_reader_for", lambda *a, **k: _Admissible())
 
 
-_CTX_PATH = "src.infrastructure.rest.routers.assurance._signals_routes.get_assurance_context"
+_CTX_PATH = "src.infrastructure.rest.routers.assurance._signal_access.get_assurance_context"
 
 _BOM: dict[str, Any] = {
     "bomFormat": "CycloneDX",

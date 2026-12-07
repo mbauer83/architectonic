@@ -36,6 +36,7 @@ OPERATIONS = (
     Operation("assurance_read_failure_mode_factors", "read", r.node, "assurance_fmea_factors", cost="light"),
     Operation("assurance_read_node_neighbors", "read", r.node, cost="heavy"),
     named_tool("assurance_list_edges", "read", r.store, cost="light"),
+    Operation("assurance_list_edges_among", "read", r.store, cost="heavy"),
     Operation("assurance_create_edge", "write", r.store, "assurance_add_edge", cost="light"),
     named_tool("assurance_delete_edge", "write", r.store_item("edge", "edge_id"), irreversible=True, cost="light"),
     Operation("assurance_read_edge_catalog", "read", r.deployment, cost="light"),

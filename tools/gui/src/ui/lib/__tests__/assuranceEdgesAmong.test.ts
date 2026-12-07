@@ -12,24 +12,33 @@ const page = (items: unknown[], next_cursor: string | null = null) =>
   ({ ok: true, json: () => Promise.resolve({ items, next_cursor, total: items.length, visibility_limited: false }) })
 
 const serving = (...answers: unknown[]) => {
-  const request = vi.fn<(address: string) => Promise<unknown>>(() => Promise.resolve(answers.shift()))
-  const asked = () => request.mock.calls.map(([address]) => new URL(address, 'http://x').searchParams)
+  const request = vi.fn<(address: string, init?: RequestInit) => Promise<unknown>>(
+    () => Promise.resolve(answers.shift()),
+  )
+  const asked = () => request.mock.calls.map(([, init]) => {
+    if (typeof init?.body !== 'string') throw new TypeError('Expected a JSON request body')
+    return JSON.parse(init.body) as { node_ids: string[]; cursor?: string }
+  })
   return { request: request as unknown as typeof fetch, asked, calls: request }
 }
 
 describe('the assurance edges among a set of nodes', () => {
   it('asks the edge listing for the set as one question', async () => {
-    const { request, asked } = serving(page([edge('E1', 'A', 'B')]))
+    const { request, asked, calls } = serving(page([edge('E1', 'A', 'B')]))
     const found = await fetchAssuranceEdgesAmong(['A', 'B', 'C'], request)
     expect(found.map((one) => one.edge_id)).toEqual(['E1'])
-    expect(asked().map((query) => [query.get('among'), query.get('cursor')])).toEqual([['A,B,C', null]])
+    expect(calls).toHaveBeenCalledWith('/api/assurance/edges/among', expect.objectContaining({
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    }))
+    expect(asked()).toEqual([expect.objectContaining({ node_ids: ['A', 'B', 'C'] })])
   })
 
   it('walks every page', async () => {
     const { request, asked } = serving(page([edge('E1', 'A', 'B')], 'after-1'), page([edge('E2', 'B', 'C')]))
     const found = await fetchAssuranceEdgesAmong(['A', 'B', 'C'], request)
     expect(found.map((one) => one.edge_id)).toEqual(['E1', 'E2'])
-    expect(asked().map((query) => query.get('cursor'))).toEqual([null, 'after-1'])
+    expect(asked().map((body) => body.cursor)).toEqual([undefined, 'after-1'])
   })
 
   it('asks nothing of fewer than two nodes, which have no edge among them to find', async () => {

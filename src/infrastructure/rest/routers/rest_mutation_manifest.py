@@ -204,6 +204,13 @@ NON_MUTATING_REST_OPERATIONS: frozenset[str] = frozenset({
 })
 
 
+#: Assurance reads that carry their input in a body and leave the confidential store untouched.
+NON_MUTATING_ASSURANCE_REST_OPERATIONS: frozenset[str] = frozenset({
+    "assurance_export_aibom",
+    "assurance_list_edges_among",
+})
+
+
 def build_rest_request(operation_id: str) -> MutationRequest:
     """Build the MutationRequest for a manifested operation from the configured roots.
 

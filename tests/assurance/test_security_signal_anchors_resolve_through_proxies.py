@@ -133,7 +133,7 @@ def rest(ctx: _Context) -> Iterator[TestClient]:
     from src.infrastructure.rest.routers.assurance._signal_deletion_routes import signal_deletion_router
     from src.infrastructure.rest.routers.assurance._signals_routes import signals_router
 
-    with patch("src.infrastructure.rest.routers.assurance._signals_routes.get_assurance_context", return_value=ctx):
+    with patch("src.infrastructure.rest.routers.assurance._signal_access.get_assurance_context", return_value=ctx):
         yield TestClient(build_api_app(signals_router, signal_deletion_router), raise_server_exceptions=False)
 
 

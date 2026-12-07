@@ -13,7 +13,7 @@ import { walkEveryPage, type PageEnvelope } from '../../adapters/http/pageWalk'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
-  emptyMessage, groupByComponent, vulnerabilityKey, vulnerabilityLabel, withheldNote,
+  emptyMessage, findingVex, groupByComponent, vulnerabilityKey, vulnerabilityLabel, withheldNote,
   type FindingsPayload, type SecurityFinding,
 } from './SecurityFindingsView.helpers'
 import { entityDetailRoute } from '../router/artifactRoutes'
@@ -31,7 +31,10 @@ const payload = ref<FindingsPayload | null>(null)
 const loading = ref(false)
 const error = ref<string | null>(null)
 
-const groups = computed(() => groupByComponent(payload.value?.items ?? []))
+const groups = computed(() => groupByComponent(payload.value?.items ?? []).map((group) => ({
+  ...group,
+  findings: group.findings.map((finding) => ({ ...finding, vex: findingVex(finding) })),
+})))
 const withheld = computed(() => (payload.value ? withheldNote(payload.value) : null))
 const empty = computed(() => (payload.value ? emptyMessage(payload.value) : null))
 
@@ -134,6 +137,7 @@ watch(anchorId, load, { immediate: true })
             <col class="col-severity">
             <col class="col-cvss">
             <col class="col-applicability">
+            <col class="col-vex">
           </colgroup>
           <thead>
             <tr>
@@ -148,6 +152,9 @@ watch(anchorId, load, { immediate: true })
               </th>
               <th scope="col">
                 Applicability
+              </th>
+              <th scope="col">
+                VEX assessment
               </th>
             </tr>
           </thead>
@@ -173,6 +180,21 @@ watch(anchorId, load, { immediate: true })
               </td>
               <td>{{ finding.cvss_score ?? '—' }}</td>
               <td>{{ finding.applicability ?? 'applicable' }}</td>
+              <td>
+                <details
+                  v-if="finding.vex.details"
+                  class="vex-detail"
+                >
+                  <summary>{{ finding.vex.statusLabel }}</summary>
+                  <dl>
+                    <dt>Justification</dt>
+                    <dd>{{ finding.vex.details.justification || 'No justification recorded' }}</dd>
+                    <dt>Author</dt>
+                    <dd>{{ finding.vex.details.author }}</dd>
+                  </dl>
+                </details>
+                <span v-else>{{ finding.vex.statusLabel }}</span>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -203,6 +225,11 @@ table { width: 100%; border-collapse: collapse; font-size: 0.9rem;
 .col-severity { width: 7.5rem; }
 .col-cvss { width: 5rem; }
 .col-applicability { width: 9rem; }
+.col-vex { width: 12rem; }
+.vex-detail summary { cursor: pointer; }
+.vex-detail dl { margin: 0.4rem 0 0; }
+.vex-detail dt { font-weight: 600; }
+.vex-detail dd { margin: 0 0 0.4rem; overflow-wrap: anywhere; }
 /* Fixed layout will not grow for a long id, so wrap instead of overflowing. */
 tbody td:first-child { overflow-wrap: anywhere; }
 th { text-align: left; font-weight: 600; color: var(--muted);

@@ -2010,11 +2010,6 @@ export interface paths {
         /**
          * List Assurance Edges
          * @description One page of the edges whose both ends this reader may see, by edge id, endpoints named.
-         *
-         *     ``among`` is a comma-separated set of node ids and keeps the edges with both ends in it: the
-         *     edges a picture of those nodes draws, the ones between two neighbours included, which no
-         *     neighbourhood of a single node returns. An id the store does not hold, or one this reader may
-         *     not see, matches nothing.
          */
         get: operations["assurance_list_edges"];
         put?: never;
@@ -2038,6 +2033,26 @@ export interface paths {
         post?: never;
         /** Delete Edge */
         delete: operations["assurance_delete_edge"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assurance/edges/among": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List Assurance Edges Among
+         * @description List visible edges with both ends in the given node set, by edge id, endpoints named.
+         */
+        post: operations["assurance_list_edges_among"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -7147,6 +7162,27 @@ export interface components {
             total: number;
             /** Visibility Limited */
             visibility_limited: boolean;
+        };
+        /**
+         * AssuranceEdgesAmongRequest
+         * @description The assurance node set for an induced subgraph, with optional paging.
+         */
+        AssuranceEdgesAmongRequest: {
+            /**
+             * Cursor
+             * @description The `next_cursor` of the previous page; omitted for the first.
+             */
+            cursor?: string | null;
+            /**
+             * Limit
+             * @description Items per page; default 50, at most 200 (a larger number is clamped).
+             */
+            limit?: number | null;
+            /**
+             * Node Ids
+             * @description Assurance node identifiers to look within. Unknown ids match nothing.
+             */
+            node_ids: string[];
         };
         /**
          * AssuranceEdgeTypeOption
@@ -28107,7 +28143,6 @@ export interface operations {
     assurance_list_edges: {
         parameters: {
             query?: {
-                among?: string | null;
                 conn_type?: string | null;
                 /** @description The `next_cursor` of the previous page; omitted for the first. */
                 cursor?: string | null;
@@ -28221,6 +28256,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `rate_limited`: where accounts are served, the caller — or, before sign-in, its client address or every address together — is over a limit of the `limits:` settings for this operation; `Retry-After` and the details say when to ask again */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before asking again */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unhandled server error (non-disclosing) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    assurance_list_edges_among: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssuranceEdgesAmongRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssuranceEdgeListResponse"];
+                };
             };
             /** @description Request validation failed */
             422: {

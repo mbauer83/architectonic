@@ -1,11 +1,9 @@
 """Unlock-gated HTTP read endpoints for the confidential assurance store.
 
 All endpoints share one pattern:
-  1. Build an AssuranceExposurePolicy from the current context.
-  2. Check locked → 423 with Cache-Control: no-store.
-  3. Fetch from the store/archive/connector.
-  4. Apply the policy (filter, redact, apply_node).
-  5. Return with Cache-Control: no-store.
+  1. Build an AssuranceExposurePolicy and check whether the store is locked.
+  2. Fetch from the store/archive/connector and apply the policy.
+  3. Return with Cache-Control: no-store.
 
 Response semantics (per the AssuranceExposurePolicy contract):
   - Locked store           → 423 Locked
@@ -40,11 +38,12 @@ from src.application.assurance.node_sorting import MOST_RECENTLY_UPDATED_FIRST
 from src.application.assurance.provenance import analyses_by_id, author_of, provenance
 from src.application.assurance.queries import coverage_page, risk_register_page
 from src.application.response_shaping import page_body, records_page
-from src.domain.paging import page_of_ranking, ranking_depth
+from src.domain.paging import PageRequest, page_of_ranking, ranking_depth
 from src.infrastructure.assurance.architecture_basis import current_architecture_basis
 from src.infrastructure.mcp.assurance_mcp.context import AssuranceContext, get_assurance_context
 from src.infrastructure.rest.contracts.assurance_nodes import (
     AssuranceEdgeListResponse,
+    AssuranceEdgesAmongRequest,
     AssuranceNodeDetailResponse,
     AssuranceNodeListResponse,
 )
@@ -208,23 +207,23 @@ def list_assurance_edges(
     source_id: str | None = None,
     target_id: str | None = None,
     conn_type: str | None = None,
-    among: str | None = None,
 ) -> JSONResponse:
-    """One page of the edges whose both ends this reader may see, by edge id, endpoints named.
+    """One page of the edges whose both ends this reader may see, by edge id, endpoints named."""
+    return _edge_page(EdgeFilter(source_id=source_id, target_id=target_id, conn_type=conn_type), page)
 
-    ``among`` is a comma-separated set of node ids and keeps the edges with both ends in it: the
-    edges a picture of those nodes draws, the ones between two neighbours included, which no
-    neighbourhood of a single node returns. An id the store does not hold, or one this reader may
-    not see, matches nothing.
-    """
+
+@read_router.post("/api/assurance/edges/among", response_model=AssuranceEdgeListResponse)
+def list_assurance_edges_among(body: AssuranceEdgesAmongRequest) -> JSONResponse:
+    """List visible edges with both ends in the given node set, by edge id, endpoints named."""
+    within = frozenset(node_id for identifier in body.node_ids if (node_id := identifier.strip()))
+    return _edge_page(EdgeFilter(among=within), body.page_request())
+
+
+def _edge_page(filters: EdgeFilter, page: PageRequest) -> JSONResponse:
     ctx, pol = _policy()
     if pol.check_locked():
         raise _locked_response()
-    within = None if among is None else frozenset(part.strip() for part in among.split(",") if part.strip())
-    listing = list_visible_edges(
-        ctx.store, pol,
-        EdgeFilter(source_id=source_id, target_id=target_id, conn_type=conn_type, among=within), page=page,
-    )
+    listing = list_visible_edges(ctx.store, pol, filters, page=page)
     return _ok({
         **page_body(listing.page),
         "items": enrich_edges(list(listing.page.items), listing.visible_nodes),

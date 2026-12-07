@@ -5,7 +5,7 @@
  * candidate has no operations.
  */
 import { afterEach, describe, expect, it } from 'vitest'
-import { computed, createApp, h, ref, type App } from 'vue'
+import { computed, createApp, h, nextTick, ref, type App } from 'vue'
 import { ALLOWED } from '../../../../domain/permissions'
 import { permissionsKey } from '../../../keys'
 import type { CandidateComparison, CandidateSummary } from '../../../../domain/schemas/candidates'
@@ -59,5 +59,19 @@ describe('CandidateOperations', () => {
     })
     expect(host.querySelector('[data-testid="already-there-row"]')).toBeNull()
     expect(host.querySelector('del')?.textContent).toContain('["search"]')
+  })
+
+  it('renders the field comparison tooltip with a table header and body', async () => {
+    const host = render({
+      diff: [{ kind: 'entity', target: 'APP@1.idx', change: 'edited',
+        fields: { keywords: { before: ['search'], after: ['applied'] } } }],
+      standing: [{ operation: EDIT, standing: 'applies', reason: '' }],
+    })
+    host.querySelector('tr.oprow td')?.dispatchEvent(new MouseEvent('mouseenter'))
+    await nextTick()
+
+    const table = host.querySelector<HTMLTableElement>('[role="tooltip"] table')
+    expect(table?.tHead?.textContent).toContain('Candidate')
+    expect(table?.tBodies.item(0)?.textContent).toContain('keywords')
   })
 })

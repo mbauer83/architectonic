@@ -35,7 +35,7 @@ class _AdmissibleAnchors:
         )
 
 
-_CTX_PATH = "src.infrastructure.rest.routers.assurance._signals_routes.get_assurance_context"
+_CTX_PATH = "src.infrastructure.rest.routers.assurance._signal_access.get_assurance_context"
 _counter = itertools.count(1)
 
 

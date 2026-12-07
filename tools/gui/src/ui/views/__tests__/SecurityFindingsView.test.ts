@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   emptyMessage, groupByComponent, parseProvenance, severityRank,
-  vulnerabilityKey, vulnerabilityLabel, withheldNote,
+  findingVex, vulnerabilityKey, vulnerabilityLabel, withheldNote,
   type SecurityFinding,
 } from '../SecurityFindingsView.helpers'
 
@@ -15,6 +15,25 @@ const finding = (over: Partial<SecurityFinding> = {}): SecurityFinding => ({
   component_purl: 'pkg:pypi/urllib3@1',
   component_directness: 'direct',
   ...over,
+})
+
+describe('finding VEX assessment', () => {
+  it('shows the status and detail of the assessment carried by the row', () => {
+    expect(findingVex(finding({
+      vex_assessment: {
+        status: 'not_affected', justification: 'The vulnerable code path is unused.',
+        author: 'A. Reviewer', revision: 3,
+      },
+    }))).toEqual({
+      statusLabel: 'Not affected',
+      details: { justification: 'The vulnerable code path is unused.', author: 'A. Reviewer' },
+    })
+  })
+
+  it.each([null, undefined])('shows an unassessed finding when the assessment is %s', (assessment) => {
+    const row = assessment === undefined ? finding() : finding({ vex_assessment: assessment })
+    expect(findingVex(row)).toEqual({ statusLabel: 'No VEX assessment', details: null })
+  })
 })
 
 describe('vulnerability identity', () => {

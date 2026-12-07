@@ -412,9 +412,9 @@ def _build_app(  # type: ignore[no-untyped-def]
     # repo root is four levels up: backend → infrastructure → src → <repo>
     gui_dist = Path(__file__).resolve().parents[3] / "tools" / "gui" / "dist"
     # SPA history-fallback: deep links (e.g. /entities/groups) have no file on disk, so serve
-    # index.html and let the client router resolve them. Mounted unconditionally: a GUI built after
-    # the backend started is served without a restart, and until then `/` answers 404 saying so.
+    # index.html and let the client router resolve them. The router's fallback runs only after it
+    # has handled method mismatches. It is installed before the GUI is built too.
     from src.infrastructure.backend._spa_static import SPAStaticFiles  # noqa: PLC0415
 
-    app.mount("/", SPAStaticFiles(directory=str(gui_dist), html=True, check_dir=False), name="static")
+    app.router.default = SPAStaticFiles(directory=str(gui_dist), html=True, check_dir=False)
     return app

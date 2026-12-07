@@ -9,7 +9,7 @@ unit test of the function would still pass.
 from __future__ import annotations
 
 import pytest
-from fastapi import FastAPI, HTTPException
+from fastapi import APIRouter, FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
 from src.infrastructure.rest.contracts.error_responses import (
@@ -22,6 +22,7 @@ from src.infrastructure.rest.contracts.errors import (
     MethodMismatchDetails,
     ValidationErrorDetails,
 )
+from tests.support.api_app import build_api_app
 
 
 @pytest.fixture
@@ -80,6 +81,21 @@ def test_an_ordinary_http_exception_becomes_the_envelope_with_its_status_kept(
     assert detail["code"] == "not_found"
     assert detail["message"] == "Not found: 'APP@1.ab'"
     assert detail["details"] is None
+
+
+def test_method_not_allowed_lists_all_methods_served_by_the_address() -> None:
+    router = APIRouter(prefix="/api")
+
+    @router.get("/ordinary")
+    @router.post("/ordinary")
+    def ordinary() -> str:
+        return "ordinary"
+
+    response = TestClient(build_api_app(router)).put("/api/ordinary")
+
+    assert response.status_code == 405
+    assert response.json()["detail"]["request_id"] == response.headers[REQUEST_ID_HEADER]
+    assert set(response.headers["Allow"].split(", ")) == {"GET", "POST"}
 
 
 def test_a_gate_rejection_is_marked_retryable(client: TestClient) -> None:

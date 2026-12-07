@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from fastapi import FastAPI
 from starlette.testclient import TestClient
 
@@ -20,7 +21,7 @@ def _app(dist: Path) -> FastAPI:
     def stats() -> dict[str, int]:
         return {"n": 1}
 
-    app.mount("/", SPAStaticFiles(directory=str(dist), html=True), name="static")
+    app.router.default = SPAStaticFiles(directory=str(dist), html=True)
     return app
 
 
@@ -44,6 +45,13 @@ def test_real_asset_is_served_not_index(tmp_path: Path) -> None:
     resp = client.get("/assets/index-abc.js")
     assert resp.status_code == 200
     assert "console.log" in resp.text
+
+
+def test_static_asset_lists_its_methods_on_a_405(tmp_path: Path) -> None:
+    response = TestClient(_app(tmp_path)).post("/assets/index-abc.js")
+
+    assert response.status_code == 405
+    assert response.headers["Allow"] == "GET, HEAD"
 
 
 def test_missing_asset_still_404s(tmp_path: Path) -> None:
@@ -134,6 +142,25 @@ def test_the_backend_mounts_the_gui_whether_or_not_it_is_built() -> None:
 
     source = inspect.getsource(arch_backend_app._build_app)
     assert "check_dir=False" in source and "if gui_dist.exists()" not in source
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "allowed"),
+    [
+        ("GET", "/api/connections/among", {"POST"}),
+        ("PUT", "/api/connections", {"GET", "POST"}),
+    ],
+)
+def test_backend_rejects_wrong_api_methods_before_the_spa(
+    method: str, path: str, allowed: set[str],
+) -> None:
+    from src.infrastructure.backend.arch_backend_app import _build_app
+
+    client = TestClient(_build_app(), base_url="http://localhost")
+    response = client.request(method, path)
+
+    assert response.status_code == 405
+    assert set(response.headers["Allow"].split(", ")) == allowed
 
 
 def test_an_unknown_api_address_keeps_its_plain_404_before_the_gui_is_built(tmp_path: Path) -> None:
