@@ -39,7 +39,9 @@ const presentation = computed(() => {
   const envelope = definitions.value.find((d) => d.slug === slug.value)
   return envelope ? presentationFromMapping(envelope.presentation) : null
 })
-const diagnostics = computed(() => computeExecutionDiagnostics(execution.result.value, presentation.value, 'matrix'))
+const diagnostics = computed(() => computeExecutionDiagnostics(
+  execution.result.value, presentation.value, 'matrix', execution.loading.value,
+))
 const legend = computed(() => deriveLegend(presentation.value, execution.projection.value?.rule_outcomes ?? []))
 const scaleGradients = computed(() =>
   deriveScaleGradients(presentation.value, execution.projection.value?.scale_legends ?? []))

@@ -96,6 +96,9 @@ that gets skipped without saying so. Run one at a time, never concurrently.
   generated diagram includes
 - a route, its response contract or its parameter descriptions → 13; and 4 when the route-policy
   manifest moved with it
+- a REST operation added, renamed or removed → `src/application/access/access.cedarschema` is stale:
+  regenerate it with `uv run python -m src.application.access.policy_schema`, and run
+  `tests/infrastructure/access/test_the_policy_engine_conforms.py`, which holds it
 - an MCP tool's registration, name, arguments or description → 5
 - a dependency added, removed or re-locked → 9 and 10, after `uv sync --all-groups --all-extras` (the
   licence gate reads installed metadata, and an extra CI installs — `cloud-archive` — reads as

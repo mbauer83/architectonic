@@ -24,7 +24,11 @@ test.describe('shipped default executes non-empty', () => {
 
   test('the cluster layout spreads a multi-group population across more than one row instead of one long line', async ({ page }) => {
     await page.goto('/graph?viewpoint=goal-realization')
-    await expect(page.getByText(/entities?:\s*\d+/i)).toBeVisible({ timeout: 15000 })
+    // This population takes seconds to execute. The panel is busy from the moment it appears until the
+    // execution returns, so waiting on that first lets a failure say which half stalled: the execution, or
+    // drawing its result.
+    await expect(page.locator('.vp-diagnostics')).toHaveAttribute('aria-busy', 'false', { timeout: 15000 })
+    await expect(page.getByText(/entities?:\s*\d+/i)).toBeVisible()
     const nodes = page.locator('.graph-svg .graph-node')
     await expect(nodes.first()).toBeVisible()
     const ys = await nodes.evaluateAll((els) =>

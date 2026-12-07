@@ -20,7 +20,7 @@ const baseResult: ViewpointExecutionResult = {
 
 describe('computeExecutionDiagnostics', () => {
   it('reports the explained empty state when nothing matches', () => {
-    const diagnostics = computeExecutionDiagnostics(baseResult, null, 'exploration')
+    const diagnostics = computeExecutionDiagnostics(baseResult, null, 'exploration', false)
     expect(diagnostics.isEmpty).toBe(true)
     expect(diagnostics.emptyReason).toMatch(/no entities/i)
     expect(diagnostics.truncated).toBe(false)
@@ -30,7 +30,7 @@ describe('computeExecutionDiagnostics', () => {
     const result: ViewpointExecutionResult = {
       ...baseResult, total_entity_count: 10, returned_entity_count: 5, entity_limit: 5, connection_limit: 1000, truncated: true,
     }
-    const diagnostics = computeExecutionDiagnostics(result, null, 'exploration')
+    const diagnostics = computeExecutionDiagnostics(result, null, 'exploration', false)
     expect(diagnostics.isEmpty).toBe(false)
     expect(diagnostics.truncated).toBe(true)
     expect(diagnostics.truncationMessage).toContain('5 of 10')
@@ -38,13 +38,13 @@ describe('computeExecutionDiagnostics', () => {
 
   it('passes through result warnings (schema/capability drift, stale pin)', () => {
     const result: ViewpointExecutionResult = { ...baseResult, warnings: ['schema drift on attribute x'] }
-    const diagnostics = computeExecutionDiagnostics(result, null, 'exploration')
+    const diagnostics = computeExecutionDiagnostics(result, null, 'exploration', false)
     expect(diagnostics.warnings).toEqual(['schema drift on attribute x'])
   })
 
   it('reports every-match-truncated when total > 0 but nothing is returned', () => {
     const result: ViewpointExecutionResult = { ...baseResult, total_entity_count: 3, entity_limit: 0 }
-    const diagnostics = computeExecutionDiagnostics(result, null, 'exploration')
+    const diagnostics = computeExecutionDiagnostics(result, null, 'exploration', false)
     expect(diagnostics.isEmpty).toBe(false)
     expect(diagnostics.emptyReason).toMatch(/truncated/i)
   })
@@ -228,10 +228,25 @@ describe('deriveScaleGradients', () => {
 
 describe('never-run and honest-empty states', () => {
   it('a null result reads as NOT EXECUTED, never as "no entities match"', () => {
-    const diagnostics = computeExecutionDiagnostics(null, null, 'exploration')
+    const diagnostics = computeExecutionDiagnostics(null, null, 'exploration', false)
     expect(diagnostics.isEmpty).toBe(false)
     expect(diagnostics.emptyReason).toBe('Not executed — this viewpoint has not been run.')
     expect(diagnostics.absenceStatement).toBeNull()
+  })
+
+  it('a run still in flight reads as RUNNING, not as never run', () => {
+    const diagnostics = computeExecutionDiagnostics(null, null, 'exploration', true)
+    expect(diagnostics.running).toBe(true)
+    expect(diagnostics.isEmpty).toBe(false)
+    expect(diagnostics.emptyReason).toBe('Running — this viewpoint is being executed.')
+  })
+
+  it('a re-run keeps the previous result on screen while it runs', () => {
+    const previous = { ...baseResult, total_entity_count: 2, returned_entity_count: 2 }
+    const diagnostics = computeExecutionDiagnostics(previous, null, 'exploration', true)
+    expect(diagnostics.running).toBe(true)
+    expect(diagnostics.emptyReason).toBeNull()
+    expect(diagnostics.returnedEntityCount).toBe(2)
   })
 
   it('states target absence and names what IS shown when the target population is declared', () => {

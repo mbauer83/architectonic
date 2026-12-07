@@ -19,7 +19,10 @@ const emit = defineEmits<{ rerun: [] }>()
 </script>
 
 <template>
-  <div class="vp-diagnostics">
+  <div
+    class="vp-diagnostics"
+    :aria-busy="diagnostics.running ? 'true' : 'false'"
+  >
     <div class="vp-diagnostics-row">
       <span class="vp-filter-label">Active filter:</span>
       <span class="vp-filter-summary">{{ querySummary }}</span>

@@ -197,6 +197,49 @@ def rendering_options_redraw_the_body(repo_root: Path, verifier: ArtifactVerifie
     return membership_refusal(_stored_diagram(repo_root, verifier, artifact_id), verifier) is None
 
 
+class EditDrawing(NamedTuple):
+    """The body and membership an edit writes: as stated, or regenerated where the edit asks for that."""
+
+    puml: str | None
+    entity_ids_used: list[str] | None
+    connection_ids_used: list[str] | None
+    authored_groupings: list[dict[str, object]] | None
+
+
+def drawn_for_edit(
+    *,
+    repo_root: Path,
+    store: object,
+    verifier: ArtifactVerifier,
+    artifact_id: str,
+    puml: str | None,
+    entity_ids: list[str] | None,
+    connection_ids: list[str] | None,
+    authored_groupings: list[dict[str, object]] | None,
+    manual_layout: bool | None,
+    diagram_entities: dict[str, object] | None,
+    rendering_options: dict[str, str] | None,
+) -> EditDrawing:
+    """What one diagram edit draws, for every surface that edits a diagram.
+
+    An edit that states a membership or groupings without a body has the picture regenerated from them,
+    so a removal is a removal and a box appears; a diagram whose body is not the generator's to rewrite is
+    refused (`rendered_membership`). An edit that states only rendering options redraws a body the model
+    generates, as a membership change does. Anything else is written as stated.
+    """
+    states_membership = entity_ids is not None or connection_ids is not None or authored_groupings is not None
+    redraws_for_options = rendering_options is not None and not states_membership and puml is None and (
+        rendering_options_redraw_the_body(repo_root, verifier, artifact_id))
+    if puml is None and (states_membership or redraws_for_options):
+        drawn = rendered_membership(
+            repo_root=repo_root, store=store, verifier=verifier, artifact_id=artifact_id,
+            entity_ids=entity_ids, connection_ids=connection_ids, authored_groupings=authored_groupings,
+            manual_layout=manual_layout, diagram_entities=diagram_entities, rendering_options=rendering_options,
+        )
+        return EditDrawing(*drawn)
+    return EditDrawing(puml, entity_ids, connection_ids, authored_groupings)
+
+
 def _stored_diagram(repo_root: Path, verifier: ArtifactVerifier, artifact_id: str) -> ParsedDiagram:
     from src.application.repo_path_helpers import diagram_source_root  # noqa: PLC0415
 

@@ -157,3 +157,60 @@ def test_the_scaffold_draws_the_direction_it_is_asked_for_on_a_view_of_several_l
     )
 
     assert "left to right direction" in str(scaffold["puml"])
+
+
+class TestABatchEditDrawsAsTheSingleEditDoes:
+    """`artifact_bulk_write`'s `edit_diagram` and `artifact_edit_diagram` draw an edit through one function
+    (`drawn_for_edit`). The batch used to write the stated fields only: the options were stored and the body
+    kept its old direction, and a changed member list left the old members drawn."""
+
+    def _batch_edit(self, repo: Path, artifact_id: str, **fields: object) -> dict:
+        from src.infrastructure.mcp.artifact_mcp.bulk_tools import artifact_bulk_write
+
+        answer = artifact_bulk_write(
+            items=[{"op": "edit_diagram", "artifact_id": artifact_id, **fields}], dry_run=False,
+            repo_root=str(repo), detail="full",
+        )
+        assert answer["committed"], answer
+        return answer
+
+    def test_the_options_alone_redraw_a_generated_body(self, repo: Path) -> None:
+        created = _created(repo, entity_ids=_goals(repo))
+
+        self._batch_edit(repo, str(created["artifact_id"]), rendering_options={"direction": "left_to_right"})
+
+        fm, body = _parts(repo / str(created["path"]))
+        assert fm["rendering-options"] == {"direction": "left_to_right"}
+        assert "left to right direction" in body and "top to bottom direction" not in body
+
+    def test_a_stated_member_list_redraws_the_body_without_the_member_that_left(self, repo: Path) -> None:
+        kept, dropped = _goals(repo)
+        created = _created(repo, entity_ids=[kept, dropped])
+
+        self._batch_edit(repo, str(created["artifact_id"]), entity_ids_used=[kept])
+
+        fm, body = _parts(repo / str(created["path"]))
+        assert fm["entity-ids-used"] == [kept]
+        assert "Another goal" not in body and "A goal" in body
+
+    def test_the_batch_and_the_single_edit_draw_the_same_body(self, repo: Path) -> None:
+        goals = _goals(repo)
+        by_batch = _created(repo, entity_ids=goals)
+        by_tool = mcp.artifact_create_diagram(
+            diagram_type="archimate-motivation", name="Options too", dry_run=False, repo_root=str(repo),
+            entity_ids=goals,
+        )
+        assert by_tool["wrote"], by_tool
+
+        self._batch_edit(repo, str(by_batch["artifact_id"]), rendering_options={"direction": "left_to_right"})
+        edited = mcp.artifact_edit_diagram(
+            artifact_id=str(by_tool["artifact_id"]), rendering_options={"direction": "left_to_right"},
+            dry_run=False, repo_root=str(repo),
+        )
+        assert edited["wrote"], edited
+
+        # The two differ only by their names, which the body states.
+        drawn_by_tool = (
+            _parts(repo / str(edited["path"]))[1].replace("options-too", "options").replace("Options too", "Options")
+        )
+        assert _parts(repo / str(by_batch["path"]))[1] == drawn_by_tool
