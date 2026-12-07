@@ -71,7 +71,7 @@ CONTENT: Mapping[ArtifactKind, frozenset[str]] = {
         "puml", "name", "keywords", "diagram_entities", "diagram_connections", "entity_ids_used",
         "connection_ids_used", "view_derivations", "bindings", "version", "status", "tlp",
         "viewpoint", "edge_labels", "group", "authored_groupings", "manual_layout", "layout",
-        "stakeholders", "concerns",
+        "stakeholders", "concerns", "rendering_options",
     }),
 }
 
@@ -92,6 +92,8 @@ KEYED: Mapping[ArtifactKind, frozenset[str]] = {
     # `extra_frontmatter` is merged, but a null does not remove a key, so it is not patched in the
     # sense above and is not claimed here.
     "document": frozenset(),
+    # `rendering_options` is laid over the stored values the same way, and a null is refused rather
+    # than removing an option, so it is not claimed here either.
     "diagram": frozenset(),
 }
 

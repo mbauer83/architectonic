@@ -223,3 +223,67 @@ def test_apply_still_stamps_an_older_contract_up(tmp_path: Path) -> None:
                      software_version="0.0.0-test")
 
     assert read_format_contract_version(root) == FORMAT_CONTRACT_VERSION
+
+
+class _CustomisedDefaultStep:
+    """Reports a file the operator owns: an info finding, never auto-migratable — the shape of
+    `default-schemata-ensure` finding a customised shipped schema."""
+
+    id = "fixture-customised-default"
+    version = 1
+    description = "Report a customised default"
+    scanned_surface = "profiles"
+
+    def detect(self, view: RepoUpgradeView) -> list[UpgradeFinding]:
+        if view.read_text("customised.json") is None:
+            return []
+        return [
+            UpgradeFinding(
+                step_id=self.id,
+                finding_id="customized-default:customised.json",
+                location="customised.json",
+                description="customised.json differs from the shipped default — preserved as-is",
+                severity="info",
+                auto_migratable=False,
+                manual_instructions="No action required: a customised default is never overwritten.",
+            )
+        ]
+
+    def apply(
+        self, view: RepoUpgradeView, writer: RepoUpgradeWriter, findings: list[UpgradeFinding],
+    ) -> list[AppliedFinding]:
+        return []
+
+
+def _both_steps() -> StepRegistry:
+    reg = StepRegistry()
+    reg.register(_FixtureStep())
+    reg.register(_CustomisedDefaultStep())
+    return reg
+
+
+def test_a_recorded_step_with_only_manual_findings_is_not_reported_unapplied(tmp_path: Path) -> None:
+    """The dry run agrees with what a commit reports afterwards. It once listed a recorded
+    `default-schemata-ensure` as unapplied on every run because four schemata were customised,
+    so the engagement inspector read a current repository as upgradable."""
+    root = _repo(tmp_path)
+    root.joinpath("customised.json").write_text("{}", encoding="utf-8")
+    stamp_repo(
+        root, format_contract_version=FORMAT_CONTRACT_VERSION,
+        applied_step_ids=frozenset({_CustomisedDefaultStep.id, _STEP_ID}),
+    )
+
+    report = evaluate_repository(FilesystemRepoUpgradeView(root), registry=_both_steps(), software_version="0.0.0-test")
+
+    # The recorded fixture step has an auto-migratable finding again, so it still has work to do.
+    assert report.unapplied_required_steps == (_STEP_ID,)
+    assert {r.finding.step_id for r in report.results} == {_STEP_ID, _CustomisedDefaultStep.id}
+
+
+def test_an_unrecorded_step_with_only_manual_findings_is_still_reported(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    root.joinpath("customised.json").write_text("{}", encoding="utf-8")
+
+    report = evaluate_repository(FilesystemRepoUpgradeView(root), registry=_both_steps(), software_version="0.0.0-test")
+
+    assert report.unapplied_required_steps == (_STEP_ID, _CustomisedDefaultStep.id)
