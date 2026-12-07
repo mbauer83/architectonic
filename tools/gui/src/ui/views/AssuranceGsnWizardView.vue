@@ -14,6 +14,7 @@ import {
 } from './AssuranceGsnWizard.helpers'
 import { diagramDetailRoute } from '../router/artifactRoutes'
 import { assuranceAnalysisCreateRoute, assuranceAnalysisMethodRoute } from '../router/artifactRoutes'
+import { canonicalTlp } from '../components/tlp'
 
 const route = useRoute()
 const router = useRouter()
@@ -216,7 +217,7 @@ watch(stepKey, () => { void loadGuidance() }, { immediate: true })
         class="panel"
       >
         <h2>Classification-gated destination</h2>
-        <p>Effective classification: <strong>{{ draft?.effective_tlp }}</strong></p>
+        <p>Effective classification: <strong>{{ draft ? canonicalTlp(draft.effective_tlp) : '' }}</strong></p>
         <p
           v-if="draft?.publishable"
           class="ok"

@@ -88,6 +88,14 @@ describe('the assurance items with no engagement', () => {
       .toEqual(['ENG-A', 'ENG-B'])
   })
 
+  it('names a level stored under TLP:WHITE, the 1.0 name, as TLP:CLEAR', async () => {
+    await mount({ analyses: [{ ...analysis('ana_1', 'Old hazard analysis'), tlp: 'TLP:WHITE' }], nodes: 0 })
+
+    const listed = host.querySelector('[data-testid="unassigned-analyses"]')?.textContent ?? ''
+    expect(listed).toContain('TLP:CLEAR')
+    expect(listed).not.toContain('TLP:WHITE')
+  })
+
   it('gives them to the chosen engagement only after a confirmation, then shows that none are left', async () => {
     const posted = await mount({ analyses: [analysis('ana_1', 'Old hazard analysis')], nodes: 2 })
     const select = host.querySelector<HTMLSelectElement>('select[name="engagement"]')

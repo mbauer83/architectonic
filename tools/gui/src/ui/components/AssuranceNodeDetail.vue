@@ -11,7 +11,7 @@ import AssuranceProvenance from './AssuranceProvenance.vue'
 import { provenanceOf, type AssuranceProvenanceFields } from './AssuranceProvenance.helpers'
 import type { AssuranceEdge } from './AssuranceNodeDetail.helpers'
 import { isUnboundControlNode } from './ModelThisPanel.helpers'
-import { tlpColor } from './tlp'
+import { canonicalTlp, tlpColor } from './tlp'
 
 const props = defineProps<{ nodeId: string | null }>()
 const emit = defineEmits<{
@@ -150,7 +150,7 @@ async function deleteEdge(edge: Edge) {
           <span
             class="detail-value tlp-value"
             :style="{ color: tlpColor(data.node.tlp) }"
-          >{{ data.node.tlp }}</span>
+          >{{ canonicalTlp(data.node.tlp) }}</span>
         </div>
         <div
           v-if="data.node.concern_class"

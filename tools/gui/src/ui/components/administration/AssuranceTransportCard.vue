@@ -80,7 +80,7 @@ onMounted(async () => {
     </h2>
     <template v-if="transport">
       <p class="transport__level">
-        Over plain HTTP, content above <strong data-testid="transport-level">{{ transport.level }}</strong> is not
+        Over plain HTTP, content above <strong data-testid="transport-level">{{ canonicalTlp(transport.level) }}</strong> is not
         served, whatever a person’s clearance.
       </p>
       <p class="field-hint">
@@ -149,7 +149,7 @@ onMounted(async () => {
       @confirm="confirmed"
     >
       <p>
-        Content up to {{ resulting(confirming.level) }} will cross the network in cleartext. Anyone who can
+        Content up to {{ canonicalTlp(resulting(confirming.level)) }} will cross the network in cleartext. Anyone who can
         watch the network between a reader and this server can read it. Serve the deployment over HTTPS instead
         where you can.
       </p>
