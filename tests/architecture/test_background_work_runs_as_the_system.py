@@ -71,7 +71,7 @@ _MCP = "src/infrastructure/mcp/artifact_mcp"
 
 #: Entry points of the server's own work that start no thread of their own: start-up runs on the main thread.
 _ENTRY_POINTS = frozenset({
-    f"{_BACKEND}/arch_backend.py::_open_what_is_served",
+    f"{_BACKEND}/_start_up.py::open_what_is_served",
     f"{_MCP}/watch_tools.py::_watcher_loop",
     f"{_MCP}/_background_refresh_queue.py::refresh_worker",
     "src/infrastructure/git/git_sync.py::GitSyncManager._poll_loop",

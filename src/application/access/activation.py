@@ -393,9 +393,7 @@ class ActivePolicySet:
         if record is None:
             # A deployment that never activated a set of its own runs the shipped one; recording it gives
             # the next upgrade something to compare against.
-            self.activate(
-                self._policies, by=str(SYSTEM.id), now=now, subjects=subjects, cells=cells, engagement=engagement,
-            )
+            self.activate(self._policies, by=SYSTEM.id, now=now, subjects=subjects, cells=cells, engagement=engagement)
             return None
         try:
             engine = self._build(record.policies)

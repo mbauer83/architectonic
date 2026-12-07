@@ -51,15 +51,15 @@ def accounts_only() -> Iterator[None]:
 
 class TestStartUp:
     def _opened(self, monkeypatch: pytest.MonkeyPatch, open_access: Any) -> None:
-        from src.infrastructure.backend import arch_backend
+        from src.infrastructure.backend import _start_up
 
-        monkeypatch.setattr(arch_backend, "open_configured_access", open_access)
-        monkeypatch.setattr(arch_backend, "served_engagement_name", lambda root, start: "ENG-A")
-        monkeypatch.setattr(arch_backend, "engagements_also_served", lambda also, serving, refuse: {})
-        monkeypatch.setattr(arch_backend, "attached_engagements_to_serve", lambda access, serving, refuse: [])
-        monkeypatch.setattr(arch_backend, "opened_at_start", lambda *args: [])
-        monkeypatch.setattr(arch_backend, "_configure_server_state", lambda *args: None)
-        arch_backend._open_what_is_served(
+        monkeypatch.setattr(_start_up, "open_configured_access", open_access)
+        monkeypatch.setattr(_start_up, "served_engagement_name", lambda root, start: "ENG-A")
+        monkeypatch.setattr(_start_up, "engagements_also_served", lambda also, serving, refuse: {})
+        monkeypatch.setattr(_start_up, "attached_engagements_to_serve", lambda access, serving, refuse: [])
+        monkeypatch.setattr(_start_up, "opened_at_start", lambda *args: [])
+        monkeypatch.setattr(_start_up, "_configure_server_state", lambda *args: None)
+        _start_up.open_what_is_served(
             argparse.Namespace(also_serve=[]), argparse.ArgumentParser(), Path("engagement"), None,
         )
 
