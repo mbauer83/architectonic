@@ -35681,6 +35681,10 @@ export interface operations {
                 scope?: string | null;
                 /** @description The field the list is ordered by: name, type, status or last_updated (entities also domain). Unknown or absent orders by artifact id. */
                 sort?: string | null;
+                /** @description Only what cites this path in its source evidence: a file, a directory ending in '/', relative to the repository root. A cited directory covers every file under it; a directory asked for also matches what is cited under it. */
+                source_path?: string | null;
+                /** @description With source_path: only citations of this repository. Addresses are compared without their scheme, login, '.git' suffix or trailing '/'. Absent, every cited repository is searched. */
+                source_repository?: string | null;
                 status?: string | null;
                 /** @description Only what was written at or after this moment (UTC): YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ. An artifact with no write stamp is left out. */
                 updated_since?: string | null;

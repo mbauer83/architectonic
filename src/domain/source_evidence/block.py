@@ -22,6 +22,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TypeAlias
 
+from src.domain.ontology_representation.property_value import decode_lenient
 from src.domain.source_evidence.cited_path import CitedPath, UnreadableCitation, read_cited_path
 
 SOURCE_REPOSITORY = "Source Repository"
@@ -34,6 +35,9 @@ BLOCK_ATTRIBUTES: tuple[str, ...] = (SOURCE_REPOSITORY, SOURCE_REVISION, SOURCE_
 #: A full commit hash as git writes it: forty lowercase hexadecimal characters. Declared as the
 #: `Source Revision` attribute's schema pattern, so the editor and the verifier refuse the same values.
 FULL_COMMIT_HASH_PATTERN = "^[0-9a-f]{40}$"
+
+#: The type `Source Paths` is declared with: a list of strings.
+SOURCE_PATHS_TYPE: dict[str, object] = {"type": "array", "items": {"type": "string"}}
 
 
 @dataclass(frozen=True)
@@ -61,10 +65,24 @@ def _is_stated(value: object) -> bool:
     return value is not None
 
 
-def _path_breaches(values: Mapping[str, object]) -> tuple[SourceEvidenceBreach, ...]:
+def stated_paths(values: Mapping[str, object]) -> tuple[str, ...]:
+    """The `Source Paths` entries *values* state, as text.
+
+    A connection's metadata block holds them as a list. An element's Properties cell is a list once it
+    has been decoded by its schema, and still the cell's text where it has not — the artifact index reads
+    Properties without the repository's schemata — so the cell is decoded here through the property codec
+    by the type the block declares. A value that is neither is no list of paths.
+    """
     paths = values.get(SOURCE_PATHS)
-    if not isinstance(paths, list | tuple):
-        return ()
+    if isinstance(paths, str):
+        paths, refusal = decode_lenient(paths, dict(SOURCE_PATHS_TYPE))
+        if refusal is not None:
+            return ()
+    return tuple(str(path) for path in paths) if isinstance(paths, list | tuple) else ()
+
+
+def _path_breaches(values: Mapping[str, object]) -> tuple[SourceEvidenceBreach, ...]:
+    paths = stated_paths(values)
     readings = [read_cited_path(str(text)) for text in paths]
     pinned = _is_stated(values.get(SOURCE_REVISION))
     unreadable = tuple(reading for reading in readings if isinstance(reading, UnreadableCitation))

@@ -20,11 +20,13 @@ holds the list equal to what the classes say.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from copy import deepcopy
 
 from src.domain.ontology_representation.format_rules import accepted_forms_phrase
 from src.domain.source_evidence.block import (
     FULL_COMMIT_HASH_PATTERN,
     SOURCE_PATHS,
+    SOURCE_PATHS_TYPE,
     SOURCE_REPOSITORY,
     SOURCE_REVISION,
 )
@@ -89,7 +91,7 @@ def source_evidence_properties() -> dict[str, dict]:
         SOURCE_REVISION: {
             "type": "string", "pattern": FULL_COMMIT_HASH_PATTERN, "description": _SOURCE_REVISION_DESCRIPTION,
         },
-        SOURCE_PATHS: {"type": "array", "items": {"type": "string"}, "description": _SOURCE_PATHS_DESCRIPTION},
+        SOURCE_PATHS: {**deepcopy(SOURCE_PATHS_TYPE), "description": _SOURCE_PATHS_DESCRIPTION},
     }
 
 

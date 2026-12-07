@@ -11,6 +11,7 @@ from src.application.artifacts._query_helpers import read_entity as serialize_en
 from src.application.artifacts.entity_references import diagram_reference_dicts, references_to
 from src.application.artifacts.parsing import decode_entity_properties, parse_entity_content_sections
 from src.application.artifacts.schema import load_attribute_schema
+from src.application.artifacts.source_citations import citing_artifact_ids
 from src.application.entity_type_predicates import is_internal_entity_type
 from src.application.modeling.proposal_composition import composed_view
 from src.application.modeling.proposal_standing import standing_subject
@@ -34,6 +35,7 @@ from src.infrastructure.rest.contracts.entities import (
 )
 from src.infrastructure.rest.dependencies import caller_administers_the_deployment, runtime_catalogs_dependency
 from src.infrastructure.rest.routers import state as s
+from src.infrastructure.rest.routers._citation_query import CitationFilter
 from src.infrastructure.rest.routers._deletion_answer import DELETION_WITH_RESULT, deletion_answer
 from src.infrastructure.rest.routers._listing_query import ListingQuery
 from src.infrastructure.rest.routers._openapi import (
@@ -134,6 +136,7 @@ def list_entities(
     scope: str | None = None,
     group: str | None = None,
     meta_ontology: str | None = None,
+    cited: CitationFilter = None,
     catalogs: RuntimeCatalogs = Depends(runtime_catalogs_dependency),
 ) -> dict[str, Any]:
     repo = s.get_repo()
@@ -142,6 +145,7 @@ def list_entities(
         catalogs,
         domain=domain, artifact_type=artifact_type, status=status, group=group, scope=scope,
         allowed_types=_meta_ontology_types(meta_ontology, request),
+        cited_ids=citing_artifact_ids(repo, cited) if cited is not None else None,
         sort=listing.sort, order=listing.order, updated_since=listing.updated_since, page=page,
     )
     return {**page_body(entities), "items": build_entity_list_rows(list(entities.items), repo)}
