@@ -1,12 +1,11 @@
 ---
 name: architecture-for-implementers
 description: >
-  Before changing code in a system modelled in Architectonic: find the model elements that cite
-  the files you will touch, what constrains them and why, what depends on them and the decisions
-  that apply; afterwards, judge where the build departs from the model and feed that back by the
-  right route. Use when implementing a story, fixing behaviour, or changing an interface, data
-  structure or deployment with the Architectonic tools connected. Not for typos, formatting,
-  renames or test-only edits.
+  Use when implementing a story or changing code, an interface, data or a deployment in a system
+  modelled in Architectonic, before coding and after: the model elements citing the files, what
+  constrains them and why, what depends on them, the decisions that apply; then where the build
+  departs from the model and who to tell, by which route ("I changed X, should I tell someone?").
+  Not for typos, formatting, renames or test-only edits.
 ---
 
 # Implementing against an Architectonic model

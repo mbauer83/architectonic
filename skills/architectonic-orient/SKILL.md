@@ -1,11 +1,10 @@
 ---
 name: architectonic-orient
 description: >
-  Look things up in an Architectonic architecture repository and explain them in the asker's own
-  terms: what an element, decision or diagram is and why it exists, what depends on it, whether
-  requirements are met, what changed, which engagement you are in and what you may do there. Use
-  for any question about this system's architecture when the Architectonic MCP tools or REST API
-  are connected. Reading only; not for general architecture advice, and not for editing.
+  Use first for any question answered from an Architectonic architecture model, before calling
+  its read tools: what something is and why it exists, which decisions apply, what depends on
+  what, which requirements are met, what to back up or deploy, what changed, where a newcomer
+  starts, which diagram shows something, which engagement you are in and what you may do. Answers in the asker's terms. Reading only; not for general architecture advice or editing.
 ---
 
 # Finding and understanding what an Architectonic repository holds
