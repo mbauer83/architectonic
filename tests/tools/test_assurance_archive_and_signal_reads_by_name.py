@@ -3,8 +3,9 @@
 `assurance_cast_complete`, `assurance_list_bom_components` and `assurance_list_vulnerabilities` were
 the last MCP tools with no test naming them. Each reads a collaborator the store-only harness in
 `test_assurance_read_tools_answer_about_real_content.py` does not provide, so this module builds the
-bundle the way `store_factory` does — the archive and the snapshot store are both constructed from the
-opened SQLCipher store's own connection factory — rather than stubbing a lookalike.
+bundle the way `store_factory` does — the archive, the snapshot store and the VEX assessment store are
+each constructed from the opened SQLCipher store's own connection factory — rather than stubbing a
+lookalike. The production bundle carries all of them; a stand-in that omits one is not the bundle.
 
 Going through `store_factory.get_assurance_bundle` would read the OS credential store to decide the
 activation gate. That is deliberately avoided: these tests are about what the tools answer, not about
@@ -34,11 +35,12 @@ CANONICAL_OTHER = "APC@1000000002.bbbb"
 
 @pytest.fixture()
 def bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
-    """Store, archive and snapshot store over one SQLCipher database, as the factory wires them."""
+    """Store, archive, snapshot and VEX stores over one SQLCipher database, as the factory wires them."""
     pytest.importorskip("sqlcipher3", reason="sqlcipher3 not installed")
     from src.infrastructure.assurance._archive import SQLCipherAssuranceArchive
     from src.infrastructure.assurance._snapshot_store import SQLCipherSnapshotStore
     from src.infrastructure.assurance._sqlcipher_store import SQLCipherAssuranceStore
+    from src.infrastructure.assurance._vex_assessment_store import SQLCipherVexAssessmentStore
     from src.infrastructure.mcp.assurance_mcp.context import AssuranceContext
     from tests.support.assurance_store_template import provision_store
 
@@ -49,13 +51,14 @@ def bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     conn_factory = store._thread_conn_or_none  # noqa: SLF001
     archive = SQLCipherAssuranceArchive(conn_factory)
     snapshots = SQLCipherSnapshotStore(conn_factory)
+    vex = SQLCipherVexAssessmentStore(conn_factory)
 
     monkeypatch.setattr(
         AssuranceContext,
         "_bundle",
-        lambda _self: SimpleNamespace(store=store, archive=archive, snapshot_store=snapshots),
+        lambda _self: SimpleNamespace(store=store, archive=archive, snapshot_store=snapshots, vex_store=vex),
     )
-    yield SimpleNamespace(store=store, archive=archive, snapshots=snapshots)
+    yield SimpleNamespace(store=store, archive=archive, snapshots=snapshots, vex=vex)
     store.lock()
 
 
@@ -140,6 +143,16 @@ class TestListVulnerabilities:
         assert _anchors(answer) == {CANONICAL_ANCHOR}
         assert _components(answer) == {"urllib3"}
         assert str(answer["items"][0]["canonical_vulnerability_id"]).startswith("VID@")
+
+    def test_each_finding_states_its_vex_assessment_even_when_none_was_recorded(self, bundle: Any) -> None:
+        # Read through the bundle's VEX store: without it the rows are listed bare and carry no
+        # `vex_assessment` at all, which a reader cannot tell from "not assessed".
+        _ingest(bundle.snapshots, "SNAP@1", anchor=ANCHOR)
+
+        (row,) = _call("assurance_list_vulnerabilities", assessed_entity_id=ANCHOR)["items"]
+
+        assert "vex_assessment" in row
+        assert row["vex_assessment"] is None
 
     def test_scoping_to_one_entity_excludes_the_other(self, bundle: Any) -> None:
         _ingest(bundle.snapshots, "SNAP@1", anchor=ANCHOR)
