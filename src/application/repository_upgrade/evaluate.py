@@ -24,7 +24,10 @@ def evaluate_repository(
         findings = step.detect(view)
         if not findings:
             continue
-        unapplied.append(step.id)
+        # As `apply_repository` reports it: a step already recorded is unapplied again only when it has work to do.
+        # A recorded step whose findings are all manual (a customised default, say) has nothing a commit would write.
+        if step.id not in applied_before or any(f.auto_migratable for f in findings):
+            unapplied.append(step.id)
         results.extend(AppliedFinding(finding=f, outcome="skipped") for f in findings)
     return RepoUpgradeReport(
         repo_root=str(view.root),
