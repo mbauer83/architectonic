@@ -9,6 +9,7 @@ import {
   matchesFilters,
   noFilters,
   nodeConnectionTotal,
+  writeRefusal,
   type AssuranceBrowseNode,
 } from '../AssuranceBrowseView.helpers'
 
@@ -110,5 +111,26 @@ describe('nodeConnectionTotal', () => {
     // The endpoint always sends both fields, including zeros; a node that predates that, or a
     // fixture that omits them, must still render a number.
     expect(nodeConnectionTotal(NODES[0])).toBe(0)
+  })
+})
+
+describe('writeRefusal', () => {
+  const json = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+
+  it('says nothing about a write the store accepted', async () => {
+    expect(await writeRefusal(json(201, { node_id: 'LSS@1' }))).toBeNull()
+  })
+
+  it('names a locked store', async () => {
+    expect(await writeRefusal(json(423, { error: 'locked' }))).toBe('Store is locked.')
+  })
+
+  it("shows the server's sentence for any other refusal", async () => {
+    expect(await writeRefusal(json(422, { error: 'A loss needs a name.' }))).toBe('A loss needs a name.')
+  })
+
+  it('falls back to the status when the refusal carries no sentence', async () => {
+    expect(await writeRefusal(new Response('not json', { status: 500 }))).toBe('HTTP 500')
   })
 })

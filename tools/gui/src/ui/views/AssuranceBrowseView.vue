@@ -23,7 +23,7 @@ import {
   filterNodes,
   filterOptions,
   noFilters,
-  analysisScopeOf, assuranceUrl,
+  analysisScopeOf, assuranceUrl, writeRefusal,
   scopeNodes,
   storeAnalysisId,
   type AssuranceBrowseNode as AssuranceNode,
@@ -170,12 +170,8 @@ async function handleCreate(data: AssuranceNodeFormData) {
     const url = assuranceUrl(`/analyses/${encodeURIComponent(analysisId.value)}/nodes`)
     const init = { method: 'POST', headers: { 'Content-Type': 'application/json' } }
     const resp = await fetch(url, { ...init, body: JSON.stringify(data) })
-    if (resp.status === 423) { formError.value = 'Store is locked.'; return }
-    if (!resp.ok) {
-      const body = await resp.json().catch(() => ({})) as Record<string, unknown>
-      formError.value = typeof body['error'] === 'string' ? body['error'] : `HTTP ${resp.status}`
-      return
-    }
+    formError.value = await writeRefusal(resp)
+    if (formError.value !== null) return
     await loadNodes()
     panelMode.value = 'detail'
   } catch (e) {
@@ -195,12 +191,8 @@ async function handleEdit(data: AssuranceNodeFormData) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     })
-    if (resp.status === 423) { formError.value = 'Store is locked.'; return }
-    if (!resp.ok) {
-      const body = await resp.json().catch(() => ({})) as Record<string, unknown>
-      formError.value = typeof body['error'] === 'string' ? body['error'] : `HTTP ${resp.status}`
-      return
-    }
+    formError.value = await writeRefusal(resp)
+    if (formError.value !== null) return
     await loadNodes()
     panelMode.value = 'detail'
   } catch (e) {
@@ -217,12 +209,8 @@ async function handleDelete() {
   formError.value = null
   try {
     const resp = await fetch(assuranceUrl(`/nodes/${selectedNodeId.value}`), { method: 'DELETE' })
-    if (resp.status === 423) { formError.value = 'Store is locked.'; return }
-    if (!resp.ok) {
-      const body = await resp.json().catch(() => ({})) as Record<string, unknown>
-      formError.value = typeof body['error'] === 'string' ? body['error'] : `HTTP ${resp.status}`
-      return
-    }
+    formError.value = await writeRefusal(resp)
+    if (formError.value !== null) return
     closePanel()
     await loadNodes()
   } catch (e) {
@@ -241,12 +229,8 @@ async function handleAddEdge(data: { source_id: string; target_id: string; conn_
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     })
-    if (resp.status === 423) { formError.value = 'Store is locked.'; return }
-    if (!resp.ok) {
-      const body = await resp.json().catch(() => ({})) as Record<string, unknown>
-      formError.value = typeof body['error'] === 'string' ? body['error'] : `HTTP ${resp.status}`
-      return
-    }
+    formError.value = await writeRefusal(resp)
+    if (formError.value !== null) return
     panelMode.value = 'detail'
   } catch (e) {
     formError.value = String(e)

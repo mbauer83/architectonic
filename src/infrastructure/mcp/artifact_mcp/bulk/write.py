@@ -26,10 +26,10 @@ from .common import (
     unknown_item_fields,
 )
 from .diagram_refs import auto_sync_diagrams, collect_bulk_write_auto_sync_diagram_ids
+from .document_apply import apply_create_documents
 from .staged_state import staged_registry, staged_store
 from .write_apply import (
     apply_add_connections,
-    apply_create_documents,
     apply_create_entities,
     apply_edits,
 )

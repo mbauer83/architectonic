@@ -54,7 +54,9 @@ const password = ref('')
 const failure = ref<string | null>(null)
 const busy = ref(false)
 
-const resetAsked = ref<'no' | 'asking' | 'mail' | 'none' | 'unreachable'>('no')
+const resetAsked = ref<'no' | 'asking' | 'mail' | 'none' | 'refused'>('no')
+/** Why the reset was not asked: the server's own words where it answered, as a limit reached does. */
+const resetRefusal = ref('')
 const askForReset = async () => {
   if (!login.value.trim()) {
     resetAsked.value = 'no'
@@ -65,8 +67,9 @@ const askForReset = async () => {
   resetAsked.value = 'asking'
   try {
     resetAsked.value = await requestPasswordReset(login.value)
-  } catch {
-    resetAsked.value = 'unreachable'
+  } catch (error) {
+    resetRefusal.value = refusalMessage(error)
+    resetAsked.value = 'refused'
   }
 }
 
@@ -195,11 +198,11 @@ const submit = async () => {
         Ask an administrator for a password link.
       </output>
       <output
-        v-else-if="resetAsked === 'unreachable'"
+        v-else-if="resetAsked === 'refused'"
         class="login-reset"
         data-testid="reset-asked"
       >
-        The server could not be reached.
+        {{ resetRefusal }}
       </output>
     </form>
   </div>

@@ -11,9 +11,12 @@ from src.domain.paging import PageRequest
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
+from src.infrastructure.rest.routers._listing_query import ListingRequest
 from src.infrastructure.rest.routers.entities import router as entity_router
 
 _MOCK_REQUEST = MagicMock()  # request object never accessed when meta_ontology is absent
+#: What the route is handed when a request names no `sort`, `order` or `updated_since`.
+_UNORDERED = ListingRequest(sort=None, order="asc", updated_since=None)
 
 
 def _write(path: Path, content: str) -> None:
@@ -104,7 +107,7 @@ def test_parallel_read_endpoints_hold_up_under_moderate_concurrency(tmp_path: Pa
     # Warm the shared index before starting the timed parallel section.
     warm_context = entity_router.read_entity_context(entity_ids[0], catalogs=process_runtime_catalogs())
     warm_list = entity_router.list_entities(
-        _MOCK_REQUEST, PageRequest(limit=50), domain="motivation",
+        _MOCK_REQUEST, PageRequest(limit=50), listing=_UNORDERED, domain="motivation",
         catalogs=process_runtime_catalogs(),
     )
     assert warm_context["entity"]["artifact_id"] == entity_ids[0]
@@ -118,6 +121,7 @@ def test_parallel_read_endpoints_hold_up_under_moderate_concurrency(tmp_path: Pa
         page = entity_router.list_entities(
             _MOCK_REQUEST,
             PageRequest(limit=50 + task_index % 3),
+            listing=_UNORDERED,
             domain="motivation",
             catalogs=process_runtime_catalogs(),
         )

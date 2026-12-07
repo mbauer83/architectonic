@@ -105,15 +105,23 @@ test('an occurrence recorded from the matrix reaches the store and comes back', 
     const form = page.locator('form.occ')
     await expect(form).toBeVisible()
 
-    // The value is never pre-filled: a selected member would read as the tool's opinion, and the
-    // rationale beneath it as agreement with the tool rather than a judgement of someone's own.
+    // Nothing is pre-filled. A selected member would read as the tool's opinion; a rationale seeded
+    // with every fact the model holds made each justification the same boilerplate; and a ticked fact
+    // would be a judgement resting on something its author never chose.
     await expect(form.locator('select')).toHaveValue('')
-    // The rationale is pre-filled, because the facts are what the model already knows.
-    await expect(form.locator('textarea')).not.toHaveValue('')
+    await expect(form.locator('textarea')).toHaveValue('')
+    const facts = form.locator('fieldset.occ__facts').getByRole('checkbox')
+    await expect(facts.first(), 'the element is bound, so the model states facts about it').toBeVisible()
+    for (const fact of await facts.all()) await expect(fact).not.toBeChecked()
+
+    // The judgement rests on the fact its author ticks, and on that one only.
+    const cited = facts.first()
+    const citedKind = await cited.getAttribute('value')
+    expect(citedKind, 'each fact is ticked by its kind').toBeTruthy()
+    await cited.check()
 
     await form.locator('select').selectOption({ index: 1 })
-    await form.getByRole('textbox').first().fill('End-to-end wiring check')
-    await form.locator('textarea').fill('Judged against the facts shown above.')
+    await form.locator('textarea').fill('Judged against the fact ticked above.')
     await form.getByRole('button', { name: 'Record occurrence' }).click()
 
     // Read back from the API, not from the page: the point is that the judgement was stored, and a
@@ -123,12 +131,15 @@ test('an occurrence recorded from the matrix reaches the store and comes back', 
       // failure mode whatever page of the matrix its row would fall on.
       const resp = await request.get(
         `/api/assurance/nodes/${encodeURIComponent(failureModeId)}/factors`)
-      const body = await resp.json() as { factors: Record<string, { value: string | null }> }
-      return body.factors.occurrence?.value ?? null
+      const body = await resp.json() as {
+        factors: Record<string, { value: string | null; assessment: { cited_facts?: string[] | null } | null }>
+      }
+      const occurrence = body.factors.occurrence
+      return occurrence?.value ? occurrence.assessment?.cited_facts ?? [] : null
     }, {
-      message: 'the recorded occurrence never appeared on the failure mode',
+      message: 'the recorded occurrence, resting on the ticked fact, never appeared on the failure mode',
       timeout: 15_000,
-    }).not.toBeNull()
+    }).toEqual([citedKind])
   } finally {
     await discard(request, analysisId)
   }
