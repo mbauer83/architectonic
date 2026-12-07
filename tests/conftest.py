@@ -21,7 +21,7 @@ import pytest
 from tests.support.shard_durations import duration_coverage
 
 #: Fixtures shared across directories, kept out of this file so it stays a list of process guards.
-pytest_plugins = ["tests.support.rendered_model_fixtures"]
+pytest_plugins = ["tests.support.rendered_model_fixtures", "tests.support.self_model_fixtures"]
 
 #: How long a whole run may take before it is treated as stuck, in seconds.
 #:
