@@ -51,5 +51,7 @@ artifact_query_read_artifact(artifact_id=…, section="Specification")
 >   with the identifier of what failed. Applied: each caught provider failure is logged with the
 >   charge id.
 
-After the change: offer to cite `src/payments/` on the adapter so the next task finds it by path,
-and route the contradicted decision to its owner.
+After the change: the revised retry limit is a decision, so it goes back as a revision of the
+decision record, routed to its owner; the citation of `src/payments/` on the adapter is offered so
+the next task finds it by path. Where the key is made and how the loop is split are below the
+adapter's granularity, and stay in the code and the commit message.

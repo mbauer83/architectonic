@@ -93,6 +93,30 @@ model's terms: the relationship type that carries the meaning, checked with
 in the connection's description; a decision record when it bends a decision; the citation if files
 moved.
 
+## What deserves feeding back
+
+Feed back what would change an architect's decision if the model held it, or would mislead the
+next implementer if it did not. At the model's granularity, that is:
+
+- an element added, changed or gone: a component, interface, data object, node or external
+  system, including a new external dependency;
+- a relation the code now has that the model lacks or contradicts;
+- a decision taken or revised, as a decision record that cites the requirements it serves (a
+  decision does not replace a requirement);
+- a guideline, principle or constraint found violated or unworkable, with the reason;
+- a requirement found unmet, ambiguous or obsolete, and a risk discovered.
+
+Leave out internal refactors and helpers; files and modules below an element's granularity;
+naming and style; temporary workarounds that carry no decision; what the code, tests or commit
+message state better; counts that change with ordinary work; data types that are no contract;
+functions below the level where planning happens. Say what you left out and why.
+
+One discovery is one change: an element, its relations and the decision behind it travel
+together, and findings with one cause are one. Name an element so it stands alone in a list, at
+the altitude of a decision title ("payment events reach customers through the broker"): never a
+phrase lifted from the code, never a slogan too broad to test. Prefer the least committal type
+that holds the intent, and do not invent a parent to group siblings.
+
 ## Feeding it back
 
 Choose the route by who owns the element and what you may do (`artifact_query_caller_access`
