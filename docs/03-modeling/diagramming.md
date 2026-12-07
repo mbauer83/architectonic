@@ -292,8 +292,10 @@ node is still read on the first hop, so views of models authored while that was 
 path keep working. There is no relation from a host directly to an application component, so a
 container with no artifact is left out rather than given an invented host.
 
-C4 nodes render their name, and their technology where the element declares one; the description
-line is not drawn. The element's description is shown in the sidebar when you select it.
+C4 nodes render their name, and their technology where the element declares one. The description
+line is drawn only where the diagram's **Descriptions** option says so (see
+[How a diagram is drawn](#how-a-diagram-is-drawn)); otherwise it is shown in the sidebar when you select
+the element.
 
 C4 containers and components support a **shape** property that maps to C4 PlantUML macros:
 
@@ -315,6 +317,41 @@ the sidebar with the **derived entities** (grouped by role: software systems, co
 components, actors) and the **read-only connections** between them. Entities in the sidebar
 are those the projection found in the model — adding or removing them in the model updates
 what appears on a refresh.
+
+&nbsp;
+
+## How a diagram is drawn
+
+Some diagram types can be drawn in more than one way without changing what they draw. Each such type
+declares its **rendering options**: the name of each option, the values it takes, and its default. The
+create and edit views show one control per option under **Drawing**; a type that declares none shows
+nothing.
+
+| Diagram types | Option | Values | Default |
+|---|---|---|---|
+| ArchiMate views | `direction` | `top_to_bottom`, `left_to_right` | `top_to_bottom` |
+| ArchiMate views | `type_markers` | `icons` (the type's glyph before each name), `labels` (the name alone; the fill tells the type) | `icons`, or the deployment's `diagrams.archimate_type_markers` |
+| C4 views | `direction` | `left_to_right`, `top_to_bottom` | `left_to_right` |
+| C4 views | `node_descriptions` | `hidden`, `shown` | `hidden`, or the type's `show_node_descriptions` |
+
+A diagram stores the values it chooses under `rendering-options:` in its frontmatter, and only those
+that differ from the default:
+
+```yaml
+diagram-type: archimate-application
+rendering-options:
+  direction: left_to_right
+```
+
+Every picture drawn for the diagram uses these values: the first save, a later edit and an
+`auto-sync` refresh. A diagram whose body is kept as written (`manual-layout: true`) is not redrawn,
+so its options take effect only when the body is generated again.
+
+`GET /api/diagram-types/{type}/structure` and `artifact_authoring_guidance` list a type's options under
+`rendering_options`. `artifact_create_diagram`, `artifact_edit_diagram` and the diagram write routes take
+`rendering_options` as a mapping from option name to value; on edit, an option that is not named keeps
+its stored value. A name or value the type does not declare is refused, and a stored one is reported by
+`artifact_verify` as **E374**.
 
 &nbsp;
 
