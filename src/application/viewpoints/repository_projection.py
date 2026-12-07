@@ -6,6 +6,7 @@ table/matrix/exploration/diagram representations.
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import Literal
 
 from src.application.viewpoints.ports import RepositoryReadAccess, SignalAttributeCapability
@@ -65,6 +66,7 @@ def project_repository(
 
     drift: set[str] = set()
     primary_ids: set[str] = set()
+    undecided_counts: Counter[str] = Counter()
     derived_match_hops_by_id: dict[str, int] = {}
     for entity_id in candidate_entity_ids or _population_entity_ids(read_access, query.repo_scope):
         registries.deadline.check()
@@ -79,6 +81,7 @@ def project_repository(
             query.entity_criteria, entity, read_access=read_access, registries=registries, environment=environment
         )
         drift |= outcome.schema_drift
+        undecided_counts.update(outcome.undecided_conditions)
         if outcome.matched:
             primary_ids.add(entity_id)
             if outcome.derived_evidence_hops is not None:
@@ -233,6 +236,11 @@ def project_repository(
             drift_warnings(frozenset(drift))
             + rule_outcome_warnings(rule_outcomes)
             + derivation_truncation_warnings(derivation_truncated)
+            + tuple(
+                f"entity selection {condition}: left out {count} "
+                f"{'entity' if count == 1 else 'entities'} as undecided after a truncated derivation"
+                for condition, count in sorted(undecided_counts.items())
+            )
             + signal_warnings
             + tuple(
                 f"include_connected clause {index + 1} ({query.include_connected[index].traversal}) matched nothing"
