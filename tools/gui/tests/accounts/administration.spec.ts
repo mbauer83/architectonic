@@ -263,6 +263,10 @@ test.describe.serial('administration', () => {
     const matrix = page.getByTestId('role-matrix')
     await expect(matrix.getByRole('row', { name: /Tom Becker/ })).toContainText('Reader')
     await expect(matrix.getByRole('row', { name: /Architects/ })).toContainText('Admin')
+    // With no cell open the matrix has the whole width: no column is kept for a panel that is not there (B176.1).
+    const body = await page.getByTestId('roles-body').boundingBox()
+    const table = await page.locator('.roles__table').boundingBox()
+    expect(Math.abs((table?.width ?? 0) - (body?.width ?? -1))).toBeLessThanOrEqual(1)
     await shot(page, '04-r-matrix')
 
     await matrix.getByRole('button', { name: `Tom Becker in All of ${engagement()}` }).click()
