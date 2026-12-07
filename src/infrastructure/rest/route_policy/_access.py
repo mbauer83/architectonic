@@ -1,8 +1,9 @@
 """Canonical route policy for the access surface: the session, one's own state, one's own tokens.
 
 Logging in and reading the access state are `public`: they are how a request without a principal gets one,
-and what the login page reads to say how the deployment is reached. Everything here is `no-store` — the
-default — because every answer is about the caller.
+and what the login page reads to say how the deployment is reached. The steps of signing in are `sign_in` as
+well, and counted when nobody asks them; the reads the login page makes are not. Everything here is
+`no-store` — the default — because every answer is about the caller.
 """
 
 from __future__ import annotations
@@ -29,11 +30,11 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
     # state, not the method.
     RouteRow(
         "GET", "/api/access/sso/login", "singleton", "access_open_single_sign_on", MEDIA, gate="public",
-        response=EXPORT,
+        sign_in=True, response=EXPORT,
     ),
     RouteRow(
         "GET", "/api/access/sso/callback", "singleton", "access_complete_single_sign_on", MEDIA, gate="public",
-        response=EXPORT,
+        sign_in=True, response=EXPORT,
     ),
     RouteRow("GET", "/admin/api/access/sso", "singleton", "access_read_single_sign_on", TYPED, response=ITEM),
     RouteRow("GET", "/admin/api/access/deployment", "singleton", "access_read_deployment", TYPED, response=ITEM),
@@ -63,7 +64,7 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
     ),
     RouteRow(
         "POST", "/api/access/session", "singleton", "access_open_session", TYPED,
-        mutation_domain="identity", gate="public", max_body_bytes=_LOGIN_BODY_BYTES,
+        mutation_domain="identity", gate="public", sign_in=True, max_body_bytes=_LOGIN_BODY_BYTES,
     ),
     RouteRow(
         "DELETE", "/api/access/session", "singleton", "access_close_session", BODYLESS, mutation_domain="identity",
@@ -243,7 +244,7 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
     # The three below are how someone without a password gets one, so none of them can need a principal.
     RouteRow(
         "POST", "/api/access/password-resets", "collection", "access_create_password_reset", TYPED,
-        mutation_domain="identity", gate="public", max_body_bytes=_LOGIN_BODY_BYTES,
+        mutation_domain="identity", gate="public", sign_in=True, max_body_bytes=_LOGIN_BODY_BYTES,
     ),
     RouteRow(
         "GET", "/api/access/password-link", "singleton", "access_read_password_link", TYPED, gate="public",
@@ -251,6 +252,6 @@ ACCESS_ROWS: tuple[RouteRow, ...] = (
     ),
     RouteRow(
         "PUT", "/api/access/password-link", "singleton", "access_replace_password_by_link", BODYLESS,
-        mutation_domain="identity", gate="public", max_body_bytes=_LOGIN_BODY_BYTES,
+        mutation_domain="identity", gate="public", sign_in=True, max_body_bytes=_LOGIN_BODY_BYTES,
     ),
 )
