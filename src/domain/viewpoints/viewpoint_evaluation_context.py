@@ -61,6 +61,9 @@ class EvaluationOutcome:
     and for negated (sub)trees — a negation's match asserts absence, not derived presence.
     Surfaces let users distinguish "matched via a modeled connection" from "matched via a
     derived one" without re-deriving anything."""
+    undecided_conditions: frozenset[str] = frozenset()
+    """Conditions whose incomplete traversal leaves the outcome undecided. Such an
+    outcome has `matched=False` for selection and remains undecided under negation."""
 
 
 @dataclass(frozen=True)

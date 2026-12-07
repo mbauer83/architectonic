@@ -1,7 +1,8 @@
 """Which of a viewpoint's population an answer carries: the retention rule, stated once.
 
-An execution keeps at most `limit` entities — primary members before expanded context, each in id
-order, so context neighbours drop first — and, of the connections whose both ends it kept, at most
+An execution keeps at most `limit` entities — primary members before expanded context, so context
+neighbours drop first. Expanded context is kept by modeled distance when anchored and by id
+otherwise. Of the connections whose both ends it kept, it returns at most
 `connection_limit`: modelled before derived, each in id order. The entity limit alone bounded
 nothing where a viewpoint derives relationships, because the connections between the kept entities
 grow with their square. The styled
@@ -14,9 +15,12 @@ exactly what the execution returned and says how much more there was.
 from __future__ import annotations
 
 import sys
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, replace
+from typing import NamedTuple
 
 from src.application.viewpoints.ports import RepositoryReadAccess
+from src.domain.viewpoints.viewpoint_anchor_distance import anchor_modeled_distances
 from src.domain.viewpoints.viewpoint_projection import ProjectedOccurrence, ViewpointProjection
 
 #: The connection limit of a use that answers no one — a derivation reading an execution to decide
@@ -31,20 +35,46 @@ def entity_limit(requested: int | None, *, default: int, maximum: int) -> int:
     return max(0, min(requested if requested is not None else default, maximum))
 
 
-def retention_order(projection: ViewpointProjection) -> tuple[list[str], list[str]]:
-    """The population's primary and expanded entity ids, each in id order."""
+class _AnchorEdge(NamedTuple):
+    source: str
+    target: str
+    hops: int | None
+
+
+def projection_anchor_distances(
+    projection: ViewpointProjection, anchor_ids: Collection[str],
+) -> dict[str, int]:
+    """Rank the full projected population before either answer limit can remove its edges."""
+    if not anchor_ids:
+        return {}
+    return anchor_modeled_distances(anchor_ids, (
+        _AnchorEdge(item.source_id, item.target_id, item.hops)
+        for item in projection.items
+        if item.item_kind == "connection" and item.source_id is not None and item.target_id is not None
+    ))
+
+
+def retention_order(
+    projection: ViewpointProjection, distances: Mapping[str, int] | None = None,
+) -> tuple[list[str], list[str]]:
+    """Primary ids in id order, then expanded ids by distance (when known) and id."""
     def members(membership: str) -> list[str]:
         return sorted(
             item.item_id for item in projection.items
             if item.item_kind == "entity" and item.membership == membership
         )
 
-    return members("primary"), members("expanded")
+    expanded = members("expanded")
+    if distances:
+        expanded.sort(key=lambda entity_id: distances.get(entity_id, float("inf")))
+    return members("primary"), expanded
 
 
-def retained_entity_ids(projection: ViewpointProjection, limit: int) -> frozenset[str]:
+def retained_entity_ids(
+    projection: ViewpointProjection, limit: int, distances: Mapping[str, int] | None = None,
+) -> frozenset[str]:
     """The entities an answer bounded by `limit` keeps: primary before expanded, so context drops first."""
-    primary, expanded = retention_order(projection)
+    primary, expanded = retention_order(projection, distances)
     return frozenset((primary + expanded)[:limit])
 
 
@@ -92,9 +122,10 @@ class RetainedProjection:
 
 def retained_projection(
     projection: ViewpointProjection, limit: int, connection_limit: int, read_access: RepositoryReadAccess,
+    *, distances: Mapping[str, int] | None = None,
 ) -> RetainedProjection:
     """`projection` holding only the entities and connections an execution with these limits returns."""
-    kept = retained_entity_ids(projection, limit)
+    kept = retained_entity_ids(projection, limit, distances)
     kept_connections = retained_connection_ids(projection, kept, connection_limit, read_access)
     items = tuple(
         item for item in projection.items

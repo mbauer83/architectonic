@@ -2,19 +2,21 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import asdict
-from typing import Literal
+from typing import Literal, cast
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.response_contract import Detail
-from src.application.response_shaping import project
+from src.application.response_shaping import EVERY_ROW, hoisted_page_body, project
 from src.application.viewpoints.evaluate_viewpoint import (
     UnknownViewpointSlugError,
     ViewpointExecutionRequest,
     ViewpointExecutionTimeoutError,
     evaluate_viewpoint,
 )
+from src.application.viewpoints.execution_result import ViewpointExecutionResult
 from src.application.viewpoints.parameter_binding import ViewpointParameterError
 from src.application.viewpoints.pins import load_pinned_slugs
 from src.application.viewpoints.result_summaries import ordered_witness_chain
@@ -27,6 +29,7 @@ from src.config.viewpoints_settings import (
     viewpoints_execution_timeout_seconds,
     viewpoints_legibility_budget,
 )
+from src.domain.paging import Page
 from src.domain.purpose_lines import entry_as_written
 from src.domain.relationships.relationship_reachability import DerivationLimitError
 from src.domain.viewpoints.viewpoint_binding_evaluation import BindingCardinalityError
@@ -114,11 +117,29 @@ def _at_detail(result: dict[str, object], detail: Detail) -> dict[str, object]:
     return {**result, "aggregation": AGGREGATION_OMITTED}
 
 
+def _execution_answer(
+    result: ViewpointExecutionResult, detail: Detail, fields: list[str] | None,
+) -> dict[str, object]:
+    answer = _at_detail(asdict(result), detail)
+    selected = ["id", *fields] if fields else None
+    keep = frozenset(selected or ("id",))
+    every_row: dict[str, object] = {}
+    for key, total in (("entities", result.total_entity_count), ("connections", result.total_connection_count)):
+        records = cast(tuple[Mapping[str, object], ...], answer[key])
+        rows = tuple(project(record, selected) for record in records)
+        body = hoisted_page_body(Page(rows, None, total), rows, keep=keep)
+        answer[key] = body["items"]
+        if EVERY_ROW in body:
+            every_row[key] = body[EVERY_ROW]
+    return {**answer, EVERY_ROW: every_row} if every_row else answer
+
+
 def register_query_viewpoint_tools(mcp: MCPServer) -> None:
     @mcp.tool(
         name="artifact_query_viewpoint",
         title="Artifact Query: Viewpoints",
         description=(
+            "List or read viewpoint definitions, or execute a viewpoint with optional fields and shared row values. "
             "action='list': browse the effective merged viewpoint catalog — per viewpoint its "
             "slug, version, name, purpose, parameters, whether it is pinned (engagement-repo-local "
             "quick access) and, for a fork, its origin and whether it is stale. "
@@ -133,6 +154,9 @@ def register_query_viewpoint_tools(mcp: MCPServer) -> None:
             "matrix_axes (criteria-axes matrix only), warnings, and the echoed query_summary. A "
             "derived connection names its witnesses in via_connection_ids; read its ordered chain "
             "with artifact_query_witness_chain. No presentation/styling/column parameters exist here. "
+            "A field every row in a list has alike is stated once in every_row.entities or "
+            "every_row.connections instead of on each row. Pass fields=[...] to project only the "
+            "keys you need in both lists. Each row keeps its id and any field you request that it carries. "
             "limit (entities) and connection_limit (execute only) default small to fit an answer to "
             "your context — the settings viewpoints.execution_default_entity_limit_mcp and "
             "execution_default_connection_limit_mcp — and are capped by the hard limits. "
@@ -153,6 +177,7 @@ def register_query_viewpoint_tools(mcp: MCPServer) -> None:
         parameters: dict[str, object] | None = None,
         repo_root: str | None = None,
         repo_scope: RepoScope = "both",
+        fields: list[str] | None = None,
     ) -> dict[str, object]:
         roots = resolve_repo_roots(repo_scope=repo_scope, repo_root=repo_root, repo_preset=None, enterprise_root=None)
         merged_catalog = load_effective_viewpoint_catalog(roots)
@@ -209,7 +234,7 @@ def register_query_viewpoint_tools(mcp: MCPServer) -> None:
             return failures.traversal_budget_exceeded(str(exc))
         except ViewpointExecutionTimeoutError as exc:
             return failures.traversal_budget_exceeded(str(exc))
-        return _at_detail(asdict(result), detail)
+        return _execution_answer(result, detail, fields)
 
     @mcp.tool(
         name="artifact_query_witness_chain",

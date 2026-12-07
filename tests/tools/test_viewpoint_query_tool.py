@@ -363,6 +363,42 @@ class TestTheWitnessChainRead:
 
 
 class TestAnExecutionFitsAnAgentsBudget:
+    @pytest.fixture()
+    def execute(self, monkeypatch, catalogs, repo: Path):
+        source, left, right = (_make(repo, "application-component", name) for name in ("Hub", "Left", "Right"))
+        for target in (left, right):
+            made = mcp.artifact_add_connection(
+                source_entity=source, target_entity=target, connection_type="archimate-serving",
+                dry_run=False, repo_root=str(repo),
+            )
+            assert made["wrote"], made
+        definition = ViewpointDefinition(slug="small", version=1, name="Small", query=ExecutableViewpointQuery())
+        _install_catalog(monkeypatch, catalogs, _catalog_with(definition))
+
+        def execute(**kwargs):
+            return _fn()(action="execute", slug="small", repo_root=str(repo), repo_scope="engagement", **kwargs)
+
+        return execute, source
+
+    def test_explicit_fields_project_both_row_lists_and_keep_identity(self, execute) -> None:
+        run, source = execute
+        result = run(fields=["name", "source"])
+
+        assert {frozenset(row) for row in result["entities"]} == {frozenset({"id", "name"})}
+        assert {frozenset(row) for row in result["connections"]} == {frozenset({"id", "source"})}
+        assert {row["source"] for row in result["connections"]} == {source}
+
+    def test_default_execute_hoists_shared_fields_per_row_list(self, execute) -> None:
+        run, source = execute
+        result = run()
+        measured = {**result, "executed_at": "", "duration_ms": 0, "index_generation": 0}
+        print(f"Default execute answer: {len(json.dumps(measured, separators=(',', ':')).encode())} bytes")
+
+        assert result["every_row"]["entities"]["type"] == "application-component"
+        assert result["every_row"]["connections"]["source"] == source
+        assert all("type" not in row and "id" in row for row in result["entities"])
+        assert all("source" not in row and "id" in row for row in result["connections"])
+
     def test_small_defaults_are_stated_in_the_answer(self, monkeypatch, catalogs, repo: Path) -> None:
         _make(repo, "application-component", "Budget Entity")
         definition = ViewpointDefinition(slug="small", version=1, name="Small", query=ExecutableViewpointQuery())

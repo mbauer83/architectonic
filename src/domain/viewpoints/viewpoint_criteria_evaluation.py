@@ -31,6 +31,7 @@ from src.domain.viewpoints.viewpoint_evaluation_context import (
     EvaluationEnvironment,
     EvaluationOutcome,
 )
+from src.domain.viewpoints.viewpoint_summary import render_incident
 
 
 def direction_matches(
@@ -58,10 +59,19 @@ def _combine(outcomes: tuple[EvaluationOutcome, ...], *, conjunction: str, negat
         # be wrong inside an `or`: the group would read as a failed match and could sink an
         # enclosing `and`. Inactivity propagates until something active, or the root, decides.
         return EvaluationOutcome(matched=True, schema_drift=drift, inactive=True)
-    if conjunction == "and":
-        matched = all(outcome.matched for outcome in active) if active else True
+    # A known false decides an AND, and a known true decides an OR.
+    decisive_match = conjunction != "and"
+    if any(outcome.matched == decisive_match for outcome in active if not outcome.undecided_conditions):
+        matched = decisive_match
     else:
-        matched = any(outcome.matched for outcome in active) if active else False
+        undecided = frozenset(
+            f"condition {index} / {condition}"
+            for index, outcome in enumerate(outcomes, start=1)
+            for condition in outcome.undecided_conditions
+        )
+        if undecided:
+            return EvaluationOutcome(False, drift, undecided_conditions=undecided)
+        matched = not decisive_match
     return EvaluationOutcome(
         not matched if negate else matched,
         drift,
@@ -182,17 +192,26 @@ def _evaluate_incident(
     relationships are ≥2-hop compositions), so the union needs no identity de-duplication;
     provenance is retained by preferring the direct verdict when both legs match."""
     drift: set[str] = set()
+    undecided: set[str] = set()
     direct_matched = False
     if condition.traversal in ("direct", "both"):
         direct_matched = _direct_incident_matches(
-            condition, entity, drift, read_access=read_access, registries=registries, environment=environment
+            condition, entity, drift, undecided,
+            read_access=read_access, registries=registries, environment=environment,
         )
     derived_hops: int | None = None
+    truncated = False
     if condition.traversal in ("derived", "both") and not direct_matched:
-        derived_hops = _derived_incident_min_hops(
-            condition, entity, drift, read_access=read_access, registries=registries, environment=environment
+        derived_hops, truncated = _derived_incident_min_hops(
+            condition, entity, drift, undecided,
+            read_access=read_access, registries=registries, environment=environment,
         )
     any_match = direct_matched or derived_hops is not None
+    if not any_match and (truncated or undecided):
+        conditions = {f"endpoint criteria / {label}" for label in undecided}
+        if truncated:
+            conditions.add(render_incident(condition))
+        return EvaluationOutcome(False, frozenset(drift), undecided_conditions=frozenset(conditions))
     matched = not any_match if condition.negate else any_match
     evidence = derived_hops if matched and not condition.negate and not direct_matched else None
     return EvaluationOutcome(matched, frozenset(drift), derived_evidence_hops=evidence)
@@ -202,6 +221,7 @@ def _direct_incident_matches(
     condition: IncidentConnectionCondition,
     entity: EntityRecord,
     drift: set[str],
+    undecided: set[str],
     *,
     read_access: CriteriaReadAccess,
     registries: RegistrySnapshot,
@@ -236,6 +256,7 @@ def _direct_incident_matches(
                 environment=environment,
             )
             drift |= outcome.schema_drift
+            undecided.update(outcome.undecided_conditions)
             if not outcome.matched:
                 continue
         any_match = True
@@ -246,15 +267,15 @@ def _derived_incident_min_hops(
     condition: IncidentConnectionCondition,
     entity: EntityRecord,
     drift: set[str],
+    undecided: set[str],
     *,
     read_access: CriteriaReadAccess,
     registries: RegistrySnapshot,
     environment: EvaluationEnvironment,
-) -> int | None:
-    """Minimum witness-chain length among matching derived relationships, ``None`` when
-    none match — the value doubles as the match verdict and its provenance."""
+) -> tuple[int | None, bool]:
+    """Minimum matching witness-chain length and whether derivation stopped early."""
     if registries.derivation_catalog is None:
-        return None
+        return None, False
     relationships = derive_relationships(
         RelationshipDerivationRequest(
             frozenset({entity.artifact_id}),
@@ -270,9 +291,9 @@ def _derived_incident_min_hops(
         registries=registries.derivation_catalog,
         now=registries.deadline.now,
         checkpoint=registries.deadline.check,
-    ).relationships
+    )
     min_hops: int | None = None
-    for relationship in relationships:
+    for relationship in relationships.relationships:
         registries.deadline.check()
         if condition.connection_criteria is not None and not _derived_matches(
             condition.connection_criteria, relationship.connection_type, relationship.certainty, relationship.hops
@@ -291,11 +312,12 @@ def _derived_incident_min_hops(
                 environment=environment,
             )
             drift |= outcome.schema_drift
+            undecided.update(outcome.undecided_conditions)
             if not outcome.matched:
                 continue
         if min_hops is None or relationship.hops < min_hops:
             min_hops = relationship.hops
-    return min_hops
+    return min_hops, relationships.truncated
 
 
 def _derived_matches(group: ConnectionCriteriaGroup, type_name: str, certainty: str, hops: int) -> bool:

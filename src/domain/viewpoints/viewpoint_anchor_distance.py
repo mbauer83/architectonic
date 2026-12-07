@@ -2,9 +2,8 @@
 
 The distance a presentation may color/position by is the MODELED hop count between an
 entity and the nearest anchor — a derived edge contributes its witness-chain length
-(``hops``), never a flattened "one traversal step". The value is execution-scoped: it is
-computed over the connections the execution actually returned, so it always agrees with
-what the surface displays.
+(``hops``), never a flattened "one traversal step". The execution computes it over the
+projected connections before applying answer limits.
 """
 
 from __future__ import annotations
