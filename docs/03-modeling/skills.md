@@ -32,8 +32,10 @@ the model in the asker's terms: what something is and why, what depends on it, w
 are met, what changed. It needs only the read mount, and it routes other work to the skills below.
 
 **Building and running the system.** `architecture-for-implementers` is for coding agents. Before a
-change it finds the model elements that cite the files being changed, what constrains them and the
-decisions that apply. Afterwards it judges where the build departs from the model and feeds that
+change it identifies the model elements the change touches, from the task's own references, the
+files the model cites and what the code names, and says how sure it is. It collects what constrains
+them, the decisions that apply and the guidelines and standards the model holds, and applies those
+guidelines while writing the code. Afterwards it judges where the build departs from the model and feeds that
 back: an engagement save, a recorded change to enterprise content, a candidate architecture for the
 architect, or a written finding for the element's owner.
 
