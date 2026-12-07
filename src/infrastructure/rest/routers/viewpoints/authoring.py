@@ -119,6 +119,7 @@ def _full_entry(
     active_query = definition_with_scope_query(definition)[0].query
     return {
         **viewpoint_definition_to_mapping(definition),
+        "role": definition.role,
         "tier": tier,
         "scope_summary": summarize_scope(definition.scope),
         "query_summary": (

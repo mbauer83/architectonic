@@ -5,7 +5,7 @@ work as intended" is
 
     requirement  ->  realising component  ->  verifying artefact
 
-and the self-model already carries the first link — `requirements-coverage-gaps` reports it, and
+and the self-model already carries the first link — `requirements-without-realization` reports it, and
 authoring the 21 missing edges took it from 24 gaps to 3. The second link did not exist in any form.
 Nothing in the model, and nothing in the suite, said which test verifies which feature. So "have we
 omitted anything" could only ever be answered from recollection, which is how a backlog of unknowns

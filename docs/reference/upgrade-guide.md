@@ -695,7 +695,23 @@ wrote. Stores written by 0.12.2 upgrade in one step.
   `Lifecycle State` to the repository's copies of the attribute schemata of the structure and
   behaviour element kinds, and the first three to the metadata schemata of the ArchiMate
   relationships. A declaration the repository already makes under one of those names is kept as
-  it is.
+  it is. Format 13 settles a repository viewpoint whose slug the product now ships: a definition
+  with the shipped one's content is removed, and one with other content is kept under
+  `<slug>-local`, with the diagram and matrix applications, pins and forks naming it respelled.
+  The newly shipped slugs are `intent-to-implementation`, `requirements-without-realization`,
+  `components-without-trace`, `group-overview`, `deployment` and `data-access`.
+
+### Viewpoints
+
+- **`requirements-coverage-gaps` and `component-traceability-gaps` are retired.**
+  `requirements-without-realization` and `components-without-trace` replace them and return the
+  gap list itself, read from modelled connections. A pin naming a retired slug is no longer listed,
+  and is dropped when the pins are next saved; a diagram or matrix applying one is reported by the
+  verifier as naming an unknown viewpoint, and a fork of one reports its origin as missing.
+- **Viewpoints carry `role`** (`question` or `diagram-scope`), and every catalogue listing puts
+  questions first. The 25 ArchiMate example viewpoints are diagram scopes.
+- **`goal-realization`, `outcome-realization` and `requirements-realization` draw modelled
+  connections only** (version 3). A diagram applying version 2 reports the version drift.
 
 ### MCP
 

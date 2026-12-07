@@ -105,6 +105,21 @@ def test_stakeholder_filter_selects_the_same_viewpoints_on_both_surfaces(client,
     assert [row["slug"] for row in mcp["viewpoints"]] == ["fleet-view"]
 
 
+def test_both_surfaces_state_the_role_and_list_questions_first(client, engagement_root: Path) -> None:
+    for slug, role in (("a-scope", "diagram-scope"), ("z-question", "question")):
+        definition = {**_MINIMAL_DEFINITION, "slug": slug, "role": role}
+        saved = client.post("/api/viewpoints", json={"definition": definition, "dry_run": False})
+        assert saved.is_success, saved.text
+    tool = mcp_read._tool_manager._tools["artifact_query_viewpoint"].fn
+    for rows in (tool(action="list", repo_root=str(engagement_root))["viewpoints"],
+                 client.get("/api/viewpoints").json()["viewpoints"]):
+        roles = {row["slug"]: row["role"] for row in rows}
+        assert (roles["a-scope"], roles["z-question"]) == ("diagram-scope", "question")
+        positions = [roles[row["slug"]] for row in rows]
+        assert positions == sorted(positions, key=("question", "diagram-scope").index)
+        assert [row["slug"] for row in rows].index("z-question") < [row["slug"] for row in rows].index("a-scope")
+
+
 class TestReferencers:
     def test_empty_when_unreferenced(self, client) -> None:
         client.post("/api/viewpoints", json={"definition": _MINIMAL_DEFINITION, "dry_run": False})

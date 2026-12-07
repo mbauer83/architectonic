@@ -24,6 +24,7 @@ DEPLOYMENT_WIDE = {
     # The ontology and the registries of modules and diagram types: shipped with the product.
     "infrastructure/app_bootstrap.py::get_module_registry",
     "infrastructure/app_bootstrap.py::process_runtime_catalogs",
+    "infrastructure/app_bootstrap.py::shipped_runtime_catalogs",
     "infrastructure/app_bootstrap.py::get_complete_module_registry",
     "infrastructure/app_bootstrap.py::complete_diagram_type_catalog",
     "infrastructure/diagram_type_registry.py::_registry",

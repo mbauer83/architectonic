@@ -69,6 +69,8 @@ def viewpoint_definition_to_mapping(definition: ViewpointDefinition) -> dict[str
         result["presentation"] = presentation_to_mapping(definition.presentation)
     if definition.selection_mode is not None:
         result["selection_mode"] = definition.selection_mode
+    if definition.role != "question":
+        result["role"] = definition.role
     if definition.forked_from is not None:
         lineage: dict[str, Any] = {
             "slug": definition.forked_from.slug,

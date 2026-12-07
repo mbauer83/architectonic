@@ -51,6 +51,7 @@ from src.application.repository_upgrade.steps.viewpoint_selection_mode_stamp imp
     SelectionMode,
     ViewpointSelectionModeStampStep,
 )
+from src.application.repository_upgrade.steps.viewpoint_shipped_slug import ViewpointShippedSlugStep
 from src.application.repository_upgrade.steps.viewpoint_style_value_upgrade import ViewpointStyleValueUpgradeStep
 from src.domain.repository.repository_upgrade import StepIdentity
 
@@ -77,7 +78,10 @@ from src.domain.repository.repository_upgrade import StepIdentity
 # "12" declares the source-evidence block and `Lifecycle State` in the schemata a repository already
 # holds for the structure and behaviour kinds and the ArchiMate relationships: a copy that predates them
 # leaves the block unvalidated and the editor without its rows.
-FORMAT_CONTRACT_VERSION = "12"
+# "13" settles a repository viewpoint whose slug the product now ships: the catalogue refuses a slug two
+# tiers define, so a copy saying what the shipped one says is removed, and one saying something else keeps
+# its content under a `-local` slug that its applications, pins and forks are respelled to follow.
+FORMAT_CONTRACT_VERSION = "13"
 
 
 def stamped_by_a_newer_product(recorded: str) -> bool:
@@ -124,6 +128,7 @@ def build_registry(selection_resolutions: Mapping[str, SelectionMode] | None = N
     registry.register(ViewpointStyleValueUpgradeStep())
     registry.register(ViewpointIncidentTraversalStampStep())
     registry.register(ViewpointSelectionModeStampStep(selection_resolutions))
+    registry.register(ViewpointShippedSlugStep())
     registry.register(SchemaFileScanStep())
     # Before the ensure step, which would otherwise report a schema this step brings in line as customised.
     registry.register(SourceEvidenceDeclarationsStep())

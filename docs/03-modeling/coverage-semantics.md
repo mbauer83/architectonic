@@ -221,13 +221,15 @@ bound, not a final verdict.
 
 ## Relationship to requirements coverage
 
-[`requirements-coverage-gaps`](viewpoints.md) answers the narrower, per-requirement question:
-*does this requirement have any incoming realization?* It remains the right tool for a quick
-sweep over requirements alone.
+[`requirements-without-realization`](viewpoints.md#questions-and-diagram-scopes) answers the
+narrower, per-requirement question: *does any element realize this requirement directly?* Its
+result is the list of requirements that no element does, and it remains the right tool for a
+quick sweep over requirements alone.
 
 `motivation-coverage` answers the chain question across goals, outcomes, and requirements, and
-distinguishes *incomplete* from *unrealized*. The two agree on whether a given requirement has a
-realizer; they differ in that only the coverage view can tell you a branch is missing entirely.
+distinguishes *incomplete* from *unrealized*. A requirement realized only through a longer chain
+is a gap for `requirements-without-realization` and may be covered here; only the coverage view
+can tell you a branch is missing entirely.
 
 &nbsp;
 

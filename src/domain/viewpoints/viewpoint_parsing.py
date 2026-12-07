@@ -20,11 +20,13 @@ from src.domain.purpose_lines import CONCERNS_KEY, STAKEHOLDERS_KEY, read_purpos
 from src.domain.viewpoints.viewpoint_presentation_parsing import presentation_from_mapping
 from src.domain.viewpoints.viewpoint_query_parsing import query_from_mapping
 from src.domain.viewpoints.viewpoints import (
+    ROLES_IN_LISTING_ORDER,
     VALID_CONTENTS,
     VALID_PURPOSES,
     Content,
     ForkLineage,
     Purpose,
+    Role,
     ViewpointCatalog,
     ViewpointDefinition,
 )
@@ -46,6 +48,7 @@ _DEFINITION_KEYS = frozenset(
         "query",
         "presentation",
         "selection_mode",
+        "role",
         "forked_from",
     }
 )
@@ -128,6 +131,14 @@ def _selection_mode(raw: object, *, label: str) -> Literal["scope", "query"] | N
     return cast(Literal["scope", "query"], raw)
 
 
+def _role(raw: object, *, label: str) -> Role:
+    if raw is None:
+        return "question"
+    if raw not in ROLES_IN_LISTING_ORDER:
+        raise ValueError(f"{label}: role must be one of {list(ROLES_IN_LISTING_ORDER)}")
+    return cast(Role, raw)
+
+
 _SCOPE_KEYS = frozenset(
     {"entity_types", "connection_types", "excluded_entity_types", "excluded_domains", "excluded_connection_types"}
 )
@@ -185,6 +196,7 @@ def viewpoint_definition_from_mapping(raw: Mapping[str, Any]) -> ViewpointDefini
         ),
         presentation=presentation_from_mapping(raw.get("presentation"), label=label),
         selection_mode=_selection_mode(raw.get("selection_mode"), label=label),
+        role=_role(raw.get("role"), label=label),
         forked_from=_fork_lineage_from_mapping(raw.get("forked_from"), label=label),
     )
 

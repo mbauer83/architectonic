@@ -18,6 +18,7 @@ export const viewpointEnvelope = (
   name: 'Sample',
   purpose: 'informing',
   content: 'overview',
+  role: 'question',
   tier: 'module',
   scope_summary: { unrestricted: true },
   definition_digest: 'sha256:sample',

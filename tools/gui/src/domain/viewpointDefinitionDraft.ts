@@ -36,6 +36,12 @@ export const mkScope = (): ScopeDraft => ({
 
 export type SelectionMode = 'scope' | 'query'
 
+/** What a viewpoint is offered as, in the order a catalogue lists them (`ROLES_IN_LISTING_ORDER` on
+ * the server): a question answers something a reader asks; a diagram scope states which elements a
+ * diagram of its kind may show. */
+export const VIEWPOINT_ROLES = ['question', 'diagram-scope'] as const
+export type ViewpointRole = (typeof VIEWPOINT_ROLES)[number]
+
 export interface ViewpointDefinitionDraft {
   slug: string
   version: number
@@ -54,13 +60,14 @@ export interface ViewpointDefinitionDraft {
   /** Which selection layer is ACTIVE — exactly one ever executes. The inactive layer is
    * kept as visible-but-disabled history; switching modes never destroys it. */
   selectionMode: SelectionMode
+  role: ViewpointRole
 }
 
 export const mkDefinitionDraft = (): ViewpointDefinitionDraft => ({
   slug: '', version: 1, name: '', description: '', rationale: '',
   purpose: ['informing'], content: ['overview'], stakeholders: [], concerns: [],
   scope: mkScope(), representationTypes: [], derivationDefaults: {},
-  query: mkQuery(), presentation: null, selectionMode: 'query',
+  query: mkQuery(), presentation: null, selectionMode: 'query', role: 'question',
 })
 
 /** One-way scope→query conversion: the scope's entity-type allow-list becomes an

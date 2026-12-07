@@ -35,8 +35,8 @@ from src.infrastructure.rendering._svg_sprite_convert import browser_markup_to_p
 from src.infrastructure.specialization_declarations import load_specialization_catalog_for_repos
 from src.infrastructure.verification.kind_bindings import kind_binding_contradictions
 from src.infrastructure.viewpoint_declarations import (
-    load_module_viewpoint_catalog,
     load_viewpoint_catalog_for_repos,
+    shipped_viewpoint_catalog,
 )
 from src.ontologies.archimate_4._loader import _PACKAGE_DIR as _ARCH_PACKAGE_DIR
 from src.ontologies.archimate_4._loader import META_ONTOLOGY_ALIAS as _ARCHIMATE_META_ALIAS
@@ -80,7 +80,7 @@ def _load_viewpoints() -> ViewpointCatalog:
     """Module-shipped starter library merged with the repo two-tier override, like
     specializations. Registry-aware validation runs separately once the full runtime
     catalogs are assembled, not here."""
-    module_catalog = load_module_viewpoint_catalog(_ARCH_PACKAGE_DIR)
+    module_catalog = shipped_viewpoint_catalog()
     roots = resolve_workspace_repo_roots()
     if roots is None:
         return module_catalog
@@ -260,6 +260,21 @@ def _build_guidance_context_view(registry: ModuleRegistry) -> GuidanceContextVie
 
 def build_runtime_catalogs(registry: ModuleRegistry) -> RuntimeCatalogs:
     """Build a frozen RuntimeCatalogs from a fully-built ModuleRegistry."""
+    return _runtime_catalogs(registry, _load_viewpoints())
+
+
+@lru_cache(maxsize=1)
+def shipped_runtime_catalogs() -> RuntimeCatalogs:
+    """The process's catalogs with only the viewpoints the product ships, merged with no repository's.
+
+    For a reader whose answer no repository changes — the ontology, the diagram types — and which must
+    work on a repository the merge refuses: the merge refuses a slug two tiers define, and a repository
+    defining one the product has started to ship is a state `arch-repair upgrade` exists to repair.
+    """
+    return _runtime_catalogs(get_module_registry(), shipped_viewpoint_catalog())
+
+
+def _runtime_catalogs(registry: ModuleRegistry, viewpoints: ViewpointCatalog) -> RuntimeCatalogs:
     module_catalog = build_module_catalog(registry)
     specializations = merge_specialization_catalogs(
         *(module.specialization_catalog for module in module_catalog.all_ontologies().values())
@@ -275,7 +290,7 @@ def build_runtime_catalogs(registry: ModuleRegistry) -> RuntimeCatalogs:
         derivation=_build_derivation_catalog(),
         specializations=specializations,
         profiles=profiles,
-        viewpoints=_load_viewpoints(),
+        viewpoints=viewpoints,
         viewpoint_enforcement=viewpoint_enforcement_setting(),
         datatype_type_references_blocking=datatype_type_references_blocking(),
         guidance_context=_build_guidance_context_view(registry),

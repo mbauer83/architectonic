@@ -364,6 +364,11 @@ class ViewpointDefinitionEnvelope(NullsOmitted):
     query: ViewpointQuerySpec | None = None
     presentation: PresentationSpecResponse | None = None
     selection_mode: Literal["scope", "query"] | None = None
+    #: What the viewpoint is offered as: ``question`` when executing it answers something a reader
+    #: asks, ``diagram-scope`` when it states which elements a diagram of its kind may show. Always
+    #: stated here, though the catalogue file leaves the default ``question`` unwritten; the listing
+    #: puts questions first.
+    role: Literal["question", "diagram-scope"]
     forked_from: ForkLineageSpec | None = None
     tier: Literal["module", "enterprise", "engagement"]
     scope_summary: ScopeSummaryResponse
@@ -379,6 +384,6 @@ class ViewpointDefinitionEnvelope(NullsOmitted):
 
 
 class ViewpointDefinitionListResponse(NullsOmitted):
-    """The effective merged catalogue: module, then enterprise, then engagement definitions."""
+    """The effective merged catalogue: questions first, then diagram scopes, each by slug."""
 
     viewpoints: list[ViewpointDefinitionEnvelope]

@@ -63,10 +63,14 @@ _CUSTOM_SLUGS = {
     "element-dependents",
     "element-dependencies",
     "process-technology-support",
-    "requirements-coverage-gaps",
-    "component-traceability-gaps",
+    "requirements-without-realization",
+    "components-without-trace",
+    "group-overview",
+    "deployment",
+    "data-access",
     "security-posture",
     "motivation-coverage",
+    "intent-to-implementation",
 }
 
 
@@ -79,11 +83,30 @@ def test_library_covers_the_25_standard_slugs_plus_the_custom_impact_analysis_se
     shipped_only = load_module_viewpoint_catalog(_ARCH_PACKAGE_DIR)
     slugs = {d.slug for d in shipped_only.entries}
     assert slugs == _KNOWN_SLUGS | _CUSTOM_SLUGS
-    assert len(slugs) == 32
+    assert len(slugs) == 36
     # The custom slugs are this tool's own capability, never presented as part of the
     # ArchiMate standard's example set (see standard_viewpoint_tables.py, which only
     # transcribes the 25 spec-derived definitions).
     assert not (_CUSTOM_SLUGS & _KNOWN_SLUGS)
+
+
+def test_the_archimate_examples_are_offered_as_diagram_scopes_and_the_rest_as_questions() -> None:
+    """An ArchiMate example viewpoint states which element types a diagram of its kind may show; run as a
+    query it returns every element of those types, so it is not offered as an answer."""
+    shipped_only = load_module_viewpoint_catalog(_ARCH_PACKAGE_DIR)
+    roles = {definition.slug: definition.role for definition in shipped_only.entries}
+    assert {slug for slug, role in roles.items() if role == "diagram-scope"} == _KNOWN_SLUGS
+    assert {slug for slug, role in roles.items() if role == "question"} == set(roles) - _KNOWN_SLUGS
+
+
+def test_the_realization_scopes_draw_modelled_connections_only() -> None:
+    """Derived connections among everything a realization scope includes outnumbered the model's own: an
+    unanchored goal realization drew 3,324 connections from a model holding 1,742."""
+    shipped_only = load_module_viewpoint_catalog(_ARCH_PACKAGE_DIR)
+    for slug in ("goal-realization", "outcome-realization", "requirements-realization"):
+        definition = shipped_only.get(slug)
+        assert definition is not None and definition.query is not None, slug
+        assert definition.query.connections.traversal == "direct", slug
 
 
 def test_every_definition_passes_save_mode_validation() -> None:

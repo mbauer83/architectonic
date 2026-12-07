@@ -271,3 +271,14 @@ describe('scale rule and layout wire keys', () => {
     expect(presentation.display_options).toEqual({ layout: 'radial' })
   })
 })
+
+describe('role', () => {
+  it('round-trips each role the server permits and leaves the default unwritten', () => {
+    const scope = definitionFromMapping({ slug: 'x', version: 1, name: 'X', role: 'diagram-scope' })
+    expect(scope.role).toBe('diagram-scope')
+    expect(definitionToMapping(scope).role).toBe('diagram-scope')
+    const question = definitionFromMapping({ slug: 'x', version: 1, name: 'X' })
+    expect(question.role).toBe('question')
+    expect(definitionToMapping(question)).not.toHaveProperty('role')
+  })
+})

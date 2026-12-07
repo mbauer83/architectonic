@@ -60,7 +60,7 @@ from src.infrastructure.write.artifact_write.viewpoint_type_guidance import summ
 #: The rest — its description, the plain-language query summary and scope — is
 #: the definition's, read with action='read'. Listed whole, the catalogue was ~80 KB as sent.
 _LISTED = (
-    "slug", "version", "name", "purpose", "stakeholders", "concerns", "parameters", "pinned", "forked_from",
+    "slug", "version", "name", "role", "purpose", "stakeholders", "concerns", "parameters", "pinned", "forked_from",
     "fork_status",
 )
 
@@ -75,6 +75,7 @@ def _viewpoint_entry(
         "slug": definition.slug,
         "version": definition.version,
         "name": definition.name,
+        "role": definition.role,
         "description": definition.description,
         "purpose": list(definition.purpose),
         "content": list(definition.content),
@@ -145,8 +146,11 @@ def register_query_viewpoint_tools(mcp: MCPServer) -> None:
         description=(
             "List or read viewpoint definitions, or execute a viewpoint with optional fields and shared row values. "
             "action='list': browse the effective merged viewpoint catalog — per viewpoint its "
-            "slug, version, name, purpose, stakeholders, concerns, parameters, whether it is pinned (engagement-local "
-            "quick access) and, for a fork, its origin and whether it is stale. "
+            "slug, version, name, role, purpose, stakeholders, concerns, parameters, whether it is pinned "
+            "(engagement-local quick access) and, for a fork, its origin and whether it is stale. "
+            "role 'question' means executing it answers something a reader asks; 'diagram-scope' means it "
+            "states which elements a diagram of its kind may show, and executed it returns every element of "
+            "those types. Questions are listed first. "
             "Pass stakeholder to match a stakeholder's full label (case-insensitive) or artifact id. "
             "action='read' (slug=...): one viewpoint whole — description, content, stakeholders, "
             "concerns, representation types, a scope summary and a plain-language query_summary, "

@@ -62,6 +62,10 @@ export const ViewpointDefinitionEnvelopeSchema = Schema.Struct({
   // Which selection layer is ACTIVE (scope | query); absent on pre-migration definitions,
   // where the legacy behavior (query when present, else scope) applies.
   selection_mode: Schema.optional(Schema.Literal('scope', 'query')),
+  /** What the viewpoint is offered as: `question` when executing it answers something a reader asks,
+   * `diagram-scope` when it states which elements a diagram of its kind may show. Always sent; the
+   * catalogue lists questions first. */
+  role: Schema.Literal('question', 'diagram-scope'),
   /** Fork provenance, stamped server-side at fork time (origin slug/version/content
    * digest); absent on non-forks. */
   forked_from: Schema.optional(ForkLineageSpecSchema),

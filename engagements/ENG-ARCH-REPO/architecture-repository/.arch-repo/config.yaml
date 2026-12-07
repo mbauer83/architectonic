@@ -13,5 +13,6 @@ applied_upgrade_steps:
 - stress-analysis-candidate-columns
 - stress-analysis-naive-owns-scope
 - viewpoint-selection-mode-stamp
-format_contract_version: '12'
+- viewpoint-shipped-slug
+format_contract_version: '13'
 required_defaults_policy: strict
