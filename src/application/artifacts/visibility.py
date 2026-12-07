@@ -134,3 +134,17 @@ def writer_scope() -> VisibilityScope:
     """The content the current unit of work may change; everything where nobody bound a writer."""
     writer = _writer.get()
     return writer.scope() if writer is not None else UNRESTRICTED
+
+
+def bound_scopes() -> tuple[Callable[[], VisibilityScope], Callable[[], VisibilityScope]]:
+    """The reader's and the writer's scope as this unit of work has them bound now, to bind again inside it.
+
+    Not `reader_scope` and `writer_scope` themselves: bound as a scope, each reads the variable the binding
+    has just replaced with itself, and asking it recursed until the stack ran out — every in-process MCP
+    read of repository content crashed. What is bound outside is taken before the new binding is made.
+    """
+    reader, writer = _reader.get(), _writer.get()
+    return (
+        reader.scope if reader is not None else (lambda: UNRESTRICTED),
+        writer.scope if writer is not None else (lambda: UNRESTRICTED),
+    )
