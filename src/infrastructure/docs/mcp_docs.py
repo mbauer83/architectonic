@@ -268,6 +268,7 @@ def generate_documents(repo_root: Path, regions: RegionMap) -> list[GeneratedDoc
     targets = (
         repo_root / "docs/03-modeling/interfaces-and-mcp.md",
         repo_root / "docs/04-assurance/mcp-tools.md",
+        repo_root / "docs/03-modeling/skills.md",
     )
     generated: list[GeneratedDocument] = []
     seen_regions: set[str] = set()

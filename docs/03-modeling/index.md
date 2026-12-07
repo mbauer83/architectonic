@@ -30,6 +30,7 @@ GUI, the REST API, the CLI, and the MCP tools.
 | [Stress test set](stress-test-set.md) | Judging a stress analysis against a test set kept apart from the design work, and reading the residuality coefficient |
 | [Impact analysis](impact-analysis.md) | Deriving indirect relationships from real connections — certain vs. potential, impact workflows, materializing a derived relationship |
 | [Interfaces & MCP](interfaces-and-mcp.md) | The MCP read/write tool surface, REST API, and GUI parity |
+| [Agent skills](skills.md) | The skills an AI agent loads for looking things up, implementing against the model, modelling and assurance, and how to install them |
 
 &nbsp;
 

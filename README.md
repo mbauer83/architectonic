@@ -280,6 +280,11 @@ The agent can then `artifact_query_search_artifacts`, walk the graph with
 `artifact_add_connection` — every write validated by the same verifier the GUI uses. See
 [Interfaces & MCP](docs/03-modeling/interfaces-and-mcp.md).
 
+The skills in `skills/` teach an agent how to use those tools: `architectonic-orient` for looking
+things up in any role, `architecture-for-implementers` for coding against the model and feeding
+differences back. See [Agent skills](docs/03-modeling/skills.md) for the rest and how to install
+them.
+
 ### Optional extras
 
 - **Live security signals** for the seeded analysis: add `--with-signals` to step 6's

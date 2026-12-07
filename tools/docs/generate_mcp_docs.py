@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate MCP tool reference tables in the documentation."""
+"""Generate the MCP tool reference tables and the skills table in the documentation."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ from src.infrastructure.docs.mcp_docs import (
     unknown_readme_mentions,
     write_documents,
 )
+from src.infrastructure.docs.skills_docs import collect_skills, render_skills_table
 from src.infrastructure.mcp.mcp_artifact_server import mcp_read, mcp_write
 from src.infrastructure.mcp.mcp_assurance_server import mcp_assurance_read, mcp_assurance_write
 
@@ -38,6 +39,7 @@ def main() -> int:
         "arch-write": render_arch_write_table(arch_write),
         "assurance-read": render_assurance_read_table(assurance_read),
         "assurance-write": render_assurance_write_table(assurance_write),
+        "skills": render_skills_table(collect_skills(repo_root / "skills")),
     }
     documents = generate_documents(repo_root, regions)
 
