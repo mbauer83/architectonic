@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 
 import uvicorn
 
+from src.application.access.system_work import as_the_system
 from src.config.auth_settings import AuthSettingsInvalid, auth_settings
 from src.config.settings import backend_allows_remote_without_auth, backend_min_log_level
 from src.infrastructure.backend import _lifecycle_cli, backend_control, server_roots
@@ -380,17 +381,7 @@ def _run_foreground(args: argparse.Namespace, parser: argparse.ArgumentParser, r
         parser.error(
             "No --repo-root given, ARCH_REPO_ROOT not set, and no .arch/init-state.yaml found. Run arch-init first.")
 
-    # Before anything is indexed: a backend that must not serve accounts as configured should say so at once.
-    access = open_configured_access(parser.error, repo_root_path)
-    serving = {served_engagement_name(repo_root_path, start=Path.cwd()): repo_root_path}
-    serving |= engagements_also_served(args.also_serve, serving, parser.error)
-    attached = attached_engagements_to_serve(access, serving, parser.error)
-    try:
-        opened = opened_at_start(serving, attached, enterprise_root_path, args)
-    except RepositoryNotServable as refused:
-        logger.error("Startup aborted — %s\nFix it and restart.", refused)
-        sys.exit(1)
-    _configure_server_state(opened, enterprise_root_path, args, access)
+    access = _open_what_is_served(args, parser, repo_root_path, enterprise_root_path)
 
     # Started here rather than from the application's lifespan: rotation re-points *this process's*
     # descriptors, which the entry point owns and an app object does not. It is a no-op unless stdout
@@ -410,6 +401,29 @@ def _run_foreground(args: argparse.Namespace, parser: argparse.ArgumentParser, r
         # this teardown without being that one must not take a live backend's pointer with it.
         logger.info("Removing this process's backend state file")
         remove_own_backend_state()
+@as_the_system()
+def _open_what_is_served(
+    args: argparse.Namespace, parser: argparse.ArgumentParser, repo_root_path: Path, enterprise_root_path: Path | None,
+) -> "AccessRuntime":
+    """Open the access runtime and every engagement served, and serve them: the server's own work, so it
+    acts as the system — a policy set taken up, an account purged after its retention, a transaction
+    recovered, a group registry repaired are recorded as the system's, not the local user's or nobody's.
+
+    Bound here and only here: the server that runs afterwards answers each request as whoever made it."""
+    # Before anything is indexed: a backend that must not serve accounts as configured should say so at once.
+    access = open_configured_access(parser.error, repo_root_path)
+    serving = {served_engagement_name(repo_root_path, start=Path.cwd()): repo_root_path}
+    serving |= engagements_also_served(args.also_serve, serving, parser.error)
+    attached = attached_engagements_to_serve(access, serving, parser.error)
+    try:
+        opened = opened_at_start(serving, attached, enterprise_root_path, args)
+    except RepositoryNotServable as refused:
+        logger.error("Startup aborted — %s\nFix it and restart.", refused)
+        sys.exit(1)
+    _configure_server_state(opened, enterprise_root_path, args, access)
+    return access
+
+
 def _configure_server_state(
     opened: "list[tuple[str, ArtifactRepository, Path, bool]]", enterprise_root_path: Path | None,
     args: argparse.Namespace, access: "AccessRuntime",
