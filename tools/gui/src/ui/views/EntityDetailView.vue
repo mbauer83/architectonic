@@ -17,6 +17,7 @@ import PendingChangePanel from '../components/PendingChangePanel.vue'
 import { editOutcome, savedIdIsTheArtifact, savedMessage } from '../lib/entityEditBlocking'
 import EntityDeletePanel from '../components/EntityDeletePanel.vue'
 import EntityReferenceList from '../components/EntityReferenceList.vue'
+import AttributeLinksCard from '../components/AttributeLinksCard.vue'
 import EntityAdvicePanel from '../components/EntityAdvicePanel.vue'
 import type { AcceptedAdviceEntry } from '../components/entityAdvice'
 import { readErrorMessage } from '../lib/errors'
@@ -162,6 +163,11 @@ const executeDelete = () => { void router.push(backTo.value) }
           v-html="detail.content_html"
         />
       </div>
+
+      <AttributeLinksCard
+        v-if="!edit.editing && detail.attribute_links.length"
+        :links="detail.attribute_links"
+      />
 
       <EntityDeletePanel
         ref="deletePanel"

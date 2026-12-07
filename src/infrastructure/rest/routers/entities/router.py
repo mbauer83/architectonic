@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
 from src.application._diagram_entity_extraction import NOTHING_HELD, extract_diagram_entities
 from src.application.artifacts._query_helpers import read_entity as serialize_entity
+from src.application.artifacts.attribute_links import element_attribute_links
 from src.application.artifacts.entity_references import diagram_reference_dicts, references_to
 from src.application.artifacts.parsing import decode_entity_properties, parse_entity_content_sections
 from src.application.artifacts.schema import load_attribute_schema
@@ -22,6 +23,7 @@ from src.application.verification._verifier_contribution_runner import held_reco
 from src.application.verification.advice_report import element_advice
 from src.application.viewpoints.diagram_purpose import diagrams_addressing
 from src.domain.baseline_standing import BASELINE_STANDING
+from src.domain.ontology_representation.artifact_types import EntityRecord
 from src.infrastructure.advice_wire import acknowledgements
 from src.infrastructure.rest.contracts.catalog import (
     BackendIdentityResponse,
@@ -207,6 +209,7 @@ def read_entity(
         subject = standing_subject(entity_rec)
         result[BASELINE_STANDING] = s.baseline_standing_reader()(subject).to_mapping()
         result["advice"] = element_advice(entity_rec, repo, catalogs).as_payload(roots=repo.repo_roots)
+        result["attribute_links"] = _attribute_links(entity_rec, catalogs)
         # The author's own pending change, laid over the baseline they cannot write. Without this a
         # read returns the enterprise values while the badge names fields that differ — so the next
         # edit is written over work the author cannot see, and accepting both in order undoes the
@@ -217,6 +220,10 @@ def read_entity(
         # never heard of and its closed contract refuses.
         result = composed_view(result, s.pending_change_reader()(subject), kind="entity")
     return result
+
+
+def _attribute_links(entity: EntityRecord, catalogs: RuntimeCatalogs) -> list[dict[str, object]]:
+    return [link.as_payload() for link in element_attribute_links(entity, s.maybe_engagement_root(), catalogs)]
 
 
 @router.get("/api/entities/{artifact_id}/context", tags=[TAG_ENTITIES],
@@ -255,6 +262,7 @@ def read_entity_context(
             diagrams_addressing(entity_rec.artifact_id, repo.list_diagrams(), catalogs.viewpoints)
         )
         context["entity"]["advice"] = element_advice(entity_rec, repo, catalogs).as_payload(roots=repo.repo_roots)
+        context["entity"]["attribute_links"] = _attribute_links(entity_rec, catalogs)
     return context
 
 

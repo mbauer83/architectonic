@@ -96,6 +96,23 @@ export const ScratchpadReferenceSchema = Schema.Struct({
 })
 export type ScratchpadReference = typeof ScratchpadReferenceSchema.Type
 
+/**
+ * One address an element's attribute holds — an attribute declared `format: uri`, or an entry of
+ * `Source Paths` — and where following it leads, as the server resolved it: into this repository
+ * (`internal`, naming the artifact), out of the product (`external`, with the page), or nowhere a reader
+ * can be sent (`unresolvable`, with the reason).
+ */
+export const AttributeLinkSchema = Schema.Struct({
+  attribute: Schema.String,
+  text: Schema.String,
+  state: Schema.Literal('internal', 'external', 'unresolvable'),
+  href: Schema.optional(Schema.String),
+  artifact_id: Schema.optional(Schema.String),
+  kind: Schema.optional(Schema.Literal('entity', 'document', 'diagram')),
+  reason: Schema.optional(Schema.String),
+})
+export type AttributeLink = typeof AttributeLinkSchema.Type
+
 /** A document that cites this entity, and the link it cites it through. */
 export const DocumentReferenceSchema = Schema.Struct({
   document_id: Schema.String,
@@ -131,7 +148,7 @@ export type EntityAdvice = typeof EntityAdviceSchema.Type
 /**
  * One entity, with its parsed content sections and its degree.
  *
- * The seven collection-valued fields are *not* optional: the DTO gives each a default, so every read
+ * The eight collection-valued fields are *not* optional: the DTO gives each a default, so every read
  * carries all of them and declaring them optional made every reader write a fallback for a case the
  * server cannot produce. `attributes` — the record's own typed attribute map — was missing here
  * entirely, and `properties` (the parsed content table) was being read in its place.
@@ -170,6 +187,8 @@ export const EntityDetailSchema = Schema.Struct({
   /** The diagrams whose purpose line refers to this entity, counting what a diagram takes from its viewpoint. */
   addressed_by_diagrams: Schema.Array(DiagramRefSchema),
   advice: Schema.optional(EntityAdviceSchema),
+  /** Where each address the element's attributes hold leads, in the order the attributes are stated. */
+  attribute_links: Schema.Array(AttributeLinkSchema),
 })
 export type EntityDetail = typeof EntityDetailSchema.Type
 

@@ -153,6 +153,25 @@ class EntityAdvice(NullsOmitted):
     accepted: list[AcceptedAdviceReading]
 
 
+class AttributeLinkContract(NullsOmitted):
+    """One address an element's attribute holds, and where following it leads.
+
+    ``internal``: it resolves to an artifact of this repository, named by ``artifact_id`` and ``kind``.
+    ``external``: following ``href`` leaves the product. ``unresolvable``: it leads nowhere a reader can
+    be sent, for the ``reason`` given.
+    """
+
+    #: The attribute holding the address: one declared ``"format": "uri"``, or ``Source Paths``.
+    attribute: str
+    #: The address as written.
+    text: str
+    state: Literal["internal", "external", "unresolvable"]
+    href: str | None = None
+    artifact_id: str | None = None
+    kind: Literal["entity", "document", "diagram"] | None = None
+    reason: str | None = None
+
+
 class EntityDetailResponse(EntityRecordFields):
     """One entity, with its parsed content sections and its degree.
 
@@ -189,6 +208,8 @@ class EntityDetailResponse(EntityRecordFields):
     host_diagram_id: str | None = None
     #: Open and acknowledged advice about this element, read off the index on every read.
     advice: EntityAdvice | None = None
+    #: Where each address the element's attributes hold leads, in the order the attributes are stated.
+    attribute_links: list[AttributeLinkContract] = []
 
 
 class EntityConnectionCounts(NullsOmitted):

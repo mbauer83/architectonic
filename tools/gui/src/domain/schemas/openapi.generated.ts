@@ -8047,6 +8047,36 @@ export interface components {
             type: string;
         };
         /**
+         * AttributeLinkContract
+         * @description One address an element's attribute holds, and where following it leads.
+         *
+         *     ``internal``: it resolves to an artifact of this repository, named by ``artifact_id`` and ``kind``.
+         *     ``external``: following ``href`` leaves the product. ``unresolvable``: it leads nowhere a reader can
+         *     be sent, for the ``reason`` given.
+         */
+        AttributeLinkContract: {
+            /** Artifact Id */
+            artifact_id?: string;
+            /** Attribute */
+            attribute: string;
+            /** Href */
+            href?: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind?: "entity" | "document" | "diagram";
+            /** Reason */
+            reason?: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "internal" | "external" | "unresolvable";
+            /** Text */
+            text: string;
+        };
+        /**
          * AttributeOfferResponse
          * @description One attribute, as a reading control can offer it.
          *
@@ -13344,6 +13374,11 @@ export interface components {
             artifact_id: string;
             /** Artifact Type */
             artifact_type: string;
+            /**
+             * Attribute Links
+             * @default []
+             */
+            attribute_links: components["schemas"]["AttributeLinkContract"][];
             /**
              * Attributes
              * @default {}
