@@ -183,27 +183,31 @@ const cardRows = (row: ChangeDifference) => {
             >
               <h4>{{ targetName(row) }}</h4>
               <table>
-                <tr><th>Field</th><th>Base</th><th>Candidate</th></tr>
-                <tr
-                  v-for="field in cardRows(row)"
-                  :key="field.name"
-                  :class="field.changed ? 'chg' : 'same'"
-                >
-                  <td>{{ field.name }}</td>
-                  <td
-                    v-if="field.changed"
-                    colspan="2"
+                <thead>
+                  <tr><th>Field</th><th>Base</th><th>Candidate</th></tr>
+                </thead>
+                <tbody>
+                  <tr
+                    v-for="field in cardRows(row)"
+                    :key="field.name"
+                    :class="field.changed ? 'chg' : 'same'"
                   >
-                    <FieldChangeView
-                      :before="field.changed.before"
-                      :after="field.changed.after"
-                    />
-                  </td>
-                  <template v-else>
-                    <td><span class="v">{{ shown(field.value) }}</span></td>
-                    <td><span class="v">{{ shown(field.value) }}</span></td>
-                  </template>
-                </tr>
+                    <td>{{ field.name }}</td>
+                    <td
+                      v-if="field.changed"
+                      colspan="2"
+                    >
+                      <FieldChangeView
+                        :before="field.changed.before"
+                        :after="field.changed.after"
+                      />
+                    </td>
+                    <template v-else>
+                      <td><span class="v">{{ shown(field.value) }}</span></td>
+                      <td><span class="v">{{ shown(field.value) }}</span></td>
+                    </template>
+                  </tr>
+                </tbody>
               </table>
             </div>
           </td>
