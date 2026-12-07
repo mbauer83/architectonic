@@ -192,14 +192,27 @@ def _child_env(workspace: FixtureWorkspace) -> dict[str, str]:
     })
 
 
+#: What a run that drives this deployment may ask before sign-in, from its one loopback address.
+#:
+#: The defaults (`limits.address_sign_ins_per_minute` 60, `limits.sign_ins_per_minute` 180) are sized for
+#: people, each of whom signs in a few times a minute at most. A test run is one address that signs in
+#: for nearly every test: the accounts browser suite made 47 sign-ins and dozens of anonymous reads of
+#: `/api/access/me` in under a minute, so its 61st such request was refused with 429, and which test that
+#: fell on depended on the run's pace. The limits themselves are asked by
+#: `test_what_is_asked_before_sign_in_is_limited.py`; here they are put out of the way, as
+#: `access_fixtures.out_of_the_way_of_the_limits` does for an in-process application.
+_LIMITS_FOR_A_TEST_DRIVER = {"address_sign_ins_per_minute": 10_000, "sign_ins_per_minute": 10_000}
+
+
 def _serve_accounts(
     workspace: FixtureWorkspace, base_url: str, env: dict[str, str], public_host: str | None = None,
 ) -> dict[str, str]:
     """Turn the fixture into a deployment that serves accounts, and return the environment for it.
 
     The settings document the fixture wrote gains an `auth:` section naming this backend's own address as
-    the public origin; the identity store, the journal and the pepper file all live inside the fixture
-    root, so nothing of the developer's is read or written.
+    the public origin, and a `limits:` section a test driver does not run into; the identity store, the
+    journal and the pepper file all live inside the fixture root, so nothing of the developer's is read or
+    written.
     """
     import yaml
 
@@ -216,6 +229,7 @@ def _serve_accounts(
         "identity_store": str(workspace.root / "identity"),
         "revocation_journal": str(workspace.root / "identity-journal"),
     }
+    document["limits"] = _LIMITS_FOR_A_TEST_DRIVER
     rewritten = yaml.safe_dump(document)
     if not isinstance(rewritten, str):
         raise RuntimeError(f"fixture: yaml.safe_dump produced {type(rewritten).__name__}, not a document")
