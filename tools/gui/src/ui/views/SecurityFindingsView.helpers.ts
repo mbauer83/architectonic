@@ -10,6 +10,10 @@
  * which feed named it.
  */
 
+import type { components } from '../../domain/schemas/openapi.generated'
+
+type FindingAssessment = components['schemas']['FindingAssessment']
+
 export interface SecurityFinding {
   finding_id: string
   canonical_vulnerability_id: string
@@ -21,6 +25,23 @@ export interface SecurityFinding {
   component_name?: string | null
   component_purl?: string | null
   component_directness?: string | null
+  vex_assessment?: FindingAssessment | null
+}
+
+const VEX_STATUS_LABELS: Record<FindingAssessment['status'], string> = {
+  affected: 'Affected',
+  not_affected: 'Not affected',
+  fixed: 'Fixed',
+  under_investigation: 'Under investigation',
+}
+
+export const findingVex = ({ vex_assessment }: SecurityFinding) => {
+  if (!vex_assessment) return { statusLabel: 'No VEX assessment', details: null }
+  const { status, justification, author } = vex_assessment
+  return {
+    statusLabel: VEX_STATUS_LABELS[status],
+    details: { justification, author },
+  }
 }
 
 /** Every page of an anchor's findings, walked: the items, how many there are, and whether the view may be partial. */
