@@ -7,7 +7,8 @@ against a repository the test builds, never against the self-model, whose conten
 
 * `architectonic-orient`: the reading contract in `SKILL.md`, `references/example-coverage-answer.md`
   and `scripts/walk_pages.py`;
-* `architecture-for-implementers`: `references/example-context-pack.md`.
+* `architecture-for-implementers`: `references/example-context-pack.md` and
+  `references/example-story-to-pack.md`.
 
 An example is held twice over: its calls, in order and with their argument names, are the calls this
 test makes, and every name its answer puts in bold is one those calls answered.
@@ -175,32 +176,38 @@ class TestTheCoverageExample:
         assert {row["name"] for row in covered} == {"Retry Failed Payments", "Show Payment Receipts"}
 
 
+def _payment_model(repository: _Repository, *, cited: bool) -> str:
+    """The repository both implementer examples describe; the adapter cites `src/payments/` or nothing."""
+    citation: dict[str, object] = {
+        "Source Repository": "https://git.example.com/shop.git", "Source Paths": ["src/payments/"],
+    }
+    gateway = repository.entity("application-component", "Payment Gateway Adapter", citation if cited else None)
+    requirement = repository.entity("requirement", "Retry Failed Payments")
+    outcome = repository.entity("outcome", "Fewer Lost Sales")
+    attempt = repository.entity("data-object", "Payment Attempt")
+    checkout = repository.entity("application-component", "Checkout Service")
+    repository.relate(gateway, requirement, "archimate-realization", "Retries a failed charge.")
+    repository.relate(requirement, outcome, "archimate-realization", "Fewer abandoned carts.")
+    repository.relate(gateway, attempt, "archimate-access", "Records every attempt.")
+    repository.relate(gateway, checkout, "archimate-serving", "Checkout charges through it.")
+    decision = mcp.artifact_create_document(
+        doc_type="adr", title="Retry Payments With Backoff", status="accepted", dry_run=False,
+        repo_root=str(repository.root),
+        body=(
+            "## Context\n\nProviders fail transiently.\n\n"
+            f"## Decision\n\nThe [Payment Gateway Adapter]({gateway}) retries with backoff, at most three "
+            "times.\n\n## Consequences\n\nA failure takes longer to report.\n"
+        ),
+    )
+    assert decision["wrote"], decision
+    return gateway
+
+
 class TestTheContextPackExample:
     text = (IMPLEMENTERS / "references" / "example-context-pack.md").read_text(encoding="utf-8")
 
     def test_its_reads_answer_what_it_says(self, repository: _Repository) -> None:
-        gateway = repository.entity(
-            "application-component", "Payment Gateway Adapter",
-            properties={"Source Repository": "https://git.example.com/shop.git", "Source Paths": ["src/payments/"]},
-        )
-        requirement = repository.entity("requirement", "Retry Failed Payments")
-        outcome = repository.entity("outcome", "Fewer Lost Sales")
-        attempt = repository.entity("data-object", "Payment Attempt")
-        checkout = repository.entity("application-component", "Checkout Service")
-        repository.relate(gateway, requirement, "archimate-realization", "Retries a failed charge.")
-        repository.relate(requirement, outcome, "archimate-realization", "Fewer abandoned carts.")
-        repository.relate(gateway, attempt, "archimate-access", "Records every attempt.")
-        repository.relate(gateway, checkout, "archimate-serving", "Checkout charges through it.")
-        decision = mcp.artifact_create_document(
-            doc_type="adr", title="Retry Payments With Backoff", status="accepted", dry_run=False,
-            repo_root=str(repository.root),
-            body=(
-                "## Context\n\nProviders fail transiently.\n\n"
-                f"## Decision\n\nThe [Payment Gateway Adapter]({gateway}) retries with backoff, at most three "
-                "times.\n\n## Consequences\n\nA failure takes longer to report.\n"
-            ),
-        )
-        assert decision["wrote"], decision
+        gateway = _payment_model(repository, cited=True)
 
         listing = {"source_path": "src/payments/retry.py", "include_record_types": ["entities", "connections"]}
         relations = {"fields": ["source_name", "target_name", "conn_type", "content_snippet"]}
@@ -226,6 +233,43 @@ class TestTheContextPackExample:
             element["name"], citing["title"],
             *(row["target_name"] for row in direct),
             *(row["entity_name"] for row in derived),
+        }
+
+
+class TestTheStoryExample:
+    text = (IMPLEMENTERS / "references" / "example-story-to-pack.md").read_text(encoding="utf-8")
+
+    def test_its_reads_answer_what_it_says(self, repository: _Repository) -> None:
+        gateway = _payment_model(repository, cited=False)
+
+        listing = {"source_path": "src/payments/retry.py", "include_record_types": ["entities", "connections"]}
+        decisions = {"query": "retry backoff", "include_record_types": ["documents"], "limit": 5}
+        relations = {"fields": ["source_name", "target_name", "conn_type", "content_snippet"]}
+        widening = {"action": "execute", "slug": "element-dependencies", "parameters": {"anchor": gateway},
+                    "limit": 15, "fields": ["name", "type", "anchor_modeled_distance"]}
+        assert _example_calls(self.text) == [
+            ("artifact_query_list_artifacts", list(listing)),
+            ("artifact_query_search_artifacts", list(decisions)),
+            ("artifact_query_read_artifact", ["artifact_id", "detail"]),
+            ("artifact_query_read_artifact", ["artifact_id", "detail"]),
+            ("artifact_query_find_connections_for", ["entity_id", *relations]),
+            ("artifact_query_viewpoint", list(widening)),
+        ]
+
+        assert repository.read("artifact_query_list_artifacts", **listing)["items"] == []
+        [found] = repository.read("artifact_query_search_artifacts", **decisions)["items"]
+        decision = repository.read("artifact_query_read_artifact", artifact_id=found["artifact_id"], detail="full")
+        assert gateway in decision["content_text"]
+        element = repository.read("artifact_query_read_artifact", artifact_id=gateway, detail="full")
+        assert [document["title"] for document in element["referenced_in_documents"]] == [decision["title"]]
+        direct = repository.read("artifact_query_find_connections_for", entity_id=gateway, **relations)["items"]
+        widened = repository.read("artifact_query_viewpoint", **widening)["entities"]
+
+        assert widened[0]["name"] == element["name"], "the anchor comes first, nearest first"
+        assert _answer_names(self.text) == {
+            element["name"], decision["title"],
+            *(row["target_name"] for row in direct),
+            *(row["name"] for row in widened),
         }
 
 
