@@ -1,4 +1,4 @@
-"""How an identifier in a URL resolves — the two rules the framework does not give us.
+"""How paths and query parameters resolve on the REST surface.
 
 Both are *behavioural* decisions, so the tests assert the outcome rather than the mechanism:
 Starlette resolves by declaration order and Vue Router by specificity, and a test that asserted
@@ -13,52 +13,66 @@ redirect hides it until something depends on the wrong answer.
 two things through a parameter that names one, and both Starlette and FastAPI silently take the
 last. That is the worst available answer: the caller's first value is discarded with no signal, so a
 GUI that accumulated a stale parameter shows data for an artifact the user is not looking at.
+
+**An undeclared query parameter is invalid on a manifest operation.** The GUI transport sends
+only operation parameters, so there are no globally accepted query keys.
 """
 
 from __future__ import annotations
 
+from typing import cast
+
 from fastapi import Request
+from fastapi._compat import field_annotation_is_sequence
+from fastapi.dependencies.models import Dependant
+from fastapi.dependencies.utils import _get_flat_fields_from_params, get_validation_alias
+from fastapi.routing import APIRoute, _get_scope_effective_route_context
 
 from src.infrastructure.rest.contracts.errors import ApiError, FieldError, ValidationErrorDetails
+from src.infrastructure.rest.route_policy import BY_KEY
 
 
-def _scalar_query_parameters(request: Request) -> frozenset[str]:
-    """Names the matched route declares as single-valued query parameters.
-
-    Read from the route's solved dependant rather than from a list maintained here, so a parameter
-    that is *meant* to repeat — a multi-select filter typed as a sequence — is not rejected.
-    """
-    route = request.scope.get("route")
-    dependant = getattr(route, "dependant", None)
-    if dependant is None:
-        return frozenset()
-    return frozenset(
-        field.alias
-        for field in dependant.query_params
-        if not _is_sequence_field(field)
-    )
+def _query_parameters(dependant: Dependant) -> dict[str, bool]:
+    """The accepted wire names and whether each takes multiple values."""
+    # FastAPI resolves union and generic annotations here as well as plain types.
+    parameters = {
+        get_validation_alias(field): field_annotation_is_sequence(
+            cast("type[object] | None", field.field_info.annotation)
+        )
+        for field in _get_flat_fields_from_params(dependant.query_params)
+    }
+    for dependency in dependant.dependencies:
+        parameters.update(_query_parameters(dependency))
+    return parameters
 
 
-def _is_sequence_field(field: object) -> bool:
-    """True when a query parameter is declared to take more than one value."""
-    from fastapi._compat import field_annotation_is_sequence  # noqa: PLC0415
-
-    annotation = getattr(getattr(field, "field_info", None), "annotation", None)
-    return annotation is not None and bool(field_annotation_is_sequence(annotation))
-
-
-async def reject_repeated_scalar_query_parameters(request: Request) -> None:
-    """Refuse a request that supplies a single-valued query parameter more than once.
-
-    Installed as an application-wide dependency: it has to see the *matched* route to know which
-    parameters are single-valued, and it has to apply to every operation, because the parameter
-    that accumulates a duplicate is never the one anyone thought to guard.
-    """
-    scalars = _scalar_query_parameters(request)
-    if not scalars:
+async def validate_query_parameters(request: Request) -> None:
+    """Check the matched operation against FastAPI's query declarations, including dependencies."""
+    if not request.query_params:
         return
+    route = request.scope.get("route")
+    if not isinstance(route, APIRoute):
+        return
+    context = _get_scope_effective_route_context(request.scope)
+    dependant = route.dependant if context is None else context.dependant
+    parameters = _query_parameters(dependant)
+    unknown = sorted(request.query_params.keys() - parameters.keys())
+    template = route.path if context is None else context.path
+    if unknown and (request.method, template) in BY_KEY:
+        names = ", ".join(repr(name) for name in unknown)
+        allowed = ", ".join(sorted(parameters)) or "no query parameters"
+        raise ApiError(
+            422,
+            "validation_error",
+            f"Unknown query parameter(s): {names}. This operation accepts {allowed}.",
+            ValidationErrorDetails(field_errors=[
+                FieldError(field=f"query.{name}", message=f"Expected one of: {allowed}.")
+                for name in unknown
+            ]),
+        )
     repeated = sorted(
-        name for name in scalars if len(request.query_params.getlist(name)) > 1
+        name for name, sequence in parameters.items()
+        if not sequence and len(request.query_params.getlist(name)) > 1
     )
     if repeated:
         raise ApiError(

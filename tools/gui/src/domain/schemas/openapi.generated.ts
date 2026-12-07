@@ -25826,7 +25826,15 @@ export interface operations {
     };
     access_complete_single_sign_on: {
         parameters: {
-            query?: never;
+            query?: {
+                code?: string | null;
+                error?: string | null;
+                error_description?: string | null;
+                error_uri?: string | null;
+                iss?: string | null;
+                session_state?: string | null;
+                state?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;

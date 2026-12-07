@@ -235,7 +235,7 @@ def _build_app(  # type: ignore[no-untyped-def]
     from src.infrastructure.identity.runtime import single_user_access
     from src.infrastructure.rest.contracts.error_responses import install_error_contracts
     from src.infrastructure.rest.contracts.identity_resolution import (
-        reject_repeated_scalar_query_parameters,
+        validate_query_parameters,
     )
     from src.infrastructure.rest.contracts.operation_ids import manifest_operation_id, verify_registered_operations
     from src.infrastructure.rest.contracts.wire_nulls import install_wire_null_policy
@@ -331,7 +331,7 @@ def _build_app(  # type: ignore[no-untyped-def]
         redirect_slashes=False,
         # `enforce_operation` on the application, so no route is served without it.
         dependencies=[
-            Depends(reject_repeated_scalar_query_parameters), Depends(enforce_operation),
+            Depends(validate_query_parameters), Depends(enforce_operation),
             # After the decision, so a refused request takes nothing of its principal's limits.
             Depends(hold_to_rate_limits),
             Depends(refuse_a_token_in_content),

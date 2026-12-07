@@ -12,13 +12,14 @@ between one cache key and two for the same resource.
 from __future__ import annotations
 
 import pytest
-from fastapi import FastAPI, Query
+from fastapi import APIRouter, Depends, FastAPI, Query
 from fastapi.testclient import TestClient
 
 from src.infrastructure.rest.contracts.error_responses import install_error_contracts
 from src.infrastructure.rest.contracts.identity_resolution import (
-    reject_repeated_scalar_query_parameters,
+    validate_query_parameters,
 )
+from tests.support.api_app import build_api_app
 
 
 @pytest.fixture
@@ -28,7 +29,7 @@ def client() -> TestClient:
 
     app = FastAPI(
         redirect_slashes=False,
-        dependencies=[Depends(reject_repeated_scalar_query_parameters)],
+        dependencies=[Depends(validate_query_parameters)],
     )
     install_error_contracts(app)
 
@@ -99,6 +100,50 @@ def test_a_repeated_parameter_declared_to_repeat_is_accepted(client: TestClient)
     response = client.get("/api/multi?tag=a&tag=b")
     assert response.status_code == 200
     assert response.json()["tag"] == ["a", "b"]
+
+
+@pytest.fixture
+def manifest_client() -> TestClient:
+    router = APIRouter()
+
+    def filter_values(tag: list[str] | None = Query(default=None, alias="tags")) -> None:
+        pass
+
+    @router.get("/api/documents", dependencies=[Depends(filter_values)])
+    def collection(limit: int = 10) -> None:
+        pass
+
+    @router.get("/api/documents/{artifact_id}")
+    def detail(artifact_id: str) -> None:
+        pass
+
+    @router.post("/api/viewpoints/execute")
+    def execute() -> None:
+        pass
+
+    return TestClient(build_api_app(router))
+
+
+@pytest.mark.parametrize(("method", "path", "allowed"), [
+    ("GET", "/api/documents", "limit, tags"),
+    ("GET", f"/api/documents/{KNOWN_ID}", "no query parameters"),
+    ("POST", "/api/viewpoints/execute", "no query parameters"),
+])
+def test_unknown_query_parameter_is_refused(
+    manifest_client: TestClient, method: str, path: str, allowed: str,
+) -> None:
+    response = manifest_client.request(method, path, params={"typo": "value"})
+    assert response.status_code == 422
+    detail = response.json()["detail"]
+    assert detail["code"] == "validation_error"
+    assert "typo" in detail["message"]
+    assert allowed in detail["message"]
+    assert detail["details"]["field_errors"][0]["field"] == "query.typo"
+
+
+def test_query_alias_on_a_route_dependency_is_accepted(manifest_client: TestClient) -> None:
+    response = manifest_client.get("/api/documents?limit=1&tags=a&tags=b")
+    assert response.status_code == 200
 
 
 def test_a_percent_encoded_hash_is_accepted_and_reaches_the_handler_intact(

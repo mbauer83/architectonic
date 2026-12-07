@@ -91,10 +91,13 @@ def _serve(root: Path) -> None:
 def _leaks(served: ServedAccounts, login: str, template: str) -> list[str]:
     browser = served.client()
     assert served.log_in(browser, login).status_code == 200
+    declared = served.app.openapi()["paths"][template]["get"].get("parameters", [])
+    query_names = {parameter["name"] for parameter in declared if parameter["in"] == "query"}
+    params = {name: value for name, value in {"q": "widget", "limit": 50}.items() if name in query_names}
     found = []
     for asked in _ASKED_WITH:
         address = re.sub(r"\{[^}]+\}", asked, template)
-        answer = browser.get(address, params={"q": "widget", "limit": 50})
+        answer = browser.get(address, params=params)
         assert answer.status_code < 500, (address, answer.text[:300])
         text = answer.text
         found += [f"{address}: {word}" for word in _HIDDEN_WORDS if word in text]
