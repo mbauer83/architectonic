@@ -24,6 +24,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import pytest
 
+from src.domain.identity.principal import LOCAL_USER
+
 pytest.importorskip("sqlcipher3", reason="sqlcipher3 not installed")
 
 
@@ -119,7 +121,7 @@ def test_writes_serialize_through_queue_no_race(bundle) -> None:  # type: ignore
 
     def _submit(i: int) -> None:
         try:
-            queue.run_sync(_write, i)
+            queue.run_sync(LOCAL_USER, _write, i)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"{type(exc).__name__}: {exc}")
 

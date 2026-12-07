@@ -14,6 +14,7 @@ import pytest
 
 from src.application.artifacts.query import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
+from src.domain.identity.principal import LOCAL_USER
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.rest.routers import state as gui_state
 from src.infrastructure.workspace.mutation_gate import get_workspace_gate
@@ -205,7 +206,7 @@ class TestPromotionAuthorization:
             assert release_first.wait(timeout=30)
             order.append("queued-write-end")
 
-        blocker_future = submit_serialized("blocking_write", _blocker)
+        blocker_future = submit_serialized("blocking_write", LOCAL_USER, _blocker)
         assert first_started.wait(timeout=30)
 
         result: dict[str, object] = {}

@@ -11,11 +11,12 @@ index; the assurance SQLCipher DB's audit-log ``seq``); a third runs verificatio
 race on nothing and use it for the dedicated worker and the lifecycle. Each domain holds its own
 instance, so none falsely serialises against another.
 
-Usage::
+Every job is submitted with the principal it runs as, and runs as that principal on the worker
+(`acting.carried_by`); a submission without one is refused at the call that made it::
 
     queue = SerialExecutionQueue("assurance-write-queue")
-    result = queue.run_sync(write_fn, *args, **kwargs)        # REST handlers
-    result = await queue.submit_async(write_fn, *args, **kwargs)  # async callers
+    result = queue.run_sync(principal, write_fn, *args, **kwargs)        # REST handlers
+    result = await queue.submit_async(principal, write_fn, *args, **kwargs)  # async callers
 
 The arch model-write-queue keeps its own GUI/operation-registry hooks layered on
 top of the same shape; this primitive provides the executor + in-flight accounting
@@ -27,7 +28,11 @@ from __future__ import annotations
 import asyncio
 import threading
 from concurrent.futures import Future, ThreadPoolExecutor
+from functools import partial
 from typing import Any, Callable, TypeVar
+
+from src.application.access.acting import carried_by
+from src.domain.identity.principal import Principal
 
 _T = TypeVar("_T")
 
@@ -61,31 +66,34 @@ class SerialExecutionQueue:
 
     # ── Submission ─────────────────────────────────────────────────────────────
 
-    def _run_job(self, fn: Callable[..., _T], /, *args: Any, **kwargs: Any) -> _T:
+    def _run_job(self, job: Callable[[], _T], /) -> _T:
         with self._lock:
             self._active += 1
             self._max_observed_in_flight = max(self._max_observed_in_flight, self._active)
         try:
-            return fn(*args, **kwargs)
+            return job()
         finally:
             with self._lock:
                 self._active -= 1
                 self._completed += 1
                 self._lock.notify_all()
 
-    def submit(self, fn: Callable[..., _T], /, *args: Any, **kwargs: Any) -> Future[_T]:
-        """Schedule *fn* on the single worker; returns its Future."""
+    def submit(self, principal: Principal, fn: Callable[..., _T], /, *args: Any, **kwargs: Any) -> Future[_T]:
+        """Schedule *fn* on the single worker, to run as *principal*; returns its Future.
+
+        Raises `JobWithoutPrincipal` here, before anything is queued, where *principal* is not one."""
+        job = carried_by(principal, partial(fn, *args, **kwargs))
         with self._lock:
             self._submitted += 1
-        return self._get_executor().submit(self._run_job, fn, *args, **kwargs)
+        return self._get_executor().submit(self._run_job, job)
 
-    def run_sync(self, fn: Callable[..., _T], /, *args: Any, **kwargs: Any) -> _T:
+    def run_sync(self, principal: Principal, fn: Callable[..., _T], /, *args: Any, **kwargs: Any) -> _T:
         """Submit and block for the result (for synchronous REST handlers)."""
-        return self.submit(fn, *args, **kwargs).result()
+        return self.submit(principal, fn, *args, **kwargs).result()
 
-    async def submit_async(self, fn: Callable[..., _T], /, *args: Any, **kwargs: Any) -> _T:
+    async def submit_async(self, principal: Principal, fn: Callable[..., _T], /, *args: Any, **kwargs: Any) -> _T:
         """Submit and await the result without blocking the event loop."""
-        return await asyncio.wrap_future(self.submit(fn, *args, **kwargs))
+        return await asyncio.wrap_future(self.submit(principal, fn, *args, **kwargs))
 
     # ── Introspection / teardown ───────────────────────────────────────────────
 

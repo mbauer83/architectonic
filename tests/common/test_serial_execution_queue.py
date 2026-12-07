@@ -6,6 +6,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+from src.domain.identity.principal import LOCAL_USER
 from src.infrastructure.concurrency.serial_execution_queue import SerialExecutionQueue
 
 
@@ -25,7 +26,7 @@ def test_runs_serially_max_in_flight_one() -> None:
                 counter["active"] -= 1
 
         with ThreadPoolExecutor(max_workers=8) as pool:
-            futures = [pool.submit(q.run_sync, _job) for _ in range(20)]
+            futures = [pool.submit(q.run_sync, LOCAL_USER, _job) for _ in range(20)]
             for f in futures:
                 f.result()
 
@@ -65,7 +66,7 @@ def test_concurrent_first_submits_build_only_one_executor(monkeypatch) -> None:
     try:
         def _worker() -> None:
             aligned.wait()
-            q.run_sync(lambda: None)
+            q.run_sync(LOCAL_USER, lambda: None)
 
         threads = [threading.Thread(target=_worker) for _ in range(n)]
         for t in threads:
@@ -82,13 +83,13 @@ def test_concurrent_first_submits_build_only_one_executor(monkeypatch) -> None:
 def test_run_sync_returns_result_and_propagates_errors() -> None:
     q = SerialExecutionQueue("test-queue")
     try:
-        assert q.run_sync(lambda x: x + 1, 41) == 42
+        assert q.run_sync(LOCAL_USER, lambda x: x + 1, 41) == 42
 
         def _boom() -> None:
             raise ValueError("boom")
 
         try:
-            q.run_sync(_boom)
+            q.run_sync(LOCAL_USER, _boom)
         except ValueError as exc:
             assert str(exc) == "boom"
         else:  # pragma: no cover
@@ -101,7 +102,7 @@ def test_wait_until_idle_and_shutdown() -> None:
     q = SerialExecutionQueue("test-queue")
     results: list[int] = []
     for i in range(5):
-        q.submit(lambda n: results.append(n), i)
+        q.submit(LOCAL_USER, lambda n: results.append(n), i)
     assert q.wait_until_idle(timeout_s=5.0)
     assert sorted(results) == [0, 1, 2, 3, 4]
     assert q.pending() == 0

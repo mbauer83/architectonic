@@ -37,7 +37,7 @@ from src.application.access.principal_facts import facts_at
 from src.application.access.scope_mask import MASK_ACTIONS, Cell, GridAuthorizer, MaskAction, cell_key, cell_of
 from src.application.identity.ports import IdentityView
 from src.domain.identity.grant_scope import GrantScope
-from src.domain.identity.principal import PrincipalId
+from src.domain.identity.principal import SYSTEM, PrincipalId
 from src.domain.operation_resource import Deployment, RepositoryResource, ResourceReference
 
 AWAITING_REACTIVATION: Final = "awaiting-reactivation"
@@ -393,7 +393,7 @@ class ActivePolicySet:
         if record is None:
             # A deployment that never activated a set of its own runs the shipped one; recording it gives
             # the next upgrade something to compare against.
-            self.activate(self._policies, by="system", now=now, subjects=subjects, cells=cells, engagement=engagement)
+            self.activate(self._policies, by=SYSTEM.id, now=now, subjects=subjects, cells=cells, engagement=engagement)
             return None
         try:
             engine = self._build(record.policies)

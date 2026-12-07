@@ -3,6 +3,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from src.application.access.system_work import as_the_system
 from src.application.repo_path_helpers import all_model_roots
 from src.config.repo_paths import DIAGRAM_CATALOG, DIAGRAMS
 from src.infrastructure.artifact_index.coordination import suppress_redundant_refresh_paths
@@ -69,6 +70,7 @@ _watch_stop: dict[str, threading.Event] = {}
 _watch_state: dict[str, dict[str, object]] = {}
 
 
+@as_the_system()
 def _watcher_loop(
     roots: list[Path],
     interval_s: float,

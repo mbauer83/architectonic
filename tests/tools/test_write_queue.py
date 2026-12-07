@@ -17,6 +17,7 @@ from typing import Any
 
 import pytest
 
+from src.domain.identity.principal import LOCAL_USER
 from src.infrastructure.mcp.artifact_mcp.write_queue import shutdown, submit_serialized
 from src.infrastructure.write.operation_registry import operation_registry
 
@@ -34,7 +35,7 @@ class TestSubmitSerialized:
         def sync_fn(x: int, y: int) -> int:
             return x + y
 
-        future = submit_serialized("sync_fn", sync_fn, 3, 4)
+        future = submit_serialized("sync_fn", LOCAL_USER, sync_fn, 3, 4)
         assert isinstance(future, Future)
         assert future.result(timeout=10) == 7
 
@@ -42,7 +43,7 @@ class TestSubmitSerialized:
         def sync_fn(*, name: str, count: int = 1) -> list[str]:
             return [name] * count
 
-        assert submit_serialized("sync_fn", sync_fn, name="hello", count=3).result(timeout=10) == [
+        assert submit_serialized("sync_fn", LOCAL_USER, sync_fn, name="hello", count=3).result(timeout=10) == [
             "hello",
             "hello",
             "hello",
@@ -53,7 +54,7 @@ class TestSubmitSerialized:
             raise ValueError("boom")
 
         with pytest.raises(ValueError, match="boom"):
-            submit_serialized("sync_fn", sync_fn).result(timeout=10)
+            submit_serialized("sync_fn", LOCAL_USER, sync_fn).result(timeout=10)
 
 
 class TestSerialization:
@@ -72,7 +73,7 @@ class TestSerialization:
                 active.remove(task_id)
             return task_id
 
-        futures = [submit_serialized("slow_write", slow_write, i) for i in range(8)]
+        futures = [submit_serialized("slow_write", LOCAL_USER, slow_write, i) for i in range(8)]
         results = [future.result(timeout=10) for future in futures]
         assert sorted(results) == list(range(8))
         assert max(peak_concurrency) == 1, f"Expected max concurrency of 1, got {max(peak_concurrency)}"
@@ -85,7 +86,7 @@ class TestSerialization:
             execution_order.append(task_id)
             return task_id
 
-        futures = [submit_serialized("ordered_write", ordered_write, i) for i in range(5)]
+        futures = [submit_serialized("ordered_write", LOCAL_USER, ordered_write, i) for i in range(5)]
         assert [future.result(timeout=10) for future in futures] == list(range(5))
         assert execution_order == list(range(5))
 
@@ -100,8 +101,8 @@ class TestSerialization:
             return "ok"
 
         with pytest.raises(RuntimeError):
-            submit_serialized("maybe_raise", maybe_raise, fail=True).result(timeout=10)
-        assert submit_serialized("maybe_raise", maybe_raise, fail=False).result(timeout=10) == "ok"
+            submit_serialized("maybe_raise", LOCAL_USER, maybe_raise, fail=True).result(timeout=10)
+        assert submit_serialized("maybe_raise", LOCAL_USER, maybe_raise, fail=False).result(timeout=10) == "ok"
         assert call_count[0] == 2
 
     def test_multiple_concurrent_exceptions_do_not_block(self):
@@ -110,7 +111,7 @@ class TestSerialization:
         def always_fail(task_id: int) -> None:
             raise ValueError(f"fail-{task_id}")
 
-        futures = [submit_serialized("always_fail", always_fail, i) for i in range(4)]
+        futures = [submit_serialized("always_fail", LOCAL_USER, always_fail, i) for i in range(4)]
         for i, future in enumerate(futures):
             with pytest.raises(ValueError, match=f"fail-{i}"):
                 future.result(timeout=10)
@@ -137,7 +138,7 @@ class TestSerialization:
             operation_registry.complete(operation.operation_id, {"ok": True})
             return operation.operation_id
 
-        operation_id = submit_serialized("tracked_write", tracked_write).result(timeout=10)
+        operation_id = submit_serialized("tracked_write", LOCAL_USER, tracked_write).result(timeout=10)
 
         active_snapshots = [snapshot for snapshot in published if snapshot.get("active_operation_id") == operation_id]
         assert active_snapshots, published
@@ -155,6 +156,6 @@ class TestShutdown:
         def sync_fn() -> str:
             return "alive"
 
-        assert submit_serialized("sync_fn", sync_fn).result(timeout=10) == "alive"
+        assert submit_serialized("sync_fn", LOCAL_USER, sync_fn).result(timeout=10) == "alive"
         shutdown(wait=True)
-        assert submit_serialized("sync_fn", sync_fn).result(timeout=10) == "alive"
+        assert submit_serialized("sync_fn", LOCAL_USER, sync_fn).result(timeout=10) == "alive"

@@ -20,6 +20,7 @@ from src.application.mutation_authorization import (
     RepositoryWrite,
     SyncHealth,
 )
+from src.domain.identity.principal import LOCAL_USER, Principal
 from src.infrastructure.concurrency.serial_execution_queue import SerialExecutionQueue
 from src.infrastructure.workspace.mutation_gate import WorkspaceMutationGate
 from src.infrastructure.write.authorized_mutation_executor import AuthorizedMutationExecutor
@@ -73,9 +74,9 @@ class _Harness:
             self.provider, submitter=self._submit, gate=self.gate
         )
 
-    def _submit(self, operation_name: str, operation: Callable[[], _T]) -> Future[_T]:
+    def _submit(self, operation_name: str, principal: Principal, operation: Callable[[], _T]) -> Future[_T]:
         self.submissions.append(operation_name)
-        return self.queue.submit(operation)
+        return self.queue.submit(principal, operation)
 
     def engagement_request(self) -> MutationRequest:
         return MutationRequest("engagement_authoring", RepositoryWrite(self.engagement))
@@ -148,7 +149,7 @@ class TestFreshRecheckInsideWorker:
             first_job_started.set()
             assert release_first_job.wait(timeout=_RESULT_TIMEOUT_S)
 
-        harness.queue.submit(blocker)
+        harness.queue.submit(LOCAL_USER, blocker)
         assert first_job_started.wait(timeout=_RESULT_TIMEOUT_S)
         future = harness.executor.submit(
             harness.engagement_request(), lambda: "should not run", operation_name="probe_write"

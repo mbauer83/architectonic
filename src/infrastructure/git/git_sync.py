@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
+from src.application.access.system_work import as_the_system
 from src.application.git_process_environment import git_process_environment
 from src.infrastructure.git._git_command import UNCOMMITTED_CONTENT_QUERY, raise_a_refusal
 from src.infrastructure.git.fetch_attempts import (
@@ -107,18 +108,21 @@ class GitSyncManager:
     # ------------------------------------------------------------------
 
     async def _poll_loop(self) -> None:
-        while True:
-            for spec in self._repos:
-                try:
-                    if spec.role == "engagement":
-                        await self._sync_engagement(spec.path)
-                    else:
-                        from src.infrastructure.git.git_sync_enterprise import sync_enterprise  # noqa: PLC0415
+        # Nobody asked for a pull: the server does it for itself, and what follows it — the refreshed
+        # index, a merge, the auto-unblock it schedules — runs as the system too.
+        with as_the_system():
+            while True:
+                for spec in self._repos:
+                    try:
+                        if spec.role == "engagement":
+                            await self._sync_engagement(spec.path)
+                        else:
+                            from src.infrastructure.git.git_sync_enterprise import sync_enterprise  # noqa: PLC0415
 
-                        await sync_enterprise(self, spec.path)
-                except Exception:
-                    logger.exception("git sync error for %s (%s)", spec.path, spec.role)
-            await asyncio.sleep(self._poll_interval_s)
+                            await sync_enterprise(self, spec.path)
+                    except Exception:
+                        logger.exception("git sync error for %s (%s)", spec.path, spec.role)
+                await asyncio.sleep(self._poll_interval_s)
 
     # ------------------------------------------------------------------
     # Low-level git helpers

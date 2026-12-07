@@ -14,6 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from src.application.access.system_work import as_the_system
 from src.application.read_models import ReadModelVersion
 
 REFRESH_DEBOUNCE_S = 0.20
@@ -41,6 +42,7 @@ def queue_for(key: str) -> RefreshQueue:
         return queue
 
 
+@as_the_system()
 def refresh_worker(
     roots: list[Path],
     queue: RefreshQueue,

@@ -42,9 +42,9 @@ _T = TypeVar("_T")
 
 
 class SerializedSubmitter(Protocol):
-    """Submission port of the shared single-worker write queue."""
+    """Submission port of the shared single-worker write queue: every job is submitted with its principal."""
 
-    def __call__(self, operation_name: str, operation: Callable[[], _T]) -> Future[_T]: ...
+    def __call__(self, operation_name: str, principal: Principal, operation: Callable[[], _T]) -> Future[_T]: ...
 
 
 def _attributed_to_the_service(_principal: Principal) -> CommitAttribution | None:
@@ -101,7 +101,7 @@ class AuthorizedMutationExecutor:
                 ):
                     return operation()
 
-        return self._submitter(operation_name, _authorized_and_gated)
+        return self._submitter(operation_name, actor, _authorized_and_gated)
 
     def run(
         self, request: MutationRequest, operation: Callable[[], _T], *, operation_name: str,
@@ -122,8 +122,8 @@ def build_workspace_mutation_executor(
     from src.infrastructure.mcp.artifact_mcp.write_queue import submit_serialized  # noqa: PLC0415
     from src.infrastructure.workspace.mutation_gate import get_workspace_gate  # noqa: PLC0415
 
-    def _submitter(operation_name: str, operation: Callable[[], _T]) -> Future[_T]:
-        return submit_serialized(operation_name, operation)
+    def _submitter(operation_name: str, principal: Principal, operation: Callable[[], _T]) -> Future[_T]:
+        return submit_serialized(operation_name, principal, operation)
 
     return AuthorizedMutationExecutor(
         snapshots, submitter=_submitter, gate=get_workspace_gate(), attribution=attribution,

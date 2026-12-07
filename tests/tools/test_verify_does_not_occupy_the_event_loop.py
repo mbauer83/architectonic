@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+from src.domain.identity.principal import LOCAL_USER
 from src.infrastructure.mcp.artifact_mcp import verify_tools
 from src.infrastructure.verification.pass_runner import (
     abandon_verification_passes,
@@ -81,7 +82,7 @@ def test_shutdown_abandons_a_pass_rather_than_waiting_for_it(repo: Path) -> None
         release.wait(timeout=30)
         return "finished"
 
-    future = verification_pass_queue.submit(long_pass)
+    future = verification_pass_queue.submit(LOCAL_USER, long_pass)
     assert running.wait(timeout=10)
 
     started = time.monotonic()

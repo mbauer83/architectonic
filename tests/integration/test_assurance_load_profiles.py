@@ -33,6 +33,8 @@ from pathlib import Path
 
 import pytest
 
+from src.domain.identity.principal import LOCAL_USER
+
 pytest.importorskip("sqlcipher3", reason="sqlcipher3 not installed")
 
 #: Only meaningful on an otherwise idle machine — see the module docstring.
@@ -127,6 +129,7 @@ def _run_load_profile(profile: _LoadProfile, db_path: Path) -> _LoadOutcome:
                 if now >= next_write:
                     sequence = next(names)
                     result = queue.run_sync(
+                        LOCAL_USER,
                         mutations.create_node,
                         store,
                         archive,

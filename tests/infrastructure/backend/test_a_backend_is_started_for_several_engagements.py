@@ -27,7 +27,7 @@ from src.application.mutation_authorization import (
     RepositoryWrite,
     SyncHealth,
 )
-from src.domain.identity.principal import LOCAL_USER
+from src.domain.identity.principal import LOCAL_USER, Principal
 from src.infrastructure.backend.server_roots import engagements_also_served
 from src.infrastructure.rest.routers import _served
 from src.infrastructure.workspace.mutation_gate import WorkspaceMutationGate
@@ -107,7 +107,7 @@ class TestOneExecutorAuthorizesForTheAddressedEngagement:
 
         worker = ThreadPoolExecutor(max_workers=1)
 
-        def submit(_name: str, operation: Any) -> Future[Any]:
+        def submit(_name: str, _principal: Principal, operation: Any) -> Future[Any]:
             return worker.submit(operation)
 
         yield AuthorizedMutationExecutor(
