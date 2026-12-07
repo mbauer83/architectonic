@@ -79,6 +79,15 @@ def _build_pre_plan_drift_fixture(root: Path) -> None:
         "<!-- §content -->\n\n## R1\n\n## Properties\n\n| Attribute | Value |\n|---|---|\n| Priority | |\n",
     )
 
+    # d18-c4-direction-rendering-option: a C4 diagram stating its direction among its diagram-entities.
+    _write(
+        root,
+        "diagram-catalog/diagrams/uncategorized/CC@1700000000.gggggg.c2.puml",
+        "---\nartifact-id: CC@1700000000.gggggg.c2\nartifact-type: diagram\nname: C2\n"
+        "diagram-type: c4-component\ndiagram-entities:\n  _direction: top_to_bottom\n"
+        "---\n@startuml\n@enduml\n",
+    )
+
     # viewpoint-application-scan: malformed viewpoint: value (missing slug).
     _write(
         root,
@@ -138,6 +147,7 @@ def test_default_registry_reports_every_applicable_finding(tmp_path: Path) -> No
         "d16-sequence-deactivate-source",
         "d17-view-derivation-machine-roots",
         "d18-unstated-property-rows",
+        "d18-c4-direction-rendering-option",
         "viewpoint-application-scan",
         "unrecognized-structure-scan",
         "connection-metadata-scan",

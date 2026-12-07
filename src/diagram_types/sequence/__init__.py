@@ -7,12 +7,14 @@ from typing import Any
 
 from src.diagram_types._base import DiagramTypeBase
 from src.diagram_types._ontology_loader import load_diagram_ontology
+from src.diagram_types.sequence._legend import sequence_legend
 from src.diagram_types.sequence._reply_rule import REPLY_ANSWERS_A_CALL, replies_answering_no_call
 from src.diagram_types.sequence.renderer import SequencePumlRenderer
 from src.domain.diagrams.diagram_entities_schema import derive_diagram_entities_schema
 from src.domain.diagrams.diagram_ontology_loader import DiagramOntology
 from src.domain.diagrams.diagram_ontology_merge import merge_ontology_into_diagram_only_types
 from src.domain.diagrams.diagram_type_config import puml_notes_from_config
+from src.domain.diagrams.legend import DiagramLegend, DrawnDiagram
 from src.domain.diagrams.structure.declaration import ModuleRuleCheck, StructureDeclaration
 from src.domain.diagrams.structure.facets import Span
 from src.domain.modules.bridges import BridgeDeclaration
@@ -85,6 +87,9 @@ class _SequenceDiagramType(DiagramTypeBase):
     def structure_checks(self) -> Mapping[str, ModuleRuleCheck]:
         fragments = next((span for span in self.structure.of_type(Span) if span.over == "message"), None)
         return {REPLY_ANSWERS_A_CALL: partial(replies_answering_no_call, fragments=fragments)}
+
+    def reading_legend(self, drawn: DrawnDiagram) -> DiagramLegend:
+        return sequence_legend(drawn)
 
     @property
     def renderer(self) -> DiagramRenderer:

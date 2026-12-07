@@ -27,7 +27,7 @@ from src.domain.diagrams.layout.routing.kept import attached
 from src.domain.repository.frontmatter import parse_frontmatter
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.mcp import mcp_artifact_server as mcp
-from src.infrastructure.rendering.laid_out_rendering import drawn_from_layout
+from src.infrastructure.rendering.laid_out_rendering import AS_DRAWN, Finishing, finished_picture
 from src.infrastructure.rendering.layout.arrangement import Arrangement, arrange, routing_input
 from src.infrastructure.rendering.layout.composer import NotComposed, compose
 from src.infrastructure.rendering.layout.first_layout import first_layout
@@ -103,7 +103,7 @@ class TestWithoutALayout:
         svg = model.scenes["groupings"].svg
 
         assert laid_out_diagram(_frontmatter(model, "groupings"), process_runtime_catalogs().ontology) is None
-        assert drawn_from_layout(svg, None) == (svg, [])
+        assert finished_picture(svg, AS_DRAWN) == (svg, [])
 
     @pytest.mark.parametrize("block", [{}, {"grid": 10}, "not a layout"])
     def test_an_empty_or_unreadable_layout_draws_plantuml_s_arrangement(self, block: object) -> None:
@@ -272,7 +272,7 @@ def test_a_picture_that_cannot_be_read_is_drawn_as_plantuml_drew_it_with_a_warni
     diagram = _laid_out(_harvested(model, "top-to-bottom"))
 
     assert isinstance(compose(not_a_picture, diagram), NotComposed)
-    drawn, warnings = drawn_from_layout(not_a_picture, diagram)
+    drawn, warnings = finished_picture(not_a_picture, Finishing(laid_out=diagram))
     assert drawn == not_a_picture
     assert warnings and "automatic arrangement" in warnings[0]
 

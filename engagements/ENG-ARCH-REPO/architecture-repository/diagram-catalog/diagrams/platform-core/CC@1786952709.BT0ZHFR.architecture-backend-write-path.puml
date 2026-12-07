@@ -10,6 +10,8 @@ keywords:
 - write
 - backend
 diagram-type: c4-component
+rendering-options:
+  direction: top_to_bottom
 entity-ids-used:
 - APP@1712870400.ca3vm7.model-verifier
 - APP@1712870400.kRZYOA.architecture-mcp-endpoint-adapter
@@ -58,8 +60,7 @@ connection-ids-used:
 - APP@1796315360.2lH6Ty4---APP@1780656431.E0fzqZ@@archimate-serving
 - APP@1796315360.lujRaQn---APP@1796315360.2lH6Ty4@@archimate-serving
 - FNC@1777390460.3ZsfnT---APP@1776149382.lmO0mp@@archimate-association
-diagram-entities:
-  _direction: top_to_bottom
+diagram-entities: {}
 connections: []
 view_derivations:
 - id: vp-write-path

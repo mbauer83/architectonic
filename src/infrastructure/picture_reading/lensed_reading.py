@@ -12,34 +12,18 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from src.application.runtime_catalogs import RuntimeCatalogs
 from src.application.viewpoints.diagram_attribute_panel import offers_for_diagram, palette_members, palette_unset
 from src.application.viewpoints.diagram_reading_lens import ElementKindColouring, ReadingLens, apply_reading_lens
-from src.application.viewpoints.placed_occurrences import placed_connection_triples, resolve_placed_entities
+from src.application.viewpoints.placed_occurrences import resolve_placed_entities
 from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
+from src.infrastructure.picture_reading.reading_legend import body_with_legend, drawn_diagram, legend_of
 from src.infrastructure.picture_reading.sources import PictureSources
 from src.infrastructure.rendering._archimate_includes import ArchimateDeclarations
 from src.infrastructure.rendering.diagram_builder import render_puml_svg
 from src.infrastructure.rendering.diagram_kind_muting import body_with_muted_element_kinds
-from src.infrastructure.rendering.diagram_legend_for_reading import body_with_reading_legend
-from src.infrastructure.rendering.diagram_notation_in_use import notation_in_use
 from src.infrastructure.rendering.printed_lines_held import printed_lines_held
 from src.infrastructure.viewpoints_snapshot import configured_registry_snapshot
 from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file
-
-
-def declared_type_labels(catalogs: RuntimeCatalogs) -> dict[str, str]:
-    """What each element type is called, where its own name is not it — keyed as a legend spells it.
-
-    The ontology states this (`EntityTypeInfo.label`) so that every surface naming a type for a reader
-    says the same thing; the legend takes it rather than deriving a second answer. Keyed on the spaced
-    lower-case form because that is what `readable_label` has in hand at the point it decides.
-    """
-    return {
-        info.artifact_type.replace("-", " "): info.label
-        for info in catalogs.ontology.all_entity_types().values()
-        if info.label
-    }
 
 
 def kind_muting(lens: ReadingLens, repo_root: Path) -> Callable[[str], str] | None:
@@ -114,21 +98,12 @@ def lensed_body(
         return lensed
     # The legend composes over the lensed body rather than being woven into it: it is appended, and
     # keeping it a second step is what lets a reader ask for one on an otherwise untouched diagram.
-    notation = notation_in_use(
-        body,
-        placed_connection_triples(dict(diag_rec.extra), registry),
+    drawn = drawn_diagram(
+        dict(diag_rec.extra), authored=body, shown=lensed, lens=lens, registry=registry, catalogs=catalogs,
         repo_root=repo_root,
-        relation_notations=catalogs.connections.all_relation_notations(),
     )
-    return body_with_reading_legend(
-        lensed,
-        lens=lens,
-        declarations=notation.declarations,
-        members=palette,
-        unset=unset,
-        declared_labels=declared_type_labels(catalogs),
-        connection_notations=notation.connection_notations,
-        nested_types=notation.nested_types,
+    return body_with_legend(
+        lensed, legend_of(diag_rec.diagram_type or "", drawn, catalogs), lens=lens, members=palette, unset=unset,
     )
 
 

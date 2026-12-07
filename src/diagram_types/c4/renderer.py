@@ -15,7 +15,14 @@ from typing import Any
 
 from src.diagram_types.c4._c4_types import _ResolvedState
 from src.diagram_types.c4._projection_vocabulary import GROUP_TYPE, NODE_TYPE
+from src.diagram_types.c4._rendering_options import (
+    DIRECTION,
+    DIRECTION_STATEMENTS,
+    NODE_DESCRIPTIONS,
+    c4_rendering_options,
+)
 from src.diagram_types.c4._resolve import _ResolvedItem, resolve_c4_state
+from src.domain.diagrams.rendering_options import RenderingChoices, resolved_options
 from src.domain.icons.icon_ref import IconStyle
 from src.domain.icons.render_form import IconBox
 from src.domain.icons.resolved_icon import IconSource
@@ -44,28 +51,6 @@ def _tech_variant(technology: str) -> str:
         if kw in t:
             return "queue"
     return "generic"
-
-
-#: Which way a generated C4 body lays out, and the key a diagram states it under. Left-to-right is
-#: the default because it is what these views were drawn with and what they were read as.
-#:
-#: It is per diagram because it cannot be global. Bisected against this repository's own
-#: `plantuml.jar`: `left to right direction` AND `linetype ortho` AND a nested cluster crashes dot —
-#: all three together, on a view of eleven boxes with no hidden edges at all. Any one of the three
-#: removed renders it, and the 45-box component view with four nested groups behaves identically.
-#: Neither of the other two is available to give up: ortho is the only routing that has looked right
-#: here, and the direction is worth keeping wherever it can be. So a diagram that nests boundaries
-#: and hits the crash says so for itself, and every other diagram keeps the default.
-DIRECTION_KEY = "_direction"
-_DIRECTIONS: dict[str, str] = {
-    "left_to_right": "left to right direction",
-    "top_to_bottom": "top to bottom direction",
-}
-
-
-def _direction_lines(diagram_entities: Mapping[str, object]) -> list[str]:
-    requested = str(diagram_entities.get(DIRECTION_KEY) or "left_to_right")
-    return [_DIRECTIONS.get(requested, _DIRECTIONS["left_to_right"])]
 
 
 def _c4_macro_name(item_type: str, variant: str, external: bool) -> str:
@@ -111,6 +96,12 @@ class _Drawing:
 
 
 #: The room an icon has on a C4 element: the height of the macro's sprite, and room for a wordmark.
+#: C4-PlantUML's own legend, which lists only the element and relation kinds the diagram uses, each drawn in
+#: its own shape and colour. `SHOW_LEGEND($hideStereotype="true", $details=Small())` in the bundled
+#: C4-PlantUML 2.13.0: its default hides every stereotype on the picture, so the legend keeps them shown.
+#: It has to be the diagram's last call, which is where a legend block is placed.
+C4_LEGEND = 'SHOW_LEGEND($hideStereotype="false")\n'
+
 C4_ICON_BOX = IconBox(height_px=48, max_width_px=120)
 
 
@@ -136,6 +127,7 @@ class C4PumlRenderer:
         diagram_connections: list[dict[str, object]] | None = None,
         edge_labels: dict[str, str] | None = None,
         icon_source: IconSource | None = None,
+        rendering_options: RenderingChoices | None = None,
     ) -> str:
         del entities, connections
         diagram_name = re.sub(r"[^a-zA-Z0-9_-]", "-", name.lower()).strip("-") or "c4-diagram"
@@ -148,10 +140,11 @@ class C4PumlRenderer:
         # `C4_Deployment`, and including the component header for a deployment view would leave the
         # macro undefined and the diagram rendering as an error image rather than failing.
         c4_config: dict[str, Any] = self._config.get("c4") or {}
+        chosen = resolved_options(c4_rendering_options(c4_config), rendering_options or {})
         lines: list[str] = [
             f"@startuml {diagram_name}",
             f"!include <C4/{c4_config.get('puml_stdlib') or 'C4_Component'}>",
-            *_direction_lines(diagram_entities or {}),
+            DIRECTION_STATEMENTS[chosen[DIRECTION]],
             "skinparam shadowing false",
             "skinparam linetype ortho",
             "skinparam defaultTextAlignment center",
@@ -163,7 +156,7 @@ class C4PumlRenderer:
 
         icons = element_icons(diagram_entities, [_drawn(i) for i in _every_item(state)], icon_source)
         drawing = _Drawing(
-            bool(c4_config.get("show_node_descriptions", False)),
+            chosen[NODE_DESCRIPTIONS] == "shown",
             {alias: icon.sprite(C4_ICON_BOX) for alias, icon in icons.by_alias.items()},
             {alias: icon.reference(C4_ICON_BOX) for alias, icon in icons.by_alias.items()},
         )

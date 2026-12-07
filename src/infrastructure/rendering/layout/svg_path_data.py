@@ -22,6 +22,9 @@ _STEPS_PER_CURVE = 8
 
 _TOKEN = re.compile(r"[A-Za-z]|-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
 
+#: The fewest pieces a line has: where it starts, and one run to where it ends.
+_A_LINE = 2
+
 #: How many numbers each command takes per repetition.
 _ARITY = {"M": 2, "L": 2, "C": 6, "Q": 4, "A": 7, "Z": 0}
 
@@ -131,4 +134,25 @@ def moved_path(d: str, move: Callable[[float, float], tuple[float, float]], *, t
         else:
             pairs = [move(numbers[index], numbers[index + 1]) for index in range(0, len(numbers), 2)]
             written.append(command + " ".join(f"{written_number(x)},{written_number(y)}" for x, y in pairs))
+    return " ".join(written)
+
+
+def with_ends_at(d: str, start: Point, end: Point) -> str:
+    """*d* drawn from *start* to *end*: its first and its last point moved there, every other point kept.
+
+    For a line whose ends move along its own runs — drawn to meet a decoration of another length — so its
+    course between them is the one it had. Raises `UnreadablePath` for a path that does not end on a point.
+    """
+    pieces = _pieces(d)
+    if len(pieces) < _A_LINE or pieces[0][0] != "M" or pieces[-1][0] not in ("L", "C", "Q"):
+        raise UnreadablePath(f"a line that does not run from one point to another: {d[:60]!r}")
+    written: list[str] = []
+    last = len(pieces) - 1
+    for index, (command, numbers) in enumerate(pieces):
+        points = [(numbers[i], numbers[i + 1]) for i in range(0, len(numbers), 2)]
+        if index == 0:
+            points[0] = (start.x, start.y)
+        if index == last:
+            points[-1] = (end.x, end.y)
+        written.append(command + " ".join(f"{written_number(x)},{written_number(y)}" for x, y in points))
     return " ".join(written)

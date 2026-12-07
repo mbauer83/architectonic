@@ -1,6 +1,5 @@
 """MCP write tools: matrix and diagram creation."""
 
-from typing import Literal
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
@@ -9,6 +8,7 @@ from src.infrastructure.mcp.artifact_mcp.edit_tool_descriptions import (
     GROUPING_RULES_AND_IDS,
     LAYOUT_ARGUMENT,
     PURPOSE_LINES_ARGUMENT,
+    RENDERING_OPTIONS_ARGUMENT,
 )
 from src.infrastructure.mcp.artifact_mcp.write._common import (
     DiagramConnectionInferenceMode,
@@ -81,7 +81,6 @@ def artifact_create_diagram(
     name: str,
     puml: str = "",
     entity_ids: list[str] | None = None,
-    direction: Literal["top_to_bottom", "left_to_right"] = "top_to_bottom",
     artifact_id: str | None = None,
     keywords: list[str] | None = None,
     diagram_entities: dict[str, object] | None = None,
@@ -90,6 +89,7 @@ def artifact_create_diagram(
     bindings: list[dict[str, object]] | None = None,
     authored_groupings: list[dict[str, object]] | None = None,
     layout: dict[str, object] | None = None,
+    rendering_options: dict[str, str] | None = None,
     version: str = "0.1.0",
     status: str = "draft",
     tlp: str | None = None,
@@ -145,6 +145,7 @@ def artifact_create_diagram(
                 diagram_connections=diagram_connections,
                 authored_groupings=authored_groupings,
                 icon_source=LibraryIconSource(repo),
+                rendering_options=rendering_options,
             )
 
     roots = resolve_repo_roots(
@@ -172,6 +173,7 @@ def artifact_create_diagram(
         bindings=bindings,
         authored_groupings=authored_groupings,
         layout=layout,
+        rendering_options=rendering_options,
         entity_ids_used=entity_ids_used,
         connection_ids_used=connection_ids_used,
         version=version,
@@ -239,7 +241,7 @@ def register(mcp: MCPServer) -> None:
             "drawing belongs to one box, first declaration winning. The look is DERIVED from the members — one "
             "domain gives that domain's look, several give the dashed ArchiMate grouping look — so omit "
             "stereotype unless you mean to override it. " + GROUPING_RULES_AND_IDS + "\n" + LAYOUT_ARGUMENT + "\n"
-            "direction='left_to_right' | 'top_to_bottom' (default). "
+            + RENDERING_OPTIONS_ARGUMENT + "\n"
             "auto_include_stereotypes=true injects !include lines. "
             "connection_inference: 'none' | 'auto' (warn) | 'strict' (error) on unknown stereotypes.\n\n"
             "Diagram-owned views (activity, C4): omit puml and entity_ids; pass diagram_entities per the schema. "

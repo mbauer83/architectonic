@@ -19,6 +19,7 @@ from src.domain.diagrams.diagram_format_version import (
 )
 from src.domain.diagrams.diagram_type_field import diagram_type_of
 from src.domain.diagrams.layout.layout_block import LAYOUT_KEY
+from src.domain.diagrams.rendering_options import RenderingOption, options_as_stored, stated_options
 from src.domain.purpose_lines import read_purpose_lines
 from src.infrastructure.write.artifact_write.named_diagram import diagram_a_write_names
 from src.infrastructure.write.artifact_write.single_write import (
@@ -93,6 +94,7 @@ def edit_diagram(
     manual_layout: bool | None = None,
     repo: "ArtifactRepository | None" = None,
     layout: dict[str, object] | None = None,
+    rendering_options: dict[str, str] | None = None,
 ) -> WriteResult:
     """Edit an existing diagram file.
 
@@ -101,6 +103,11 @@ def edit_diagram(
     ``group`` re-homes the diagram to a different diagram-collection slug
     (moving the source file and its rendered outputs); omit to leave it in
     place. Always re-verifies and re-renders PNG on successful write.
+
+    ``rendering_options``: values for the rendering options the diagram's type offers, laid over the stored
+    ones — omit to keep them. A value equal to the option's default is not stored. A body drawn from the
+    diagram's elements is drawn with them; an ArchiMate body generated from the model is redrawn with them by
+    the caller (`rendered_membership`); a body kept as written is not changed by them.
 
     ``layout``: the whole ``layout`` block to store — omit to keep the diagram's own, pass an empty
     mapping to remove it and return the diagram to PlantUML's arrangement with nothing else changed.
@@ -133,7 +140,7 @@ def edit_diagram(
         diagram_connections=diagram_connections, entity_ids_used=entity_ids_used, bindings=bindings,
         connection_ids_used=connection_ids_used, view_derivations=view_derivations, tlp=tlp, group=group,
         version=version, status=status, edge_labels=edge_labels, authored_groupings=authored_groupings,
-        manual_layout=manual_layout, layout=layout,
+        manual_layout=manual_layout, layout=layout, rendering_options=rendering_options,
     )) is not None:
         return replace(recorded, warnings=[*recorded.warnings, *stored_derivations.warnings])
 
@@ -187,6 +194,9 @@ def edit_diagram(
         )
 
     eff_format_version = version_to_stamp(written_format_version(verifier, diagram_type))
+    eff_rendering_options = options_as_stored(
+        declared_rendering_options(verifier, diagram_type), stated_options(fm), rendering_options,
+    )
     if diagram_entities is not None:
         # First, before anything that is stored is computed from the caller's elements: a new
         # workspace-scoped element's id is allocated here, and everything below reads the allocated one.
@@ -284,6 +294,7 @@ def edit_diagram(
         elements = DiagramElements(
             entities=eff_diagram_entities, bindings=bound.bindings, view_derivations=eff_view_derivations,
             connections=eff_diagram_connections if isinstance(eff_diagram_connections, list) else None,
+            rendering_options=eff_rendering_options,
         )
         drawn = body_drawn_from_elements(
             elements, diagram_type=diagram_type, name=eff_name, repo_root=repo_root, verifier=verifier,
@@ -375,6 +386,7 @@ def edit_diagram(
         authored_groupings=eff_authored_groupings or None,
         manual_layout=eff_manual_layout,
         layout=eff_layout,
+        rendering_options=eff_rendering_options,
     )
 
     return commit_diagram_write(
@@ -396,6 +408,12 @@ def written_format_version(verifier: ArtifactVerifier, diagram_type: str) -> int
     """The stored format version the running product writes for `diagram_type`."""
     module = verifier.runtime_catalogs.diagram_types.find_diagram_type(diagram_type)
     return module.diagram_format_version if module is not None else FIRST_FORMAT_VERSION
+
+
+def declared_rendering_options(verifier: ArtifactVerifier, diagram_type: str) -> tuple[RenderingOption, ...]:
+    """The rendering options `diagram_type` offers; none for a type the running product does not know."""
+    module = verifier.runtime_catalogs.diagram_types.find_diagram_type(diagram_type)
+    return module.rendering_options if module is not None else ()
 
 
 def is_a_table(verifier: ArtifactVerifier, diagram_type: str) -> bool:

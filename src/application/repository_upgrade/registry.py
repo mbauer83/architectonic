@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from src.application.repository_upgrade.ports import UpgradeStep
+from src.application.repository_upgrade.steps.c4_direction_rendering_option import C4DirectionRenderingOptionStep
 from src.application.repository_upgrade.steps.connection_metadata_scan import ConnectionMetadataScanStep
 from src.application.repository_upgrade.steps.default_document_types_ensure import DefaultDocumentTypesEnsureStep
 from src.application.repository_upgrade.steps.default_schemata_ensure import DefaultSchemataEnsureStep
@@ -70,7 +71,9 @@ from src.domain.repository.repository_upgrade import StepIdentity
 # path of the machine that wrote the diagram, which 0.13.0 stopped reading and 0.14.0 stops storing.
 # "10" removes the Properties rows whose value is empty: they state nothing, the write path has not
 # written one since 0.13.0, and a file still carrying them made its first edit change the table too.
-FORMAT_CONTRACT_VERSION = "10"
+# "11" moves a C4 diagram's `diagram-entities._direction` to its `direction` rendering option, the only
+# place 0.14.0 reads it: a diagram still stating the old key would be drawn left to right again.
+FORMAT_CONTRACT_VERSION = "11"
 
 
 def stamped_by_a_newer_product(recorded: str) -> bool:
@@ -106,6 +109,7 @@ def build_registry(selection_resolutions: Mapping[str, SelectionMode] | None = N
     registry.register(SequenceDeactivateSourceRenameStep())
     registry.register(ViewDerivationMachineRootsStep())
     registry.register(UnstatedPropertyRowsStep())
+    registry.register(C4DirectionRenderingOptionStep())
     registry.register(GroupMetaOntologyRenameStep())
     registry.register(DiagramIdentityKeysStep())
     registry.register(EntityListNamesElementsStep())

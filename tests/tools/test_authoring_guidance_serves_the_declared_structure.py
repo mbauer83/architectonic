@@ -17,15 +17,15 @@ from src.infrastructure.rest.contracts.diagram_structure import DiagramStructure
 _MODULES = build_module_registry(complete_vocabulary=True).all_diagram_types()
 
 
-@pytest.mark.parametrize("name", ["activity", "sequence", "datatype"])
+@pytest.mark.parametrize("name", ["activity", "sequence", "datatype", "archimate-application", "c4-container"])
 def test_the_guidance_for_a_diagram_type_states_its_structure_as_the_catalogue_serves_it(name: str) -> None:
-    declaration = next(module for key, module in _MODULES.items() if str(key) == name).structure
+    module = next(module for key, module in _MODULES.items() if str(key) == name)
 
     guidance = artifact_authoring_guidance(diagram_type=name)
 
     block = guidance["diagram_type_guidance"]
     assert isinstance(block, dict)
-    assert block["structure"] == structure_payload(name, declaration)
+    assert block["structure"] == structure_payload(name, module.structure, module.rendering_options)
     assert DiagramStructureResponse.model_validate(block["structure"]).model_dump(mode="json") == block["structure"]
 
 

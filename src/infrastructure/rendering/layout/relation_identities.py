@@ -9,9 +9,9 @@ is which.
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Mapping
 from dataclasses import dataclass
 
-from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
 from src.domain.diagrams.layout.rendered_picture import RenderedPicture
 
 
@@ -23,17 +23,18 @@ class DrawnAs:
     turned: bool
 
 
-def relation_keys_by_index(picture: RenderedPicture, diagram: LaidOutDiagram) -> dict[int, DrawnAs]:
-    """Each relation of *picture*, by its index, as the relation *diagram* states.
+def relation_keys_by_index(picture: RenderedPicture, stated: Mapping[str, tuple[str, str]]) -> dict[int, DrawnAs]:
+    """Each relation of *picture*, by its index, as the relation a diagram states.
 
-    Several relations between one pair are matched in order: the picture's and the diagram's. A drawn
-    relation the diagram does not state is absent.
+    *stated* is every relation the diagram states, by key, with the aliases its source and target are
+    drawn under. Several relations between one pair are matched in order: the picture's and the
+    diagram's. A drawn relation the diagram does not state is absent.
     """
     waiting: dict[frozenset[str], list[int]] = defaultdict(list)
     for index, relation in enumerate(picture.relations):
         waiting[frozenset(relation.ends)].append(index)
     keyed: dict[int, DrawnAs] = {}
-    for key, (source, target) in diagram.relations.items():
+    for key, (source, target) in stated.items():
         if between := waiting.get(frozenset((source, target))):
             index = between.pop(0)
             keyed[index] = DrawnAs(key, picture.relations[index].ends[0] != source)

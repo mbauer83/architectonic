@@ -11,9 +11,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from src.application.modeling.diagram_layout_statement import DeclaresElementKinds
 from src.domain.diagrams.structure.content import DiagramContent, diagram_content
 from src.domain.diagrams.structure.evaluation import findings
 from src.domain.diagrams.structure.findings import StructureFinding
@@ -24,6 +23,9 @@ from src.infrastructure.diagram_part_save import PartsApplied, applied_parts
 from src.infrastructure.diagram_transport_rows import split_diagram_entities
 from src.infrastructure.session_picture import LayoutBreach, drawn_with_layout
 from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file
+
+if TYPE_CHECKING:
+    from src.application.runtime_catalogs import RuntimeCatalogs
 
 
 @dataclass(frozen=True)
@@ -96,7 +98,7 @@ def _judged(
 
 def previewed_parts(
     commands: Sequence[Any], *, artifact_id: str, stored_path: Path, module: DiagramTypeModule, name: str,
-    membership: tuple[list[str], list[str]], repo: Any, repo_root: Path, ontology: DeclaresElementKinds,
+    membership: tuple[list[str], list[str]], repo: Any, repo_root: Path, catalogs: RuntimeCatalogs,
     candidates: Sequence[PartsCandidate] = (), layout: LayoutChange | None = None,
 ) -> PartsPreview:
     """`commands` applied to the stored diagram at `stored_path`, drawn and judged; nothing is written."""
@@ -113,7 +115,7 @@ def previewed_parts(
     change = (layout or LayoutChange({})) if module.arranges_on_canvas else None
     drawn = drawn_with_layout(
         stored, composed.statements(body), composed.puml, change,
-        repo_root=repo_root, ontology=ontology, diagram_type=str(module.name),
+        repo_root=repo_root, catalogs=catalogs, diagram_type=str(module.name),
     )
     svg, warnings = drawn.svg, drawn.warnings
     checks = module.structure_checks()

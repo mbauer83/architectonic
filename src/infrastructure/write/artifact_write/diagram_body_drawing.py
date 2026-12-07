@@ -10,7 +10,7 @@ what it had stored.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from src.application.modeling.artifact_write_layout import ensure_puml_layout
@@ -46,6 +46,8 @@ class DiagramElements:
     connections: list[dict[str, object]] | None
     bindings: list[Binding]
     view_derivations: list[dict[str, object]] | None
+    #: The values the diagram states for the rendering options its type offers.
+    rendering_options: Mapping[str, str] = field(default_factory=dict)
 
 
 def body_drawn_from_elements(
@@ -63,6 +65,7 @@ def body_drawn_from_elements(
     puml_body = _render_diagram_entities_puml(
         diagram_type, name, render_entities, elements.connections, repo_root,
         edge_labels=edge_labels, icon_source=icons_for(verifier, render_entities),
+        rendering_options=elements.rendering_options,
     )
     entity_ids, connection_ids = _collect_diagram_renderer_references(
         diagram_type, repo_root, render_entities, elements.connections, bindings=bindings_to_raw(elements.bindings),

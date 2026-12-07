@@ -1,5 +1,6 @@
 """Diagram PlantUML rendering helpers (PNG, SVG, and entity-body rendering)."""
 
+from collections.abc import Mapping
 from pathlib import Path
 
 from src.application.plantuml_drawing import Drawing, Drawn, NotDrawn, PictureFormat, WhyNotDrawn
@@ -7,17 +8,18 @@ from src.application.plantuml_pictures import DRAWN
 from src.application.puml_directive_policy import find_unsafe_puml_directives
 from src.application.repo_path_helpers import rendered_dir_for_diagram, repo_root_for_diagram_path
 from src.domain.diagrams.diagram_type_field import diagram_type_of
-from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
+from src.domain.diagrams.rendering_options import resolved_options
 from src.domain.icons.resolved_icon import IconSource
 from src.domain.ontology_representation.renderer_capabilities import IconPresentingRenderer
 from src.infrastructure.rendering import plantuml_runner
 from src.infrastructure.rendering.drawn_crash import drew_a_crash, is_error_picture, is_error_render
 from src.infrastructure.rendering.laid_out_rendering import (
     DRAWN_WITHOUT_ORTHO,
+    Finishing,
     NoCanvasSizeError,
-    drawn_from_layout,
+    finished_picture,
     png_like_plantuml,
-    stored_layout,
+    stored_finishing,
     without_ortho,
 )
 from src.infrastructure.rendering.native_svg import render_native_svg
@@ -96,6 +98,7 @@ def _render_diagram_entities_puml(
     edge_labels: dict[str, str] | None = None,
     candidate: object = None,
     icon_source: IconSource | None = None,
+    rendering_options: Mapping[str, object] | None = None,
 ) -> str:
     from src.infrastructure.diagram_type_registry import get_diagram_type  # noqa: PLC0415
 
@@ -118,6 +121,7 @@ def _render_diagram_entities_puml(
         root_apart_from_this_write(repo_root),
         diagram_entities=prepared_entities,
         diagram_connections=diagram_connections,
+        rendering_options=resolved_options(diagram_type_mod.rendering_options, rendering_options or {}),
         **extra,
     )
 
@@ -166,8 +170,8 @@ def _render_diagram_png(
     puml_body_for_render = strip_startuml_name(puml_body)
     if (native_svg := render_native_svg(puml_body_for_render, diagram_type)) is not None:
         return _rasterise_svg(native_svg, rendered_dir / f"{puml_path.stem}.png", warnings, failures)
-    if _laid_out(puml_path) is not None:
-        # Drawn from the SVG just composed, which is the picture: PlantUML never draws a laid-out one.
+    if _finishing(puml_path).redraws:
+        # Drawn from the SVG just finished, which is the picture: PlantUML never draws a finished one.
         composed = rendered_dir / f"{puml_path.stem}.svg"
         if not composed.exists():
             return None
@@ -217,11 +221,11 @@ def _rasterise_svg(svg: str, final: Path, warnings: list[str], failures: list[st
     return final
 
 
-def _laid_out(puml_path: Path) -> LaidOutDiagram | None:
-    """The layout the stored diagram is drawn from, joined to its picture; None for PlantUML's own arrangement."""
+def _finishing(puml_path: Path) -> Finishing:
+    """How the stored diagram's picture is finished after PlantUML: its relation notation, its layout."""
     from src.infrastructure.app_bootstrap import process_runtime_catalogs  # noqa: PLC0415
 
-    return stored_layout(puml_path, process_runtime_catalogs().ontology)
+    return stored_finishing(puml_path, process_runtime_catalogs())
 
 
 def _render_diagram_svg(
@@ -269,7 +273,7 @@ def _render_diagram_svg(
             _fail(warnings, failures, f"SVG render failed: {first.message} {drawn.diagnostics[:200]}".rstrip())
             return None
         case Drawn(picture=bytes() as picture, diagnostics=said) if drew_a_crash(picture, said, "svg"):
-            if _laid_out(puml_path) is not None and (fallback := _drawn_without_ortho(puml_body_for_render)):
+            if _finishing(puml_path).laid_out is not None and (fallback := _drawn_without_ortho(puml_body_for_render)):
                 warnings.append(DRAWN_WITHOUT_ORTHO)
                 return _write_composed(fallback, puml_path, rendered_dir, warnings)
             _fail(
@@ -299,9 +303,9 @@ def _drawn_without_ortho(render_body: str) -> bytes | None:
 
 
 def _write_composed(picture: bytes, puml_path: Path, rendered_dir: Path, warnings: list[str]) -> Path:
-    """Write PlantUML's SVG of *puml_path*, composed from the layout the diagram states, as its rendering."""
+    """Write PlantUML's SVG of *puml_path*, finished as the diagram states (`laid_out_rendering`), as its rendering."""
     final = rendered_dir / f"{puml_path.stem}.svg"
-    svg, composing = drawn_from_layout(picture.decode("utf-8"), _laid_out(puml_path))
-    warnings.extend(composing)
+    svg, finishing = finished_picture(picture.decode("utf-8"), _finishing(puml_path))
+    warnings.extend(finishing)
     write_file(final, svg)
     return final

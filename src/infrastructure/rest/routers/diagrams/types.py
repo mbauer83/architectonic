@@ -74,7 +74,7 @@ def read_diagram_type_structure(
     kind = catalogs.diagram_types.find_diagram_type(diagram_type)
     if kind is None:
         raise HTTPException(404, f"Diagram type not found: {diagram_type!r}")
-    return structure_payload(diagram_type, kind.structure)
+    return structure_payload(diagram_type, kind.structure, kind.rendering_options)
 
 
 @router.get("/api/diagram-types/datatype/types", tags=[TAG_DIAGRAMS], summary="Datatype classifier types",

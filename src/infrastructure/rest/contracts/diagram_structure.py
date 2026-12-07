@@ -28,6 +28,7 @@ from pydantic import (
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
+from src.domain.diagrams.rendering_options import RenderingOption
 from src.domain.diagrams.structure.declaration import (
     BandedFlow,
     Bridge,
@@ -87,6 +88,7 @@ _FACETS = cast(tuple[type, ...], get_args(Facet.__value__))
 FacetResponse = _tagged(_FACETS, "facet")
 ArrangementResponse = _tagged((Free, Ordinal, BandedFlow), "arrangement")
 TargetDeletionResponse = _tagged((Cascade, Detach, RefuseWhileConnected, Bridge), "deletion")
+RenderingOptionResponse = _model_of(RenderingOption, None)
 
 
 class DiagramStructureResponse(Closed):
@@ -94,7 +96,8 @@ class DiagramStructureResponse(Closed):
 
     `facets` in the order the evaluator walks them; `on_target_delete` keyed by connection type and
     `on_delete` by kind, for those the type states (a connection not listed detaches; a kind not listed
-    is deleted without asking). Empty throughout for a type that declares no structure.
+    is deleted without asking). Empty throughout for a type that declares no structure. `rendering_options` are
+    the ways a diagram of the type may be drawn differently, which a diagram chooses under `rendering-options`.
     """
 
     diagram_type: str
@@ -104,6 +107,8 @@ class DiagramStructureResponse(Closed):
     facets: list[FacetResponse]  # type: ignore[valid-type]
     on_target_delete: dict[str, TargetDeletionResponse]  # type: ignore[valid-type]
     on_delete: dict[str, NodeDeletion]
+    #: The ways a diagram of the type may be drawn differently, each with its values and default.
+    rendering_options: list[RenderingOptionResponse]  # type: ignore[valid-type]
 
     @classmethod
     def __get_pydantic_json_schema__(

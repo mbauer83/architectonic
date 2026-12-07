@@ -190,7 +190,9 @@ def get_type_guidance(
                 "known_diagram_types": known,
             }
         type_guidance = _serialize_diagram_type_guidance(diagram_type, diagram_type_mod.write_guidance(), cats)
-        type_guidance["structure"] = structure_payload(diagram_type, diagram_type_mod.structure)
+        type_guidance["structure"] = structure_payload(
+            diagram_type, diagram_type_mod.structure, diagram_type_mod.rendering_options,
+        )
         if styles := icon_styles_drawn_by(diagram_type_mod.renderer):
             type_guidance["icons"] = icon_authoring_guidance(styles)
         result["diagram_type_guidance"] = type_guidance

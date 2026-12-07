@@ -149,7 +149,7 @@ def geometry_of(drawing: RenderedDrawing, diagram: LaidOutDiagram) -> Wire:
     picture = drawing.picture
     keys = box_keys_by_alias(picture, diagram)
     rules = computed_box_rules(picture, diagram)
-    drawn_as = relation_keys_by_index(picture, diagram)
+    drawn_as = relation_keys_by_index(picture, diagram.relations)
     return {
         "canvas": _extent(picture.canvas),
         "backdrop": [node_of(part) for part in drawing.backdrop],

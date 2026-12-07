@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 from typing import Literal
 
+from src.diagram_types.archimate._rendering_options import DIRECTION
+from src.domain.diagrams.rendering_options import resolved_options
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.infrastructure.diagram_type_registry import find_diagram_type, get_diagram_type
 from src.infrastructure.mcp.artifact_mcp.context import (
@@ -49,14 +50,12 @@ def build_diagram_scaffold(
     resolved_ids = {entity.artifact_id for entity in entities}
     connections = _selected_connections(repo=repo, entity_ids=resolved_ids)
     kind_name = _scaffold_diagram_kind_name(entities)
-    puml = get_diagram_type(kind_name).renderer.render_body(
-        diagram_name,
-        entities,
-        connections,
-        kind_name,
-        Path("."),
+    kind = get_diagram_type(kind_name)
+    # The direction is the view's rendering option, drawn by its renderer as every write draws it.
+    puml = kind.renderer.render_body(
+        diagram_name, entities, connections, kind_name, Path("."),
+        rendering_options=resolved_options(kind.rendering_options, {DIRECTION: direction}),
     )
-    puml = _apply_requested_direction(puml, direction)
 
     return {
         "puml": puml,
@@ -101,21 +100,6 @@ def _scaffold_diagram_kind_name(entities: list[EntityRecord]) -> str:
         if find_diagram_type(candidate) is not None:
             return candidate
     return "archimate-layered"
-
-
-def _apply_requested_direction(
-    puml: str,
-    direction: Literal["top_to_bottom", "left_to_right"],
-) -> str:
-    if direction == "top_to_bottom":
-        return puml
-    if "top to bottom direction" in puml:
-        return puml.replace("top to bottom direction", "left to right direction", 1)
-    match = re.search(r"(@startuml[^\n]*\n(?:!include[^\n]*\n)*)\n", puml)
-    if match is None:
-        return puml
-    insert_at = match.end()
-    return f"{puml[:insert_at]}left to right direction\n\n{puml[insert_at:]}"
 
 
 def _alias_for_entity(entities: list[EntityRecord], artifact_id: str) -> str:

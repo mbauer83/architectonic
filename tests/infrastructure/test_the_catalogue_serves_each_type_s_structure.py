@@ -32,12 +32,14 @@ def client() -> Iterator[TestClient]:
 
 @pytest.mark.parametrize("name", sorted(str(name) for name in _MODULES))
 def test_every_type_s_structure_is_served_whole_and_in_the_evaluator_s_order(name: str) -> None:
-    declaration = next(module for key, module in _MODULES.items() if str(key) == name).structure
+    module = next(module for key, module in _MODULES.items() if str(key) == name)
+    declaration = module.structure
 
-    payload = structure_payload(name, declaration)
+    payload = structure_payload(name, declaration, module.rendering_options)
 
     assert DiagramStructureResponse.model_validate(payload).model_dump(mode="json") == payload
     assert [facet["facet"] for facet in payload["facets"]] == [tag_of(type(f)) for f in declaration.facets]
+    assert [option["name"] for option in payload["rendering_options"]] == [o.name for o in module.rendering_options]
 
 
 def test_the_route_serves_a_declared_type_s_rules(client: TestClient) -> None:
@@ -51,6 +53,23 @@ def test_the_route_serves_a_declared_type_s_rules(client: TestClient) -> None:
     assert placement and placement[0]["ends"] == ["swimlane"] and placement[0]["minimum"] == 1
     assert body["on_delete"]["swimlane"] == "refuse-while-holding"
     assert body["on_target_delete"]["step-flow"] == {"deletion": "bridge", "through": "step-flow"}
+
+
+@pytest.mark.parametrize(("name", "offered"), [
+    ("archimate-application", {"direction": "top_to_bottom", "type_markers": "icons"}),
+    ("c4-container", {"direction": "left_to_right", "node_descriptions": "hidden"}),
+    ("activity", {}),
+])
+def test_the_route_serves_the_rendering_options_a_type_offers_with_their_defaults(
+    client: TestClient, name: str, offered: dict[str, str],
+) -> None:
+    answer = client.get(f"/api/diagram-types/{name}/structure")
+
+    assert answer.status_code == 200, answer.text
+    options = answer.json()["rendering_options"]
+    assert {option["name"]: option["default"] for option in options} == offered
+    for option in options:
+        assert option["default"] in [value["value"] for value in option["values"]] and option["label"]
 
 
 def test_an_unknown_type_is_not_found(client: TestClient) -> None:

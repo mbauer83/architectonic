@@ -25,6 +25,7 @@ from typing import Any
 
 from src.diagram_types.sequence._annotations import ANCHORED_KINDS, Annotations
 from src.diagram_types.sequence._messages import MessageEnds, message_line
+from src.domain.diagrams.rendering_options import RenderingChoices
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.domain.ontology_representation.ontology_protocol import DiagramRendererReferences
 from src.infrastructure.rendering.puml_label_wrapping import label_wrap_skinparams
@@ -38,6 +39,18 @@ _PARTICIPANT_KEYWORD: dict[str, str] = {
     "entity": "entity",
     "database": "database",
     "queue": "queue",
+}
+
+#: The figure PlantUML draws at the head of each participant's lifeline, in the words a legend shows: no
+#: character draws them, as none draws a corner shape.
+PARTICIPANT_FIGURES: dict[str, str] = {
+    "participant": "box",
+    "actor": "stick figure",
+    "boundary": "circle on a bar",
+    "control": "circle with an arrowhead",
+    "entity": "circle on a line",
+    "database": "cylinder",
+    "queue": "lying cylinder",
 }
 
 #: The operators PlantUML has a keyword for; every other declared operator (UML §17.6.2: seq, strict, neg,
@@ -59,6 +72,7 @@ class SequencePumlRenderer:
         *,
         diagram_entities: Mapping[str, object] | None = None,
         diagram_connections: list[dict[str, object]] | None = None,
+        rendering_options: RenderingChoices | None = None,
     ) -> str:
         del diagram_type, entities, connections
         diagram_name = re.sub(r"[^a-zA-Z0-9_-]", "-", name.lower()).strip("-") or "sequence"
@@ -230,10 +244,15 @@ def _participant_lines(
     return lines
 
 
+def participant_keyword(ll: Mapping[str, object]) -> str:
+    """The participant a lifeline is drawn as: its stated type where PlantUML has one, else a plain participant."""
+    return _PARTICIPANT_KEYWORD.get(str(ll.get("participant_type") or "participant"), "participant")
+
+
 def _participant_line(ll: dict[str, Any], alias_map: Mapping[str, str]) -> str:
     ll_id = str(ll.get("id") or "")
     label = str(ll.get("label") or ll_id)
-    keyword = _PARTICIPANT_KEYWORD.get(str(ll.get("participant_type") or "participant"), "participant")
+    keyword = participant_keyword(ll)
     return f'{keyword} "{puml_line_text(label)}" as {alias_map.get(ll_id, ll_id)}'
 
 

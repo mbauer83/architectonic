@@ -16,6 +16,8 @@ from src.domain.diagrams.diagram_type_config import (
     diagram_type_ui_config_from_mapping,
     element_classes_from_config,
 )
+from src.domain.diagrams.legend import DiagramLegend, DrawnDiagram
+from src.domain.diagrams.rendering_options import RenderingChoices, RenderingOption
 from src.domain.diagrams.structure.declaration import ModuleRuleCheck, StructureDeclaration
 from src.domain.modules.bridges import BridgeDeclaration
 from src.domain.modules.module_types import (
@@ -167,6 +169,7 @@ class DiagramRenderer(Protocol):
         *,
         diagram_entities: Mapping[str, object] | None = None,
         diagram_connections: list[dict[str, object]] | None = None,
+        rendering_options: RenderingChoices | None = None,
     ) -> str: ...
 
     def inject_includes(self, body: str, repo_root: Path) -> str: ...
@@ -263,6 +266,25 @@ class DiagramTypeModule(Protocol):
         """
         ...
 
+    @property
+    def finishes_relation_notation(self) -> bool:
+        """Whether a picture of this type has each relation drawn in the notation its connection type declares.
+
+        PlantUML draws the picture; where it cannot express a relation's declared notation — line ends, dash
+        style — the server corrects that relation afterwards from the declaration, and nothing else. False for a
+        type whose relations are drawn in a notation of its own, or in the one PlantUML draws.
+        """
+        ...
+
+    def reading_legend(self, drawn: DrawnDiagram) -> DiagramLegend:
+        """What a diagram of this type explains of the picture a reader is looking at (`src.domain.diagrams.legend`).
+
+        Only the kinds *drawn* draws, each by its mark and the name its type declares for it: rows of the
+        product's legend table, or a legend the type's notation library writes itself. `NO_LEGEND` for a
+        type that explains nothing, which withholds the legend control.
+        """
+        ...
+
     def own_shape_aliases(self, diagram_entities: object) -> Mapping[str, str]:
         """The shapes a diagram of this type draws for records it holds itself, each by the record's id, with the
         alias the picture draws it under: what a layout places and a picture of it is joined to (a data-type
@@ -291,6 +313,13 @@ class DiagramTypeModule(Protocol):
 
     def structure_checks(self) -> Mapping[str, ModuleRuleCheck]:
         """The checks behind the module rules `structure` names, keyed by code."""
+        ...
+
+    @property
+    def rendering_options(self) -> tuple[RenderingOption, ...]:
+        """The ways a diagram of this type may be drawn differently (`src.domain.diagrams.rendering_options`),
+        served beside `structure`; a diagram states its choice of each, and every body drawn for it is drawn
+        with the values it chose and the defaults for the rest. Empty for a type that offers none."""
         ...
 
     @property

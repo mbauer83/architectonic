@@ -35,6 +35,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from src.domain.diagrams.rendering_options import RenderingChoices
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.domain.ontology_representation.ontology_protocol import DiagramRendererReferences
 from src.infrastructure.rendering.puml_label_wrapping import label_wrap_skinparams
@@ -58,6 +59,24 @@ from ._step_links import lane_header, puml_text
 #: The lines an end step becomes (`_emission_steps`): a body ending on one needs no closing `stop`.
 _ENDING_LINES = frozenset({"stop", "kill", "end"})
 
+#: How each line that starts or ends a flow is drawn, and what the ontology calls it: `start` the filled
+#: dot every flow opens with, then the ends (`_emission_steps`), a detach being UML's flow final. `kill`
+#: is absent because the pinned PlantUML draws nothing for it: its path simply stops.
+FLOW_MARKS: Mapping[str, tuple[str, str]] = {
+    "start": ("●", "start"),
+    "stop": ("◉", "stop"),
+    "end": ("⊗", "detach"),
+}
+
+
+def flow_marks_drawn(body: str) -> frozenset[str]:
+    """Which of `FLOW_MARKS`' lines *body* draws — a body this renderer wrote, read for its own lines.
+
+    Read from the body because only the walk knows whether a flow ran on to a closing `stop` or ended on
+    an end of its own, and a `kill` with no step before it is drawn as the flow final.
+    """
+    return frozenset({line.strip() for line in body.splitlines()} & FLOW_MARKS.keys())
+
 
 class ActivityPumlRenderer:
     def __init__(self, config: Mapping[str, Any]) -> None:
@@ -73,6 +92,7 @@ class ActivityPumlRenderer:
         *,
         diagram_entities: Mapping[str, object] | None = None,
         diagram_connections: list[dict[str, object]] | None = None,
+        rendering_options: RenderingChoices | None = None,
     ) -> str:
         del diagram_type, entities, connections, repo_root
         diagram_name = re.sub(r"[^a-zA-Z0-9_-]", "-", name.lower()).strip("-") or "activity"

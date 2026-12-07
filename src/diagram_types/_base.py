@@ -13,6 +13,8 @@ from src.domain.diagrams.diagram_type_config import (
     DiagramTypeWriteGuidance,
     diagram_type_ui_config_from_mapping,
 )
+from src.domain.diagrams.legend import NO_LEGEND, DiagramLegend, DrawnDiagram
+from src.domain.diagrams.rendering_options import RenderingOption
 from src.domain.diagrams.structure.declaration import ModuleRuleCheck, StructureDeclaration
 from src.domain.modules.bridges import BridgeDeclaration
 from src.domain.modules.module_types import ConnectionTypeName, EntityTypeName, _FreeOntologyType
@@ -159,6 +161,11 @@ class DiagramTypeBase:
         return {}
 
     @property
+    def rendering_options(self) -> tuple[RenderingOption, ...]:
+        """None, unless the type offers ways a diagram of it may be drawn differently."""
+        return ()
+
+    @property
     def hosts_candidates(self) -> bool:
         """No, unless the type says so: a candidate is drawn only on a picture of the model as such."""
         return False
@@ -179,6 +186,16 @@ class DiagramTypeBase:
         part commands, which the declaration governs — and, where it is also arranged on the canvas, laid out there
         in the same session."""
         return self.structure.arrangement is not None
+
+    @property
+    def finishes_relation_notation(self) -> bool:
+        """No, unless the type says so: a picture keeps the relation notation its renderer drew."""
+        return False
+
+    def reading_legend(self, drawn: DrawnDiagram) -> DiagramLegend:
+        """Nothing, unless the type explains the marks it draws."""
+        del drawn
+        return NO_LEGEND
 
     def own_shape_aliases(self, diagram_entities: object) -> Mapping[str, str]:
         """None, unless the type draws records it holds as shapes a layout places."""

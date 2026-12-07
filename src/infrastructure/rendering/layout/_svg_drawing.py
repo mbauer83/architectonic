@@ -107,6 +107,27 @@ def end_mark(element: Element) -> EndMark:
     raise Unreadable(f"a <{tag}> among a relation's decorations")
 
 
+def style_of(element: Element) -> dict[str, str]:
+    """The declarations of *element*'s `style`, by property."""
+    return {
+        name.strip(): value.strip()
+        for name, _, value in (part.partition(":") for part in (element.get("style") or "").split(";"))
+        if name.strip()
+    }
+
+
+def stroke_dashes(element: Element) -> tuple[float, ...]:
+    """The dash pattern *element* is stroked with, from its `style`; empty for a solid stroke."""
+    declared = style_of(element).get("stroke-dasharray", "none")
+    if declared == "none":
+        return ()
+    try:
+        dashes = tuple(float(value) for value in declared.replace(",", " ").split())
+    except ValueError:
+        raise Unreadable(f"a line dashed {declared!r}") from None
+    return dashes if any(dashes) else ()
+
+
 def measured_words(texts: Iterable[Element]) -> tuple[MeasuredWord, ...]:
     """The runs of text among *texts* that say something, each with its measured width.
 

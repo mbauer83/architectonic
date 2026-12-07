@@ -40,6 +40,7 @@ from src.diagram_types.datatype._relations import (
 )
 from src.diagram_types.datatype._relations import safe_alias as _safe_alias
 from src.diagram_types.datatype._relations import safe_text as _safe_text
+from src.domain.diagrams.rendering_options import RenderingChoices
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.domain.ontology_representation.ontology_protocol import DiagramRendererReferences
 from src.infrastructure.rendering.puml_label_wrapping import label_wrap_skinparams
@@ -65,6 +66,25 @@ _KIND_META: dict[str, tuple[str, str | None, str | None]] = {
 def _keyword(kind: str, is_abstract: bool) -> str:
     keyword, _, _ = _KIND_META.get(kind, ("class", None, None))
     return f"abstract {keyword}" if is_abstract and keyword == "class" else keyword
+
+
+#: The spot PlantUML draws for each keyword this renderer writes, where a kind carries no spot of its own:
+#: its letter and its fill, as the pinned PlantUML draws them (read from its picture of each keyword).
+_KEYWORD_SPOTS: dict[str, tuple[str, str]] = {
+    "class": ("C", "#ADD1B2"),
+    "abstract class": ("A", "#A9DCDF"),
+    "interface": ("I", "#B4A7E5"),
+    "enum": ("E", "#EB937F"),
+}
+
+
+def classifier_spot(kind: str, is_abstract: bool) -> tuple[str, str]:
+    """The letter and fill of the spot a classifier of *kind* is drawn with: its kind's own, else its keyword's."""
+    _, label, spot = _KIND_META.get(kind, ("class", None, None))
+    if spot and label:
+        letter, fill = spot.split(",", 1)
+        return letter, fill
+    return _KEYWORD_SPOTS.get(_keyword(kind, is_abstract), _KEYWORD_SPOTS["class"])
 
 
 def _stereotype_token(kind: str) -> str:
@@ -217,6 +237,7 @@ class DatatypePumlRenderer:
         *,
         diagram_entities: Mapping[str, object] | None = None,
         diagram_connections: list[dict[str, object]] | None = None,
+        rendering_options: RenderingChoices | None = None,
     ) -> str:
         del entities, connections, diagram_type, repo_root
         kd = diagram_entities or {}

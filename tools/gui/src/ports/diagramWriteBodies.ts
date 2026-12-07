@@ -18,6 +18,8 @@ export type DiagramComposition = {
   authored_groupings?: readonly AuthoredGrouping[]
   /** Moves into and out of the diagram's own boxes, applied to `authored_groupings` as the body is read. */
   grouping_intents?: readonly GroupingIntent[]
+  /** Values for the rendering options the diagram type offers, by option name; absent keeps a stored diagram's own. */
+  rendering_options?: Readonly<Record<string, string>>
 }
 
 /**

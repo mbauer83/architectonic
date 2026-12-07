@@ -23,6 +23,7 @@ from src.application.repo_path_helpers import rendered_dir_for_diagram
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.baseline_standing import BASELINE_STANDING
 from src.domain.diagrams.layout.layout_block import LAYOUT_KEY
+from src.domain.diagrams.rendering_options import stated_options
 from src.domain.ontology_representation.artifact_types import DiagramRecord
 from src.infrastructure.diagram_body_ownership import HandWrittenBody, stated_diagram_entities, written_by_hand
 from src.infrastructure.picture_reading.shape_drawing import DrawShapesBody, shape_drawings
@@ -156,6 +157,7 @@ def diagram_read(artifact_id: str, catalogs: RuntimeCatalogs) -> dict[str, Any]:
             result["authored_groupings"] = [g for g in authored_groupings if isinstance(g, dict)]
         if isinstance(layout := frontmatter.get(LAYOUT_KEY), dict):
             result["layout"] = layout
+        result["rendering_options"] = stated_options(frontmatter) or None
         result["viewpoint"] = frontmatter.get("viewpoint")
         result.update(purpose_read(frontmatter, catalogs.viewpoints, _entity_name))
         if not result["is_global"]:

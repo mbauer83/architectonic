@@ -14,6 +14,7 @@ from src.application.verification._issue_serialization import as_issue_dict
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.application.verification.artifact_verifier_types import ENTITY_ID_RE, Issue, Severity
 from src.domain.diagrams.diagram_format_version import version_to_stamp
+from src.domain.diagrams.rendering_options import options_as_stored
 from src.domain.purpose_lines import PurposeLines
 from src.domain.repository.groups import UNCATEGORIZED
 from src.infrastructure.write.artifact_write.repository_files import remove_file, write_file
@@ -27,7 +28,7 @@ from .boundary import assert_engagement_write_root
 from .diagram_body_drawing import DiagramElements, body_drawn_from_elements, body_from_supplied_puml
 from .diagram_body_preparation import _with_instances_restated
 from .diagram_confidentiality import ensure_confidential_gitignore, is_confidential_diagram_source
-from .diagram_edit import written_format_version
+from .diagram_edit import declared_rendering_options, written_format_version
 from .diagram_elements import bound_elements, identified_elements
 from .diagram_references import _merge_reference_ids
 from .diagram_render import render_diagram_outputs
@@ -73,6 +74,7 @@ def create_diagram(
     bindings: list[dict[str, object]] | None = None,
     authored_groupings: list[dict[str, object]] | None = None,
     layout: dict[str, object] | None = None,
+    rendering_options: dict[str, str] | None = None,
     version: str,
     status: str,
     last_updated: str | None,
@@ -94,6 +96,7 @@ def create_diagram(
     warnings: list[str] = list(stored_derivations.warnings)
     last = last_updated or modification_stamp()
     purpose_lines = PurposeLines().restated(stakeholders=stakeholders, concerns=concerns)
+    chosen_options = options_as_stored(declared_rendering_options(verifier, diagram_type), {}, rendering_options)
     if not puml:
         diagram_entities = with_starting_content(verifier, diagram_type, diagram_entities, diagram_connections)
     if diagram_entities is not None:
@@ -123,7 +126,7 @@ def create_diagram(
     if diagram_entities is not None and not puml:
         elements = DiagramElements(
             entities=diagram_entities, connections=diagram_connections, bindings=bound.bindings,
-            view_derivations=view_derivations,
+            view_derivations=view_derivations, rendering_options=chosen_options,
         )
         drawn = body_drawn_from_elements(
             elements, diagram_type=diagram_type, name=name, repo_root=repo_root, verifier=verifier,
@@ -175,6 +178,7 @@ def create_diagram(
         viewpoint=viewpoint_fm,
         purpose_lines=purpose_lines,
         diagram_format_version=version_to_stamp(written_format_version(verifier, diagram_type)),
+        rendering_options=chosen_options,
     )
 
     # Confidential assurance diagrams are redirected to a gitignored source root so their

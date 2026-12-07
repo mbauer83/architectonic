@@ -10,6 +10,7 @@ diagram" means.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 
 from src.application.artifacts.parsing import normalize_puml_alias, standard_alias_of
 from src.application.diagram_occurrences import occurrence_alias, occurrence_statements
@@ -111,35 +112,76 @@ def drawn_instances(
     )
 
 
-def drawn_relation_ends(
+@dataclass(frozen=True)
+class StatedRelation:
+    """One relation a diagram draws: the instances at its ends, and its connection type ("" where unstated)."""
+
+    source: str
+    target: str
+    conn_type: str
+
+
+def drawn_relations_stated(
     connection_ids_used: Sequence[str] | None,
     diagram_entities: object,
     diagram_connections: object,
     bindings: object = None,
-) -> dict[str, tuple[str, str]]:
-    """Every relation a diagram draws, by key text, with the instances at its ends.
+) -> dict[str, StatedRelation]:
+    """Every relation a diagram draws, by key text, with the instances at its ends and its type.
 
     A model connection contributes one relation per drawing the overlay names; a connection the
     diagram holds itself is keyed by its id within the diagram and has no instances to speak of.
     """
     occurrences = {occurrence_id for occurrence_id, _backing in occurrences_stated(diagram_entities, bindings)}
     overlay = _rows(diagram_connections)
-    relations: dict[str, tuple[str, str]] = {}
+    relations: dict[str, StatedRelation] = {}
     for connection_id in connection_ids_used or ():
         try:
-            source, target, _conn_type = connection_id_as_written(str(connection_id))
+            source, target, conn_type = connection_id_as_written(str(connection_id))
         except MalformedArtifactIdError:
             continue
         for drawn in relations_drawn_for(
             str(connection_id), source=source, target=target, diagram_connections=overlay, occurrences=occurrences
         ):
-            relations[drawn.key.text] = (
-                canonical_entity_key(drawn.source_instance), canonical_entity_key(drawn.target_instance),
+            relations[drawn.key.text] = StatedRelation(
+                canonical_entity_key(drawn.source_instance), canonical_entity_key(drawn.target_instance), conn_type,
             )
     for row in overlay:
         if (held := held_connection_id(row)) is not None:
-            relations.setdefault(held, (str(row.get("source") or ""), str(row.get("target") or "")))
+            relations.setdefault(held, StatedRelation(
+                str(row.get("source") or ""), str(row.get("target") or ""), str(row.get("conn_type") or ""),
+            ))
     return relations
+
+
+def drawn_relation_ends(
+    connection_ids_used: Sequence[str] | None,
+    diagram_entities: object,
+    diagram_connections: object,
+    bindings: object = None,
+) -> dict[str, tuple[str, str]]:
+    """Every relation a diagram draws, by key text, with the instances at its ends (`drawn_relations_stated`)."""
+    return {
+        key: (stated.source, stated.target)
+        for key, stated in drawn_relations_stated(
+            connection_ids_used, diagram_entities, diagram_connections, bindings
+        ).items()
+    }
+
+
+def relations_drawn_between(
+    stated: Mapping[str, StatedRelation], aliases: Mapping[str, str]
+) -> dict[str, tuple[str, str]]:
+    """Each of *stated* whose two ends are drawn, by key, with the aliases its source and target are drawn under.
+
+    A held relation states its ends as written; an instance is known by its canonical spelling.
+    """
+    return {
+        key: (aliases[source], aliases[target])
+        for key, relation in stated.items()
+        for source, target in [(canonical_entity_key(relation.source), canonical_entity_key(relation.target))]
+        if source in aliases and target in aliases
+    }
 
 
 def diagram_identities(

@@ -157,19 +157,19 @@ def get_diagram_svg(
         if svg_path is not None:
             return Response(content=svg_path.read_bytes(), media_type="image/svg+xml")
     from src.infrastructure.rendering.diagram_builder import render_puml_svg  # noqa: PLC0415
-    from src.infrastructure.rendering.laid_out_rendering import stored_layout  # noqa: PLC0415
+    from src.infrastructure.rendering.laid_out_rendering import stored_finishing  # noqa: PLC0415
 
-    laid_out = stored_layout(diagram_path, catalogs.ontology)
+    finishing = stored_finishing(diagram_path, catalogs)
     svg, warnings = render_puml_svg(
         reading_body(
             id, diagram_path, lens, picture_sources(catalogs), repo_root, diagram_type=diagram_type,
-            laid_out=laid_out,
+            laid_out=finishing.laid_out,
             stored_svg=rendered_image(diag_rec, ".svg") if diag_rec else None,
         ),
         repo_root,
         diagram_type,
         restyle_prepared=kind_muting(lens, repo_root),
-        laid_out=laid_out,
+        finishing=finishing,
     )
     if svg is None:
         raise HTTPException(500, f"SVG render failed: {'; '.join(warnings)}")
@@ -233,20 +233,20 @@ def download_diagram(
         raise HTTPException(404, f"Diagram '{id}' not found")
     # A lensed download renders, so it is a viewer of a confidential diagram as much as the SVG is.
     _refuse_unless_cleared(diagram_path, diag_rec.diagram_type)
-    from src.infrastructure.rendering.laid_out_rendering import stored_layout  # noqa: PLC0415
+    from src.infrastructure.rendering.laid_out_rendering import stored_finishing  # noqa: PLC0415
     from src.infrastructure.rendering.puml_runtime import render_puml_bytes  # noqa: PLC0415
 
-    laid_out = stored_layout(diagram_path, catalogs.ontology)
+    finishing = stored_finishing(diagram_path, catalogs)
     image, produced, warnings = render_puml_bytes(
         reading_body(
             id, diagram_path, lens, picture_sources(catalogs), repo_root, diagram_type=diag_rec.diagram_type,
-            laid_out=laid_out, stored_svg=rendered_image(diag_rec, ".svg"),
+            laid_out=finishing.laid_out, stored_svg=rendered_image(diag_rec, ".svg"),
         ),
         repo_root,
         format,
         diag_rec.diagram_type,
         restyle_prepared=kind_muting(lens, repo_root),
-        laid_out=laid_out,
+        finishing=finishing,
     )
     if image is None:
         raise HTTPException(500, f"{format.upper()} render failed: {'; '.join(warnings)}")

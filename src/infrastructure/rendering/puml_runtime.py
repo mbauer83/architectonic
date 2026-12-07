@@ -12,14 +12,15 @@ from pathlib import Path
 from src.application.plantuml_drawing import Drawn, NotDrawn, PictureFormat, WhyNotDrawn
 from src.application.plantuml_pictures import DRAWN, picture_key
 from src.config.repo_paths import DIAGRAM_CATALOG, DIAGRAMS
-from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
 from src.infrastructure.diagram_type_registry import get_diagram_type
 from src.infrastructure.rendering import plantuml_runner
 from src.infrastructure.rendering.drawn_crash import LAYOUT_FAILURE, drew_a_crash
 from src.infrastructure.rendering.laid_out_rendering import (
+    AS_DRAWN,
     DRAWN_WITHOUT_ORTHO,
+    Finishing,
     NoCanvasSizeError,
-    drawn_from_layout,
+    finished_picture,
     png_like_plantuml,
     without_ortho,
 )
@@ -95,7 +96,7 @@ def render_puml_bytes(
     diagram_type: str | None,
     *,
     restyle_prepared: Callable[[str], str] | None = None,
-    laid_out: LaidOutDiagram | None = None,
+    finishing: Finishing = AS_DRAWN,
     for_a_layout: bool = False,
 ) -> tuple[bytes | None, str, list[str]]:
     """Render *puml_body* and return the image **bytes**, the media type they are, and any warnings.
@@ -111,10 +112,11 @@ def render_puml_bytes(
     type with a native SVG renderer answers a PNG request with SVG, which was already true and is now
     *sayable*. A caller that sets a `Content-Type` from `fmt` alone would have mislabelled those bytes.
 
-    *laid_out* is the layout a stored diagram states, joined to its picture: the picture is then
-    PlantUML's composed again from it, and a PNG is rasterised from that composed SVG. A picture drawn
-    for a layout — with *laid_out*, or *for_a_layout* where the caller composes or measures it itself —
-    is drawn without ortho where GraphViz cannot route it orthogonally (`without_ortho`).
+    *finishing* is how a stored diagram's picture is finished after PlantUML (`laid_out_rendering`): its
+    relation notation corrected and, where it states a layout, composed again from it. A PNG of a picture
+    that may be redrawn so is rasterised from the finished SVG. A picture drawn for a layout — with a
+    layout in *finishing*, or *for_a_layout* where the caller composes or measures it itself — is drawn
+    without ortho where GraphViz cannot route it orthogonally (`without_ortho`).
     """
     from src.application.puml_directive_policy import find_unsafe_puml_directives
 
@@ -143,16 +145,18 @@ def render_puml_bytes(
         # PNG to produce. Saying so in the media type is the whole reason it is returned.
         return native_svg.encode("utf-8"), "image/svg+xml", []
 
-    if laid_out is None:
-        return (_drawn_for_a_layout if for_a_layout else _drawn_by_plantuml)(render_body, fmt)
-    plantuml_svg, _media_type, warnings = _drawn_for_a_layout(render_body, "svg")
+    drawn_for_a_layout = for_a_layout or finishing.laid_out is not None
+    if not finishing.redraws:
+        return (_drawn_for_a_layout if drawn_for_a_layout else _drawn_by_plantuml)(render_body, fmt)
+    plantuml_svg, _media_type, warnings = (_drawn_for_a_layout if drawn_for_a_layout else _drawn_by_plantuml)(
+        render_body, "svg")
     if plantuml_svg is None:
         return None, _MEDIA_TYPES[fmt], warnings
-    svg, composing = drawn_from_layout(plantuml_svg.decode("utf-8"), laid_out)
+    svg, finishing_warnings = finished_picture(plantuml_svg.decode("utf-8"), finishing)
     if fmt == "svg":
-        return svg.encode("utf-8"), _MEDIA_TYPES["svg"], [*warnings, *composing]
+        return svg.encode("utf-8"), _MEDIA_TYPES["svg"], [*warnings, *finishing_warnings]
     try:
-        return png_like_plantuml(svg), _MEDIA_TYPES["png"], [*warnings, *composing]
+        return png_like_plantuml(svg), _MEDIA_TYPES["png"], [*warnings, *finishing_warnings]
     except (RasteriseFailedError, NoCanvasSizeError) as exc:
         return None, _MEDIA_TYPES["png"], [f"PNG render failed: {exc}"]
 
@@ -227,12 +231,12 @@ def render_puml_svg(
     diagram_type: str | None = None,
     *,
     restyle_prepared: Callable[[str], str] | None = None,
-    laid_out: LaidOutDiagram | None = None,
+    finishing: Finishing = AS_DRAWN,
     for_a_layout: bool = False,
 ) -> tuple[str | None, list[str]]:
-    """Render a diagram to SVG; *for_a_layout* as `render_puml_bytes` says."""
+    """Render a diagram to SVG; *finishing* and *for_a_layout* as `render_puml_bytes` says."""
     image, _media_type, warnings = render_puml_bytes(
-        puml_body, repo_root, "svg", diagram_type, restyle_prepared=restyle_prepared, laid_out=laid_out,
+        puml_body, repo_root, "svg", diagram_type, restyle_prepared=restyle_prepared, finishing=finishing,
         for_a_layout=for_a_layout,
     )
     return (None if image is None else image.decode("utf-8")), warnings

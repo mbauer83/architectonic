@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from src.application.modeling.diagram_layout_statement import joined_to_its_picture, laid_out_diagram, stated_layout
 from src.domain.diagrams.layout.geometry import Extent, Point
-from src.domain.diagrams.layout.laid_out_diagram import LaidOutDiagram
 from src.domain.diagrams.layout.layout_block import Layout
 from src.domain.diagrams.layout.rendered_picture import DrawnElement, DrawnRelation, RenderedPicture
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
@@ -30,23 +29,23 @@ def _picture(*relations: DrawnRelation) -> RenderedPicture:
 
 def test_a_line_drawn_target_first_is_known_as_turned() -> None:
     picture = _picture(_line("B", "A"), _line("A", "C"))
-    diagram = LaidOutDiagram(Layout(), {}, relations={"r1": ("A", "B"), "r2": ("A", "C")})
+    stated = {"r1": ("A", "B"), "r2": ("A", "C")}
 
-    assert relation_keys_by_index(picture, diagram) == {0: DrawnAs("r1", True), 1: DrawnAs("r2", False)}
+    assert relation_keys_by_index(picture, stated) == {0: DrawnAs("r1", True), 1: DrawnAs("r2", False)}
 
 
 def test_two_relations_between_one_pair_are_matched_in_order() -> None:
     picture = _picture(_line("A", "B"), _line("B", "A"))
-    diagram = LaidOutDiagram(Layout(), {}, relations={"first": ("A", "B"), "second": ("A", "B")})
+    stated = {"first": ("A", "B"), "second": ("A", "B")}
 
-    assert relation_keys_by_index(picture, diagram) == {0: DrawnAs("first", False), 1: DrawnAs("second", True)}
+    assert relation_keys_by_index(picture, stated) == {0: DrawnAs("first", False), 1: DrawnAs("second", True)}
 
 
 def test_a_line_the_diagram_does_not_state_is_absent() -> None:
     picture = _picture(_line("A", "B"), _line("B", "C"))
-    diagram = LaidOutDiagram(Layout(), {}, relations={"r1": ("A", "B")})
+    stated = {"r1": ("A", "B")}
 
-    assert relation_keys_by_index(picture, diagram) == {0: DrawnAs("r1", False)}
+    assert relation_keys_by_index(picture, stated) == {0: DrawnAs("r1", False)}
 
 
 def test_a_stored_layout_is_its_join_to_the_picture() -> None:

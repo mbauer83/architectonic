@@ -14,6 +14,7 @@ from src.diagram_types.gsn.svg_renderer import (
     SOLUTION_WRAP_COLUMNS,
     render_gsn_svg,
 )
+from src.domain.diagrams.rendering_options import RenderingChoices
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 
 _NOTATION = (Path(__file__).parent / "notation.puml").read_text(encoding="utf-8").strip()
@@ -97,6 +98,7 @@ class GsnDiagramRenderer:
         *,
         diagram_entities: Mapping[str, object] | None = None,
         diagram_connections: list[dict[str, object]] | None = None,
+        rendering_options: RenderingChoices | None = None,
     ) -> str:
         del entities, connections, diagram_type, repo_root
         diagram_entities = diagram_entities or {}

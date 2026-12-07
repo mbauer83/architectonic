@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.diagram_types._config_type import _ConfiguredOntologyDiagramType, _load_config, _load_ontology_module
+from src.domain.diagrams.legend import DiagramLegend, DrawnDiagram
+from src.domain.diagrams.rendering_options import RenderingOption
 from src.domain.ontology_representation.ontology_protocol import (
     DiagramRenderer,
     DiagramTypeModule,
@@ -27,6 +29,28 @@ class _ConfiguredArchimateDiagramType(_ConfiguredOntologyDiagramType):
     def draws_occurrences(self) -> bool:
         """An ArchiMate view may draw an element again, and label any drawing on its own."""
         return True
+
+    @property
+    def finishes_relation_notation(self) -> bool:
+        """An ArchiMate view draws each relation in the standard's notation, which PlantUML cannot always express."""
+        return True
+
+    def reading_legend(self, drawn: DrawnDiagram) -> DiagramLegend:
+        """The view's element-kind colours, shapes, glyphs, relation lines and nesting, as its body draws them."""
+        from src.infrastructure.rendering.diagram_legend_for_reading import (  # noqa: PLC0415
+            archimate_reading_legend,
+        )
+
+        return archimate_reading_legend(drawn)
+
+    @property
+    def rendering_options(self) -> tuple[RenderingOption, ...]:
+        """Which way the view reads, and how an element's type is marked — by default as the deployment says."""
+        from src.infrastructure.rendering.generic_puml_renderer import (  # noqa: PLC0415
+            deployment_archimate_rendering_options,
+        )
+
+        return deployment_archimate_rendering_options()
 
     @property
     def renderer(self) -> DiagramRenderer:

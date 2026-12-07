@@ -11,8 +11,18 @@ from typing import Any
 
 from src.application.artifacts.parsing import normalize_puml_alias
 from src.application.puml_icon_header import with_icon_block
+from src.config.settings import archimate_type_markers
+from src.diagram_types.archimate._rendering_options import (
+    DEFAULT_DIRECTION,
+    DIRECTION,
+    DIRECTION_STATEMENTS,
+    ICONS,
+    TYPE_MARKERS,
+    archimate_rendering_options,
+)
 from src.domain.diagrams.authored_groupings import states_a_ruled_grouping
 from src.domain.diagrams.instance_statements import DiagramInstances
+from src.domain.diagrams.rendering_options import RenderingChoices, RenderingOption, resolved_options
 from src.domain.icons.icon_ref import IconStyle
 from src.domain.icons.resolved_icon import IconSource
 from src.domain.modules.module_types import ConnectionTypeName, ElementClassName
@@ -59,6 +69,12 @@ def _registry():
     return get_module_registry()
 
 
+def deployment_archimate_rendering_options() -> tuple[RenderingOption, ...]:
+    """The options an ArchiMate view offers, with this deployment's default for how a type is marked
+    (`diagrams.archimate_type_markers`). Here because this layer reads settings; the type module serves it."""
+    return archimate_rendering_options(archimate_type_markers())
+
+
 class GenericPumlRenderer:
     """Renderer for config-backed ArchiMate-style PlantUML diagrams."""
 
@@ -79,8 +95,11 @@ class GenericPumlRenderer:
         label_attribute: str | None = None,
         authored_groupings: list[dict[str, object]] | None = None,
         icon_source: IconSource | None = None,
+        rendering_options: RenderingChoices | None = None,
     ) -> str:
         del repo_root
+        chosen = resolved_options(deployment_archimate_rendering_options(), rendering_options or {})
+        type_glyph_shown = chosen[TYPE_MARKERS] == ICONS
         diagram_name = re.sub(r"[^a-zA-Z0-9_-]", "-", name.lower()).strip("-") or "diagram"
         lines: list[str] = [f"@startuml {diagram_name}"]
         for include in self._includes():
@@ -158,7 +177,8 @@ class GenericPumlRenderer:
             label, icon = label_by_alias.get(alias), icons.by_alias.get(alias)
             if not children:
                 declaration = entity_declaration(
-                    *decl_args, label_attribute=label_attribute, instance_label=label, instance_icon=icon
+                    *decl_args, label_attribute=label_attribute, instance_label=label, instance_icon=icon,
+                    type_glyph_shown=type_glyph_shown,
                 )
                 return [f"{indent}{declaration}"]
             inner = indent + "  "
@@ -172,7 +192,8 @@ class GenericPumlRenderer:
                 main_axis = "right" if chain_axis == "down" else "down"
             branch_axis = "down" if main_axis == "right" else "right"
             nest = entity_nest_declaration(
-                *decl_args, label_attribute=label_attribute, instance_label=label, instance_icon=icon
+                *decl_args, label_attribute=label_attribute, instance_label=label, instance_icon=icon,
+                type_glyph_shown=type_glyph_shown,
             )
             rendered = [f"{indent}{nest}"]
             for child in children:
@@ -233,13 +254,16 @@ class GenericPumlRenderer:
                 )
             )
 
+        one_canvas = not states_a_ruled_grouping(authored_groupings) and single_domain and bool(ordered_domain_keys)
+        # One layer's canvas has always stated its direction; a picture of boxes states one only where the
+        # diagram chooses other than PlantUML's own, so a picture drawn by default is drawn as it always was.
+        if one_canvas or chosen[DIRECTION] != DEFAULT_DIRECTION:
+            lines[len(self._includes()) + 2:len(self._includes()) + 2] = [DIRECTION_STATEMENTS[chosen[DIRECTION]], ""]
         if states_a_ruled_grouping(authored_groupings):
             # The diagram says which boxes it has, so none is computed: what no grouping holds
             # stands on the canvas as it is.
             lines.extend(stated_boxes.unboxed([e for key in ordered_domain_keys for e in domain_entities[key]]))
-        elif single_domain and ordered_domain_keys:
-            lines.insert(len(self._includes()) + 2, "top to bottom direction")
-            lines.insert(len(self._includes()) + 3, "")
+        elif one_canvas:
             domain = ordered_domain_keys[0]
             grouping = grouping_stereotype(self._config, domain)
             lines.extend(canvas(top_entities=domain_entities[domain], grouping=grouping))

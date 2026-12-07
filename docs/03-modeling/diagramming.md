@@ -70,8 +70,13 @@ the declaration in place, and the rest of the body is untouched.
 
 **A relationship's line and end markers are declared the same way.** Each connection type states
 its notation structurally — `dashed`, `hollow-triangle at the target` — and its PlantUML spelling
-is derived from that statement, so a rendered diagram and the graph explorer cannot draw the same
-relationship differently. ArchiMate itself assigns no formal meaning to colour and defines no
+is derived from that statement. Where PlantUML has no form for the declared notation, an ArchiMate
+view is corrected after PlantUML has drawn it: serving, access and influence get an open arrowhead, so
+they no longer look like triggering and flow, and assignment gets its ball at the source. Only line ends
+and dash style change; every line keeps its route, and elements and labels stay where PlantUML put
+them. The correction applies to every ArchiMate view, with or without a stored layout, and to its SVG,
+PNG and lensed display alike, so a rendered diagram and the graph explorer draw each relationship the
+same way. A PNG of an ArchiMate view is drawn from the corrected SVG. ArchiMate itself assigns no formal meaning to colour and defines no
 palette; the values here are this product's declaration.
 
 A diagram connection's frontmatter entry can opt in to an inline **multiplicity** annotation
@@ -287,8 +292,10 @@ node is still read on the first hop, so views of models authored while that was 
 path keep working. There is no relation from a host directly to an application component, so a
 container with no artifact is left out rather than given an invented host.
 
-C4 nodes render their name, and their technology where the element declares one; the description
-line is not drawn. The element's description is shown in the sidebar when you select it.
+C4 nodes render their name, and their technology where the element declares one. The description
+line is drawn only where the diagram's **Descriptions** option says so (see
+[How a diagram is drawn](#how-a-diagram-is-drawn)); otherwise it is shown in the sidebar when you select
+the element.
 
 C4 containers and components support a **shape** property that maps to C4 PlantUML macros:
 
@@ -310,6 +317,41 @@ the sidebar with the **derived entities** (grouped by role: software systems, co
 components, actors) and the **read-only connections** between them. Entities in the sidebar
 are those the projection found in the model — adding or removing them in the model updates
 what appears on a refresh.
+
+&nbsp;
+
+## How a diagram is drawn
+
+Some diagram types can be drawn in more than one way without changing what they draw. Each such type
+declares its **rendering options**: the name of each option, the values it takes, and its default. The
+create and edit views show one control per option under **Drawing**; a type that declares none shows
+nothing.
+
+| Diagram types | Option | Values | Default |
+|---|---|---|---|
+| ArchiMate views | `direction` | `top_to_bottom`, `left_to_right` | `top_to_bottom` |
+| ArchiMate views | `type_markers` | `icons` (the type's glyph before each name), `labels` (the name alone; the fill tells the type) | `icons`, or the deployment's `diagrams.archimate_type_markers` |
+| C4 views | `direction` | `left_to_right`, `top_to_bottom` | `left_to_right` |
+| C4 views | `node_descriptions` | `hidden`, `shown` | `hidden`, or the type's `show_node_descriptions` |
+
+A diagram stores the values it chooses under `rendering-options:` in its frontmatter, and only those
+that differ from the default:
+
+```yaml
+diagram-type: archimate-application
+rendering-options:
+  direction: left_to_right
+```
+
+Every picture drawn for the diagram uses these values: the first save, a later edit and an
+`auto-sync` refresh. A diagram whose body is kept as written (`manual-layout: true`) is not redrawn,
+so its options take effect only when the body is generated again.
+
+`GET /api/diagram-types/{type}/structure` and `artifact_authoring_guidance` list a type's options under
+`rendering_options`. `artifact_create_diagram`, `artifact_edit_diagram` and the diagram write routes take
+`rendering_options` as a mapping from option name to value; on edit, an option that is not named keeps
+its stored value. A name or value the type does not declare is refused, and a stored one is reported by
+`artifact_verify` as **E374**.
 
 &nbsp;
 
@@ -338,6 +380,20 @@ viewpoint, and gone when you reload. The panel is absent on diagrams that permit
   drawn both ways on one diagram it appears in both sections. Composition and aggregation share one
   nesting row because the instance is identical for them: the model distinguishes a part that cannot
   exist without its whole from one that can and may be shared, and the picture does not.
+
+  Each diagram type explains its own marks, and only the ones it draws:
+
+  | Type | The legend lists |
+  | --- | --- |
+  | ArchiMate | element-kind fills, corner shapes, glyphs, relationship lines, nesting |
+  | C4 | C4-PlantUML's own legend: each element and boundary kind drawn, in its shape and colour; the stereotypes stay on the elements |
+  | Data type | the spot of each classifier kind drawn (class, abstract class, datatype, enumeration, primitive, interface) and the line of each relationship drawn |
+  | Sequence | the line of each sort of message drawn (sync, async, reply, …) and the figure of each kind of participant |
+  | Activity | the start and end marks drawn, and the mark of each kind of node (action, decision, fork, object node, …) |
+
+  Each row names the kind as its diagram type declares it. A C4 legend carries no key for an
+  attribute colouring, because an attribute colouring does not recolour C4 elements. Other diagram
+  types offer no legend checkbox.
 
 **A download exports what is on screen**, legend included, in SVG or PNG. The picture and the file
 come from the same rendered body rather than from two paths that agree by construction.

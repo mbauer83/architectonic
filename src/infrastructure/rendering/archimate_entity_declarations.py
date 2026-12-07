@@ -91,9 +91,11 @@ def entity_declaration(
     label_attribute: str | None = None,
     instance_label: str | None = None,
     instance_icon: DrawnIcon | None = None,
+    type_glyph_shown: bool = True,
 ) -> str:
     """One element's declaration. *instance_icon* is the embedded icon it shows: in place of the glyph as
-    a badge, or as the element itself, name beneath, as a figure."""
+    a badge, or as the element itself, name beneath, as a figure. Where the diagram marks types by name
+    alone (*type_glyph_shown* false) no type glyph is drawn; an icon the diagram states still is."""
     if entity.artifact_type in junction_types:
         return f'circle " " as {alias}{_point_mark(entity.artifact_type, registry)}'
     label, stereotype, spec = entity_label_and_stereotype(
@@ -105,7 +107,7 @@ def entity_declaration(
         return f'label "{instance_icon.figure}\\n{label}" as {alias}'
     if instance_icon is not None:
         return f'rectangle "{instance_icon.badge} {label}" {shown}as {alias}{color_suffix}'
-    if show_icon and icon_key:
+    if show_icon and icon_key and type_glyph_shown:
         return (
             f'rectangle "<$archimate_{icon_key}{{scale={ICON_SCALE}}}> {label}" '
             f'<<{stereotype}>> as {alias}{color_suffix}'
@@ -125,12 +127,14 @@ def entity_nest_declaration(
     label_attribute: str | None = None,
     instance_label: str | None = None,
     instance_icon: DrawnIcon | None = None,
+    type_glyph_shown: bool = True,
 ) -> str:
     """The declaration of an element that contains others: the same line, opening its block. Its icon is
     a badge whatever the style asks, as a figure cannot contain anything."""
     line = entity_declaration(
         entity, alias, registry, junction_types, specialization_catalog, label_attribute=label_attribute,
         instance_label=instance_label, instance_icon=instance_icon.as_badge() if instance_icon else None,
+        type_glyph_shown=type_glyph_shown,
     )
     return line if entity.artifact_type in junction_types else f"{line} {{"
 

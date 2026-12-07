@@ -12,10 +12,12 @@ code from ``src.common``).
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Mapping
 from functools import lru_cache
 from pathlib import Path
 
 from src.application.artifacts.parsing import normalize_puml_alias
+from src.domain.diagrams.rendering_options import resolved_options
 from src.domain.icons.resolved_icon import IconSource
 from src.domain.modules.module_types import ConnectionTypeName, ElementClassName
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
@@ -156,12 +158,14 @@ def generate_puml_body(
     label_attribute: str | None = None,
     authored_groupings: list[dict[str, object]] | None = None,
     icon_source: IconSource | None = None,
+    rendering_options: Mapping[str, object] | None = None,
 ) -> str:
     """The body a diagram of *diagram_type* draws for these elements, by that type's renderer.
 
     *icon_source* is how an icon reference becomes a picture; a caller that holds the repository's
     index passes one, and a renderer that presents icons draws and embeds them. Without it, every
-    element keeps its type glyph.
+    element keeps its type glyph. *rendering_options* are the values the diagram states for the options
+    its type offers; the rest are drawn at their defaults.
     """
     diagram_type_mod = get_diagram_type(diagram_type)
     extra: dict[str, object] = {}
@@ -184,5 +188,6 @@ def generate_puml_body(
         repo_root,
         diagram_entities=prepared,
         diagram_connections=diagram_connections,
+        rendering_options=resolved_options(diagram_type_mod.rendering_options, rendering_options or {}),
         **extra,
     )

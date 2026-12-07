@@ -85,7 +85,7 @@ def preview_diagram_parts(
     preview = previewed_parts(
         body.commands, artifact_id=artifact_id, stored_path=Path(record.path), module=module, name=record.name,
         membership=(body.entity_ids, body.connection_ids), repo=repo, repo_root=root,
-        candidates=[PartsCandidate(one.key, one.commands) for one in body.candidates], ontology=catalogs.ontology,
+        candidates=[PartsCandidate(one.key, one.commands) for one in body.candidates], catalogs=catalogs,
         layout=None if body.layout is None else LayoutChange(
             body.layout.patch.stated() if body.layout.patch is not None else {}, automatic=body.layout.automatic),
     )
