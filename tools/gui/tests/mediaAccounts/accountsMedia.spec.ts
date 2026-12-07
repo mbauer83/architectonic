@@ -22,7 +22,14 @@ const provenance = (testName: string, route: string): CaptureProvenance => ({
   synthetic_augmentation: false,
 })
 
+/** The browser's clock at the deployment's pinned instant: a page that counts from now counts from there. */
+const atTheInstant = async (page: Page): Promise<void> => {
+  const instant = process.env.E2E_FIXED_INSTANT
+  if (instant) await page.clock.setFixedTime(new Date(instant))
+}
+
 const signIn = async (page: Page): Promise<void> => {
+  await atTheInstant(page)
   const { login, password } = administrator()
   await page.goto('/login')
   await page.getByLabel('E-mail').fill(login)

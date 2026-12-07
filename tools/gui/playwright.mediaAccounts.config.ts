@@ -17,8 +17,14 @@ import engagements from './playwright.engagements.config'
  * configurations collect, so neither browser suite shoots figures and `npm run media` does not start
  * these without their deployment.
  *
+ * The deployment's clock is pinned to one instant (`tools/quality/at_a_fixed_instant.py`), and so is the
+ * browser's, so a figure that shows when something was made, given or stated reads the same on every re-shoot.
+ *
  * `npm run media:accounts` runs it. Run `npm run build` first.
  */
+export const MEDIA_INSTANT = '2026-11-02T09:30:00Z'
+process.env.E2E_FIXED_INSTANT = MEDIA_INSTANT
+
 export default defineConfig({
   ...engagements,
   testDir: './tests/mediaAccounts',

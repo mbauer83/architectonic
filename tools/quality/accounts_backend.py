@@ -25,6 +25,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from tools.quality.at_a_fixed_instant import at_the_instant  # noqa: E402
 from tools.quality.fixture_backend import FixtureBackend, fixture_backend  # noqa: E402
 from tools.quality.fixture_workspace import ENGAGEMENT, assurance_child_env  # noqa: E402
 
@@ -33,12 +34,12 @@ ADMINISTRATOR_LOGIN = "admin"
 ADMINISTRATOR_PASSWORD = "seven grey herons at dawn"
 
 
-def _create_administrator(backend: FixtureBackend) -> None:
+def _create_administrator(backend: FixtureBackend, fixed_instant: str | None) -> None:
     password = backend.workspace.root / "secrets" / "administrator-password"
     password.write_text(ADMINISTRATOR_PASSWORD, encoding="utf-8")
     created = subprocess.run(  # noqa: S603 - fixed argv, no shell
-        [sys.executable, "-m", "src.infrastructure.cli.arch_identity", "init-administrator",
-         "--login", ADMINISTRATOR_LOGIN, "--password-file", str(password)],
+        [sys.executable, "-m", *at_the_instant(fixed_instant), "src.infrastructure.cli.arch_identity",
+         "init-administrator", "--login", ADMINISTRATOR_LOGIN, "--password-file", str(password)],
         env=backend.env, capture_output=True, text=True, timeout=120, check=False, cwd=str(REPO_ROOT),
     )
     if created.returncode != 0:
@@ -70,14 +71,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--public-host", default=None, help="the host name browsers address it by")
     parser.add_argument("--second-engagement", default=None, metavar="NAME",
                         help="also serve a second, small engagement under this name")
+    parser.add_argument("--fixed-instant", default=None, metavar="YYYY-MM-DDTHH:MM:SSZ",
+                        help="pin the deployment's clock to this instant, for figures that show when things were made")
     args = parser.parse_args(argv)
 
     signal.signal(signal.SIGTERM, _stop)
     with tempfile.TemporaryDirectory(prefix="arch-fixture-") as directory, fixture_backend(
         _pinned(Path(directory)), serving_accounts=True, public_host=args.public_host,
-        second_engagement=args.second_engagement,
+        second_engagement=args.second_engagement, fixed_instant=args.fixed_instant,
     ) as backend:
-        _create_administrator(backend)
+        _create_administrator(backend, args.fixed_instant)
         public_origin = f"http://{args.public_host}:{backend.port}" if args.public_host else backend.base_url
         print(json.dumps({
             "base_url": backend.base_url, "public_origin": public_origin, "port": backend.port,

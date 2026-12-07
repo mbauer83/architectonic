@@ -54,7 +54,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from src.domain.clock import frozen_now  # noqa: E402
 from tools.quality import fixture_workspace  # noqa: E402
+from tools.quality.at_a_fixed_instant import at_the_instant  # noqa: E402
 from tools.quality.fixture_workspace import FixtureWorkspace, build_fixture_workspace  # noqa: E402
 
 #: How long to wait for the process to answer. Generous: the first request builds the index, and this
@@ -245,7 +247,7 @@ def _serve_accounts(
 def fixture_backend(
     root: Path | None = None, *, admin_mode: bool = False, serving_accounts: bool = False,
     public_host: str | None = None, grow: Callable[[FixtureWorkspace], None] | None = None,
-    second_engagement: str | None = None,
+    second_engagement: str | None = None, fixed_instant: str | None = None,
 ) -> Iterator[FixtureBackend]:
     """Build a fixture workspace, serve it on a free port, and stop the process on the way out.
 
@@ -266,6 +268,9 @@ def fixture_backend(
     `/e/<name>/`: a small repository of its own, declared with the first in an `arch-workspace.yaml` the
     backend is started beside, since `--engagement` names what a workspace declares.
 
+    `fixed_instant`, a `YYYY-MM-DDTHH:MM:SSZ` stamp, pins the clock of the content built and of the backend
+    to that instant (`at_a_fixed_instant`), for the documentation's figures, which show when things were made.
+
     `grow`, where given, adds content to the built workspace before the backend starts serving it
     (`fixture_growth.grow_fixture_workspace`, for the response-budget gate's grown fixture).
     """
@@ -278,7 +283,8 @@ def fixture_backend(
 
         if root is None:
             root = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="arch-fixture-")))
-        workspace = build_fixture_workspace(root)
+        with frozen_now(fixed_instant) if fixed_instant is not None else contextlib.nullcontext():
+            workspace = build_fixture_workspace(root)
         if grow is not None:
             grow(workspace)
         port = _free_port()
@@ -309,6 +315,7 @@ def fixture_backend(
             [
                 sys.executable,
                 "-m",
+                *at_the_instant(fixed_instant),
                 "src.infrastructure.backend.arch_backend",
                 "--repo-root",
                 str(workspace.engagement_root),
