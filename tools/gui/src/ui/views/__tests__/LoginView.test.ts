@@ -113,11 +113,13 @@ describe('a deployment with one', () => {
 })
 
 describe('a reader who has forgotten their password', () => {
-  const asked = async (delivery: 'mail' | 'none', name: string) => {
+  const answered = (delivery: 'mail' | 'none') => () =>
+    Promise.resolve(new Response(JSON.stringify({ delivery }), { status: 200 }))
+  const asked = async (
+    delivery: 'mail' | 'none', name: string, answer: () => Promise<Response> = answered(delivery),
+  ) => {
     const page = await shown(null)
-    const fetched = vi.fn<(address: string, init?: RequestInit) => Promise<Response>>(
-      () => Promise.resolve(new Response(JSON.stringify({ delivery }), { status: 200 })),
-    )
+    const fetched = vi.fn<(address: string, init?: RequestInit) => Promise<Response>>(answer)
     vi.stubGlobal('fetch', fetched)
     const input = page.querySelector<HTMLInputElement>('input[name="login"]')
     if (input === null) throw new Error('no name field')
@@ -140,6 +142,26 @@ describe('a reader who has forgotten their password', () => {
     const { page } = await asked('none', 'ada')
 
     expect(page.querySelector('[data-testid="reset-asked"]')?.textContent).toContain('Ask an administrator')
+  })
+
+  it("is shown the server's refusal, not told the server could not be reached", async () => {
+    // The limit on what is asked before sign-in answers 429 with a sentence; it was shown as unreachable.
+    const limited = {
+      detail: {
+        code: 'rate_limited', message: 'Too many requests; try again in 1 s.',
+        details: { limit: 'address_sign_ins_per_minute', retry_after_seconds: 1 }, request_id: 'r1',
+      },
+    }
+    const { page } = await asked('none', 'ada', () =>
+      Promise.resolve(new Response(JSON.stringify(limited), { status: 429, headers: { 'Retry-After': '1' } })))
+
+    expect(page.querySelector('[data-testid="reset-asked"]')?.textContent).toContain('Too many requests; try again in 1 s.')
+  })
+
+  it('is told the server could not be reached where it gave no answer', async () => {
+    const { page } = await asked('none', 'ada', () => Promise.reject(new TypeError('Failed to fetch')))
+
+    expect(page.querySelector('[data-testid="reset-asked"]')?.textContent).toContain('The server could not be reached.')
   })
 
   it('is asked for the address first, and the server is not asked without one', async () => {
