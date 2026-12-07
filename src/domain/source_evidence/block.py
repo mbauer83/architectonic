@@ -101,7 +101,7 @@ def block_breaches(values: Mapping[str, object]) -> tuple[SourceEvidenceBreach, 
     stated breaks nothing. The repository's absence comes first, then each path the syntax refuses,
     then each range no revision pins.
     """
-    unanchored = () if _is_stated(values.get(SOURCE_REPOSITORY)) else tuple(
+    unanchored: tuple[SourceEvidenceBreach, ...] = () if _is_stated(values.get(SOURCE_REPOSITORY)) else tuple(
         StatedWithoutRepository(attribute)
         for attribute in (SOURCE_REVISION, SOURCE_PATHS)
         if _is_stated(values.get(attribute))
