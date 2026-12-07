@@ -4,7 +4,9 @@ One fragment, merged into the base attribute schema (`attributes.<kind>.schema.j
 that corresponds to source: the active structure and behaviour kinds of every layer and of the common
 domain, and the two passive kinds that are files or contracts, `data-object` and `artifact`. Not the
 motivation or strategy kinds: a requirement or a goal has no source file, and the tests that verify a
-requirement already reach it through requirement markers.
+requirement already reach it through requirement markers. The same fragment is merged into the
+metadata schema (`connection-metadata.<type>.schema.json`) of every ArchiMate relationship, because a
+relation can be implemented somewhere as an element can.
 
 The kinds are listed rather than computed from the ontology's element classes, because the shipped
 schemata are data a repository receives as files; `tests/domain/test_source_evidence_schemata.py`
@@ -37,6 +39,13 @@ SOURCE_EVIDENCE_ENTITY_TYPES: tuple[str, ...] = (
     "equipment", "facility", "distribution-network", "artifact",
     # implementation and migration
     "work-package",
+)
+
+#: The connection types whose metadata block carries the same three keys: every ArchiMate relationship.
+SOURCE_EVIDENCE_CONNECTION_TYPES: tuple[str, ...] = (
+    "archimate-composition", "archimate-aggregation", "archimate-assignment", "archimate-realization",
+    "archimate-serving", "archimate-access", "archimate-influence", "archimate-association",
+    "archimate-specialization", "archimate-flow", "archimate-triggering",
 )
 
 #: Derived from the `uri` rule itself, not written out beside it, so this cannot come to disagree
@@ -89,15 +98,46 @@ def _fragment_only_schema(type_slug: str) -> dict:
     }
 
 
+def _connection_fragment_only_schema(connection_type: str) -> dict:
+    title = _title_of(connection_type.removeprefix("archimate-"))
+    return {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": f"connection-metadata.{connection_type}.schema.json",
+        "title": f"{title} Relationship Properties",
+        "description": f"Properties of an ArchiMate {title.lower()} relationship, stated in its metadata block.",
+        "type": "object",
+        "required": [],
+        "properties": {},
+        "additionalProperties": True,
+    }
+
+
+def _merged(schemata: Mapping[str, dict], keyed: Mapping[str, dict]) -> dict[str, dict]:
+    """*schemata* with the fragment merged into each schema of *keyed*: the one *schemata* holds under that
+    key, which keeps what it declares, or else the fragment-only schema *keyed* gives."""
+    merged = dict(schemata)
+    for key, fragment_only in keyed.items():
+        base = merged.get(key) or fragment_only
+        merged[key] = {**base, "properties": {**base["properties"], **source_evidence_properties()}}
+    return merged
+
+
 def with_source_evidence(schemata: Mapping[str, dict]) -> dict[str, dict]:
     """*schemata* with the fragment merged into the base schema of every kind that carries it.
 
     A kind whose base schema is in *schemata* keeps what it declares, and the fragment follows it; a
     kind without one is given a base schema holding the fragment alone.
     """
-    merged = dict(schemata)
-    for type_slug in SOURCE_EVIDENCE_ENTITY_TYPES:
-        key = f"attributes.{type_slug}.schema.json"
-        base = merged.get(key) or _fragment_only_schema(type_slug)
-        merged[key] = {**base, "properties": {**base["properties"], **source_evidence_properties()}}
-    return merged
+    return _merged(schemata, {
+        f"attributes.{type_slug}.schema.json": _fragment_only_schema(type_slug)
+        for type_slug in SOURCE_EVIDENCE_ENTITY_TYPES
+    })
+
+
+def with_connection_source_evidence(schemata: Mapping[str, dict]) -> dict[str, dict]:
+    """*schemata* with the fragment merged into the metadata schema of every connection type that carries
+    it, as `with_source_evidence` does for element kinds."""
+    return _merged(schemata, {
+        f"connection-metadata.{connection_type}.schema.json": _connection_fragment_only_schema(connection_type)
+        for connection_type in SOURCE_EVIDENCE_CONNECTION_TYPES
+    })
