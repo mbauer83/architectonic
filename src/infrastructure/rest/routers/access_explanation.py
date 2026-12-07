@@ -14,6 +14,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, Query, Request
 
 from src.application.access.explanation import decided_cell, grants_about
+from src.application.access.grant_projection import grant_as_shown
 from src.application.access.scope_mask import MASK_ACTIONS, Cell, ScopeMask, cell_key
 from src.domain.identity.grant_scope import GrantScope, GrantScopeInvalid
 from src.domain.identity.principal import Principal, PrincipalId, SessionCredential
@@ -23,7 +24,6 @@ from src.infrastructure.rest.contracts.access_reads import AccessExplanationResp
 from src.infrastructure.rest.contracts.errors import ApiError, DenialDetails
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._access_authority import administers, administrators_of
-from src.infrastructure.rest.routers._grant_rows import grant_as_shown
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS_ROLES, error_response
 
 router = APIRouter(tags=[TAG_ACCESS_ROLES])

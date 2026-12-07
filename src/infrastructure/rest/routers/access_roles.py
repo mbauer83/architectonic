@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 
 from src.application.access.decision_log import DecisionFilter, day_of
+from src.application.access.grant_projection import grant_as_shown
 from src.application.access.grants import Grant
 from src.application.identity.context import Identity, IdentityRefused
 from src.application.identity.groups import group_role_rule
@@ -26,7 +27,6 @@ from src.infrastructure.rest.contracts.errors import ApiError, FieldError, Valid
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._access_authority import administers
-from src.infrastructure.rest.routers._grant_rows import grant_as_shown
 from src.infrastructure.rest.routers._identity_preview import PREVIEW, PREVIEWED, made_or_previewed
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS_ROLES, error_response
 
