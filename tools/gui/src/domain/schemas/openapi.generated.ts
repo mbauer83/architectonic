@@ -25030,17 +25030,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description `rate_limited`: where accounts are served, the caller — or, before sign-in, its client address or every address together — is over a limit of the `limits:` settings for this operation; `Retry-After` and the details say when to ask again */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before asking again */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
             /** @description Unhandled server error (non-disclosing) */
             500: {
                 headers: {
@@ -25430,17 +25419,6 @@ export interface operations {
             /** @description Request validation failed */
             422: {
                 headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description `rate_limited`: where accounts are served, the caller — or, before sign-in, its client address or every address together — is over a limit of the `limits:` settings for this operation; `Retry-After` and the details say when to ask again */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before asking again */
-                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {

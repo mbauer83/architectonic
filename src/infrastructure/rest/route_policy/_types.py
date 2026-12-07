@@ -127,6 +127,11 @@ class RouteRow:
     #: which has no one body to measure. A write that mutates answers its receipt, an `item`, unless
     #: it says otherwise.
     response: ResponseContract | None = None
+    #: Whether this operation is a step of signing in — a login, a password reset asked for or redeemed, a
+    #: single sign-on started or completed — and so counted per client address and over every address when
+    #: nobody asks it (`backend.limits_before_sign_in`). Only a `public` operation can be one; a public read
+    #: that costs nothing, as the access state the login page reads on every load, is not.
+    sign_in: bool = False
 
     def __post_init__(self) -> None:
         if self.method not in _METHODS:
@@ -150,6 +155,8 @@ class RouteRow:
                 f"{self.operation_id}: a {self.resource_kind} row addresses no single resource, "
                 f"yet declares identity {sorted(declared)}"
             )
+        if self.sign_in and self.gate != "public":
+            raise RoutePolicyError(f"{self.operation_id}: only a public operation can be a step of signing in")
         if self.mutation_domain != "none" and self.method not in MUTATION_METHODS:
             raise RoutePolicyError(f"{self.operation_id}: a GET may not declare a mutation domain")
         if (

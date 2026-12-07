@@ -34,6 +34,10 @@ _METADATA_PATH = "/.well-known/oauth-authorization-server"
 
 #: Where the authorization server answers, and where its metadata and the mounts' are described.
 OAUTH_ENDPOINTS: frozenset[str] = frozenset({"/authorize", "/token", "/register", "/revoke"})
+#: The endpoints that are steps of signing in — a client registered, an authorization asked for, a token
+#: exchanged — and so counted when nobody asks them (`backend.limits_before_sign_in`). A revocation is not one:
+#: it ends a grant and holds nothing.
+OAUTH_SIGN_IN_ENDPOINTS: frozenset[str] = frozenset({"/authorize", "/token", "/register"})
 _DESCRIBED_UNDER = ("/.well-known/oauth-authorization-server", "/.well-known/oauth-protected-resource")
 #: The largest body any of them reads: a registration, a token request, a revocation are a few hundred bytes.
 OAUTH_MAX_BODY_BYTES = 64 * 1024

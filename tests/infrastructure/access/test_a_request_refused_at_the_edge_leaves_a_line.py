@@ -74,13 +74,16 @@ def test_a_request_over_a_limit_before_sign_in(served: ServedAccounts, caplog: p
     limits = replace(limits_settings_from({}), address_sign_ins_per_minute=1)
     install_rate_limits(served.app, RateLimits(limits, InProcessCounters()))
     browser = served.client()
-    browser.get("/api/access/me")
+    wrong = {"login": "nobody", "password": "wrong"}
+    browser.post("/api/access/session", json=wrong, headers=served.page_headers)
 
     with caplog.at_level(logging.INFO, logger=edge_refusals.logger.name):
-        assert browser.get("/api/access/me").status_code == 429
+        answered = browser.post("/api/access/session", json=wrong, headers=served.page_headers)
+        assert answered.status_code == 429
 
     assert _lines(caplog) == [
-        "Refused: status=429 reason=address_sign_ins_per_minute method=GET path='/api/access/me' client=10.20.1.5",
+        "Refused: status=429 reason=address_sign_ins_per_minute method=POST path='/api/access/session' "
+        "client=10.20.1.5",
     ]
 
 
