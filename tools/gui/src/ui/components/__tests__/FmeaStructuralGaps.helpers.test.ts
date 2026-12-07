@@ -29,7 +29,7 @@ describe('resolvedIssues', () => {
     const { message: _message, ...served } = issue()
     const page = { items: [served, { ...served, node_id: 'APP@two' }], next_cursor: null, total: 2,
       messages: { W511: 'stated once' }, valid: true, error_count: 0, warning_count: 2, info_count: 0,
-      visibility_limited: false }
+      visibility_limited: false, architecture_references: null }
 
     expect(resolvedIssues(page).map((one) => one.message)).toEqual(['stated once', 'stated once'])
   })

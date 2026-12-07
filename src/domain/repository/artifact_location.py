@@ -90,6 +90,9 @@ class KindDeclaration:
     #: Whether a document names an artifact of this kind by its id in a typed table's `id` column, rather
     #: than by a link: a kind whose files are named by their id and that no reference term reaches.
     named_by_id_in_documents: bool = False
+    #: Whether a file of this kind states its attributes in a `## Properties` table, which
+    #: `properties_section` reads and writes. Another kind's heading of that name is its author's prose.
+    states_properties_table: bool = False
 
     def file_identity(self, path: PurePath) -> str:
         """The identity carried by the file name, excluding the kind's full suffix."""
@@ -112,6 +115,7 @@ ARTIFACT_KINDS: tuple[KindDeclaration, ...] = (
     KindDeclaration(
         name="entity", roots=_MODEL_ROOTS, placement="anywhere-below", suffixes=(".md",),
         id_prefix=None, verification="with-the-model", moves_model_generation=True,
+        states_properties_table=True,
     ),
     # An entity's outgoing connections live beside it in `<entity>.outgoing.md`.
     KindDeclaration(

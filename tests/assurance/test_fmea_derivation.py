@@ -246,7 +246,7 @@ class TestTheBasisDigest:
 
         digests = derive_factors("FMD@1", nodes=nodes, edges=[]).digests
 
-        assert set(digests) == {"severity", "occurrence", "detectability"}
+        assert set(digests) == {"severity", "detectability"}
 
     def test_swapping_a_loss_for_one_of_equal_severity_moves_the_digest(self) -> None:
         """The case a value comparison cannot see, and the reason the digest exists."""
@@ -274,14 +274,9 @@ class TestTheBasisDigest:
 
         assert first == second
 
-    def test_an_occurrence_rationale_s_citations_form_its_digest(self) -> None:
-        """Occurrence has no derived value but does have a basis, so a judgement about it retires
-        when what it cited changes."""
+    def test_occurrence_has_no_digest_of_its_own(self) -> None:
+        """Occurrence is derived from nothing: a judgement about it rests on the evidence rows its author
+        ticks (B128), held by `judgement_holds`, not on a digest of the derivation."""
         nodes = [_node("FMD@1", "failure-mode")]
 
-        cited = derive_factors(
-            "FMD@1", nodes=nodes, edges=[], occurrence_basis=["APP@1:single-point-of-failure"],
-        ).digests["occurrence"]
-        uncited = derive_factors("FMD@1", nodes=nodes, edges=[]).digests["occurrence"]
-
-        assert cited != uncited
+        assert "occurrence" not in derive_factors("FMD@1", nodes=nodes, edges=[]).digests

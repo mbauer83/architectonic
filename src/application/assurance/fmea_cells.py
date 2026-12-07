@@ -48,6 +48,20 @@ NO_DISMISSAL: Mapping[str, str] = {"by": "", "reason": ""}
 
 
 @dataclass(frozen=True)
+class WholeGraph:
+    """The whole assurance graph, for the digests a judgement is held to, where the reader's view is part of it.
+
+    A digest names the picture a judgement was made against, and every reader must compute the same one: a
+    judgement recorded against a reader's partial view would be retired the moment a reader who sees more
+    looked, and the verifier reads the whole store. So values are derived over what the reader sees and
+    digests over everything; the digest is a hash, which says nothing of what was withheld.
+    """
+
+    nodes: Sequence[Mapping[str, object]]
+    edges: Sequence[Mapping[str, object]]
+
+
+@dataclass(frozen=True)
 class FailureModeCell:
     """One failure mode in its cell: its own state, factors and next action.
 
@@ -164,12 +178,15 @@ def failure_mode_cell(
     edges: Sequence[Mapping[str, object]],
     assessments: Mapping[str, Sequence[FactorAssessment]],
     evidence: EvidenceTable,
+    whole: WholeGraph | None = None,
 ) -> FailureModeCell:
     """What one failure mode reports: the one derivation both the grid and the per-failure-mode read use.
 
-    `element_id` is None for a failure mode bound to no element. Its occurrence basis is then the
-    empty citation list — the model was read and says nothing about an element that is not named —
-    rather than a fact about an element invented for it.
+    `element_id` is None for a failure mode bound to no element. Its occurrence evidence is then none —
+    the model says nothing about an element that is not named — rather than a fact invented for it.
+
+    `whole` is the whole store where the reader sees part of it: the values are derived over `nodes` and
+    `edges`, the digests over `whole` (`WholeGraph`).
     """
     node_id = str(node["node_id"])
     state = str(attribute(node, "assessment_state") or RECORDED)
@@ -183,13 +200,10 @@ def failure_mode_cell(
             },
         )
     cited = None if element_id is None else evidence.evidence_for(element_id, concern_class_of(node))
-    derived = derive_factors(
-        # None, not the assembled-and-empty tuple, where the architecture graph could not be read:
-        # a cell must not offer a digest that would retire the judgement recorded against it.
-        node_id, nodes=nodes, edges=edges,
-        occurrence_basis=(
-            None if not evidence.basis.assembled else cited.evidence.basis if cited else ()
-        ),
+    derived = derive_factors(node_id, nodes=nodes, edges=edges)
+    digests = (
+        derived.digests if whole is None
+        else derive_factors(node_id, nodes=whole.nodes, edges=whole.edges).digests
     )
     rows = list(assessments.get(node_id, ()))
     derived_values = {
@@ -202,7 +216,10 @@ def failure_mode_cell(
             factor,
             assessments=[a for a in rows if a.factor == factor],
             derived_value=derived_values[factor],
-            current_basis_digest=derived.digests[factor],
+            current_basis_digest=digests.get(factor, ""),
+            row_digests=(
+                None if not evidence.basis.assembled else cited.evidence.row_digests() if cited else {}
+            ),
         )
         for factor in FMEA_FACTORS
     }
@@ -223,7 +240,7 @@ def failure_mode_cell(
         node_id=node_id,
         state=RECORDED,
         factors=factors,
-        basis_digests=dict(derived.digests),
+        basis_digests=dict(digests),
         evidence=cited,
         action_priority=priority,
         occurrence_is_requested=requested,
@@ -240,6 +257,7 @@ def cell_for(
     edges: Sequence[Mapping[str, object]],
     assessments: Mapping[str, Sequence[FactorAssessment]],
     evidence: EvidenceTable,
+    whole: WholeGraph | None = None,
 ) -> Cell:
     """The cell at (element, guideword), holding every failure mode placed there, in id order."""
     return Cell(
@@ -247,7 +265,7 @@ def cell_for(
         guideword=guideword,
         failure_modes=tuple(
             failure_mode_cell(
-                element_id, node, nodes=nodes, edges=edges, assessments=assessments, evidence=evidence,
+                element_id, node, nodes=nodes, edges=edges, assessments=assessments, evidence=evidence, whole=whole,
             )
             for node in sorted(placed, key=lambda n: str(n["node_id"]))
         ),
@@ -305,4 +323,9 @@ def _assessment_payload(assessment: FactorAssessment | None) -> dict[str, object
         "value": assessment.value,
         "author": assessment.author,
         "justification": assessment.justification,
+        **({"limited_view": True} if assessment.limited_view else {}),
+        **({} if assessment.factor != OCCURRENCE else {
+            "cited_facts": list(assessment.cited_facts or ()),
+            "awaits_review": assessment.awaits_review,
+        }),
     }

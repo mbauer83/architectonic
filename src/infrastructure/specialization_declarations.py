@@ -9,6 +9,7 @@ import yaml  # type: ignore[import-untyped]
 
 from src.domain.ontology_representation.specializations import (
     SpecializationCatalog,
+    merge_declared_catalogs,
     specialization_catalog_from_mapping,
 )
 from src.domain.yaml_documents import parse_yaml
@@ -39,10 +40,8 @@ def load_specialization_catalog_for_repos(
     enterprise_root: Path | None,
     engagement_root: Path | None,
 ) -> SpecializationCatalog:
-    enterprise = SpecializationCatalog.empty()
-    if enterprise_root is not None:
-        enterprise = load_specialization_catalog_file(enterprise_root, module_alias)
-    engagement = SpecializationCatalog.empty()
-    if engagement_root is not None:
-        engagement = load_specialization_catalog_file(engagement_root, module_alias)
-    return enterprise | engagement
+    """Both tiers' declarations as one catalog; a slug both declare stops the load, naming both files."""
+    return merge_declared_catalogs(*(
+        (str(specialization_declarations_path(root)), load_specialization_catalog_file(root, module_alias))
+        for root in (enterprise_root, engagement_root) if root is not None
+    ))

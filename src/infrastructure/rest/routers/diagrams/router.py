@@ -11,10 +11,11 @@ from src.application.artifacts.entity_references import diagram_reference_dicts
 from src.application.artifacts.parsing import parse_diagram_source
 from src.application.assurance.diagrams import assurance_surface_diagram_types
 from src.application.modeling.proposal_standing import standing_subject
+from src.application.record_sorting import DIAGRAM_SORT_ATTRS, ordered_listing
 from src.application.response_shaping import page_body
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.application.viewpoints.diagram_purpose import addresses_stakeholder, diagram_purpose
-from src.domain.paging import page_in_order
+from src.domain.paging import page_after, page_in_order
 from src.infrastructure.app_bootstrap import complete_diagram_type_catalog
 from src.infrastructure.rest.contracts.diagrams import (
     DiagramConnectionListResponse,
@@ -27,6 +28,7 @@ from src.infrastructure.rest.contracts.diagrams import (
 )
 from src.infrastructure.rest.dependencies import runtime_catalogs_dependency
 from src.infrastructure.rest.routers import state as s
+from src.infrastructure.rest.routers._listing_query import ListingQuery
 from src.infrastructure.rest.routers._openapi import READ_RESPONSES, TAG_DIAGRAMS
 from src.infrastructure.rest.routers._paging import PageQuery
 from src.infrastructure.rest.routers.diagrams._context import (
@@ -59,6 +61,7 @@ router.include_router(_sub_entity_router)
     response_model=DiagramListResponse)
 def list_diagrams(
     page: PageQuery,
+    listing: ListingQuery,
     diagram_type: str | None = None,
     status: str | None = None,
     group: str | None = None,
@@ -84,7 +87,11 @@ def list_diagrams(
             d for d in diagrams if addresses_stakeholder(diagram_purpose(d.extra, catalogs.viewpoints), stakeholder)
         ]
     standing_of = s.baseline_standing_reader()
-    cut = page_in_order(diagrams, key=by_artifact_id, request=page)
+    listed, ordering = ordered_listing(
+        diagrams, fields=DIAGRAM_SORT_ATTRS, sort=listing.sort, order=listing.order,
+        updated_since=listing.updated_since,
+    )
+    cut = page_after(listed, key=ordering.key, limit=page.limit, cursor=page.cursor, direction=ordering.direction)
     return {
         **page_body(cut),
         "items": [s.diagram_to_summary(d, standing=standing_of(standing_subject(d))) for d in cut.items],

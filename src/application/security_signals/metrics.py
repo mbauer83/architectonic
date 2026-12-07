@@ -28,6 +28,7 @@ from typing import Any, Literal, Mapping, Protocol, Sequence
 
 from src.application.assurance.exposure import AssuranceExposurePolicy
 from src.application.security_signals.signals_read import addressed_active_snapshot
+from src.application.security_signals.vex_reads import visible_assessments
 from src.domain.assurance.classification import most_sensitive, record_tlp
 from src.domain.assurance.vex_assessment import (
     SUPPRESSING_VEX_STATUSES,
@@ -105,10 +106,8 @@ def compute_security_metrics(
     # Filter BEFORE any aggregation.
     visible_components = policy.filter_security_records(snapshot_store.list_snapshot_components(snapshot_id)).visible
     visible_findings = policy.filter_security_records(snapshot_store.list_snapshot_findings(snapshot_id)).visible
-    visible_vex = policy.filter_security_records([
-        row for row in vex_store.list_anchor_assessments(anchor_entity_id)
-        if policy.engagement_of(row) == policy.engagement_of(snapshot)
-    ]).visible
+    visible_vex = visible_assessments(
+        anchor_entity_id, policy.engagement_of(snapshot), store=vex_store, policy=policy)
 
     visible_component_ids = {str(c["component_id"]) for c in visible_components}
     component_by_id = {str(c["component_id"]): c for c in visible_components}

@@ -25,7 +25,7 @@ from typing import Literal
 from src.application.assurance.element_identity import as_elements
 from src.application.assurance.exposure import AssuranceExposurePolicy, Visible
 from src.application.assurance.fmea_architecture import ArchitectureBasis
-from src.application.assurance.fmea_cells import FailureModeCell, failure_mode_cell, failure_mode_payload
+from src.application.assurance.fmea_cells import FailureModeCell, WholeGraph, failure_mode_cell, failure_mode_payload
 from src.application.assurance.fmea_evidence_table import FIRST_PAGE, EvidenceTable
 from src.application.assurance.fmea_rows import BINDS_TO, FAILURE_MODE, candidates, placed_failure_modes
 from src.application.assurance.ports import ConfidentialAssuranceStore
@@ -122,7 +122,8 @@ def failure_mode_factors(
     if not isinstance(outcome, Visible) or str(outcome.value.get("node_type") or "") != FAILURE_MODE:
         return NotAFailureMode(failure_mode_id)
     node = outcome.value
-    nodes, _withheld = policy.filter_nodes(store.list_nodes())
+    every_node = store.list_nodes()
+    nodes, withheld = policy.filter_nodes(every_node)
     visible_ids = frozenset(str(n["node_id"]) for n in nodes)
     basis = read_basis()
     arch_refs = as_elements(store.list_arch_refs(), basis.identity)
@@ -130,15 +131,17 @@ def failure_mode_factors(
     guideword = str(node.get("failure_type") or "")
     analysis_id = str(node.get("analysis_id") or "")
     stored = store.read_fmea_assessments([failure_mode_id])
+    every_edge = store.list_edges()
     cell = failure_mode_cell(
         element, node,
         nodes=nodes,
-        edges=policy.filter_edges(store.list_edges(), visible_ids),
+        edges=policy.filter_edges(every_edge, visible_ids),
         assessments={
             node_id: [FactorAssessment.from_row(row) for row in revisions]
             for node_id, revisions in stored.items()
         },
         evidence=EvidenceTable(basis=basis),
+        whole=WholeGraph(every_node, every_edge) if withheld else None,
     )
     return FailureModeFactors(
         failure_mode_id=failure_mode_id,

@@ -139,7 +139,8 @@ def _report(read: Read, staged: _Store, node_id: str) -> dict[str, Any]:
     report = read(staged, node_id)
     assert report is not None, f"{read.__name__} reported nothing for failure mode {node_id}"
     assert report["failure_mode_id"] == node_id
-    assert all(report["factors"][name]["basis_digest"] for name in ("severity", "occurrence", "detectability"))
+    assert all(report["factors"][name]["basis_digest"] for name in ("severity", "detectability"))
+    assert report["factors"]["occurrence"]["basis_digest"] == "", "occurrence rests on cited rows, not a digest"
     return report
 
 

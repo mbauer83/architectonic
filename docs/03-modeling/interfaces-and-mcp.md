@@ -48,7 +48,7 @@ looking entirely normal. See
 | `artifact_query_find_connections_for` | Read-only | Find connection records that touch a given entity_id, one page at a time, by artifact_id. |
 | `artifact_query_find_neighbors` | Read-only | Graph traversal: return direct or derived neighbors within max_hops. |
 | `artifact_query_icons` | Read-only | List the icons of the library a diagram may show. |
-| `artifact_query_list_artifacts` | Read-only | List artifacts (metadata-only) with AND-semantics filters, one page at a time, by artifact_id. |
+| `artifact_query_list_artifacts` | Read-only | List artifacts (metadata-only) with AND-semantics filters, one page at a time, by artifact_id unless sort names a field. |
 | `artifact_query_read_artifact` | Read-only | Read one artifact by artifact_id. |
 | `artifact_query_search_artifacts` | Read-only | Search artifacts by text query. |
 | `artifact_query_stats` | Read-only | Return model statistics: total entity/connection/diagram counts and breakdowns by domain, connection type, and group. |
@@ -109,7 +109,7 @@ looking entirely normal. See
 | Candidate architectures | `candidate_delete` | Destructive | Delete a candidate nothing refers to. |
 | Stress analysis | `analysis_start` | Write | Start a stress analysis: its naive candidate and the stress-analysis document naming it, both or neither. |
 | Stress analysis | `analysis_hold_out_test_set` | Destructive | Move a third of a stress analysis's design stressors into its test set, drawn at random from seed. |
-| Bulk | `artifact_bulk_write` | Destructive | Batch entity creates, document creates, connection adds, and edits in one call. |
+| Bulk | `artifact_bulk_write` | Destructive | Change the model, the documents about it and the diagrams that draw it in one transaction: every item is staged, the repository is verified as a whole, and all of them are written or none. |
 | Bulk | `artifact_bulk_delete` | Destructive | Batch destructive operations with dependency-aware planning and final repository verification. |
 | Grouping | `artifact_group` | Destructive | Manage artifact group containers across all three grouping axes. |
 | Promotion & sync | `artifact_promote_to_enterprise` | Destructive | Promote an explicit selection of entities, connections, documents, and diagrams from the engagement repo to the enterprise repo (entity_ids, connection_ids, document_ids, diagram_ids; entity_id names the selection root). |

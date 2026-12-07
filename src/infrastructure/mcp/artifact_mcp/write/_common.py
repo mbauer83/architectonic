@@ -1,5 +1,6 @@
 """Shared imports and helpers for MCP write submodules."""
 
+import difflib
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -23,6 +24,7 @@ __all__ = [
     "RepoPreset",
     "WriteRepoScope",
     "_out",
+    "preview",
     "authoritative_callbacks_for",
     "artifact_write_ops",
     "clear_caches_for_repo",
@@ -51,7 +53,26 @@ def _out(
     }
     show_content = dry_run if include_content is None else include_content
     if show_content and result.content is not None:
-        out["content"] = result.content
+        if include_content is None and result.content_is_the_file:
+            stored = result.path.read_text(encoding="utf-8") if result.path.is_file() else None
+            out.update(preview(result.content, stored, label=str(out["path"])))
+        else:
+            out["content"] = result.content
     if result.warnings:
         out["warnings"] = [diagnostic_text(warning, roots) for warning in result.warnings]
     return out
+
+
+def preview(written: str, stored: str | None, *, label: str) -> dict[str, str]:
+    """What a dry run shows of one file: the whole of a new file, and the change to one that exists.
+
+    A unified diff against the stored text, empty where the write would change nothing. The whole
+    file of an edit buried the one line it changed, and a caller comparing it by eye was doing what
+    a diff does.
+    """
+    if stored is None:
+        return {"content": written}
+    return {"diff": "".join(difflib.unified_diff(
+        stored.splitlines(keepends=True), written.splitlines(keepends=True),
+        fromfile=f"a/{label}", tofile=f"b/{label}",
+    ))}

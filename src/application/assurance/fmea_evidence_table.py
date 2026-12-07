@@ -18,7 +18,7 @@ apart, so its spelling is free to change.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from src.application.assurance.fmea_architecture import ArchitectureBasis
 from src.application.assurance.fmea_occurrence_evidence import (
@@ -57,7 +57,13 @@ class KeyedEvidence:
             "concern_class": self.concern_class,
             # Facts, never a value: what the model already knows, offered to whoever is about to
             # judge. Nothing here suggests a rank.
-            "rationale_draft": drafted(facts.items),
+            "fact_lines": drafted(facts.items),
+            # What an author ticks: one row per kind, every row on every page. A judgement names the rows
+            # it rests on, and each row's digest is what holds it to them.
+            "rows": [
+                {"kind": row.kind, "statement": row.statement, "count": row.count, "digest": row.digest}
+                for row in self.evidence.rows
+            ],
             "total": facts.total,
             "next_cursor": facts.next_cursor,
         }
@@ -99,7 +105,7 @@ class EvidenceTable:
         return self._entries[key]
 
     def _derive(self, element_id: str, concern_class: str, security: ElementSecurityBasis) -> OccurrenceEvidence:
-        return occurrence_evidence(
+        evidence = occurrence_evidence(
             element_id,
             concern_class=concern_class,
             edges=self.basis.edges,
@@ -109,6 +115,9 @@ class EvidenceTable:
             sbom_anchored=bool(security.vulnerability_ids),
             security_basis_snapshot_id=security.snapshot_id,
         )
+        # Where the architecture model could not be read there is nothing a judgement could be held to, so no
+        # row is offered for ticking: a judgement citing one would never apply (`judgement_holds`).
+        return evidence if self.basis.assembled else replace(evidence, rows=())
 
     def payload(self) -> dict[str, dict[str, object]]:
         """The table as a matrix page states it: key → whose evidence, and its first page of facts."""

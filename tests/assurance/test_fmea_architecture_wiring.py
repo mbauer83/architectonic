@@ -243,36 +243,35 @@ class TestTheGraphDoesNotProduceRows:
             arch_refs=unlocked_store.list_arch_refs(), assessments={}, basis=_basis(),
         )
         drafts = [
-            str(entry["rationale_draft"]) for entry in grid.evidence.payload().values()
+            str(entry["fact_lines"]) for entry in grid.evidence.payload().values()
             if entry["element_id"] == ELEMENT_KEY
         ]
 
         assert any(f"accesses {DATA_KEY}, classified Confidential" in draft for draft in drafts)
 
 
-def _record_occurrence(unlocked_store: Any, node_id: str, digest: str) -> None:
+def _record_occurrence(unlocked_store: Any, node_id: str, rows: dict[str, str]) -> None:
+    """An occurrence judgement resting on `rows` (kind -> the digest it was read with), as the write path stores it."""
+    import json
+
+    from src.domain.assurance.fmea_factors import cited_basis_digest
+
     unlocked_store.write_fmea_assessment(
-        node_id=node_id, factor="occurrence", basis_digest=digest,
+        node_id=node_id, factor="occurrence", basis_digest=cited_basis_digest(sorted(rows), rows),
         value="occasional", justification="Judged against the picture at the time.",
-        author="tester",
+        author="tester", cited_facts=json.dumps(sorted(rows)),
     )
 
 
-def _occurrence_digest(unlocked_store: Any, node_id: str, *, security: dict[str, ElementSecurityBasis]) -> str:
-    result = verify_store(unlocked_store, basis=_basis(), security=security)
-    del result  # the digest is read from the derivation, not the findings
-    from src.application.assurance.fmea_rows import matrix_rows as build
+def _rows(
+    unlocked_store: Any, node_id: str, *, security: dict[str, ElementSecurityBasis], only: tuple[str, ...] = (),
+) -> dict[str, str]:
+    """The evidence rows the failure mode's author is offered, by kind, all of them or `only` those kinds."""
+    from src.application.verification._assurance_model_join import occurrence_row_digests
 
-    rows = build(
-        nodes=unlocked_store.list_nodes(), edges=unlocked_store.list_edges(), arch_refs=unlocked_store.list_arch_refs(),
-        assessments={}, basis=_basis(),
-        security=security,
-    )
-    row = next(r for r in rows if r["element_id"] == ELEMENT_KEY)
-    failure_mode = next(
-        fm for cell in row["cells"] for fm in cell["failure_modes"] if fm["node_id"] == node_id
-    )
-    return str(dict(dict(failure_mode["factors"])["occurrence"])["basis_digest"])
+    node = next(n for n in unlocked_store.list_nodes() if n["node_id"] == node_id)
+    rows = occurrence_row_digests(node, ELEMENT_KEY, basis=_basis(), security=security) or {}
+    return {kind: digest for kind, digest in rows.items() if not only or kind in only}
 
 
 class TestASecuritySnapshotMovingRetiresOnlySecurityJudgements:
@@ -291,7 +290,7 @@ class TestASecuritySnapshotMovingRetiresOnlySecurityJudgements:
     def test_a_new_snapshot_flags_a_prior_security_concern_judgement_stale(self, unlocked_store: Any) -> None:
         node_id = self._staged(unlocked_store, "security")
         before = {ELEMENT_KEY: ElementSecurityBasis(vulnerability_ids=("CVE-2026-1",), snapshot_id="SNP@1")}
-        _record_occurrence(unlocked_store, node_id, _occurrence_digest(unlocked_store, node_id, security=before))
+        _record_occurrence(unlocked_store, node_id, _rows(unlocked_store, node_id, security=before))
 
         after = {ELEMENT_KEY: ElementSecurityBasis(vulnerability_ids=("CVE-2026-1", "CVE-2026-2"), snapshot_id="SNP@2")}
         codes = [i.code for i in verify_store(unlocked_store, basis=_basis(), security=after).issues
@@ -302,7 +301,7 @@ class TestASecuritySnapshotMovingRetiresOnlySecurityJudgements:
     def test_the_same_judgement_stands_while_the_snapshot_has_not_moved(self, unlocked_store: Any) -> None:
         node_id = self._staged(unlocked_store, "security")
         unchanged = {ELEMENT_KEY: ElementSecurityBasis(vulnerability_ids=("CVE-2026-1",), snapshot_id="SNP@1")}
-        _record_occurrence(unlocked_store, node_id, _occurrence_digest(unlocked_store, node_id, security=unchanged))
+        _record_occurrence(unlocked_store, node_id, _rows(unlocked_store, node_id, security=unchanged))
 
         codes = [i.code for i in verify_store(unlocked_store, basis=_basis(), security=unchanged).issues
                  if i.node_id == node_id]
@@ -313,7 +312,24 @@ class TestASecuritySnapshotMovingRetiresOnlySecurityJudgements:
         """A safety rationale never cited the snapshot, so nothing about it has stopped applying."""
         node_id = self._staged(unlocked_store, "safety")
         before = {ELEMENT_KEY: ElementSecurityBasis(vulnerability_ids=("CVE-2026-1",), snapshot_id="SNP@1")}
-        _record_occurrence(unlocked_store, node_id, _occurrence_digest(unlocked_store, node_id, security=before))
+        _record_occurrence(unlocked_store, node_id, _rows(unlocked_store, node_id, security=before))
+
+        after = {ELEMENT_KEY: ElementSecurityBasis(vulnerability_ids=("CVE-2026-1", "CVE-2026-2"), snapshot_id="SNP@2")}
+        codes = [i.code for i in verify_store(unlocked_store, basis=_basis(), security=after).issues
+                 if i.node_id == node_id]
+
+        assert "W513" not in codes
+
+
+    def test_a_security_judgement_that_relied_on_no_finding_is_untouched_by_a_disclosure(
+        self, unlocked_store: Any,
+    ) -> None:
+        """B128: a judgement rests on the rows its author ticked, and a disclosure moves only the security rows."""
+        node_id = self._staged(unlocked_store, "security")
+        before = {ELEMENT_KEY: ElementSecurityBasis(vulnerability_ids=("CVE-2026-1",), snapshot_id="SNP@1")}
+        structural = _rows(unlocked_store, node_id, security=before, only=("dependents", "structure", "sole-provider"))
+        assert structural, "the element states a structural row to rest on"
+        _record_occurrence(unlocked_store, node_id, structural)
 
         after = {ELEMENT_KEY: ElementSecurityBasis(vulnerability_ids=("CVE-2026-1", "CVE-2026-2"), snapshot_id="SNP@2")}
         codes = [i.code for i in verify_store(unlocked_store, basis=_basis(), security=after).issues

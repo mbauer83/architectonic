@@ -203,6 +203,25 @@ class SpecializationCatalog:
         return SpecializationCatalog()
 
 
+def merge_declared_catalogs(*declared: tuple[str, SpecializationCatalog]) -> SpecializationCatalog:
+    """The catalogs of several places, each named by where it is declared, as one.
+
+    A specialization is unique per module, concept kind, parent type and slug, which the catalog
+    enforces. Across places the refusal names both: the slug alone told an operator what clashed and
+    not which two declarations to reconcile.
+    """
+    first_seen: dict[tuple[str, ConceptKind, str, str], str] = {}
+    for source, catalog in declared:
+        for entry in catalog.entries:
+            if (earlier := first_seen.get(entry.key)) is not None and earlier != source:
+                raise ValueError(
+                    f"Duplicate specialization {_label(entry)}: declared in {earlier} and in {source}. "
+                    "A slug is unique per module, concept kind and parent type; remove one declaration."
+                )
+            first_seen.setdefault(entry.key, source)
+    return merge_specialization_catalogs(*(catalog for _source, catalog in declared))
+
+
 def merge_specialization_catalogs(*catalogs: SpecializationCatalog) -> SpecializationCatalog:
     entries: list[SpecializationInfo] = []
     for catalog in catalogs:

@@ -54,9 +54,9 @@ from src.infrastructure.rest.contracts.assurance_queries import (
     AssuranceRiskRegisterResponse,
     AssuranceSearchResponse,
     AssuranceStatsResponse,
-    AssuranceVerifyResponse,
 )
 from src.infrastructure.rest.contracts.assurance_signals import ArchLensResponse
+from src.infrastructure.rest.contracts.assurance_verification import AssuranceVerifyResponse
 from src.infrastructure.rest.routers._openapi import TAG_ASSURANCE_NODES
 from src.infrastructure.rest.routers._paging import PageQuery
 from src.infrastructure.rest.routers.assurance._http import locked_response as _locked_response
@@ -255,7 +255,8 @@ def assurance_coverage(page: PageQuery) -> JSONResponse:
 
 @read_router.get("/api/assurance/verify", response_model=AssuranceVerifyResponse)
 def assurance_verify(page: PageQuery) -> JSONResponse:
-    """One page of the structural findings this reader may see, errors first, each message once."""
+    """One page of the structural findings this reader may see, errors first, each message once, with the
+    references of the visible nodes whose architecture artifact no longer exists."""
     ctx, pol = _policy()
     if pol.check_locked():
         raise _locked_response()
@@ -263,12 +264,18 @@ def assurance_verify(page: PageQuery) -> JSONResponse:
         verification_page,
         visible_verification,
     )
+    from src.infrastructure.assurance.arch_ref_resolver import architecture_reference_report  # noqa: PLC0415
+    from src.infrastructure.assurance.architecture_basis import shared_artifact_lookup  # noqa: PLC0415
     from src.infrastructure.assurance.reference_vocab import provisions_by_source  # noqa: PLC0415
     result = visible_verification(
         ctx.store, pol, basis=current_architecture_basis(), provisions=provisions_by_source(),
     )
     return _ok(
-        {**verification_page(result, page), "visibility_limited": pol.scope().visibility_limited},
+        {
+            **verification_page(result, page),
+            "visibility_limited": pol.scope().visibility_limited,
+            "architecture_references": architecture_reference_report(ctx.store, pol, shared_artifact_lookup()),
+        },
         AssuranceVerifyResponse,
     )
 

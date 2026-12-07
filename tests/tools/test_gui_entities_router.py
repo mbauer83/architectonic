@@ -148,6 +148,7 @@ def test_entity_catalog_excludes_diagram_owned_entities(
     from typing import cast
 
     from src.infrastructure.app_bootstrap import install_module_registry
+    from src.infrastructure.rest.routers._listing_query import ListingRequest
     from src.infrastructure.rest.routers.entities.router import list_entities
     from src.infrastructure.rest.routers.entities.search import get_entity_taxonomy
 
@@ -172,6 +173,7 @@ def test_entity_catalog_excludes_diagram_owned_entities(
     # ... but the catalog endpoint omits them.
     payload = list_entities(
         request=cast("Request", None), page=PageRequest(limit=200),
+        listing=ListingRequest(sort=None, order="asc", updated_since=None),
         catalogs=process_runtime_catalogs(),
     )
     catalog_types = {row["artifact_type"] for row in payload["items"]}

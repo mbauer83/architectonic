@@ -242,7 +242,7 @@ def register(mcp: MCPServer) -> None:
             "same relationship type, and that type must be permitted between every upstream and every "
             "downstream participant — a junction may only carry what its participants could hold "
             "directly. "
-            "dry_run=true returns would-be content without writing. "
+            "dry_run=true previews without writing: content for a new file, diff for one that exists. "
             "source_entity/target_entity: full (PREFIX@epoch.random.slug) or short (PREFIX@epoch.random) form."
         ),
         annotations=LOCAL_WRITE,

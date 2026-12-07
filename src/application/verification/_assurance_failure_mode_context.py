@@ -8,7 +8,7 @@ what a reader goes to that file for.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -16,7 +16,7 @@ from src.application.assurance.fmea_architecture import ArchitectureBasis
 from src.application.assurance.fmea_occurrence_evidence import ElementSecurityBasis
 from src.application.assurance.ports import ConfidentialAssuranceStore
 from src.application.verification import _assurance_rules_failure_modes as failures
-from src.application.verification._assurance_model_join import bound_elements, occurrence_basis
+from src.application.verification._assurance_model_join import bound_elements, occurrence_row_digests
 from src.application.verification.assurance_two_way_coverage import SEVERE_LOSS_VALUES
 
 if TYPE_CHECKING:
@@ -35,9 +35,11 @@ def read_failure_mode_context(
     from src.domain.assurance.fmea_action_priority import action_priority  # noqa: PLC0415
     from src.domain.assurance.fmea_factors import (  # noqa: PLC0415
         DETECTABILITY,
+        FMEA_FACTORS,
         OCCURRENCE,
         SEVERITY,
         effective_factor,
+        judgement_holds,
     )
 
     ids = [str(n["node_id"]) for n in all_nodes if str(n.get("node_type", "")) == failures.FAILURE_MODE]
@@ -50,18 +52,18 @@ def read_failure_mode_context(
         return FailureModeContext({}, {}, {}, frozenset(), dict(element_by_node))
     assessments = store.read_fmea_assessments(ids)
     derived_severity: dict[str, str | None] = {}
-    digests: dict[str, dict[str, str]] = {}
+    holds: dict[str, dict[str, Callable[["FactorAssessment"], bool]]] = {}
     priorities: dict[str, str] = {}
     for node_id in ids:
-        derivation = derive_factors(
-            node_id, nodes=all_nodes, edges=all_edges,
-            occurrence_basis=occurrence_basis(
-                nodes_by_id[node_id], element_by_node.get(node_id, ""),
-                basis=basis, security=security,
-            ),
+        derivation = derive_factors(node_id, nodes=all_nodes, edges=all_edges)
+        row_digests = occurrence_row_digests(
+            nodes_by_id[node_id], element_by_node.get(node_id, ""), basis=basis, security=security,
         )
         derived_severity[node_id] = derivation.severity.value
-        digests[node_id] = dict(derivation.digests)
+        holds[node_id] = {
+            factor: judgement_holds(factor, derivation.digests.get(factor, ""), row_digests)
+            for factor in FMEA_FACTORS
+        }
         rows = _as_assessments(assessments.get(node_id, []))
         priorities[node_id] = action_priority(
             effective_factor(
@@ -71,8 +73,7 @@ def read_failure_mode_context(
             ).value,
             effective_factor(
                 OCCURRENCE, assessments=[a for a in rows if a.factor == OCCURRENCE],
-                derived_value=None,
-                current_basis_digest=derivation.digests["occurrence"],
+                derived_value=None, current_basis_digest="", row_digests=row_digests,
             ).value,
             effective_factor(
                 DETECTABILITY, assessments=[a for a in rows if a.factor == DETECTABILITY],
@@ -83,7 +84,7 @@ def read_failure_mode_context(
     return FailureModeContext(
         assessments={k: list(v) for k, v in assessments.items()},
         derived_severity=derived_severity,
-        digests=digests,
+        holds=holds,
         high_priority_ids=failures.high_priority_ids(priorities),
         element_by_node=dict(element_by_node),
     )
@@ -92,26 +93,15 @@ def read_failure_mode_context(
 def _as_assessments(rows: list[dict[str, object]]) -> list["FactorAssessment"]:
     from src.domain.assurance.fmea_factors import FactorAssessment  # noqa: PLC0415
 
-    return [
-        FactorAssessment(
-            node_id=str(row.get("node_id") or ""),
-            factor=str(row.get("factor") or ""),
-            basis_digest=str(row.get("basis_digest") or ""),
-            revision=int(str(row.get("revision") or 0)),
-            value=str(row.get("value") or ""),
-            justification=str(row.get("justification") or ""),
-            author=str(row.get("author") or ""),
-            created_at=str(row.get("created_at") or ""),
-        )
-        for row in rows
-    ]
+    return [FactorAssessment.from_row(row) for row in rows]
 
 
 @dataclass(frozen=True)
 class FailureModeContext:
     assessments: dict[str, list[dict[str, object]]]
     derived_severity: dict[str, str | None]
-    digests: dict[str, dict[str, str]]
+    holds: dict[str, dict[str, Callable[["FactorAssessment"], bool]]]
+    """Per failure mode and factor, whether a judgement still rests on what it was made against."""
     high_priority_ids: frozenset[str]
     element_by_node: dict[str, str]
 

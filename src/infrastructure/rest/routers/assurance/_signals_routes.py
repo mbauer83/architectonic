@@ -14,10 +14,11 @@ from __future__ import annotations
 from dataclasses import asdict
 from typing import Any
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Query, status
 from pydantic import BaseModel, ConfigDict
 
 from src.application.assurance.exposure import AssuranceExposurePolicy, exposure_policy_of
+from src.application.response_contract import Detail
 from src.application.response_shaping import records_page
 from src.application.security_signals.capability import SignalMutationDenied
 from src.application.security_signals.metrics import compute_security_metrics
@@ -29,6 +30,7 @@ from src.application.security_signals.vex import (
     list_vex_revisions,
     record_vex_assessment,
 )
+from src.application.security_signals.vex_reads import assessed_findings_page
 from src.config.git_identity import recording_identity
 from src.infrastructure.assurance.anchor_reader import signal_anchor
 from src.infrastructure.assurance.signal_gate import current_signal_mutation_capability
@@ -192,9 +194,13 @@ def security_component(component_id: str) -> dict[str, Any]:
     response_model_exclude_unset=True)
 def security_findings(
     arch_artifact_id: str, page: PageQuery, purl: str | None = None, component_id: str | None = None,
+    detail: Detail = Query("summary", description=(
+        "summary: each finding with its current VEX assessment; full: and every revision of it.")),
 ) -> dict[str, Any]:
     """Vulnerability findings of the anchor's active snapshot, optionally scoped to one
-    component by purl or component_id (the component-details view). Exposure-filtered."""
+    component by purl or component_id (the component-details view), each with its current VEX
+    assessment in its engagement (`vex_assessment`), and under ``detail=full`` every revision
+    (`vex_revisions`). Exposure-filtered."""
     from src.application.security_signals.signals_read import list_active_findings  # noqa: PLC0415
 
     ctx, pol = _readable_context()
@@ -205,7 +211,7 @@ def security_findings(
         signal_anchor(arch_artifact_id), snapshot_store=snapshot_store, policy=pol,
         purl=purl, component_id=component_id)
     return {
-        **records_page(findings, page, by=("finding_id",)),
+        **assessed_findings_page(findings, page, detail, store=ctx.vex_store, policy=pol),
         "visibility_limited": pol.scope().visibility_limited,
     }
 

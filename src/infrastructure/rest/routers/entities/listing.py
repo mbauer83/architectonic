@@ -12,7 +12,7 @@ from typing import Any
 from src.application.artifacts.query import ArtifactRepository
 from src.application.entity_type_predicates import is_assurance_entity_type, is_internal_entity_type
 from src.application.modeling.proposal_standing import standing_subject
-from src.application.record_sorting import entity_order
+from src.application.record_sorting import ENTITY_SORT_ATTRS, ordered_listing
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.domain.ontology_representation.artifact_types import EntityRecord
 from src.domain.paging import Page, PageRequest, page_after
@@ -72,6 +72,7 @@ def select_entity_population(
     sort: str | None,
     order: str,
     page: PageRequest,
+    updated_since: str | None = None,
 ) -> Page[EntityRecord]:
     """The page of the filtered, ordered population a list request describes.
 
@@ -86,11 +87,10 @@ def select_entity_population(
     )
     if allowed_types is not None:
         records = [record for record in records if record.artifact_type in allowed_types]
-    ordering = entity_order(sort, order)
-    return page_after(
-        ordering.sorted(records), key=ordering.key, limit=page.limit, cursor=page.cursor,
-        direction=ordering.direction,
+    listed, ordering = ordered_listing(
+        records, fields=ENTITY_SORT_ATTRS, sort=sort, order=order, updated_since=updated_since,
     )
+    return page_after(listed, key=ordering.key, limit=page.limit, cursor=page.cursor, direction=ordering.direction)
 
 
 def build_entity_list_rows(entities: list[EntityRecord], repo: ArtifactRepository) -> list[dict[str, Any]]:

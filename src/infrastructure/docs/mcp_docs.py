@@ -189,11 +189,19 @@ _ASSURANCE_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
         "Security signals",
         (
             "assurance_ingest_security_signals",
+            "assurance_record_vex_assessment",
             "assurance_list_bom_components",
             "assurance_list_vulnerabilities",
             "assurance_security_stats",
             "assurance_security_metrics",
             "assurance_risk_register",
+        ),
+    ),
+    (
+        # A node's references into the architecture model, and the binding that proposes the element a
+        # pending node is to reference. Nothing here is about security signals.
+        "Architecture references",
+        (
             "assurance_register_arch_ref",
             "assurance_remove_arch_ref",
             "assurance_retarget_arch_refs",

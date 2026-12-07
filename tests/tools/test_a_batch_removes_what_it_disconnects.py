@@ -1,8 +1,8 @@
 """The bulk write's transaction core carries an entity removal, after the connections it removes.
 
 Applying a change set needs a removal and the rest of the set in one transaction. The core takes
-`delete_entity` when its caller accepts it, and stages it last; the public tool does not accept it,
-and leaves removal to `artifact_bulk_delete` as its description says.
+`delete_entity` and stages it last; the public tool takes it too, with the same refusal, and leaves
+removal with cascade planning to `artifact_bulk_delete`.
 """
 
 from __future__ import annotations
@@ -73,11 +73,13 @@ def test_a_removal_of_what_is_still_connected_refuses_the_whole_batch(repo: Path
     assert _files(repo) == before
 
 
-def test_the_public_tool_still_leaves_removal_to_the_bulk_delete(repo: Path) -> None:
+def test_the_public_tool_removes_with_the_same_refusal(repo: Path) -> None:
     _source, target = _joined(repo)
+    before = _files(repo)
 
     answer = artifact_bulk_write(items=[{"op": "delete_entity", "artifact_id": target}], dry_run=False,
                                  repo_root=str(repo), detail="full")
 
     assert answer["committed"] is False
-    assert "Unknown op 'delete_entity'" in str(answer["items"])
+    assert "still referenced" in str(answer["items"])
+    assert _files(repo) == before

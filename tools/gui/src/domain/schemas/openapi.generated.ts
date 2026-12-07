@@ -1752,7 +1752,9 @@ export interface paths {
         /**
          * Findings of an anchor's active snapshot
          * @description Vulnerability findings of the anchor's active snapshot, optionally scoped to one
-         *     component by purl or component_id (the component-details view). Exposure-filtered.
+         *     component by purl or component_id (the component-details view), each with its current VEX
+         *     assessment in its engagement (`vex_assessment`), and under ``detail=full`` every revision
+         *     (`vex_revisions`). Exposure-filtered.
          */
         get: operations["assurance_list_security_findings"];
         put?: never;
@@ -2498,7 +2500,8 @@ export interface paths {
         };
         /**
          * Assurance Verify
-         * @description One page of the structural findings this reader may see, errors first, each message once.
+         * @description One page of the structural findings this reader may see, errors first, each message once, with the
+         *     references of the visible nodes whose architecture artifact no longer exists.
          */
         get: operations["assurance_verify_store"];
         put?: never;
@@ -3893,7 +3896,7 @@ export interface paths {
         };
         /**
          * List documents
-         * @description One page of the documents the filters select, by artifact id.
+         * @description One page of the documents the filters select, by artifact id unless `sort` names a field.
          */
         get: operations["documents_list_documents"];
         put?: never;
@@ -6775,6 +6778,31 @@ export interface components {
             status: "draft" | "active" | "completed" | "archived";
         };
         /**
+         * AssuranceArchitectureReferences
+         * @description The references from visible assurance nodes into the architecture model that need attention.
+         *
+         *     ``dangling_refs`` name an artifact that no longer exists: re-target them to the element that replaced
+         *     it, or remove them. ``proxied_refs`` resolve through a promoted element's proxy. Only the references of
+         *     nodes the reader may see are checked or counted, since a reference names its node.
+         */
+        AssuranceArchitectureReferences: {
+            /** Checked */
+            checked: number;
+            /** Dangling */
+            dangling: number;
+            /** Dangling Refs */
+            dangling_refs: components["schemas"]["AssuranceArchRefRecord"][];
+            /** Proxied */
+            proxied: number;
+            /** Proxied Refs */
+            proxied_refs: components["schemas"]["AssuranceProxiedArchRef"][];
+            /**
+             * Store
+             * @enum {string}
+             */
+            store: "locked" | "unlocked";
+        };
+        /**
          * AssuranceArchRefMove
          * @description One reference a re-targeting moves, named by the node that holds it and its kind.
          *
@@ -7616,6 +7644,22 @@ export interface components {
             visibility_limited: boolean;
         };
         /**
+         * AssuranceProxiedArchRef
+         * @description A reference that resolves, but to a promoted element's proxy rather than the element itself.
+         */
+        AssuranceProxiedArchRef: {
+            /** Arch Artifact Id */
+            arch_artifact_id: string;
+            /** Assurance Node Id */
+            assurance_node_id: string;
+            /** Enterprise Id */
+            enterprise_id: string;
+            /** Ref Type */
+            ref_type: string;
+            /** Resolved At */
+            resolved_at: string | null;
+        };
+        /**
          * AssuranceReferenceTypeOption
          * @description One architecture-reference type, with what it means.
          */
@@ -7897,6 +7941,7 @@ export interface components {
          *     every visible finding, not the page; ``total`` counts the findings the pages walk.
          */
         AssuranceVerifyResponse: {
+            architecture_references: components["schemas"]["AssuranceArchitectureReferences"] | null;
             /** Error Count */
             error_count: number;
             /** Info Count */
@@ -13840,6 +13885,39 @@ export interface components {
             group_id?: string | null;
         };
         /**
+         * FindingAssessment
+         * @description What has been judged about one finding: a revision of its engagement's VEX assessment.
+         */
+        FindingAssessment: {
+            /** Author */
+            author: string;
+            /** Justification */
+            justification: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "affected" | "not_affected" | "fixed" | "under_investigation";
+        };
+        /** FindingAssessmentRevision */
+        FindingAssessmentRevision: {
+            /** Author */
+            author: string;
+            /** Created At */
+            created_at: string;
+            /** Justification */
+            justification: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "affected" | "not_affected" | "fixed" | "under_investigation";
+        };
+        /**
          * FmeaCellDismissal
          * @description Who judged this cell not credible, and why.
          *
@@ -13892,6 +13970,20 @@ export interface components {
             state: "untouched" | "not-credible" | "recorded";
         };
         /**
+         * FmeaEvidenceRow
+         * @description One kind of fact about an element, as an occurrence judgement cites it.
+         */
+        FmeaEvidenceRow: {
+            /** Count */
+            count: number;
+            /** Digest */
+            digest: string;
+            /** Kind */
+            kind: string;
+            /** Statement */
+            statement: string;
+        };
+        /**
          * FmeaFactorAssessment
          * @description One recorded judgement about a factor: what was decided, by whom, and why.
          *
@@ -13903,8 +13995,14 @@ export interface components {
         FmeaFactorAssessment: {
             /** Author */
             author: string;
+            /** Awaits Review */
+            awaits_review?: boolean | null;
+            /** Cited Facts */
+            cited_facts?: string[] | null;
             /** Justification */
             justification: string;
+            /** Limited View */
+            limited_view?: boolean | null;
             /** Value */
             value: string;
         };
@@ -13935,7 +14033,8 @@ export interface components {
          *     ``value`` is null when the factor has no value a reader should act on — occurrence is
          *     asserted-only, so it has no derived value to fall back to. ``basis_digest`` is the digest of the
          *     model inputs the derived value came from, published because a judgement applies only while its
-         *     basis still holds and a caller recording one has to send the digest back.
+         *     basis still holds and a caller recording one has to send the digest back. Empty for occurrence, which
+         *     is derived from nothing: a judgement about it names the evidence rows it rests on instead.
          */
         FmeaFactorView: {
             assessment: components["schemas"]["FmeaFactorAssessment"] | null;
@@ -14040,12 +14139,14 @@ export interface components {
             concern_class: string;
             /** Element Id */
             element_id: string;
+            /** Fact Lines */
+            fact_lines: string;
             /** Key */
             key: string;
             /** Next Cursor */
             next_cursor: string | null;
-            /** Rationale Draft */
-            rationale_draft: string;
+            /** Rows */
+            rows: components["schemas"]["FmeaEvidenceRow"][];
             /** Total */
             total: number;
         };
@@ -14122,9 +14223,9 @@ export interface components {
          * FmeaOccurrenceEvidence
          * @description One page of what the model already knows about one element under one concern class.
          *
-         *     ``rationale_draft`` is facts only, one per line, offered to whoever is about to judge an
-         *     occurrence. Nothing in it proposes a rank, which is why a form may pre-fill the rationale and must
-         *     never pre-fill the value.
+         *     ``rows`` is what an author ticks: one row per kind of fact, a sentence with a count and the digest a
+         *     judgement citing it records, every row on every page. ``fact_lines`` is the instances behind the rows,
+         *     one per line. Nothing in either proposes a rank or a rationale: the justification is the author's own.
          *
          *     The evidence grows with the element's neighbourhood, so every read states it a page of facts at a
          *     time: ``total`` counts every fact, and ``next_cursor``, null on the last page, is passed back as
@@ -14136,10 +14237,12 @@ export interface components {
             concern_class: string;
             /** Element Id */
             element_id: string;
+            /** Fact Lines */
+            fact_lines: string;
             /** Next Cursor */
             next_cursor: string | null;
-            /** Rationale Draft */
-            rationale_draft: string;
+            /** Rows */
+            rows: components["schemas"]["FmeaEvidenceRow"][];
             /** Total */
             total: number;
         };
@@ -18927,8 +19030,18 @@ export interface components {
          * SecurityFindingRecord
          * @description One vulnerability finding against a component of an active snapshot of the anchor, carrying the
          *     ``engagement`` of its snapshot.
+         *
+         *     The fields below are this surface's, not the feed's. ``assessed_component_id`` is the component as an
+         *     assessment of this finding names it; ``vex_assessment`` its current assessment, null where nothing has been
+         *     recorded; ``vex_revisions``, at ``detail=full`` only, every revision in recorded order.
          */
         SecurityFindingRecord: {
+            /** Assessed Component Id */
+            assessed_component_id?: string | null;
+            vex_assessment?: components["schemas"]["FindingAssessment"] | null;
+            /** Vex Revisions */
+            vex_revisions?: components["schemas"]["FindingAssessmentRevision"][] | null;
+        } & {
             [key: string]: unknown;
         };
         /**
@@ -19101,8 +19214,15 @@ export interface components {
         };
         /** SetFactorBody */
         SetFactorBody: {
-            /** Basis Digest */
+            /**
+             * Basis Digest
+             * @default
+             */
             basis_digest: string;
+            /** Cited Facts */
+            cited_facts?: {
+                [key: string]: string;
+            } | null;
             /** Factor */
             factor: string;
             /** Justification */
@@ -23433,7 +23553,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Dry-run plan; nothing was deleted */
+            /** @description Dry-run plan, nothing deleted; or a committed deletion's result when it carries warnings, such as the assurance references it leaves pointing at an element that no longer exists */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -23645,7 +23765,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Dry-run plan; nothing was deleted */
+            /** @description Dry-run plan, nothing deleted; or a committed deletion's result when it carries warnings, such as the assurance references it leaves pointing at an element that no longer exists */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -24186,7 +24306,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Dry-run plan; nothing was deleted */
+            /** @description Dry-run plan, nothing deleted; or a committed deletion's result when it carries warnings, such as the assurance references it leaves pointing at an element that no longer exists */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -27176,6 +27296,8 @@ export interface operations {
                 component_id?: string | null;
                 /** @description The `next_cursor` of the previous page; omitted for the first. */
                 cursor?: string | null;
+                /** @description summary: each finding with its current VEX assessment; full: and every revision of it. */
+                detail?: "summary" | "full";
                 /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
                 limit?: number | null;
                 purl?: string | null;
@@ -32544,10 +32666,16 @@ export interface operations {
                 group?: string | null;
                 /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
                 limit?: number | null;
+                /** @description The direction of `sort`. */
+                order?: "asc" | "desc";
                 scope?: string | null;
+                /** @description The field the list is ordered by: name, type, status or last_updated (entities also domain). Unknown or absent orders by artifact id. */
+                sort?: string | null;
                 /** @description Only the diagrams for this stakeholder: an element's artifact id, or the words of a prose entry (compared without case). A diagram applying a viewpoint is for the viewpoint's stakeholders where it names none of its own. */
                 stakeholder?: string | null;
                 status?: string | null;
+                /** @description Only what was written at or after this moment (UTC): YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ. An artifact with no write stamp is left out. */
+                updated_since?: string | null;
             };
             header?: never;
             path?: never;
@@ -34964,8 +35092,14 @@ export interface operations {
                 group?: string | null;
                 /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
                 limit?: number | null;
+                /** @description The direction of `sort`. */
+                order?: "asc" | "desc";
                 scope?: string | null;
+                /** @description The field the list is ordered by: name, type, status or last_updated (entities also domain). Unknown or absent orders by artifact id. */
+                sort?: string | null;
                 status?: string | null;
+                /** @description Only what was written at or after this moment (UTC): YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ. An artifact with no write stamp is left out. */
+                updated_since?: string | null;
             };
             header?: never;
             path?: never;
@@ -35524,10 +35658,14 @@ export interface operations {
                 /** @description Items per page; default 50, at most 200 (a larger number is clamped). */
                 limit?: number | null;
                 meta_ontology?: string | null;
-                order?: string;
+                /** @description The direction of `sort`. */
+                order?: "asc" | "desc";
                 scope?: string | null;
+                /** @description The field the list is ordered by: name, type, status or last_updated (entities also domain). Unknown or absent orders by artifact id. */
                 sort?: string | null;
                 status?: string | null;
+                /** @description Only what was written at or after this moment (UTC): YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ. An artifact with no write stamp is left out. */
+                updated_since?: string | null;
             };
             header?: never;
             path?: never;
@@ -35733,7 +35871,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Dry-run plan; nothing was deleted */
+            /** @description Dry-run plan, nothing deleted; or a committed deletion's result when it carries warnings, such as the assurance references it leaves pointing at an element that no longer exists */
             200: {
                 headers: {
                     [name: string]: unknown;

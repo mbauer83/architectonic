@@ -90,6 +90,11 @@ def ceiling_rank(value: str | None) -> int:
     return TLP_ORDER.index(normalize_tlp(value, default=TLP_CLEAR))
 
 
+def sees_part_of_the_store(ceiling: str | None) -> bool:
+    """Whether a reader with this ceiling may be shown less than the store holds: anything below TLP:RED."""
+    return ceiling is None or ceiling_rank(ceiling) < content_rank(TLP_RED)
+
+
 def exceeds_ceiling(value: str | None, ceiling: str | None) -> bool:
     """True when content at *value* must be withheld from a reader whose ceiling is *ceiling*."""
     return content_rank(value) > ceiling_rank(ceiling)

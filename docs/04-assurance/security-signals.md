@@ -163,6 +163,13 @@ consciously assessed entity indistinguishable from one that was never scanned.
 Counts distinguish affected from open: `3 entities affected · 1 open, 2 suppressed
 by VEX`.
 
+**Each listed finding carries its assessment.** A row of `assurance_list_vulnerabilities`, and of
+`GET /api/assurance/arch-artifacts/{id}/security-findings`, states `vex_assessment`: the current status,
+justification, author and revision of its engagement's assessment, absent where nothing has been
+recorded. `detail='full'` adds `vex_revisions`, every revision in the order it was recorded. A row's
+`assessed_component_id` and `canonical_vulnerability_id` are what `assurance_record_vex_assessment` (MCP)
+and `POST /api/assurance/arch-artifacts/{id}/vex-assessments` name to record a new revision.
+
 **Only active snapshots count as current exposure.** A superseded snapshot is
 history. An entity whose newer scan no longer reports a vulnerability is not
 listed as affected by it.

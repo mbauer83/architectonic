@@ -209,6 +209,8 @@ CREATE TABLE IF NOT EXISTS fmea_factor_assessments (
     justification  TEXT NOT NULL,
     author         TEXT NOT NULL,
     created_at     TEXT NOT NULL,
+    cited_facts    TEXT,
+    limited_view   INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (node_id, factor, basis_digest, revision),
     FOREIGN KEY (node_id) REFERENCES assurance_nodes(node_id) ON DELETE CASCADE
 );
@@ -243,6 +245,12 @@ ASSURANCE_SCHEMA_MIGRATIONS: list[str] = [
     "ALTER TABLE assurance_nodes ADD COLUMN engagement TEXT",
     "ALTER TABLE assurance_edges ADD COLUMN engagement TEXT",
     "ALTER TABLE assurance_groups ADD COLUMN engagement TEXT",
+    # The kinds of fact an occurrence judgement rests on (0.14.0). A judgement recorded before has none, and is
+    # read as resting on no ticked fact and awaiting review (`FactorAssessment.awaits_review`).
+    "ALTER TABLE fmea_factor_assessments ADD COLUMN cited_facts TEXT",
+    # Whether the judgement's author may be shown less than the store holds (0.14.0): its digest is of the whole
+    # store, so it is held to everything, and it says it was made from part of it.
+    "ALTER TABLE fmea_factor_assessments ADD COLUMN limited_view INTEGER NOT NULL DEFAULT 0",
     # `provided` became two guidewords (see src/domain/assurance/uca_guidewords.py). It meant "provided when
     # it should not be", so every existing UCA carrying it is an unsafe-context finding; nothing maps
     # to the new incorrect-command guideword, which had no home before. Idempotent: the legacy values
@@ -258,7 +266,7 @@ ASSURANCE_SCHEMA_MIGRATIONS: list[str] = [
 # first-run DDL, and the schema script is `IF NOT EXISTS`-guarded throughout, so a development store
 # adopts them on its next unlock. A migration entry would be dead code from the day it shipped.
 # The version still moves, so a store carries a record of which shape it was created with.
-SCHEMA_VERSION = "7"
+SCHEMA_VERSION = "8"  # 8: what a factor judgement rests on, and whether its author saw all of it (0.14.0)
 
 # Archive-only schema — used when the archive needs a separate local SQLite file
 # (non-SQLCipher store backends: pocketbase, private-git).

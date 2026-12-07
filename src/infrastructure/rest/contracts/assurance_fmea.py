@@ -31,6 +31,14 @@ class FmeaFactorAssessment(Closed):
     value: str
     author: str
     justification: str
+    #: Occurrence only: the kinds of fact the judgement rests on, as its author ticked them.
+    cited_facts: list[str] | None = None
+    #: Occurrence only: recorded against the whole list of facts before its author could tick any, and read
+    #: as resting on none until someone judges again.
+    awaits_review: bool | None = None
+    #: Stated, true, where the author may be shown less than the store holds: the judgement is held to the whole
+    #: store's picture, and was made from part of it.
+    limited_view: bool | None = None
 
 
 class FmeaFactorView(Closed):
@@ -39,7 +47,8 @@ class FmeaFactorView(Closed):
     ``value`` is null when the factor has no value a reader should act on — occurrence is
     asserted-only, so it has no derived value to fall back to. ``basis_digest`` is the digest of the
     model inputs the derived value came from, published because a judgement applies only while its
-    basis still holds and a caller recording one has to send the digest back.
+    basis still holds and a caller recording one has to send the digest back. Empty for occurrence, which
+    is derived from nothing: a judgement about it names the evidence rows it rests on instead.
     """
 
     value: str | None
@@ -106,12 +115,21 @@ class FmeaCellView(Closed):
     failure_modes: list[FmeaFailureModeView]
 
 
+class FmeaEvidenceRow(Closed):
+    """One kind of fact about an element, as an occurrence judgement cites it."""
+
+    kind: str
+    statement: str
+    count: int
+    digest: str
+
+
 class FmeaOccurrenceEvidence(Closed):
     """One page of what the model already knows about one element under one concern class.
 
-    ``rationale_draft`` is facts only, one per line, offered to whoever is about to judge an
-    occurrence. Nothing in it proposes a rank, which is why a form may pre-fill the rationale and must
-    never pre-fill the value.
+    ``rows`` is what an author ticks: one row per kind of fact, a sentence with a count and the digest a
+    judgement citing it records, every row on every page. ``fact_lines`` is the instances behind the rows,
+    one per line. Nothing in either proposes a rank or a rationale: the justification is the author's own.
 
     The evidence grows with the element's neighbourhood, so every read states it a page of facts at a
     time: ``total`` counts every fact, and ``next_cursor``, null on the last page, is passed back as
@@ -121,7 +139,8 @@ class FmeaOccurrenceEvidence(Closed):
 
     element_id: str
     concern_class: str
-    rationale_draft: str
+    fact_lines: str
+    rows: list[FmeaEvidenceRow]
     total: int
     next_cursor: str | None
 

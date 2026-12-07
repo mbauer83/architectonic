@@ -22,7 +22,7 @@ from src.domain.ontology_representation.profile_registry import ProfileRegistry
 from src.domain.ontology_representation.purpose_line_elements import PurposeLineElements
 from src.domain.ontology_representation.specializations import (
     SpecializationCatalog,
-    merge_specialization_catalogs,
+    merge_declared_catalogs,
     overlay_specialization_guidance,
 )
 from src.domain.ontology_representation.target_state_relations import TargetStateRelations
@@ -290,9 +290,9 @@ def load_archimate_4_module(
         load_module_specializations(package_dir, META_ONTOLOGY_ALIAS),
         _specialization_guidance_entries(overlay),
     )
-    specialization_catalog = merge_specialization_catalogs(
-        module_specializations,
-        specializations or SpecializationCatalog.empty(),
+    specialization_catalog = merge_declared_catalogs(
+        (str(package_dir / "specializations.yaml"), module_specializations),
+        ("a repository's .arch-repo/specializations.yaml", specializations or SpecializationCatalog.empty()),
     )
     _validate_specialization_parents(specialization_catalog, entity_types, connection_types)
 

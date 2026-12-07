@@ -264,6 +264,8 @@ class ConfidentialAssuranceStore(Protocol):
         value: str,
         justification: str,
         author: str,
+        cited_facts: str | None = None,
+        limited_view: bool = False,
     ) -> dict[str, object]:
         """Append one immutable factor revision, allocating its revision number.
 

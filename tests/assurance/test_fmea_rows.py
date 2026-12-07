@@ -300,8 +300,10 @@ class TestACellPublishesWhatRecordingAJudgementNeeds:
     def test_every_factor_carries_its_basis_digest(self) -> None:
         factors = self._cell()["factors"]
 
-        for name in ("severity", "occurrence", "detectability"):
+        for name in ("severity", "detectability"):
             assert factors[name]["basis_digest"], f"{name} publishes no digest to record against"
+        # Occurrence is derived from nothing: a judgement about it names the evidence rows it rests on (B128).
+        assert factors["occurrence"]["basis_digest"] == ""
 
     def test_a_derived_factor_digest_is_stable_between_reads(self) -> None:
         """A digest that varied per read would make every judgement stale the moment it was filed."""
@@ -312,7 +314,7 @@ class TestACellPublishesWhatRecordingAJudgementNeeds:
     def test_the_published_digest_is_the_one_an_assessment_is_matched_against(self) -> None:
         """The contract in one assertion: record against the digest the cell published, and the
         judgement applies."""
-        digest = self._cell()["factors"]["occurrence"]["basis_digest"]
+        digest = self._cell()["factors"]["detectability"]["basis_digest"]
         nodes = [
             _node("CSN@1", "control-structure-node"),
             _node("FMD@1", "failure-mode", failure_type="no-function"),
@@ -322,8 +324,8 @@ class TestACellPublishesWhatRecordingAJudgementNeeds:
         refs = [_ref("CSN@1", "APP@store"), _ref("FMD@1", "APP@store")]
         edges = [_edge("FMD@1", "leads-to", "HAZ@1"), _edge("HAZ@1", "leads-to", "LSS@1")]
         judged = FactorAssessment(
-            node_id="FMD@1", factor="occurrence", basis_digest=digest, revision=1,
-            value="likely", justification="observed twice in a fortnight", author="analyst",
+            node_id="FMD@1", factor="detectability", basis_digest=digest, revision=1,
+            value="high", justification="the pump's own pressure alarm catches it", author="analyst",
             created_at="2026-07-26T00:00:00Z",
         )
 
@@ -334,8 +336,8 @@ class TestACellPublishesWhatRecordingAJudgementNeeds:
         assert isinstance(cells, list)
         cell = _only(next(c for c in cells if c["guideword"] == "no-function"))
 
-        assert cell["factors"]["occurrence"]["value"] == "likely"
-        assert cell["factors"]["occurrence"]["basis"] == "asserted"
+        assert cell["factors"]["detectability"]["value"] == "high"
+        assert cell["factors"]["detectability"]["basis"] == "asserted"
 
 
 def _node_ids_under(value: object) -> set[str]:

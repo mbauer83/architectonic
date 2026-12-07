@@ -62,13 +62,21 @@ Severity and detectability are then **derived** from those links, so most rows n
 at all. `assurance_set_fmea_factor` is for the two cases that do: asserting an occurrence, which
 nothing in the model measures, and correcting a derivation that is wrong for this particular failure.
 
-Every assertion requires a `justification`, an `author`, and a `basis_digest`. The digest names the
-picture of the model the judgement was made against, and an assertion applies **only while it still
-matches** — so read it with `assurance_fmea_factors`, which answers for any failure mode and says
-where it stands in the matrix, or from the `factor_report` that `assurance_read_node` returns for a
-failure mode. It cannot be invented: a judgement filed against a
-digest that never matched is kept but never applies, and since occurrence has no derived value to
-fall back on, that row stays undecidable however carefully it was judged.
+Every assertion requires a `justification`; the server records its author. A severity or
+detectability correction also requires a `basis_digest`, which names the picture of the model the
+judgement was made against; it applies **only while it still matches**. Read it with
+`assurance_fmea_factors`, which answers for any failure mode and says where it stands in the matrix,
+or from the `factor_report` that `assurance_read_node` returns for a failure mode. A digest is of the
+whole store, so every reader is offered the same one, and a judgement recorded by someone who may see
+less than the store holds is marked `limited_view`.
+
+An occurrence takes no digest. It names the rows of the failure mode's `occurrence_evidence` it rests
+on, in `cited_facts`: each row's `kind` with the `digest` it was read with. Each row is one kind of fact
+stated as a sentence with a count; for dependents and shared causes the digest covers the count's band,
+so a judgement stops applying when a count crosses a band, a new shared ancestor appears, or another
+cited statement changes. `{}` is a judgement resting on none of the model's facts, which is legitimate.
+An occurrence recorded before 0.14.0 rests on no cited row and reports `awaits_review` until someone
+judges it again.
 
 A factor sets a priority band, so an unexplained value is one nobody can defend in review; and a
 judgement whose basis has since moved is marked stale rather than left silently in force.
@@ -124,10 +132,11 @@ judgement whose basis has since moved is marked stale rather than left silently 
 | Failure modes | `assurance_set_fmea_factor` | Write | Record a human judgement of one failure-mode factor, as a new immutable revision. |
 | Supply chain / AIBOM | `assurance_reconcile_aibom` | Read-only | Diff a modeled AI-BOM (from the architecture model) against a discovered one (from a runtime discovery tool or an imported BOM file). |
 | Security signals | `assurance_ingest_security_signals` | Destructive | Ingest security signals for one architecture anchor: submit a CycloneDX BOM document (and, optionally, the OSV advisory records for its components) as a single ingest, producing a new ACTIVE signal snapshot that supersedes the anchor's previous one. |
-| Security signals | `assurance_register_arch_ref` | Write | Record an assurance→architecture cross-reference. |
-| Security signals | `assurance_remove_arch_ref` | Destructive | Remove one assurance→architecture cross-reference, named by the three values it was registered with. |
-| Security signals | `assurance_retarget_arch_refs` | Write | Move every assurance→architecture cross-reference you can change from one architecture element to another — for an element that was merged into another one. |
-| Security signals | `assurance_model_this` | Read-only | Propose an architecture entity to bind an unbound-pending control-structure-node. |
+| Security signals | `assurance_record_vex_assessment` | Write | Record what has been judged about one vulnerability finding, as a new immutable revision of its VEX assessment in the engagement addressed. |
+| Architecture references | `assurance_register_arch_ref` | Write | Record an assurance→architecture cross-reference. |
+| Architecture references | `assurance_remove_arch_ref` | Destructive | Remove one assurance→architecture cross-reference, named by the three values it was registered with. |
+| Architecture references | `assurance_retarget_arch_refs` | Write | Move every assurance→architecture cross-reference you can change from one architecture element to another — for an element that was merged into another one. |
+| Architecture references | `assurance_model_this` | Read-only | Propose an architecture entity to bind an unbound-pending control-structure-node. |
 | Other | `assurance_add_analysis_member` | Write | Draw an existing node into an analysis that did not author it, so one method can reason over another's work without copying it — an FMEA enumerating failure modes against the control-structure nodes an STPA identified. |
 | Other | `assurance_assign_provenance` | Write | Record which analysis produced a node — the ONLY way to set provenance, and only for a node that has none. |
 | Other | `assurance_create_group` | Write | Create a group that files assurance analyses. |

@@ -910,6 +910,19 @@ ASSURANCE_WRITE_CALLS: tuple[WriteCall, ...] = (
             "justification": "Recorded by the MCP write walk against the digest the matrix reported.",
         },
     ),
+    # ── a VEX assessment of the fixture's own finding, before this walk ingests a snapshot of its own
+    #    that would supersede the one reporting it ──────────────────────────────────────────────────
+    WriteCall(
+        "assurance_record_vex_assessment",
+        lambda c: {
+            "anchor_entity_id": c.workspace.assurance.security_anchor,
+            # The package vocabulary's name for the component, as a finding row states it.
+            "canonical_component_id": c.workspace.assurance.security_component_purl,
+            "canonical_vulnerability_id": c.workspace.assurance.vulnerability,
+            "vex_status": "under_investigation",
+            "justification": "Recorded by the MCP write walk.",
+        },
+    ),
     # ── security signals: ingested, then the snapshot removed ─────────────────────────────────────
     WriteCall(
         "assurance_ingest_security_signals",

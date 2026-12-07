@@ -29,7 +29,10 @@ FMEA_ASSESSMENTS_DIR = "fmea-assessments"
 #: Collection name used by the REST backend.
 FMEA_ASSESSMENTS_COLLECTION = "fmea_factor_assessments"
 
-_FIELDS = ("node_id", "factor", "basis_digest", "revision", "value", "justification", "author", "created_at")
+_FIELDS = (
+    "node_id", "factor", "basis_digest", "revision", "value", "justification", "author", "created_at", "cited_facts",
+    "limited_view",
+)
 
 
 def new_assessment_record(
@@ -41,6 +44,8 @@ def new_assessment_record(
     value: str,
     justification: str,
     author: str,
+    cited_facts: str | None = None,
+    limited_view: bool = False,
 ) -> dict[str, object]:
     return {
         "node_id": node_id,
@@ -51,6 +56,10 @@ def new_assessment_record(
         "justification": justification,
         "author": author,
         "created_at": _now_iso(),
+        # The kinds of fact an occurrence judgement rests on, as a JSON list; None for every other factor.
+        "cited_facts": cited_facts,
+        # Recorded by someone who may be shown less than the store holds.
+        "limited_view": 1 if limited_view else 0,
     }
 
 
@@ -115,6 +124,8 @@ class SqlFmeaAssessmentMixin:
         value: str,
         justification: str,
         author: str,
+        cited_facts: str | None = None,
+        limited_view: bool = False,
     ) -> dict[str, object]:
         conn = self._conn()
         existing = conn.execute(
@@ -130,6 +141,8 @@ class SqlFmeaAssessmentMixin:
             value=value,
             justification=justification,
             author=author,
+            cited_facts=cited_facts,
+            limited_view=limited_view,
         )
         conn.execute(
             f"INSERT INTO fmea_factor_assessments ({', '.join(_FIELDS)}) "
@@ -194,6 +207,8 @@ class FileFmeaAssessmentMixin:
         value: str,
         justification: str,
         author: str,
+        cited_facts: str | None = None,
+        limited_view: bool = False,
     ) -> dict[str, object]:
         self._require_unlocked()
         existing = [
@@ -210,6 +225,8 @@ class FileFmeaAssessmentMixin:
             value=value,
             justification=justification,
             author=author,
+            cited_facts=cited_facts,
+            limited_view=limited_view,
         )
         directory = self._assessment_dir()
         directory.mkdir(parents=True, exist_ok=True)
@@ -260,6 +277,8 @@ class RestFmeaAssessmentMixin:
         value: str,
         justification: str,
         author: str,
+        cited_facts: str | None = None,
+        limited_view: bool = False,
     ) -> dict[str, object]:
         client = self._require_unlocked()
         params: dict[str, str | int] = {"perPage": 500}
@@ -274,6 +293,8 @@ class RestFmeaAssessmentMixin:
             value=value,
             justification=justification,
             author=author,
+            cited_facts=cited_facts,
+            limited_view=limited_view,
         )
         created = client.post(self._assessment_url(), json=record)
         created.raise_for_status()

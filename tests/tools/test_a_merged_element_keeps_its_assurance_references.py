@@ -47,13 +47,35 @@ def _dangling(verification: dict[str, Any]) -> list[dict[str, Any]]:
     return list(verification["architecture_references"]["dangling_refs"])
 
 
-def _rest_dry_run_delete(url: str, artifact_id: str) -> dict[str, Any]:
+def _rest_delete(url: str, artifact_id: str, *, dry_run: bool = True) -> tuple[int, dict[str, Any] | None]:
     request = urllib.request.Request(  # noqa: S310 - the fixture backend's own loopback address
-        f"{url}/api/entities/{urllib.parse.quote(artifact_id, safe='')}?dry_run=true", method="DELETE",
+        f"{url}/api/entities/{urllib.parse.quote(artifact_id, safe='')}?dry_run={str(dry_run).lower()}",
+        method="DELETE",
     )
     with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
+        body = response.read()
+        return response.status, (dict(json.loads(body)) if body else None)
+
+
+def _rest_dry_run_delete(url: str, artifact_id: str) -> dict[str, Any]:
+    status, answer = _rest_delete(url, artifact_id)
+    assert status == 200 and answer is not None
+    return answer
+
+
+def _rest_verification(url: str) -> dict[str, Any]:
+    with urllib.request.urlopen(f"{url}/api/assurance/verify?limit=1", timeout=30) as response:  # noqa: S310
         assert response.status == 200
         return dict(json.loads(response.read()))
+
+
+async def _committed_delete(url: str, artifact_id: str, transport: str) -> dict[str, Any]:
+    """The committed deletion's answer over `transport`; over REST, the status travels with it."""
+    if transport == "mcp":
+        arguments = {"artifact_id": artifact_id, "dry_run": False}
+        return await _call(url, write_walk.MOUNT, "artifact_delete_entity", arguments)
+    status, answer = _rest_delete(url, artifact_id, dry_run=False)
+    return {**(answer or {}), "status": status}
 
 
 async def _component(url: str, name: str) -> str:
@@ -75,10 +97,12 @@ async def _bound_node(url: str, analysis: str, node_type: str, name: str, elemen
     return node
 
 
-async def _story(url: str, workspace: Any, *, retarget: bool) -> dict[str, Any]:
+async def _story(
+    url: str, workspace: Any, *, retarget: bool, committed_over: str = "mcp", label: str = "",
+) -> dict[str, Any]:
     """Bind two nodes to an element, merge it into another, delete it; what each step answered."""
-    replaced = await _component(url, "Merge Story Replaced Bridge")
-    survivor = await _component(url, "Merge Story Surviving Bridge")
+    replaced = await _component(url, f"Merge Story Replaced Bridge{label}")
+    survivor = await _component(url, f"Merge Story Surviving Bridge{label}")
     analysis = workspace.assurance.analysis
     controller = await _bound_node(url, analysis, "control-structure-node", "Merge story controller", replaced)
     hazard = await _bound_node(url, analysis, "hazard", "Merge story hazard", replaced)
@@ -99,14 +123,17 @@ async def _story(url: str, workspace: Any, *, retarget: bool) -> dict[str, Any]:
         moved = await _call(
             url, write_walk.ASSURANCE_MOUNT, "assurance_retarget_arch_refs", {**move, "dry_run": False},
         )
-    deleted = await _call(
-        url, write_walk.MOUNT, "artifact_delete_entity", {"artifact_id": replaced, "dry_run": False},
-    )
+    deleted = await _committed_delete(url, replaced, committed_over)
     after = _dangling(await _call(url, "assurance-read", "assurance_verify", {}))
     return {
         "replaced": replaced, "survivor": survivor, "controller": controller, "hazard": hazard,
         "before": before, "told": told, "preview": preview, "moved": moved, "deleted": deleted, "after": after,
+        "after_over_rest": _dangling(_rest_verification(url)),
     }
+
+
+def _stated(ref: dict[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in ref.items() if value is not None}
 
 
 def _notes(answer: dict[str, Any]) -> list[str]:
@@ -150,18 +177,34 @@ def test_references_are_retargeted_before_the_merged_element_is_deleted() -> Non
 
 @pytest.mark.slow_walk
 def test_a_deletion_without_retargeting_is_not_refused_and_says_what_it_leaves() -> None:
-    """A retired element is deleted legitimately: the answer reports the references and removes none."""
+    """A retired element is deleted legitimately: the answer reports the references and removes none.
+
+    Told on either transport: a committed REST deletion that leaves references dangling answers 200 with
+    the same result and warning MCP answers, where one with nothing to say answers 204. And the REST
+    verification lists the dangling references MCP's does.
+    """
     import anyio
 
-    async def told() -> dict[str, Any]:
-        return await _story(backend.base_url, backend.workspace, retarget=False)
+    async def told() -> tuple[list[dict[str, Any]], tuple[int, dict[str, Any] | None]]:
+        stories = [
+            await _story(backend.base_url, backend.workspace, retarget=False, committed_over=transport, label=label)
+            for transport, label in (("mcp", ""), ("rest", " Over REST"))
+        ]
+        unreferenced = await _component(backend.base_url, "Merge Story Unreferenced Element")
+        return stories, _rest_delete(backend.base_url, unreferenced, dry_run=False)
 
     with fixture_backend() as backend:
-        story = anyio.run(told)
+        stories, silent = anyio.run(told)
 
-    assert story["deleted"]["wrote"] is True
-    (note,) = _notes(story["deleted"])
-    assert story["controller"] in note and story["hazard"] in note
-    assert {ref["assurance_node_id"] for ref in _naming(story["after"], story)} == {
-        story["controller"], story["hazard"],
-    }
+    for story in stories:
+        assert story["deleted"]["wrote"] is True
+        (note,) = _notes(story["deleted"])
+        assert story["controller"] in note and story["hazard"] in note
+        assert {ref["assurance_node_id"] for ref in _naming(story["after"], story)} == {
+            story["controller"], story["hazard"],
+        }
+        # A tool result leaves out nested nulls (an unresolved reference's `resolved_at`); REST states them.
+        assert [_stated(ref) for ref in story["after_over_rest"]] == story["after"]
+    assert stories[1]["deleted"]["status"] == 200
+    assert silent == (204, None), "a committed deletion with nothing to say still answers no content"
+

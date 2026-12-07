@@ -15,14 +15,22 @@ from src.domain.provisional_reference import alias_of
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.mcp.artifact_mcp.edit_tools import _require_registry, _resolve
+from src.infrastructure.mcp.artifact_mcp.write._common import preview
 from src.infrastructure.verification.verifier_factory import build_artifact_verifier
 
 from .staged_inventory import CandidateInventoryPort
 from .staged_state import staged_registry
 
 KNOWN_DELETE_OPS = frozenset({"delete_entity", "delete_connection", "delete_document", "delete_diagram"})
-KNOWN_OPS = frozenset({
-    "create_entity", "create_document", "add_connection", "edit_entity", "edit_connection",
+#: What a change set writes: entities and connections, and the removal of either.
+CHANGE_SET_OPS = frozenset({
+    "create_entity", "add_connection", "edit_entity", "edit_connection", "delete_entity",
+})
+#: What the public batch carries in one transaction: the model, the documents written about it and the
+#: diagrams that draw it, and the removal of any of them.
+KNOWN_OPS = CHANGE_SET_OPS | frozenset({
+    "create_document", "edit_document", "create_diagram", "edit_diagram",
+    "delete_connection", "delete_document", "delete_diagram",
 })
 
 #: The wire envelope: what an item is, and what the caller calls it. Accepted on every op, and
@@ -56,6 +64,18 @@ KNOWN_ITEM_FIELDS: dict[str, frozenset[str]] = {
     # `operation` selects update or removal. It is a mode on the request, not a field of the
     # connection, so it stays with the decoder alongside the envelope.
     "edit_connection": _ENVELOPE | catalogue.editable("connection") | frozenset({"operation"}),
+    "edit_document": _ENVELOPE | catalogue.editable("document"),
+    # A create states the body it draws; generating one from a selection is the single tool's, which
+    # reads the committed model to choose it.
+    "create_diagram": (
+        _ENVELOPE | (catalogue.CONTENT["diagram"] - {"edge_labels", "manual_layout"})
+        | frozenset({"artifact_id", "diagram_type", "connection_inference", "auto_include_stereotypes"})
+    ),
+    "edit_diagram": _ENVELOPE | catalogue.editable("diagram"),
+    "delete_entity": _ENVELOPE | catalogue.ADDRESSING["entity"],
+    "delete_connection": _ENVELOPE | catalogue.ADDRESSING["connection"],
+    "delete_document": _ENVELOPE | catalogue.ADDRESSING["document"],
+    "delete_diagram": _ENVELOPE | catalogue.ADDRESSING["diagram"],
 }
 
 
@@ -117,6 +137,14 @@ def normalize_staged_result(
         out["error"] = diagnostic_text(error, (staged_root, live_root))
     if dry_run or not committed:
         out["wrote"] = False
+    # The file the item wrote, as the staged batch leaves it, shown on a dry run against the live file
+    # it would replace: the change to a file that exists, the whole of one that does not.
+    if dry_run and isinstance(label := out.get("path"), str) and (staged := staged_root / label).is_file():
+        live = live_root / label
+        out.update(preview(
+            staged.read_text(encoding="utf-8"), live.read_text(encoding="utf-8") if live.is_file() else None,
+            label=label,
+        ))
     out.pop("dry_run", None)
     # Strip per-item verification when passing — batch-level verification covers this
     verification = out.get("verification")

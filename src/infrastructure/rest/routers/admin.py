@@ -19,6 +19,7 @@ from src.infrastructure.advice_wire import ACCEPTED_ADVICE_DESCRIPTION, Accepted
 from src.infrastructure.rest.contracts.platform import ServerInfoResponse
 from src.infrastructure.rest.dependencies import caller_administers_the_deployment, runtime_catalogs_dependency
 from src.infrastructure.rest.routers import state as s
+from src.infrastructure.rest.routers._deletion_answer import DELETION_WITH_RESULT, deletion_answer
 from src.infrastructure.rest.routers._openapi import WRITE_RESPONSES, WriteResultResponse
 
 router = APIRouter(prefix="/admin/api", tags=["admin"])
@@ -40,7 +41,7 @@ _ADMIN_CREATE_RESPONSES: dict[int | str, Any] = {
 #: The dry-run outcome answers 200 with its plan.
 _ADMIN_DELETE_RESPONSES: dict[int | str, Any] = {
     **WRITE_RESPONSES,
-    200: {"model": WriteResultResponse, "description": "Dry-run plan; nothing was deleted"},
+    200: {"model": WriteResultResponse, "description": DELETION_WITH_RESULT},
 }
 
 
@@ -55,14 +56,6 @@ def _created(result: Any, response: Response, location: str) -> dict[str, Any]:
     else:
         response.status_code = status.HTTP_200_OK
     return s.write_result_to_dict(result)
-
-
-def _deleted(result: Any, response: Response, *, dry_run: bool) -> dict[str, Any] | None:
-    """204 with no body when it deleted; 200 with the plan when it was a dry run."""
-    if dry_run:
-        response.status_code = status.HTTP_200_OK
-        return s.write_result_to_dict(result)
-    return None
 
 
 def _require_admin() -> None:
@@ -219,7 +212,7 @@ def admin_delete_entity(
         )
     except ValueError as e:
         raise HTTPException(400, str(e))
-    return _deleted(result, response, dry_run=dry_run)
+    return deletion_answer(result, response, dry_run=dry_run)
 
 
 # ── Connection endpoints (enterprise) ────────────────────────────────────────
@@ -297,7 +290,7 @@ def admin_remove_connection(
         )
     except ValueError as e:
         raise HTTPException(400, str(e))
-    return _deleted(result, response, dry_run=dry_run)
+    return deletion_answer(result, response, dry_run=dry_run)
 
 
 # ── Diagram endpoints (enterprise) ───────────────────────────────────────────
@@ -395,4 +388,4 @@ def admin_delete_diagram(
         )
     except ValueError as e:
         raise HTTPException(400, str(e))
-    return _deleted(result, response, dry_run=dry_run)
+    return deletion_answer(result, response, dry_run=dry_run)

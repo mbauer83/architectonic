@@ -122,7 +122,7 @@ class TestRowsAreReadAndEdited:
         )
 
         assert (answered["dry_run"], answered["wrote"], answered["added_row_ids"]) == (True, False, ["S3"])
-        assert "| S3 | x | | | | test | |" in answered["content"] and authored.stored() == before
+        assert "+| S3 | x | | | | test | |" in answered["diff"] and authored.stored() == before
 
     def test_the_second_change_to_one_row_is_refused_naming_both_values(self, authored: _Authored) -> None:
         read_by_both = authored.rows("stressors")["S1"]

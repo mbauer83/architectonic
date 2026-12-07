@@ -18,7 +18,9 @@ from __future__ import annotations
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
 from src.application.assurance.exposure import exposure_policy_of
+from src.application.response_contract import Detail
 from src.application.response_shaping import project_page, records_page
+from src.application.security_signals.vex_reads import assessed_findings_page
 from src.domain.paging import PageRequest
 from src.infrastructure.assurance.anchor_reader import signal_anchor
 from src.infrastructure.mcp.assurance_mcp.context import get_assurance_context
@@ -80,12 +82,17 @@ def register_security_read_tools(server: MCPServer) -> None:
             "assurance_security_stats.assessed_entities), or pass one to scope to a single entity. "
             "Optionally scope to one component by purl or component_id. Exposure-filtered; a "
             "finding is hidden when its component is. Requires the assurance store to be unlocked. "
+            "Each finding states vex_assessment, its current VEX assessment in its engagement (status, "
+            "justification, author, revision), absent where nothing you may see has judged it; "
+            "detail='full' adds vex_revisions, every revision in recorded order. assessed_component_id "
+            "and canonical_vulnerability_id are what assurance_record_vex_assessment names. "
             "One page of findings, by id. " + _PARTIAL_HINT + PAGE_HINT + FIELDS_HINT
         ),
         annotations=READ_ONLY,
     )
     def assurance_list_vulnerabilities(
         assessed_entity_id: str | None = None, purl: str | None = None, component_id: str | None = None,
+        detail: Detail = "summary",
         limit: int | None = None, cursor: str | None = None, fields: list[str] | None = None,
     ) -> dict[str, object]:
         from src.application.security_signals.signals_read import (  # noqa: PLC0415
@@ -108,7 +115,7 @@ def register_security_read_tools(server: MCPServer) -> None:
         )
         page = PageRequest(limit=page_size("assurance_list_vulnerabilities", limit), cursor=cursor)
         return project_page({
-            **records_page(findings, page, by=("finding_id",)),
+            **assessed_findings_page(findings, page, detail, store=ctx.vex_store, policy=policy),
             "visibility_limited": policy.scope().visibility_limited,
         }, fields)
 

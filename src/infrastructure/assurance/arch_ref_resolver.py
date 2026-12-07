@@ -31,6 +31,7 @@ from typing import TYPE_CHECKING, Protocol
 from src.application.modeling.enterprise_reference import proxied_target
 
 if TYPE_CHECKING:
+    from src.application.assurance.exposure import AssuranceExposurePolicy
     from src.application.assurance.ports import ConfidentialAssuranceStore
     from src.domain.ontology_representation.artifact_types import EntityRecord
 
@@ -103,3 +104,22 @@ def dangling_arch_refs(
         "proxied": len(proxied),
         "proxied_refs": proxied,
     }
+
+
+def architecture_reference_report(
+    assurance_store: ConfidentialAssuranceStore,
+    policy: AssuranceExposurePolicy,
+    artifact_store: ArchitectureEntityLookup | None,
+) -> dict[str, object] | None:
+    """The dangling and proxied references of the nodes `policy` admits, as every verification answers them.
+
+    The one place a verification transport asks this, so the MCP tool and the REST route cannot differ
+    about which references a reader is told of. `None` when no architecture model is loaded beside the
+    store: nothing could be looked up, and "none dangle" would be a claim this cannot make.
+    """
+    if artifact_store is None:
+        return None
+    visible, _withheld = policy.filter_nodes(assurance_store.list_nodes())
+    return dangling_arch_refs(
+        assurance_store, artifact_store, visible_node_ids=frozenset(str(node["node_id"]) for node in visible),
+    )

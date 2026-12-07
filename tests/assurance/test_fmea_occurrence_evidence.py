@@ -50,11 +50,11 @@ class TestTheValueIsNeverSuggested:
 
         assert not {"value", "suggested_value", "occurrence", "estimate"} & set(vars(evidence))
 
-    def test_the_rationale_draft_contains_no_scale_member(self) -> None:
+    def test_the_fact_lines_contains_no_scale_member(self) -> None:
         from src.domain.assurance.fmea_factors import OCCURRENCE_SCALE
 
         edges = [_edge("APP@2", "archimate-serving", "APP@1")]
-        draft = occurrence_evidence("APP@1", concern_class="safety", edges=edges).rationale_draft()
+        draft = occurrence_evidence("APP@1", concern_class="safety", edges=edges).fact_lines()
 
         assert not [member for member in OCCURRENCE_SCALE if member in draft]
 
@@ -178,7 +178,7 @@ class TestVulnerabilitiesAreANarrowInput:
         evidence = occurrence_evidence("APP@1", concern_class="safety", edges=edges)
 
         assert "dependents" in _kinds(evidence)
-        assert evidence.rationale_draft()
+        assert evidence.fact_lines()
 
     def test_the_security_snapshot_enters_the_basis_only_for_security(self) -> None:
         """So a new disclosure retires a security judgement and leaves safety judgements alone."""
@@ -218,3 +218,27 @@ class TestTheBasisTracksWhatWasCited:
         ).basis
 
         assert before != after
+
+
+class TestTheRowsAnAuthorTicks:
+    """B128: one row per kind of fact, whose digest covers its statement, banded where the count churns."""
+
+    def _served_by(self, count: int) -> OccurrenceEvidence:
+        edges = [_edge(f"APP@client{i}", "archimate-serving", "APP@store") for i in range(count)]
+        return occurrence_evidence("APP@store", concern_class="", edges=edges)
+
+    def test_one_row_per_kind_stated(self) -> None:
+        evidence = self._served_by(4)
+
+        assert [row.kind for row in evidence.rows] == sorted(set(_kinds(evidence)), key=_kinds(evidence).index)
+
+    def test_a_count_within_its_band_keeps_the_digest(self) -> None:
+        assert self._served_by(11).row_digests()["dependents"] == self._served_by(12).row_digests()["dependents"]
+
+    def test_a_count_crossing_a_band_changes_it(self) -> None:
+        assert self._served_by(9).row_digests()["dependents"] != self._served_by(10).row_digests()["dependents"]
+
+    def test_the_statement_states_the_exact_count(self) -> None:
+        row = next(row for row in self._served_by(12).rows if row.kind == "dependents")
+
+        assert (row.count, row.statement.startswith("12 typed dependent(s)")) == (12, True)

@@ -127,6 +127,8 @@ def _placeholder_workspace() -> FixtureWorkspace:
             "assurance_failure_mode": ["<assurance-failure-mode>"],
             "assurance_edge_conn_type": ["<assurance-conn-type>"],
             "assurance_security_anchor": ["<assurance-anchor-entity>"],
+            "assurance_security_component_purl": ["<assurance-component-purl>"],
+            "assurance_vulnerability": ["<assurance-vulnerability>"],
             "assurance_analysis": ["<assurance-analysis>"],
         },
     )

@@ -24,6 +24,7 @@ from src.domain.markdown_table import (
     tables_in,
     text_lines,
     unescape_cell,
+    with_rows,
 )
 
 PROPERTIES_HEADING = "## Properties"
@@ -68,6 +69,39 @@ def read_properties(text: str) -> dict[str, str] | None:
         for row in table.rows
         if row[0] != _NO_PROPERTIES
     }
+
+
+def without_unstated_values(text: str) -> str | None:
+    """*text* without the Properties rows whose value cell is empty, or `None` when it has none.
+
+    An empty cell states nothing, and the write path has not written one since 0.13.0; a file of the
+    earlier shape makes its first edit carry an unrelated change to the table. Every other byte is kept.
+    A table left with no rows takes the placeholder row, as the writer would spell it.
+    """
+    lines = text_lines(text)
+    starts = [at for at, line in enumerate(lines) if line.strip() == PROPERTIES_HEADING]
+    if not starts:
+        return None
+    start = starts[0]
+    end = next(
+        (at for at in range(start + 1, len(lines)) if lines[at].strip().startswith(_SECTION_ENDS)), len(lines),
+    )
+    in_section = [
+        table for table in tables_in(text)
+        if start < table.first_line < end and len(table.header) >= len(_HEADER)
+    ]
+    edited = text
+    for table in reversed(in_section):
+        empty = [at for at, row in enumerate(table.rows) if row[0] != _NO_PROPERTIES and not row[1].strip()]
+        if not empty:
+            continue
+        if len(empty) == len(table.rows):
+            edited = with_rows(
+                edited, table, changed={0: (_NO_PROPERTIES, _NO_PROPERTIES)}, removed=empty[1:],
+            )
+        else:
+            edited = with_rows(edited, table, removed=empty)
+    return None if edited == text else edited
 
 
 def format_properties_section(properties: Iterable[tuple[str, str]]) -> list[str]:

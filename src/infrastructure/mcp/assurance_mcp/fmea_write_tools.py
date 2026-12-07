@@ -4,9 +4,8 @@ Registered separately from the general assurance write tools because it does not
 node/edge mutation protocol: a factor judgement is an append to a revision series, and routing it
 through whole-object node editing would destroy exactly the provenance it exists to keep.
 
-VEX assessments, which this follows in every other respect, have no MCP tool — they are a GUI-side
-triage flow. This one does, because an FMEA is authored by walking a control structure and rating
-what is found, which is agent work.
+VEX assessments follow the same shape: one revision per judgement, recorded by
+`assurance_record_vex_assessment` (`security_write_tools`).
 """
 
 from __future__ import annotations
@@ -49,9 +48,14 @@ def register_fmea_write_tools(server: MCPServer) -> None:
             "Every assertion needs a rationale; a factor sets a priority band, so an unexplained "
             "value cannot be defended in review. The server records who made the judgement. "
             f"Scales, weakest to strongest — {_scale_help()}. "
-            "`basis_digest` names the picture of the model the judgement was made against (obtain it "
-            "from the failure mode's current factor report); when the model moves, the judgement "
-            "stops applying and the derived value stands again, with this revision retained. "
+            "For severity and detectability, `basis_digest` names the picture of the model the judgement was "
+            "made against (obtain it from the failure mode's current factor report); when the model moves, the "
+            "judgement stops applying and the derived value stands again, with this revision retained. "
+            "For occurrence, pass `cited_facts` instead: the evidence rows the judgement rests on, each row's "
+            "kind mapped to the digest it was read with (the rows of the factor report's occurrence_evidence). "
+            "The judgement stops applying when a cited row's statement changes, and only then. {} rests on "
+            "none of the model's facts — operating experience — and is legitimate. Write the justification "
+            "yourself; never paste the facts. "
             "There is no risk priority number: multiplying ordinals is not a quantity."
         ),
         annotations=LOCAL_WRITE,
@@ -61,7 +65,8 @@ def register_fmea_write_tools(server: MCPServer) -> None:
         factor: str,
         value: str,
         justification: str,
-        basis_digest: str,
+        basis_digest: str = "",
+        cited_facts: dict[str, str] | None = None,
     ) -> dict[str, object]:
         result = run_write(lambda: record_factor_assessment(
             RecordFactorRequest(
@@ -71,6 +76,7 @@ def register_fmea_write_tools(server: MCPServer) -> None:
                 justification=justification,
                 author=recording_identity(),
                 basis_digest=basis_digest,
+                cited_facts=cited_facts,
             ),
             store=ctx.store,
             archive=ctx.archive,

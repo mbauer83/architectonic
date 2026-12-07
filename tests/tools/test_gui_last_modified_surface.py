@@ -20,7 +20,9 @@ from src.domain.baseline_standing import BASELINE
 from src.domain.paging import PageRequest
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.artifact_index import shared_artifact_index
+from src.infrastructure.mcp import mcp_artifact_server as mcp
 from src.infrastructure.rest.routers import state as gui_state
+from src.infrastructure.rest.routers._listing_query import ListingRequest
 from src.infrastructure.rest.routers._search_hits import search_hit_to_dict
 from tests.support.api_app import build_api_app
 
@@ -103,12 +105,16 @@ def repo_root(tmp_path: Path) -> Path:
     return root
 
 
-def _list_entities(**kwargs: object) -> dict:
+def _listing(sort: str | None = None, order: str = "asc", updated_since: str | None = None) -> ListingRequest:
+    return ListingRequest(sort=sort, order=order, updated_since=updated_since)  # type: ignore[arg-type]
+
+
+def _list_entities(**kwargs: str) -> dict:
     from src.infrastructure.rest.routers.entities.router import list_entities
 
-    return list_entities(  # type: ignore[arg-type]
-        request=cast("Request", None), page=PageRequest(limit=200),
-        catalogs=process_runtime_catalogs(), **kwargs,
+    return list_entities(
+        request=cast("Request", None), page=PageRequest(limit=200), listing=_listing(**kwargs),
+        catalogs=process_runtime_catalogs(),
     )
 
 
@@ -133,7 +139,7 @@ class TestFieldPresence:
     def test_diagram_list_and_detail_carry_the_stamp(self, repo_root: Path) -> None:
         from src.infrastructure.rest.routers.diagrams.router import list_diagrams
 
-        (row,) = list_diagrams(page=PageRequest())["items"]
+        (row,) = list_diagrams(page=PageRequest(), listing=_listing())["items"]
         assert row["last_updated"] == "2026-05-05T05:05:05Z"
 
         detail = gui_state.get_repo().read_artifact("ARC@1000000004.DiaAAA.stamped", mode="full")
@@ -143,7 +149,7 @@ class TestFieldPresence:
     def test_document_list_and_detail_carry_the_stamp(self, repo_root: Path) -> None:
         from src.infrastructure.rest.routers.documents import list_documents
 
-        (row,) = list_documents(paging=PageRequest(limit=200))["items"]
+        (row,) = list_documents(paging=PageRequest(limit=200), listing=_listing())["items"]
         assert row["last_updated"] == "2026-06-06T06:06:06Z"
 
         detail = gui_state.get_repo().read_artifact("ADR@1000000005.DocAAA.stamped", mode="full")
@@ -179,7 +185,7 @@ class TestOrdering:
         from src.infrastructure.rest.routers.entities.router import list_entities
 
         page = list_entities(
-            request=cast("Request", None), sort="last_updated", order="desc",
+            request=cast("Request", None), listing=_listing("last_updated", "desc"),
             page=PageRequest(limit=1), catalogs=process_runtime_catalogs(),
         )
         assert page["total"] == len(_STAMPS)
@@ -252,3 +258,70 @@ class TestOverHttp:
     def test_unsorted_request_over_http_still_carries_the_stamp(self, client) -> None:
         body = client.get("/api/entities").json()
         assert {row["artifact_id"]: row["last_updated"] for row in body["items"]} == _STAMPS
+
+
+def _mcp_list(**arguments: object) -> dict:
+    return mcp.mcp_read._tool_manager._tools["artifact_query_list_artifacts"].fn(**arguments)
+
+
+class TestWhatChangedSince:
+    """`updated_since` and `sort` on every list, REST and MCP, through one application function."""
+
+    @pytest.fixture()
+    def client(self, repo_root: Path):
+        from starlette.testclient import TestClient
+
+        from src.infrastructure.app_bootstrap import install_module_registry
+        from src.infrastructure.rest.routers.diagrams.router import router as diagrams_router
+        from src.infrastructure.rest.routers.documents import router as documents_router
+        from src.infrastructure.rest.routers.entities.router import router as entities_router
+
+        app = build_api_app(entities_router, documents_router, diagrams_router)
+        install_module_registry(app)
+        return TestClient(app)
+
+    def test_the_entity_list_keeps_what_was_written_at_or_after_the_moment(self, client) -> None:
+        body = client.get("/api/entities", params={"updated_since": "2026-04-01T00:00:00Z"}).json()
+
+        assert {row["artifact_id"] for row in body["items"]} == {
+            "REQ@1000000002.MidAAA.middle-requirement", "REQ@1000000003.NewAAA.newest-requirement",
+        }
+        assert body["total"] == 2
+
+    def test_a_date_is_its_first_second_and_an_offset_is_taken_to_utc(self, client) -> None:
+        by_date = client.get("/api/entities", params={"updated_since": "2026-07-24"}).json()
+        by_offset = client.get("/api/entities", params={"updated_since": "2026-07-24T11:00:00+02:00"}).json()
+
+        assert [row["artifact_id"] for row in by_date["items"]] == ["REQ@1000000003.NewAAA.newest-requirement"]
+        assert [row["artifact_id"] for row in by_offset["items"]] == ["REQ@1000000003.NewAAA.newest-requirement"]
+
+    def test_a_window_that_is_not_a_date_is_refused(self, client) -> None:
+        answer = client.get("/api/entities", params={"updated_since": "last tuesday"})
+
+        assert answer.status_code == 422
+        assert "updated_since" in answer.text
+
+    def test_documents_and_diagrams_take_the_window_and_the_order(self, client) -> None:
+        late = client.get("/api/documents", params={"updated_since": "2026-06-01"}).json()
+        early = client.get("/api/documents", params={"updated_since": "2026-07-01"}).json()
+        diagrams = client.get("/api/diagrams", params={"sort": "last_updated", "updated_since": "2026-05-05"}).json()
+
+        assert [row["artifact_id"] for row in late["items"]] == ["ADR@1000000005.DocAAA.stamped"]
+        assert early["items"] == []
+        assert [row["artifact_id"] for row in diagrams["items"]] == ["ARC@1000000004.DiaAAA.stamped"]
+
+    def test_the_mcp_list_sorts_and_answers_what_changed_since(self, repo_root: Path) -> None:
+        answer = _mcp_list(
+            repo_root=str(repo_root), repo_scope="engagement",
+            include_record_types=["entities", "diagrams", "documents"],
+            sort="last_updated", order="desc", updated_since="2026-04-01",
+        )
+
+        assert [row["artifact_id"] for row in answer["items"]] == [
+            "REQ@1000000003.NewAAA.newest-requirement", "ADR@1000000005.DocAAA.stamped",
+            "ARC@1000000004.DiaAAA.stamped", "REQ@1000000002.MidAAA.middle-requirement",
+        ]
+
+    def test_the_mcp_list_refuses_a_window_that_is_not_a_date(self, repo_root: Path) -> None:
+        with pytest.raises(ValueError, match="updated_since"):
+            _mcp_list(repo_root=str(repo_root), updated_since="yesterday")

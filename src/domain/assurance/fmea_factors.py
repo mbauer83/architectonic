@@ -17,13 +17,21 @@ That is stronger than marking a stale value with a badge, and it is why no stale
 judgement made against a different consequence picture cannot continue to drive a priority. Value
 comparison could never have served, because a loss may be swapped for another of equal severity, and
 the value would compare equal while the basis changed underneath it.
+
+**An occurrence judgement rests on the facts its author ticks.** Occurrence has no derived inputs, so
+its basis is what the author said they relied on: the rows of the element's evidence they ticked, one
+row per kind of fact. Its digest covers those rows' statements and nothing else, so a change to a fact
+nobody relied on leaves the judgement standing. Ticking nothing is a judgement resting on operating
+experience alone, and it applies until someone judges again. Judgements recorded before facts were
+ticked (`cited_facts` None) were made against the whole list; they are read as resting on no ticked
+fact and reported as awaiting review (`awaits_review`).
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
 from src.domain.assurance.assessment_scales import CONSEQUENCE_SEVERITY_SCALE, LIKELIHOOD_SCALE
@@ -81,6 +89,16 @@ class FactorAssessment:
     justification: str
     author: str
     created_at: str
+    cited_facts: tuple[str, ...] | None = None
+    """The kinds of fact an occurrence judgement rests on, as ticked; None where it predates ticking."""
+    limited_view: bool = False
+    """Made by someone who may be shown less than the store holds. Its digest is of the whole store, so it is
+    held to everything; this says it was judged from part of it, for a reviewer who sees more."""
+
+    @property
+    def awaits_review(self) -> bool:
+        """An occurrence judgement recorded against the whole list of facts, before its author could tick any."""
+        return self.factor == OCCURRENCE and self.cited_facts is None
 
     @classmethod
     def from_row(cls, row: Mapping[str, object]) -> "FactorAssessment":
@@ -100,7 +118,25 @@ class FactorAssessment:
             justification=str(row.get("justification") or ""),
             author=str(row.get("author") or ""),
             created_at=str(row.get("created_at") or ""),
+            cited_facts=_cited(row.get("cited_facts")),
+            limited_view=bool(row.get("limited_view")),
         )
+
+
+def _cited(stored: object) -> tuple[str, ...] | None:
+    """The stored JSON list of cited kinds, or None where none was stored."""
+    if stored is None or stored == "":
+        return None
+    kinds = json.loads(stored) if isinstance(stored, str) else stored
+    return tuple(sorted(str(kind) for kind in kinds)) if isinstance(kinds, list | tuple) else None
+
+
+def cited_basis_digest(cited: Sequence[str], row_digests: Mapping[str, str]) -> str:
+    """The digest of an occurrence judgement citing `cited`, given each evidence row's current digest.
+
+    A cited kind the evidence no longer states counts as changed: the fact relied on is gone.
+    """
+    return compute_basis_digest(sorted((kind, row_digests.get(kind, "absent")) for kind in set(cited)))
 
 
 @dataclass(frozen=True)
@@ -195,8 +231,34 @@ def compute_basis_digest(parts: Sequence[object]) -> str:
 
 
 def current_revision(assessments: Sequence[FactorAssessment]) -> FactorAssessment | None:
-    """The latest revision among those given; retained superseded revisions never win."""
-    return max(assessments, key=lambda a: a.revision, default=None)
+    """The latest judgement among those given; retained superseded revisions never win.
+
+    Latest by when it was recorded, then by revision: a revision number counts within one basis, so a
+    judgement against a new basis starts again at 1 and is still the later one.
+    """
+    return max(assessments, key=lambda a: (a.created_at, a.revision), default=None)
+
+
+def judgement_holds(
+    factor: str, current_basis_digest: str, row_digests: Mapping[str, str] | None,
+) -> Callable[[FactorAssessment], bool]:
+    """Whether a judgement about `factor` still rests on what it was made against: the one rule every reader applies.
+
+    Severity and detectability: its digest is the derivation's current one. Occurrence: every row its author
+    ticked still states what it stated (`row_digests`, each evidence row's current digest; None where the
+    architecture model could not be read). One that ticked nothing rests on operating experience, which the
+    model cannot move, and so does one recorded before ticking existed, which awaits review instead.
+    """
+    if factor != OCCURRENCE:
+        return lambda assessment: assessment.basis_digest == current_basis_digest
+
+    def rests_on_its_rows(assessment: FactorAssessment) -> bool:
+        kinds = assessment.cited_facts or ()
+        if not kinds:
+            return True
+        return row_digests is not None and assessment.basis_digest == cited_basis_digest(kinds, row_digests)
+
+    return rests_on_its_rows
 
 
 def effective_factor(
@@ -205,14 +267,19 @@ def effective_factor(
     assessments: Sequence[FactorAssessment],
     derived_value: str | None,
     current_basis_digest: str,
+    row_digests: Mapping[str, str] | None = None,
 ) -> EffectiveFactor:
     """What a reader should see for one factor, and on what basis.
 
     An assessment applies only while its basis still holds. Where it does not, the derived value
     stands again and the superseded judgement is carried alongside rather than discarded — the
     reader needs to know a person once decided this, and against what.
+
+    `row_digests` is the occurrence evidence's rows, by kind, for an occurrence judgement: its basis is the
+    rows its author ticked, so each is held to its own (`judgement_holds`).
     """
-    applicable = current_revision([a for a in assessments if a.basis_digest == current_basis_digest])
+    holds = judgement_holds(factor, current_basis_digest, row_digests)
+    applicable = current_revision([a for a in assessments if holds(a)])
     if applicable is not None:
         return EffectiveFactor(
             factor=factor, value=applicable.value, basis=BASIS_ASSERTED, assessment=applicable,

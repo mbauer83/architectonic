@@ -158,7 +158,7 @@ def verify_store(
                 node,
                 failure_modes.assessments.get(node_id, ()),
                 failure_modes.derived_severity.get(node_id),
-                failure_modes.digests.get(node_id, {}),
+                failure_modes.holds.get(node_id, {}),
                 result,
             )
 

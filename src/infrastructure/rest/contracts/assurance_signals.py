@@ -22,6 +22,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from src.domain.assurance.vex_assessment import VexStatus
 from src.infrastructure.rest.contracts.assurance_nodes import AssuranceNodeRecord
 from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.verification import AssuranceVerificationFinding
@@ -40,9 +41,31 @@ class SecurityComponentRecord(_FeedShaped):
     read."""
 
 
+class FindingAssessment(Closed):
+    """What has been judged about one finding: a revision of its engagement's VEX assessment."""
+
+    status: VexStatus
+    justification: str
+    author: str
+    revision: int
+
+
+class FindingAssessmentRevision(FindingAssessment):
+    created_at: str
+
+
 class SecurityFindingRecord(_FeedShaped):
     """One vulnerability finding against a component of an active snapshot of the anchor, carrying the
-    ``engagement`` of its snapshot."""
+    ``engagement`` of its snapshot.
+
+    The fields below are this surface's, not the feed's. ``assessed_component_id`` is the component as an
+    assessment of this finding names it; ``vex_assessment`` its current assessment, null where nothing has been
+    recorded; ``vex_revisions``, at ``detail=full`` only, every revision in recorded order.
+    """
+
+    assessed_component_id: str | None = None
+    vex_assessment: FindingAssessment | None = None
+    vex_revisions: list[FindingAssessmentRevision] | None = None
 
 
 class VexRevisionRecord(_FeedShaped):

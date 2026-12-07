@@ -71,6 +71,14 @@ def _build_pre_plan_drift_fixture(root: Path) -> None:
         "---\n@startuml\n@enduml\n",
     )
 
+    # d18-unstated-property-rows: a Properties row with an empty value, written by an earlier release.
+    _write(
+        root,
+        "model/motivation/requirement/REQ@1700000000.gggggg.r1.md",
+        "---\nartifact-id: REQ@1700000000.gggggg.r1\nartifact-type: requirement\nname: R1\n---\n\n"
+        "<!-- §content -->\n\n## R1\n\n## Properties\n\n| Attribute | Value |\n|---|---|\n| Priority | |\n",
+    )
+
     # viewpoint-application-scan: malformed viewpoint: value (missing slug).
     _write(
         root,
@@ -129,6 +137,7 @@ def test_default_registry_reports_every_applicable_finding(tmp_path: Path) -> No
         "d12-grouping-ids-and-drawn-relation-keys",
         "d16-sequence-deactivate-source",
         "d17-view-derivation-machine-roots",
+        "d18-unstated-property-rows",
         "viewpoint-application-scan",
         "unrecognized-structure-scan",
         "connection-metadata-scan",

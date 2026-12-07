@@ -203,8 +203,8 @@ class TestTheFullMatrix:
         ]
 
         assert recorded
-        assert all(fm["factors"]["occurrence"]["basis_digest"] for fm in recorded)
-        assert all(full["evidence"][fm["evidence_key"]]["rationale_draft"] for fm in recorded)
+        assert all(fm["factors"]["detectability"]["basis_digest"] for fm in recorded)
+        assert all(full["evidence"][fm["evidence_key"]]["fact_lines"] for fm in recorded)
 
     def test_one_element_narrows_it_to_that_row(self, store: Any) -> None:
         full = _call(analysis_id=store.first, detail="full", element_id=VALVE)

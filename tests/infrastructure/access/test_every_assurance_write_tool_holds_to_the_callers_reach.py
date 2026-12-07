@@ -87,7 +87,7 @@ REGISTER: dict[str, Calls | str] = {
     "assurance_delete_analysis": lambda s: [{"analysis_id": s.hidden.analysis}],
     "assurance_set_fmea_factor": lambda s: [{
         "node_id": s.hidden.failure_mode, "factor": OCCURRENCE, "value": OCCURRENCE_SCALE[0],
-        "justification": "Rated", "basis_digest": "sha256:basis",
+        "justification": "Rated", "cited_facts": {},
     }],
     "assurance_seal_baseline": lambda s: [{"analysis_id": s.hidden.analysis}],
     "assurance_register_arch_ref": lambda s: [{
@@ -123,6 +123,10 @@ REGISTER: dict[str, Calls | str] = {
     "assurance_ingest_security_signals": (
         "names an architecture anchor of the addressed engagement; held in "
         "test_each_engagement_holds_its_own_active_snapshot_of_an_element"
+    ),
+    "assurance_record_vex_assessment": (
+        "names a finding, held to the caller's reach in vex.record_vex_assessment; held in "
+        "test_an_mcp_write_about_a_finding_they_do_not_see_is_not_found_and_records_nothing"
     ),
     "assurance_delete_security_snapshot": (
         "held to the caller's reach in signal_deletion; held in "
@@ -284,7 +288,7 @@ def test_rest_shares_the_guard_for_provenance_and_factor_judgements(
     )
     factor = browser.post(
         f"/api/assurance/nodes/{scene.hidden.failure_mode}/factor-assessments", headers=served.page_headers,
-        json={"factor": OCCURRENCE, "value": OCCURRENCE_SCALE[0], "justification": "Rated", "basis_digest": "d"},
+        json={"factor": OCCURRENCE, "value": OCCURRENCE_SCALE[0], "justification": "Rated", "cited_facts": {}},
     )
 
     assert (provenance.status_code, factor.status_code) == (404, 404), (provenance.text, factor.text)
