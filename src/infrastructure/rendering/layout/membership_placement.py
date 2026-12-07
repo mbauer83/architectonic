@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator, Mapping
 from dataclasses import replace
+from itertools import islice
 from math import ceil, floor
 from statistics import mean
 
@@ -16,6 +17,9 @@ from src.domain.diagrams.layout.route_quality import END_RUN
 from src.domain.diagrams.layout.routing.router import route_all
 from src.infrastructure.rendering.layout.arrangement import routing_input
 from src.infrastructure.rendering.layout.box_identities import box_keys_by_alias
+
+#: How many clear positions are tried for each new member before the best of them is kept.
+TRIALS_PER_MEMBER = 24
 
 
 def _clear_positions(
@@ -87,11 +91,16 @@ def with_new_members(
 
     # The preview or the patch may already supply a position for a new member. Check
     # those positions too. Retained members and explicitly stated routes stay fixed.
+    # Every clear position of a member is tried, up to a bound, and the one that leaves the
+    # fewest routes blocked is kept before the next member is tried: stopping at the first
+    # that improved left most positions untried. Each trial routes the whole picture, so the
+    # bound is what keeps a preview's time in proportion to the picture rather than open-ended.
     for key in sorted(new & drawn.keys()):
         current = elements[key]
         size = placed_extent(current, (drawn[key].width, drawn[key].height))
         assert size is not None
-        for position in choices(key, size.centre, size):
+        best: tuple[set[int], Placed] | None = None
+        for position in islice(choices(key, size.centre, size), TRIALS_PER_MEMBER):
             if (position.x, position.y) == (current.x, current.y):
                 continue
             candidate = replace(current, x=position.x, y=position.y)
@@ -100,11 +109,11 @@ def with_new_members(
             remaining = _blocked(picture, diagram, fitted)
             if not remaining:
                 return fitted
-            if remaining < blocked:
-                elements[key] = candidate
-                occupied[key] = Extent(position.x, position.y, position.x + size.width, position.y + size.height)
-                blocked = remaining
-                break
+            if len(remaining) < len(best[0] if best else blocked):
+                best = (remaining, candidate)
+        if best is not None:
+            blocked, elements[key] = best
+            occupied[key] = Extent(best[1].x, best[1].y, best[1].x + size.width, best[1].y + size.height)
     names = [picture.label_of(end) or end for end in picture.relations[min(blocked)].ends]
     raise ValueError(f"No clear placement for the added members preserves the route between {' and '.join(names)}.")
 
