@@ -36,7 +36,7 @@ describe('moving a card on a data-type picture', () => {
 
     expect(meant.says).toBe('Move Artifact')
     expect(meant.release).toEqual({ commands: [], layout: { kind: 'place', elements: { art: { x: 130, y: 110 } } } })
-    expect(meant.marks).toContainEqual({ box: { x: 130, y: 110, width: 120, height: 80 }, tone: 'zone' })
+    expect(meant.marks).toContainEqual({ box: { x: 130, y: 110, width: 120, height: 80 }, tone: 'carried' })
   })
 
   it('joins the package it is dropped in, in the same step as the move', () => {

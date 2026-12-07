@@ -28,10 +28,13 @@ interface Started {
 export default async function startBackend(): Promise<() => Promise<void>> {
   // The run for several engagements names a second one for the same backend to serve.
   const second = process.env.E2E_SECOND_ENGAGEMENT
+  // The run of the figures pins the deployment's clock, so what they show of time is the same every re-shoot.
+  const instant = process.env.E2E_FIXED_INSTANT
   const child = spawn(
     'uv', [
       'run', 'python', 'tools/quality/accounts_backend.py', '--public-host', ACCOUNTS_HOST,
       ...(second ? ['--second-engagement', second] : []),
+      ...(instant ? ['--fixed-instant', instant] : []),
     ],
     { cwd: REPO_ROOT, stdio: ['pipe', 'pipe', 'pipe'] },
   )

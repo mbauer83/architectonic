@@ -55,7 +55,7 @@ const resizeDrag = ({ card, place }: Card, handle: CardHandle, start: PicturePoi
         { across: least.width, down: least.height }))
       const placed = { x: Math.round(sized.x), y: Math.round(sized.y), w: Math.round(sized.width),
         h: Math.round(sized.height) }
-      return { says: `Resize ${nameOf(card)}`, marks: [{ box: sized, tone: 'zone' }],
+      return { says: `Resize ${nameOf(card)}`, marks: [{ box: sized, tone: 'carried' }],
         release: { commands: [], layout: { kind: 'place', elements: { [place.node]: placed } } } }
     },
   }

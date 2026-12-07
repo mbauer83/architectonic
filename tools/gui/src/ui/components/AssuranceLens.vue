@@ -9,7 +9,7 @@ import {
   standaloneNodeLink,
 } from './AssuranceLens.helpers'
 import type { LensResult, RawLensResponse } from './AssuranceLens.helpers'
-import { isUnrestricted, tlpColor } from './tlp'
+import { canonicalTlp, isUnrestricted, tlpColor } from './tlp'
 import WithheldNotice from './WithheldNotice.vue'
 
 const props = defineProps<{ artifactId: string }>()
@@ -70,7 +70,7 @@ watch(() => props.artifactId, (id) => { void load(id) })
               v-if="!isUnrestricted(node.tlp)"
               class="lens-tlp"
               :style="{ color: tlpColor(node.tlp) }"
-            >{{ node.tlp }}</span>
+            >{{ canonicalTlp(node.tlp ?? '') }}</span>
           </RouterLink>
         </li>
       </ul>

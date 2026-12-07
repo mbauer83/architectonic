@@ -37,6 +37,7 @@ const REASONS: Readonly<Record<string, string>> = {
   admin_mode_required: 'Only a backend in admin mode writes to the enterprise repository',
   not_configured: 'The repository it writes to is not configured',
   not_permitted: 'Not permitted for your role',
+  no_clearance: 'You hold no clearance for the assurance store',
   enterprise_target_forbidden: 'This workspace does not write to the enterprise repository directly',
   target_not_engagement_root: 'It would write outside the engagement repository',
   target_not_enterprise_root: 'It would write outside the enterprise repository',

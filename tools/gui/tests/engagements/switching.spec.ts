@@ -83,3 +83,18 @@ test('an engagement that is not served is not found, and the plain content addre
   expect((await getFromThePage(page, '/api/entities')).status).toBe(404)
   expect((await getFromThePage(page, '/api/access/me')).status).toBe(200)
 })
+
+test('at 1440 px, with the engagement switcher and the account control, the sync status reads whole', async ({ page }) => {
+  // The search gives way before the status: the status read "Enterprise up t…" here (B176.7).
+  await loggedIn(page)
+  await page.goto(`/e/${engagements()[0]}/entities`)
+  const status = page.locator('.nav__status .cluster__status')
+  await expect(status).toBeVisible()
+  await expect(page.getByTestId('account-control')).toBeVisible()
+
+  const fits = await status.evaluate((chip) => ({
+    text: chip.textContent?.trim(), shown: chip.clientWidth, needs: chip.scrollWidth,
+  }))
+  expect(fits.needs, `"${fits.text}" is cut`).toBeLessThanOrEqual(fits.shown)
+  await page.screenshot({ path: `${process.env.E2E_SHOTS_DIR ?? 'test-results/shots'}/b176-7-nav-at-1440.png` })
+})

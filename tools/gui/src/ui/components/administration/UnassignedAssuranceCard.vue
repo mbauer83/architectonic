@@ -14,6 +14,7 @@ import {
 import { listEngagements } from '../../../adapters/http/engagementsClient'
 import type { AssuranceAnalysisRecord, EngagementAssignment } from '../../../domain/schemas/assurance-analyses'
 import ConfirmDialog from '../ConfirmDialog.vue'
+import { canonicalTlp } from '../tlp'
 
 const analyses = ref<readonly AssuranceAnalysisRecord[] | null>(null)
 const nodes = ref(0)
@@ -149,7 +150,7 @@ onMounted(load)
           v-for="analysis in analyses"
           :key="analysis.analysis_id"
         >
-          <strong>{{ analysis.name }}</strong> <span class="muted">· {{ analysis.method }} · {{ analysis.tlp }}</span>
+          <strong>{{ analysis.name }}</strong> <span class="muted">· {{ analysis.method }} · {{ canonicalTlp(analysis.tlp) }}</span>
         </li>
       </ul>
       <label class="field">

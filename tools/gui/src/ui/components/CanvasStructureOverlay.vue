@@ -129,7 +129,10 @@ const lineBox = (line: { x1: number; y1: number; x2: number; y2: number }): Pict
 </template>
 
 <style scoped>
-.selected { position: absolute; border: 2px solid var(--accent, #2563eb); border-radius: 4px; pointer-events: none; }
+/* A part carried by a drag is outlined as a selected part is: one look, at one contrast, for what is being handled. */
+.selected, .mark.carried { position: absolute; border: 2px solid var(--accent, #2563eb); border-radius: 4px;
+  pointer-events: none; }
+.mark.carried { background: color-mix(in srgb, var(--accent, #2563eb) 7%, transparent); }
 .mark { position: absolute; pointer-events: none; box-sizing: border-box; }
 .mark.ghost { border-top: 2px solid var(--accent, #2563eb); }
 .mark.slot { border-top: 2px dashed var(--accent, #2563eb); border-left: 2px dashed var(--accent, #2563eb); }

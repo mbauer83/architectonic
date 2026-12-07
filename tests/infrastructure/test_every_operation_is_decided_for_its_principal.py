@@ -71,7 +71,7 @@ def _decided_and_let_through(response: Any) -> bool:
     return response.json()["detail"]["details"]["reason_code"] not in {
         "token_never_administers", "token_scope", "token_engagement", "token_space", "token_assurance",
         "token_destructive",
-        "not_permitted", "policy_error",
+        "not_permitted", "no_clearance", "policy_error",
     }
 
 

@@ -167,7 +167,11 @@ onMounted(async () => {
     >
       {{ failure }}
     </p>
-    <div class="roles__body">
+    <div
+      class="roles__body"
+      :class="{ 'roles__body--with-panel': opened }"
+      data-testid="roles-body"
+    >
       <div class="card roles__table">
         <table
           class="matrix"
@@ -282,9 +286,9 @@ onMounted(async () => {
 <style scoped>
 .roles__head { justify-content: space-between; }
 .roles__filters { margin: 8px 0 12px; }
-.roles__body {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); gap: 16px; align-items: start;
-}
+.roles__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+/* The panel's column is there only while a cell is open: reserved, it pushed the last columns behind a scroll. */
+.roles__body--with-panel { grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); }
 .roles__table { padding: 0; overflow-x: auto; }
 .matrix { width: 100%; border-collapse: collapse; font-size: 13px; }
 .matrix th, .matrix td {
@@ -305,5 +309,5 @@ onMounted(async () => {
 .matrix__cell .chip :deep(.chip) { padding: 0 4px; border: 0; }
 .matrix__cell--open { border-color: var(--accent); }
 .matrix__empty { color: var(--faint); }
-@media (max-width: 1100px) { .roles__body { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .roles__body--with-panel { grid-template-columns: 1fr; } }
 </style>

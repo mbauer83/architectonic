@@ -92,7 +92,7 @@ const moveDrag = (
     over: (_where, at): GestureAt => {
       const [dx, dy] = [at.x - start.x, at.y - start.y]
       const layout: LayoutStep = { kind: 'place', elements: placements(session, reading, [node.id], dx, dy) }
-      const ghost = { box: { ...box, x: box.x + dx, y: box.y + dy }, tone: 'zone' as const }
+      const ghost = { box: { ...box, x: box.x + dx, y: box.y + dy }, tone: 'carried' as const }
       const pkg = joins ? packageUnder(session, reading, at, moving) : null
       const pkgBox = pkg ? reading.places.find((place) => place.node === pkg.id)?.box : undefined
       if (pkg && pkgBox && pkg.id !== holder) {
@@ -119,7 +119,7 @@ const groupDrag = (
     const [dx, dy] = [at.x - start.x, at.y - start.y]
     const marks = nodes.flatMap((node) => {
       const box = reading.places.find((place) => place.node === node)?.box
-      return box ? [{ box: { ...box, x: box.x + dx, y: box.y + dy }, tone: 'zone' as const }] : []
+      return box ? [{ box: { ...box, x: box.x + dx, y: box.y + dy }, tone: 'carried' as const }] : []
     })
     return { says: `Move ${nodes.length} shapes`, marks,
       release: { commands: [], layout: { kind: 'place', elements: placements(session, reading, nodes, dx, dy) } } }

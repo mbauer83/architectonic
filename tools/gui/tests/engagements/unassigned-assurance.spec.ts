@@ -12,6 +12,16 @@ const section = async (page: Page, name: string): Promise<void> => {
   await page.getByTestId('administration-nav').getByRole('link', { name, exact: true }).click()
 }
 
+test('an administrator without a clearance is told that a clearance is what is missing', async ({ page }) => {
+  await signedIn(page)
+  await section(page, 'Assurance store')
+
+  // The server's refusal, as the card shows it: it was a bare "You are not permitted to do this." (B176.2).
+  const refusal = page.getByTestId('unassigned-assurance').getByRole('alert')
+  await expect(refusal).toContainText('clearance')
+  await shot(page, 'b176-2-unassigned-without-clearance')
+})
+
 test('the assurance items with no engagement are listed and given to one after a confirmation', async ({ page }) => {
   await signedIn(page)
   const asThePage = (method: string, path: string, body?: unknown) => page.evaluate(async ({ verb, asked, sent }) => {
@@ -35,6 +45,8 @@ test('the assurance items with no engagement are listed and given to one after a
     const card = page.getByTestId('unassigned-assurance')
     await expect(card.getByTestId('unassigned-count')).toContainText('record no engagement')
     await expect(card.getByTestId('unassigned-analyses').getByRole('listitem').first()).toBeVisible()
+    // A level stored by its TLP 1.0 name is shown by its 2.0 name (B176.3).
+    await expect(card.getByTestId('unassigned-analyses')).not.toContainText('TLP:WHITE')
     await shot(page, '09-a-unassigned')
 
     await card.getByRole('button', { name: /^Give them to / }).click()

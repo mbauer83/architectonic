@@ -23,13 +23,28 @@ principal who reads every engagement served, until a system administrator assign
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
-from src.application.access.authorization import AccessRequest, Authorizer, PrincipalDirectory
+from src.application.access.authorization import (
+    AccessRequest,
+    Authorizer,
+    Decision,
+    Denied,
+    PrincipalDirectory,
+    reaches_assurance,
+)
 from src.application.assurance.engagement_assignment import sole_engagement
+from src.application.operations.entry import Operation
 from src.domain.assurance.classification import TLP_ORDER, ceiling_rank
 from src.domain.identity.principal import Principal
-from src.domain.operation_resource import AssuranceResource
+from src.domain.operation_resource import AssuranceResource, ResourceReference
+
+#: What a principal who holds no clearance is told when the store's operations are refused them.
+NO_CLEARANCE = (
+    "The assurance store is read with a clearance, and you hold none. A clearance is a role on the deployment,"
+    " given like any other."
+)
 
 #: What the store serves over plain HTTP unless a system administrator stated otherwise (C10, SC16).
 HTTP_DEFAULT_CAP = "TLP:GREEN"
@@ -51,6 +66,24 @@ def clearance_of(
         if answer.permitted and not answer.errors:
             return level
     return None
+
+
+def naming_a_missing_clearance(
+    decision: Decision, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference], *,
+    directory: PrincipalDirectory, authorizer: Authorizer, engagement: str | None,
+) -> Decision:
+    """`decision`, or — where the policy refused a read or a write of the assurance store to a principal who
+    holds no clearance — the same refusal saying that a clearance is what is missing. A refusal to a principal
+    who is cleared stays as it was, and so does one of the store's administration, which no clearance gives:
+    what is lacking there is some other role."""
+    match decision:
+        case Denied(reason="not_permitted", determining=determining) if (
+            operation.action != "administer" and reaches_assurance(operation, resource)
+            and clearance_of(principal, directory=directory, authorizer=authorizer, engagement=engagement) is None
+        ):
+            return Denied("no_clearance", NO_CLEARANCE, determining)
+        case _:
+            return decision
 
 
 @dataclass(frozen=True, slots=True)

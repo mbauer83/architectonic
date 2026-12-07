@@ -129,6 +129,19 @@ class TestAReadIsFilteredByClearance:
 
         assert _browser(served, "olga").get("/api/assurance/nodes").status_code == 403
 
+    def test_a_refusal_for_want_of_a_clearance_says_so(self, served: ServedAccounts, store: Any) -> None:
+        """An administrator with no clearance is told that a clearance is what is missing (B176.2): the
+        Assurance store page shows the server's reason, and has no other way to know it."""
+        _analysis(store)
+        account(served.identity, "olga", administrator=True, role=None)
+
+        answer = _browser(served, "olga").get("/api/assurance/analyses", params={"unassigned": True})
+
+        assert answer.status_code == 403, answer.text
+        detail = answer.json()["detail"]
+        assert detail["details"]["reason_code"] == "no_clearance"
+        assert "clearance" in detail["message"]
+
 
 @pytest.mark.verifies("REQ@1796315253.R7xzy8a")
 class TestTheConfidentialDiagramViewer:
@@ -215,6 +228,8 @@ class TestAWriteIsHeldToTheWritersClearance:
         )
 
         assert answer.status_code == 403
+        # Cleared, so what is missing is a writer's role, and the refusal does not name a clearance.
+        assert answer.json()["detail"]["details"]["reason_code"] == "not_permitted"
 
 
 def _tool_listing(served: ServedAccounts, principal: Principal) -> set[str]:

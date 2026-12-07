@@ -29,7 +29,7 @@ from src.application.access.authorization import (
     PrincipalFacts,
     decide,
 )
-from src.application.access.clearance import AssuranceReach
+from src.application.access.clearance import AssuranceReach, naming_a_missing_clearance
 from src.application.access.decision_log import DecisionLog, log_decision
 from src.application.access.grants import current_grants
 from src.application.access.principal_facts import facts_at, implicit_facts
@@ -302,8 +302,11 @@ class AccessRuntime:
         """Whether `principal` could perform `operation` here — asked to decide what to offer, and not logged."""
         decision = self._decided(principal, operation, resource)
         if isinstance(decision, Denied) and decision.reason in _PLACED_AGAIN and _is_placed_in_a_space(operation):
-            return self._within_a_space(principal, operation, resource, decision)
-        return decision
+            decision = self._within_a_space(principal, operation, resource, decision)
+        return naming_a_missing_clearance(
+            decision, principal, operation, resource, directory=self, authorizer=self.authorizer,
+            engagement=self.engagement,
+        )
 
     def _decided(
         self, principal: Principal, operation: Operation, resource: Callable[[], ResourceReference],

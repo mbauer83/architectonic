@@ -51,4 +51,4 @@ def test_a_principal_without_clearance_is_refused_under_either_address(tmp_path:
 
     for access in (served.access, served.access.at(OTHER, None)):
         decided = access.would_permit(principal, operation, lambda: AssuranceResource(node_id="HAZ@1"))
-        assert isinstance(decided, Denied) and decided.reason == "not_permitted"
+        assert isinstance(decided, Denied) and decided.reason == "no_clearance"
