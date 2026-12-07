@@ -149,3 +149,53 @@ class TestLoadSpecializationCatalogForRepos:
                 enterprise_root=enterprise_root,
                 engagement_root=engagement_root,
             )
+
+
+class TestADuplicateAcrossTiersNamesWhereEachIsDeclared:
+    """A slug declared by two tiers stops the backend at start with both places named.
+
+    The catalog refused a duplicate, but named only the key: an operator who had promoted a
+    specialization to the enterprise repository and kept the engagement's copy was told which slug, and
+    not which two files to reconcile.
+    """
+
+    _BODY = """
+        specializations:
+          entity:
+            service:
+              - slug: managed-service
+                name: Managed Service
+        """
+
+    def test_both_repository_files_are_named(self, tmp_path: Path) -> None:
+        enterprise_root, engagement_root = tmp_path / "enterprise", tmp_path / "engagement"
+        _write_specializations(enterprise_root, self._BODY)
+        _write_specializations(engagement_root, self._BODY)
+
+        with pytest.raises(ValueError, match="managed-service") as refused:
+            load_specialization_catalog_for_repos(
+                META_ONTOLOGY_ALIAS, enterprise_root=enterprise_root, engagement_root=engagement_root,
+            )
+
+        message = str(refused.value)
+        assert str(enterprise_root / ".arch-repo" / "specializations.yaml") in message
+        assert str(engagement_root / ".arch-repo" / "specializations.yaml") in message
+
+    def test_a_repository_declaring_a_shipped_slug_is_told_the_shipped_library_has_it(
+        self, tmp_path: Path,
+    ) -> None:
+        _write_specializations(tmp_path, """
+            specializations:
+              entity:
+                service:
+                  - slug: business-service
+                    name: Custom Business Service
+            """)
+        repo_catalog = load_specialization_catalog_file(tmp_path, META_ONTOLOGY_ALIAS)
+
+        with pytest.raises(ValueError, match="business-service") as refused:
+            load_archimate_4_module(_PACKAGE_DIR, specializations=repo_catalog)
+
+        message = str(refused.value)
+        assert str(_PACKAGE_DIR / "specializations.yaml") in message
+        assert "repository" in message
