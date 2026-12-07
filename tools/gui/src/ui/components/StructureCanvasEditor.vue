@@ -247,7 +247,7 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
           <div
             v-if="pictureSvg"
             class="svg-wrap"
-            :class="{ zoomed: zoom.width.value !== null }"
+            :class="{ zoomed: zoom.width.value !== null, marked: session.findings.value.some((one) => one.severity !== 'error') }"
             :style="zoom.width.value ? { width: zoom.width.value } : undefined"
             v-html="pictureSvg"
           />
@@ -342,8 +342,10 @@ defineExpose({ leave, done: leave, mayLeave: exits.mayLeave })
 .picture.admits { outline: 2px dashed var(--ok, #16a34a); outline-offset: -4px; }
 .picture.drawing .svg-wrap { opacity: .7; }
 /* The picture fits the width beside the panels (no sideways scroll at 1440 px); PlantUML's own inline height would
-   stretch it, so the height follows the width. */
+   stretch it, so the height follows the width. A finding's mark sits right of its part's top-right corner: with any,
+   the picture keeps room for one beside its rightmost part. */
 .svg-wrap { display: block; padding: 8px; }
+.svg-wrap.marked { padding-right: 48px; }
 .svg-wrap :deep(svg) { display: block; max-width: 100%; height: auto !important; }
 /* Zoomed, the picture is as wide as the zoom makes it, and the paper scrolls. */
 .svg-wrap.zoomed :deep(svg) { width: 100% !important; max-width: none; }

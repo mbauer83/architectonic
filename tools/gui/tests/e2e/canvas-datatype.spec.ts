@@ -412,6 +412,19 @@ test('a card dragged on the paper moves there, the picture arranged by hand; Und
     expect(Math.abs((await boxOf(card(editor, FRONTMATTER))).x - before.x)).toBeLessThan(2)
   })
 
+test('at fit zoom a finding\'s mark beside the rightmost card is inside the picture (B176.4)', async ({ page }) => {
+  const editor = await openEditor(page)
+  const marks = editor.locator('[data-testid^="finding-mark-"]')
+  await expect(marks.first()).toBeVisible()
+  const picture = await boxOf(page.getByTestId('structure-canvas-picture'))
+  for (const mark of await marks.all()) {
+    const box = await boxOf(mark)
+    expect(box.x + box.width).toBeLessThanOrEqual(picture.x + picture.width)
+    expect(box.y).toBeGreaterThanOrEqual(picture.y)
+  }
+  await page.screenshot({ path: 'test-results/b176-4-marks.png' })
+})
+
 test('Return to automatic gives the picture back to PlantUML, as one step (CC-L3)', async ({ page }) => {
   const editor = await openEditor(page)
   const before = await boxOf(card(editor, FRONTMATTER))
