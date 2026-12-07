@@ -29,6 +29,7 @@ from pathlib import Path
 
 import pytest
 
+from src.domain.identity.principal import LOCAL_USER
 from src.infrastructure.artifact_index.coordination import (
     publish_write_queue_state,
     running_on_write_worker,
@@ -133,4 +134,4 @@ class TestTheToolThatDeadlocked:
 
         asyncio.run(_invoke())
 
-        assert submit_serialized("probe", lambda: "ran").result(timeout=_TIMEOUT_S) == "ran"
+        assert submit_serialized("probe", LOCAL_USER, lambda: "ran").result(timeout=_TIMEOUT_S) == "ran"

@@ -43,9 +43,9 @@ class _Workspace:
         self.gate = _CountingGate()
         self.submissions: list[str] = []
 
-        def _counting_submitter(operation_name: str, operation):
+        def _counting_submitter(operation_name: str, principal, operation):
             self.submissions.append(operation_name)
-            return submit_serialized(operation_name, operation)
+            return submit_serialized(operation_name, principal, operation)
 
         mutation_registration.install_mutation_executor(
             AuthorizedMutationExecutor(

@@ -22,6 +22,7 @@ from __future__ import annotations
 import contextvars
 from typing import Any, Callable, TypeVar
 
+from src.application.access.acting import acting_principal
 from src.infrastructure.concurrency.serial_execution_queue import SerialExecutionQueue
 
 _T = TypeVar("_T")
@@ -34,5 +35,6 @@ def run_write(fn: Callable[..., _T], /, *args: Any, **kwargs: Any) -> _T:
 
     The write runs in a copy of the caller's context: the principal it acts for and the reach it is held
     to (`assurance.reader_reach`) are the caller's, not whatever the worker thread last had or nothing.
+    A write for nobody, in a process that serves accounts, is refused here (`NoActingPrincipal`).
     """
-    return assurance_write_queue.run_sync(contextvars.copy_context().run, fn, *args, **kwargs)
+    return assurance_write_queue.run_sync(acting_principal(), contextvars.copy_context().run, fn, *args, **kwargs)

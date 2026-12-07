@@ -69,7 +69,7 @@ def repository(tmp_path: Path) -> Path:
 def executor(repository: Path):  # type: ignore[no-untyped-def]
     worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="test-write-queue")
 
-    def submit(_name: str, operation: Callable[[], Any]) -> Future[Any]:
+    def submit(_name: str, _principal: Principal, operation: Callable[[], Any]) -> Future[Any]:
         return worker.submit(operation)
 
     yield AuthorizedMutationExecutor(

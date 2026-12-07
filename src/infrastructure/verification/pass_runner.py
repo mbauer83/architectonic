@@ -23,6 +23,7 @@ import threading
 from collections.abc import Callable
 from typing import TypeVar
 
+from src.application.access.acting import acting_principal
 from src.application.verification.evaluation import PassCancellation
 from src.infrastructure.concurrency.serial_execution_queue import SerialExecutionQueue
 
@@ -51,17 +52,18 @@ class VerificationAlreadyRunning(Exception):
 async def run_verification_pass(key: str, run: Callable[[PassCancellation], _T]) -> _T:
     """Run one pass over *key*'s roots on the verification worker, and await it.
 
-    Raises :class:`VerificationAlreadyRunning` if one is already in flight over the same roots.
+    The pass runs as whoever asked for it. Raises :class:`VerificationAlreadyRunning` if one is already in
+    flight over the same roots.
     Cancelling the awaiting task cancels the pass: the token *run* receives is set, the pass stops
     between files, and it saves nothing.
     """
-    cancellation = PassCancellation()
+    cancellation, asked_by = PassCancellation(), acting_principal()
     with _admission:
         if key in _in_flight:
             raise VerificationAlreadyRunning(key)
         _in_flight[key] = cancellation
     try:
-        return await asyncio.wrap_future(verification_pass_queue.submit(run, cancellation))
+        return await asyncio.wrap_future(verification_pass_queue.submit(asked_by, run, cancellation))
     except asyncio.CancelledError:
         cancellation.cancel()
         raise

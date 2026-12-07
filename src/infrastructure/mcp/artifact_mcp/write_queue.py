@@ -25,8 +25,11 @@ import asyncio
 import atexit
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from typing import Any, Callable
 
+from src.application.access.acting import acting_principal, carried_by
+from src.domain.identity.principal import Principal
 from src.infrastructure.artifact_index.coordination import (
     publish_write_queue_state,
     running_on_write_worker,
@@ -92,7 +95,7 @@ def _emit_queue_state() -> None:
         )
 
 
-def _run_job(tool_name: str, fn: Callable[..., Any], /, *args: Any, **kwargs: Any) -> Any:
+def _run_job(tool_name: str, job: Callable[[], Any], /) -> Any:
     global _active_jobs, _completed_jobs
     global _active_tool_name, _active_operation_id, _active_phase
     with _state_cond:
@@ -112,7 +115,7 @@ def _run_job(tool_name: str, fn: Callable[..., Any], /, *args: Any, **kwargs: An
         # drain can tell that it *is* the queue. A maintenance tool whose body refreshes the index does
         # exactly that, and without the mark it waits on its own job count for ever.
         with running_on_write_worker():
-            result = fn(*args, **kwargs)
+            result = job()
         _notify_gui_dirty()
         return result
     finally:
@@ -133,8 +136,10 @@ def _run_job(tool_name: str, fn: Callable[..., Any], /, *args: Any, **kwargs: An
             _state_cond.notify_all()
 
 
-def _submit(tool_name: str, fn: Callable[..., Any], /, *args: Any, **kwargs: Any):
+def _submit(tool_name: str, principal: Principal, fn: Callable[..., Any], /, *args: Any, **kwargs: Any):
+    """Queue *fn* to run as *principal*; refused here (`JobWithoutPrincipal`) where it is not one."""
     global _submitted_jobs
+    job = carried_by(principal, partial(fn, *args, **kwargs))
     with _state_cond:
         _submitted_jobs += 1
         publish_write_queue_state(
@@ -144,17 +149,19 @@ def _submit(tool_name: str, fn: Callable[..., Any], /, *args: Any, **kwargs: Any
             active_operation_id=_active_operation_id,
             active_phase=_active_phase,
         )
-    return _get_executor().submit(_run_job, tool_name, fn, *args, **kwargs)
+    return _get_executor().submit(_run_job, tool_name, job)
 
 
-def submit_serialized(operation_name: str, fn: Callable[..., Any], /, *args: Any, **kwargs: Any):
-    """Public submission port: schedule *fn* on the single write worker.
+def submit_serialized(
+    operation_name: str, principal: Principal, fn: Callable[..., Any], /, *args: Any, **kwargs: Any,
+):
+    """Public submission port: schedule *fn* on the single write worker, to run as *principal*.
 
     Unlike ``queued``/``run_sync`` this takes NO gate — callers that need the
     workspace gate (the authorized mutation executor) acquire it inside the
     submitted job themselves, exactly once.
     """
-    return _submit(operation_name, fn, *args, **kwargs)
+    return _submit(operation_name, principal, fn, *args, **kwargs)
 
 
 def run_sync(fn: Callable[..., Any], /, *args: Any, **kwargs: Any) -> Any:
@@ -163,6 +170,7 @@ def run_sync(fn: Callable[..., Any], /, *args: Any, **kwargs: Any) -> Any:
     Acquires the workspace mutation gate inside the worker so the block check
     and execution are atomic.  Raises ``GateRejected`` if the gate is blocked;
     callers on the REST surface should convert this to HTTPException(423).
+    The job runs as the caller's acting principal, read here.
     """
     from src.infrastructure.workspace.mutation_gate import get_workspace_gate  # noqa: PLC0415
 
@@ -173,7 +181,7 @@ def run_sync(fn: Callable[..., Any], /, *args: Any, **kwargs: Any) -> Any:
         with gate.writing():
             return fn(*args, **kwargs)
 
-    return _submit(fn_name, _gated).result()
+    return _submit(fn_name, acting_principal(), _gated).result()
 
 
 def wait_until_idle(timeout_s: float | None = None) -> bool:
