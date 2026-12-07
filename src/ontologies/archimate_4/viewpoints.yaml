@@ -2,6 +2,7 @@ viewpoints:
 - slug: organization
   version: 1
   name: Organization
+  role: diagram-scope
   description: Organization (Table C-2, composition). Starting point for modeling, not a normative or
     exhaustive list.
   purpose:
@@ -54,6 +55,7 @@ viewpoints:
 - slug: application-structure
   version: 2
   name: Application Structure
+  role: diagram-scope
   description: Application Structure (Table C-3, composition). Starting point for modeling, not a normative
     or exhaustive list.
   purpose:
@@ -100,6 +102,7 @@ viewpoints:
 - slug: information-structure
   version: 1
   name: Information Structure
+  role: diagram-scope
   description: Information Structure (Table C-4, composition). Starting point for modeling, not a normative
     or exhaustive list.
   purpose:
@@ -146,6 +149,7 @@ viewpoints:
 - slug: technology
   version: 1
   name: Technology
+  role: diagram-scope
   description: Technology (Table C-5, composition). Starting point for modeling, not a normative or exhaustive
     list.
   purpose:
@@ -211,6 +215,7 @@ viewpoints:
 - slug: layered
   version: 2
   name: Layered
+  role: diagram-scope
   description: Layered (Table C-6, composition). Starting point for modeling, not a normative or exhaustive
     list.
   purpose:
@@ -251,6 +256,7 @@ viewpoints:
 - slug: physical
   version: 1
   name: Physical
+  role: diagram-scope
   description: Physical (Table C-7, composition). Starting point for modeling, not a normative or exhaustive
     list.
   purpose:
@@ -305,6 +311,7 @@ viewpoints:
 - slug: product
   version: 2
   name: Product
+  role: diagram-scope
   description: Product (Table C-8, support). Starting point for modeling, not a normative or exhaustive
     list.
   purpose:
@@ -371,6 +378,7 @@ viewpoints:
 - slug: application-usage
   version: 2
   name: Application Usage
+  role: diagram-scope
   description: Application Usage (Table C-9, support). Starting point for modeling, not a normative or
     exhaustive list.
   purpose:
@@ -427,6 +435,7 @@ viewpoints:
 - slug: technology-usage
   version: 2
   name: Technology Usage
+  role: diagram-scope
   description: Technology Usage (Table C-10, support). Starting point for modeling, not a normative or
     exhaustive list.
   purpose:
@@ -494,6 +503,7 @@ viewpoints:
 - slug: process-cooperation
   version: 1
   name: Process Cooperation
+  role: diagram-scope
   description: Process Cooperation (Table C-11, cooperation). Starting point for modeling, not a normative
     or exhaustive list.
   purpose:
@@ -560,6 +570,7 @@ viewpoints:
 - slug: application-cooperation
   version: 1
   name: Application Cooperation
+  role: diagram-scope
   description: Application Cooperation (Table C-12, cooperation). Starting point for modeling, not a normative
     or exhaustive list.
   purpose:
@@ -619,6 +630,7 @@ viewpoints:
 - slug: service-realization
   version: 1
   name: Service Realization
+  role: diagram-scope
   description: Service Realization (Table C-13, realization). Starting point for modeling, not a normative
     or exhaustive list.
   purpose:
@@ -684,6 +696,7 @@ viewpoints:
 - slug: implementation-and-deployment
   version: 1
   name: Implementation and Deployment
+  role: diagram-scope
   description: Implementation and Deployment (Table C-14, realization). Starting point for modeling, not
     a normative or exhaustive list.
   purpose:
@@ -745,6 +758,7 @@ viewpoints:
 - slug: stakeholder
   version: 1
   name: Stakeholder
+  role: diagram-scope
   description: Stakeholder (Table C-15, motivation). Starting point for modeling, not a normative or exhaustive
     list.
   purpose:
@@ -798,6 +812,7 @@ viewpoints:
 - slug: goal-realization
   version: 2
   name: Goal Realization
+  role: diagram-scope
   description: 'Goal Realization (Table C-16, realization). Assessed targets are goals: a goal is REALIZED
     iff it has an incoming archimate-realization (direct, or derived up to 4 modeled hops); realized targets
     band green and unrealized ones red, while the elements realizing them are included as unbanded context.
@@ -891,6 +906,7 @@ viewpoints:
 - slug: requirements-realization
   version: 2
   name: Requirements Realization
+  role: diagram-scope
   description: 'Requirements Realization (Table C-17, realization). Assessed targets are requirements:
     a requirement is REALIZED iff it has an incoming archimate-realization (direct, or derived up to 4
     modeled hops); realized targets band green and unrealized ones red, while the elements realizing them
@@ -977,6 +993,7 @@ viewpoints:
 - slug: motivation
   version: 2
   name: Motivation
+  role: diagram-scope
   description: Motivation (Table C-18, motivation). Starting point for modeling, not a normative or exhaustive
     list.
   purpose:
@@ -1036,6 +1053,7 @@ viewpoints:
 - slug: strategy
   version: 2
   name: Strategy
+  role: diagram-scope
   description: Strategy (Table C-19, strategy). Starting point for modeling, not a normative or exhaustive
     list.
   purpose:
@@ -1079,6 +1097,7 @@ viewpoints:
 - slug: capability-map
   version: 4
   name: Capability Map
+  role: diagram-scope
   description: Capability Map (Table C-20, strategy). Starting point for modeling, not a normative or
     exhaustive list. Per C.3.2 it can be used as an investment heat map once a repo-defined numeric investment
     attribute exists; no such attribute is modeled today, so no heat-map rule ships with it.
@@ -1123,6 +1142,7 @@ viewpoints:
 - slug: value-stream
   version: 2
   name: Value Stream
+  role: diagram-scope
   description: Value Stream (Table C-21, strategy). Starting point for modeling, not a normative or exhaustive
     list.
   purpose:
@@ -1166,6 +1186,7 @@ viewpoints:
 - slug: outcome-realization
   version: 2
   name: Outcome Realization
+  role: diagram-scope
   description: 'Outcome Realization (Table C-22, realization). Assessed targets are outcomes: a outcome
     is REALIZED iff it has an incoming archimate-realization (direct, or derived up to 4 modeled hops);
     realized targets band green and unrealized ones red, while the elements realizing them are included
@@ -1248,6 +1269,7 @@ viewpoints:
 - slug: resource-map
   version: 3
   name: Resource Map
+  role: diagram-scope
   description: Resource Map (Table C-23, strategy). Starting point for modeling, not a normative or exhaustive
     list. Per C.3.5, "can be used as a heat map to identify areas of investment" — ships a heat-map style
     rule on a repo-defined `investment_level` profile attribute (1 low to 5 high); absent the attribute,
@@ -1298,6 +1320,7 @@ viewpoints:
 - slug: project
   version: 2
   name: Project
+  role: diagram-scope
   description: Project (Table C-24, implementation-and-migration). Starting point for modeling, not a
     normative or exhaustive list.
   purpose:
@@ -1347,6 +1370,7 @@ viewpoints:
 - slug: migration
   version: 2
   name: Migration
+  role: diagram-scope
   description: Migration (Table C-25, implementation-and-migration). Starting point for modeling, not
     a normative or exhaustive list.
   purpose:
@@ -1390,6 +1414,7 @@ viewpoints:
 - slug: implementation-and-migration
   version: 2
   name: Implementation and Migration
+  role: diagram-scope
   description: Implementation and Migration (Table C-26, implementation-and-migration). Starting point
     for modeling, not a normative or exhaustive list.
   purpose:

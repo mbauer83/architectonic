@@ -86,6 +86,15 @@ def test_library_covers_the_25_standard_slugs_plus_the_custom_impact_analysis_se
     assert not (_CUSTOM_SLUGS & _KNOWN_SLUGS)
 
 
+def test_the_archimate_examples_are_offered_as_diagram_scopes_and_the_rest_as_questions() -> None:
+    """An ArchiMate example viewpoint states which element types a diagram of its kind may show; run as a
+    query it returns every element of those types, so it is not offered as an answer."""
+    shipped_only = load_module_viewpoint_catalog(_ARCH_PACKAGE_DIR)
+    roles = {definition.slug: definition.role for definition in shipped_only.entries}
+    assert {slug for slug, role in roles.items() if role == "diagram-scope"} == _KNOWN_SLUGS
+    assert {slug for slug, role in roles.items() if role == "question"} == set(roles) - _KNOWN_SLUGS
+
+
 def test_every_definition_passes_save_mode_validation() -> None:
     for definition in _CATALOGS.viewpoints.entries:
         issues = validate_viewpoint_definition(

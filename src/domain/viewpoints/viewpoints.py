@@ -36,6 +36,7 @@ Representation = Literal["exploration", "table", "matrix", "diagram"]
 StyleConditionMode = Literal["match", "range", "scale"]
 TargetKind = Literal["diagram", "matrix"]
 EnforcementSetting = Literal["off", "warn", "ghost"]
+Role = Literal["question", "diagram-scope"]
 
 QUERY_SCHEMA_VERSION = 1
 VALID_PURPOSES: frozenset[str] = frozenset({"designing", "deciding", "informing"})
@@ -44,6 +45,10 @@ VALID_REPO_SCOPES: frozenset[str] = frozenset({"enterprise", "engagement", "both
 VALID_TARGET_KINDS: frozenset[str] = frozenset({"diagram", "matrix"})
 VALID_ENFORCEMENT_SETTINGS: frozenset[str] = frozenset({"off", "warn", "ghost"})
 VALID_STYLE_CONDITION_MODES: frozenset[str] = frozenset({"match", "range", "scale"})
+ROLES_IN_LISTING_ORDER: tuple[Role, ...] = ("question", "diagram-scope")
+"""What a viewpoint is offered as, in the order a catalogue lists them: a question first, because its
+answer is what a reader came for; a diagram scope after, because it states which elements a diagram of
+its kind may show and, run as a query, returns every element of those types."""
 
 REPRESENTATION_CAPABILITIES: Mapping[Representation, frozenset[str]] = {
     "exploration": frozenset(
@@ -186,6 +191,10 @@ class ViewpointDefinition:
     (query when present, else scope) applies until the upgrade CLI stamps a mode.
     Exactly one layer is ever active; the inactive layer's disagreement is a normal,
     informational state, never an execution or save blocker."""
+    role: Role = "question"
+    """What the viewpoint is offered as. ``question``: executing it answers something a reader asks.
+    ``diagram-scope``: it states which elements a diagram of its kind may show — sound as the scope of
+    an authored diagram, not as an answer. See ``ROLES_IN_LISTING_ORDER``."""
     forked_from: ForkLineage | None = None
     """Provenance stamped ONCE by the save path when a definition is created as a fork —
     never client-supplied, never altered by later edits. Descriptive only (no version

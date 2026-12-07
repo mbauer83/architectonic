@@ -4,8 +4,8 @@
  * stakeholders/concerns. Read-only `draft` in, a patch emitted out — the parent applies it
  * to its own draft ref (never mutate a prop directly, `vue/no-mutating-props`).
  */
-import { VALID_CONTENTS, VALID_PURPOSES } from '../../domain/viewpointDefinitionDraft'
-import type { ViewpointDefinitionDraft } from '../../domain/viewpointDefinitionDraft'
+import { VALID_CONTENTS, VALID_PURPOSES, VIEWPOINT_ROLES } from '../../domain/viewpointDefinitionDraft'
+import type { ViewpointDefinitionDraft, ViewpointRole } from '../../domain/viewpointDefinitionDraft'
 import PurposeEntryListEditor from './PurposeEntryListEditor.vue'
 
 const props = defineProps<{
@@ -13,6 +13,11 @@ const props = defineProps<{
   isCreating: boolean
 }>()
 const emit = defineEmits<{ update: [patch: Partial<ViewpointDefinitionDraft>] }>()
+
+const ROLE_LABELS: Record<ViewpointRole, string> = {
+  question: 'a question — executing it answers something a reader asks',
+  'diagram-scope': 'a diagram scope — it states which elements a diagram of its kind may show',
+}
 
 const togglePurpose = (value: (typeof VALID_PURPOSES)[number]) => {
   emit('update', {
@@ -73,6 +78,21 @@ const toggleContent = (value: (typeof VALID_CONTENTS)[number]) => {
         class="inp"
         @input="emit('update', { rationale: ($event.target as HTMLTextAreaElement).value })"
       />
+    </label>
+    <label class="field">
+      offered as
+      <select
+        :value="draft.role"
+        class="inp"
+        data-testid="viewpoint-role"
+        @change="emit('update', { role: ($event.target as HTMLSelectElement).value as ViewpointRole })"
+      >
+        <option
+          v-for="role in VIEWPOINT_ROLES"
+          :key="role"
+          :value="role"
+        >{{ ROLE_LABELS[role] }}</option>
+      </select>
     </label>
     <fieldset>
       <legend>purpose</legend>

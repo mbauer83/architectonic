@@ -20913,6 +20913,11 @@ export interface components {
             rationale?: string;
             /** Representation Types */
             representation_types?: string[];
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "question" | "diagram-scope";
             scope?: components["schemas"]["ConceptScopeSpec"];
             scope_summary: components["schemas"]["ScopeSummaryResponse"];
             /**
@@ -20934,7 +20939,7 @@ export interface components {
         };
         /**
          * ViewpointDefinitionListResponse
-         * @description The effective merged catalogue: module, then enterprise, then engagement definitions.
+         * @description The effective merged catalogue: questions first, then diagram scopes, each by slug.
          */
         ViewpointDefinitionListResponse: {
             /** Viewpoints */

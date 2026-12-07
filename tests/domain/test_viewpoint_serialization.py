@@ -228,3 +228,29 @@ def test_maximal_binding_parameter_and_derived_query_round_trips() -> None:
     assert definition is not None
 
     assert viewpoint_definition_to_mapping(definition)["query"] == definition_mapping["query"]
+
+
+def test_role_round_trips_for_every_value_the_reader_permits() -> None:
+    """The writer and the reader as a pair: each role the parser accepts comes back as written, and the
+    default ``question`` is left unwritten so an existing catalogue file round-trips unchanged."""
+    from src.domain.viewpoints.viewpoint_parsing import viewpoint_definition_from_mapping
+    from src.domain.viewpoints.viewpoints import ROLES_IN_LISTING_ORDER
+
+    for role in ROLES_IN_LISTING_ORDER:
+        definition = viewpoint_definition_from_mapping({"slug": "s", "version": 1, "name": "S", "role": role})
+        assert definition.role == role
+        written = viewpoint_definition_to_mapping(definition)
+        assert written.get("role", "question") == role
+        assert viewpoint_definition_from_mapping(written) == definition
+    unmarked = viewpoint_definition_from_mapping({"slug": "s", "version": 1, "name": "S"})
+    assert unmarked.role == "question"
+    assert "role" not in viewpoint_definition_to_mapping(unmarked)
+
+
+def test_an_unknown_role_is_refused_naming_the_permitted_ones() -> None:
+    import pytest
+
+    from src.domain.viewpoints.viewpoint_parsing import viewpoint_definition_from_mapping
+
+    with pytest.raises(ValueError, match="role must be one of"):
+        viewpoint_definition_from_mapping({"slug": "s", "version": 1, "name": "S", "role": "answer"})

@@ -97,6 +97,8 @@ export const definitionToMapping = (
   if (draft.presentation !== null) result.presentation = presentationToMapping(draft.presentation)
   // Always written: exactly one selection layer is active, and every GUI save states which.
   result.selection_mode = draft.selectionMode
+  // The default is left unwritten, as the server's serializer leaves it.
+  if (draft.role !== 'question') result.role = draft.role
   return result
 }
 
@@ -122,5 +124,6 @@ export const definitionFromMapping = (raw: Record<string, unknown>): ViewpointDe
   draft.selectionMode = raw.selection_mode === 'scope' || raw.selection_mode === 'query'
     ? raw.selection_mode
     : (draft.query !== null ? 'query' : 'scope')
+  draft.role = raw.role === 'diagram-scope' ? 'diagram-scope' : 'question'
   return draft
 }
