@@ -690,7 +690,12 @@ wrote. Stores written by 0.12.2 upgrade in one step.
   it stores the derivation without it and answers a warning. Format 10 removes the rows of an
   entity's Properties table whose value is empty. They state nothing and have not been written
   since 0.13.0, so an older file made its first edit change the table as well; every other line is
-  kept, and a table left with no rows takes the `(none)` placeholder row.
+  kept, and a table left with no rows takes the `(none)` placeholder row. Format 12 adds the
+  source-evidence attributes (`Source Repository`, `Source Revision`, `Source Paths`) and
+  `Lifecycle State` to the repository's copies of the attribute schemata of the structure and
+  behaviour element kinds, and the first three to the metadata schemata of the ArchiMate
+  relationships. A declaration the repository already makes under one of those names is kept as
+  it is.
 
 ### MCP
 

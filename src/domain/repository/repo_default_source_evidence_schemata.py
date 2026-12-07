@@ -162,3 +162,17 @@ def with_connection_source_evidence(schemata: Mapping[str, dict]) -> dict[str, d
         f"connection-metadata.{connection_type}.schema.json": _connection_fragment_only_schema(connection_type)
         for connection_type in SOURCE_EVIDENCE_CONNECTION_TYPES
     }, source_evidence_properties())
+
+
+#: Every attribute the fragment merge declares, on an element kind or a relationship: what a format step
+#: adds to a repository's copy of a schema that predates it.
+FRAGMENT_ATTRIBUTES: frozenset[str] = frozenset({*source_evidence_properties(), LIFECYCLE_STATE})
+
+
+def fragment_schema_files() -> frozenset[str]:
+    """The schema file names the fragment merge writes into: each kind's base schema and each
+    relationship's metadata schema."""
+    return frozenset({
+        *(f"attributes.{type_slug}.schema.json" for type_slug in SOURCE_EVIDENCE_ENTITY_TYPES),
+        *(f"connection-metadata.{connection_type}.schema.json" for connection_type in SOURCE_EVIDENCE_CONNECTION_TYPES),
+    })

@@ -31,6 +31,7 @@ from src.application.repository_upgrade.steps.schema_file_scan import SchemaFile
 from src.application.repository_upgrade.steps.sequence_deactivate_source_rename import (
     SequenceDeactivateSourceRenameStep,
 )
+from src.application.repository_upgrade.steps.source_evidence_declarations import SourceEvidenceDeclarationsStep
 from src.application.repository_upgrade.steps.specialization_declaration_scan import (
     SpecializationDeclarationScanStep,
 )
@@ -70,7 +71,11 @@ from src.domain.repository.repository_upgrade import StepIdentity
 # path of the machine that wrote the diagram, which 0.13.0 stopped reading and 0.14.0 stops storing.
 # "10" removes the Properties rows whose value is empty: they state nothing, the write path has not
 # written one since 0.13.0, and a file still carrying them made its first edit change the table too.
-FORMAT_CONTRACT_VERSION = "10"
+# "12" declares the source-evidence block and `Lifecycle State` in the schemata a repository already
+# holds for the structure and behaviour kinds and the ArchiMate relationships: a copy that predates them
+# leaves the block unvalidated and the editor without its rows. ("11" is another 0.14.0 change of the
+# same release line.)
+FORMAT_CONTRACT_VERSION = "12"
 
 
 def stamped_by_a_newer_product(recorded: str) -> bool:
@@ -117,6 +122,8 @@ def build_registry(selection_resolutions: Mapping[str, SelectionMode] | None = N
     registry.register(ViewpointIncidentTraversalStampStep())
     registry.register(ViewpointSelectionModeStampStep(selection_resolutions))
     registry.register(SchemaFileScanStep())
+    # Before the ensure step, which would otherwise report a schema this step brings in line as customised.
+    registry.register(SourceEvidenceDeclarationsStep())
     registry.register(DefaultSchemataEnsureStep())
     registry.register(DefaultDocumentTypesEnsureStep())
     registry.register(OrdinalEnumDeclarationStep())
