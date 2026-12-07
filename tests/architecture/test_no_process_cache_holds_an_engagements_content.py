@@ -45,7 +45,9 @@ DEPLOYMENT_WIDE = {
     "diagram_types/c4/_projection_deployment.py::_deployment_host_types",
     # The route policy: one manifest for the application.
     "infrastructure/rest/route_policy/_matching.py::_matchers",
-    # The machine: where its tools are, and which verifier engine this build is.
+    # The machine: where its tools are, which verifier engine this build is, and which faces its fontconfig
+    # gives the generic families a rasterised picture is drawn in.
+    "infrastructure/rendering/generic_font_families.py::host_generic_families",
     "application/verification/artifact_verifier_syntax.py::find_plantuml_jar",
     "application/verification/artifact_verifier_syntax.py::find_graphviz_dot",
     "application/verification/artifact_verifier_incremental.py::verifier_engine_signature",
