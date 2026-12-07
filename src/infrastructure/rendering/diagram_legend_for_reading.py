@@ -1,4 +1,8 @@
-"""The legend for a diagram as a reader is currently looking at it.
+"""An ArchiMate view's legend as a reader is currently looking at it, and the reader's own colour key.
+
+`reader_colour_rows` is any type's: it explains the reader's colouring, and
+`picture_reading.reading_legend` puts it first in every legend. The rest is ArchiMate's answer to
+`DiagramTypeModule.reading_legend` (`archimate_reading_legend`).
 
 The composition step: what `archimate_legend` reads out of the body, what the reading lens is
 colouring by, and `puml_legend`'s spelling of a block. It exists because the *colour* legend is the
@@ -23,8 +27,9 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 
 from src.application.puml_alias_declarations import overrides_colour
-from src.application.puml_legend import LegendRow, legend_block, with_legend
+from src.application.puml_legend import legend_block, with_legend
 from src.application.viewpoints.diagram_reading_lens import ElementKindColouring, ReadingLens
+from src.domain.diagrams.legend import DiagramLegend, DrawnDiagram, LegendRow
 from src.domain.ontology_representation.relation_notation import RelationNotation
 from src.domain.viewpoints.viewpoint_style_values import (
     AD_HOC_RAMP_TOKENS,
@@ -39,13 +44,14 @@ from src.infrastructure.rendering._archimate_includes import (
 )
 from src.infrastructure.rendering.archimate_legend import (
     arrow_rows,
-    colour_rows,
     glyph_rows,
     nesting_rows,
     notations_referenced_in,
     readable_label,
     shape_rows,
 )
+from src.infrastructure.rendering.diagram_notation_in_use import notation_in_use
+from src.infrastructure.rendering.legend_marks import colour_rows
 
 
 def _attribute_colouring(
@@ -166,17 +172,46 @@ def _rows_for(
     diagram with no glyphs simply has no glyph section — the same "list what is present" convention
     every legend in this product keeps.
     """
+    return (
+        *reader_colour_rows(lens, members, unset),
+        *archimate_notation_rows(
+            body, declarations=declarations, declared_labels=declared_labels,
+            connection_notations=connection_notations, nested_types=nested_types,
+            muted=lens.element_kind_colouring is ElementKindColouring.MUTED and bool(lens.colour_by),
+        ),
+    )
+
+
+def reader_colour_rows(
+    lens: ReadingLens, members: Sequence[str] = (), unset: str | None = None
+) -> tuple[LegendRow, ...]:
+    """What the reader's own colouring means: a section first in every legend, or none where they set none.
+
+    Any type's: the colouring is the reader's, and so is this section. A legend asks the diagram's type
+    for the rest (`DiagramTypeModule.reading_legend`).
+    """
+    return colour_rows(_attribute_colouring(lens, members, unset), means=lens.colour_by)
+
+
+def archimate_notation_rows(
+    body: str,
+    *,
+    declarations: ArchimateDeclarations,
+    declared_labels: Mapping[str, str] | None = None,
+    connection_notations: Mapping[str, RelationNotation] | None = None,
+    nested_types: Sequence[str] = (),
+    muted: bool = False,
+) -> tuple[LegendRow, ...]:
+    """The sections an ArchiMate body's own notation fills: element-kind colours, shapes, glyphs, lines, nesting.
+
+    A colour section beside the reader's, because a fill can mean two things at once on the same picture:
+    the reader's attribute where a value exists, and the element's kind where it does not. Either may be
+    empty and contribute no section.
+    """
     notations = notations_referenced_in(body, declarations)
     return (
-        # Two colour sections rather than one, because a fill can mean two things at once on the same
-        # picture: the reader's attribute where a value exists, and the element's kind where it does
-        # not. Either may be empty and contribute no section.
-        *colour_rows(_attribute_colouring(lens, members, unset), means=lens.colour_by),
         *colour_rows(
-            _element_kind_colouring(
-                body, declarations, notations, declared_labels,
-                muted=lens.element_kind_colouring is ElementKindColouring.MUTED and bool(lens.colour_by),
-            ),
+            _element_kind_colouring(body, declarations, notations, declared_labels, muted=muted),
             means="element kinds",
         ),
         *shape_rows(notations, declared_labels),
@@ -184,6 +219,28 @@ def _rows_for(
         *arrow_rows(connection_notations or {}, declared_labels),
         *nesting_rows(nested_types, declared_labels),
     )
+
+
+def archimate_reading_legend(drawn: DrawnDiagram) -> DiagramLegend:
+    """An ArchiMate view's answer to `reading_legend`: the notation its body carries and its relations draw.
+
+    Which relations are lines and which are nesting is read from the stored body, which the reader's
+    restyling leaves alone; the marks are read from the body as shown.
+    """
+    notation = notation_in_use(
+        drawn.authored,
+        drawn.placed_connections,
+        repo_root=drawn.repo_root,
+        relation_notations=drawn.relation_notations,
+    )
+    return DiagramLegend(rows=archimate_notation_rows(
+        drawn.shown,
+        declarations=notation.declarations,
+        declared_labels=drawn.type_labels,
+        connection_notations=notation.connection_notations,
+        nested_types=notation.nested_types,
+        muted=drawn.kinds_muted,
+    ))
 
 
 def can_explain_notation(

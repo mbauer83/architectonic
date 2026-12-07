@@ -13,6 +13,7 @@ from src.domain.diagrams.diagram_type_config import (
     DiagramTypeWriteGuidance,
     diagram_type_ui_config_from_mapping,
 )
+from src.domain.diagrams.legend import NO_LEGEND, DiagramLegend, DrawnDiagram
 from src.domain.diagrams.rendering_options import RenderingOption
 from src.domain.diagrams.structure.declaration import ModuleRuleCheck, StructureDeclaration
 from src.domain.modules.bridges import BridgeDeclaration
@@ -190,6 +191,11 @@ class DiagramTypeBase:
     def finishes_relation_notation(self) -> bool:
         """No, unless the type says so: a picture keeps the relation notation its renderer drew."""
         return False
+
+    def reading_legend(self, drawn: DrawnDiagram) -> DiagramLegend:
+        """Nothing, unless the type explains the marks it draws."""
+        del drawn
+        return NO_LEGEND
 
     def own_shape_aliases(self, diagram_entities: object) -> Mapping[str, str]:
         """None, unless the type draws records it holds as shapes a layout places."""

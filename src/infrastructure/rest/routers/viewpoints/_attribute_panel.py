@@ -90,35 +90,25 @@ def _can_explain(diag_rec: Any, repo_root: Path, catalogs: RuntimeCatalogs) -> b
     """Whether a legend for this diagram would say anything.
 
     Asked here so the surface can withhold the control rather than offer one that does nothing: a
-    diagram with no stereotypes, no glyphs and no relationships has no notation to explain, and a
-    reader cannot tell a legend that says nothing from one that failed.
+    diagram whose type draws nothing it explains has no notation to explain, and a reader cannot tell
+    a legend that says nothing from one that failed.
 
-    Read from the body, because the body's preamble is what the renderer is handed — the same reason
-    the legend itself reads it there rather than deriving it from today's ontology.
+    Asked of the diagram's type with the same assembly the picture's legend is drawn from
+    (`reading_legend`), over the stored body as no reading restyles it.
     """
-    from src.application.viewpoints.placed_occurrences import placed_connection_triples  # noqa: PLC0415
-    from src.infrastructure.rendering.diagram_legend_for_reading import (  # noqa: PLC0415
-        can_explain_notation,
-    )
-    from src.infrastructure.rendering.diagram_notation_in_use import notation_in_use  # noqa: PLC0415
+    from src.application.viewpoints.diagram_reading_lens import ReadingLens  # noqa: PLC0415
+    from src.infrastructure.picture_reading.reading_legend import drawn_diagram, legend_of  # noqa: PLC0415
     from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file  # noqa: PLC0415
 
     if not diag_rec.path.exists():
         return False
     _, registry, _ = s.get_write_deps(catalogs)
     body = parse_diagram_file(diag_rec.path).puml_body
-    notation = notation_in_use(
-        body,
-        placed_connection_triples(dict(diag_rec.extra), registry),
-        repo_root=repo_root,
-        relation_notations=catalogs.connections.all_relation_notations(),
+    drawn = drawn_diagram(
+        dict(diag_rec.extra), authored=body, shown=body, lens=ReadingLens(legend=True), registry=registry,
+        catalogs=catalogs, repo_root=repo_root,
     )
-    return can_explain_notation(
-        body,
-        declarations=notation.declarations,
-        connection_notations=notation.connection_notations,
-        nested_types=notation.nested_types,
-    )
+    return legend_of(diag_rec.diagram_type or "", drawn, catalogs).explains_anything
 
 
 def register_attribute_panel_route(router: APIRouter) -> None:

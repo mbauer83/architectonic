@@ -18,7 +18,7 @@ import src.diagram_types.c4._manifest  # noqa: F401
 from src.diagram_types._base import DiagramTypeBase
 from src.diagram_types._ontology_loader import load_diagram_ontology
 from src.diagram_types.c4._rendering_options import c4_rendering_options
-from src.diagram_types.c4.renderer import C4PumlRenderer
+from src.diagram_types.c4.renderer import C4_LEGEND, C4PumlRenderer
 from src.domain.concept_scope import ConceptScope
 from src.domain.diagrams.bindings import (
     EXCLUDED_IDS_KEY,
@@ -30,6 +30,7 @@ from src.domain.diagrams.diagram_entities_schema import derive_diagram_entities_
 from src.domain.diagrams.diagram_ontology_loader import DiagramOntology
 from src.domain.diagrams.diagram_ontology_merge import merge_ontology_into_diagram_only_types
 from src.domain.diagrams.diagram_type_config import puml_notes_from_config
+from src.domain.diagrams.legend import NO_LEGEND, DiagramLegend, DrawnDiagram
 from src.domain.diagrams.rendering_options import RenderingOption
 from src.domain.modules.bridges import BridgeDeclaration
 from src.domain.modules.module_types import ConnectionTypeName, DiagramTypeName, EntityTypeName, FreeOntology
@@ -124,6 +125,10 @@ class _C4DiagramType(DiagramTypeBase):
     def rendering_options(self) -> tuple[RenderingOption, ...]:
         """Which way the picture reads, and whether a node shows its description."""
         return c4_rendering_options(self._config.get("c4") or {})
+
+    def reading_legend(self, drawn: DrawnDiagram) -> DiagramLegend:
+        """C4-PlantUML's own legend, wherever the view draws an element for it to list."""
+        return DiagramLegend(own_block=C4_LEGEND) if drawn.declared_aliases else NO_LEGEND
 
     @property
     def renderer(self) -> DiagramRenderer:

@@ -11,15 +11,16 @@ shown by drawing elements. A table's cells can each carry one mark: a background
 a sprite reference draws the real glyph, and a line style is drawn with the characters for its markers
 and its stroke. A corner shape is the one mark named in words: no character stands for "cut corners".
 
-Vocabulary-free. It knows a row is cells and a cell may carry a colour, a sprite or text. What the
-rows *mean* is the caller's, which is where the ontology lives.
+Vocabulary-free. A row is cells and a cell may carry a colour, a sprite or text
+(`src.domain.diagrams.legend`); this module only writes them. What the rows *mean* is the caller's,
+which is where the ontology lives.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
 
+from src.domain.diagrams.legend import LegendCell, LegendRow
 from src.domain.hex_colors import is_hex_color
 
 #: Padding inside a swatch cell. A cell whose only content is a colour collapses to a few pixels
@@ -52,34 +53,18 @@ legend {
 </style>"""
 
 
-@dataclass(frozen=True)
-class LegendCell:
-    """One cell: a swatch, a glyph, or text. Whichever is set decides what the cell shows."""
+def spelled_cell(cell: LegendCell) -> str:
+    """One cell as a creole table cell: a swatch, a glyph or text, padded.
 
-    text: str = ""
-    #: A `#rrggbb` fill, making this cell a colour swatch. Refused if it is not one, for the reason
-    #: the reading-lens request refuses it: a cell colour is written into the block's own syntax.
-    fill: str = ""
-    #: A sprite *name* — the glyph is drawn by the same sprite the elements use, so a legend cannot
-    #: show a glyph the picture does not.
-    sprite: str = ""
-
-    def spelled(self) -> str:
-        colour = f"<{self.fill}>" if self.fill and is_hex_color(self.fill) else ""
-        if self.sprite:
-            return f"{colour}{_PAD}<${self.sprite}{{scale=1.0}}>{_PAD}"
-        if self.text:
-            return f"{colour}{_PAD}{_escaped(self.text)}{_PAD}"
-        return f"{colour}{_SWATCH}" if colour else _PAD
-
-
-@dataclass(frozen=True)
-class LegendRow:
-    cells: tuple[LegendCell, ...]
-    #: A heading row, spelled with PlantUML's `|=` header cells. Needed because several sections share
-    #: one table: without them a reader sees "rounded corners | capability" with nothing saying that
-    #: the row is about shape.
-    heading: bool = False
+    A fill that is not a `#rrggbb` colour is dropped, for the reason the reading-lens request refuses
+    one: a cell colour is written into the block's own syntax.
+    """
+    colour = f"<{cell.fill}>" if cell.fill and is_hex_color(cell.fill) else ""
+    if cell.sprite:
+        return f"{colour}{_PAD}<${cell.sprite}{{scale=1.0}}>{_PAD}"
+    if cell.text:
+        return f"{colour}{_PAD}{_escaped(cell.text)}{_PAD}"
+    return f"{colour}{_SWATCH}" if colour else _PAD
 
 
 def _escaped(text: str) -> str:
@@ -107,7 +92,7 @@ def legend_block(rows: Sequence[LegendRow], *, position: str = "bottom") -> str:
         # separator. The bold heading row is what divides the sections, and the table is tighter and
         # easier to read without the gaps.
         separator = "|=" if row.heading else "|"
-        lines.append(separator + separator.join(cell.spelled() for cell in row.cells) + "|")
+        lines.append(separator + separator.join(spelled_cell(cell) for cell in row.cells) + "|")
     lines.append("endlegend")
     return "\n".join(lines) + "\n"
 

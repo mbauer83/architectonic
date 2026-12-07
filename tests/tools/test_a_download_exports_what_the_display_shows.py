@@ -27,10 +27,12 @@ import pytest
 from fastapi import APIRouter
 from fastapi.testclient import TestClient
 
+from src.domain.diagrams.legend import DiagramLegend, DrawnDiagram
 from src.domain.ontology_representation.artifact_types import DiagramRecord, EntityRecord
 from src.domain.ontology_representation.profile_registry import ProfileRegistry
 from src.domain.ontology_representation.specializations import SpecializationCatalog
 from src.domain.viewpoints.viewpoint_condition_validation import RegistrySnapshot
+from src.infrastructure.rendering.diagram_legend_for_reading import archimate_reading_legend
 from src.infrastructure.rendering.laid_out_rendering import AS_DRAWN
 from src.infrastructure.rest.routers import state as s
 from src.infrastructure.rest.routers.diagrams import _serving
@@ -90,6 +92,12 @@ class _Ontology:
         """No: both routes draw the same picture either way, and this one is about the body they draw it from."""
         del diagram_type
         return False
+
+    @staticmethod
+    def reading_legend(diagram_type: str, drawn: DrawnDiagram) -> DiagramLegend:
+        """An ArchiMate view's answer, which is what this fixture's body is: the legend is its type's to give."""
+        del diagram_type
+        return archimate_reading_legend(drawn)
 
 
 class _Catalogs:

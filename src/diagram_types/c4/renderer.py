@@ -96,6 +96,12 @@ class _Drawing:
 
 
 #: The room an icon has on a C4 element: the height of the macro's sprite, and room for a wordmark.
+#: C4-PlantUML's own legend, which lists only the element and relation kinds the diagram uses, each drawn in
+#: its own shape and colour. `SHOW_LEGEND($hideStereotype="true", $details=Small())` in the bundled
+#: C4-PlantUML 2.13.0: its default hides every stereotype on the picture, so the legend keeps them shown.
+#: It has to be the diagram's last call, which is where a legend block is placed.
+C4_LEGEND = 'SHOW_LEGEND($hideStereotype="false")\n'
+
 C4_ICON_BOX = IconBox(height_px=48, max_width_px=120)
 
 

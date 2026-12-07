@@ -15,7 +15,8 @@ block's syntax, which is the same reason the reading-lens request refuses anythi
 
 from __future__ import annotations
 
-from src.application.puml_legend import LegendCell, LegendRow, legend_block, with_legend
+from src.application.puml_legend import legend_block, spelled_cell, with_legend
+from src.domain.diagrams.legend import LegendCell, LegendRow
 
 _BODY = "@startuml x\nrectangle \"A\" as A\n@enduml\n"
 
@@ -81,7 +82,7 @@ class TestWhatACellMayCarry:
     def test_a_colour_becomes_a_swatch_with_a_body_to_fill(self) -> None:
         """A cell whose only content is a colour collapses to a few pixels wide — measured — so the
         swatch is padded."""
-        spelled = LegendCell(fill="#dc2626").spelled()
+        spelled = spelled_cell(LegendCell(fill="#dc2626"))
 
         assert spelled.startswith("<#dc2626>")
         assert len(spelled) > len("<#dc2626>")
@@ -89,20 +90,20 @@ class TestWhatACellMayCarry:
     def test_a_colour_that_is_not_six_hex_digits_is_not_written(self) -> None:
         """The cell colour goes into the block's own syntax, so a value carrying a `;` or a `|` would
         be extra markup rather than a bad colour."""
-        assert LegendCell(fill="dc2626;line:000000", text="x").spelled().count("<") == 0
-        assert LegendCell(fill="red", text="x").spelled().count("<") == 0
+        assert spelled_cell(LegendCell(fill="dc2626;line:000000", text="x")).count("<") == 0
+        assert spelled_cell(LegendCell(fill="red", text="x")).count("<") == 0
 
     def test_a_sprite_is_referenced_by_name_rather_than_drawn(self) -> None:
         """The same sprite the element labels reference, so a legend cannot show a glyph the picture
         does not — nor one whose definition the body lacks, which renders as an empty cell."""
-        assert "<$archimate_capability{scale=1.0}>" in LegendCell(sprite="archimate_capability").spelled()
+        assert "<$archimate_capability{scale=1.0}>" in spelled_cell(LegendCell(sprite="archimate_capability"))
 
     def test_a_label_cannot_end_its_own_cell(self) -> None:
-        assert "|" not in LegendCell(text="a | b").spelled()
+        assert "|" not in spelled_cell(LegendCell(text="a | b"))
 
     def test_a_label_cannot_end_its_own_row(self) -> None:
-        assert "\n" not in LegendCell(text="a\nb").spelled()
-        assert "\r" not in LegendCell(text="a\rb").spelled()
+        assert "\n" not in spelled_cell(LegendCell(text="a\nb"))
+        assert "\r" not in spelled_cell(LegendCell(text="a\rb"))
 
     def test_a_heading_row_is_spelled_as_one(self) -> None:
         """Several sections share one table, so without headings a reader sees "rounded corners |

@@ -22,12 +22,12 @@ from src.domain.ontology_representation.relation_notation import RelationNotatio
 from src.infrastructure.rendering._archimate_includes import ArchimateDeclarations
 from src.infrastructure.rendering.archimate_legend import (
     arrow_rows,
-    colour_rows,
     glyph_rows,
     notations_referenced_in,
     readable_label,
     shape_rows,
 )
+from src.infrastructure.rendering.legend_marks import colour_rows
 
 _STEREOTYPES = """\
 skinparam rectangle<<capability>> {

@@ -68,6 +68,25 @@ def _keyword(kind: str, is_abstract: bool) -> str:
     return f"abstract {keyword}" if is_abstract and keyword == "class" else keyword
 
 
+#: The spot PlantUML draws for each keyword this renderer writes, where a kind carries no spot of its own:
+#: its letter and its fill, as the pinned PlantUML draws them (read from its picture of each keyword).
+_KEYWORD_SPOTS: dict[str, tuple[str, str]] = {
+    "class": ("C", "#ADD1B2"),
+    "abstract class": ("A", "#A9DCDF"),
+    "interface": ("I", "#B4A7E5"),
+    "enum": ("E", "#EB937F"),
+}
+
+
+def classifier_spot(kind: str, is_abstract: bool) -> tuple[str, str]:
+    """The letter and fill of the spot a classifier of *kind* is drawn with: its kind's own, else its keyword's."""
+    _, label, spot = _KIND_META.get(kind, ("class", None, None))
+    if spot and label:
+        letter, fill = spot.split(",", 1)
+        return letter, fill
+    return _KEYWORD_SPOTS.get(_keyword(kind, is_abstract), _KEYWORD_SPOTS["class"])
+
+
 def _stereotype_token(kind: str) -> str:
     """The `<<…>>` a kind is drawn with — its spot and its label, or neither."""
     _, label, spot = _KIND_META.get(kind, ("class", None, None))

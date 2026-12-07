@@ -28,6 +28,24 @@ _ARROW_MAP: Mapping[str, str] = {
     "": "->",
 }
 
+#: How each sort of message looks once drawn, in characters a legend cell can hold: the line, its head, and
+#: what it starts or ends on. Beside the arrow each is spelled with, so the two are read together.
+MESSAGE_GLYPHS: Mapping[str, str] = {
+    "sync": "───▶",
+    "async": "───→",
+    "reply": "╌╌╌▶",
+    "self": "───▶↩",
+    "create": "───▶□",
+    "destroy": "───▶✕",
+    "lost": "───▶●",
+    "found": "●───▶",
+    "return": "╌╌╌▶",
+}
+
+#: The sort a message is when it states none.
+DEFAULT_SORT = "sync"
+
+
 #: What a message's activation flags append to its arrow. PlantUML applies `--` to the *sender* — it
 #: closes the activation the sender is in, typically by replying — and `++` to the receiver, and
 #: `--++` does both on one message. So the closing flag is named for the sender (`deactivate_source`).
@@ -59,7 +77,7 @@ class MessageEnds:
 def message_line(msg: Mapping[str, Any], ends: MessageEnds) -> str | None:
     """The arrow line for *msg*, or a comment keeping its label where its ends are missing; ``None`` to draw nothing."""
     msg_id = str(msg.get("id") or "")
-    sort = str(msg.get("arrow") or "sync")
+    sort = str(msg.get("arrow") or DEFAULT_SORT)
     src, tgt = ends.sender(msg_id), ends.receiver(msg_id)
     label = puml_line_text(str(msg.get("label") or ""))
     said = f": {label}" if label else ""

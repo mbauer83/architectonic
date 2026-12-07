@@ -16,6 +16,7 @@ from src.domain.diagrams.diagram_type_config import (
     diagram_type_ui_config_from_mapping,
     element_classes_from_config,
 )
+from src.domain.diagrams.legend import DiagramLegend, DrawnDiagram
 from src.domain.diagrams.rendering_options import RenderingChoices, RenderingOption
 from src.domain.diagrams.structure.declaration import ModuleRuleCheck, StructureDeclaration
 from src.domain.modules.bridges import BridgeDeclaration
@@ -272,6 +273,15 @@ class DiagramTypeModule(Protocol):
         PlantUML draws the picture; where it cannot express a relation's declared notation — line ends, dash
         style — the server corrects that relation afterwards from the declaration, and nothing else. False for a
         type whose relations are drawn in a notation of its own, or in the one PlantUML draws.
+        """
+        ...
+
+    def reading_legend(self, drawn: DrawnDiagram) -> DiagramLegend:
+        """What a diagram of this type explains of the picture a reader is looking at (`src.domain.diagrams.legend`).
+
+        Only the kinds *drawn* draws, each by its mark and the name its type declares for it: rows of the
+        product's legend table, or a legend the type's notation library writes itself. `NO_LEGEND` for a
+        type that explains nothing, which withholds the legend control.
         """
         ...
 

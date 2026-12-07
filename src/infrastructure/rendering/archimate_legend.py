@@ -22,9 +22,10 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import Literal
 
-from src.application.puml_legend import LegendCell, LegendRow
+from src.domain.diagrams.legend import LegendCell, LegendRow
 from src.domain.ontology_representation.relation_notation import RelationNotation
 from src.infrastructure.rendering._archimate_includes import ArchimateDeclarations, StereotypeNotation
+from src.infrastructure.rendering.legend_marks import heading, relation_glyph
 
 #: Which marks a reader can ask a diagram to explain. Each is independently switchable, because a
 #: reader asking "what do the colours mean" is asking a different question from "what do the arrows
@@ -43,23 +44,6 @@ _CORNER_WORDS: Mapping[str, str] = {
     "rounded": "rounded corners",
     "diagonal": "cut corners",
 }
-
-#: What each end marker is *drawn* as. Glyphs rather than words, because a legend that says "hollow
-#: triangle" makes a reader translate before they can match it to the picture — and the whole point of
-#: a legend is to be matched against the picture. Verified as rendered by the pinned PlantUML: every
-#: one of these appears legibly in a table cell.
-_MARKER_GLYPHS: Mapping[str, str] = {
-    "none": "",
-    "open-arrow": "→",
-    "filled-arrow": "▶",
-    "hollow-triangle": "▷",
-    "filled-diamond": "◆",
-    "hollow-diamond": "◇",
-    "ball": "●",
-}
-
-#: The line itself, three characters wide so the style is readable at a glance.
-_LINE_GLYPHS: Mapping[str, str] = {"solid": "───", "dashed": "╌╌╌", "dotted": "┈┈┈"}
 
 #: One element drawn inside another. Chosen by rendering the candidates and looking: a filled square
 #: within a square reads as containment, where two adjacent squares read as two elements and an
@@ -111,51 +95,6 @@ def _title_case(label: str) -> str:
     )
 
 
-def _heading(*labels: str) -> LegendRow:
-    return LegendRow(tuple(LegendCell(text=label) for label in labels), heading=True)
-
-
-def _arrow_glyph(notation: RelationNotation) -> str:
-    """The relationship as it is drawn: source marker, line, target marker.
-
-    A mirrored source marker would be truer still — a filled diamond points the same way either end,
-    but an arrowhead does not — and the glyph set has no reversed arrowhead that renders reliably. The
-    markers ArchiMate puts at a *source* are the diamonds and the ball, all symmetric, so the
-    composition is faithful for every notation the ontology actually declares.
-    """
-    return (
-        f"{_MARKER_GLYPHS.get(notation.source, '')}"
-        f"{_LINE_GLYPHS.get(notation.line, '───')}"
-        f"{_MARKER_GLYPHS.get(notation.target, '')}"
-    )
-
-
-def colour_rows(fills: Mapping[str, str], *, means: str) -> tuple[LegendRow, ...]:
-    """One row per colour in use, given as label → `#rrggbb`.
-
-    Taken as a mapping rather than computed here, because *what* a colour means depends on why the
-    diagram is coloured: by default a fill says which kind of element this is, and under an ad-hoc
-    reading it says where an attribute's value sits. The caller knows which question is being asked,
-    and *means* is how the heading says so — a legend headed "element kind" beside a heat map would be
-    describing the wrong question.
-
-    Grouped **by colour**, not by label. Two element kinds in one domain are drawn the same colour, so
-    listing each separately gives a reader two rows with identical swatches and no way to tell which
-    row explains the box in front of them — the colour is the mark, and the mark is what a legend row
-    is about.
-    """
-    grouped: dict[str, list[str]] = {}
-    for label, fill in fills.items():
-        if fill:
-            grouped.setdefault(fill, []).append(label)
-    if not grouped:
-        return ()
-    return (_heading("colour", means), *(
-        LegendRow((LegendCell(fill=fill), LegendCell(text=", ".join(labels))))
-        for fill, labels in grouped.items()
-    ))
-
-
 def shape_rows(
     notations: Mapping[str, StereotypeNotation], declared: Mapping[str, str] | None = None
 ) -> tuple[LegendRow, ...]:
@@ -175,7 +114,7 @@ def shape_rows(
         for corner, names in sorted(grouped.items())
         if names
     )
-    return (_heading("shape", "element kinds"), *rows) if rows else ()
+    return (heading("shape", "element kinds"), *rows) if rows else ()
 
 
 def glyph_rows(
@@ -194,7 +133,7 @@ def glyph_rows(
         ))
         for name in sorted(sprites)
     )
-    return (_heading("glyph", "element kind"), *rows) if rows else ()
+    return (heading("glyph", "element kind"), *rows) if rows else ()
 
 
 def arrow_rows(
@@ -202,10 +141,10 @@ def arrow_rows(
 ) -> tuple[LegendRow, ...]:
     """One row per relationship type drawn, showing the line and its markers."""
     rows = tuple(
-        LegendRow((LegendCell(text=_arrow_glyph(notation)), LegendCell(text=readable_label(name, declared))))
+        LegendRow((LegendCell(text=relation_glyph(notation)), LegendCell(text=readable_label(name, declared))))
         for name, notation in sorted(notations.items())
     )
-    return (_heading("line", "relationship"), *rows) if rows else ()
+    return (heading("line", "relationship"), *rows) if rows else ()
 
 
 def notations_referenced_in(body: str, declarations: ArchimateDeclarations) -> dict[str, StereotypeNotation]:
@@ -236,6 +175,6 @@ def nesting_rows(
         return ()
     meanings = ", ".join(sorted(readable_label(name, declared) for name in set(nested_types)))
     return (
-        _heading("nesting", "relationship"),
+        heading("nesting", "relationship"),
         LegendRow((LegendCell(text=_NESTING_GLYPH), LegendCell(text=meanings))),
     )
