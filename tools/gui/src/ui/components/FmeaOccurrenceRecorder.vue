@@ -95,7 +95,9 @@ async function save() {
       v-if="rows.length"
       class="occ__facts"
     >
-      <legend class="occ__facts-heading">What the model knows — tick what your judgement rests on, if anything</legend>
+      <legend class="occ__facts-heading">
+        What the model knows — tick what your judgement rests on, if anything
+      </legend>
       <label
         v-for="row in rows"
         :key="row.kind"
