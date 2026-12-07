@@ -15,6 +15,7 @@ import pytest
 from src.application.artifacts.query import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
+from src.infrastructure.mcp.mcp_artifact_server import mcp_read
 from src.infrastructure.rest.routers import state as gui_state
 from src.infrastructure.rest.routers.documents import router as documents_router
 from src.infrastructure.rest.routers.groups import router as groups_router
@@ -91,6 +92,14 @@ last-updated: '2026-01-01'
 # {title}
 
 Document body text here.
+
+## Context
+
+Existing constraints.
+
+## Decision
+
+Use the shared reader.
 """
 
 
@@ -229,7 +238,7 @@ class TestListDocuments:
         assert r.status_code == 200
 
     def test_pagination(self, doc_client) -> None:
-        r = doc_client.get("/api/documents?limit=5&offset=0")
+        r = doc_client.get("/api/documents?limit=5")
         assert r.status_code == 200
 
 
@@ -262,6 +271,14 @@ class TestDocumentIdentityResolution:
 
 
 class TestReadDocument:
+    @pytest.mark.parametrize(("section", "expected"), [("decision", "Use the shared reader."), ("Missing", "")])
+    def test_section_content_matches_mcp(self, doc_client, populated_root: Path, section: str, expected: str) -> None:
+        rest = doc_client.get(f"/api/documents/{DOC_ID}", params={"section": section})
+        assert rest.is_success, rest.text
+        tool = mcp_read._tool_manager._tools["artifact_query_read_artifact"].fn
+        mcp = tool(DOC_ID, section=section, detail="full", repo_root=str(populated_root), repo_scope="engagement")
+        assert rest.json()["content_text"] == mcp["content_text"] == expected
+
     def test_found(self, doc_client) -> None:
         r = doc_client.get(f"/api/documents/{DOC_ID}")
         assert r.status_code == 200

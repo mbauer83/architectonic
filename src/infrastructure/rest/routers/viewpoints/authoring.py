@@ -13,9 +13,9 @@ request without a backend restart.
 from __future__ import annotations
 
 from dataclasses import asdict
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from src.application.artifact_order import by_artifact_id
@@ -23,6 +23,7 @@ from src.application.entity_type_predicates import is_internal_entity_type
 from src.application.response_shaping import page_body
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.application.verification.artifact_verifier_types import VALID_STATUSES
+from src.application.viewpoints.listing import list_viewpoints
 from src.application.viewpoints.persist_definition import (
     find_viewpoint_referencers,
 )
@@ -144,6 +145,9 @@ def _full_entry(
     response_model=ViewpointDefinitionListResponse, response_model_exclude_none=True)
 def list_viewpoint_definitions(
     catalogs: RuntimeCatalogs = Depends(runtime_catalogs_dependency),
+    stakeholder: Annotated[str | None, Query(
+        description="Match a stakeholder's full label (case-insensitive) or artifact id.",
+    )] = None,
 ) -> dict[str, Any]:
     """The effective merged catalog (module + enterprise + engagement), each entry
     carrying its full serialized mapping (to populate an edit form) and a ``tier`` so the
@@ -167,7 +171,7 @@ def list_viewpoint_definitions(
             registries=registries,
             index_generation=index_generation,
         )
-        for d in sorted(merged.entries, key=lambda d: d.slug)
+        for d in list_viewpoints(merged, stakeholder=stakeholder)
     ]
     return {"viewpoints": entries}
 

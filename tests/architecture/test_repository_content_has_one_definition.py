@@ -42,7 +42,7 @@ _OTHER_EXCLUDES: dict[Path, str] = {
 
 #: Modules that ask git about a repository: the git package, and the status built on it.
 _GIT_PACKAGE = SRC / "infrastructure" / "git"
-_SYNC_STATUS = SRC / "infrastructure" / "rest" / "routers" / "sync" / "status_cache.py"
+_SYNC_STATUS = SRC / "infrastructure" / "backend" / "sync_status_cache.py"
 
 #: The layout's content directories. Naming one while asking git what is content is a member list.
 _CONTENT_DIRECTORY_CONSTANTS = frozenset({"MODEL", "DOCS", "DIAGRAM_CATALOG", "PROJECTS", "SCRATCHPADS"})

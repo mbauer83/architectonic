@@ -14,6 +14,7 @@ from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
 from src.domain.purpose_lines import Prose
 from src.infrastructure.artifact_index import shared_artifact_index
+from src.infrastructure.mcp.mcp_artifact_server import mcp_read
 from src.infrastructure.rest.routers import state as gui_state
 from src.infrastructure.rest.routers.viewpoints.authoring import router as viewpoint_authoring_router
 from src.infrastructure.viewpoint_declarations import load_viewpoint_catalog_file
@@ -75,6 +76,33 @@ class TestCriteriaCatalog:
     def test_internal_entity_types_are_excluded_from_authoring_pickers(self, client) -> None:
         body = client.get("/api/viewpoints/criteria-catalog").json()
         assert "global-artifact-reference" not in body["entity_types"]
+
+
+def test_list_carries_stakeholders_and_concerns_on_both_surfaces(client, engagement_root: Path) -> None:
+    definition = {
+        **_MINIMAL_DEFINITION, "stakeholders": ["Fleet planners"], "concerns": ["Where is capacity scarce?"],
+    }
+    saved = client.post("/api/viewpoints", json={"definition": definition, "dry_run": False})
+    assert saved.is_success, saved.text
+    tool = mcp_read._tool_manager._tools["artifact_query_viewpoint"].fn
+    results = [tool(action="list", repo_root=str(engagement_root)), client.get("/api/viewpoints").json()]
+    for result in results:
+        row = next(item for item in result["viewpoints"] if item["slug"] == definition["slug"])
+        assert row["stakeholders"] == definition["stakeholders"]
+        assert row["concerns"] == definition["concerns"]
+
+
+def test_stakeholder_filter_selects_the_same_viewpoints_on_both_surfaces(client, engagement_root: Path) -> None:
+    for slug, stakeholder in (("fleet-view", "Fleet planners"), ("depot-view", "Depot staff")):
+        definition = {**_MINIMAL_DEFINITION, "slug": slug, "stakeholders": [stakeholder]}
+        saved = client.post("/api/viewpoints", json={"definition": definition, "dry_run": False})
+        assert saved.is_success, saved.text
+    rest = client.get("/api/viewpoints", params={"stakeholder": "fleet PLANNERS"})
+    assert rest.is_success, rest.text
+    tool = mcp_read._tool_manager._tools["artifact_query_viewpoint"].fn
+    mcp = tool(action="list", repo_root=str(engagement_root), stakeholder="fleet PLANNERS")
+    assert [row["slug"] for row in rest.json()["viewpoints"]] == ["fleet-view"]
+    assert [row["slug"] for row in mcp["viewpoints"]] == ["fleet-view"]
 
 
 class TestReferencers:

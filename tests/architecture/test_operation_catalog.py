@@ -74,12 +74,16 @@ def test_published_operations_have_exactly_one_used_row_and_resolve_identity() -
             rest_resources[operation.operation_id] = resource
     assert rest_resources.keys() == BY_OPERATION.keys()
 
-    tools_seen = set()
+    tools_seen: dict[str, set[str]] = {}
     used = set(rest_resources)
-    for server in (mcp_read, mcp_write, mcp_assurance_read, mcp_assurance_write):
+    for mount, server in (
+        ("read", mcp_read), ("write", mcp_write),
+        ("assurance-read", mcp_assurance_read), ("assurance-write", mcp_assurance_write),
+    ):
         for tool in asyncio.run(server.list_tools()):
-            assert tool.name not in tools_seen
-            tools_seen.add(tool.name)
+            mounts = tools_seen.setdefault(tool.name, set())
+            assert mount not in mounts
+            mounts.add(mount)
             assert tool.meta is not None
             operation = CATALOG.by_id[tool.meta["operation_id"]]
             assert CATALOG.by_tool[tool.name] is operation
@@ -94,7 +98,11 @@ def test_published_operations_have_exactly_one_used_row_and_resolve_identity() -
                 assert resource == rest_resources[operation.operation_id], tool.name
             if server in (mcp_read, mcp_assurance_read):
                 assert operation.action == "read", tool.name
-    assert tools_seen == set(CATALOG.by_tool)
+    assert tools_seen.keys() == CATALOG.by_tool.keys()
+    assert {name: mounts for name, mounts in tools_seen.items() if len(mounts) > 1} == {
+        "artifact_help": {"read", "write"},
+        "artifact_authoring_guidance": {"read", "write"},
+    }
     assert used == set(CATALOG.by_id)
 
 
@@ -159,6 +167,8 @@ def test_explicit_operation_id_cannot_bypass_catalog_registration() -> None:
 # These reviewed pairs distinguish actions with identical target shapes, such as update and delete.
 # Changing either transport's public mapping requires reviewing its counterpart.
 _SHARED_OPERATIONS = """
+artifact_query_caller_access access_read_state
+artifact_query_sync_status sync_read_sync_status
 artifact_create_entity entities_create_entity
 artifact_edit_entity entities_update_entity
 artifact_delete_entity entities_delete_entity

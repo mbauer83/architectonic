@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import Field
 
+from src.application.access.grant_projection import grant_as_shown
 from src.application.access.grants import current_grants
 from src.application.engagements.attach import AttachRefused, attach_engagement, detach_engagement
 from src.application.engagements.check import check_engagement
@@ -48,7 +49,6 @@ from src.infrastructure.rest.contracts.wire_shape import Stated
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers import _served
 from src.infrastructure.rest.routers._access_authority import administrators_of
-from src.infrastructure.rest.routers._grant_rows import grant_as_shown
 from src.infrastructure.rest.routers._openapi import error_response
 from src.infrastructure.rest.routers._paging import PageQuery
 from src.infrastructure.workspace.engagement_sources import FetchFailed

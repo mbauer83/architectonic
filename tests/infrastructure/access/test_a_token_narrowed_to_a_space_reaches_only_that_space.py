@@ -26,6 +26,7 @@ from src.application.access.scope_mask import Cell
 from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.identity.tokens import mint_token, principal_of_token
+from src.application.response_shaping import omit_nulls
 from src.domain.identity.principal import Principal
 from src.domain.identity.token_scope import TokenScope
 from src.infrastructure.artifact_index import shared_artifact_index
@@ -101,11 +102,12 @@ class TestOverRest:
         assert refused.json()["detail"]["details"]["reason_code"] == "token_space"
 
 
-def _search_tool(accounts: ServedAccounts, principal: Principal, root: Path) -> str:
-    """`artifact_query_search_artifacts` as the read mount takes it: decided and bound by its middleware."""
+def _read_tool(
+    accounts: ServedAccounts, principal: Principal, name: str, arguments: dict[str, Any],
+) -> Any:
+    """Run a read tool with the mount's dispatch and access middleware."""
     request = Request({"type": "http", "app": accounts.app, "state": {PRINCIPAL_KEY: principal}, "headers": []})
-    arguments = {"query": "widget", "limit": 50, "repo_root": str(root)}
-    params = {"name": _SEARCH, "arguments": arguments}
+    params = {"name": name, "arguments": arguments}
     context = ServerRequestContext(
         session=None, lifespan_context=None, protocol_version=None,  # type: ignore[arg-type]
         method="tools/call", params=params, request_id=1, request=request,
@@ -113,16 +115,42 @@ def _search_tool(accounts: ServedAccounts, principal: Principal, root: Path) -> 
     entry = mcp_artifact_server.mcp_read._lowlevel_server.get_request_handler("tools/call")  # noqa: SLF001
 
     async def the_tool(ctx: Any) -> Any:
-        return await entry.handler(ctx, CallToolRequestParams(name=_SEARCH, arguments=arguments))
+        return await entry.handler(ctx, CallToolRequestParams(name=name, arguments=arguments))
 
+    answer = asyncio.run(enforce_tool_access(context, the_tool))
+    return answer.model_dump(by_alias=True, mode="json") if hasattr(answer, "model_dump") else answer
+
+
+def _search_tool(accounts: ServedAccounts, principal: Principal, root: Path) -> str:
     try:
-        answer = asyncio.run(enforce_tool_access(context, the_tool))
+        answer = _read_tool(accounts, principal, _SEARCH, {"query": "widget", "limit": 50, "repo_root": str(root)})
     except MCPError as refusal:
         return f"refused {refusal.data}"
-    return str(answer.model_dump(by_alias=True, mode="json") if hasattr(answer, "model_dump") else answer)
+    return str(answer)
 
 
 class TestOverMcp:
+    def test_the_caller_reads_their_own_token_permissions(self, served: tuple[ServedAccounts, Path, str]) -> None:
+        accounts, root, token = served
+        _serve(root)
+        rest = accounts.client().get("/api/access/me", headers=_bearer(token))
+        assert rest.is_success, rest.text
+
+        answer = _read_tool(accounts, _principal(accounts, token), "artifact_query_caller_access", {})
+        assert not answer.get("isError"), answer
+        result = answer["structuredContent"]
+        state = rest.json()
+        fields = ("authenticated", "principal", "engagement", "engagements", "grants", "mask")
+        assert result == omit_nulls({field: state[field] for field in fields})
+        assert result["principal"]["credential"] == "token"
+        assert result["engagement"] == ENGAGEMENT
+        assert result["grants"]["direct"]
+        readable_spaces = {
+            cell.get("space") for cell in result["mask"]["cells"]
+            if cell["read"] and cell.get("repository") == ENGAGEMENT and cell["kind"] == "entity"
+        }
+        assert readable_spaces == {"front"}
+
     def test_the_token_reads_its_space_and_not_the_other(self, served: tuple[ServedAccounts, Path, str]) -> None:
         accounts, root, token = served
         _serve(root)

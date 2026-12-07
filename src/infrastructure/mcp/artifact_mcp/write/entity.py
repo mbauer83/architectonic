@@ -127,9 +127,7 @@ def artifact_create_entity(
     return _out(result, roots=roots, dry_run=dry_run)
 
 
-def register(mcp: MCPServer) -> None:
-    from src.infrastructure.mcp.artifact_mcp.mutation_registration import register_mutation_tool  # noqa: PLC0415
-
+def register_guidance(mcp: MCPServer) -> None:
     mcp.tool(
         name="artifact_help",
         title="Artifact: Type Catalog",
@@ -183,6 +181,11 @@ def register(mcp: MCPServer) -> None:
         structured_output=False,
     )(artifact_authoring_guidance)
 
+
+def register(mcp: MCPServer) -> None:
+    from src.infrastructure.mcp.artifact_mcp.mutation_registration import register_mutation_tool  # noqa: PLC0415
+
+    register_guidance(mcp)
     register_mutation_tool(
         mcp,
         artifact_create_entity,

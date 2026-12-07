@@ -96,7 +96,7 @@ _STARTS: dict[str, Started] = {
     # Started inside a bound unit of work.
     "src/infrastructure/git/git_sync_enterprise.py::ent_on_main::create_task": Inherits(
         "the auto-unblock after a failed pull, started from the poll loop, which acts as the system"),
-    "src/infrastructure/rest/routers/sync/status_cache.py::_cached_measurements::create_task": Inherits(
+    "src/infrastructure/backend/sync_status_cache.py::_cached_measurements::create_task": Inherits(
         "measures git state for the request that asked; reads no repository content"),
     # Acts for nobody. A pool's thread starts with an empty context, so nothing in it may ask whom it acts for.
     "src/infrastructure/artifact_index/_combined_support.py::<module>::ThreadPoolExecutor": ForNobody(

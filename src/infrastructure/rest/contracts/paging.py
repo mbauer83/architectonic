@@ -13,7 +13,12 @@ from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, PageRequest
 from src.infrastructure.rest.contracts.wire_nulls import NullsOmitted
 from src.infrastructure.rest.contracts.wire_shape import Closed, Stated
 
-PAGE_LIMIT_DESCRIPTION = f"Items per page; default {DEFAULT_LIMIT}, at most {MAX_LIMIT} (a larger number is clamped)."
+
+def page_limit_description(default: int) -> str:
+    return f"Items per page; default {default}, at most {MAX_LIMIT} (a larger number is clamped)."
+
+
+PAGE_LIMIT_DESCRIPTION = page_limit_description(DEFAULT_LIMIT)
 PAGE_CURSOR_DESCRIPTION = "The `next_cursor` of the previous page; omitted for the first."
 
 

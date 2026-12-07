@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import html
 import logging
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request
+from pydantic import BaseModel
 from starlette.responses import HTMLResponse, Response
 
 from src.application.identity.context import IdentityRefused
@@ -27,6 +28,18 @@ router = APIRouter(tags=[TAG_ACCESS_SIGN_IN])
 #: Where a browser lands when the provider's answer was not accepted. The page says it did not work and
 #: offers the login again; why is in the server's log, not in the address bar.
 REFUSED_PATH = "/login?sso=refused"
+
+
+class _ProviderResponse(BaseModel):
+    """The provider's authorization response, handed to Authlib for protocol validation."""
+
+    code: str | None = None
+    state: str | None = None
+    error: str | None = None
+    error_description: str | None = None
+    error_uri: str | None = None
+    iss: str | None = None
+    session_state: str | None = None
 
 
 _REFUSALS: dict[int | str, dict[str, Any]] = {
@@ -89,7 +102,8 @@ async def begin_single_sign_on(
             responses={**_REFUSALS, **media_response("text/html", "A page that takes the browser on")},
             summary="Where the identity provider sends the browser back")
 async def complete_single_sign_on(
-    request: Request, access: AccessRuntime = Depends(access_dependency),
+    request: Request, _response: Annotated[_ProviderResponse, Query()],
+    access: AccessRuntime = Depends(access_dependency),
 ) -> Response:
     """Accepts the provider's answer for the attempt this browser started, once, and logs the account in.
 

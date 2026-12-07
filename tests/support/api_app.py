@@ -18,6 +18,7 @@ from src.infrastructure.app_bootstrap import install_module_registry
 from src.infrastructure.backend.cache_directive import apply_cache_directive
 from src.infrastructure.backend.read_model_caching import answer_not_modified, install_conditional_reads
 from src.infrastructure.rest.contracts.error_responses import install_error_contracts
+from src.infrastructure.rest.contracts.identity_resolution import validate_query_parameters
 
 
 def build_api_app(*routers: APIRouter) -> FastAPI:
@@ -28,7 +29,9 @@ def build_api_app(*routers: APIRouter) -> FastAPI:
     other response gets its operation's declared directive, and the error contracts are outermost so
     a failure anywhere inside still produces an envelope.
     """
-    app = FastAPI(redirect_slashes=False, dependencies=[Depends(answer_not_modified)])
+    app = FastAPI(
+        redirect_slashes=False, dependencies=[Depends(validate_query_parameters), Depends(answer_not_modified)],
+    )
     # The registry and its catalogs, on app state, exactly as the product installs them. Without this
     # a handler taking `runtime_catalogs_dependency` fails at request time, so a test app could only
     # exercise handlers that read process state instead — which is how eleven of them came to.

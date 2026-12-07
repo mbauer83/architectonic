@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+from collections import defaultdict
 from pathlib import Path
 
 import pytest
@@ -14,8 +15,10 @@ import pytest
 import src.infrastructure.mcp.artifact_mcp.query_viewpoint_tools as qvt
 from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.viewpoints.pins import save_pinned_slugs
+from src.domain.purpose_lines import Prose
 from src.domain.viewpoints.viewpoints import ExecutableViewpointQuery, ViewpointCatalog, ViewpointDefinition
 from src.infrastructure.mcp import mcp_artifact_server as mcp
+from src.infrastructure.viewpoint_declarations import load_module_viewpoint_catalog
 from tests.support.api_app import build_api_app
 
 
@@ -106,6 +109,18 @@ class TestListAction:
         result = _fn()(action="list", repo_root=str(repo), repo_scope="engagement")
         pinned = {entry["slug"]: entry["pinned"] for entry in result["viewpoints"]}
         assert pinned == {"a-viewpoint": True, "b-viewpoint": False}
+
+
+def test_shipped_viewpoints_use_one_spelling_per_stakeholder() -> None:
+    package_dir = Path(__file__).resolve().parents[2] / "src" / "ontologies" / "archimate_4"
+    spellings: dict[str, set[str]] = defaultdict(set)
+    for definition in load_module_viewpoint_catalog(package_dir).entries:
+        for stakeholder in definition.stakeholders:
+            if isinstance(stakeholder, Prose):
+                key = " ".join(stakeholder.text.casefold().replace("-", " ").split())
+                spellings[key].add(stakeholder.text)
+    assert spellings
+    assert {key: values for key, values in spellings.items() if len(values) > 1} == {}
 
 
 class TestExecuteAction:

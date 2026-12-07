@@ -198,8 +198,8 @@ async def _on_repo_changed(repo_path: Path) -> None:
         roots = {served.root.resolve(), *([served.enterprise_root.resolve()] if served.enterprise_root else [])}
         if moved in roots:
             await asyncio.to_thread(served.repo.refresh)
+    from src.infrastructure.backend.sync_status_cache import invalidate_sync_status_cache  # noqa: PLC0415
     from src.infrastructure.rest.routers.events import event_bus  # noqa: PLC0415
-    from src.infrastructure.rest.routers.sync.status_cache import invalidate_sync_status_cache  # noqa: PLC0415
 
     invalidate_sync_status_cache(repo=repo_path)
     await event_bus.publish(
@@ -235,7 +235,7 @@ def _build_app(  # type: ignore[no-untyped-def]
     from src.infrastructure.identity.runtime import single_user_access
     from src.infrastructure.rest.contracts.error_responses import install_error_contracts
     from src.infrastructure.rest.contracts.identity_resolution import (
-        reject_repeated_scalar_query_parameters,
+        validate_query_parameters,
     )
     from src.infrastructure.rest.contracts.operation_ids import manifest_operation_id, verify_registered_operations
     from src.infrastructure.rest.contracts.wire_nulls import install_wire_null_policy
@@ -302,7 +302,7 @@ def _build_app(  # type: ignore[no-untyped-def]
                     "Starting git-sync for repos: %s",
                     ", ".join(f"{r.path}({r.role})" for r in git_repos),
                 )
-                from src.infrastructure.rest.routers.sync.status_cache import invalidate_sync_status_cache
+                from src.infrastructure.backend.sync_status_cache import invalidate_sync_status_cache
 
                 sync_mgr = GitSyncManager(
                     git_repos,
@@ -331,7 +331,7 @@ def _build_app(  # type: ignore[no-untyped-def]
         redirect_slashes=False,
         # `enforce_operation` on the application, so no route is served without it.
         dependencies=[
-            Depends(reject_repeated_scalar_query_parameters), Depends(enforce_operation),
+            Depends(validate_query_parameters), Depends(enforce_operation),
             # After the decision, so a refused request takes nothing of its principal's limits.
             Depends(hold_to_rate_limits),
             Depends(refuse_a_token_in_content),

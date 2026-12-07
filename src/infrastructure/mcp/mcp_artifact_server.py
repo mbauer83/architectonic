@@ -18,6 +18,7 @@ from src.infrastructure.mcp.artifact_mcp import (
     register_verify_tools,
     register_write_tools,
 )
+from src.infrastructure.mcp.artifact_mcp.caller_access_tools import register_caller_access_tools
 from src.infrastructure.mcp.artifact_mcp.candidate_tools import (
     register_candidate_read_tools,
     register_candidate_write_tools,
@@ -43,12 +44,14 @@ from src.infrastructure.mcp.artifact_mcp.scratchpad_tools import (
     register_scratchpad_read_tools,
     register_scratchpad_write_tools,
 )
+from src.infrastructure.mcp.artifact_mcp.sync_status_tools import register_sync_status_tools
 from src.infrastructure.mcp.artifact_mcp.verify_tools import (  # noqa: F401
     artifact_verify,
     artifact_verify_all,
     artifact_verify_file,
 )
 from src.infrastructure.mcp.artifact_mcp.write import sync_ops as _sync_ops
+from src.infrastructure.mcp.artifact_mcp.write.entity import register_guidance
 
 # Re-export tool functions for direct calling in tests.
 from src.infrastructure.mcp.artifact_mcp.write_tools import (  # noqa: F401
@@ -88,11 +91,14 @@ mcp_read = OperationServer(
 )
 
 register_query_tools(mcp_read)
+register_caller_access_tools(mcp_read)
+register_sync_status_tools(mcp_read)
 register_verify_tools(mcp_read)
 register_scratchpad_read_tools(mcp_read)
 register_change_read_tools(mcp_read)
 register_candidate_read_tools(mcp_read)
 register_layout_read_tools(mcp_read)
+register_guidance(mcp_read)
 install_call_tool_normalizer(mcp_read)
 
 

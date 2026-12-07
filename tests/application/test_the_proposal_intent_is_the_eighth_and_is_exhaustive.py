@@ -44,7 +44,7 @@ from src.application.mutation_authorization import (
     SyncHealthReason,
 )
 from src.application.mutation_policy import authorize, denied_intents
-from src.infrastructure.rest.routers.sync._authority import WORKFLOW_ACTIONS, _request_for
+from src.application.sync_authority import WORKFLOW_ACTIONS, _request_for
 
 _REMOTE_FAULTS: tuple[SyncHealthReason, ...] = (
     "fetch_failed", "upstream_missing", "diverged", "sync_state_unknown",

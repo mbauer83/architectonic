@@ -40,8 +40,11 @@ looking entirely normal. See
 | `analysis_test_set` | Read-only | A stress analysis's test set: its stressors, the verdicts, each judged or integrated architecture's residuality (Y − X) / n beside the naive, and the procedure's stage. |
 | `artifact_aibom_coverage` | Read-only | Per-AI-component AIBOM coverage over the architecture model: blocking gaps (missing required attributes, missing dataset linkage, missing governance edge) vs advisory gaps (missing recommended attributes), plus repo-wide derivation roles that no connection type is bound to. |
 | `artifact_aibom_export` | Read-only | Emit a CycloneDX 1.6 ML-BOM DERIVED from the architecture model: every entity carrying an AI specialization (ai-model, ai-agent, ai-inference-service, ai-dataset, ai-prompt-asset, ai-vector-store, ai-runtime, ai-tool-interface) becomes a component, with its authored model card, dataset/governance links resolved from connections, and a dependency graph between AI components. |
+| `artifact_authoring_guidance` | Read-only | Return authoring guidance before creating entities or diagrams. |
 | `artifact_diagram_scaffold` | Read-only | Generate a ready-to-edit @startuml…@enduml scaffold from a list of entity IDs. |
+| `artifact_help` | Read-only | Return the full catalog of artifact types, entity types (by domain), connection types (by language), diagram types (with accepted domains), and the entity types a diagram's or viewpoint's stakeholders / concerns may reference. |
 | `artifact_list_changes` | Read-only | List the local changes this repository is holding: edits to artifacts promoted to the enterprise repository, which cannot be written here and are recorded as local changes instead. |
+| `artifact_query_caller_access` | Read-only | Read who this MCP call acts as, the engagement it addresses, the engagements it can read, its direct and group role assignments, and its effective read and write permissions. |
 | `artifact_query_datatype_types` | Read-only | List available attribute types for datatype diagrams. |
 | `artifact_query_diagram_layout` | Read-only | What arranging a diagram needs, as it is drawn now: each element's layout key, label, extent and the box it sits in; each box's key, kind (domain, type, grouping, element) and extent; each relation's key and the element keys it joins; and the stored layout block (absent while PlantUML arranges the diagram), whose entries are what a layout patch states as based_on. |
 | `artifact_query_document_tables` | Read-only | Read the rows of the typed tables a document's type declares. |
@@ -52,6 +55,7 @@ looking entirely normal. See
 | `artifact_query_read_artifact` | Read-only | Read one artifact by artifact_id. |
 | `artifact_query_search_artifacts` | Read-only | Search artifacts by text query. |
 | `artifact_query_stats` | Read-only | Return model statistics: total entity/connection/diagram counts and breakdowns by domain, connection type, and group. |
+| `artifact_query_sync_status` | Read-only | Read sync status for the addressed engagement and its enterprise baseline. |
 | `artifact_query_viewpoint` | Read-only | List or read viewpoint definitions, or execute a viewpoint with optional fields and shared row values. |
 | `artifact_query_witness_chain` | Read-only | The witness chain of one derived connection from a viewpoint execution, as an ordered source-to-target walk of the modelled connections it rests on: each step's connection_id, connection_type, source, target, hop_index and direction (forward, or reverse where the walk runs against the authored order). |
 | `artifact_verify` | Read-only | Verify one file or all model files. |

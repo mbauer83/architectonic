@@ -35,8 +35,7 @@ def search_hit_to_dict(h: SearchHit, *, standing: BaselineStanding) -> dict[str,
     """Serialize a search hit, mapping each record kind to its proper display fields.
 
     Documents expose ``title``/``doc_type`` (not ``name``/``artifact_type``); diagrams
-    carry ``diagram_type``. Connections are not independently navigable and are excluded
-    from search upstream, but are serialized defensively here for completeness.
+    carry ``diagram_type``. A caller that includes connections gets their types and endpoints.
     """
     rec = h.record
     base: dict[str, Any] = {

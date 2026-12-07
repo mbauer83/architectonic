@@ -23,8 +23,8 @@ from src.infrastructure.rest.contracts.baseline_standing import BaselineStanding
 from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.wire_shape import Closed
 
-#: The record kinds the keyword search can return. Connections are excluded upstream and serialised
-#: defensively, so the arm exists; assurance nodes are *not* here — they come from the display search
+#: The record kinds the keyword search can return. Connections require an explicit filter.
+#: Assurance nodes come from the display search
 #: and from the assurance surface's own search, at their own addresses. A scratchpad note is here and
 #: deliberately absent from ``DisplayRecordType``: a note is findable, but a picker offers model
 #: content, and offering a half-formed thought as something to reference would be a category error.

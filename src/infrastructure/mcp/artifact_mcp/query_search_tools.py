@@ -2,36 +2,22 @@ from dataclasses import asdict
 
 from mcp.server.mcpserver import MCPServer  # type: ignore[import-not-found]
 
-from src.application.artifacts._search import ALL_SEARCHABLE_KINDS
+from src.application.artifacts.keyword_search import SEARCH_PAGE_SIZE, keyword_search_page
 from src.application.modeling.proposal_standing import standing_reader, standing_subject
 from src.application.response_shaping import hoisted_page_body
 from src.domain.baseline_standing import BASELINE_STANDING
 from src.domain.ontology_representation.artifact_types import (
-    RecordType,
     ScratchpadNoteRecord,
     ScratchpadRecord,
-    SearchableKind,
 )
-from src.domain.paging import MAX_LIMIT, page_of_ranking, ranking_depth
+from src.domain.paging import MAX_LIMIT, PageRequest
+from src.domain.search_records import RecordType, SearchableKind
 from src.infrastructure.mcp.artifact_mcp.context import RepoScope, repo_cached, resolve_repo_roots, roots_key
 from src.infrastructure.mcp.artifact_mcp.record_projection import project_artifact_record
-from src.infrastructure.mcp.read_tool_responses import SEARCH_PAGE_SIZE, page_size
 from src.infrastructure.mcp.tool_annotations import READ_ONLY
 
 #: A row keeps its identity whatever every other row shares, so a reader can look it up.
 _IDENTITY = frozenset({"artifact_id"})
-
-
-def _included_kinds(
-    include_record_types: list[SearchableKind] | None,
-    *,
-    default: tuple[str, ...],
-) -> frozenset[str]:
-    """Return the canonical included-kinds set from the caller's include list.
-
-    Entities are a normal member of the set — no implicit always-on behaviour.
-    """
-    return frozenset(include_record_types or default) & ALL_SEARCHABLE_KINDS
 
 
 def register_query_search_tools(mcp: MCPServer) -> None:
@@ -84,28 +70,15 @@ def register_query_search_tools(mcp: MCPServer) -> None:
         )
         key = roots_key(roots)
         repo = repo_cached(key)
-        kinds = _included_kinds(
-            include_record_types,
-            default=("entities", "diagrams", "documents", "scratchpads", "scratchpad-notes"),
-        )
-
-        page_limit = page_size("artifact_query_search_artifacts", limit)
-        result = repo.search_artifacts(
-            query,
-            limit=ranking_depth(page_limit, cursor),
+        parsed_query, ranked = keyword_search_page(
+            repo, query, page=PageRequest(limit=limit, cursor=cursor),
             domain=domain,
             artifact_type=artifact_type,
-            include_entities="entities" in kinds,
-            include_connections="connections" in kinds,
-            include_diagrams="diagrams" in kinds,
-            include_documents="documents" in kinds,
-            include_scratchpads="scratchpads" in kinds,
-            include_scratchpad_notes="scratchpad-notes" in kinds,
+            include_record_types=include_record_types,
             prefer_record_type=prefer_record_type,
             strict_record_type=strict_record_type,
         )
 
-        ranked = page_of_ranking(result.hits, limit=page_limit, cursor=cursor)
         hits: list[dict[str, object]] = []
         # One reader for the whole answer: the pending changes are gathered once, not per hit.
         standing_of = standing_reader(repo)
@@ -149,6 +122,6 @@ def register_query_search_tools(mcp: MCPServer) -> None:
 
         # A field the caller named stays on the row: it asked for it there.
         return {
-            "query": result.query,
+            "query": parsed_query,
             **hoisted_page_body(ranked, hits, keep=_IDENTITY | frozenset(fields or ())),
         }

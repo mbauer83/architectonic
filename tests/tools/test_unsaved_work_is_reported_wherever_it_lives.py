@@ -28,11 +28,11 @@ from fastapi.testclient import TestClient
 from src.application.artifacts.query import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
 from src.infrastructure.artifact_index import shared_artifact_index
+from src.infrastructure.backend import sync_status_cache
 from src.infrastructure.git._git_command import STAGE_ALL_BUT_RUNTIME_STATE, run_repo_git
 from src.infrastructure.git.git_sync import GitSyncManager
 from src.infrastructure.rest.routers import scratchpads as scratchpad_router
 from src.infrastructure.rest.routers import state as gui_state
-from src.infrastructure.rest.routers.sync import status_cache as sync_status_cache
 from src.infrastructure.rest.routers.sync.router import router as sync_router
 from src.infrastructure.workspace.mutation_gate import get_workspace_gate
 from src.infrastructure.write.authorized_mutation_executor import build_workspace_mutation_executor

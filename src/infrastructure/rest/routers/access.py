@@ -7,18 +7,16 @@ from typing import Any
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import Field
 
-from src.application.access.scope_mask import cell_key
 from src.application.identity.context import IdentityRefused
 from src.application.identity.login_throttle import FailedSince
-from src.application.identity.profile import Profile, change_profile, profile_of
+from src.application.identity.profile import change_profile
 from src.application.identity.records import Notice
-from src.application.identity.roles import grants_held_by
 from src.application.identity.sessions import LoginRefused, log_in, log_out
 from src.application.identity.system_administrators import is_system_administrator
 from src.domain.clock import epoch_seconds
 from src.domain.identity.password_rule import CONDITIONS, MAXIMUM_LENGTH, MINIMUM_LENGTH
-from src.domain.identity.principal import Principal, SessionCredential, TokenCredential
-from src.infrastructure.backend._access_startup import readable_engagements
+from src.domain.identity.principal import Principal
+from src.infrastructure.backend.caller_access import caller_access
 from src.infrastructure.backend.session_cookie import clear_session_cookie, session_id_in, set_session_cookie
 from src.infrastructure.identity.login_log import log_login
 from src.infrastructure.identity.runtime import AccessRuntime
@@ -27,8 +25,6 @@ from src.infrastructure.rest.contracts.errors import ApiError
 from src.infrastructure.rest.contracts.identity_refusals import identity_refusal
 from src.infrastructure.rest.contracts.wire_shape import Stated
 from src.infrastructure.rest.dependencies import access_dependency, account_caller, client_address_of, principal_of
-from src.infrastructure.rest.routers import _served
-from src.infrastructure.rest.routers._grant_rows import grant_as_shown
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS_SIGN_IN, error_response
 
 router = APIRouter(tags=[TAG_ACCESS_SIGN_IN])
@@ -44,103 +40,22 @@ class LoginBody(Stated):
     password: str = Field(min_length=1, max_length=1024)
 
 
-def _credential(principal: Principal) -> str:
-    match principal.credential:
-        case SessionCredential():
-            return "session"
-        case TokenCredential():
-            return "token"
-        case _:
-            return "implicit"
-
-
-def _profile(access: AccessRuntime, profile: Profile | None) -> dict[str, Any] | None:
-    if profile is None:
-        return None
-    sso = access.sso
-    return {
-        "email": profile.email, "origin": "local" if profile.provider is None else "provider",
-        "provider": profile.provider,
-        "provider_label": sso.label if sso is not None and profile.provider == sso.issuer else None,
-        "expires_at": profile.expires_at,
-        "groups": [
-            {"id": group.id, "name": group.name, "source": group.source, "expires_at": group.expires_at}
-            for group in profile.groups
-        ],
-    }
-
-
-def _principal(access: AccessRuntime, principal: Principal, now: int) -> dict[str, Any]:
-    if access.identity is None:
-        local = {"login": None, "display_name": None, "system_administrator": True, "credential": "implicit"}
-        return {"id": principal.id, "password_change_required": False, "profile": None, **local}
-    with access.identity.store.reading() as view:
-        account = view.account(principal.id)
-        administers = is_system_administrator(view, principal.id, now)
-        profile = profile_of(view, principal.id, now)
-    return {
-        "profile": _profile(access, profile),
-        "id": principal.id,
-        "login": account.login if account else None,
-        "display_name": account.display_name if account else None,
-        "system_administrator": administers,
-        "credential": _credential(principal),
-        "password_change_required": (
-            isinstance(principal.credential, SessionCredential) and principal.credential.password_change_due
-        ),
-    }
-
-
 def _state(
     access: AccessRuntime, request: Request, principal: Principal | None, notices: tuple[Notice, ...] = (),
 ) -> dict[str, Any]:
-    readable = readable_engagements(access, principal) if principal is not None else []
-    served = _served.current()
     return {
+        **caller_access(access, principal),
         "mode": access.settings.mode,
         "transport": access.settings.transport,
-        "authenticated": principal is not None,
-        "principal": _principal(access, principal, epoch_seconds()) if principal is not None else None,
         "client_address": client_address_of(request),
         "notices": [{"at": notice.at, "kind": notice.kind, "detail": notice.detail} for notice in notices],
-        "mask": _mask(access, principal) if principal is not None else None,
         "sso": {
             "label": access.sso.label,
             "password_login_for_everyone": access.settings.password_login == "everyone",
         } if access.sso is not None else None,
-        "engagements": readable,
-        "grants": _own_grants(access, principal),
-        # Named only to a reader of it: before sign-in it would tell a stranger which names are served.
-        "engagement": served.name if served is not None and served.name in readable else None,
         "password_rule": {
             "minimum_length": MINIMUM_LENGTH, "maximum_length": MAXIMUM_LENGTH, "conditions": list(CONDITIONS),
         },
-    }
-
-
-def _own_grants(access: AccessRuntime, principal: Principal | None) -> dict[str, Any] | None:
-    if principal is None or access.identity is None:
-        return None
-
-    with access.identity.store.reading() as view:
-        held = grants_held_by(view, principal.id, epoch_seconds())
-    return {
-        "direct": [grant_as_shown(grant) for grant in held.direct],
-        "through_groups": [grant_as_shown(grant) for grant in held.through_groups],
-    }
-
-
-def _mask(access: AccessRuntime, principal: Principal) -> dict[str, Any]:
-    mask = access.mask_of(principal)
-    return {
-        "version": mask.key.version,
-        "cells": [
-            {
-                "repository": cell.repository, "space": cell.space, "kind": cell.kind, "type": cell.artifact_type,
-                "read": cell in mask.readable, "write": cell in mask.writable,
-            }
-            for cell in sorted(mask.readable | mask.writable, key=cell_key)
-        ],
     }
 
 

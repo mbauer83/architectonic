@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from src.application.artifact_order import by_artifact_id
+from src.application.artifacts.keyword_search import keyword_search_page
 from src.application.entity_type_predicates import is_internal_entity_type
 from src.application.modeling.enterprise_reference import (
     GLOBAL_ARTIFACT_ENTITY_TYPE,
@@ -19,7 +20,8 @@ from src.application.ontology_views import (
 )
 from src.application.response_shaping import page_body
 from src.application.runtime_catalogs import RuntimeCatalogs
-from src.domain.paging import page_in_order, page_of_ranking, ranking_depth
+from src.domain.paging import page_in_order
+from src.domain.search_records import RecordType, SearchableKind
 from src.infrastructure.rendering.diagram_selection import connections_among
 from src.infrastructure.rest.contracts.authoring_catalogs import (
     ClassificationLevelsResponse,
@@ -43,7 +45,7 @@ from src.infrastructure.rest.routers._openapi import (
     TAG_ENTITIES,
     TAG_TAXONOMY,
 )
-from src.infrastructure.rest.routers._paging import PageQuery
+from src.infrastructure.rest.routers._paging import KeywordSearchPageQuery, PageQuery
 from src.infrastructure.rest.routers._search_hits import search_hit_to_dict
 
 
@@ -94,36 +96,30 @@ def register_connection_read_routes(router: APIRouter) -> None:
         response_model=KeywordSearchResponse)
     def search(
         q: str,
-        page: PageQuery,
+        page: KeywordSearchPageQuery,
         catalogs: RuntimeCatalogs = Depends(runtime_catalogs_dependency),
+        domain: Annotated[list[str] | None, Query(
+            description="Match entities in these domains, case-insensitively.",
+        )] = None,
+        artifact_type: Annotated[list[str] | None, Query(description="Match entities with these types.")] = None,
+        include_record_types: Annotated[list[SearchableKind] | None, Query(
+            description="Kinds to search. With no selection, search every kind except connections.",
+        )] = None,
+        prefer_record_type: Annotated[RecordType | None, Query(description="Record type to prefer in ranking.")] = None,
+        strict_record_type: Annotated[bool, Query(description="Restrict results to the preferred type.")] = False,
     ) -> dict[str, Any]:
         """One page of the ranking, cut by rank: a relevance order has no key of its own, so the cursor
         names the last rank served and the next page asks the use case for the ranking that deep."""
-        # The depth `ranking_depth` names, not a multiple of it. The use case decides the window: it
-        # ranks within each kind and round-robins across them, and reserves a floor so a subordinate
-        # kind is not starved.
-        # Asking for three times as many and re-cutting to `limit` here spent both guarantees on
-        # rows nobody sees — a diagram ranked top of its kind fell outside the window, and so did
-        # every scratchpad note.
-        #
-        # Visibility is decided once, upstream, and by one predicate. It used to be decided twice:
-        # this route excluded entity *types* the module catalogue names as diagram-only, and then
-        # filtered the ranked hits again on whether the record carried a `host_diagram_id`. Those
-        # sets are not the same — several diagram families declare no diagram-only types at all — so
-        # records the first key could not name were ranked, given slots, and removed by the second.
-        # Asked for twenty rows this route returned sixteen, and the four it lost were the
-        # highest-scoring entity hits it had. The comment that used to sit here said the late filter
-        # "drops nothing to speak of".
-        result = s.get_repo().search_artifacts(
-            q,
-            limit=ranking_depth(page.limit, page.cursor),
-            include_connections=False,
+        query, cut = keyword_search_page(
+            s.get_repo(), q, page=page, domain=domain, artifact_type=artifact_type,
+            include_record_types=include_record_types, prefer_record_type=prefer_record_type,
+            strict_record_type=strict_record_type,
             visible_diagram_entity_types=visible_diagram_entity_types(catalogs),
+            order_hits=prioritize_global_hits,
         )
-        cut = page_of_ranking(prioritize_global_hits(result.hits), limit=page.limit, cursor=page.cursor)
         standing_of = s.baseline_standing_reader()
         return {
-            "query": result.query,
+            "query": query,
             **page_body(cut),
             "items": [
                 search_hit_to_dict(hit, standing=standing_of(standing_subject(hit.record)))

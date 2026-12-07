@@ -9,7 +9,10 @@ from src.application.operations import resolvers as r
 from src.application.operations.entry import Operation
 
 OPERATIONS = (
-    Operation("access_read_state", "read", r.deployment, before_password_change=True, cost="light"),
+    Operation(
+        "access_read_state", "read", r.deployment, "artifact_query_caller_access",
+        before_password_change=True, cost="light",
+    ),
     # Why one may or may not do something in a place: open to anyone logged in about themselves. About
     # another account, the operation itself holds the caller to administering the place.
     Operation("access_read_explanation", "read", r.deployment, self_service=True, cost="light"),

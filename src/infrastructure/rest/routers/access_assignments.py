@@ -8,6 +8,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Query, Request
 
 from src.application.access.default_policies import ROLES
+from src.application.access.grant_projection import grant_as_shown
 from src.application.access.grants import Grant, assigned_grants
 from src.application.response_shaping import page_body
 from src.domain.clock import epoch_seconds
@@ -16,7 +17,6 @@ from src.infrastructure.identity.runtime import AccessRuntime
 from src.infrastructure.rest.contracts.access_reads import AssignmentPageResponse, RolePageResponse
 from src.infrastructure.rest.dependencies import access_dependency, account_caller
 from src.infrastructure.rest.routers._access_authority import administers
-from src.infrastructure.rest.routers._grant_rows import grant_as_shown
 from src.infrastructure.rest.routers._openapi import TAG_ACCESS_ROLES
 from src.infrastructure.rest.routers._paging import PageQuery, row_by_id
 

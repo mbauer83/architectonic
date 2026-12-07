@@ -25,7 +25,7 @@ OPERATIONS = (
     Operation("viewpoints_export_viewpoint_csv", "read", r.rows(), cost="heavy"),
     Operation("viewpoints_export_viewpoint_render", "read", r.rows(), cost="heavy"),
     Operation("viewpoints_summarize_viewpoint", "read", r.rows(), cost="heavy"),
-    Operation("sync_read_sync_status", "read", r.repository(tier="both"), cost="light"),
+    Operation("sync_read_sync_status", "read", r.repository(tier="both"), "artifact_query_sync_status", cost="light"),
     Operation("sync_read_sync_changes", "read", r.repository(tier="both"), cost="heavy"),
     Operation("sync_save_engagement", "write", r.repository(), cost="heavy"),
     Operation("sync_save_enterprise", "write", r.repository(tier="enterprise"), cost="heavy"),

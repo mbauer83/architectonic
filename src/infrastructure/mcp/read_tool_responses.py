@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from types import MappingProxyType
 
+from src.application.artifacts.keyword_search import SEARCH_PAGE_SIZE
 from src.application.response_contract import CATALOG, EXPORT, ITEM, PAGE, BudgetOverride, ResponseContract
 from src.domain.paging import DEFAULT_LIMIT, MAX_LIMIT, effective_limit
 
@@ -43,10 +44,6 @@ FMEA_MATRIX_PAGE_SIZE = 15
 #: the call made with no arguments was refused. The counts and the verdict are of every finding
 #: whatever the page holds, and `limit` asks for more of them at once.
 VERIFICATION_PAGE_SIZE = 25
-
-#: A search answers its best hits first, each with the hit's whole summary; ten is what the tool
-#: answered before it paged, and a reader who wants the eleventh follows the cursor.
-SEARCH_PAGE_SIZE = 10
 
 #: A failure mode's read states its factors and the occurrence evidence about its element. The evidence
 #: is the part that grows with the element's neighbourhood, and every read states it a page of facts at
@@ -81,6 +78,8 @@ VIEWPOINT_QUERY = ResponseContract("catalog", BudgetOverride(
 READ_TOOL_RESPONSES: Mapping[str, ResponseContract] = MappingProxyType({
     # ── architecture repository ─────────────────────────────────────────────
     "artifact_query_stats": CATALOG,
+    "artifact_query_caller_access": ITEM,
+    "artifact_query_sync_status": CATALOG,
     "artifact_query_list_artifacts": PAGE,
     "artifact_query_read_artifact": ITEM,
     "artifact_query_document_tables": ITEM,
