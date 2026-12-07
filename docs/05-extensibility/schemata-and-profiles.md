@@ -52,8 +52,8 @@ attributes and `Lifecycle State`. All four are optional.
 | `Source Paths` | list of strings | Paths relative to the cited repository's root. |
 | `Lifecycle State` | one of `Planned`, `In Development`, `Active`, `Deprecated`, `Retired` | Where the element stands in its life. |
 
-A `Source Paths` entry is a file (`src/shop/cart.py`), a directory ending in `/` (`src/shop/`), which
-covers every file under it, or a line range of a file (`src/shop/cart.py#L10-L42`, or `#L10` for one
+A `Source Paths` entry is a file (`app/shop/cart.py`), a directory ending in `/` (`app/shop/`), which
+covers every file under it, or a line range of a file (`app/shop/cart.py#L10-L42`, or `#L10` for one
 line). Paths may not start with `/`, hold `\`, `*`, `?`, an empty segment, or a `.` or `..` segment.
 
 The repository anchors the block. The verifier reports:
