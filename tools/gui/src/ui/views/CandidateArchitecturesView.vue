@@ -12,6 +12,7 @@ import { computed, inject, onMounted, ref, shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
 import type { DiagramSummary } from '../../domain'
 import { scopeLabel } from '../../domain/candidates/candidateCatalog'
+import OutsideReachNote from '../components/candidates/OutsideReachNote.vue'
 import { modelServiceKey, toastKey } from '../keys'
 import { candidateCompareRoute, candidateDetailRoute } from '../router/artifactRoutes'
 import { useCandidateCatalog } from '../composables/useCandidateCatalog'
@@ -225,7 +226,10 @@ onMounted(async () => {
               </RouterLink>
             </td>
             <td><span class="state">{{ row.candidate.state }}</span></td>
-            <td>{{ row.candidate.operations }}</td>
+            <td>
+              {{ row.candidate.operations }}
+              <OutsideReachNote :count="row.candidate.outside_reach" />
+            </td>
             <td class="row-acts">
               <button
                 type="button"

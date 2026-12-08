@@ -17,7 +17,7 @@ afterEach(() => { app?.unmount(); app = null; document.body.replaceChildren() })
 
 const SUMMARY: CandidateSummary = {
   id: 'CAND@1.a', name: 'Keywords', description: '', state: 'integrated', parent: null, scope: [], diagram: null,
-  operations: 1,
+  operations: 1, outside_reach: 0,
 }
 const EDIT = { op: 'edit_entity', artifact_id: 'APP@1.idx', field: 'keywords', value: ['applied'],
   base: { value: ['search'] } }

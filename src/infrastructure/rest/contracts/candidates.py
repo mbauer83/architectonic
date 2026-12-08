@@ -41,9 +41,17 @@ class CandidateOperations(Closed):
     )
 
 
+#: How many of a candidate's items its reader may not see, said and never named.
+_OUTSIDE_REACH = (
+    "How many of its items — entities in its scope, what it answers or satisfies, operations, the diagram it is "
+    "drawn on — are outside the reader's reach. They are not answered, and an edit by this reader keeps them."
+)
+
+
 class CandidateResponse(Closed):
     record: Fields
     version: str
+    outside_reach: int = Field(0, description=_OUTSIDE_REACH)
 
 
 class CandidateDeletion(Closed):
@@ -87,7 +95,10 @@ class CandidateSummary(Closed):
     parent: str | None
     scope: list[str] = Field(description="The model's entities it is read over, by id; empty when started empty.")
     diagram: str | None = Field(description="The stored diagram it names to be drawn on; null where it names none.")
-    operations: int = Field(description="How many operations it records itself, not counting what it stacks on.")
+    operations: int = Field(
+        description="How many operations it records itself and its reader may see, not counting what it stacks on.",
+    )
+    outside_reach: int = Field(0, description=_OUTSIDE_REACH)
 
 
 class CandidateList(PageEnvelope):

@@ -38,11 +38,11 @@ def created_by(operations: Iterable[Operation]) -> Mapping[str, CreateEntity]:
 
 def provisional_uses(operations: Iterable[Operation]) -> frozenset[str]:
     """Every provisional reference these operations name, whoever is meant to create it."""
-    named = chain.from_iterable(_entities_named(op) for op in operations)
+    named = chain.from_iterable(entities_mentioned(op) for op in operations)
     return frozenset(reference for reference in named if alias_of(reference) is not None)
 
 
-def _entities_named(operation: Operation) -> tuple[str, ...]:
+def entities_mentioned(operation: Operation) -> tuple[str, ...]:
     """Every entity an operation mentions — those it needs, and those it removes or disconnects."""
     match operation:
         case RemoveEntity(target=target):
@@ -78,7 +78,7 @@ def _a_create_says_everything(operations: Sequence[Operation]) -> str | None:
                 f"{op.target}. A create states everything about what it creates: put the value in "
                 "the create, or leave the entity out."
             )
-        for entity in _entities_named(op):
+        for entity in entities_mentioned(op):
             if entity in chosen_ids:
                 return (
                     f"an operation names {entity} by its id, and the same set creates it as "

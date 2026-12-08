@@ -22,6 +22,7 @@ from src.application.derivation.strategy_registry import DerivationStrategyCatal
 from src.application.derivation.types import ModelQuery
 from src.domain.content_revision import content_revision
 from src.domain.modules.module_catalog import ModuleCatalog
+from src.domain.relationships.path_key import PathStep, path_key, read_path_key
 from src.domain.viewpoints.view_derivations import ViewDerivation
 
 
@@ -35,29 +36,10 @@ def compute_revision(path: Path) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _parse_path_key(path_key: str) -> list[tuple[str, bool]]:
-    """Parse 'id1@fwd|id2@rev|...' into [(conn_id, reversed), ...]."""
-    steps = []
-    for part in path_key.split("|"):
-        if "@" in part:
-            conn_id, orient = part.rsplit("@", 1)
-            steps.append((conn_id, orient == "rev"))
-        elif part:
-            steps.append((part, False))
-    return steps
-
-
-def connection_ids_of_path(path_key: str) -> list[str]:
-    """The connections a path key steps along, in order."""
-    return [conn_id for conn_id, _ in _parse_path_key(path_key)]
-
-
-def _is_path_well_formed(path_key: str, known_connection_ids: set[str]) -> bool:
-    """Return True if every step id in the path key exists in known_connection_ids."""
-    for conn_id, _ in _parse_path_key(path_key):
-        if conn_id not in known_connection_ids:
-            return False
-    return True
+def _is_path_well_formed(key: str, known_connection_ids: set[str]) -> bool:
+    """Whether the key reads (`read_path_key`) and every connection it steps along is in *known_connection_ids*."""
+    steps = read_path_key(key)
+    return steps is not None and all(step.connection_id in known_connection_ids for step in steps)
 
 
 # ---------------------------------------------------------------------------
@@ -255,11 +237,10 @@ def compute_derivation_diff(
                 # Re-build path key from stored connection_path to check against gone set
                 cp = tgt["connection_path"]
                 if isinstance(cp, list):
-                    parts = [
-                        f"{s['id']}@{'rev' if s.get('reversed') else 'fwd'}"
+                    pk = path_key([
+                        PathStep(str(s["id"]), "rev" if s.get("reversed") else "fwd")
                         for s in cp if isinstance(s, dict) and s.get("id")
-                    ]
-                    pk = "|".join(parts)
+                    ])
                     if pk in gone_path_set:
                         remove_binding_ids.append(str(b.get("id")))
 

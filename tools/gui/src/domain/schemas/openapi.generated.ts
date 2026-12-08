@@ -8995,6 +8995,12 @@ export interface components {
         };
         /** CandidateResponse */
         CandidateResponse: {
+            /**
+             * Outside Reach
+             * @description How many of its items — entities in its scope, what it answers or satisfies, operations, the diagram it is drawn on — are outside the reader's reach. They are not answered, and an edit by this reader keeps them.
+             * @default 0
+             */
+            outside_reach: number;
             record: components["schemas"]["Fields"];
             /** Version */
             version: string;
@@ -9029,9 +9035,15 @@ export interface components {
             name: string;
             /**
              * Operations
-             * @description How many operations it records itself, not counting what it stacks on.
+             * @description How many operations it records itself and its reader may see, not counting what it stacks on.
              */
             operations: number;
+            /**
+             * Outside Reach
+             * @description How many of its items — entities in its scope, what it answers or satisfies, operations, the diagram it is drawn on — are outside the reader's reach. They are not answered, and an edit by this reader keeps them.
+             * @default 0
+             */
+            outside_reach: number;
             /** Parent */
             parent: string | null;
             /**

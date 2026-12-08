@@ -6,7 +6,7 @@ import type { CandidateComparison, CandidateSummary } from '../../domain/schemas
 import { type CandidateAccess, useCandidates } from './useCandidates'
 
 const candidate = (id: string, parent: string | null = null): CandidateSummary =>
-  ({ id, name: `${id} name`, description: '', state: 'draft', parent, scope: [], diagram: null, operations: 0 })
+  ({ id, name: `${id} name`, description: '', state: 'draft', parent, scope: [], diagram: null, operations: 0, outside_reach: 0 })
 
 const comparisonOf = (id: string, base: string): CandidateComparison =>
   ({ candidate: id, base, standing: [], stack: [], view: { entities: [], connections: [] }, diff: [] })
@@ -21,12 +21,12 @@ const fakeAccess = (initial: CandidateSummary[], refuseDelete = false) => {
       const id = `new-${store.length}`
       calls.push(`create ${JSON.stringify(record)}`)
       store.push(candidate(id, typeof record.parent === 'string' ? record.parent : null))
-      return Effect.succeed({ record: { id, ...record }, version: 'v1' })
+      return Effect.succeed({ record: { id, ...record }, version: 'v1', outside_reach: 0 })
     },
-    readCandidate: (id) => Effect.succeed({ record: { id }, version: `v-${id}` }),
+    readCandidate: (id) => Effect.succeed({ record: { id }, version: `v-${id}`, outside_reach: 0 }),
     rebaseCandidate: (id, basedOn) => {
       calls.push(`rebase ${id} ${basedOn}`)
-      return Effect.succeed({ record: { id }, version: 'v2' })
+      return Effect.succeed({ record: { id }, version: 'v2', outside_reach: 0 })
     },
     compareCandidate: (id, base, diagram) => {
       calls.push(`compare ${id} ${base} ${diagram ?? '-'}`)
@@ -43,7 +43,7 @@ const fakeAccess = (initial: CandidateSummary[], refuseDelete = false) => {
       const at = store.findIndex((one) => one.id === id)
       if (at >= 0 && typeof patch.state === 'string') store[at] = { ...store[at], state: patch.state }
       if (at >= 0 && typeof patch.description === 'string') store[at] = { ...store[at], description: patch.description }
-      return Effect.succeed({ record: { id, ...patch }, version: 'v3' })
+      return Effect.succeed({ record: { id, ...patch }, version: 'v3', outside_reach: 0 })
     },
   }
   return { access, calls }

@@ -6,22 +6,32 @@ A stress analysis is started in `analysis_start` and read in `analysis_reads`, o
 transport before the service is built): what a candidate is drawn on, compared with and saved as is what
 that reader may see. An entity, relation or diagram outside it is absent, as one that does not exist is,
 and nothing counts it (`application.artifacts.scoped_store`). The candidates themselves, and the version
-of the model a change is recorded against, are not content a reader is narrowed in.
+of the model a change is recorded against, are not content a reader is narrowed in — **but what a candidate
+names in the model is** (`candidate_reach`): its record is answered without what its reader may not see,
+with a count of it (`outside_reach`); their edit keeps it, and an edit naming it is refused.
 """
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
+from itertools import chain
 from pathlib import Path
 from typing import Any
 
-from src.application.artifacts.document_table_rows import DocumentTables, tables_of_stored_document
 from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.scoped_store import read_through
+from src.application.artifacts.store_reach import StoreReach
 from src.application.artifacts.visibility import reader_scope
 from src.application.change_sets.base import record_revision
 from src.application.change_sets.candidate_apply import TERMINAL, application_of
 from src.application.change_sets.candidate_architecture import CandidateArchitecture
+from src.application.change_sets.candidate_reach import (
+    kept_outside_reach,
+    names_of,
+    operations_naming,
+    refuse_what_is_not_read,
+    within_reach,
+)
 from src.application.change_sets.candidate_reads import (
     answered_record,
     comparison,
@@ -35,6 +45,7 @@ from src.application.change_sets.candidate_recorded_form import from_mapping, to
 from src.application.change_sets.candidate_work import conflicts_between
 from src.application.change_sets.change_set import ChangeSet
 from src.application.change_sets.created_names import chosen_ids, named_by_id, named_in_sentence
+from src.application.change_sets.recorded_form import from_mapping as set_from_mapping
 from src.application.change_sets.recorded_form import operation_to_mapping
 from src.application.change_sets.recorded_form import to_mapping as set_to_mapping
 from src.application.change_sets.recording import recorded
@@ -49,11 +60,12 @@ from src.domain.artifact_id import canonical_entity_key
 from src.domain.modules.module_types import EntityTypeName
 from src.domain.ontology_representation.artifact_types import DiagramRecord
 from src.domain.paging import PageRequest, SortKey, page_in_order
-from src.domain.repository.repo_default_stress_analysis import NAIVE_CANDIDATE, STRESS_ANALYSIS
+from src.domain.repository.repo_default_stress_analysis import STRESS_ANALYSIS
 from src.infrastructure.app_bootstrap import get_module_registry
 from src.infrastructure.artifact_index import notify_paths_changed, shared_artifact_index
 from src.infrastructure.candidates.apply import write_operations
 from src.infrastructure.candidates.hosting import refuse_unless_it_hosts
+from src.infrastructure.candidates.references import held_by
 from src.infrastructure.candidates.repository import (
     KIND,
     CandidateArchitectureStore,
@@ -72,11 +84,15 @@ class CandidateService:
         #: The model as this service's principal reads it: what candidates are drawn on and read against.
         self.model = ArtifactRepository(self.index, scope=scope)
         self.registry = ArtifactRegistry(read_through(self.index, scope))
+        #: What this principal reaches of the model, for what a candidate names in it.
+        self.reach = StoreReach.of(self.index, scope)
 
     def list(self) -> list[dict[str, Any]]:
         return [{"id": c.id, "name": c.name, "description": c.description, "state": c.state, "parent": c.parent_id,
-                 "scope": list(c.scope), "diagram": c.diagram, "operations": len(c.changes.operations)}
-                for c in self.store.list()]
+                 "scope": list(c.scope), "diagram": c.diagram, "operations": len(c.changes.operations),
+                 "outside_reach": seen.outside}
+                for seen in (within_reach(stored, self.reach) for stored in self.store.list())
+                for c in (seen.candidate,)]
 
     def list_page(self, request: PageRequest) -> dict[str, Any]:
         """One page of the candidates, by id: what both surfaces answer for a listing."""
@@ -87,9 +103,14 @@ class CandidateService:
         return self.store.require(ref).id
 
     def read(self, ref: str) -> dict[str, Any]:
-        """The candidate as a caller is answered it (`answered_record`), and the version of its stored record."""
+        """The candidate as its reader is answered it (`_answered`), and the version of its stored record."""
         candidate = self.store.require(ref)
-        return {"record": answered_record(candidate, self.store), "version": record_revision(to_mapping(candidate))}
+        return {**self._answered(candidate), "version": record_revision(to_mapping(candidate))}
+
+    def _answered(self, candidate: CandidateArchitecture) -> dict[str, Any]:
+        """What the reader may see of *candidate* (`answered_record`), and how many of its items they may not."""
+        seen = within_reach(candidate, self.reach)
+        return {"record": answered_record(seen.candidate, self.store), "outside_reach": seen.outside}
 
     def save(
         self, record: Mapping[str, Any], based_on: str | None, *, ref: str | None = None, applied: bool = False,
@@ -101,10 +122,10 @@ class CandidateService:
         if (parent := body.get("parent")) and (beneath := self.store.find(str(parent))) is not None:
             body["parent"] = beneath.id  # a parent is held under the id it is stored by, however it was named
         candidate = from_mapping(body)
-        answered = answered_record(candidate, self.store)  # before the write: an answer that fails must not follow one
+        answered = self._answered(candidate)  # before the write: an answer that fails must not follow one
         version = self.store.save(candidate, based_on, applied=applied)
         notify_paths_changed([self.store.path(candidate.id)])
-        return {"record": answered, "version": version}
+        return {**answered, "version": version}
 
     def create(self, record: Mapping[str, Any], edits: Sequence[Mapping[str, Any]] = ()) -> dict[str, Any]:
         """A new candidate from its header, with *edits* recorded, in one write.
@@ -113,6 +134,7 @@ class CandidateService:
         a diagram whose type does not host candidates is refused (`hosting`).
         """
         body = {key: value for key, value in record.items() if value is not None}
+        refuse_what_is_not_read(_header_names(body), frozenset(), self.reach)
         body.setdefault("state", "draft")
         body.setdefault("changes", set_to_mapping(ChangeSet((), self.index.read_model_version().etag)))
         if diagram := body.get("diagram"):
@@ -159,32 +181,9 @@ class CandidateService:
         return {"candidate": ref, "dry_run": dry_run, "deleted": not dry_run, "version": version}
 
     def _held_by(self, ref: str) -> str | None:
-        """What still refers to the candidate *ref*, in a sentence that says what to do, or None."""
-        key = canonical_entity_key(ref)
-        stacked = sorted(c.id for c in self.store.list() if c.parent_id and canonical_entity_key(c.parent_id) == key)
-        if stacked:
-            verb = "stacks" if len(stacked) == 1 else "stack"
-            return f"{', '.join(stacked)} {verb} on it. Delete what stacks on it first."
+        """What still refers to the candidate *ref*, naming only the analyses this reader may read (`held_by`)."""
         analyses = self.index.list_documents(doc_type=STRESS_ANALYSIS)
-        naming = sorted(
-            doc.artifact_id for doc in analyses
-            if canonical_entity_key(str(doc.extra.get(NAIVE_CANDIDATE) or "")) == key
-        )
-        if naming:
-            return f"it is the naive architecture of {', '.join(naming)}. Delete the analysis first."
-        rows = [
-            f"{doc.artifact_id} ({table} {row.row_id})"
-            for doc in analyses
-            for table, column in (("survival", "architecture"), ("adaptations", "candidate_architecture"))
-            for row in _rows_of(tables_of_stored_document(doc.path, doc.doc_type, [self.root]), table)
-            if canonical_entity_key(str(row.cells[column].value if column in row.cells else "")) == key
-        ]
-        if rows:
-            return (
-                f"an analysis names it in {', '.join(rows)}. Remove or re-point those rows first, so no "
-                "verdict or adaptation names a candidate that is gone."
-            )
-        return None
+        return held_by(ref, self.store.list(), analyses, self.root, self.reach.finds)
 
     def discard(self, ref: str, based_on: str | None = None) -> None:
         """Take the candidate *ref* away without the checks a deletion makes: for taking back a candidate the
@@ -249,8 +248,19 @@ class CandidateService:
         """*patch* over *ref*'s header, written over *based_on*; a diagram it names must host candidates."""
         if diagram := patch.get("diagram"):
             self._hosting(str(diagram))
-        current = to_mapping(self.store.require(ref))
-        return self.save(current | dict(patch), based_on, ref=str(current["id"]))
+        stored = self.store.require(ref)
+        seen = within_reach(stored, self.reach).candidate
+        changes = set_from_mapping(patch["changes"]).operations if patch.get("changes") else ()
+        refuse_what_is_not_read(
+            (*_header_names(patch), *operations_naming(changes)), self._answerable(seen), self.reach,
+        )
+        edited = kept_outside_reach(stored, from_mapping(to_mapping(seen) | dict(patch)), self.reach)
+        return self.save(to_mapping(edited), based_on, ref=stored.id)
+
+    def _answerable(self, seen: CandidateArchitecture) -> frozenset[str]:
+        """What a reader answered *seen* may name back: what it names, and the ids its stack's creates chose."""
+        chosen = chosen_ids(layer.changes for layer in stack_of(seen, self.store.find)).values()
+        return names_of(seen) | {canonical_entity_key(one) for one in chosen}
 
     def record(self, ref: str, based_on: str, edits: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         """Record *edits* among the candidate's operations, in order, as one write over *based_on*.
@@ -260,17 +270,25 @@ class CandidateService:
         A create that names no id is given one, minted from its type and name.
         """
         candidate = _a_draft(self.store.require(ref), "given new operations")
-        return self.save(to_mapping(self._recorded_all(candidate, edits)), based_on, ref=candidate.id)
+        # Recorded over what the reader sees, so a drop finds nothing of what they cannot; the rest is laid back.
+        seen = within_reach(candidate, self.reach).candidate
+        recorded_all = kept_outside_reach(candidate, self._recorded_all(seen, edits), self.reach)
+        return self.save(to_mapping(recorded_all), based_on, ref=candidate.id)
 
     def _recorded_all(
         self, candidate: CandidateArchitecture, edits: Sequence[Mapping[str, Any]],
     ) -> CandidateArchitecture:
         created = created_beneath(candidate, self.store)
+        answerable = self._answerable(candidate)
         for edit in edits:
             intent = _with_minted_id(edit)
             named = [
                 str(intent[part]) for part in ("artifact_id", "source_entity", "target_entity") if intent.get(part)
             ]
+            chosen = {canonical_entity_key(one) for one in chosen_ids([candidate.changes]).values()}
+            refuse_what_is_not_read(
+                named if intent.get("op") not in _NAMING_NOTHING else (), answerable | chosen, self.reach,
+            )
             beneath = reading_beneath(candidate, self.store, self.registry, named)
             candidate = recorded(candidate, intent, beneath, created)
         return candidate
@@ -313,7 +331,7 @@ class CandidateService:
                 raise ValueError(
                     f"{candidate.id} is {candidate.state}; only a draft or an offered candidate is checked."
                 )
-            layers.update((c.id, c) for c in stack_of(candidate, self.store.find))
+            layers.update((c.id, within_reach(c, self.reach).candidate) for c in stack_of(candidate, self.store.find))
         # Answered as a caller names what the layers create: by the id each create chose (`created_names`).
         chosen = chosen_ids(layer.changes for layer in layers.values())
         return {"candidates": [candidate.id for candidate in selected], "overlaps": [
@@ -324,7 +342,7 @@ class CandidateService:
         ]}
 
     def standing(self, ref: str) -> dict[str, Any]:
-        candidate = self.store.require(ref)
+        candidate = within_reach(self.store.require(ref), self.reach).candidate
         return {"candidate": candidate.id, "standing": standing_report(candidate, self.store, self.registry)}
 
 
@@ -360,9 +378,18 @@ def minted_entity_id(artifact_type: str, name: str) -> str:
     return str(get_default_allocator().allocate(prefix=info.prefix, name_hint=name))
 
 
-def _rows_of(tables: DocumentTables, name: str) -> tuple[Any, ...]:
-    table = tables.table(name)
-    return tuple(table.rows) if table else ()
+def _header_names(header: Mapping[str, Any]) -> tuple[str, ...]:
+    """What a candidate header or patch names in the model by reference: its scope, answers and satisfies. The
+    diagram it names is the hosting check's to refuse (`_hosting`), which answers a hidden one as one not stored."""
+    return tuple(str(one) for one in chain.from_iterable(header.get(part) or () for part in _REFERENCES))
+
+
+#: Edits that name nothing in the model a reader could probe: a create names the id it chooses, and a drop
+#: names what the candidate records, which is read as the reader sees it.
+_NAMING_NOTHING = frozenset({"create_entity", "drop"})
+
+#: The header fields that name the model by reference.
+_REFERENCES = ("scope", "answers", "satisfies")
 
 
 def _candidate_position(row: dict[str, Any]) -> SortKey:

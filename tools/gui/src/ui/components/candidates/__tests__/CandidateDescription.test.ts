@@ -15,7 +15,7 @@ let app: App | null = null
 afterEach(() => { app?.unmount(); app = null; document.body.replaceChildren() })
 
 const summary = (description: string): CandidateSummary => ({
-  id: 'CAND@1.a', name: 'Rule set', description, state: 'draft', parent: null, scope: [], diagram: null, operations: 0,
+  id: 'CAND@1.a', name: 'Rule set', description, state: 'draft', parent: null, scope: [], diagram: null, operations: 0, outside_reach: 0,
 })
 
 const render = (description: string, editable: boolean) => {

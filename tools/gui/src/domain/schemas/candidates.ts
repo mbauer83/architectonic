@@ -22,7 +22,10 @@ export const CandidateSummarySchema = Schema.Struct({
   scope: Schema.Array(Schema.String),
   /** The stored diagram it names to be drawn on; null where it is drawn on what it stacks on, or generated. */
   diagram: Schema.NullOr(Schema.String),
+  /** How many operations it records that its reader may see. */
   operations: Schema.Number,
+  /** How many of its items its reader may not see: left out of this row, and kept by their edits. */
+  outside_reach: Schema.Number,
 })
 export type CandidateSummary = typeof CandidateSummarySchema.Type
 
@@ -34,8 +37,13 @@ export const DESCRIPTION_LIMIT = 300
 
 export const CandidateListSchema = Schema.Struct({ ...pageFields(CandidateSummarySchema) })
 
-/** A candidate's record and the version an edit of it states as `based_on`. */
-export const CandidateResponseSchema = Schema.Struct({ record: FieldsSchema, version: Schema.String })
+/**
+ * A candidate's record as its reader may see it, the version an edit of it states as `based_on`, and how many
+ * of its items are outside the reader's reach — left out of the record, never named, and kept by their edits.
+ */
+export const CandidateResponseSchema = Schema.Struct({
+  record: FieldsSchema, version: Schema.String, outside_reach: Schema.Number,
+})
 export type CandidateResponse = typeof CandidateResponseSchema.Type
 
 /** A started analysis: its document, and the naive architecture it was started with. */

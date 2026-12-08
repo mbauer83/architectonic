@@ -23,6 +23,7 @@ from collections import deque
 from src.application.derivation.types import CandidateSet, ModelQuery
 from src.domain.ontology_representation.artifact_types import ConnectionRecord
 from src.domain.relationships.derivation_types import StrategySpec
+from src.domain.relationships.path_key import PathStep, path_key
 from src.domain.viewpoints.view_derivations import SourceModelSnapshot
 
 _VALID_DIRECTIONS = frozenset({"any", "outbound", "inbound"})
@@ -32,8 +33,8 @@ _SUPPORTED_FILTERS = frozenset({
 
 
 def _path_key(steps: list[tuple[str, bool]]) -> str:
-    """Canonical path key: 'id1@fwd|id2@rev|...'."""
-    return "|".join(f"{cid}@{'rev' if rev else 'fwd'}" for cid, rev in steps)
+    """Canonical path key (`path_key`) of steps given as (connection id, reversed)."""
+    return path_key([PathStep(cid, "rev" if rev else "fwd") for cid, rev in steps])
 
 
 def _step_endpoints(conn: ConnectionRecord, reversed_flag: bool) -> tuple[str, str]:

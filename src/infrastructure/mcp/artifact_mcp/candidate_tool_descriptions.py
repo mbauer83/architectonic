@@ -15,14 +15,16 @@ VERSIONED = (
 
 CANDIDATE_LIST = (
     "List candidate architectures: id, name, description (its core idea in a sentence or two), state, parent, "
-    "scope, diagram and how many operations each records. " + FIELDS_HINT
+    "scope, diagram, how many operations each records, and `outside_reach`: how many of its items you may not "
+    "see, which are left out. " + FIELDS_HINT
 )
 
 CANDIDATE_READ = (
     "Read one candidate architecture: its record (header — name, description, rationale and the rest — and the "
     "operations it records, each with the base "
-    "it was written against) and its `version`, which every edit of it states as `based_on`. artifact_id "
-    "takes either spelling of the id."
+    "it was written against) and its `version`, which every edit of it states as `based_on`. What it names that "
+    "you may not see is left out and counted in `outside_reach`; your edits keep it, and naming it is refused. "
+    "artifact_id takes either spelling of the id."
 )
 
 CANDIDATE_STANDING = (

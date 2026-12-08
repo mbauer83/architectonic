@@ -13,6 +13,7 @@ is guidance, not a gate. Property keys follow the display-key (Title Case) conve
 from __future__ import annotations
 
 from src.domain.ontology_representation.attribute_scales import ORDINAL_SCALE, SCALE_KEYWORD
+from src.domain.repository.repo_default_assurance_schemata import tlp_property
 from src.domain.repository.repo_default_source_evidence_schemata import (
     LIFECYCLE_STATE_ENUM,
     source_repository_property,
@@ -39,6 +40,13 @@ _SENSITIVITY_DESCRIPTION = (
     "Internal→GREEN, Confidential→AMBER, Strictly Confidential→RED."
 )
 _LIFECYCLE_STATE_DESCRIPTION = "Portfolio lifecycle stage of this component."
+#: The role attribute B160 checks. Its levels are the domain's TLP order, each followed by its 1.0 name where it
+#: has one (`tlp_property`), as every TLP attribute the product ships declares them.
+ASSURANCE_CLEARANCE = "Assurance Clearance"
+_ASSURANCE_CLEARANCE_DESCRIPTION = (
+    "The assurance clearance the role's work needs, as a TLP 2.0 level: TLP:CLEAR, TLP:GREEN, TLP:AMBER, "
+    "TLP:AMBER+STRICT or TLP:RED. TLP:WHITE, the 1.0 name of TLP:CLEAR, is read as TLP:CLEAR."
+)
 _TELEMETRY_DESCRIPTION = (
     "What this element emits and whether anyone is watching: None, Logs, Metrics and Logs, "
     "Alerting, or Synthetic Probing. A general property of the element, not a judgement about "
@@ -167,6 +175,18 @@ ARCHIMATE_ATTRIBUTE_SCHEMATA: dict[str, dict] = with_source_evidence({
             "Lifecycle State": {
                 "type": "string", "enum": LIFECYCLE_STATE_ENUM, "description": _LIFECYCLE_STATE_DESCRIPTION,
             },
+        },
+        "additionalProperties": True,
+    },
+    "attributes.role.schema.json": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "attributes.role.schema.json",
+        "title": "Role Attribute Schema",
+        "description": "Attribute schema for Properties table in Role entities.",
+        "type": "object",
+        "required": [],
+        "properties": {
+            ASSURANCE_CLEARANCE: {**tlp_property(), "description": _ASSURANCE_CLEARANCE_DESCRIPTION},
         },
         "additionalProperties": True,
     },

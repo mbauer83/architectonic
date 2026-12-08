@@ -24,7 +24,7 @@ const settle = async () => {
 
 const mounted = async (save: ModelService['saveCandidateDiagram']) => {
   const saved = vi.fn()
-  const readCandidate = vi.fn(() => Effect.succeed({ record: { id: ID }, version: 'v7' }))
+  const readCandidate = vi.fn(() => Effect.succeed({ record: { id: ID }, version: 'v7', outside_reach: 0 }))
   const saveCandidateDiagram = vi.fn(save)
   host = document.createElement('div')
   document.body.appendChild(host)

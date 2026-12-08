@@ -12,6 +12,9 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from src.application.repository_upgrade.ports import UpgradeStep
+from src.application.repository_upgrade.steps.assurance_clearance_declaration import (
+    AssuranceClearanceDeclarationStep,
+)
 from src.application.repository_upgrade.steps.c4_direction_rendering_option import C4DirectionRenderingOptionStep
 from src.application.repository_upgrade.steps.connection_metadata_scan import ConnectionMetadataScanStep
 from src.application.repository_upgrade.steps.default_document_types_ensure import DefaultDocumentTypesEnsureStep
@@ -81,7 +84,9 @@ from src.domain.repository.repository_upgrade import StepIdentity
 # "13" settles a repository viewpoint whose slug the product now ships: the catalogue refuses a slug two
 # tiers define, so a copy saying what the shipped one says is removed, and one saying something else keeps
 # its content under a `-local` slug that its applications, pins and forks are respelled to follow.
-FORMAT_CONTRACT_VERSION = "13"
+# "14" declares a role's `Assurance Clearance` in a role schema a repository already holds, checked against the
+# TLP 2.0 levels: a copy that predates it leaves the attribute free text and the editor without its levels.
+FORMAT_CONTRACT_VERSION = "14"
 
 
 def stamped_by_a_newer_product(recorded: str) -> bool:
@@ -132,6 +137,7 @@ def build_registry(selection_resolutions: Mapping[str, SelectionMode] | None = N
     registry.register(SchemaFileScanStep())
     # Before the ensure step, which would otherwise report a schema this step brings in line as customised.
     registry.register(SourceEvidenceDeclarationsStep())
+    registry.register(AssuranceClearanceDeclarationStep())
     registry.register(DefaultSchemataEnsureStep())
     registry.register(DefaultDocumentTypesEnsureStep())
     registry.register(OrdinalEnumDeclarationStep())

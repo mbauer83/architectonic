@@ -91,10 +91,11 @@ def _held_already(
 
 
 def residuality_by_analysis(service: CandidateService, candidate: str) -> dict[str, Any]:
-    """The candidate's standing in every analysis that judged it, or integrated it, against its test set."""
+    """The candidate's standing in every analysis that judged it, or integrated it, against its test set: every
+    analysis its reader may read (`service.model`)."""
     candidate = service.resolved(candidate)
     standings = []
-    for doc in service.index.list_documents(doc_type=STRESS_ANALYSIS):
+    for doc in service.model.list_documents(doc_type=STRESS_ANALYSIS):
         if not doc.extra.get(NAIVE_CANDIDATE):
             continue
         read = evaluation(service, doc.artifact_id)
