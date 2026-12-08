@@ -21,12 +21,13 @@ from src.application._diagram_entity_extraction import (
     extract_diagram_connections,
     extract_diagram_entities,
 )
-from src.application.artifacts.parsing import extract_declared_puml_aliases, normalize_puml_alias
+from src.application.artifacts.parsing import extract_declared_puml_aliases
 from src.application.entity_type_predicates import is_internal_entity_type
 from src.application.runtime_catalogs import RuntimeCatalogs
 from src.application.verification._verifier_contribution_runner import held_record_scopes_from_catalogs
 from src.domain.artifact_id import stable_conn_id
 from src.domain.diagrams.element_correspondence import element_correspondences
+from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.diagrams.relation_key import labels_by_relation
 from src.domain.modules.module_types import EntityTypeName
 from src.domain.ontology_representation.artifact_types import DiagramRecord, EntityRecord

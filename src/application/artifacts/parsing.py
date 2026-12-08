@@ -12,6 +12,7 @@ from src.application.puml_alias_declarations import (
 )
 from src.application.verification.artifact_verifier_types import entity_id_from_path
 from src.domain.artifact_id import connection_id, stable_id
+from src.domain.diagrams import puml_alias
 from src.domain.diagrams.diagram_type_field import stated_diagram_type
 from src.domain.ontology_representation.artifact_types import (
     STANDARD_DIAGRAM_FIELDS,
@@ -165,22 +166,20 @@ def derive_domain(
 
 def _alias_stated_in(block: str) -> str:
     display = read_display_block(block)
-    return normalize_puml_alias(display.alias) if isinstance(display, DisplayBlock) else ""
+    return puml_alias.normalize_puml_alias(display.alias) if isinstance(display, DisplayBlock) else ""
 
 
 def extract_archimate_label_alias(display_blocks: Mapping[str, str]) -> tuple[str, str]:
     display = read_display_block(display_blocks.get("archimate", ""))
-    return (display.label, normalize_puml_alias(display.alias)) if isinstance(display, DisplayBlock) else ("", "")
+    if isinstance(display, DisplayBlock):
+        return display.label, puml_alias.normalize_puml_alias(display.alias)
+    return "", ""
 
 
 def stated_display_alias(display_blocks: Mapping[str, str]) -> str:
     """The alias an entity's display block states, in whichever module's block: what a body may draw the
     element under. The record's `display_alias` is the ArchiMate block's alone."""
     return next((alias for block in display_blocks.values() if (alias := _alias_stated_in(block))), "")
-
-
-def normalize_puml_alias(alias: str) -> str:
-    return alias.strip().replace("-", "_")
 
 
 def standard_alias_of(artifact_id: str) -> str:
@@ -210,13 +209,13 @@ def extract_declared_puml_aliases(content: str) -> set[str]:
     for line in content.splitlines():
         declaration = alias_declared_on(line)
         if declaration is not None:
-            aliases.add(normalize_puml_alias(declaration.alias))
+            aliases.add(puml_alias.normalize_puml_alias(declaration.alias))
             continue
         # Some PUML renderers emit macro calls where the alias is the first argument:
         # MacroName(ALIAS, "label", ...) rather than `element ... as ALIAS`.
         macro_alias = macro_alias_declared_on(line)
         if macro_alias is not None:
-            aliases.add(normalize_puml_alias(macro_alias))
+            aliases.add(puml_alias.normalize_puml_alias(macro_alias))
     return aliases
 
 

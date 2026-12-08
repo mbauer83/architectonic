@@ -10,8 +10,8 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Mapping, Sequence
 
-from src.application.artifacts.parsing import normalize_puml_alias
 from src.domain.diagrams.layout.box_aliases import domain_box_alias
+from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.ontology_representation.artifact_types import EntityRecord
 
 

@@ -15,8 +15,8 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
-from src.application.artifacts.parsing import normalize_puml_alias
 from src.domain.diagrams.drawn_relations import connection_overlays, relations_drawn_for
+from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.infrastructure.rendering.archimate_occurrences import occurrence_id_of
 

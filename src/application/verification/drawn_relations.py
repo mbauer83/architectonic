@@ -16,12 +16,12 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
-from src.application.artifacts.parsing import normalize_puml_alias
 from src.application.puml_relation_parsing import DeclaredRelation, declared_relations
 from src.application.verification._verifier_rules_puml_relations import _build_alias_lookup
 from src.application.verification.artifact_verifier_registry import ArtifactRegistry
 from src.domain.artifact_id import stable_conn_id, stable_id
 from src.domain.diagrams.diagram_type_field import diagram_type_of
+from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.modules.catalogs import DiagramTypeCatalog
 from src.domain.ontology_representation.renderer_capabilities import StoreGraphProjectingDiagramType
 

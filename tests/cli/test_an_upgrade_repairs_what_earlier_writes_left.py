@@ -22,9 +22,10 @@ from pathlib import Path
 import pytest
 import yaml  # type: ignore[import-untyped]
 
-from src.application.artifacts.parsing import normalize_puml_alias, standard_alias_of
+from src.application.artifacts.parsing import standard_alias_of
 from src.application.verification.artifact_verifier_registry import ArtifactRegistry
 from src.domain.artifact_id import stable_conn_id, stable_id
+from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.repository.frontmatter import parse_frontmatter
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.artifact_index import shared_artifact_index

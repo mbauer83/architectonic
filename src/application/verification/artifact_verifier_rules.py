@@ -3,7 +3,6 @@ from collections.abc import Callable
 from pathlib import Path
 
 from src.application.artifacts.parsing import extract_declared_puml_aliases as _extract_declared_puml_aliases_shared
-from src.application.artifacts.parsing import normalize_puml_alias
 from src.application.puml_alias_declarations import declares_an_icon_figure
 from src.application.verification.artifact_verifier_types import (
     DIAGRAM_ARTIFACT_TYPES,
@@ -15,6 +14,7 @@ from src.application.verification.artifact_verifier_types import (
 from src.domain.artifact_id import stable_id
 from src.domain.diagrams.bindings import Binding, parse_binding
 from src.domain.diagrams.diagram_type_field import DIAGRAM_TYPE_KEY, stated_diagram_type
+from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.markdown_table import tables_in
 from src.domain.modules.catalogs import DiagramTypeCatalog
 from src.domain.repository.repo_layout import ARTIFACT_SOURCE_SUFFIXES

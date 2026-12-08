@@ -12,7 +12,7 @@ import re
 from collections.abc import Mapping
 from typing import Literal
 
-from src.application.artifacts.parsing import normalize_puml_alias, standard_alias_of, stated_display_alias
+from src.application.artifacts.parsing import standard_alias_of, stated_display_alias
 from src.application.diagram_occurrences import occurrence_entities
 from src.application.modeling.binding_normalize import restore_diagram_shorthand
 from src.application.puml_relation_parsing import declared_relations
@@ -20,6 +20,7 @@ from src.application.verification.artifact_verifier_registry import ArtifactRegi
 from src.application.verification.artifact_verifier_types import Issue, Severity, VerificationResult
 from src.domain.artifact_id import connection_id
 from src.domain.artifact_id import stable_conn_id as _stable_conn_id
+from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.ontology_representation.artifact_types import EntityRecord
 
 _STD_ALIAS_RE = re.compile(r"^(?P<prefix>[A-Z]{2,6})_(?P<random>[A-Za-z0-9_-]{4,})$")

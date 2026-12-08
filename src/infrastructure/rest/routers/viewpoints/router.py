@@ -266,7 +266,7 @@ def execute_viewpoint_diagram(
             max_entities=render_limit,
         )
 
-    from src.application.artifacts.parsing import normalize_puml_alias
+    from src.domain.diagrams.puml_alias import normalize_puml_alias
     from src.infrastructure.rendering.diagram_builder import generate_puml_body, render_puml_svg
 
     modeled_connection_ids = [summary.id for summary in result.connections if not is_derived_connection_id(summary.id)]

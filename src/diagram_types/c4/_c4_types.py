@@ -97,14 +97,14 @@ class _ResolvedState:
         return tuple(seen.values())
 
 
+def c4_item_prefix(item_type: str) -> str:
+    """The initials of the C4 element type, with C for an empty type."""
+    return "".join(part[:1].upper() for part in item_type.replace("-", "_").split("_")) or "C"
+
+
 def _alias_for(item_type: str, local_id: str, index: int = 0) -> str:
     normalized = re.sub(r"[^A-Za-z0-9_]", "_", local_id)
-    prefix = "".join(p[:1].upper() for p in item_type.replace("-", "_").split("_")) or "C"
-    return f"{prefix}_{normalized}_{index}"
-
-
-def _normalize_alias(alias: str) -> str:
-    return alias.strip().replace("-", "_")
+    return f"{c4_item_prefix(item_type)}_{normalized}_{index}"
 
 
 def _conn_label(conn: ConnectionRecord) -> str:

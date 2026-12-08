@@ -11,7 +11,6 @@ from src.diagram_types.c4._c4_types import (
     _alias_for,
     _C4Connection,
     _conn_label,
-    _normalize_alias,
     _ResolvedItem,
     _ResolvedState,
 )
@@ -20,6 +19,7 @@ from src.diagram_types.c4._resolve_nesting import _boundary_aliases, _flatten, _
 from src.domain.artifact_id import stable_conn_id
 from src.domain.diagrams.bindings import EXCLUDED_IDS_KEY, INCLUDED_IDS_KEY
 from src.domain.diagrams.diagram_selection import DiagramSelectionError
+from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.icons.element_names import names_most_specific_first
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.domain.relationships.derivation_types import ModelQuery
@@ -62,7 +62,7 @@ def _item_from_entity(
 ) -> _ResolvedItem:
     label = entity.name if entity is not None else entity_id
     raw_alias = entity.display_alias if entity is not None else ""
-    alias = _normalize_alias(raw_alias) if raw_alias else _alias_for(item_type, entity_id)
+    alias = normalize_puml_alias(raw_alias) if raw_alias else _alias_for(item_type, entity_id)
     return _ResolvedItem(
         local_id=entity_id,
         item_type=item_type,
