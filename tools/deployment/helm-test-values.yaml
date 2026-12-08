@@ -1,0 +1,30 @@
+# Render the optional Kubernetes resources as well as the default deployment.
+ingress:
+  enabled: true
+  hosts: [arch.example.invalid, architecture.example.invalid]
+  clusterIssuer: test-issuer
+secrets:
+  files:
+    ARCH_GIT_HTTPS_TOKEN_FILE: git-token
+    ARCH_MAIL_PASSWORD_FILE: mail-password
+    ARCH_OIDC_CLIENT_SECRET_FILE: oidc-client-secret
+  external:
+    enabled: true
+    storeName: test-store
+    remoteKeys:
+      identity-pepper: identity-pepper
+      assurance-master-password: assurance-master-password
+      git-token: git-token
+      mail-password: mail-password
+      oidc-client-secret: oidc-client-secret
+assurance:
+  enabled: true
+persistence:
+  assurance:
+    separate: true
+workspace:
+  engagement:
+    git:
+      url: https://git.example.invalid/architectures.git
+      path: /data/engagement
+      branch: main

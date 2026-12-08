@@ -229,3 +229,26 @@ def test_the_installation_guide_states_the_declared_toolchain() -> None:
         assert row.group(1) == version, (
             f"docs/02-installation.md says {label} {row.group(1)}; the declaration says {version}"
         )
+
+
+def test_deployment_gates_use_the_shared_toolchain() -> None:
+    deployment = _ROOT / "deploy" / "toolchain.env"
+    pins = [
+        line.split("=", 1) for line in deployment.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.startswith("#")
+    ]
+    expected = {"HELM", "KUBECONFORM", "TFLINT", "TERRAFORM", "KIND", "KUBERNETES"}
+    versions = {key: value for key, value in pins if key.endswith("_VERSION")}
+    assert len(pins) == len(expected) + 1
+    assert versions.keys() == {f"{tool}_VERSION" for tool in expected}
+    assert re.fullmatch(r"[a-f0-9]{64}", dict(pins)["KIND_NODE_DIGEST"])
+    installer = (_ROOT / "tools" / "deployment" / "install-ci-tools.sh").read_text(encoding="utf-8")
+    validator = (_ROOT / "tools" / "deployment" / "check-helm.sh").read_text(encoding="utf-8")
+    assert all("deploy/toolchain.env" in script for script in (installer, validator))
+    for key, version in versions.items():
+        assert re.fullmatch(r"\d+\.\d+\.\d+", version)
+        assert re.search(rf"\$\{{?{key}\b", installer)
+    assert '-kubernetes-version "$KUBERNETES_VERSION"' in validator
+    smoke = (_ROOT / "tools" / "deployment" / "smoke-kind.sh").read_text(encoding="utf-8")
+    assert "deploy/toolchain.env" in smoke
+    assert 'kindest/node:v${KUBERNETES_VERSION}@sha256:${KIND_NODE_DIGEST}' in smoke
