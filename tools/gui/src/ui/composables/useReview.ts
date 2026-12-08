@@ -5,7 +5,7 @@ import type { ReviewRepository } from '../../ports/ReviewRepository'
 import {
   EMPTY_SELECTION, choicesOf, choose, keyOf, remainderOf, selectAll, unchoose, type ReviewSelection,
 } from '../../domain/reviewSelection'
-import { refusalOf } from '../views/ReviewView.helpers'
+import { changesCount, refusalOf } from '../views/ReviewView.helpers'
 
 /** How long an unchoice that also cleared other changes offers to be undone. */
 const UNDO_FOR_MS = 10_000
@@ -98,7 +98,7 @@ export function useReview(repo: ReviewRepository, reviewId: () => string) {
     if (!dryRun) {
       selection.value = EMPTY_SELECTION
       await load()
-      status.value = `${outcome.accepted.length} changes accepted into main (${(outcome.commit ?? '').slice(0, 7)}).`
+      status.value = `${changesCount(outcome.accepted.length)} accepted into main (${(outcome.commit ?? '').slice(0, 7)}).`
       const firstOpen = changes.value.find((one) => one.standing === 'open')
       if (firstOpen) focused.value = keyOf(firstOpen)
     }
@@ -108,7 +108,7 @@ export function useReview(repo: ReviewRepository, reviewId: () => string) {
   const reject = async (reason: string): Promise<void> => {
     const outcome = await Effect.runPromise(repo.rejectChanges(reviewId(), remainderOf(changes.value), reason))
     selection.value = EMPTY_SELECTION
-    status.value = `${outcome.rejected.length} changes rejected.`
+    status.value = `${changesCount(outcome.rejected.length)} rejected.`
     if (outcome.closed) {
       review.value = review.value ? { ...review.value, changes: review.value.changes.map(markRejected(outcome.rejected)) } : null
       return

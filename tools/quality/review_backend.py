@@ -3,7 +3,8 @@
 The Review page is answered only on a deployment that serves the enterprise repository in admin mode, and only
 when an engagement has published a working branch to its remote. This builds a throwaway workspace, publishes a
 working branch to the fixture's enterprise remote as a proposing deployment would (two added requirements and a
-relation between them, the commit naming the engagement and the proposer), serves it in admin mode on a free
+relation between them, and a third requirement standing alone, the commit naming the engagement and the
+proposer), serves it in admin mode on a free
 port, prints one line of JSON saying where it is, and serves until its standard input closes.
 
     uv run python tools/quality/review_backend.py
@@ -31,6 +32,8 @@ REVIEW_ID = "20261208-091402"
 BRANCH = f"arch/work-{REVIEW_ID}"
 GATEWAY = ("REQ@1000000801.RvGw.payment-gateway-requirement", "Payment Gateway Requirement")
 LEDGER = ("REQ@1000000802.RvLd.ledger-requirement", "Ledger Requirement")
+#: Needs nothing and is needed by nothing: what is left for the reviewer to reject.
+VAULT = ("REQ@1000000803.RvVt.card-vault-requirement", "Card Vault Requirement")
 
 
 def _requirement(artifact_id: str, name: str) -> str:
@@ -54,7 +57,7 @@ def publish_a_review(workspace: FixtureWorkspace) -> None:
     folder = enterprise / "model" / "motivation" / "requirement"
     folder.mkdir(parents=True, exist_ok=True)
     _git(enterprise, "checkout", "-q", "-b", BRANCH)
-    for artifact_id, name in (GATEWAY, LEDGER):
+    for artifact_id, name in (GATEWAY, LEDGER, VAULT):
         (folder / f"{artifact_id}.md").write_text(_requirement(artifact_id, name), encoding="utf-8")
     (folder / f"{GATEWAY[0]}.outgoing.md").write_text(format_outgoing_markdown(
         source_entity=GATEWAY[0], version="0.1.0", status="draft", last_updated="2026-01-01",
@@ -78,7 +81,7 @@ def main() -> int:
     ) as backend:
         print(json.dumps({
             "base_url": backend.base_url, "port": backend.port, "review_id": REVIEW_ID,
-            "gateway": GATEWAY[1], "ledger": LEDGER[1],
+            "gateway": GATEWAY[1], "ledger": LEDGER[1], "vault": VAULT[1],
         }), flush=True)
         # Until whoever started this closes the pipe: a run that dies takes the backend with it.
         sys.stdin.read()

@@ -7,7 +7,7 @@
 import { computed, onMounted, ref } from 'vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import type { AcceptOutcome, Review } from '../../domain/schemas/reviews'
-import { refusalOf } from '../views/ReviewView.helpers'
+import { changesCount, refusalOf } from '../views/ReviewView.helpers'
 
 const props = defineProps<{
   review: Review
@@ -51,8 +51,8 @@ const confirm = async (): Promise<void> => {
 
 <template>
   <ConfirmDialog
-    :title="`Accept ${count || ''} changes into the enterprise repository`"
-    :confirm-label="`Accept ${count} changes`"
+    :title="`Accept ${count ? changesCount(count) : 'changes'} into the enterprise repository`"
+    :confirm-label="`Accept ${changesCount(count)}`"
     :blocked="refusal !== null || preview === null"
     :busy="busy"
     @confirm="confirm"
@@ -113,7 +113,7 @@ const confirm = async (): Promise<void> => {
         />
       </label>
       <p class="accept__says">
-        Commits to main as “Accept {{ count }} of {{ review.changes.length }} changes proposed by {{ proposer }}”,
+        Commits to main as “Accept {{ count }} of {{ changesCount(review.changes.length) }} proposed by {{ proposer }}”,
         naming you as the one who accepted.
       </p>
     </template>

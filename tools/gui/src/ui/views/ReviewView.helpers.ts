@@ -15,6 +15,9 @@ export const STANDING_WORDS: Readonly<Record<ReviewedChange['standing'], string>
 
 const plural = (count: number, one: string, many = `${one}s`): string => `${count} ${count === 1 ? one : many}`
 
+/** "1 change", "3 changes": how every button and line on the review pages counts changes. */
+export const changesCount = (count: number): string => plural(count, 'change')
+
 /** A review's counts as the list and the page say them. */
 export const countsLine = (review: Pick<OpenReviewSummary, 'counts'>): string => {
   const { open, moved_upstream: moved, accepted, rejected, upstream } = review.counts

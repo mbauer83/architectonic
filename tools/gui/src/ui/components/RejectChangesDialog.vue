@@ -7,7 +7,7 @@
 import { computed, ref } from 'vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import type { Review } from '../../domain/schemas/reviews'
-import { refusalOf } from '../views/ReviewView.helpers'
+import { changesCount, refusalOf } from '../views/ReviewView.helpers'
 
 const props = defineProps<{ review: Review, reject: (reason: string) => Promise<void> }>()
 const emit = defineEmits<{ done: [], cancel: [] }>()
@@ -35,8 +35,8 @@ const confirm = async (): Promise<void> => {
 
 <template>
   <ConfirmDialog
-    :title="`Reject the ${remainder.length} open changes`"
-    :confirm-label="`Reject ${remainder.length} changes`"
+    :title="`Reject the ${remainder.length} open`"
+    :confirm-label="`Reject ${changesCount(remainder.length)}`"
     destructive
     :blocked="reason.trim() === ''"
     :busy="busy"

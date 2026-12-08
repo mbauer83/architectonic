@@ -14,7 +14,7 @@ import ReviewChangeList from '../components/ReviewChangeList.vue'
 import ReviewChangeDetail from '../components/ReviewChangeDetail.vue'
 import AcceptChangesDialog from '../components/AcceptChangesDialog.vue'
 import RejectChangesDialog from '../components/RejectChangesDialog.vue'
-import { countsLine, decisionLine, originLine } from './ReviewView.helpers'
+import { changesCount, countsLine, decisionLine, originLine } from './ReviewView.helpers'
 import { remainderOf } from '../../domain/reviewSelection'
 
 const route = useRoute()
@@ -126,7 +126,7 @@ onMounted(() => { void page.load() })
           data-testid="review-accept"
           @click="accepting = true"
         >
-          Accept {{ selectedKeys.size }} changes…
+          Accept {{ changesCount(selectedKeys.size) }}…
         </button>
         <button
           type="button"
