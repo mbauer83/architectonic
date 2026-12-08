@@ -266,6 +266,17 @@ class DerivedViewEntityResponse(Closed):
     excluded: bool
 
 
+class NamedBoxResponse(NullsOmitted):
+    """One of a diagram's own boxes as a write that turns a box switch names it: its label, its kind (``domain``
+    for a layer box, ``type`` for a type box), and its rule, or its id and members where it is listed."""
+
+    label: str
+    kind: Literal["domain", "type"]
+    rule: str | None = None
+    id: str | None = None
+    entity_ids: list[str] | None = Field(default=None, alias="entity-ids")
+
+
 class DiagramPreviewResponse(Closed):
     """What a diagram write would produce, without writing it.
 
@@ -273,12 +284,18 @@ class DiagramPreviewResponse(Closed):
     is still a successful answer about the write. ``derived_entities`` is null when the diagram type
     derives nothing, which is not the same as deriving nothing *this time*: an empty list means the
     projection ran and found no candidates, and the two read differently to a user.
+
+    ``authored_groupings`` are the groupings the write would store, with the box switches it turns applied;
+    ``boxes_written_down`` and ``boxes_replaced`` say what turning them did.
     """
 
     puml: str
     image: str | None
     warnings: list[str]
     derived_entities: list[DerivedViewEntityResponse] | None
+    authored_groupings: list[AuthoredGroupingResponse] | None
+    boxes_written_down: list[NamedBoxResponse]
+    boxes_replaced: list[NamedBoxResponse]
 
 
 class HandDrawnRelationResponse(NullsOmitted):

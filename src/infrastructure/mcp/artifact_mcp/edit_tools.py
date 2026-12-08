@@ -285,7 +285,7 @@ def artifact_edit_diagram(
 
     # Membership, groupings or options stated without a body: the picture is regenerated from them, composed
     # into this same edit so anything else the call carries still applies. One function for every surface.
-    puml, entity_ids, connection_ids, authored_groupings = artifact_write_ops.drawn_for_edit(
+    puml, entity_ids, connection_ids, authored_groupings, boxes = artifact_write_ops.drawn_for_edit(
         repo_root=root, store=repo_cached(key), verifier=verifier, artifact_id=artifact_id, puml=puml,
         entity_ids=entity_ids, connection_ids=connection_ids, authored_groupings=authored_groupings,
         manual_layout=manual_layout, diagram_entities=diagram_entities, rendering_options=rendering_options)
@@ -316,7 +316,9 @@ def artifact_edit_diagram(
         committed_repo=committed_repo,
         **kwargs,
     )
-    return _finalize_authoritative_write(dry_run, result, mutation_context)
+    out = _finalize_authoritative_write(dry_run, result, mutation_context)
+    # What the box switches the edit turned did to the groupings: written down, or given back.
+    return {**out, **boxes.answer()} if boxes is not None else out
 
 
 def artifact_edit_connection_associations(

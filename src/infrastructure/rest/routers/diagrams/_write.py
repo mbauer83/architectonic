@@ -61,7 +61,7 @@ def preview_diagram(body: DiagramPreviewBody, catalogs: RuntimeCatalogs = Depend
     # caller was told the server was broken and the only diagnostic stayed in the log. Config and
     # renderer faults still raise plain ValueError and still answer 500, which is honest for them.
     try:
-        composed = render_composition(body, repo=repo, repo_root=repo_root)
+        composed = render_composition(body, repo=repo, repo_root=repo_root, switches_from=body.switches_from or {})
     except DiagramSelectionError as exc:
         raise rejected_input(str(exc), field="diagram_entities") from exc
     except CompositionRefused as exc:
@@ -71,7 +71,10 @@ def preview_diagram(body: DiagramPreviewBody, catalogs: RuntimeCatalogs = Depend
 
     module = catalogs.diagram_types.get_diagram_type(body.diagram_type)
     derived_entities = derived_entity_rows(module, body.diagram_type, de or {}, repo_root)
-    return {"puml": puml, "image": image, "warnings": warnings, "derived_entities": derived_entities}
+    return {
+        "puml": puml, "image": image, "warnings": warnings, "derived_entities": derived_entities,
+        "authored_groupings": composed.authored_groupings, **composed.boxes.answer(),
+    }
 
 
 @router.post("/api/diagrams", tags=[TAG_DIAGRAMS], summary="Create a diagram",

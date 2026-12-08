@@ -25,6 +25,7 @@ supplying both the picture and the membership, and reference inference reconcile
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 from typing import NamedTuple
 
@@ -32,7 +33,9 @@ from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.domain.diagrams.bindings import SCOPE_KEYS, scope_entity_ids
 from src.domain.diagrams.diagram_type_field import stated_diagram_type
 from src.domain.diagrams.rendering_options import options_as_stored, stated_options
+from src.infrastructure.composition_box_switching import composition_switching
 from src.infrastructure.rendering.diagram_selection import connections_among, resolve_diagram_selection
+from src.infrastructure.rendering.layout.box_switching import BoxSwitching
 
 from .coerce import as_optional_str_list
 from .diagram_edit import declared_rendering_options
@@ -132,6 +135,8 @@ class RenderedMembership(NamedTuple):
     entity_ids_used: list[str]
     connection_ids_used: list[str]
     authored_groupings: list[dict[str, object]]
+    #: What the edit's box switches did to the groupings, as its answer says.
+    boxes: BoxSwitching | None = None
 
 
 def rendered_membership(
@@ -191,17 +196,32 @@ def rendered_membership(
     # Supplied groupings replace the stored ones wholesale, as membership does: a caller listing the
     # boxes it wants is stating them all, and merging would make a group impossible to delete.
     groupings = stored if authored_groupings is None else authored_groupings
+    instances = instance_statements(parsed, diagram_entities)
+    options = options_as_stored(
+        declared_rendering_options(verifier, stated_diagram_type(fm)), stated_options(fm), rendering_options,
+    )
+
+    def drawn(stated: list[dict[str, object]], drawn_with: Mapping[str, str]) -> str:
+        return generated_body(
+            parsed, entities, connections, repo_root=repo_root, verifier=verifier, groupings=stated,
+            instances=instances, rendering_options=drawn_with,
+        )
+
+    boxes = composition_switching(
+        stated_diagram_type(fm), stated_options(fm), options, groupings, drawn=drawn,
+        statements=lambda stated: {
+            **fm, "entity-ids-used": entity_ids_used, "connection-ids-used": connection_ids_used,
+            "authored-groupings": stated,
+            **({"diagram-entities": diagram_entities} if diagram_entities is not None else {}),
+        },
+        repo_root=repo_root, proposed=(),
+    )
     return RenderedMembership(
-        puml=generated_body(
-            parsed, entities, connections, repo_root=repo_root, verifier=verifier, groupings=groupings,
-            instances=instance_statements(parsed, diagram_entities),
-            rendering_options=options_as_stored(
-                declared_rendering_options(verifier, stated_diagram_type(fm)), stated_options(fm), rendering_options,
-            ),
-        ),
+        puml=drawn(boxes.groupings, options),
         entity_ids_used=entity_ids_used,
         connection_ids_used=connection_ids_used,
-        authored_groupings=groupings,
+        authored_groupings=boxes.groupings,
+        boxes=boxes,
     )
 
 
@@ -223,6 +243,7 @@ class EditDrawing(NamedTuple):
     entity_ids_used: list[str] | None
     connection_ids_used: list[str] | None
     authored_groupings: list[dict[str, object]] | None
+    boxes: BoxSwitching | None = None
 
 
 def drawn_for_edit(

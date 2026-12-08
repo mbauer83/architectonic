@@ -24,12 +24,14 @@ from src.domain.diagrams.layout.layout_block import LAYOUT_KEY, read_layout
 from src.domain.diagrams.rendering_options import stated_options
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.infrastructure.artifact_home_wire import Rehomeable
+from src.infrastructure.composition_box_switching import composition_switching
 from src.infrastructure.diagram_layout_reconciliation import LayoutChange, reconciled_source_and_layout
 from src.infrastructure.diagram_layout_wire import LayoutPatch, RegroupIntent, stated_intents
 from src.infrastructure.diagram_part_wire import DiagramPartCommand
 from src.infrastructure.diagram_transport_rows import extract_conn_bindings, split_diagram_entities
 from src.infrastructure.purpose_lines_wire import StatesPurposeLines, entries_as_stated
 from src.infrastructure.rendering.diagram_selection import resolve_diagram_selection
+from src.infrastructure.rendering.layout.box_switching import BoxSwitching
 from src.infrastructure.write.artifact_write.boundary import assert_engagement_write_root
 from src.infrastructure.write.artifact_write.canvas_commands import CanvasCommand
 from src.infrastructure.write.artifact_write.parse_existing import parse_diagram_file
@@ -203,6 +205,14 @@ class RenderedComposition:
     diagram_connections: list[dict[str, Any]] | None
     conn_bindings: list[dict[str, Any]]
     puml: str
+    #: The groupings the picture draws and a write stores: the composition's, with its box switches applied.
+    boxes: BoxSwitching = BoxSwitching([])
+    #: Whether the composition states its groupings at all: a write stores None as "keep the stored ones".
+    states_groupings: bool = False
+
+    @property
+    def authored_groupings(self) -> list[dict[str, object]] | None:
+        return self.boxes.groupings if self.states_groupings or self.boxes.groupings else None
 
     def statements(self, body: DiagramComposition) -> dict[str, Any]:
         """The membership and grouping declarations that key the rendered picture."""
@@ -210,14 +220,14 @@ class RenderedComposition:
             "name": body.name, "diagram-type": body.diagram_type,
             "entity-ids-used": self.entity_ids_used, "connection-ids-used": self.connection_ids_used,
             "diagram-entities": self.diagram_entities, "connections": self.diagram_connections,
-            "authored-groupings": body.authored_groupings, "bindings": self.conn_bindings,
+            "authored-groupings": self.authored_groupings, "bindings": self.conn_bindings,
         }
 
 
 def render_composition(
     body: DiagramComposition, *, repo: Any, repo_root: Path,
     proposed_entities: tuple[EntityRecord, ...] = (), proposed_connections: tuple[ConnectionRecord, ...] = (),
-    stored_options: Mapping[str, str] | None = None,
+    stored_options: Mapping[str, str] | None = None, switches_from: Mapping[str, str] | None = None,
 ) -> RenderedComposition:
     """Resolve a composition and render it, once, for preview and for both writes.
 
@@ -227,7 +237,9 @@ def render_composition(
     rendering the same input either. A preview is only worth having if it is the write's own picture.
 
     Drawn with the rendering options the composition states, laid over *stored_options* — those of the diagram
-    it replaces.
+    it replaces. *switches_from* are the options a write changes from — the stored diagram's, or none for a new
+    one — and the box switches it turns are applied to the groupings (`box_switching`); None draws the
+    composition as it states its groupings, switching nothing.
     """
     from src.infrastructure.icons.diagram_icons import DiagramIconSource  # noqa: PLC0415
     from src.infrastructure.icons.library_source import LibraryIconSource  # noqa: PLC0415
@@ -251,24 +263,31 @@ def render_composition(
     except ValueError as exc:  # an upload the normaliser refuses is the caller's to correct
         raise CompositionRefused(str(exc), field="diagram_entities") from exc
     dc, conn_bindings = extract_conn_bindings(dc)
-    puml = generate_puml_body(
-        body.name,
-        entities,
-        connections,
-        diagram_type=body.diagram_type,
-        repo_root=repo_root,
-        diagram_entities=de,
-        diagram_connections=dc,
-        authored_groupings=body.authored_groupings,
-        # The diagram's own icons first, uploads not yet saved included, so a preview draws what the save will.
-        icon_source=DiagramIconSource(de, LibraryIconSource(repo)),
-        rendering_options={**(stored_options or {}), **(body.rendering_options or {})},
-    )
-    return RenderedComposition(
+
+    def drawn(groupings: list[dict[str, object]] | None, options: Mapping[str, str]) -> str:
+        return generate_puml_body(
+            body.name, entities, connections, diagram_type=body.diagram_type, repo_root=repo_root,
+            diagram_entities=de, diagram_connections=dc, authored_groupings=groupings or None,
+            # The diagram's own icons first, uploads not yet saved included, so a preview draws what the save will.
+            icon_source=DiagramIconSource(de, LibraryIconSource(repo)), rendering_options=options,
+        )
+
+    composed = RenderedComposition(
         entities=entities, connections=connections,
         entity_ids_used=entity_ids_used, connection_ids_used=connection_ids_used,
-        diagram_entities=de, diagram_connections=dc, conn_bindings=conn_bindings, puml=puml,
+        diagram_entities=de, diagram_connections=dc, conn_bindings=conn_bindings, puml="",
+        boxes=BoxSwitching([dict(one) for one in body.authored_groupings or []]),
+        states_groupings=body.authored_groupings is not None,
     )
+    options = {**(stored_options or {}), **(body.rendering_options or {})}
+    if switches_from is not None:
+        boxes = composition_switching(
+            body.diagram_type, switches_from, options, composed.boxes.groupings,
+            drawn=drawn, statements=lambda groupings: {**composed.statements(body), "authored-groupings": groupings},
+            repo_root=repo_root, proposed=(*entities,),
+        )
+        composed = replace(composed, boxes=boxes)
+    return replace(composed, puml=drawn(composed.authored_groupings, options))
 
 
 def source_and_layout_to_store(
@@ -317,8 +336,9 @@ def replace_diagram(
     def save(repo_root: Path, repo: Any, verifier: Any, clear: Callable[[Path], None], dry_run: bool) -> WriteResult:
         stored = _stored_frontmatter(artifact_id, repo)
         identified = body.identified(catalog=verifier.runtime_catalogs.diagram_types, stored_frontmatter=stored)
+        stored_options = stated_options(stored or {})
         composed = render_composition(
-            identified, repo=repo, repo_root=repo_root, stored_options=stated_options(stored or {}),
+            identified, repo=repo, repo_root=repo_root, stored_options=stored_options, switches_from=stored_options,
         )
         source, layout = source_and_layout_to_store(
             artifact_id, identified, composed, root, catalogs.ontology, live_repo,
@@ -328,7 +348,7 @@ def replace_diagram(
             clear_repo_caches=clear, artifact_id=artifact_id, repo=live_repo, puml=source,
             name=body.name, group=body.group, keywords=KEYWORDS_UNSET, diagram_entities=composed.diagram_entities,
             diagram_connections=composed.diagram_connections, entity_ids_used=composed.entity_ids_used,
-            connection_ids_used=composed.connection_ids_used, authored_groupings=body.authored_groupings,
+            connection_ids_used=composed.connection_ids_used, authored_groupings=composed.authored_groupings,
             layout=layout, version=body.version, status=body.status, tlp=body.tlp,
             bindings=composed.conn_bindings or None, dry_run=dry_run,
             **body.stated_viewpoint(),

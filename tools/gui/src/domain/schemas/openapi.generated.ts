@@ -8255,6 +8255,11 @@ export interface components {
          *     addresses it by: a client sends back the id it read, and a box sent without one is new.
          */
         AuthoredGroupingResponse: {
+            /**
+             * Box-Kind
+             * @constant
+             */
+            "box-kind"?: "type";
             /** Entity-Ids */
             "entity-ids": string[];
             /** Groups */
@@ -11710,7 +11715,7 @@ export interface components {
         };
         /**
          * DiagramPreviewBody
-         * @description A composition, rendered but not written. It adds nothing, which is the point.
+         * @description A composition, rendered but not written, as the write it previews would draw it.
          */
         DiagramPreviewBody: {
             /** Authored Groupings */
@@ -11738,6 +11743,13 @@ export interface components {
             rendering_options?: {
                 [key: string]: string;
             } | null;
+            /**
+             * Switches From
+             * @description The rendering options the previewed write changes from: a stored diagram's, where the preview is of an edit to it. Absent, a new diagram's defaults. A box switch turned off between the two writes the boxes drawn now down as the diagram's own; one turned on gives them back (answered as boxes_written_down and boxes_replaced).
+             */
+            switches_from?: {
+                [key: string]: string;
+            } | null;
         };
         /**
          * DiagramPreviewResponse
@@ -11747,8 +11759,17 @@ export interface components {
          *     is still a successful answer about the write. ``derived_entities`` is null when the diagram type
          *     derives nothing, which is not the same as deriving nothing *this time*: an empty list means the
          *     projection ran and found no candidates, and the two read differently to a user.
+         *
+         *     ``authored_groupings`` are the groupings the write would store, with the box switches it turns applied;
+         *     ``boxes_written_down`` and ``boxes_replaced`` say what turning them did.
          */
         DiagramPreviewResponse: {
+            /** Authored Groupings */
+            authored_groupings: components["schemas"]["AuthoredGroupingResponse"][] | null;
+            /** Boxes Replaced */
+            boxes_replaced: components["schemas"]["NamedBoxResponse"][];
+            /** Boxes Written Down */
+            boxes_written_down: components["schemas"]["NamedBoxResponse"][];
             /** Derived Entities */
             derived_entities: components["schemas"]["DerivedViewEntityResponse"][] | null;
             /** Image */
@@ -16661,6 +16682,26 @@ export interface components {
             part: string;
             /** To Index */
             to_index: number;
+        };
+        /**
+         * NamedBoxResponse
+         * @description One of a diagram's own boxes as a write that turns a box switch names it: its label, its kind (``domain``
+         *     for a layer box, ``type`` for a type box), and its rule, or its id and members where it is listed.
+         */
+        NamedBoxResponse: {
+            /** Entity-Ids */
+            "entity-ids"?: string[];
+            /** Id */
+            id?: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "domain" | "type";
+            /** Label */
+            label: string;
+            /** Rule */
+            rule?: string;
         };
         /**
          * NeighborInclusionSpec

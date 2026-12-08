@@ -239,6 +239,12 @@ class GenericPumlRenderer:
             type_boxing=computed_boxes.type_boxing,
         )
         stated_boxes = StatedBoxCanvases(canvas, group_index_by_alias, computed_boxes.type_boxing)
+        one_canvas = computed_boxes.one_canvas(
+            single_layer=single_domain and bool(ordered_domain_keys),
+            states_a_ruled_grouping=states_a_ruled_grouping(authored_groupings),
+        )
+        # The diagram's own type boxes belong inside the layer boxes, wherever those are computed.
+        in_layers: dict[str, list[str]] | None = {} if computed_boxes.layers and not one_canvas else None
         if authored_groupings:
             lines.extend(
                 render_authored_groupings(
@@ -254,38 +260,29 @@ class GenericPumlRenderer:
                     stereotype_of=lambda domain: grouping_stereotype(self._config, domain),
                     direction_hints=layout_direction_hints,
                     ruled_canvas=stated_boxes.in_box,
+                    in_layers=in_layers,
                 )
             )
-
-        ruled = states_a_ruled_grouping(authored_groupings)
-        one_canvas = computed_boxes.one_canvas(
-            single_layer=single_domain and bool(ordered_domain_keys), states_a_ruled_grouping=ruled,
-        )
         # One layer's canvas has always stated its direction; a picture of boxes states one only where the
         # diagram chooses other than PlantUML's own, so a picture drawn by default is drawn as it always was.
         if one_canvas or chosen[DIRECTION] != DEFAULT_DIRECTION:
             lines[len(self._includes()) + 2:len(self._includes()) + 2] = [DIRECTION_STATEMENTS[chosen[DIRECTION]], ""]
+        stereotype_of = functools.partial(grouping_stereotype, self._config)
         if one_canvas:
-            domain = ordered_domain_keys[0]
-            grouping = grouping_stereotype(self._config, domain)
-            lines.extend(canvas(top_entities=domain_entities[domain], grouping=grouping))
+            lines.extend(canvas(top_entities=domain_entities[ordered_domain_keys[0]],
+                                grouping=stereotype_of(ordered_domain_keys[0])))
         elif not computed_boxes.layers:
             # The diagram's layer boxes are its own, so none is computed: what no grouping holds
             # stands on the canvas as it is.
             lines.extend(stated_boxes.unboxed(
-                [(key, grouping_stereotype(self._config, key), domain_entities[key]) for key in ordered_domain_keys]
+                [(key, stereotype_of(key), domain_entities[key]) for key in ordered_domain_keys]
             ))
         else:
-            lines.extend(
-                render_domain_boxes(
-                    ordered_domain_keys,
-                    domain_entities,
-                    canvas=canvas,
-                    stereotype_of=lambda domain: grouping_stereotype(self._config, domain),
-                    connection_alias_pairs=connection_alias_pairs,
-                    domain_rank_by_alias=domain_rank_by_alias,
-                )
-            )
+            lines.extend(render_domain_boxes(
+                ordered_domain_keys, domain_entities, canvas=canvas, stereotype_of=stereotype_of,
+                connection_alias_pairs=connection_alias_pairs, domain_rank_by_alias=domain_rank_by_alias,
+                inner=in_layers,
+            ))
 
         conn_lines = render_connection_lines(
             connections,

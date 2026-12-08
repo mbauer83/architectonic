@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from src.infrastructure.artifact_home_wire import FiledOnCreate
 from src.infrastructure.diagram_composition import DiagramComposition, _Body
@@ -12,7 +12,13 @@ from src.infrastructure.purpose_lines_wire import StatesPurposeLines
 
 
 class DiagramPreviewBody(DiagramComposition):
-    """A composition, rendered but not written. It adds nothing, which is the point."""
+    """A composition, rendered but not written, as the write it previews would draw it."""
+
+    switches_from: dict[str, str] | None = Field(default=None, description=(
+        "The rendering options the previewed write changes from: a stored diagram's, where the preview is of an "
+        "edit to it. Absent, a new diagram's defaults. A box switch turned off between the two writes the boxes "
+        "drawn now down as the diagram's own; one turned on gives them back (answered as boxes_written_down and "
+        "boxes_replaced)."))
 
 
 class CreateDiagramGuiBody(DiagramComposition, FiledOnCreate, StatesPurposeLines):

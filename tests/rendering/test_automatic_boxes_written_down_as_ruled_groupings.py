@@ -113,7 +113,12 @@ def test_the_stated_boxes_hold_what_the_computed_ones_held(scene: Scene) -> None
 
 
 def _two_flows() -> Scene:
-    """Two flows on one canvas: two events start the first, one the second."""
+    """Two flows on one canvas: two events start the first, one the second.
+
+    The canvas boxes a type per flow — the two events that start the first flow are boxed, the one that starts
+    the second stands bare — while a rule {type: event} admits every event its parent holds. The product's
+    write-down (`box_write_down`) writes such a box down as a listed grouping marked with its kind instead;
+    `test_unchecking_a_box_switch_changes_nothing_drawn` holds it to the same picture."""
     events = [entity(f"evt00{number}", "event", f"Event {number}") for number in (1, 2, 3)]
     functions = [entity(f"fnc10{number}", "function", f"Function {number}") for number in (1, 2, 3, 4)]
     return Scene("Two flows", (*events, *functions), (
@@ -121,21 +126,3 @@ def _two_flows() -> Scene:
         connection(functions[0], "triggering", functions[1]),
         connection(events[2], "triggering", functions[2]), connection(functions[2], "triggering", functions[3]),
     ))
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "PLAN-0.12.0-archimate-layout D9, harvest-then-own ('the current automatic boxes are written "
-        "down as ruled groupings'): the canvas boxes a type per flow — the two events that start the "
-        "first flow are boxed, the one that starts the second stands bare — while a rule {type: event} "
-        "admits every event its parent holds, so the stated box takes the third as well. A computed box "
-        "that holds only some of a type has no ruled grouping that says the same; the harvest has to "
-        "write such a box down as a listed grouping, or a rule has to be able to say 'of this flow'."
-    ),
-)
-def test_a_type_boxed_in_one_flow_and_bare_in_another_is_written_down_as_it_was() -> None:
-    scene = _two_flows()
-    computed = _body(scene)
-
-    assert _held(_body(scene, _written_down(computed, scene)), scene) == _held(computed, scene)

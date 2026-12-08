@@ -26,9 +26,14 @@ from src.domain.diagrams.recorded_references import (
 from src.domain.diagrams.relation_key import UPGRADE_SENTENCE
 
 GROUPING_ID_KEY = "id"
-_ENTRY_KEYS = frozenset(
-    {GROUPING_ID_KEY, "label", "stereotype", GROUPING_MEMBERS_KEY, GROUPING_RULE_KEY, GROUPING_SUBGROUPS_KEY}
-)
+#: On a listed grouping: the kind of computed box it was written down from, where no rule could state it
+#: (a type boxed on one side of a flow and bare on the other). It is then one of the diagram's own boxes of
+#: that kind, as a ruled one is, rather than a box an author drew.
+GROUPING_BOX_KIND_KEY = "box-kind"
+_ENTRY_KEYS = frozenset({
+    GROUPING_ID_KEY, "label", "stereotype", GROUPING_MEMBERS_KEY, GROUPING_RULE_KEY, GROUPING_SUBGROUPS_KEY,
+    GROUPING_BOX_KIND_KEY,
+})
 
 RuleKind = Literal["domain", "type"]
 _RULE_KINDS: tuple[str, ...] = get_args(RuleKind)
@@ -112,6 +117,18 @@ def stored_before_groupings_had_ids(groupings: object) -> bool:
     return any(not entry.get(GROUPING_ID_KEY) for _trail, entry in walk_groupings(groupings))
 
 
+def own_box_kind(entry: Mapping[str, object]) -> RuleKind | None:
+    """The kind of computed box *entry* is one of the diagram's own boxes of: its rule's kind, or the kind a listed
+    grouping written down from one states. None for a box an author drew, which is of neither kind."""
+    match entry.get(GROUPING_RULE_KEY), entry.get(GROUPING_BOX_KIND_KEY):
+        case Mapping() as rule, _ if len(rule) == 1 and next(iter(rule)) in _RULE_KINDS:
+            return "domain" if next(iter(rule)) == "domain" else "type"
+        case None, "type":
+            return "type"
+        case _:
+            return None
+
+
 def states_a_ruled_grouping(groupings: object) -> bool:
     """Whether any entry is ruled — which is what makes the stated groupings the whole list of boxes."""
     return any(GROUPING_RULE_KEY in entry for _trail, entry in walk_groupings(groupings))
@@ -159,6 +176,11 @@ def _entry_problems(entry: Mapping[str, object], where: str) -> list[str]:
         problems.append(f"{where} has the id {grouping_id!r}; a grouping id reads 'g-' and 4 to 12 letters or digits.")
     if GROUPING_RULE_KEY in entry and entry.get(GROUPING_MEMBERS_KEY):
         problems.append(f"{where} states both a rule and a list of members; a grouping is listed or ruled.")
+    if GROUPING_BOX_KIND_KEY in entry and (GROUPING_RULE_KEY in entry or entry[GROUPING_BOX_KIND_KEY] != "type"):
+        problems.append(
+            f"{where}: '{GROUPING_BOX_KIND_KEY}' is 'type', on a grouping that lists its members; a ruled "
+            "grouping's kind is its rule's."
+        )
     try:
         rule_of(entry)
     except MalformedGroupings as refusal:

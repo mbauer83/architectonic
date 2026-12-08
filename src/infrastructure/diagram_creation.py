@@ -43,7 +43,7 @@ def create_composed_diagram(
     """Create a diagram drawing *body*, filed as *filing* says. Raises `CompositionRefused` for a composition
     the caller has to correct, and `ValueError` for anything the write refuses."""
     body = body.identified(catalog=verifier.runtime_catalogs.diagram_types, stored_frontmatter=None)
-    composed = render_composition(body, repo=repo, repo_root=repo_root)
+    composed = render_composition(body, repo=repo, repo_root=repo_root, switches_from={})
     return create_diagram(
         repo_root=repo_root, verifier=verifier, clear_repo_caches=clear_caches,
         diagram_type=body.diagram_type, name=body.name, group=filing.group, puml=composed.puml,
@@ -52,7 +52,7 @@ def create_composed_diagram(
         ),
         keywords=filing.keywords, diagram_entities=composed.diagram_entities,
         diagram_connections=composed.diagram_connections, entity_ids_used=composed.entity_ids_used,
-        connection_ids_used=composed.connection_ids_used, authored_groupings=body.authored_groupings,
+        connection_ids_used=composed.connection_ids_used, authored_groupings=composed.authored_groupings,
         layout=filing.layout, version=filing.version, status=filing.status, last_updated=None, tlp=filing.tlp,
         connection_inference="none", bindings=composed.conn_bindings or None, viewpoint=filing.viewpoint,
         stakeholders=filing.stakeholders, concerns=filing.concerns, rendering_options=body.rendering_options,

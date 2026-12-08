@@ -28,6 +28,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from src.domain.diagrams.authored_groupings import own_box_kind
 from src.domain.diagrams.layout.box_aliases import authored_grouping_alias
 from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.ontology_representation.artifact_types import EntityRecord
@@ -76,6 +77,7 @@ def render_authored_groupings(
     stereotype_of: Callable[[str], str],
     direction_hints: dict[tuple[str, str], str] | None = None,
     ruled_canvas: RuledCanvas | None = None,
+    in_layers: dict[str, list[str]] | None = None,
 ) -> list[str]:
     """Lines for every authored grouping; claimed members leave the domain pools.
 
@@ -88,7 +90,11 @@ def render_authored_groupings(
     Groups are never chained to each other: a hidden edge from one box to another, by
     their own aliases or by their members', crashes GraphViz shape-dependently, and the
     crash is drawn as the picture. Groups an arrow joins rank by its direction hint;
-    groups none joins are left where GraphViz puts them."""
+    groups none joins are left where GraphViz puts them.
+
+    ``in_layers`` (when given: the layer boxes are computed) receives, by domain, the lines of every
+    top-level grouping that is one of the diagram's own *type* boxes, which belongs inside its layer's
+    box as the computed type box it was written down from did; the rest are returned."""
     del nested_aliases
     resolved_groups = resolve_authored_members(
         authored_groupings,
@@ -104,7 +110,12 @@ def render_authored_groupings(
         ruled_canvas=ruled_canvas,
     )
     emitter.order_members = _member_count(resolved_groups) <= _HIDDEN_CHAIN_MEMBER_BUDGET
-    lines = emitter.emit(resolved_groups, indent="")
+    held = [] if in_layers is None else [
+        group for group in resolved_groups if own_box_kind(group.declaration) == "type" and not group.is_empty()
+    ]
+    lines = emitter.emit([group for group in resolved_groups if all(group is not one for one in held)], indent="")
+    for group in held if in_layers is not None else ():
+        in_layers.setdefault(domain_of(next(group.all_records())), []).extend(emitter.emit([group], indent="  "))
     taken_aliases = claimed_aliases(resolved_groups)
     for domain in list(domain_entities):
         domain_entities[domain] = [

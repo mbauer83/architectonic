@@ -621,9 +621,26 @@ A listed grouping claims its members first; every other element settles in the m
 that admits it. A ruled grouping takes only elements that stand free on the diagram: an element drawn
 inside the element that composes it stays there.
 
-A diagram that states no ruled grouping is drawn with a box per domain. Once any grouping
-is ruled, the stated groupings are the diagram's whole list of boxes: no domain or type box is added,
-and an element no grouping holds stands unboxed.
+#### Boxes drawn automatically, and the diagram's own
+
+An ArchiMate diagram has two rendering options for the boxes the editor computes from what it draws:
+`layer_boxes` (a box round each layer's elements) and `type_boxes` (a box round two or more elements of one
+type). Each is `automatic` (the default) or `own`:
+
+```yaml
+rendering-options:
+  layer_boxes: own
+  type_boxes: automatic
+```
+
+Turning one to `own` writes the boxes of that kind drawn now down as the diagram's groupings: a layer box
+as `{rule: {domain: …}}`, a type box as `{rule: {type: …}}` inside the box round it. A type box that a rule
+cannot state exactly, such as a type boxed on one side of a flow and bare on the other, is written down as a
+listed grouping marked `box-kind: type`. The picture does not change. From then on an element joins an own
+box its rule admits, and no box of that kind is added: an element of a layer with no box stands outside any
+box. Turning the option back to `automatic` replaces the diagram's own boxes of that kind with computed ones;
+boxes you drew yourself stay. `artifact_edit_diagram` answers `boxes_written_down` and `boxes_replaced`, and a
+dry run answers them without writing.
 
 ### Labelling one relation on one diagram
 
