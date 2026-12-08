@@ -10,7 +10,7 @@ from src.application.modeling.enterprise_reference import enterprise_target
 from src.application.ports import Candidate, ReadableArtifactStore
 from src.application.verification.artifact_verifier_types import entity_id_from_path
 from src.config.repo_paths import MODEL
-from src.domain.artifact_id import stable_conn_id, stable_id
+from src.domain.artifact_id import canonical_reference_key, stable_conn_id, stable_id
 from src.domain.icons.icon_record import IconRecord
 from src.domain.ontology_representation.artifact_types import (
     ArtifactSummary,
@@ -410,5 +410,12 @@ def _links_to(document: DocumentRecord, path: Path) -> bool:
 
 
 def _diagram_refs(rec: DiagramRecord, artifact_id: str) -> bool:
+    """Whether a staged diagram records `artifact_id`, under any spelling of it: matched by the key the
+    live index matches a reference under (`canonical_reference_key`), which reaches both ends of a
+    relation. By spelling, a relation recorded with short ends was not found from its long form."""
+    wanted = canonical_reference_key(artifact_id)
     refs = [rec.extra.get(key, []) for key in ("entity-ids-used", "connection-ids-used")]
-    return any(isinstance(group, list) and artifact_id in group for group in refs)
+    return any(
+        isinstance(group, list) and any(canonical_reference_key(str(item)) == wanted for item in group)
+        for group in refs
+    )
