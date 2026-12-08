@@ -154,7 +154,7 @@ class TestTheAllowlistStaysHonest:
 
     @pytest.mark.parametrize("path", [
         "/api/viewpoints", "/api/entity-schemata/goal", "/api/entity-taxonomy",
-        "/api/sync/status", "/api/assurance/stats",
+        "/api/sync/status", "/api/assurance/stats", "/api/search",
     ])
     def test_sources_outside_the_index_are_not_cached(self, path: str) -> None:
         """Each of these moves without the model generation moving."""
@@ -181,9 +181,6 @@ class TestTheAllowlistStaysHonest:
             "/api/diagrams/{artifact_id}/entities",
             "/api/documents",
             "/api/documents/{artifact_id}",
-            # 0.2.0: scoring is a function of the index and the query. `/api/artifact-search` is
-            # deliberately absent — it merges assurance-store hits, which the generation cannot see.
-            "/api/search",
             "/api/reference-search",
             "/api/stats",
         })
@@ -283,7 +280,7 @@ class TestEveryEligibleTemplateRevalidates:
     def _address(template: str, seeded: dict[str, str]) -> str:
         """A template with its identity filled in, or the collection address unchanged.
 
-        `/api/connections` and `/api/search` take their subject in the query, so they are addressed
+        Connection and reference search reads take their subject in the query, so they are addressed
         the way a client addresses them rather than skipped — a read with a required parameter is
         still a read whose validator has to move.
         """
@@ -293,7 +290,7 @@ class TestEveryEligibleTemplateRevalidates:
         filled = template.replace("{artifact_id}", quote(seeded[kind], safe=""))
         if filled == "/api/connections":
             return f"/api/connections?entity_id={quote(seeded['entity'], safe='')}"
-        if filled in {"/api/search", "/api/reference-search"}:
+        if filled == "/api/reference-search":
             return f"{filled}?q=Cache"
         return filled
 

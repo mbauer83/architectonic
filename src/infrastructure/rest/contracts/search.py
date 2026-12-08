@@ -19,6 +19,7 @@ from typing import Literal
 
 from pydantic import Field
 
+from src.domain.search_records import RecordType
 from src.infrastructure.rest.contracts.baseline_standing import BaselineStandingContract
 from src.infrastructure.rest.contracts.paging import PageEnvelope
 from src.infrastructure.rest.contracts.wire_shape import Closed
@@ -30,9 +31,7 @@ from src.infrastructure.rest.contracts.wire_shape import Closed
 #: content, and offering a half-formed thought as something to reference would be a category error.
 #: A scratchpad is here for the same reason and absent from ``DisplayRecordType`` for a stronger one: a
 #: pad is a *container*, so offering one where an entity is wanted is an obvious wrong answer.
-KeywordRecordType = Literal[
-    "entity", "connection", "diagram", "document", "scratchpad", "scratchpad-note"
-]
+KeywordRecordType = RecordType
 
 
 class KeywordSearchHit(Closed):
@@ -82,8 +81,7 @@ class KeywordSearchHit(Closed):
     #: lives and to navigate to it.
     scratchpad_id: str | None = None
     scratchpad_name: str | None = None
-    #: A scratchpad's own description, where it has one — what a reader needs to decide whether to
-    #: open it. Never filled for a note: a note's own body is not a summary of it.
+    #: The authored description of a scratchpad or candidate architecture, when present.
     description: str | None = None
 
 

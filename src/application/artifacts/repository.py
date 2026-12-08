@@ -33,6 +33,7 @@ from src.domain.ontology_representation.artifact_types import (
     SearchResult,
     SemanticSearchProvider,
 )
+from src.domain.search_records import CandidateSearchSource
 
 #: The one vocabulary, re-aliased for this module's signatures. It used to be spelled out here as a
 #: fourth copy of the same Literal, which is exactly how a fifth kind goes missing in one place.
@@ -321,6 +322,7 @@ class ArtifactRepository(ReverseReferenceReads):
         include_documents: bool = True,
         include_scratchpads: bool = True,
         include_scratchpad_notes: bool = True,
+        candidate_source: CandidateSearchSource | None = None,
         prefer_record_type: _RecordType | None = None,
         strict_record_type: bool = False,
         excluded_entity_types: frozenset[str] = frozenset(),
@@ -339,6 +341,7 @@ class ArtifactRepository(ReverseReferenceReads):
             include_documents=include_documents,
             include_scratchpads=include_scratchpads,
             include_scratchpad_notes=include_scratchpad_notes,
+            candidate_source=candidate_source,
             prefer_record_type=prefer_record_type,
             strict_record_type=strict_record_type,
             excluded_entity_types=self._excluded_entity_types | excluded_entity_types,

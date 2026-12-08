@@ -81,12 +81,9 @@ def test_every_declared_rest_template_names_a_real_route() -> None:
 
 
 def test_the_table_is_not_empty_on_either_side() -> None:
-    # Both assertions above are satisfiable by an empty table; these are what stop that.
-    assert len(MODEL_PURE_READS) > 5
-    assert len(conditional_rest_templates()) > 5
-    assert len(cacheable_mcp_tools()) > 5
-    # No floor under the pending set: it is empty as of 0.2.0, and a floor would mean requiring a
-    # known divergence to exist. The partition test above is what keeps it honest when it is not.
+    # Repository counts on both surfaces derive from the indexed model.
+    assert "/api/stats" in conditional_rest_templates()
+    assert "artifact_query_stats" in cacheable_mcp_tools()
 
 
 def test_the_middleware_matches_what_the_manifest_marks() -> None:

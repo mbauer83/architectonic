@@ -58,6 +58,7 @@ from src.domain.ontology_representation.artifact_types import (
     ScratchpadNoteRecord,
     ScratchpadRecord,
 )
+from src.domain.search_records import CandidateArchitectureSearchRecord
 
 #: What the resolver is given for one artifact's current content. `None` where the artifact cannot be
 #: read — an enterprise repository that is not mounted, or a target that no longer exists. A revision
@@ -71,7 +72,7 @@ RevisionReader = Callable[[str], str | None]
 #: search returns them beside entities and every hit carries a standing.
 StandingBearer: TypeAlias = (
     EntityRecord | ConnectionRecord | DiagramRecord | DocumentRecord | ScratchpadRecord | ScratchpadNoteRecord
-    | IconRecord
+    | IconRecord | CandidateArchitectureSearchRecord
 )
 
 

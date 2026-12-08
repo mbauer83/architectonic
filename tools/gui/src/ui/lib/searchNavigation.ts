@@ -1,6 +1,6 @@
 import {
   assuranceNodeDetailRoute, diagramDetailRoute, documentDetailRoute, entityDetailRoute,
-  scratchpadDetailRoute,
+  candidateDetailRoute, scratchpadDetailRoute,
 } from '../router/artifactRoutes'
 import type { RouteLocationRaw } from 'vue-router'
 
@@ -29,6 +29,8 @@ export function searchHitRoute(hit: NavigableHit): RouteLocationRaw | null {
       return diagramDetailRoute(hit.artifact_id)
     case 'document':
       return documentDetailRoute(hit.artifact_id)
+    case 'candidate-architecture':
+      return candidateDetailRoute(hit.artifact_id)
     case 'scratchpad':
       // The pad itself: its own page, reached by its own id. A pad is addressable in a way a note
       // is not, which is the whole reason it is a record of its own.

@@ -28,6 +28,7 @@ from src.domain.ontology_representation.artifact_types import (
     ScratchpadRecord,
     SearchHit,
 )
+from src.domain.search_records import CandidateArchitectureSearchRecord
 from src.infrastructure.rest.routers.state import is_global
 
 
@@ -68,18 +69,8 @@ def search_hit_to_dict(h: SearchHit, *, standing: BaselineStanding) -> dict[str,
             return {**base, "name": rec.title, "artifact_type": rec.doc_type}
         case ConnectionRecord():
             return {**base, "name": "", "artifact_type": rec.conn_type, "source": rec.source, "target": rec.target}
-        case ScratchpadRecord():
-            # `artifact_type` is **empty**, because a pad has no type distinct from its kind. Every
-            # other row carries something about the artifact itself here — an entity's element type, a
-            # document's doc type, a diagram's diagram type — and a pad's answer to "what type is it"
-            # is "a scratchpad", which the kind column already says.
-            #
-            # It carried the pad's `meta_ontology` first, on the reasoning that this is the one typed
-            # thing a pad declares about itself. That was wrong twice. It is a fact about which
-            # ontology governs the pad rather than about what the pad is, so it answered a question
-            # nobody asked; and the nav dropdown strips an `archimate-` prefix so entity types read
-            # `business` rather than `archimate-business` — which turned `archimate-4` into the
-            # single character **4** in the type column of every pad hit.
+        case ScratchpadRecord() | CandidateArchitectureSearchRecord():
+            # These records have no display type apart from their kind.
             return {
                 **base,
                 "name": rec.name,
