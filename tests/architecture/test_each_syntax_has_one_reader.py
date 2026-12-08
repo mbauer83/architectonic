@@ -262,9 +262,9 @@ _READS_A_TOKEN = frozenset({"int", "isdigit", "isdecimal", "b64decode", "urlsafe
 #: A projection request's list of fields, by the name every tool takes it under.
 _FIELDS_ARGUMENT = re.compile(r"\Afields(_set)?\Z")
 _FIELDS_ANNOTATION = re.compile(r"\A(list|Sequence)\[str\] \| None\Z")
-#: An entity display block's alias line, as a regex source spells it. A reading of the alias cannot avoid
-#: the key; emitting it (`f"alias: {alias}"`) is a format string, which no locating call is handed.
-_DISPLAY_ALIAS_LINE = re.compile(r"\balias:")
+#: The display fields and the fence patterns the replaced readers used. The optional language
+#: distinguishes the old YAML readers' opener from connection metadata's mandatory `yaml` opener.
+_DISPLAY_BLOCK = re.compile(r"\balias:|\[ \\t\]\*label:|```(?:\(\?:ya\??ml\)\?|ya\?ml|\\w\*)")
 
 #: What filtering a record by the list takes, beyond iterating over it or testing membership.
 _READS_A_FIELD_LIST = frozenset({"set", "frozenset", "sorted", "list", "tuple"})
@@ -272,24 +272,20 @@ _READS_A_FIELD_LIST = frozenset({"set", "frozenset", "sorted", "list", "tuple"})
 SYNTAX_READERS: tuple[SyntaxReader, ...] = (
     SyntaxReader(
         syntax="an entity's display block — the label and alias lines it states for drawing the element",
-        owners=(
-            Path("src/application/artifacts/parsing.py"),
-            Path("src/domain/ontology_representation/display_block.py"),
-        ),
+        owners=(Path("src/domain/ontology_representation/display_block.py"),),
         instead=(
-            "the record's `display_alias` and `display_label` (the ArchiMate block, read at indexing), or "
-            "`src.application.artifacts.parsing.stated_display_alias` over `EntityRecord.display_blocks` "
-            "for the alias of whichever module's block an entity carries; to write or relabel a block, "
-            "`src.domain.ontology_representation.display_block`, whose `label_from_line` reads the label "
-            "it writes"
+            "`read_display_block` for the label and alias, or `fenced_display_body` to carry the raw "
+            "fields forward during an edit. Both are in `src.domain.ontology_representation.display_block`"
         ),
         incident=(
             "the record's parser and the PUML relation rule each searched the block for the first `alias:` "
             "anywhere, and the rule read every entity's file again to do it; the writer states the label "
             "first and unquoted, so an element named `Billing alias: legacy` was read as aliased `legacy`, "
-            "and a body drawing it under the alias it was written with lost it from the rule's lookup"
+            "and a body drawing it under the alias it was written with lost it from the rule's lookup. "
+            "The ontology loaders and renderer each stripped the fence and tried YAML independently, "
+            "so a legacy label could be visible at indexing and disappear when the picture was drawn"
         ),
-        literal_probe=_DISPLAY_ALIAS_LINE,
+        literal_probe=_DISPLAY_BLOCK,
     ),
     SyntaxReader(
         syntax="a paging cursor — the continuation token a page answers with and the next request hands back",

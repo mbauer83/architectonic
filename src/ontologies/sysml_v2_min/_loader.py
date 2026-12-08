@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 from typing import Any, Literal, cast
 
@@ -145,15 +144,6 @@ class _SysmlV2MinModule:
 
     def render_display_section(self, artifact_type: str, name: str, alias: str) -> str:
         return render_display_block(name, alias)
-
-    def extract_display_section(self, section_content: str) -> dict | None:
-        text = re.sub(r"^```(?:yaml)?\n", "", section_content.strip(), count=1)
-        text = re.sub(r"\n```$", "", text, count=1)
-        try:
-            loaded: Any = parse_yaml(text) or {}
-        except Exception:  # noqa: BLE001
-            return None
-        return loaded if isinstance(loaded, dict) else None
 
     def sprite_for(self, artifact_type: str) -> str | None:
         return None

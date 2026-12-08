@@ -30,6 +30,7 @@ from src.domain.diagrams.element_correspondence import element_correspondences
 from src.domain.diagrams.relation_key import labels_by_relation
 from src.domain.modules.module_types import EntityTypeName
 from src.domain.ontology_representation.artifact_types import DiagramRecord, EntityRecord
+from src.domain.ontology_representation.display_block import DisplayBlock, read_display_block
 from src.infrastructure.picture_reading.derived_entities import derived_entity_rows
 from src.infrastructure.picture_reading.sources import PictureSources
 from src.infrastructure.rendering.archimate_occurrences import drawn_labels_by_instance
@@ -53,13 +54,8 @@ def element_label(rec: EntityRecord, catalogs: RuntimeCatalogs) -> str:
     """
     ontology = catalogs.module_catalog.ontology_for_entity_type(EntityTypeName(rec.artifact_type))
     section_id = ontology.display_section_id if ontology else "archimate"
-    arch_data: dict[str, Any] = {}
-    raw_block = rec.display_blocks.get(section_id, "")
-    if raw_block and ontology:
-        parsed = ontology.extract_display_section(raw_block)
-        if parsed:
-            arch_data = parsed
-    return str(arch_data.get("label") or rec.name)
+    display = read_display_block(rec.display_blocks.get(section_id, ""))
+    return (display.label if isinstance(display, DisplayBlock) else "") or rec.name
 
 
 def entity_display_item(rec: EntityRecord, catalogs: RuntimeCatalogs) -> dict[str, Any]:

@@ -1,7 +1,7 @@
-"""Whatever an element is called, its display block's label reads back as that name in every reader.
+"""Whatever an element is called, its display block's label reads back as that name.
 
 The ontologies wrote `label: <name>` bare, so a name holding `: ` made the block invalid YAML and every
-YAML reading of it (`extract_display_section`, the renderer's block reader) lost the label; one holding
+YAML reading of it lost the label; one holding
 an apostrophe was cut short at it by the record's line reader. The pair is held here over the names a
 line can hold, not over the names the writer happens to be given today.
 """
@@ -16,9 +16,8 @@ from hypothesis import strategies as st
 
 from src.application.artifacts.parsing import extract_archimate_label_alias, extract_display_blocks
 from src.application.modeling.artifact_write_formatting import format_entity_markdown
-from src.domain.ontology_representation.display_block import relabelled_display_block
+from src.domain.ontology_representation.display_block import DisplayBlock, read_display_block, relabelled_display_block
 from src.domain.ontology_representation.ontology_protocol import OntologyModule
-from src.infrastructure.rendering._archimate_includes import parse_archimate_display_block
 from src.ontologies.archimate_4 import module as archimate
 from src.ontologies.assurance import module as assurance
 from src.ontologies.sysml_v2_min import module as sysml
@@ -67,12 +66,11 @@ def _stored_block(module: OntologyModule, name: str) -> str:
 
 
 def _labels_read(module_name: str, block: str) -> dict[str, Any]:
-    module = MODULES[module_name]
-    parsed = module.extract_display_section(block) or {}
-    labels: dict[str, Any] = {"extract_display_section": parsed.get("label")}
+    parsed = read_display_block(block)
+    assert isinstance(parsed, DisplayBlock), parsed
+    labels: dict[str, Any] = {"display": parsed.label}
     if module_name == "archimate":
         labels["record"] = extract_archimate_label_alias({"archimate": block})
-        labels["renderer"] = parse_archimate_display_block(block).get("label")
     return labels
 
 
