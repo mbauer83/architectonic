@@ -136,7 +136,7 @@ RULE_CODES: frozenset[str] = frozenset({
     "E406", "E407", "E408", "E409", "E410", "E411", "E412", "E413", "E414", "W002", "W031", "W041", "W042",
     "W043", "W051", "W052", "W053",
     "W044", "W046", "W155", "W156", "W160", "W180", "W181", "W182", "W183", "W303", "W304", "W305",
-    "W306", "W307", "W321", "W322", "W361", "W362", "W375", "W376", "W377", "W378", "W379", "W387",
+    "W306", "W307", "W321", "W322", "W361", "W362", "W375", "W376", "W377", "W378", "W379", "W387", "W388",
     # The structure a diagram type declares (`_structure_rules`): one block for every type, refusals
     # read as warnings over stored content, and the one module rule with a check of its own.
     "A450",

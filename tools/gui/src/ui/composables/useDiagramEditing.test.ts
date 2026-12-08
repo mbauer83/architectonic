@@ -41,6 +41,7 @@ const MEMBERSHIP = {
 }
 const service = {
   readLayoutGeometry: () => Effect.succeed(geometry),
+  getDiagramTypeStructure: () => Effect.succeed({ kinds: [], facets: [] }),
   drawResizedShapes: () => Effect.succeed([]),
   editDiagram: (_id: string, body: DiagramReplaceBody) => {
     written.push(body)

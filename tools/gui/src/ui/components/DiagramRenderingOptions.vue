@@ -22,7 +22,8 @@ const arranged = computed(() => props.arrange ?? {
 const emit = defineEmits<{ choose: [name: string, value: string] }>()
 
 const choices = computed(() => props.options.filter((option) => !option.switch))
-const switches = computed(() => props.options.flatMap((option) => (option.switch ? [{ option, ...option.switch }] : [])))
+const switches = computed(() =>
+  props.options.flatMap((option) => (option.switch ? [{ option, ...option.switch }] : [])))
 </script>
 
 <template>

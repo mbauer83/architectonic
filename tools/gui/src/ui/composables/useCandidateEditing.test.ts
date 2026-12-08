@@ -32,6 +32,7 @@ const fakeServer = () => {
   const answer = () => Effect.succeed({ record, version: `v${version}` })
   const svc = {
     readCandidate: () => answer(),
+    getDiagramTypeStructure: () => Effect.succeed({ kinds: [], facets: [] }),
     compareCandidate: () => Effect.succeed({
       candidate: 'CAND@1.n', base: 'model', stack: [], standing: [], diff: [],
       view: { entities: [{ id: 'APP@1.ledger', fields: { name: 'Ledger' } }], connections: [] },
