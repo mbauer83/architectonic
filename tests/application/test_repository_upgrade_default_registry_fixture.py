@@ -88,6 +88,16 @@ def _build_pre_plan_drift_fixture(root: Path) -> None:
         "---\n@startuml\n@enduml\n",
     )
 
+    # d21-archimate-box-switches: an ArchiMate diagram whose ruled grouping implied that its boxes are its own.
+    _write(
+        root,
+        "diagram-catalog/diagrams/uncategorized/ARC@1700000000.hhhhhh.a2.puml",
+        "---\nartifact-id: ARC@1700000000.hhhhhh.a2\nartifact-type: diagram\nname: A2\n"
+        "diagram-type: archimate-layered\nauthored-groupings:\n- id: g-aaaa01\n  label: Business\n"
+        "  rule:\n    domain: business\n"
+        "---\n@startuml\n@enduml\n",
+    )
+
     # viewpoint-application-scan: malformed viewpoint: value (missing slug).
     _write(
         root,
@@ -162,6 +172,7 @@ def test_default_registry_reports_every_applicable_finding(tmp_path: Path) -> No
         "d17-view-derivation-machine-roots",
         "d18-unstated-property-rows",
         "d18-c4-direction-rendering-option",
+        "d21-archimate-box-switches",
         "d19-source-evidence-declarations",
         "d20-assurance-clearance-declaration",
         "viewpoint-application-scan",
