@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from src.application.artifacts.parsing import standard_alias_of
 from src.application.artifacts.query import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
 from src.application.verification.artifact_verifier_registry import ArtifactRegistry
@@ -134,8 +135,14 @@ last-updated: '2026-01-01'
 
 
 def _diagram_puml(entity_ids: list[str], connection_ids: list[str]) -> str:
+    """A diagram recording *entity_ids*, whose body draws each one under its standard alias.
+
+    The body must draw what the frontmatter records: E309 refuses a recorded entity the body does not
+    declare, and the enterprise verifier runs it on the promoted copy.
+    """
     entities = "\n".join(f"- {eid}" for eid in entity_ids)
     connections = "\n".join(f"- {cid}" for cid in connection_ids)
+    declarations = "\n".join(f'rectangle "{eid}" as {standard_alias_of(eid)}' for eid in entity_ids)
     return f"""\
 ---
 artifact-id: {_ARC}
@@ -152,7 +159,7 @@ connection-ids-used:
 ---
 @startuml
 title Closure Diagram
-rectangle placeholder
+{declarations}
 @enduml
 """
 

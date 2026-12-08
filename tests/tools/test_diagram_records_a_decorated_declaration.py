@@ -202,7 +202,8 @@ class TestAnExplicitlyPassedIdIsHonoured:
         pass whether the caller's list was honoured or discarded.
 
         Silently discarding what a caller named is worse than refusing it — nothing told them the
-        diagram they had just written could not verify.
+        diagram they had just written could not verify. Recorded, the id is now reported: E309 names
+        a recorded entity the body does not draw, so the caller is told exactly that.
         """
         undrawn_body = f"""@startuml zz-undrawn
 rectangle "A" <<function>> as {_alias(_FUNCTION_A)}
@@ -211,6 +212,8 @@ rectangle "B" <<function>> as {_alias(_FUNCTION_B)}
 
         result = _create(repo, undrawn_body, entity_ids=[_JUNCTION.rsplit(".", 1)[0]])
 
-        assert result["verification"]["valid"] is True, result["verification"]["issues"]
         # Recorded in full form, from the short form the caller passed.
         assert _JUNCTION in _listed(result, "entity-ids-used")
+        issues = result["verification"]["issues"]
+        assert [i["code"] for i in issues] == ["E309"], issues
+        assert _JUNCTION in issues[0]["message"], issues
