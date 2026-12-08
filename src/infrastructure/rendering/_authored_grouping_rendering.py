@@ -28,8 +28,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from src.application.artifacts.parsing import normalize_puml_alias
 from src.domain.diagrams.layout.box_aliases import authored_grouping_alias
+from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.ontology_representation.artifact_types import EntityRecord
 from src.infrastructure.rendering._authored_grouping_members import (
     ResolvedGroup,

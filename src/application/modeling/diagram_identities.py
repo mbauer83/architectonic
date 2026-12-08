@@ -13,7 +13,6 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
-from src.application.artifacts.parsing import normalize_puml_alias
 from src.application.diagram_occurrences import occurrence_alias, occurrence_statements
 from src.application.modeling.binding_normalize import restore_diagram_shorthand
 from src.domain.artifact_id import (
@@ -26,6 +25,7 @@ from src.domain.artifact_id import (
 from src.domain.diagrams.authored_groupings import RuleKey, grouping_ids
 from src.domain.diagrams.drawn_relations import held_connection_id, relations_drawn_for
 from src.domain.diagrams.layout.layout_checks import DiagramIdentities
+from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.ontology_representation.artifact_types import EntityRecord
 
 

@@ -10,9 +10,9 @@ from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
-from src.application.artifacts.parsing import normalize_puml_alias
 from src.application.modeling.flow_ordering import order_aliases_along_flow
 from src.domain.diagrams.layout.box_aliases import type_box_alias
+from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.infrastructure.rendering._component_grouping import (
     RenderEntity,

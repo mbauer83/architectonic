@@ -6,13 +6,14 @@ from __future__ import annotations
 from difflib import SequenceMatcher
 from typing import Any
 
-from src.application.artifacts.parsing import extract_declared_puml_aliases, normalize_puml_alias
+from src.application.artifacts.parsing import extract_declared_puml_aliases
 from src.application.entity_type_predicates import is_internal_entity_type
 from src.application.modeling.diagram_kind_palette import (
     diagram_kind_connection_types,
     diagram_kind_entity_types,
 )
 from src.application.runtime_catalogs import RuntimeCatalogs
+from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.ontology_representation.artifact_types import DiagramRecord, EntityRecord
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.picture_reading.picture_context import (

@@ -10,7 +10,6 @@ from typing import Any
 from src.diagram_types.c4._c4_types import (  # noqa: F401
     _alias_for,
     _C4Connection,
-    _normalize_alias,
     _ResolvedItem,
     _ResolvedState,
 )
@@ -18,6 +17,7 @@ from src.diagram_types.c4._resolve_model import resolve_model_backed
 from src.domain.diagrams.bindings import SCOPE_IDS_KEY, SCOPE_KEY
 from src.domain.diagrams.diagram_selection import DiagramSelectionError
 from src.domain.diagrams.drawn_relations import held_connection_id
+from src.domain.diagrams.puml_alias import normalize_puml_alias
 
 
 def scope_ids_in(diagram_entities: Mapping[str, object]) -> tuple[str, ...]:
@@ -145,7 +145,7 @@ def _items_from_diagram_entities(diagram_entities: Mapping[str, object]) -> list
                 continue
             entity_id = str(raw.get("entity_id") or "").strip() or None
             label = str(raw.get("label") or local_id)
-            alias = _normalize_alias(str(raw.get("alias") or "")) or _alias_for(item_type, local_id, index)
+            alias = normalize_puml_alias(str(raw.get("alias") or "")) or _alias_for(item_type, local_id, index)
             shape_raw = str(raw.get("shape") or "").strip()
             items.append(_ResolvedItem(
                 local_id=local_id,

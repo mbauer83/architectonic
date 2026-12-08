@@ -16,7 +16,7 @@ from collections.abc import Mapping
 from functools import lru_cache
 from pathlib import Path
 
-from src.application.artifacts.parsing import normalize_puml_alias
+from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.diagrams.rendering_options import resolved_options
 from src.domain.icons.resolved_icon import IconSource
 from src.domain.modules.module_types import ConnectionTypeName, ElementClassName

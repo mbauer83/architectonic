@@ -11,8 +11,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import replace
 
-from src.application.artifacts.parsing import normalize_puml_alias
 from src.domain.artifact_id import canonical_entity_key
+from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.ontology_representation.artifact_types import EntityRecord
 
 

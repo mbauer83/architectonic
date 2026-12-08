@@ -17,10 +17,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from src.application.artifacts.parsing import normalize_puml_alias, standard_alias_of
+from src.application.artifacts.parsing import standard_alias_of
 from src.application.modeling.diagram_layout_statement import DeclaresElementKinds
 from src.application.verification.artifact_verifier import ArtifactVerifier
 from src.domain.artifact_id import MalformedArtifactIdError, connection_id_as_written, parse_entity_id, stable_id
+from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 
 from ._sync_helpers import LookupStore

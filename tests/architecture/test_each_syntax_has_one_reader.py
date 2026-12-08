@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import ast
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -76,6 +77,8 @@ class SyntaxReader:
     reserved_module: str = ""
     #: A pattern that a literal must match to count as spelling this syntax.
     literal_probe: re.Pattern[str] | None = None
+    #: A call whose receiver and arguments together identify a spelling of this syntax.
+    call_probe: Callable[[ast.Call], bool] | None = None
     #: Calls that locate this syntax beyond `_LOCATING_CALLS`, where it is read some other way.
     also_located_by: frozenset[str] = frozenset()
     #: Where this syntax is read *only* by these calls, in place of `_LOCATING_CALLS`: a glyph so
@@ -268,6 +271,23 @@ _DISPLAY_BLOCK = re.compile(r"\balias:|\[ \\t\]\*label:|```(?:\(\?:ya\??ml\)\?|y
 
 #: What filtering a record by the list takes, beyond iterating over it or testing membership.
 _READS_A_FIELD_LIST = frozenset({"set", "frozenset", "sorted", "list", "tuple"})
+
+
+def _normalizes_puml_alias(call: ast.Call) -> bool:
+    match call:
+        case ast.Call(
+            func=ast.Attribute(value=receiver, attr="replace"),
+            args=[ast.Constant(value="-"), ast.Constant(value="_"), *_],
+        ):
+            match receiver:
+                # The renderers trimmed before replacing. The verifier's regex had already
+                # excluded whitespace from the endpoints it captured.
+                case ast.Call(func=ast.Attribute(attr="strip" | "group")):
+                    return True
+                case ast.Name(id=name) | ast.Attribute(attr=name):
+                    return name.endswith("alias")
+    return False
+
 
 SYNTAX_READERS: tuple[SyntaxReader, ...] = (
     SyntaxReader(
@@ -537,6 +557,19 @@ SYNTAX_READERS: tuple[SyntaxReader, ...] = (
             # release, which is where a second reader gets converted without its own test pass.
             Path("src/diagram_types/gsn/svg_renderer.py"),
         }),
+    ),
+    SyntaxReader(
+        syntax="the canonical spelling of a PlantUML alias",
+        owners=(Path("src/domain/diagrams/puml_alias.py"),),
+        instead="`src.domain.diagrams.puml_alias.normalize_puml_alias`",
+        incident=(
+            "sequence and C4 each copied the normaliser because diagram types cannot import the "
+            "application layer. The edge-label verifier also folded hyphens on the captured arrow "
+            "ends itself, so renderers and verification could disagree after a change to the spelling."
+        ),
+        reserved_names=frozenset({"normalize_puml_alias"}),
+        reserved_module="src.application.artifacts.parsing",
+        call_probe=_normalizes_puml_alias,
     ),
     SyntaxReader(
         syntax="where a direction or line style goes inside a PUML arrow token",
@@ -1002,6 +1035,11 @@ def _called_name(call: ast.Call) -> str:
     return target.id if isinstance(target, ast.Name) else ""
 
 
+def _calls_deciding(path: Path, probe: Callable[[ast.Call], bool]) -> list[str]:
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    return sorted({ast.unparse(node) for node in ast.walk(tree) if isinstance(node, ast.Call) and probe(node)})
+
+
 def _names_used(path: Path, reserved: frozenset[str], module: str) -> list[str]:
     """Every reserved name this file reaches for *through `module`* — by attribute or from-import."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -1127,6 +1165,8 @@ def _second_readers(reader: SyntaxReader) -> dict[str, list[str]]:
             found += _literals_deciding(
                 path, reader.literal_probe, reader.also_located_by, reader.only_located_by,
             )
+        if reader.call_probe is not None:
+            found += _calls_deciding(path, reader.call_probe)
         if reader.enumeration_probe is not None:
             found += _enumerations(path, reader.enumeration_probe)
         if reader.argument_name is not None and reader.argument_annotation is not None:
@@ -1162,6 +1202,7 @@ def test_every_row_carries_the_incident_that_earned_it(reader: SyntaxReader) -> 
     assert (
         reader.reserved_names
         or reader.literal_probe is not None
+        or reader.call_probe is not None
         or reader.enumeration_probe is not None
         or reader.argument_name is not None
     ), reader.syntax

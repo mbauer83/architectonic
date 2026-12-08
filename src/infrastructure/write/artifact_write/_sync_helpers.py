@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from typing import Protocol
 
-from src.application.artifacts.parsing import extract_declared_puml_aliases, normalize_puml_alias
+from src.application.artifacts.parsing import extract_declared_puml_aliases
 from src.application.puml_relation_parsing import declared_relations
 from src.application.read_models import EntityContextConnection
 from src.domain.artifact_id import (
@@ -18,6 +18,7 @@ from src.domain.artifact_id import (
     parse_connection_reference,
     stable_id,
 )
+from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 

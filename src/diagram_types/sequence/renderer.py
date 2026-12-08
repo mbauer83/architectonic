@@ -25,6 +25,7 @@ from typing import Any
 
 from src.diagram_types.sequence._annotations import ANCHORED_KINDS, Annotations
 from src.diagram_types.sequence._messages import MessageEnds, message_line
+from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.diagrams.rendering_options import RenderingChoices
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.domain.ontology_representation.ontology_protocol import DiagramRendererReferences
@@ -150,13 +151,6 @@ class SequencePumlRenderer:
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 
-def _normalize_puml_alias(alias: str) -> str:
-    """Diagram-types may not import ``application`` (dependency policy); mirrors
-    ``application.artifact_parsing.normalize_puml_alias`` — same duplication the C4
-    renderer already carries as ``c4._c4_types._normalize_alias``."""
-    return alias.strip().replace("-", "_")
-
-
 def _read_list(kd: Mapping[str, object], key: str) -> list[dict[str, Any]]:
     raw = kd.get(key)
     if not isinstance(raw, list):
@@ -169,7 +163,7 @@ def _build_alias_map(lifelines: list[dict[str, Any]], repo_root: Path) -> dict[s
 
     A bound lifeline's PUML alias must match what ``_diagram_context.py`` publishes as the
     entity's ``source_alias``/``target_alias`` (both derive from
-    ``_normalize_puml_alias(entity.display_alias)``); an unbound lifeline's alias must match
+    ``normalize_puml_alias(entity.display_alias)``); an unbound lifeline's alias must match
     the ``display_alias`` the diagram-local entity extraction gives it, which is its own local
     id (``_diagram_entity_extraction.extract_diagram_entities``). Either way the frontend
     viewer extension resolves clicks/highlights against the diagram context's entity list — a
@@ -183,14 +177,14 @@ def _build_alias_map(lifelines: list[dict[str, Any]], repo_root: Path) -> dict[s
         ll_id = ll.get("id")
         if not ll_id:
             continue
-        alias = _normalize_puml_alias(str(ll_id))
+        alias = normalize_puml_alias(str(ll_id))
         entity_id = ll.get("entity_id")
         if entity_id:
             if query is None:
                 query = shared_artifact_index([repo_root])
             entity = query.get_entity(str(entity_id))
             if entity is not None and entity.display_alias:
-                alias = _normalize_puml_alias(entity.display_alias)
+                alias = normalize_puml_alias(entity.display_alias)
         alias_map[ll_id] = alias
     return alias_map
 

@@ -11,7 +11,6 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 
-from src.application.artifacts.parsing import normalize_puml_alias
 from src.application.diagram_occurrences import backing_entity_ids
 from src.application.diagram_occurrences import occurrence_entities as occurrence_entities
 from src.application.puml_alias_declarations import (
@@ -20,6 +19,7 @@ from src.application.puml_alias_declarations import (
     relabelled_declaration,
 )
 from src.domain.artifact_id import canonical_entity_key
+from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.ontology_representation.artifact_types import EntityRecord
 
 #: The ``diagram-entities`` key holding per-instance labels: ``{instance id: label}``.

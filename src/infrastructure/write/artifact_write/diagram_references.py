@@ -4,12 +4,13 @@ from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from src.application.artifacts.parsing import extract_declared_puml_aliases, normalize_puml_alias
+from src.application.artifacts.parsing import extract_declared_puml_aliases
 from src.domain.artifact_id import (
     canonical_ids_by_stem,
     stable_conn_id,
     stable_id,
 )
+from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.diagrams.recorded_references import body_contradicts_reference
 from src.infrastructure.app_bootstrap import process_runtime_catalogs
 from src.infrastructure.diagram_type_registry import find_renderer

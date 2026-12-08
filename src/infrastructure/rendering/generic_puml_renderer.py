@@ -9,7 +9,6 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from src.application.artifacts.parsing import normalize_puml_alias
 from src.application.puml_icon_header import with_icon_block
 from src.config.settings import archimate_type_markers
 from src.diagram_types.archimate._rendering_options import (
@@ -22,6 +21,7 @@ from src.diagram_types.archimate._rendering_options import (
 )
 from src.domain.diagrams.authored_groupings import states_a_ruled_grouping
 from src.domain.diagrams.instance_statements import DiagramInstances
+from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.diagrams.rendering_options import RenderingChoices, RenderingOption, resolved_options
 from src.domain.icons.icon_ref import IconStyle
 from src.domain.icons.resolved_icon import IconSource

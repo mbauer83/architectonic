@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 
-from src.application.artifacts.parsing import normalize_puml_alias
+from src.domain.diagrams.puml_alias import normalize_puml_alias
 from src.domain.ontology_representation.artifact_types import ConnectionRecord, EntityRecord
 from src.infrastructure.rendering._diagram_nesting import build_visual_nesting
 from src.infrastructure.rendering._diagram_text import pluralize_label
