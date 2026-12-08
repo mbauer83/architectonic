@@ -14,7 +14,8 @@ and both of its reads narrow:
 Before, the refresh answered every refresher the ids of what they could not read, and a diagram whose
 derivation named an entity it did not draw was read with that id in it. [B199] A derivation also records
 witness paths by their keys (`domain.relationships.path_key`), and a diagram whose derivation recorded a path
-through a hidden relation was still read, its key naming the relation.
+through a hidden relation was still read, its key naming the relation. A diff applied by hand
+(`apply-diff`) wrote into a diagram the ids of entities its writer could not see.
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ import pytest
 
 from src.application.artifacts.repository import ArtifactRepository
 from src.application.artifacts.visibility import UNRESTRICTED
+from src.application.derivation.refresh import compute_revision
 from src.application.identity.tokens import mint_token, principal_of_token
 from src.domain.identity.token_scope import TokenScope
 from src.infrastructure.artifact_index import shared_artifact_index
@@ -168,3 +170,31 @@ def test_a_diagram_whose_derivation_records_a_path_through_what_its_reader_canno
     assert read.status_code == 404, read.text
     assert served["pathing"] not in listed and served["relation"] not in read.text + listed
 
+
+_ABSENT = "REQ@1000000999.NoSuch.widget-nothing"
+
+
+def _applied_by_hand(served: dict[str, Any], named: str) -> str:
+    root = served["root"]
+    path = shared_artifact_index(root).find_file_by_id(served["reaching"])
+    assert path is not None
+    diff = {"derivation_id": "scope", "selection_delta": {"add_excluded_entity_ids": [named]}}
+    _serve(root)
+    return called_as(served["accounts"], served["wendy"], mcp.mcp_write, "artifact_edit_diagram", {
+        "artifact_id": served["reaching"], "mode": "apply-diff", "diff": diff, "base_revision": compute_revision(path),
+        "dry_run": False,
+    }, root)
+
+
+def test_a_diff_applied_by_hand_naming_what_its_writer_cannot_see_is_refused_as_one_naming_nothing_stored(
+    served: dict[str, Any],
+) -> None:
+    naming_the_hidden = _applied_by_hand(served, served["secret"])
+    naming_nothing = _applied_by_hand(served, _ABSENT)
+
+    assert json.loads(naming_the_hidden)["isError"] is True, naming_the_hidden
+    assert naming_the_hidden.replace(served["secret"], "<named>") == naming_nothing.replace(_ABSENT, "<named>")
+    stored = ArtifactRepository(shared_artifact_index(served["root"]), scope=UNRESTRICTED).get_diagram(
+        served["reaching"],
+    )
+    assert stored is not None and served["secret"] not in json.dumps(stored.extra, default=str)

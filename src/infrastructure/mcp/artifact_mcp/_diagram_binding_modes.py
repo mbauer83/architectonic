@@ -132,7 +132,12 @@ def _apply_diff(
         apply_selection_delta,
         compute_revision,
     )
-    from src.infrastructure.mcp.artifact_mcp.context import authoritative_callbacks_for, verifier_for  # noqa: PLC0415
+    from src.application.derivation.refresher_reach import refuse_what_the_writer_does_not_read  # noqa: PLC0415
+    from src.infrastructure.mcp.artifact_mcp.context import (  # noqa: PLC0415
+        authoritative_callbacks_for,
+        repo_cached,
+        verifier_for,
+    )
 
     current_revision = compute_revision(path)
     if current_revision != client_base_revision:
@@ -152,6 +157,8 @@ def _apply_diff(
         remove_included_entity_ids=list(raw_delta.get("remove_included_entity_ids") or []),
         remove_included_connection_ids=list(raw_delta.get("remove_included_connection_ids") or []),
     )
+
+    refuse_what_the_writer_does_not_read(delta, seen=repo_cached(key))
 
     vds_raw = fm.get("view_derivations")
     raw_vds = [v for v in vds_raw if isinstance(v, dict)] if isinstance(vds_raw, list) else []
