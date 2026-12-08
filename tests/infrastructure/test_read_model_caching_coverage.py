@@ -154,7 +154,7 @@ class TestTheAllowlistStaysHonest:
 
     @pytest.mark.parametrize("path", [
         "/api/viewpoints", "/api/entity-schemata/goal", "/api/entity-taxonomy",
-        "/api/sync/status", "/api/assurance/stats", "/api/search",
+        "/api/sync/status", "/api/assurance/stats",
     ])
     def test_sources_outside_the_index_are_not_cached(self, path: str) -> None:
         """Each of these moves without the model generation moving."""
@@ -181,6 +181,10 @@ class TestTheAllowlistStaysHonest:
             "/api/diagrams/{artifact_id}/entities",
             "/api/documents",
             "/api/documents/{artifact_id}",
+            # Scoring is a function of the index, the query and the two kinds of file the index counts
+            # beside the model — scratchpads and candidates. `/api/artifact-search` is deliberately
+            # absent — it merges assurance-store hits, which the index cannot see.
+            "/api/search",
             "/api/reference-search",
             "/api/stats",
         })
@@ -280,7 +284,7 @@ class TestEveryEligibleTemplateRevalidates:
     def _address(template: str, seeded: dict[str, str]) -> str:
         """A template with its identity filled in, or the collection address unchanged.
 
-        Connection and reference search reads take their subject in the query, so they are addressed
+        `/api/connections` and the searches take their subject in the query, so they are addressed
         the way a client addresses them rather than skipped — a read with a required parameter is
         still a read whose validator has to move.
         """
@@ -290,7 +294,7 @@ class TestEveryEligibleTemplateRevalidates:
         filled = template.replace("{artifact_id}", quote(seeded[kind], safe=""))
         if filled == "/api/connections":
             return f"/api/connections?entity_id={quote(seeded['entity'], safe='')}"
-        if filled == "/api/reference-search":
+        if filled in {"/api/search", "/api/reference-search"}:
             return f"{filled}?q=Cache"
         return filled
 

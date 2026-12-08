@@ -110,7 +110,7 @@ CONNECTION_ROWS: tuple[RouteRow, ...] = (
 SEARCH_ROWS: tuple[RouteRow, ...] = (
     RouteRow(
         "GET", "/api/search", "collection", "entities_search_artifacts", TYPED,
-        cache_directive="no-cache",
+        cache_directive="no-cache", conditional_read="etag",
         response=PAGE,
     ),
     RouteRow(

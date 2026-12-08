@@ -13,6 +13,8 @@ questions neither registry could ask on its own:
 
 * three reads the MCP memo treated as pure were re-derived per request on REST, and are conditional now
   — both non-entity detail reads and the neighbourhood traversal, whose derived arm is the expensive one;
+* two search routes qualify and are conditional now, and a third that *looks* like them does not:
+  ``/api/artifact-search`` merges assurance-store hits, which the model generation does not describe;
 * the datatype type catalogue qualifies on neither transport — it is read from module configuration
   rather than the index — and was memoised on MCP against a validator that could not see it.
 
@@ -86,6 +88,12 @@ MODEL_PURE_READS: tuple[ModelPureRead, ...] = (
         rest_templates=("/api/documents/{artifact_id}", "/api/diagrams/{artifact_id}"),
     ),
     ModelPureRead(
+        what="Keyword search over everything indexed, scratchpads, their notes and candidates included.",
+        rest_templates=("/api/search",),
+        mcp_tools=("artifact_query_search_artifacts",),
+        depends_on="model+scratchpads+candidates",
+    ),
+    ModelPureRead(
         what="Search for something a document can reference, which a scratchpad is not.",
         rest_templates=("/api/reference-search",),
     ),
@@ -115,9 +123,10 @@ MODEL_PURE_READS: tuple[ModelPureRead, ...] = (
     ),
     # ── Refused, with the reason ───────────────────────────────────────────────
     #
-    # `/api/artifact-search` merges assurance-store hits into its result. `/api/search` and
-    # `artifact_query_search_artifacts` include candidate architectures from the candidate store.
-    # Both stores change independently of the indexed model's generation.
+    # `/api/artifact-search` merges assurance-store hits into its result, and the confidential store
+    # changes without the index seeing it. The keyword search above also reads beside the model —
+    # scratchpads and candidate architectures — but both are files of the repository the index
+    # watches, so each moves a counter of its own there, and the search's validator covers both.
     #
     # `/api/diagram-types/datatype/types` and its `artifact_query_datatype_types` tool read the
     # datatype module's own `config.yaml`, not the index. The model generation says nothing about

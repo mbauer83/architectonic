@@ -32,6 +32,14 @@ def read_candidate_path(path: Path) -> CandidateArchitecture | None:
         return None
 
 
+def _announce(path: Path) -> None:
+    """Tell every loaded index that the candidate file at *path* changed."""
+    # Imported here: the index reads candidate files through this module (`read_candidate_path`).
+    from src.infrastructure.artifact_index import notify_paths_changed  # noqa: PLC0415
+
+    notify_paths_changed([path])
+
+
 class CandidateConflict(ValueError):
     pass
 
@@ -104,12 +112,23 @@ class CandidateArchitectureStore:
             os.close(descriptor)
 
     def save(self, candidate: CandidateArchitecture, based_on: str | None, *, applied: bool = False) -> str:
-        """Write *candidate* over the version *based_on*; *applied* only from the apply that integrates it."""
+        """Write *candidate* over the version *based_on*; *applied* only from the apply that integrates it.
+
+        Every write is announced to the loaded indexes once the file is in place, here rather than by each
+        caller: what a candidate change moves — the counter keyword search is validated by — must not
+        depend on a caller remembering to say so.
+        """
+        version = record_revision(to_mapping(candidate))
+        if self._write(candidate, based_on, applied=applied):
+            _announce(self.path(candidate.id))
+        return version
+
+    def _write(self, candidate: CandidateArchitecture, based_on: str | None, *, applied: bool) -> bool:
+        """Whether *candidate* had to be written: False when it is stored exactly as given."""
         with self._locked(candidate.id):
             old = self.find(candidate.id)
-            version = record_revision(to_mapping(candidate))
             if old == candidate:
-                return version
+                return False
             current = record_revision(to_mapping(old)) if old else None
             if current != based_on:
                 raise CandidateConflict(
@@ -127,11 +146,11 @@ class CandidateArchitectureStore:
             stack = stack_of(candidate, self.find)
             application_order(candidate.changes, beneath=sets_beneath(stack))
             write_atomic(self.path(candidate.id), dump_candidate(candidate))
-            return version
+            return True
 
     def delete(self, ref: str, based_on: str | None = None) -> None:
         """Remove the candidate's file, unless it changed since *based_on*. Whether anything still depends
-        on it is the caller's to ask."""
+        on it is the caller's to ask. Announced to the loaded indexes, as a save is."""
         stored = self.stored_id(ref)
         if stored is None:
             raise NotStored(f"No candidate architecture {ref} is stored.")
@@ -140,3 +159,4 @@ class CandidateArchitectureStore:
             if based_on is not None and current is not None and record_revision(to_mapping(current)) != based_on:
                 raise CandidateConflict("The candidate changed while it was being deleted. Read it again.")
             self.path(stored).unlink()
+        _announce(self.path(stored))

@@ -15,12 +15,15 @@ from typing import Any, Literal, TypedDict, get_args
 #: * ``model+references`` — the body lists where an artifact is referred to, and a scratchpad note
 #:   bound to it is one of the places. An entity's page showed a pad that had been deleted, and did
 #:   not show one that had just bound it, for as long as the client kept revalidating.
-#: * ``model+scratchpads`` — the body carries scratchpads or their notes themselves, as a search does.
+#: * ``model+scratchpads+candidates`` — the body carries scratchpads, their notes and candidate
+#:   architectures themselves, as a keyword search does. A candidate is not model content either:
+#:   writing one leaves the model's generation where it was, and a search that had been told `304`
+#:   went on missing the candidate just written.
 #:
 #: The first moves only when a reference list would read differently, so a canvas being typed into
-#: does not disturb the entity pages; the second moves with every scratchpad save, and is carried
-#: only by reads that would otherwise serve the save's own text stale.
-ReadDependence = Literal["model", "model+references", "model+scratchpads"]
+#: does not disturb the entity pages; the second moves with every scratchpad save and every candidate
+#: write, and is carried only by reads that would otherwise serve that write's own text stale.
+ReadDependence = Literal["model", "model+references", "model+scratchpads+candidates"]
 
 
 @dataclass(frozen=True)
@@ -36,7 +39,7 @@ class ReadModelVersion:
     generation: int
     etag: str
     references_etag: str
-    scratchpads_etag: str
+    scratchpads_and_candidates_etag: str
 
     def validator(self, dependence: ReadDependence) -> str:
         """The tag that stays the same exactly as long as a body with this dependence does."""
@@ -45,8 +48,8 @@ class ReadModelVersion:
                 return self.etag
             case "model+references":
                 return self.references_etag
-            case "model+scratchpads":
-                return self.scratchpads_etag
+            case "model+scratchpads+candidates":
+                return self.scratchpads_and_candidates_etag
 
 
 #: Which way a connection runs relative to the entity being read.

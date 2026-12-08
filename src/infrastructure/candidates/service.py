@@ -62,7 +62,7 @@ from src.domain.ontology_representation.artifact_types import DiagramRecord
 from src.domain.paging import PageRequest, SortKey, page_in_order
 from src.domain.repository.repo_default_stress_analysis import STRESS_ANALYSIS
 from src.infrastructure.app_bootstrap import get_module_registry
-from src.infrastructure.artifact_index import notify_paths_changed, shared_artifact_index
+from src.infrastructure.artifact_index import shared_artifact_index
 from src.infrastructure.candidates.apply import write_operations
 from src.infrastructure.candidates.hosting import refuse_unless_it_hosts
 from src.infrastructure.candidates.references import held_by
@@ -124,7 +124,6 @@ class CandidateService:
         candidate = from_mapping(body)
         answered = self._answered(candidate)  # before the write: an answer that fails must not follow one
         version = self.store.save(candidate, based_on, applied=applied)
-        notify_paths_changed([self.store.path(candidate.id)])
         return {**answered, "version": version}
 
     def create(self, record: Mapping[str, Any], edits: Sequence[Mapping[str, Any]] = ()) -> dict[str, Any]:
@@ -189,7 +188,6 @@ class CandidateService:
         """Take the candidate *ref* away without the checks a deletion makes: for taking back a candidate the
         same operation has just created, when the rest of that operation is refused."""
         self.store.delete(ref, based_on)
-        notify_paths_changed([self.store.path(ref)])
 
     def rebase(self, ref: str, based_on: str) -> dict[str, Any]:
         """Write each drifted operation again against the model as it stands now. Nothing drifted, nothing changes."""
@@ -240,7 +238,6 @@ class CandidateService:
                 )
             except CandidateConflict:
                 continue
-            notify_paths_changed([self.store.path(applied.id)])
             return True
         return False
 
